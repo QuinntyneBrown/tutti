@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New job · default — Tutti mocks</title>
+<meta name="mock:kind" content="dialog">
+<meta name="mock:screen" content="new-job">
+<meta name="mock:state" content="default">
+<meta name="mock:requirements" content="L2-017 L2-018 L2-019 L2-029 L2-034">
+<meta name="description" content="New job dialog just opened, with the title focused and sensible defaults.">
+<link rel="stylesheet" href="../../assets/tokens.css">
+<link rel="stylesheet" href="../../assets/ui.css">
+<link rel="stylesheet" href="../../assets/mock.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<div inert aria-hidden="true">
+<header class="topbar">
+  <a class="topbar__brand" href="../../pages/factory/default.html" aria-label="Tutti home"><svg class="lockup" viewBox="0 0 290 76" aria-hidden="true"><svg x="0" y="2" width="72" height="72" viewBox="0 0 64 64"><circle class="lockup__ring" cx="32" cy="32" r="20"/><circle class="lockup__node" cx="32.0" cy="12.0" r="7.5"/><circle class="lockup__node" cx="51.02" cy="25.82" r="7.5"/><circle class="lockup__node" cx="43.76" cy="48.18" r="7.5"/><circle class="lockup__node" cx="20.24" cy="48.18" r="7.5"/><circle class="lockup__node" cx="12.98" cy="25.82" r="7.5"/></svg><svg x="96" y="0" width="194" height="76" viewBox="-4 12 186 76"><g class="lockup__letters"><path d="M10 22 V64 A16 16 0 0 0 26 80"/><path d="M2 40 H26"/><path d="M44 40 V60 A18 18 0 0 0 80 60"/><path d="M80 40 V80"/><path d="M102 22 V64 A16 16 0 0 0 118 80"/><path d="M136 22 V64 A16 16 0 0 0 152 80"/><path d="M94 40 H152"/><path d="M172 40 V80"/></g><circle class="lockup__dot" cx="172" cy="23" r="7"/></svg></svg></a>
+  <span class="topbar__factory">Studio</span>
+  <span class="topbar__spacer"></span>
+  <span class="node-pill node-pill--success"><span class="dot" aria-hidden="true"></span><strong>This computer</strong> Accepting · 1 of 2 slots busy</span>
+  <a class="btn btn--ghost btn--icon has-tooltip" href="../../dialogs/node-settings/default.html" aria-label="Settings for this computer"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2-1.5-2-3.4-2.3.9a7 7 0 0 0-1.7-1L14.5 3h-5l-.4 2.4a7 7 0 0 0-1.7 1L5.1 5.5l-2 3.4 2 1.5a7 7 0 0 0 0 2l-2 1.5 2 3.4 2.3-.9a7 7 0 0 0 1.7 1l.4 2.4h5l.4-2.4a7 7 0 0 0 1.7-1l2.3.9 2-3.4-2-1.5c.1-.3.1-.7.1-1z"/></svg><span class="tooltip" role="tooltip">Settings</span></a>
+</header>
+
+<main id="main" class="container">
+
+<div class="page-header">
+  <div>
+    <h1>Studio</h1>
+    <p class="subtitle">4 of 5 computers online · 3 running · 4 queued · 2 blocked</p>
+  </div>
+  <div class="cluster"><a class="btn btn--primary" href="../../dialogs/new-job/default.html"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New job</a></div>
+</div>
+<section class="section" aria-labelledby="peers-h">
+  <div class="section-head"><h2 id="peers-h">Computers</h2><span class="text-caption">4 of 5 online</span></div>
+  <ul class="peer-strip">
+<li><article class="peer-card peer-card--self">
+  <div class="peer-card__head"><h3 class="peer-card__name"><bdi>Ada&#x27;s MacBook Pro</bdi> <span class="text-caption">(this computer)</span></h3><span class="badge badge--warning">Busy</span></div>
+  <div class="peer-card__meta">macOS 15 · claude 2.1.4</div>
+  <div class="slots" aria-label="1 of 2 slots busy"><span class="slots__cell slots__cell--busy"></span><span class="slots__cell"></span><span aria-hidden="true">1/2</span></div>
+  <div class="peer-card__job" title="Add rate limiting to /api/payments">Running <a href="../../dialogs/job-detail/default.html">Add rate limiting to /api/payments</a></div>
+</article></li>
+<li><article class="peer-card">
+  <div class="peer-card__head"><h3 class="peer-card__name"><bdi>Kofi&#x27;s ThinkPad</bdi></h3><span class="badge badge--warning">Busy</span></div>
+  <div class="peer-card__meta">Ubuntu 24.04 · claude 2.1.4</div>
+  <div class="slots" aria-label="1 of 1 slots busy"><span class="slots__cell slots__cell--busy"></span><span aria-hidden="true">1/1</span></div>
+  <div class="peer-card__job" title="Implement CSV invoice export endpoint">Running <a href="../../dialogs/job-detail/default.html">Implement CSV invoice export endpoint</a></div>
+</article></li>
+<li><article class="peer-card">
+  <div class="peer-card__head"><h3 class="peer-card__name"><bdi>Mira&#x27;s Mac mini</bdi></h3><span class="badge badge--warning">Busy</span></div>
+  <div class="peer-card__meta">macOS 15 · claude 2.1.3</div>
+  <div class="slots" aria-label="1 of 2 slots busy"><span class="slots__cell slots__cell--busy"></span><span class="slots__cell"></span><span aria-hidden="true">1/2</span></div>
+  <div class="peer-card__job" title="Review PR #214: currency rounding">Running <a href="../../dialogs/job-detail/default.html">Review PR #214: currency rounding</a></div>
+</article></li>
+<li><article class="peer-card">
+  <div class="peer-card__head"><h3 class="peer-card__name"><bdi>Sami&#x27;s Windows PC</bdi></h3><span class="badge badge--info">Paused</span></div>
+  <div class="peer-card__meta">Windows 11 · claude 2.1.4</div>
+  <div class="slots" aria-label="0 of 1 slots busy"><span class="slots__cell"></span><span aria-hidden="true">0/1</span></div>
+  <div class="peer-card__meta">Not taking new jobs</div>
+</article></li>
+<li><article class="peer-card peer-card--offline">
+  <div class="peer-card__head"><h3 class="peer-card__name"><bdi>Lena&#x27;s MacBook Air</bdi></h3><span class="badge">Offline</span></div>
+  <div class="peer-card__meta">macOS 14 · claude 2.1.1</div>
+  <div class="slots" aria-label="0 of 1 slots busy"><span class="slots__cell"></span><span aria-hidden="true">0/1</span></div>
+  <div class="peer-card__meta">Last seen 2 h ago</div>
+</article></li>
+  </ul>
+</section>
+
+<section class="section" aria-labelledby="jobs-h">
+  <div class="section-head"><h2 id="jobs-h">Jobs</h2><span class="text-caption">Updated live</span></div>
+  <div class="toolbar">
+  <form class="search" role="search">
+    <label class="visually-hidden" for="q">Search jobs</label>
+    <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input class="input" id="q" type="search" placeholder="Search jobs by title or repository">
+  </form>
+  <div class="cluster" role="group" aria-label="Filter by kind" style="gap: var(--space-2);"><button class="chip" type="button" aria-pressed="true">All</button><button class="chip" type="button" aria-pressed="false">Spec</button><button class="chip" type="button" aria-pressed="false">Design</button><button class="chip" type="button" aria-pressed="false">Implement</button><button class="chip" type="button" aria-pressed="false">Test</button><button class="chip" type="button" aria-pressed="false">Review</button><button class="chip" type="button" aria-pressed="false">Custom</button></div>
+</div>
+  <div class="segmented" role="group" aria-label="Show jobs by status"><button type="button" aria-pressed="false">Blocked <span class="board__count">2</span></button><button type="button" aria-pressed="false">Queued <span class="board__count">4</span></button><button type="button" aria-pressed="true">Running <span class="board__count">3</span></button><button type="button" aria-pressed="false">Done <span class="board__count">5</span></button></div>
+<div class="board">
+  <section class="board__column" aria-labelledby="col-blocked">
+    <div class="board__head"><h3 id="col-blocked"><span class="badge ">Blocked</span></h3><span class="board__count" aria-label="2 jobs">2</span></div>
+    <ul class="board__list">
+<li><article class="job-card job-card--blocked">
+  <div class="job-card__kind"><span>Test</span></div>
+  <h4 class="job-card__title"><a href="../../dialogs/job-detail/default.html">Acceptance tests for CSV invoice export</a></h4>
+  <div class="job-card__meta"><span><svg class="icon icon--sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M9 4v6l2-1.5L13 10V4"/></svg>ledger-api</span><span>Waits for: Implement CSV invoice export endpoint</span></div>
+  
+</article></li>
+<li><article class="job-card job-card--blocked">
+  <div class="job-card__kind"><span>Review</span></div>
+  <h4 class="job-card__title"><a href="../../dialogs/job-detail/default.html">Review CSV invoice export</a></h4>
+  <div class="job-card__meta"><span><svg class="icon icon--sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M9 4v6l2-1.5L13 10V4"/></svg>ledger-api</span><span>Waits for 2 jobs</span></div>
+  
+</article></li>
+    </ul>
+    
+  </section>
+  <section class="board__column" aria-labelledby="col-queued">
+    <div class="board__head"><h3 id="col-queued"><span class="badge badge--info">Queued</span></h3><span class="board__count" aria-label="4 jobs">4</span></div>
+    <ul class="board__list">
+<li><article class="job-card ">
+  <div class="job-card__kind"><span>Test</span></div>
+  <h4 class="job-card__title"><a href="../../dialogs/job-detail/default.html">Fix flaky test LedgerSyncTests.Retry</a></h4>
+  <div class="job-card__meta"><span><svg class="icon icon--sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M9 4v6l2-1.5L13 10V4"/></svg>ledger-api</span><span>Attempt 2 of 3 · queued 3 min</span></div>
+  
+</article></li>
+<li><article class="job-card ">
+  <div class="job-card__kind"><span>Design</span></div>
+  <h4 class="job-card__title"><a href="../../dialogs/job-detail/default.html">Design dark mode for the settings screen</a></h4>
+  <div class="job-card__meta"><span><svg class="icon icon--sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M9 4v6l2-1.5L13 10V4"/></svg>ledger-web</span><span>Needs os:macos · queued 9 min</span></div>
+  
+</article></li>
+<li><article class="job-card ">
+  <div class="job-card__kind"><span>Custom</span></div>
+  <h4 class="job-card__title"><a href="../../dialogs/job-detail/default.html">Upgrade Angular to v21 in ledger-web</a></h4>
+  <div class="job-card__meta"><span><svg class="icon icon--sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M9 4v6l2-1.5L13 10V4"/></svg>ledger-web</span><span>Needs tool:node · queued 14 min</span></div>
+  
+</article></li>
+<li><article class="job-card ">
+  <div class="job-card__kind"><span>Spec</span></div>
+  <h4 class="job-card__title"><a href="../../dialogs/job-detail/default.html">Spec: export the audit log to S3</a></h4>
+  <div class="job-card__meta"><span><svg class="icon icon--sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M9 4v6l2-1.5L13 10V4"/></svg>ledger-api</span><span>Low priority · queued 22 min</span></div>
+  
+</article></li>
+    </ul>
+    
+  </section>
+  <section class="board__column" aria-labelledby="col-running" data-current>
+    <div class="board__head"><h3 id="col-running"><span class="badge badge--warning">Running</span></h3><span class="board__count" aria-label="3 jobs">3</span></div>
+    <ul class="board__list">
+<li><article class="job-card job-card--running">
+  <div class="job-card__kind"><span>Implement</span><span class="priority-high">High priority</span></div>
+  <h4 class="job-card__title"><a href="../../dialogs/job-detail/default.html">Add rate limiting to /api/payments</a></h4>
+  <div class="job-card__meta"><span><svg class="icon icon--sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M9 4v6l2-1.5L13 10V4"/></svg>ledger-api</span><span>Ada&#x27;s MacBook Pro</span><span><svg class="icon icon--sm" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><time>4:12</time></span></div>
+  <div class="progress progress--indeterminate" role="progressbar" aria-label="Running"><div class="progress__bar"></div></div>
+</article></li>
+<li><article class="job-card job-card--running">
+  <div class="job-card__kind"><span>Implement</span></div>
+  <h4 class="job-card__title"><a href="../../dialogs/job-detail/default.html">Implement CSV invoice export endpoint</a></h4>
+  <div class="job-card__meta"><span><svg class="icon icon--sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M9 4v6l2-1.5L13 10V4"/></svg>ledger-api</span><span>Kofi&#x27;s ThinkPad</span><span><svg class="icon icon--sm" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><time>12:47</time></span></div>
+  <div class="progress progress--indeterminate" role="progressbar" aria-label="Running"><div class="progress__bar"></div></div>
+</article></li>
+<li><article class="job-card job-card--running">
+  <div class="job-card__kind"><span>Review</span></div>
+  <h4 class="job-card__title"><a href="../../dialogs/job-detail/default.html">Review PR #214: currency rounding</a></h4>
+  <div class="job-card__meta"><span><svg class="icon icon--sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M9 4v6l2-1.5L13 10V4"/></svg>ledger-api</span><span>Mira&#x27;s Mac mini</span><span><svg class="icon icon--sm" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><time>2:05</time></span></div>
+  <div class="progress progress--indeterminate" role="progressbar" aria-label="Running"><div class="progress__bar"></div></div>
+</article></li>
+    </ul>
+    
+  </section>
+  <section class="board__column" aria-labelledby="col-done">
+    <div class="board__head"><h3 id="col-done"><span class="badge badge--success">Done</span></h3><span class="board__count" aria-label="5 jobs">5</span></div>
+    <ul class="board__list">
+<li><article class="job-card job-card--succeeded">
+  <div class="job-card__kind"><span>Design</span></div>
+  <h4 class="job-card__title"><a href="../../dialogs/job-detail/succeeded.html">Design CSV invoice export</a></h4>
+  <div class="job-card__meta"><span><svg class="icon icon--sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M9 4v6l2-1.5L13 10V4"/></svg>ledger-api</span></div>
+  <div class="cluster" style="gap: var(--space-2);"><span class="badge badge--success">Succeeded</span><span class="text-caption">13:58 · Mira&#x27;s Mac mini</span></div>
+</article></li>
+<li><article class="job-card job-card--succeeded">
+  <div class="job-card__kind"><span>Spec</span></div>
+  <h4 class="job-card__title"><a href="../../dialogs/job-detail/succeeded.html">Write spec for CSV invoice export</a></h4>
+  <div class="job-card__meta"><span><svg class="icon icon--sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M9 4v6l2-1.5L13 10V4"/></svg>ledger-api</span></div>
+  <div class="cluster" style="gap: var(--space-2);"><span class="badge badge--success">Succeeded</span><span class="text-caption">13:41 · Mira&#x27;s Mac mini</span></div>
+</article></li>
+<li><article class="job-card job-card--failed">
+  <div class="job-card__kind"><span>Review</span></div>
+  <h4 class="job-card__title"><a href="../../dialogs/job-detail/job-failed.html">Review PR #209: webhook retries</a></h4>
+  <div class="job-card__meta"><span><svg class="icon icon--sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M9 4v6l2-1.5L13 10V4"/></svg>ledger-api</span></div>
+  <div class="cluster" style="gap: var(--space-2);"><span class="badge badge--danger">Failed</span><span class="text-caption">exit code 1 · 12:15 · Kofi&#x27;s ThinkPad</span></div>
+</article></li>
+<li><article class="job-card ">
+  <div class="job-card__kind"><span>Implement</span></div>
+  <h4 class="job-card__title"><a href="../../dialogs/job-detail/default.html">Implement password reset emails</a></h4>
+  <div class="job-card__meta"><span><svg class="icon icon--sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M9 4v6l2-1.5L13 10V4"/></svg>ledger-web</span></div>
+  <div class="cluster" style="gap: var(--space-2);"><span class="badge ">Cancelled</span><span class="text-caption">11:30 · Ada&#x27;s MacBook Pro</span></div>
+</article></li>
+<li><article class="job-card job-card--succeeded">
+  <div class="job-card__kind"><span>Spec</span></div>
+  <h4 class="job-card__title"><a href="../../dialogs/job-detail/succeeded.html">Spec: team invitations</a></h4>
+  <div class="job-card__meta"><span><svg class="icon icon--sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M9 4v6l2-1.5L13 10V4"/></svg>ledger-web</span></div>
+  <div class="cluster" style="gap: var(--space-2);"><span class="badge badge--success">Succeeded</span><span class="text-caption">10:02 · Sami&#x27;s Windows PC</span></div>
+</article></li>
+    </ul>
+    
+  </section>
+</div>
+</section>
+</main>
+
+</div>
+<div class="backdrop"></div>
+<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-title" aria-describedby="dlg-desc" data-dismiss-on-escape>
+  <div class="dialog__panel dialog__panel--lg">
+    <div class="dialog__header">
+      
+      <div style="flex: 1;">
+        <h2 class="dialog__title" id="dlg-title">New job</h2>
+        <p id="dlg-desc" class="text-muted" style="margin-top: var(--space-1);">Queued jobs run on the first free computer in Studio that can take them.</p>
+      </div>
+      <button class="btn btn--ghost btn--icon" type="button" aria-label="Close"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="dialog__body stack">
+
+<form class="stack" novalidate>
+<div class="grid" style="--layout-columns: 2; gap: var(--space-4);">
+<div class="field"><label class="field__label" for="jk">Kind</label><select class="select" id="jk"><option>Spec</option><option>Design</option><option selected>Implement</option><option>Test</option><option>Review</option><option>Custom</option></select></div>
+<div class="field"><label class="field__label" for="jp">Priority</label><select class="select" id="jp"><option>Low</option><option selected>Normal</option><option>High</option></select></div>
+</div>
+<div class="field"><label class="field__label" for="jt">Title</label><input class="input" id="jt" type="text" maxlength="200" value="" autofocus></div>
+<div class="field"><label class="field__label" for="jpr">Prompt</label><textarea class="textarea" id="jpr" rows="5" aria-describedby="jpr-help"></textarea><span class="field__counter" aria-live="polite">0 / 65,536</span><span class="field__help" id="jpr-help">What the agent should do. It also gets the job ID, its workspace and the results of any jobs this one depends on.</span></div>
+<div class="grid" style="--layout-columns: 3; gap: var(--space-4);">
+<div class="span-full" style="grid-column: span 2;"><div class="field"><label class="field__label" for="jr">Repository address <span class="optional">(optional)</span></label><input class="input mono" id="jr" type="url" value="" placeholder="https://github.com/team/repo"></div></div>
+<div class="field"><label class="field__label" for="jref">Branch or tag <span class="optional">(optional)</span></label><input class="input mono" id="jref" type="text" value="" placeholder="main"></div>
+</div>
+<div class="field"><label class="field__label" for="jc">Required capabilities <span class="optional">(optional)</span></label><div class="cluster" style="gap: var(--space-2);"><input class="input" id="jc" type="text" list="caps" placeholder="Add, e.g. os:linux" aria-describedby="jc-help" style="flex: 1; min-width: 10rem;"></div><datalist id="caps"><option value="os:macos"><option value="os:linux"><option value="os:windows"><option value="tool:node"><option value="tool:dotnet"><option value="label:gpu"></datalist><span class="field__help" id="jc-help">Only computers with every one of these can run the job. 3 online computers match.</span></div>
+<div class="field"><label class="field__label" for="jd">Runs after <span class="optional">(optional)</span></label><input class="input" id="jd" type="text" placeholder="Search jobs to wait for" aria-describedby="jd-help"><span class="field__help" id="jd-help">The job stays blocked until these succeed.</span></div>
+<div class="grid" style="--layout-columns: 2; gap: var(--space-4); align-items: end;">
+<div class="field"><label class="field__label" for="ja">Attempts</label><select class="select" id="ja"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></div>
+<label class="switch"><input type="checkbox"><span>Push commits to a <span class="mono">tutti/</span> branch</span></label>
+</div>
+</form>
+    </div>
+    <div class="dialog__footer">
+<button class="btn" type="button">Cancel</button>
+<button class="btn btn--primary" type="submit">Queue job</button>
+    </div>
+  </div>
+</div>
+
+<nav class="mock-bar" aria-label="Mock navigation">
+  <a class="mock-bar__home" href="../../index.html" aria-label="All mocks">⌂</a>
+  <span class="mock-bar__screen">New job</span>
+  <ul class="mock-bar__states"><li><a href="default.html" aria-current="page">default</a></li><li><a href="busy.html">busy</a></li><li><a href="invalid.html">invalid</a></li><li><a href="failed.html">failed</a></li></ul>
+  <button type="button" data-theme-toggle aria-pressed="false">☾ Dark</button>
+  <button type="button" data-chrome-toggle aria-label="Hide mock chrome">×</button>
+</nav>
+<script src="../../assets/mock.js"></script>
+</body>
+</html>
