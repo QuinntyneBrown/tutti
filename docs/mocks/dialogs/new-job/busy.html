@@ -9,8 +9,8 @@
 <meta name="mock:state" content="busy">
 <meta name="mock:requirements" content="L2-017 L2-018 L2-019 L2-029 L2-034">
 <meta name="description" content="Queue job pressed: the button is busy and the fields are read-only.">
-<link rel="stylesheet" href="../../assets/tokens.css">
-<link rel="stylesheet" href="../../assets/ui.css">
+<link rel="stylesheet" href="../../../design-system/tokens/tokens.css">
+<link rel="stylesheet" href="../../../design-system/assets/components.css">
 <link rel="stylesheet" href="../../assets/mock.css">
 </head>
 <body>
@@ -208,19 +208,19 @@
     <div class="dialog__body stack">
 
 <form class="stack" novalidate>
-<div class="grid" style="--layout-columns: 2; gap: var(--space-4);">
+<div class="form-row">
 <div class="field"><label class="field__label" for="jk">Kind</label><select class="select" id="jk" disabled><option>Spec</option><option>Design</option><option selected>Implement</option><option>Test</option><option>Review</option><option>Custom</option></select></div>
 <div class="field"><label class="field__label" for="jp">Priority</label><select class="select" id="jp" disabled><option>Low</option><option selected>Normal</option><option>High</option></select></div>
 </div>
 <div class="field"><label class="field__label" for="jt">Title</label><input class="input" id="jt" type="text" maxlength="200" value="Add an audit trail to invoice edits" readonly></div>
 <div class="field"><label class="field__label" for="jpr">Prompt</label><textarea class="textarea" id="jpr" rows="5" aria-describedby="jpr-help" readonly>Every change to an invoice (amount, due date, status) must write an audit entry with who, when, old and new values. Add the AuditEntry table, write entries from InvoiceService, and expose GET /api/invoices/{id}/audit. Keep the existing tests passing.</textarea><span class="field__counter" aria-live="polite">250 / 65,536</span><span class="field__help" id="jpr-help">What the agent should do. It also gets the job ID, its workspace and the results of any jobs this one depends on.</span></div>
-<div class="grid" style="--layout-columns: 3; gap: var(--space-4);">
-<div class="span-full" style="grid-column: span 2;"><div class="field"><label class="field__label" for="jr">Repository address <span class="optional">(optional)</span></label><input class="input mono" id="jr" type="url" value="https://github.com/harbourlabs/ledger-api" placeholder="https://github.com/team/repo" readonly></div></div>
+<div class="form-row form-row--3">
+<div class="form-row__wide"><div class="field"><label class="field__label" for="jr">Repository address <span class="optional">(optional)</span></label><input class="input mono" id="jr" type="url" value="https://github.com/harbourlabs/ledger-api" placeholder="https://github.com/team/repo" readonly></div></div>
 <div class="field"><label class="field__label" for="jref">Branch or tag <span class="optional">(optional)</span></label><input class="input mono" id="jref" type="text" value="main" placeholder="main" readonly></div>
 </div>
-<div class="field"><label class="field__label" for="jc">Required capabilities <span class="optional">(optional)</span></label><div class="cluster" style="gap: var(--space-2);"><span class="chip" aria-pressed="true">os:macos <button class="remove" type="button" aria-label="Remove os:macos" disabled>×</button></span><input class="input" id="jc" type="text" list="caps" placeholder="Add, e.g. os:linux" aria-describedby="jc-help" readonly style="flex: 1; min-width: 10rem;"></div><datalist id="caps"><option value="os:macos"><option value="os:linux"><option value="os:windows"><option value="tool:node"><option value="tool:dotnet"><option value="label:gpu"></datalist><span class="field__help" id="jc-help">Only computers with every one of these can run the job. 3 online computers match.</span></div>
+<div class="field"><label class="field__label" for="jc">Required capabilities <span class="optional">(optional)</span></label><div class="tag-input"><span class="chip" aria-pressed="true">os:macos <button class="remove" type="button" aria-label="Remove os:macos" disabled>×</button></span><input class="input" id="jc" type="text" list="caps" placeholder="Add, e.g. os:linux" aria-describedby="jc-help" readonly></div><datalist id="caps"><option value="os:macos"><option value="os:linux"><option value="os:windows"><option value="tool:node"><option value="tool:dotnet"><option value="label:gpu"></datalist><span class="field__help" id="jc-help">Only computers with every one of these can run the job. 3 online computers match.</span></div>
 <div class="field"><label class="field__label" for="jd">Runs after <span class="optional">(optional)</span></label><input class="input" id="jd" type="text" placeholder="Search jobs to wait for" aria-describedby="jd-help" readonly><span class="field__help" id="jd-help">The job stays blocked until these succeed.</span></div>
-<div class="grid" style="--layout-columns: 2; gap: var(--space-4); align-items: end;">
+<div class="form-row form-row--end">
 <div class="field"><label class="field__label" for="ja">Attempts</label><select class="select" id="ja" disabled><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></div>
 <label class="switch"><input type="checkbox" checked disabled><span>Push commits to a <span class="mono">tutti/</span> branch</span></label>
 </div>

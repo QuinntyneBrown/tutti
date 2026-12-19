@@ -1,11 +1,11 @@
 /* ==========================================================================
-   ui.css — starter component kit for HTML mocks.
+   components.css — the Tutti component library (extracted from docs/mocks/assets/ui.css).
 
    Every colour, size and duration comes from tokens.css. Each component has
    its states wired up for real interaction (:hover, :focus-visible, :active,
    :disabled, aria-* attributes) AND a data-state override so a static mock
    can show a state without a pointer:  <button class="btn" data-state="hover">.
-   Keep this file in docs/mocks/assets/ and extend it; never fork per mock.
+   This is the product stylesheet: the Angular app and the mocks both link it.
    ========================================================================== */
 
 /* ---------- Base --------------------------------------------------------- */
@@ -74,7 +74,7 @@ hr, .divider { border: 0; border-top: 1px solid var(--color-border-default); mar
 .grid--auto { grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); }
 .span-full { grid-column: 1 / -1; }
 .sidebar-layout { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 100dvh; }
-@media (min-width: 64rem) { .sidebar-layout { grid-template-columns: var(--layout-sidebar-width) minmax(0, 1fr); } }
+@media (min-width: 62rem) { .sidebar-layout { grid-template-columns: var(--layout-sidebar-width) minmax(0, 1fr); } }
 .page-header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-4); margin-block: var(--space-6) var(--space-6); }
 .page-header .subtitle { color: var(--color-fg-muted); margin-top: var(--space-1); }
 .section { margin-block: var(--space-8); }
@@ -155,8 +155,8 @@ hr, .divider { border: 0; border-top: 1px solid var(--color-border-default); mar
 .choice input[type="radio"] { border-radius: var(--radius-full); }
 .choice input:checked, .choice input[data-state="checked"] { background: var(--color-accent); border-color: var(--color-accent); }
 .choice input[type="checkbox"]:checked::before, .choice input[type="checkbox"][data-state="checked"]::before { content: ""; width: 0.75rem; height: 0.75rem; clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%); background: var(--color-fg-on-accent); }
-.choice input[type="checkbox"]:indeterminate::before { content: ""; width: 0.65rem; height: 2px; background: var(--color-fg-on-accent); }
-.choice input[type="checkbox"]:indeterminate { background: var(--color-accent); border-color: var(--color-accent); }
+.choice input[type="checkbox"]:indeterminate::before, .choice input[type="checkbox"][data-state="indeterminate"]::before { content: ""; width: 0.65rem; height: 2px; background: var(--color-fg-on-accent); }
+.choice input[type="checkbox"]:indeterminate, .choice input[type="checkbox"][data-state="indeterminate"] { background: var(--color-accent); border-color: var(--color-accent); }
 .choice input[type="radio"]:checked::before, .choice input[type="radio"][data-state="checked"]::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--color-fg-on-accent); }
 .choice input:disabled, .choice input[data-state="disabled"] { background: var(--color-bg-subtle); border-color: var(--color-border-default); cursor: not-allowed; }
 .choice input:disabled + * { color: var(--color-fg-disabled); }
@@ -216,7 +216,7 @@ legend { font: var(--text-label); padding: 0; margin-bottom: var(--space-2); }
 .topbar__nav { display: none; gap: var(--space-1); margin-left: var(--space-4); }
 .topbar__spacer { flex: 1; }
 .topbar__menu { display: inline-flex; }
-@media (min-width: 64rem) { .topbar__menu { display: none; } }
+@media (min-width: 62rem) { .topbar__menu { display: none; } }
 .topbar .search { flex: 1; min-width: 0; max-width: 28rem; }
 @media (min-width: 48rem) { .topbar__nav { display: flex; } }
 .nav-link { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--target-comfortable); padding: 0 var(--space-3); border-radius: var(--radius-md); color: var(--color-fg-muted); text-decoration: none; font: var(--text-label); transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard); }
@@ -224,12 +224,12 @@ legend { font: var(--text-label); padding: 0; margin-bottom: var(--space-2); }
 .nav-link[aria-current="page"] { background: var(--color-accent-subtle); color: var(--color-fg-accent); }
 .sidebar { background: var(--color-bg-surface); border-right: 1px solid var(--color-border-default); padding: var(--space-4); display: none; flex-direction: column; gap: var(--space-1); }
 .sidebar[data-open="true"] { display: flex; }
-@media (min-width: 64rem) { .sidebar { display: flex; position: sticky; top: 0; height: 100dvh; overflow: auto; } }
+@media (min-width: 62rem) { .sidebar { display: flex; position: sticky; top: 0; height: 100dvh; overflow: auto; } }
 .sidebar .nav-link { width: 100%; }
 .sidebar__group { font: var(--text-overline); letter-spacing: var(--letter-spacing-wide); text-transform: uppercase; color: var(--color-fg-subtle); padding: var(--space-4) var(--space-3) var(--space-1); }
 .tabs { display: flex; gap: var(--space-1); border-bottom: 1px solid var(--color-border-default); overflow-x: auto; scrollbar-width: none; }
 .tab { position: relative; display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--target-comfortable); padding: 0 var(--space-3); border: 0; background: none; color: var(--color-fg-muted); font: var(--text-label); cursor: pointer; white-space: nowrap; }
-.tab::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: transparent; border-radius: 2px 2px 0 0; transition: background-color var(--duration-fast) var(--ease-standard); }
+.tab::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: transparent; border-radius: var(--radius-xs) var(--radius-xs) 0 0; transition: background-color var(--duration-fast) var(--ease-standard); }
 .tab:hover, .tab[data-state="hover"] { color: var(--color-fg-default); }
 .tab[aria-selected="true"] { color: var(--color-fg-accent); } .tab[aria-selected="true"]::after { background: var(--color-accent); }
 .tab .badge { margin-left: var(--space-1); }
@@ -276,9 +276,9 @@ legend { font: var(--text-label); padding: 0; margin-bottom: var(--space-2); }
 /* ---------- Overlays ------------------------------------------------------- */
 .backdrop { position: fixed; inset: 0; background: var(--color-bg-backdrop); z-index: var(--z-overlay); animation: fade-in var(--duration-base) var(--ease-enter); }
 .dialog { position: fixed; inset: 0; z-index: var(--z-modal); display: grid; place-items: end center; padding: 0; }
-@media (min-width: 40rem) { .dialog { place-items: center; padding: var(--space-6); } }
+@media (min-width: 36rem) { .dialog { place-items: center; padding: var(--space-6); } }
 .dialog__panel { width: 100%; max-width: 32rem; max-height: calc(100dvh - var(--space-12)); overflow: auto; background: var(--color-bg-surface-raised); color: var(--color-fg-default); border-radius: var(--radius-xl) var(--radius-xl) 0 0; box-shadow: var(--shadow-4); animation: slide-up var(--duration-slow) var(--ease-enter); display: flex; flex-direction: column; }
-@media (min-width: 40rem) { .dialog__panel { border-radius: var(--radius-lg); animation-name: scale-in; } }
+@media (min-width: 36rem) { .dialog__panel { border-radius: var(--radius-lg); animation-name: scale-in; } }
 .dialog__panel--lg { max-width: 48rem; } .dialog__panel--sm { max-width: 24rem; }
 .dialog__header { display: flex; align-items: flex-start; gap: var(--space-4); padding: var(--space-6) var(--space-6) 0; }
 .dialog__title { font: var(--text-h3); flex: 1; }
@@ -323,11 +323,11 @@ legend { font: var(--text-label); padding: 0; margin-bottom: var(--space-2); }
 .banner { border-radius: 0; border-left-width: 1px; border-top: 0; border-inline: 0; justify-content: center; }
 .banner .alert__body { flex: 0 1 auto; flex-direction: row; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
 .toast-region { position: fixed; z-index: var(--z-toast); bottom: var(--space-4); left: var(--space-4); right: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); pointer-events: none; }
-@media (min-width: 40rem) { .toast-region { left: auto; width: 24rem; bottom: var(--space-6); right: var(--space-6); } }
+@media (min-width: 36rem) { .toast-region { left: auto; width: 24rem; bottom: var(--space-6); right: var(--space-6); } }
 .toast-region--top { bottom: auto; top: var(--space-4); }
 .toast { pointer-events: auto; display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-4); background: var(--color-bg-inverse); color: var(--color-fg-inverse); border-radius: var(--radius-md); box-shadow: var(--shadow-3); animation: slide-up var(--duration-base) var(--ease-enter); }
 .toast .icon { width: 1.25rem; height: 1.25rem; flex: none; margin-top: 0.1rem; }
-.toast--info > .icon { color: var(--color-info-icon); } .toast--success > .icon { color: var(--color-success-icon); } .toast--warning > .icon { color: var(--color-warning-icon); } .toast--danger > .icon { color: var(--color-danger-icon); }
+.toast--info > .icon { color: var(--color-inverse-info-icon); } .toast--success > .icon { color: var(--color-inverse-success-icon); } .toast--warning > .icon { color: var(--color-inverse-warning-icon); } .toast--danger > .icon { color: var(--color-inverse-danger-icon); }
 .toast__body { flex: 1; display: flex; flex-direction: column; gap: var(--space-0-5); }
 .toast__title { font: var(--text-label); } .toast__text { font: var(--text-body-sm); opacity: 0.9; }
 .toast__action { align-self: flex-start; font: var(--text-label); color: inherit; background: none; border: 0; padding: var(--space-1) 0; text-decoration: underline; cursor: pointer; }
@@ -492,14 +492,18 @@ legend { font: var(--text-label); padding: 0; margin-bottom: var(--space-2); }
 .welcome-grid .card { display: flex; flex-direction: column; gap: var(--space-3); }
 .welcome-grid .card .btn { margin-top: auto; align-self: flex-start; }
 
-/* Toasts sit on the inverse surface, which is light in the dark theme: use the light-theme icon hues there. */
-[data-theme="dark"] .toast--info > .icon { color: var(--palette-blue-600); }
-[data-theme="dark"] .toast--success > .icon { color: var(--palette-green-700); }
-[data-theme="dark"] .toast--warning > .icon { color: var(--palette-amber-700); }
-[data-theme="dark"] .toast--danger > .icon { color: var(--palette-red-600); }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .toast--info > .icon { color: var(--palette-blue-600); }
-  :root:not([data-theme="light"]) .toast--success > .icon { color: var(--palette-green-700); }
-  :root:not([data-theme="light"]) .toast--warning > .icon { color: var(--palette-amber-700); }
-  :root:not([data-theme="light"]) .toast--danger > .icon { color: var(--palette-red-600); }
+
+/* ---------- Added during extraction (replace inline layout in the mocks) --- */
+/* Form row: 2 or 3 fields side by side from SM up, stacked on phones. */
+.form-row { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 36rem) {
+  .form-row { grid-template-columns: repeat(var(--form-row-columns, 2), minmax(0, 1fr)); }
+  .form-row--3 { --form-row-columns: 3; }
+  .form-row__wide { grid-column: span 2; }
 }
+.form-row--end { align-items: end; }
+/* Tag input: removable chips followed by a free-text input that fills the row. */
+.tag-input { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.tag-input .input { flex: 1 1 10rem; min-width: 0; }
+/* Quiet danger: low-emphasis destructive entry point that opens a confirmation. */
+.btn--danger-quiet { --btn-bg: transparent; --btn-border: transparent; --btn-fg: var(--color-danger-fg); --btn-bg-hover: var(--color-danger-bg); --btn-bg-active: var(--color-danger-bg); }

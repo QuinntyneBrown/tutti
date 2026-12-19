@@ -9,8 +9,8 @@
 <meta name="mock:state" content="failed">
 <meta name="mock:requirements" content="L2-021 L2-025 L2-037">
 <meta name="description" content="Saving failed; changes are kept and the error says what to do.">
-<link rel="stylesheet" href="../../assets/tokens.css">
-<link rel="stylesheet" href="../../assets/ui.css">
+<link rel="stylesheet" href="../../../design-system/tokens/tokens.css">
+<link rel="stylesheet" href="../../../design-system/assets/components.css">
 <link rel="stylesheet" href="../../assets/mock.css">
 </head>
 <body>
@@ -207,20 +207,20 @@
 <label class="switch"><input type="checkbox" checked><span>Accept jobs from Studio</span></label>
 <div class="field"><label class="field__label" for="ss">Jobs at the same time</label><select class="select" id="ss"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select><span class="field__help" id="ss-help">Pausing or lowering this never stops a running job.</span></div>
 <fieldset class="stack stack--sm"><legend class="field__label">Kinds of job this computer takes</legend><div class="cluster"><label class="choice"><input type="checkbox" checked><span class="choice__text">Spec</span></label><label class="choice"><input type="checkbox" checked><span class="choice__text">Design</span></label><label class="choice"><input type="checkbox" checked><span class="choice__text">Implement</span></label><label class="choice"><input type="checkbox" checked><span class="choice__text">Test</span></label><label class="choice"><input type="checkbox" checked><span class="choice__text">Review</span></label><label class="choice"><input type="checkbox" checked><span class="choice__text">Custom</span></label></div></fieldset>
-<div class="field"><label class="field__label" for="sl">Labels <span class="optional">(optional)</span></label><div class="cluster" style="gap: var(--space-2);"><span class="chip" aria-pressed="true">label:large-disk <button class="remove" type="button" aria-label="Remove large-disk">×</button></span><input class="input" id="sl" type="text" placeholder="Add a label" aria-describedby="sl-help" style="flex: 1; min-width: 8rem;"></div><span class="field__help" id="sl-help">Jobs can require a label, e.g. gpu.</span></div>
+<div class="field"><label class="field__label" for="sl">Labels <span class="optional">(optional)</span></label><div class="tag-input"><span class="chip" aria-pressed="true">label:large-disk <button class="remove" type="button" aria-label="Remove large-disk">×</button></span><input class="input" id="sl" type="text" placeholder="Add a label" aria-describedby="sl-help"></div><span class="field__help" id="sl-help">Jobs can require a label, e.g. gpu.</span></div>
 </section>
 <section class="stack" aria-labelledby="s-agent"><h3 id="s-agent" class="card__title">Agent</h3>
 <div class="well stack stack--sm"><div class="cluster cluster--between"><strong>claude</strong><span class="badge badge--success">Installed</span></div>
 <div class="text-caption">Version 2.1.4 · <span class="mono">/opt/homebrew/bin/claude</span> · checked 14:02</div>
 <button class="btn btn--sm" type="button" style="align-self: flex-start;"><svg class="icon icon--sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.7-4.4L4 8M4 4v4h4M4 13a8 8 0 0 0 14.7 4.4L20 16M20 20v-4h-4"/></svg>Check again</button></div>
-<div class="grid" style="--layout-columns: 2; gap: var(--space-4);">
+<div class="form-row">
 <div class="field"><label class="field__label" for="sm">Default model</label><input class="input" id="sm" type="text" value="sonnet"></div>
 <div class="field"><label class="field__label" for="st">Timeout (seconds)</label><input class="input" id="st" type="number" min="60" max="14400" value="1800"></div>
 </div></section>
 <section class="stack" aria-labelledby="s-fac"><h3 id="s-fac" class="card__title">Factory</h3>
 <dl class="dl"><dt>Name</dt><dd>Studio</dd><dt>Members</dt><dd>5 computers</dd></dl>
-<div class="field"><label class="field__label" for="sc">Join code</label><div class="input-group cluster" style="gap: var(--space-2);"><input class="input mono" id="sc" type="password" value="STUD-IO7K-9XQ2-M4RT" readonly aria-describedby="sc-help" style="flex: 1; min-width: 10rem;"><button class="btn" type="button"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Reveal</button><button class="btn" type="button"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>Copy</button></div><span class="field__help" id="sc-help">Anyone with this code can join Studio and run jobs here. Share it only with people you trust.</span></div>
-<div class="cluster"><button class="btn" type="button">Rotate secret</button><a class="btn btn--ghost" href="../leave-factory/default.html" style="color: var(--color-danger-fg);"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/></svg>Leave factory</a></div>
+<div class="field"><label class="field__label" for="sc">Join code</label><div class="tag-input"><input class="input mono" id="sc" type="password" value="STUD-IO7K-9XQ2-M4RT" readonly aria-describedby="sc-help"><button class="btn" type="button"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Reveal</button><button class="btn" type="button"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>Copy</button></div><span class="field__help" id="sc-help">Anyone with this code can join Studio and run jobs here. Share it only with people you trust.</span></div>
+<div class="cluster"><button class="btn" type="button">Rotate secret</button><a class="btn btn--danger-quiet" href="../leave-factory/default.html"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/></svg>Leave factory</a></div>
 </section>
   </div>
   <div class="drawer__footer">

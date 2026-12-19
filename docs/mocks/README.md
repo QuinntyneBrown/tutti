@@ -1,6 +1,6 @@
 # Tutti mocks
 
-Static HTML mocks for the Tutti MVP: **one page** (the factory page at `/`) plus the dialogs, drawers, toasts and banners that open on it. Each state is a separate file. Every mock links the same `assets/tokens.css` and `assets/ui.css`, so the design system can be extracted from them later.
+Static HTML mocks for the Tutti MVP: **one page** (the factory page at `/`) plus the dialogs, drawers, toasts and banners that open on it. Each state is a separate file. Every mock links the design system's [`tokens.css`](../design-system/tokens/tokens.css) and [`components.css`](../design-system/assets/components.css), plus `assets/mock.css` for the mock chrome. See [the design system](../design-system/index.html).
 
 The logo lockup, mark, wordmark and palette come from the Magic Patterns file **Tutti Peer Network Branding** (frame "Logo Sheet"). They are redrawn here as inline SVG that follows the theme. The mark is five equal nodes on one shared ring, and the i-dot is the same node.
 

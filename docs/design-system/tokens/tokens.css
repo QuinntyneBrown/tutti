@@ -16,11 +16,14 @@
    page has not forced [data-theme="light"]. High-contrast tweaks apply
    under prefers-contrast: more and forced-colors.
 
-   Values below are the starter palette. Replace them with the values
-   harvested from docs/mocks, then re-run scripts/check_contrast.py.
+   Tutti design system. Extracted from docs/mocks on 2026-12-19. Brand
+   values come from the Magic Patterns "Tutti Peer Network Branding" logo
+   sheet (Signal #E8432A, Ink #16151A, Paper #F6F3EE, Night #0E0D12,
+   Stone #6F6A62). Verify with scripts/check_contrast.py after any change.
    ========================================================================== */
 
-:root {
+:root,
+[data-theme="light"] {
   /* ---------- Primitives: colour --------------------------------------- */
   --palette-white: #ffffff;
   --palette-black: #000000;
@@ -129,6 +132,10 @@
   --color-bg-subtle-hover: var(--palette-gray-200);
   --color-bg-inverse: var(--palette-gray-900);      /* tooltips, dark toasts */
   --color-bg-backdrop: rgba(14, 13, 18, 0.55);      /* modal scrim */
+  --color-inverse-info-icon: var(--palette-blue-300);      /* status icons on the inverse (toast) surface */
+  --color-inverse-success-icon: var(--palette-green-300);
+  --color-inverse-warning-icon: var(--palette-amber-300);
+  --color-inverse-danger-icon: var(--palette-red-300);
 
   --color-fg-default: var(--palette-gray-900);      /* body text */
   --color-fg-muted: var(--palette-gray-600);        /* secondary text */
@@ -210,10 +217,10 @@
   --space-24: 6rem;      /* 96px */
 
   /* ---------- Semantic: layout ----------------------------------------- */
-  --layout-breakpoint-sm: 40rem;   /* 640px  large phones */
-  --layout-breakpoint-md: 48rem;   /* 768px  tablets */
-  --layout-breakpoint-lg: 64rem;   /* 1024px small laptops */
-  --layout-breakpoint-xl: 80rem;   /* 1280px desktops */
+  --layout-breakpoint-sm: 36rem;   /* 576px  large phones (L2-052 SM) */
+  --layout-breakpoint-md: 48rem;   /* 768px  tablets (L2-052 MD) */
+  --layout-breakpoint-lg: 62rem;   /* 992px  laptops (L2-052 LG) */
+  --layout-breakpoint-xl: 75rem;   /* 1200px desktops (L2-052 XL) */
   --layout-breakpoint-2xl: 96rem;  /* 1536px wide screens */
 
   --layout-columns: 4;              /* grid columns at the current breakpoint */
@@ -286,7 +293,7 @@
   }
 }
 
-@media (min-width: 64rem) {
+@media (min-width: 62rem) {
   :root {
     --layout-columns: 12;
     --layout-gutter: var(--space-8);
@@ -304,6 +311,10 @@
   --color-bg-subtle-hover: var(--palette-gray-700);
   --color-bg-inverse: var(--palette-gray-100);
   --color-bg-backdrop: rgba(0, 0, 0, 0.65);
+  --color-inverse-info-icon: var(--palette-blue-600);
+  --color-inverse-success-icon: var(--palette-green-700);
+  --color-inverse-warning-icon: var(--palette-amber-700);
+  --color-inverse-danger-icon: var(--palette-red-600);
 
   --color-fg-default: #eeebe5;
   --color-fg-muted: #bdb7ad;
@@ -373,6 +384,14 @@
     --color-bg-subtle-hover: var(--palette-gray-700);
     --color-bg-inverse: var(--palette-gray-100);
     --color-bg-backdrop: rgba(0, 0, 0, 0.65);
+    --color-inverse-info-icon: var(--palette-blue-600);
+    --color-inverse-success-icon: var(--palette-green-700);
+    --color-inverse-warning-icon: var(--palette-amber-700);
+    --color-inverse-danger-icon: var(--palette-red-600);
+  --color-inverse-info-icon: var(--palette-blue-600);
+  --color-inverse-success-icon: var(--palette-green-700);
+  --color-inverse-warning-icon: var(--palette-amber-700);
+  --color-inverse-danger-icon: var(--palette-red-600);
     --color-fg-default: #eeebe5;
     --color-fg-muted: #bdb7ad;
     --color-fg-subtle: #a39c91;
