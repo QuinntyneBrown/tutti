@@ -10,7 +10,7 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'
 async function sourceFiles(dir) {
   const out = [];
   for (const entry of await readdir(dir, { withFileTypes: true })) {
-    if (['bin', 'obj', 'node_modules'].includes(entry.name)) continue;
+    if (['bin', 'obj', 'node_modules', 'Support'].includes(entry.name)) continue;
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) out.push(...(await sourceFiles(full)));
     else if (/\.cs$/.test(entry.name) && !/^(GlobalUsings|AssemblyInfo)/.test(entry.name)) out.push(full);

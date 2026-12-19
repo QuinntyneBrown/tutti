@@ -17,5 +17,5 @@
 | J13 | See the factory's computers | View peers, their capabilities, load and online status | 7.5 | 0% |
 | J14 | Recover interrupted jobs | Jobs on crashed or vanished computers retry within attempt limit | 5.5 | 0% |
 | J15 | Stay in sync through network drops | Keep working offline, sleep or partitioned; reconcile on reconnect | 19 | 0% |
-| J16 | Install the node service | Run Tutti as a background service on Windows, macOS, Linux | 16 | 0% |
+| J16 | Install the node service | Run Tutti as a background service on Windows, macOS, Linux | 16 | 12% |
 | J17 | Diagnose the factory | Read structured logs, job audit, health and metrics | 9 | 0% |

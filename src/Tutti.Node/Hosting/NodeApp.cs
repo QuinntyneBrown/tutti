@@ -1,0 +1,72 @@
+using System.Net.Sockets;
+using Microsoft.AspNetCore.Connections;
+using Microsoft.Extensions.FileProviders;
+
+namespace Tutti.Node.Hosting;
+
+/// <summary>Builds and starts the node's web host: the /api endpoints and the Angular UI, on loopback only.</summary>
+public static class NodeApp
+{
+    public static WebApplication Build(string[] args, Action<WebApplicationBuilder>? configure = null)
+    {
+        var builder = WebApplication.CreateBuilder(args);
+        var web = builder.Configuration.GetSection(WebHostOptions.Section).Get<WebHostOptions>() ?? new WebHostOptions();
+
+        // L2-042 AC1: listen on 127.0.0.1 and [::1] only, never on a LAN address.
+        builder.WebHost.ConfigureKestrel(k => k.ListenLocalhost(web.Port));
+        builder.Services.AddSingleton(web);
+        configure?.Invoke(builder);
+
+        var app = builder.Build();
+        var webRoot = Path.GetFullPath(web.Root ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot"));
+        Directory.CreateDirectory(webRoot);
+        var files = new PhysicalFileProvider(webRoot);
+
+        app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = files });
+        app.UseStaticFiles(new StaticFileOptions { FileProvider = files });
+
+        var api = app.MapGroup("/api");
+        api.MapGet("/ping", () => Results.Ok());
+        app.MapFallback("/api/{**path}", () => Results.NotFound());
+
+        // L2-042 AC2: any other path is a client-side route, so it gets the app shell.
+        app.MapFallbackToFile("index.html", new StaticFileOptions { FileProvider = files });
+
+        if (!files.GetFileInfo("index.html").Exists)
+            app.Logger.LogWarning("No UI build found in {WebRoot}; run `npm run build` in src/Tutti.Web", webRoot);
+
+        return app;
+    }
+
+    /// <summary>Starts the host. Returns false, after logging why, when the port cannot be bound (L2-042 AC3).</summary>
+    public static async Task<bool> TryStartAsync(WebApplication app, CancellationToken cancellationToken = default)
+    {
+        var port = app.Services.GetRequiredService<WebHostOptions>().Port;
+        try
+        {
+            await app.StartAsync(cancellationToken);
+        }
+        catch (Exception ex) when (IsAddressInUse(ex))
+        {
+            app.Logger.LogCritical(
+                "Port {Port} is in use, so Tutti cannot start. Stop the program using it, or set Tutti:Web:Port to a free port.", port);
+            return false;
+        }
+
+        app.Logger.LogInformation("Tutti is running at http://localhost:{Port}/", port);
+        return true;
+    }
+
+    public static async Task<int> RunAsync(WebApplication app)
+    {
+        if (!await TryStartAsync(app)) return 1;
+        await app.WaitForShutdownAsync();
+        return 0;
+    }
+
+    private static bool IsAddressInUse(Exception ex) =>
+        ex is AddressInUseException
+        || ex is IOException { InnerException: AddressInUseException }
+        || ex is SocketException { SocketErrorCode: SocketError.AddressAlreadyInUse }
+        || ex.InnerException is not null && IsAddressInUse(ex.InnerException);
+}

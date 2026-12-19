@@ -733,7 +733,42 @@
     else if (e.key === 'Escape' && document.activeElement === $('search')) { $('search').blur(); }
   });
 
-  loadIssues();
+  loadIssues().then(watchForChanges);
+
+  // ------------------------------------------------------------------------
+  // Live updates: the server sends "change" on /api/events whenever a file
+  // under docs/ changes; refresh the list and the open document in place.
+  // ------------------------------------------------------------------------
+  function watchForChanges() {
+    if (state.localMode || typeof EventSource === 'undefined') return;
+    const events = new EventSource('/api/events');
+    let refreshing = null;
+    events.addEventListener('change', () => {
+      if (refreshing) return;
+      refreshing = refreshInPlace().finally(() => { refreshing = null; });
+    });
+  }
+
+  async function refreshInPlace() {
+    const main = $('main');
+    const scroll = main.scrollTop;
+    try {
+      const res = await fetch('/api/issues', { cache: 'no-store', headers: { Accept: 'application/json' } });
+      if (!res.ok) return;
+      const data = await res.json();
+      state.issues = data.issues || [];
+      state.deployedAt = data.deployedAt || null;
+      if (state.externalDoc && state.externalDoc.content != null) {
+        const docRes = await fetch('/api/doc?path=' + encodeURIComponent(state.externalDoc.path), { cache: 'no-store' });
+        if (docRes.ok) state.externalDoc = await docRes.json();
+      }
+    } catch {
+      return;
+    }
+    if (!state.issues.some((x) => x.filename === state.selectedFile)) applyHash();
+    renderViewer();
+    main.scrollTop = scroll;
+  }
   </script>
 </body>
 </html>

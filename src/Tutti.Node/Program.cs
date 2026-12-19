@@ -1,7 +1,4 @@
-var builder = WebApplication.CreateBuilder(args);
-var app = builder.Build();
+using Tutti.Node.Hosting;
 
-var api = app.MapGroup("/api");
-api.MapGet("/ping", () => Results.Ok());
-
-app.Run();
+var app = NodeApp.Build(args);
+return await NodeApp.RunAsync(app);

@@ -1,0 +1,29 @@
+@startuml
+title UML sequence behaviour — Start with the port in use
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+skinparam roundcorner 12
+actor "Service manager" as svc
+box "Backend — Tutti.Node" #D1FADF
+  participant "Program" as program
+  participant "NodeApp" as app
+  participant "Kestrel" as kestrel
+  participant "Logger" as log
+end box
+svc -> program : start
+program -> app : Build(args)
+program -> app : RunAsync(app)
+app -> kestrel : StartAsync on 127.0.0.1:port and [::1]:port
+kestrel --> app : AddressInUseException
+app -> log : Critical "Port <port> is in use ... set Tutti:Web:Port" (L2-042 AC3)
+app --> program : false
+program --> svc : exit code 1
+@enduml

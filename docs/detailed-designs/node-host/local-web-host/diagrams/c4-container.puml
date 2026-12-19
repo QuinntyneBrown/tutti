@@ -1,0 +1,15 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Containers — Local web host
+
+Person(owner, "Node owner", "Browser on this computer")
+System_Boundary(node, "Tutti node") {
+  Container(spa, "Tutti.Web", "Angular 22", "Single-page factory UI running in the browser")
+  Container(host, "Tutti.Node", "ASP.NET Core, Kestrel", "Local API and static file host on 127.0.0.1 and [::1]")
+  ContainerDb(root, "Web root", "Folder", "Angular build: index.html, scripts, styles")
+}
+Rel(owner, spa, "Uses")
+Rel(spa, host, "Calls /api", "JSON over HTTP")
+Rel(host, root, "Serves files from")
+@enduml

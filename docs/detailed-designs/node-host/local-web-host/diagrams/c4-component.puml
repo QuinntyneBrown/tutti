@@ -1,0 +1,21 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Local web host
+
+Container_Boundary(host, "Tutti.Node") {
+  Component(build, "NodeApp.Build", "Static factory", "Binds Kestrel to loopback and builds the pipeline")
+  Component(start, "NodeApp.TryStartAsync", "Static method", "Starts the host, explains port conflicts, logs the URL")
+  Component(files, "Static files", "UseDefaultFiles + UseStaticFiles", "Serves files from the web root")
+  Component(api, "/api group", "Minimal API", "Node endpoints such as /api/ping")
+  Component(api404, "API fallback", "MapFallback /api/{**path}", "404 for unknown API routes")
+  Component(spa, "SPA fallback", "MapFallbackToFile", "Serves index.html for client-side routes")
+  Component(opts, "WebHostOptions", "Options", "Tutti:Web:Port and Tutti:Web:Root")
+}
+Rel(build, opts, "Reads")
+Rel(build, files, "Adds")
+Rel(build, api, "Maps")
+Rel(build, api404, "Maps")
+Rel(build, spa, "Maps")
+Rel(start, opts, "Reads port from")
+@enduml

@@ -81,7 +81,7 @@ Work the epics in this order:
 | 002 | [Verify the permanent issues host on macOS](002-verify-issues-host-on-macos.md) | Slice | Open |
 | 003 | [Epic: Node foundation (walking skeleton)](003-epic-node-foundation.md) | Epic | Open |
 | 004 | [Scaffold the node solution and test harness](004-scaffold-node-solution.md) | Slice | Completed |
-| 005 | [Serve the UI and API on loopback](005-local-web-host.md) | Slice | Open |
+| 005 | [Serve the UI and API on loopback](005-local-web-host.md) | Slice | Completed |
 | 006 | [Local durable storage and node identity](006-local-storage-and-identity.md) | Slice | Open |
 | 007 | [Protect the local API](007-protect-local-api.md) | Slice | Open |
 | 008 | [Test seams and the simulated network](008-test-seams-and-simulated-network.md) | Slice | Open |

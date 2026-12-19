@@ -14,7 +14,7 @@
 //   docs/**/*.md                     linked design documents
 //   .deployed-at                     UTC ISO-8601 publish stamp (issues site only)
 
-import { promises as fs } from 'node:fs';
+import { promises as fs, watch as fsWatch } from 'node:fs';
 import path from 'node:path';
 
 export const ISSUES_REL_DIR = 'docs/issues';
@@ -221,8 +221,9 @@ export function createIssuesViewerHandler(siteRoot, defaults = {}) {
   const docsDir = path.join(rootDir, 'docs');
   const issuesDir = path.join(rootDir, ISSUES_REL_DIR);
   const designSystemDir = path.join(docsDir, 'design-system');
+  const live = createLiveChanges(docsDir, issuesDir);
 
-  return async function handleIssuesViewerRequest(req, res, opts = {}) {
+  const handleIssuesViewerRequest = async function handleIssuesViewerRequest(req, res, opts = {}) {
     const addHsts = opts.addHsts ?? defaults.addHsts ?? false;
     const isHead = req.method === 'HEAD';
 
@@ -292,6 +293,24 @@ export function createIssuesViewerHandler(siteRoot, defaults = {}) {
         return;
       }
 
+      if (pathname === '/api/events') {
+        const headers = {
+          'Content-Type': 'text/event-stream; charset=utf-8',
+          'Cache-Control': 'private, no-store',
+          Connection: 'keep-alive',
+          'X-Content-Type-Options': 'nosniff',
+          'Referrer-Policy': 'no-referrer',
+        };
+        if (addHsts) headers['Strict-Transport-Security'] = HSTS_VALUE;
+        res.writeHead(200, headers);
+        if (isHead) {
+          res.end();
+          return;
+        }
+        live.subscribe(req, res);
+        return;
+      }
+
       if (pathname === '/api/doc') {
         const rel = url.searchParams.get('path');
         if (!rel || !/\.md$/i.test(rel)) {
@@ -332,5 +351,78 @@ export function createIssuesViewerHandler(siteRoot, defaults = {}) {
       if (!res.headersSent) sendError(500, 'Internal Server Error');
       else res.destroy(err);
     }
+  };
+  handleIssuesViewerRequest.close = () => live.close();
+  return handleIssuesViewerRequest;
+}
+
+// ---------------------------------------------------------------------------
+// Live changes (Server-Sent Events on /api/events)
+// ---------------------------------------------------------------------------
+
+const CHANGE_DEBOUNCE_MS = 150;
+const HEARTBEAT_MS = 25000;
+
+/**
+ * Watch docs/ (recursively where the platform allows, else docs/issues/) while
+ * at least one client is subscribed, and send each client an "event: change"
+ * after a burst of file changes settles. Each client first gets "event: ready".
+ */
+function createLiveChanges(docsDir, issuesDir) {
+  const clients = new Set();
+  let watcher = null;
+  let heartbeat = null;
+  let debounce = null;
+
+  const broadcast = (text) => {
+    for (const res of clients) res.write(text);
+  };
+
+  const onChange = () => {
+    clearTimeout(debounce);
+    debounce = setTimeout(() => broadcast(`event: change\ndata: ${Date.now()}\n\n`), CHANGE_DEBOUNCE_MS);
+  };
+
+  const start = () => {
+    if (watcher) return;
+    try {
+      watcher = fsWatch(docsDir, { recursive: true }, onChange);
+    } catch {
+      try {
+        watcher = fsWatch(issuesDir, onChange);
+      } catch {
+        watcher = null;
+      }
+    }
+    watcher?.on('error', () => {});
+    heartbeat = setInterval(() => broadcast(': ping\n\n'), HEARTBEAT_MS);
+    heartbeat.unref?.();
+  };
+
+  const stop = () => {
+    watcher?.close();
+    watcher = null;
+    clearInterval(heartbeat);
+    clearTimeout(debounce);
+    heartbeat = null;
+  };
+
+  return {
+    subscribe(req, res) {
+      clients.add(res);
+      start();
+      res.write('retry: 2000\nevent: ready\ndata: {}\n\n');
+      const drop = () => {
+        clients.delete(res);
+        if (!clients.size) stop();
+      };
+      req.on('close', drop);
+      res.on('close', drop);
+    },
+    close() {
+      for (const res of clients) res.end();
+      clients.clear();
+      stop();
+    },
   };
 }

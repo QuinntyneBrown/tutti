@@ -1,0 +1,38 @@
+@startuml
+title UML sequence behaviour — Open a deep link
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+skinparam roundcorner 12
+actor "Node owner" as owner
+box "Frontend — Tutti.Web" #E0F2FE
+  participant "Browser" as browser
+  participant "Angular router" as router
+end box
+box "Backend — Tutti.Node" #D1FADF
+  participant "Kestrel (loopback)" as kestrel
+  participant "Static files" as files
+  participant "SPA fallback" as spa
+end box
+box "Backend — Infrastructure" #FFF4E5
+  database "Web root" as root
+end box
+owner -> browser : open http://localhost:7700/jobs/<id>
+browser -> kestrel : GET /jobs/<id>
+kestrel -> files : match a file?
+files -> root : look up jobs/<id>
+root --> files : not found
+kestrel -> spa : no route matched (L2-042 AC2)
+spa -> root : read index.html
+root --> spa : app shell
+spa --> browser : 200 text/html
+browser -> router : boot app, route /jobs/<id>
+router --> owner : job view
+@enduml

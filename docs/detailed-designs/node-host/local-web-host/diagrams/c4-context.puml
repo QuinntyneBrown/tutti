@@ -1,0 +1,11 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Local web host
+
+Person(owner, "Node owner", "Uses the Tutti UI on this computer")
+System(node, "Tutti node", "Serves the UI and the local API on loopback")
+Person_Ext(lan, "Another computer on the LAN", "Must not reach the local API")
+Rel(owner, node, "Opens http://localhost:7700/ in a browser", "HTTP, loopback")
+Rel(lan, node, "Connection refused", "TCP")
+@enduml

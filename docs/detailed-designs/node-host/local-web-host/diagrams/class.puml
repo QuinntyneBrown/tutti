@@ -1,0 +1,31 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Local web host
+
+class WebHostOptions {
+  +{static} Section: string = "Tutti:Web"
+  +{static} DefaultPort: int = 7700
+  +Port: int
+  +Root: string?
+}
+class NodeApp <<static>> {
+  +Build(args: string[], configure: Action<WebApplicationBuilder>?): WebApplication
+  +TryStartAsync(app: WebApplication, ct: CancellationToken): Task<bool>
+  +RunAsync(app: WebApplication): Task<int>
+  -IsAddressInUse(ex: Exception): bool
+}
+class Program {
+  +Main(args: string[]): Task<int>
+}
+Program ..> NodeApp : builds and runs
+NodeApp ..> WebHostOptions : binds from configuration
+@enduml
