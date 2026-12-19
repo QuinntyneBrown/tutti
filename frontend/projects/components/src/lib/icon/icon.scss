@@ -1,0 +1,17 @@
+// Lucide icons: 16px by default, 2px strokes in the current text colour.
+:host {
+  display: inline-flex;
+  flex-shrink: 0;
+  inline-size: var(--space-4);
+  block-size: var(--space-4);
+}
+
+.icon {
+  inline-size: 100%;
+  block-size: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

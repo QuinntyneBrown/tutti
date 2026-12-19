@@ -438,6 +438,72 @@
       "bg": "--color-bg-surface-raised",
       "min": 3,
       "note": "focus ring inside dialogs"
+    },
+    {
+      "fg": "--color-fg-subtle",
+      "bg": "--color-bg-subtle",
+      "min": 4.5,
+      "note": "subtle text (counts, captions) on selected tabs and tags"
+    },
+    {
+      "fg": "--color-fg-accent",
+      "bg": "--color-bg-canvas",
+      "min": 4.5,
+      "note": "Signal ink: running/failed status label, failed note on the page"
+    },
+    {
+      "fg": "--color-success-fg",
+      "bg": "--color-bg-canvas",
+      "min": 4.5,
+      "note": "succeeded label and time on the page"
+    },
+    {
+      "fg": "--color-warning-fg",
+      "bg": "--color-bg-canvas",
+      "min": 4.5,
+      "note": "paused/cancelling text and ring sub-labels on the page"
+    },
+    {
+      "fg": "--color-warning-icon",
+      "bg": "--color-bg-canvas",
+      "min": 3,
+      "note": "paused status dot, incompatible ring, warning banner edge"
+    },
+    {
+      "fg": "--color-success-icon",
+      "bg": "--color-bg-canvas",
+      "min": 3,
+      "note": "sync dot, succeeded track segment, success banner edge"
+    },
+    {
+      "fg": "--color-success-icon",
+      "bg": "--color-bg-surface",
+      "min": 3,
+      "note": "sync pill dot on its surface"
+    },
+    {
+      "fg": "--color-warning-icon",
+      "bg": "--color-bg-surface",
+      "min": 3,
+      "note": "warning icons in banners and toasts"
+    },
+    {
+      "fg": "--color-danger-icon",
+      "bg": "--color-bg-surface",
+      "min": 3,
+      "note": "danger icons in inline messages and toasts"
+    },
+    {
+      "fg": "--color-info-icon",
+      "bg": "--color-bg-surface",
+      "min": 3,
+      "note": "info icons in banners and toasts"
+    },
+    {
+      "fg": "--color-brand",
+      "bg": "--color-bg-subtle",
+      "min": 3,
+      "note": "busy slot pip and running track segment on the track"
     }
   ]
 }

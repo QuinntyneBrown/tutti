@@ -12,7 +12,7 @@ The UI can list jobs by status with cursor paging, read one job, and read a job'
 
 Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- [L2-036](../specs/L2.md#l2-036-job-board) — Job board (AC3 API part: cursor paging)
+- [L2-036](../specs/L2.md#l2-036-factory-page-and-jobs-list) — Factory page and jobs list (AC3 API part: cursor paging)
 - [L2-053](../specs/L2.md#l2-053-structured-logs-and-job-audit) — Structured logs and job audit (AC2)
 
 ## Design

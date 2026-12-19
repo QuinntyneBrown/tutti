@@ -8,6 +8,8 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
     // L2-047: echo the node's CSRF cookie on mutating requests.
-    provideHttpClient(withXsrfConfiguration({ cookieName: '__Host-Tutti-CSRF', headerName: 'X-CSRF-Token' })),
+    provideHttpClient(
+      withXsrfConfiguration({ cookieName: '__Host-Tutti-CSRF', headerName: 'X-CSRF-Token' }),
+    ),
   ],
 };

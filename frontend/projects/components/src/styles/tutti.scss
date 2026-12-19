@@ -1,0 +1,5 @@
+// Global styles of @tutti/components: the design tokens, the fonts and the base
+// page styles. Include once in an application's `styles` (angular.json).
+@use 'tokens';
+@use 'fonts';
+@use 'base';

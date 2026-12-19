@@ -12,7 +12,7 @@ The board stays fast with 1,000 jobs: Done shows the 50 newest with **Show more*
 
 Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- [L2-036](../specs/L2.md#l2-036-job-board) — Job board (AC3)
+- [L2-036](../specs/L2.md#l2-036-factory-page-and-jobs-list) — Factory page and jobs list (AC3)
 - [L2-052](../specs/L2.md#l2-052-web-ui-performance) — Web UI performance (AC1-AC2)
 
 ## Design

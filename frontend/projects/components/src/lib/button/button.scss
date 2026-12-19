@@ -1,0 +1,85 @@
+// Magic Patterns Button: 36px tall, 8px radius, 14px semibold, Signal-strong fill
+// for primary and danger, a 1px line for secondary, quiet text for ghost.
+:host {
+  // Component tokens (tier 3): each aliases a semantic token.
+  --button-gap: calc(var(--space-1) + var(--space-0-5)); // 6px
+  --button-padding-inline: calc(var(--space-3) + var(--space-0-5)); // 14px
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--button-gap);
+  block-size: var(--control-height-md);
+  padding-inline: var(--button-padding-inline);
+  border: var(--border-width-hairline) solid transparent;
+  border-radius: var(--radius-md);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
+
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+}
+
+:host(.button--sm) {
+  block-size: var(--control-height-sm);
+  padding-inline: var(--space-3);
+  font-size: var(--font-size-xs);
+}
+
+:host(.button--primary),
+:host(.button--danger) {
+  background-color: var(--color-accent);
+  color: var(--color-fg-on-accent);
+
+  &:hover:not(:disabled) {
+    background-color: var(--color-accent-hover);
+  }
+
+  &:active:not(:disabled) {
+    background-color: var(--color-accent-active);
+  }
+}
+
+:host(.button--secondary) {
+  border-color: var(--color-border-default);
+  background-color: var(--color-bg-surface);
+  color: var(--color-fg-default);
+
+  &:hover:not(:disabled) {
+    background-color: var(--color-bg-subtle);
+  }
+}
+
+:host(.button--ghost) {
+  background-color: transparent;
+  color: var(--color-fg-muted);
+
+  &:hover:not(:disabled) {
+    background-color: var(--color-bg-subtle);
+    color: var(--color-fg-default);
+  }
+}
+
+.button__spinner {
+  animation: button-spin 1s linear infinite;
+}
+
+@keyframes button-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

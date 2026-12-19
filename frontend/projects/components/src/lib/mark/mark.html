@@ -1,0 +1,13 @@
+<svg
+  class="mark"
+  viewBox="0 0 64 64"
+  role="img"
+  aria-label="Tutti"
+  [attr.width]="size()"
+  [attr.height]="size()"
+>
+  <circle class="mark__ring" [attr.cx]="centre" [attr.cy]="centre" [attr.r]="radius" />
+  @for (node of nodes; track $index) {
+    <circle class="mark__node" [attr.cx]="node.x" [attr.cy]="node.y" r="7.5" />
+  }
+</svg>

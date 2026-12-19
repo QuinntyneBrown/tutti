@@ -1,9 +1,2 @@
-// Global styles. The design system's tokens.css and components.css are listed
-// first in angular.json; this file only holds app-wide additions.
-body {
-  margin: 0;
-}
-
-app-root {
-  display: block;
-}
+// Application-wide styles. Tokens, fonts and base styles come from
+// @tutti/components (projects/components/src/styles/tutti.scss).

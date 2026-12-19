@@ -12,7 +12,7 @@ The board shows Blocked, Queued, Running and Done columns of job cards, with sea
 
 Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- [L2-036](../specs/L2.md#l2-036-job-board) — Job board (AC1, AC2, AC4)
+- [L2-036](../specs/L2.md#l2-036-factory-page-and-jobs-list) — Factory page and jobs list (AC1, AC2, AC4)
 
 ## Design
 

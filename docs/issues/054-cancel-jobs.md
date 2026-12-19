@@ -13,7 +13,7 @@ Cancelling a queued or running job from any node stops it everywhere within 7 s 
 Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
 - [L2-027](../specs/L2.md#l2-027-cancel-and-retry) — Cancel and retry (AC1, AC2, AC4)
-- [L2-038](../specs/L2.md#l2-038-job-detail-page) — Job detail page (AC5)
+- [L2-038](../specs/L2.md#l2-038-job-detail-drawer) — Job detail drawer (AC5)
 
 ## Design
 

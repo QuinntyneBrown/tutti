@@ -12,7 +12,7 @@ The owner edits this computer's name, slots, accepting state, kinds, labels and 
 
 Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- [L2-040](../specs/L2.md#l2-040-settings-page) — Settings page (AC1-AC4, adapted to the drawer)
+- [L2-040](../specs/L2.md#l2-040-settings-drawer) — Settings drawer (AC1-AC4)
 
 ## Design
 

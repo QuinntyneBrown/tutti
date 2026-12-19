@@ -8,7 +8,11 @@
   "projects": {
     "tutti-web": {
       "projectType": "application",
-      "schematics": {},
+      "schematics": {
+        "@schematics/angular:component": {
+          "style": "scss"
+        }
+      },
       "root": "projects/tutti-web",
       "sourceRoot": "projects/tutti-web/src",
       "prefix": "app",
@@ -24,7 +28,11 @@
                 "input": "projects/tutti-web/public"
               }
             ],
-            "styles": ["projects/tutti-web/src/styles.css"],
+            "styles": [
+              "projects/components/src/styles/tutti.scss",
+              "../docs/design-system/assets/components.css",
+              "projects/tutti-web/src/styles.scss"
+            ],
             "outputPath": {
               "base": "../backend/src/Tutti.Node/wwwroot",
               "browser": ""
@@ -92,7 +100,15 @@
         "build": {
           "builder": "@angular/build:library",
           "options": {
-            "tsConfig": "projects/components/tsconfig.lib.json"
+            "tsConfig": "projects/components/tsconfig.lib.json",
+            "inlineStyleLanguage": "scss",
+            "assets": [
+              {
+                "glob": "**/*.scss",
+                "input": "projects/components/src/styles",
+                "output": "styles"
+              }
+            ]
           },
           "configurations": {
             "production": {},
@@ -108,6 +124,11 @@
           "options": {
             "tsConfig": "projects/components/tsconfig.spec.json"
           }
+        }
+      },
+      "schematics": {
+        "@schematics/angular:component": {
+          "style": "scss"
         }
       }
     }

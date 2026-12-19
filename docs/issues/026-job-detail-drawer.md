@@ -12,7 +12,7 @@ Selecting a card opens a drawer with the job's status, draft, node, attempt hist
 
 Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- [L2-038](../specs/L2.md#l2-038-job-detail-page) — Job detail page (AC3-AC4 and the detail fields; output in slices 062-063; Cancel in slice 054)
+- [L2-038](../specs/L2.md#l2-038-job-detail-drawer) — Job detail drawer (AC3-AC4 and the detail fields; output in slices 062-063; Cancel in slice 054)
 
 ## Design
 

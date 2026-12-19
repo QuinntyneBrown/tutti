@@ -12,6 +12,12 @@ There are no pull requests. When an issue meets its definition of done, commit a
 
 Every issue in `docs/issues/` that changes software must meet the [definition of done](docs/definition-of-done.md) in order. Update the requirements, then the journeys. For UI work, confirm the Magic Patterns designs, then the HTML mocks, then the design system. Then write the detailed design. Implement with ATDD, starting from a failing acceptance test.
 
+## Frontend conventions
+
+- The UI implements the Magic Patterns design system from the file **Tutti Peer Network Branding** (the Tutti App and Tutti Logo designs). The specs decide behaviour; Magic Patterns decides look and layout. The Issues Viewer (`tools/issues-viewer`) uses the same design system.
+- Angular components: one folder per component holding separate `.ts`, `.html` and `.scss` files. No single-file components (no inline templates or styles).
+- CSS class names follow BEM (`block`, `block__element`, `block--modifier`) and use the design tokens. No utility-class frameworks in `frontend/`, `docs/mocks/` or `docs/design-system/`.
+
 ## Testing rules
 
 - Run `npm test` before every push.

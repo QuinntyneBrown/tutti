@@ -1,0 +1,463 @@
+// GENERATED from docs/design-system/tokens/tokens.css by frontend/scripts/sync-tokens.mjs.
+// Do not edit by hand: change the design system, then run `npm run sync:tokens`.
+
+/* ==========================================================================
+   Design tokens — single source of truth for colour, type, space, shape,
+   elevation, motion, layout and z-order.
+
+   Three tiers:
+     1. Primitives  (--palette-*, --font-*, --size-*)  raw values, never used
+                    directly by components.
+     2. Semantic    (--color-*, --text-*, --space-*, --radius-*, --shadow-*,
+                    --duration-*, --ease-*, --z-*, --layout-*) meaning-based
+                    aliases that components consume. Themes override these.
+     3. Component   (--button-*, --field-*, ...) declared in components.css,
+                    always alias a semantic token.
+
+   Source: the Magic Patterns file "Tutti Peer Network Branding", design
+   "Tutti App" (its index.css theme) and the "Tutti Logo" sheet. Magic
+   Patterns decides look and layout; the specs decide behaviour.
+
+   Themes (L2-056): dark is the default (:root), as in Magic Patterns. Light
+   applies with [data-theme="light"], or when the OS prefers light and the
+   page has not forced [data-theme="dark"]. High-contrast tweaks apply under
+   prefers-contrast: more and forced-colors.
+
+   Brand: Signal #E8432A, Signal strong #C9381F, Ink #16151A, Paper #F6F3EE,
+   Night #0E0D12, Stone #6F6A62. Verify with scripts/check_contrast.py after
+   any change.
+   ========================================================================== */
+
+:root {
+  /* ---------- Primitives: colour --------------------------------------- */
+  --palette-white: #ffffff;
+  --palette-black: #000000;
+
+  --palette-gray-25: #fbfaf7;
+  --palette-gray-50: #f6f3ee;
+  --palette-gray-100: #eeeae3;
+  --palette-gray-200: #e2ddd4;
+  --palette-gray-300: #cbc5ba;
+  --palette-gray-400: #a8a196;
+  --palette-gray-500: #6f6a62;
+  --palette-gray-600: #5e5951;
+  --palette-gray-700: #45413b;
+  --palette-gray-800: #24222a;
+  --palette-gray-900: #16151a;
+  --palette-gray-950: #0e0d12;
+
+
+  /* Tutti "Signal" — the brand accent from the logo sheet (#E8432A = 500). */
+  --palette-signal-50: #fdeeeb;
+  --palette-signal-100: #fbd8d1;
+  --palette-signal-200: #f6b0a2;
+  --palette-signal-300: #f08a75;
+  --palette-signal-400: #ec6650;
+  --palette-signal-500: #e8432a;
+  --palette-signal-600: #c9341d;
+  --palette-signal-700: #a82a17;
+  --palette-signal-800: #862213;
+  --palette-signal-900: #5e180d;
+  --palette-signal-950: #3a0f08;
+
+  --palette-green-50: #e9f8ee;
+  --palette-green-100: #cdf0d9;
+  --palette-green-300: #7ed69a;
+  --palette-green-500: #2a8f52;
+  --palette-green-700: #1b6b3c;
+  --palette-green-900: #0f3b22;
+  --palette-green-950: #0b2918;
+
+  --palette-amber-50: #fff6e5;
+  --palette-amber-100: #ffe9c2;
+  --palette-amber-300: #f7c15c;
+  --palette-amber-500: #b26f00;
+  --palette-amber-700: #8a5300;
+  --palette-amber-900: #4d2f00;
+  --palette-amber-950: #2e1d05;
+
+  --palette-red-50: #fdecec;
+  --palette-red-100: #fbd5d4;
+  --palette-red-300: #f59b96;
+  --palette-red-500: #d93a30;
+  --palette-red-600: #c42c22;
+  --palette-red-700: #a0221b;
+  --palette-red-900: #5a1410;
+  --palette-red-950: #3a110d;
+
+  /* ---------- Primitives: typography ----------------------------------- */
+  --font-family-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* Mono carries machine facts: computer names, repo@ref, times, counts, kind tags, codes, output. */
+  --font-family-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+
+  --font-size-2xs: 0.6875rem; /* 11px  kind and priority tags, counters */
+  --font-size-xs: 0.75rem;    /* 12px  captions, table heads, mono facts */
+  --font-size-xs-plus: 0.8125rem; /* 13px  mono computer names, output */
+  --font-size-sm: 0.875rem;   /* 14px  secondary text, table cells */
+  --font-size-md: 1rem;       /* 16px  body */
+  --font-size-lg: 1.125rem;   /* 18px  lead paragraph, large body */
+  --font-size-xl: 1.25rem;    /* 20px  h4 */
+  --font-size-2xl: 1.5rem;    /* 24px  h3 */
+  --font-size-3xl: 1.875rem;  /* 30px  h2 */
+  --font-size-4xl: 2.25rem;   /* 36px  h1 */
+  --font-size-5xl: 3rem;      /* 48px  display */
+
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  --line-height-tight: 1.2;   /* display, h1-h2 */
+  --line-height-snug: 1.3;    /* h3-h4 */
+  --line-height-normal: 1.5;  /* body */
+  --line-height-relaxed: 1.65;/* long-form reading */
+
+  --letter-spacing-tight: -0.01em;
+  --letter-spacing-normal: 0;
+  --letter-spacing-wide: 0.04em; /* all-caps labels */
+
+  /* ---------- Semantic: brand ------------------------------------------ */
+  --color-brand: var(--palette-signal-500);         /* logo nodes, i-dot, ring nodes, running; same in both themes */
+  --color-brand-ink: var(--color-fg-default);       /* logo ring and letters */
+}
+
+/* ---------- Semantic: colour — dark (default) ------------------------------ */
+:root,
+[data-theme="dark"] {
+  --color-bg-canvas: #0e0d12;
+  --color-bg-surface: #15141a;
+  --color-bg-surface-raised: #15141a;
+  --color-bg-surface-sunken: #0e0d12;
+  --color-bg-subtle: #1d1c23;
+  --color-bg-subtle-hover: #29272f;
+  --color-bg-inverse: #f6f3ee;
+  --color-bg-backdrop: rgb(14 13 18 / 0.72);
+  --color-inverse-info-icon: #625d56;
+  --color-inverse-success-icon: #1f7f55;
+  --color-inverse-warning-icon: #9a6512;
+  --color-inverse-danger-icon: #c9381f;
+  --color-fg-default: #f6f3ee;
+  --color-fg-muted: #aaa49b;
+  --color-fg-subtle: #8a847a;
+  --color-fg-disabled: #5e5951;
+  --color-fg-inverse: #16151a;
+  --color-fg-link: #e8432a;
+  --color-fg-link-hover: #f08a75;
+  --color-border-default: #29272f;
+  --color-border-strong: #827c73;
+  --color-border-inverse: #cbc5ba;
+  --color-accent: #c9381f;
+  --color-accent-hover: #b3301a;
+  --color-accent-active: #a82a17;
+  --color-accent-subtle: #1f1210;
+  --color-accent-subtle-hover: #3a0f08;
+  --color-fg-on-accent: #ffffff;
+  --color-fg-accent: #e8432a;
+  --color-focus-ring: #e8432a;
+  --color-info-bg: #1d1c23;
+  --color-info-fg: #aaa49b;
+  --color-info-border: #29272f;
+  --color-info-icon: #aaa49b;
+  --color-info-solid: #77716a;
+  --color-success-bg: #13221b;
+  --color-success-fg: #46b884;
+  --color-success-border: #24543e;
+  --color-success-icon: #46b884;
+  --color-success-solid: #1d7650;
+  --color-warning-bg: #241d12;
+  --color-warning-fg: #e0a33a;
+  --color-warning-border: #5a4320;
+  --color-warning-icon: #e0a33a;
+  --color-warning-solid: #8f5d10;
+  --color-danger-bg: #1f1210;
+  --color-danger-fg: #e8432a;
+  --color-danger-border: #5e2418;
+  --color-danger-icon: #e8432a;
+  --color-danger-solid: #c9381f;
+  --color-danger-solid-hover: #b3301a;
+  --color-fg-on-danger: #ffffff;
+
+  --shadow-color: 0 0 0;
+  --shadow-1: 0 1px 2px rgb(var(--shadow-color) / 0.4);
+  --shadow-2: 0 2px 6px rgb(var(--shadow-color) / 0.45);
+  --shadow-3: 0 12px 32px -12px rgb(var(--shadow-color) / 0.45); /* toasts, menus */
+  --shadow-4: 0 24px 64px -24px rgb(var(--shadow-color) / 0.6); /* dialogs */
+  --shadow-drawer: 0 0 64px -16px rgb(var(--shadow-color) / 0.6);
+  --color-focus-ring-offset: var(--color-bg-canvas);
+  color-scheme: dark;
+}
+
+/* ---------- Semantic: colour — light ---------------------------------------- */
+[data-theme="light"] {
+  --color-bg-canvas: #f6f3ee;
+  --color-bg-surface: #fbfaf7;
+  --color-bg-surface-raised: #fbfaf7;
+  --color-bg-surface-sunken: #efebe4;
+  --color-bg-subtle: #efebe4;
+  --color-bg-subtle-hover: #e2ddd4;
+  --color-bg-inverse: #16151a;
+  --color-bg-backdrop: rgb(22 21 26 / 0.45);
+  --color-inverse-info-icon: #aaa49b;
+  --color-inverse-success-icon: #46b884;
+  --color-inverse-warning-icon: #e0a33a;
+  --color-inverse-danger-icon: #e8432a;
+  --color-fg-default: #16151a;
+  --color-fg-muted: #625d56;
+  --color-fg-subtle: #6f6a62;
+  --color-fg-disabled: #a8a196;
+  --color-fg-inverse: #f6f3ee;
+  --color-fg-link: #c9381f;
+  --color-fg-link-hover: #a82a17;
+  --color-border-default: #e2ddd4;
+  --color-border-strong: #7d776e;
+  --color-border-inverse: #45413b;
+  --color-accent: #c9381f;
+  --color-accent-hover: #b3301a;
+  --color-accent-active: #a82a17;
+  --color-accent-subtle: #fdeeeb;
+  --color-accent-subtle-hover: #fbd8d1;
+  --color-fg-on-accent: #ffffff;
+  --color-fg-accent: #c9381f;
+  --color-focus-ring: #e8432a;
+  --color-info-bg: #efebe4;
+  --color-info-fg: #625d56;
+  --color-info-border: #e2ddd4;
+  --color-info-icon: #625d56;
+  --color-info-solid: #625d56;
+  --color-success-bg: #f4f8f5;
+  --color-success-fg: #1e7c53;
+  --color-success-border: #a9cdb9;
+  --color-success-icon: #1f7f55;
+  --color-success-solid: #1d7650;
+  --color-warning-bg: #fcf9f3;
+  --color-warning-fg: #976311;
+  --color-warning-border: #dcc49b;
+  --color-warning-icon: #9a6512;
+  --color-warning-solid: #8f5d10;
+  --color-danger-bg: #fbeeea;
+  --color-danger-fg: #c9381f;
+  --color-danger-border: #ecb3a6;
+  --color-danger-icon: #c9381f;
+  --color-danger-solid: #c9381f;
+  --color-danger-solid-hover: #b3301a;
+  --color-fg-on-danger: #ffffff;
+
+  --shadow-color: 22 21 26;
+  --shadow-1: 0 1px 2px rgb(var(--shadow-color) / 0.08);
+  --shadow-2: 0 2px 6px rgb(var(--shadow-color) / 0.10);
+  --shadow-3: 0 12px 32px -12px rgb(var(--shadow-color) / 0.25);
+  --shadow-4: 0 24px 64px -24px rgb(var(--shadow-color) / 0.35);
+  --shadow-drawer: 0 0 64px -16px rgb(var(--shadow-color) / 0.35);
+  --color-brand: #e8432a;
+  --color-brand-ink: var(--color-fg-default);
+  color-scheme: light;
+}
+
+/* Follow the OS preference unless the page has explicitly chosen dark. */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --color-bg-canvas: #f6f3ee;
+    --color-bg-surface: #fbfaf7;
+    --color-bg-surface-raised: #fbfaf7;
+    --color-bg-surface-sunken: #efebe4;
+    --color-bg-subtle: #efebe4;
+    --color-bg-subtle-hover: #e2ddd4;
+    --color-bg-inverse: #16151a;
+    --color-bg-backdrop: rgb(22 21 26 / 0.45);
+    --color-inverse-info-icon: #aaa49b;
+    --color-inverse-success-icon: #46b884;
+    --color-inverse-warning-icon: #e0a33a;
+    --color-inverse-danger-icon: #e8432a;
+    --color-fg-default: #16151a;
+    --color-fg-muted: #625d56;
+    --color-fg-subtle: #6f6a62;
+    --color-fg-disabled: #a8a196;
+    --color-fg-inverse: #f6f3ee;
+    --color-fg-link: #c9381f;
+    --color-fg-link-hover: #a82a17;
+    --color-border-default: #e2ddd4;
+    --color-border-strong: #7d776e;
+    --color-border-inverse: #45413b;
+    --color-accent: #c9381f;
+    --color-accent-hover: #b3301a;
+    --color-accent-active: #a82a17;
+    --color-accent-subtle: #fdeeeb;
+    --color-accent-subtle-hover: #fbd8d1;
+    --color-fg-on-accent: #ffffff;
+    --color-fg-accent: #c9381f;
+    --color-focus-ring: #e8432a;
+    --color-info-bg: #efebe4;
+    --color-info-fg: #625d56;
+    --color-info-border: #e2ddd4;
+    --color-info-icon: #625d56;
+    --color-info-solid: #625d56;
+    --color-success-bg: #f4f8f5;
+    --color-success-fg: #1e7c53;
+    --color-success-border: #a9cdb9;
+    --color-success-icon: #1f7f55;
+    --color-success-solid: #1d7650;
+    --color-warning-bg: #fcf9f3;
+    --color-warning-fg: #976311;
+    --color-warning-border: #dcc49b;
+    --color-warning-icon: #9a6512;
+    --color-warning-solid: #8f5d10;
+    --color-danger-bg: #fbeeea;
+    --color-danger-fg: #c9381f;
+    --color-danger-border: #ecb3a6;
+    --color-danger-icon: #c9381f;
+    --color-danger-solid: #c9381f;
+    --color-danger-solid-hover: #b3301a;
+    --color-fg-on-danger: #ffffff;
+
+    --shadow-color: 22 21 26;
+    --shadow-1: 0 1px 2px rgb(var(--shadow-color) / 0.08);
+    --shadow-2: 0 2px 6px rgb(var(--shadow-color) / 0.10);
+    --shadow-3: 0 12px 32px -12px rgb(var(--shadow-color) / 0.25);
+    --shadow-4: 0 24px 64px -24px rgb(var(--shadow-color) / 0.35);
+    --shadow-drawer: 0 0 64px -16px rgb(var(--shadow-color) / 0.35);
+    --color-brand: #e8432a;
+    --color-brand-ink: var(--color-fg-default);
+    color-scheme: light;
+  }
+}
+
+:root {
+  /* ---------- Semantic: typography roles ------------------------------- */
+  --text-display: var(--font-weight-bold) var(--font-size-5xl) / var(--line-height-tight) var(--font-family-sans);
+  --text-h1: var(--font-weight-bold) var(--font-size-4xl) / var(--line-height-tight) var(--font-family-sans);
+  --text-h2: var(--font-weight-semibold) var(--font-size-3xl) / var(--line-height-tight) var(--font-family-sans);
+  --text-h3: var(--font-weight-semibold) var(--font-size-2xl) / var(--line-height-snug) var(--font-family-sans);
+  --text-h4: var(--font-weight-semibold) var(--font-size-xl) / var(--line-height-snug) var(--font-family-sans);
+  --text-body-lg: var(--font-weight-regular) var(--font-size-lg) / var(--line-height-normal) var(--font-family-sans);
+  --text-body: var(--font-weight-regular) var(--font-size-md) / var(--line-height-normal) var(--font-family-sans);
+  --text-body-sm: var(--font-weight-regular) var(--font-size-sm) / var(--line-height-normal) var(--font-family-sans);
+  --text-caption: var(--font-weight-regular) var(--font-size-xs) / var(--line-height-normal) var(--font-family-sans);
+  --text-label: var(--font-weight-medium) var(--font-size-sm) / var(--line-height-normal) var(--font-family-sans);
+  --text-overline: var(--font-weight-semibold) var(--font-size-xs) / var(--line-height-normal) var(--font-family-sans);
+  --text-code: var(--font-weight-regular) var(--font-size-sm) / var(--line-height-normal) var(--font-family-mono);
+
+  /* ---------- Semantic: spacing (4px base) ----------------------------- */
+  --space-0: 0;
+  --space-0-5: 0.125rem; /* 2px  hairline gaps */
+  --space-1: 0.25rem;    /* 4px  icon-to-label */
+  --space-2: 0.5rem;     /* 8px  inside chips, between inline items */
+  --space-3: 0.75rem;    /* 12px compact padding */
+  --space-4: 1rem;       /* 16px default padding, stack gap */
+  --space-5: 1.25rem;    /* 20px */
+  --space-6: 1.5rem;     /* 24px card padding, section gap (mobile) */
+  --space-8: 2rem;       /* 32px section gap */
+  --space-10: 2.5rem;    /* 40px */
+  --space-12: 3rem;      /* 48px page section spacing */
+  --space-16: 4rem;      /* 64px hero spacing */
+  --space-20: 5rem;      /* 80px */
+  --space-24: 6rem;      /* 96px */
+
+  /* ---------- Semantic: layout ----------------------------------------- */
+  --layout-breakpoint-sm: 36rem;   /* 576px  large phones (L2-055 SM) */
+  --layout-breakpoint-md: 48rem;   /* 768px  tablets (L2-055 MD) */
+  --layout-breakpoint-lg: 62rem;   /* 992px  laptops (L2-055 LG) */
+  --layout-breakpoint-xl: 75rem;   /* 1200px desktops (L2-055 XL) */
+  --layout-breakpoint-2xl: 96rem;  /* 1536px wide screens */
+
+  --layout-columns: 4;              /* grid columns at the current breakpoint */
+  --layout-gutter: var(--space-4);  /* gap between columns */
+  --layout-margin: var(--space-4);  /* page edge to content */
+  --layout-container-max: 80rem;    /* 1280px */
+  --layout-measure: 65ch;           /* max line length for prose */
+  --layout-sidebar-width: 16rem;    /* 256px */
+  --layout-topbar-height: 3.5rem;   /* 56px */
+
+  /* ---------- Semantic: shape ------------------------------------------ */
+  --radius-xs: 0.125rem;  /* 2px  checkbox */
+  --radius-sm: 0.25rem;   /* 4px  badges, inputs (compact) */
+  --radius-sm-md: 0.375rem; /* 6px tabs, segmented options */
+  --radius-md: 0.5rem;    /* 8px  buttons, inputs, panels */
+  --radius-lg: 0.75rem;   /* 12px dialogs, cards, toasts */
+  --radius-xl: 1rem;      /* 16px sheets */
+  --radius-full: 9999px;  /* pills, avatars */
+
+  --border-width-hairline: 1px;
+  --border-width-thick: 2px;
+
+  /* ---------- Semantic: elevation -------------------------------------- */
+  /* Shadow values live in the theme blocks above (--shadow-1 … -4, --shadow-drawer). */
+  --shadow-focus: 0 0 0 2px var(--color-focus-ring-offset), 0 0 0 4px var(--color-focus-ring);
+
+  /* ---------- Semantic: motion ----------------------------------------- */
+  --duration-instant: 0ms;
+  --duration-fast: 150ms;     /* hover, colour changes */
+  --duration-base: 200ms;     /* dialogs and toasts entering and leaving */
+  --duration-slow: 220ms;     /* drawers */
+  --duration-deliberate: 500ms;/* progress, skeleton shimmer cycles */
+  --ease-standard: cubic-bezier(0.23, 1, 0.32, 1); /* Magic Patterns EASE */
+  --ease-enter: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-exit: cubic-bezier(0.3, 0, 1, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* ---------- Semantic: z-order ---------------------------------------- */
+  --z-base: 0;
+  --z-raised: 1;
+  --z-sticky: 100;
+  --z-dropdown: 1000;
+  --z-overlay: 1200;
+  --z-modal: 1300;
+  --z-popover: 1400;
+  --z-toast: 1500;
+  --z-tooltip: 1600;
+
+  /* ---------- Semantic: interaction ------------------------------------ */
+  --target-min: 1.5rem;      /* 24px  WCAG 2.2 AA minimum target size */
+  --target-comfortable: 2.75rem; /* 44px recommended touch target */
+  --focus-ring-width: 2px;   /* :focus-visible outline in --color-focus-ring */
+  --focus-ring-offset: 2px;
+  --control-height-xs: 1.75rem; /* 28px tabs, segmented options */
+  --control-height-sm: 2rem;    /* 32px search */
+  --control-height-md: 2.25rem; /* 36px buttons, inputs, icon buttons */
+  --control-height-lg: 3rem;    /* 48px */
+
+}
+
+/* Responsive layout tokens: columns, gutters and margins grow with the viewport. */
+@media (min-width: 48rem) {
+  :root {
+    --layout-columns: 8;
+    --layout-gutter: var(--space-6);
+    --layout-margin: var(--space-8);
+  }
+}
+
+@media (min-width: 62rem) {
+  :root {
+    --layout-columns: 12;
+    --layout-gutter: var(--space-8);
+    --layout-margin: var(--space-12);
+  }
+}
+
+/* ---------- Preference overrides ------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0.01ms;
+    --duration-base: 0.01ms;
+    --duration-slow: 0.01ms;
+    --duration-deliberate: 0.01ms;
+    --duration-instant: 0ms;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --color-border-default: var(--color-border-strong);
+    --color-fg-muted: var(--color-fg-default);
+    --color-fg-subtle: var(--color-fg-muted);
+  }
+}
+
+/* Windows High Contrast / forced colours: hand control to system colours. */
+@media (forced-colors: active) {
+  :root {
+    --color-focus-ring: Highlight;
+    --color-border-default: CanvasText;
+    --color-border-strong: CanvasText;
+  }
+}

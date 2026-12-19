@@ -1,0 +1,21 @@
+// Ink ring, Signal nodes, and a halo in the ground colour that keeps each node
+// crisp against the ring (Magic Patterns brand.tsx).
+:host {
+  display: inline-flex;
+}
+
+.mark {
+  display: block;
+
+  &__ring {
+    fill: none;
+    stroke: var(--color-brand-ink);
+    stroke-width: 5;
+  }
+
+  &__node {
+    fill: var(--color-brand);
+    stroke: var(--color-bg-canvas);
+    stroke-width: 3;
+  }
+}

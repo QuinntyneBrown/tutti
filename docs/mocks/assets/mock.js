@@ -1,5 +1,5 @@
 /* mock.js — tiny runtime for HTML mocks. No framework, no build step.
-   - theme: ?theme=light|dark, localStorage, the mock bar toggle, or the `t` key
+   - theme: ?theme=light|dark, localStorage, the header or mock bar toggle, or the `t` key
    - chrome: ?chrome=0 hides the mock bar and notes (used for screenshots)
    - data-state links: elements with [data-set-state] swap data-state on a target
    Everything degrades gracefully when JavaScript is off. */
@@ -18,9 +18,15 @@
     root.dataset.theme = theme;
     if (persist) store('mock-theme', theme);
     document.querySelectorAll('[data-theme-toggle]').forEach(function (button) {
-      button.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
-      button.textContent = theme === 'dark' ? '☀ Light' : '☾ Dark';
-      button.setAttribute('aria-label', theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+      var label = theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
+      button.setAttribute('aria-label', label);
+      // The product's header toggle is an icon button (sun/moon swap in CSS); only the mock bar shows words.
+      if (button.closest('.mock-bar')) {
+        button.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
+        button.textContent = theme === 'dark' ? '☀ Light' : '☾ Dark';
+      } else {
+        button.setAttribute('title', label);
+      }
     });
   }
 

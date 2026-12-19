@@ -1,0 +1,63 @@
+import { DOCUMENT, Injectable, inject, signal } from '@angular/core';
+
+export type Theme = 'light' | 'dark';
+
+/** localStorage key that remembers the chosen theme on this computer (L2-056 AC6). */
+export const THEME_STORAGE_KEY = 'tutti-theme';
+
+/**
+ * The page theme. Dark is the default; with nothing stored it follows the OS
+ * (prefers-color-scheme). A choice is written to <html data-theme> and to
+ * localStorage, and restored on the next load.
+ */
+@Injectable({ providedIn: 'root' })
+export class ThemeService {
+  private readonly document = inject(DOCUMENT);
+  private readonly state = signal<Theme>(this.initial());
+
+  readonly theme = this.state.asReadonly();
+
+  constructor() {
+    if (this.stored()) {
+      this.apply(this.state());
+    }
+  }
+
+  set(theme: Theme): void {
+    this.state.set(theme);
+    this.apply(theme);
+    try {
+      this.document.defaultView?.localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // Storage can be unavailable (private mode); the choice still applies to this page.
+    }
+  }
+
+  toggle(): void {
+    this.set(this.state() === 'dark' ? 'light' : 'dark');
+  }
+
+  private initial(): Theme {
+    const stored = this.stored();
+    if (stored) {
+      return stored;
+    }
+    const prefersLight = this.document.defaultView?.matchMedia?.(
+      '(prefers-color-scheme: light)',
+    ).matches;
+    return prefersLight ? 'light' : 'dark';
+  }
+
+  private stored(): Theme | null {
+    try {
+      const value = this.document.defaultView?.localStorage.getItem(THEME_STORAGE_KEY);
+      return value === 'light' || value === 'dark' ? value : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private apply(theme: Theme): void {
+    this.document.documentElement.setAttribute('data-theme', theme);
+  }
+}

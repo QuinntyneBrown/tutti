@@ -12,7 +12,7 @@ The factory page shows this computer and every peer with status, OS, agent versi
 
 Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- [L2-039](../specs/L2.md#l2-039-peers-page) — Peers page (AC1-AC3, adapted to the strip of peer cards)
+- [L2-039](../specs/L2.md#l2-039-computers-panel) — Computers panel (AC1-AC4)
 
 ## Design
 

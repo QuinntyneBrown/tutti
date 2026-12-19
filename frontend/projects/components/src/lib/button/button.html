@@ -1,0 +1,6 @@
+@if (busy()) {
+  <tutti-icon class="button__spinner" name="loader" />
+} @else {
+  <ng-content select="[tuttiButtonIcon], tutti-icon" />
+}
+<ng-content />
