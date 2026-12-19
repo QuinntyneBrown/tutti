@@ -3,11 +3,14 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Connections;
 using Microsoft.Extensions.FileProviders;
+using Tutti.Node.Adapters;
+using Tutti.Node.Agents;
 using Tutti.Node.Api;
 using Tutti.Node.Health;
 using Tutti.Node.Identity;
 using Tutti.Node.Jobs;
 using Tutti.Node.Ledger;
+using Tutti.Node.Seams;
 using Tutti.Node.Security;
 using Tutti.Node.Storage;
 
@@ -46,6 +49,12 @@ public static class NodeApp
         builder.Services.AddSingleton<LocalLedger>();
         builder.Services.AddSingleton<JobQueries>();
         builder.Services.AddSingleton<JobSubmission>();
+        // L2-028: agent profiles; ADR-0002: every child process goes through IProcessRunner.
+        builder.Services.AddSingleton<IProcessRunner, ProcessRunner>();
+        builder.Services.AddSingleton<IProcessEnvironment, SystemEnvironment>();
+        builder.Services.AddSingleton<AgentResolver>();
+        builder.Services.AddSingleton<AgentRegistry>();
+        builder.Services.AddHostedService<AgentProbeService>();
         configure?.Invoke(builder);
 
         var app = builder.Build();

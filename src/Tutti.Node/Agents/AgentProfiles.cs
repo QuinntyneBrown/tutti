@@ -1,0 +1,107 @@
+using Tutti.Node.Seams;
+
+namespace Tutti.Node.Agents;
+
+/// <summary>Settings for one agent profile under <c>Tutti:Agents:&lt;name&gt;</c> (L2-028).</summary>
+public sealed class AgentProfileOptions
+{
+    public string? Path { get; set; }
+    public string[]? Arguments { get; set; }
+    public string? DefaultModel { get; set; }
+    public int? TimeoutSeconds { get; set; }
+}
+
+/// <summary>An agent CLI the node can run: argument template with <c>{prompt}</c>, <c>{model}</c>, <c>{workspace}</c>.</summary>
+public sealed record AgentProfile(string Name, IReadOnlyList<string> ArgumentTemplate, string? DefaultModel, TimeSpan Timeout, string? ConfiguredPath = null)
+{
+    public const int MinTimeoutSeconds = 60;
+    public const int MaxTimeoutSeconds = 14_400;
+    public const int DefaultTimeoutSeconds = 1800;
+
+    /// <summary>The built-in profile for Claude Code, run non-interactively in the job's workspace.</summary>
+    public static AgentProfile Claude { get; } = new(
+        "claude",
+        ["-p", "{prompt}", "--model", "{model}", "--permission-mode", "bypassPermissions", "--output-format", "text"],
+        "sonnet",
+        TimeSpan.FromSeconds(DefaultTimeoutSeconds));
+
+    public static IReadOnlyList<AgentProfile> FromConfiguration(IConfiguration configuration)
+    {
+        var section = configuration.GetSection("Tutti:Agents");
+        var profiles = new Dictionary<string, AgentProfile>(StringComparer.OrdinalIgnoreCase) { [Claude.Name] = Claude };
+        foreach (var child in section.GetChildren())
+        {
+            var o = child.Get<AgentProfileOptions>() ?? new AgentProfileOptions();
+            var name = child.Key.ToLowerInvariant();
+            var baseline = profiles.GetValueOrDefault(name) ?? new AgentProfile(name, ["{prompt}"], null, TimeSpan.FromSeconds(DefaultTimeoutSeconds));
+            profiles[name] = baseline with
+            {
+                ArgumentTemplate = o.Arguments is { Length: > 0 } a ? a : baseline.ArgumentTemplate,
+                DefaultModel = o.DefaultModel ?? baseline.DefaultModel,
+                Timeout = o.TimeoutSeconds is { } t ? TimeSpan.FromSeconds(Math.Clamp(t, MinTimeoutSeconds, MaxTimeoutSeconds)) : baseline.Timeout,
+                ConfiguredPath = string.IsNullOrWhiteSpace(o.Path) ? null : o.Path,
+            };
+        }
+        return profiles.Values.OrderBy(p => p.Name, StringComparer.Ordinal).ToList();
+    }
+}
+
+/// <summary>Builds an agent's argument list from its template (L2-028 AC4).</summary>
+public static class AgentArguments
+{
+    /// <summary>
+    /// Each template entry becomes exactly one argument, with placeholders substituted as literal text,
+    /// so a prompt like <c>; rm -rf ~</c> reaches the agent unchanged and never meets a shell.
+    /// </summary>
+    public static IReadOnlyList<string> Build(AgentProfile profile, string prompt, string? model, string workspace) =>
+        profile.ArgumentTemplate
+            .Select(entry => entry
+                .Replace("{prompt}", "\u0000P\u0000", StringComparison.Ordinal)
+                .Replace("{model}", model ?? profile.DefaultModel ?? "", StringComparison.Ordinal)
+                .Replace("{workspace}", workspace, StringComparison.Ordinal)
+                .Replace("\u0000P\u0000", prompt, StringComparison.Ordinal))
+            .ToList();
+}
+
+/// <summary>
+/// Finds an agent's executable (L2-028): configuration, then <c>TUTTI_AGENT_&lt;NAME&gt;_BIN</c>, then
+/// well-known install folders, then <c>PATH</c>. On Windows only <c>.exe</c> and <c>.com</c> files are used:
+/// batch wrappers would run through <c>cmd.exe</c>, which parses arguments.
+/// </summary>
+public sealed class AgentResolver(IProcessEnvironment env)
+{
+    public string? Resolve(AgentProfile profile)
+    {
+        if (profile.ConfiguredPath is { } configured) return Existing(configured);
+        if (env.Get($"TUTTI_AGENT_{profile.Name.ToUpperInvariant()}_BIN") is { Length: > 0 } fromEnv) return Existing(fromEnv);
+        foreach (var dir in WellKnownFolders(profile.Name).Concat(PathFolders()))
+            foreach (var candidate in Candidates(dir, profile.Name))
+                if (File.Exists(candidate)) return Path.GetFullPath(candidate);
+        return null;
+    }
+
+    private static string? Existing(string path) => File.Exists(path) ? Path.GetFullPath(path) : null;
+
+    private IEnumerable<string> PathFolders() =>
+        (env.Get("PATH") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    private IEnumerable<string> WellKnownFolders(string name)
+    {
+        var home = env.Get("HOME") ?? env.Get("USERPROFILE");
+        if (string.IsNullOrEmpty(home)) yield break;
+        yield return Path.Combine(home, ".local", "bin");
+        yield return Path.Combine(home, $".{name}", "local");
+        if (OperatingSystem.IsWindows())
+        {
+            if (env.Get("LOCALAPPDATA") is { Length: > 0 } local) yield return Path.Combine(local, "Programs", name);
+        }
+        else
+        {
+            yield return "/opt/homebrew/bin";
+            yield return "/usr/local/bin";
+        }
+    }
+
+    private static IEnumerable<string> Candidates(string dir, string name) =>
+        OperatingSystem.IsWindows() ? [Path.Combine(dir, name + ".exe"), Path.Combine(dir, name + ".com")] : [Path.Combine(dir, name)];
+}

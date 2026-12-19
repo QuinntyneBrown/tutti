@@ -1,0 +1,18 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Agent profiles and CLI probe
+
+Container_Boundary(a, "Agents") {
+  Component(reg, "AgentRegistry", "Service", "Profiles and statuses, capabilities")
+  Component(res, "AgentResolver", "Service", "Config, env var, well-known, PATH")
+  Component(svc, "AgentProbeService", "BackgroundService", "Start-up and every 10 min")
+  Component(args, "AgentArguments", "Static", "Template to argument list")
+  Component(run, "ProcessRunner", "IProcessRunner", "ArgumentList, timeout, tree kill")
+  Component(env, "SystemEnvironment", "IProcessEnvironment", "Environment variables")
+}
+Rel(svc, reg, "ProbeAllAsync")
+Rel(reg, res, "Resolve")
+Rel(res, env, "PATH, HOME, TUTTI_AGENT_*")
+Rel(reg, run, "--version, 8 s")
+@enduml

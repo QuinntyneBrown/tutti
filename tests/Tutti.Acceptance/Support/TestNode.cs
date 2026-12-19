@@ -41,6 +41,15 @@ public sealed class TestNode : WebApplicationFactory<Program>
         return client;
     }
 
+    private readonly Dictionary<string, string> _settings = [];
+
+    /// <summary>Adds a configuration setting; call before the node is first used.</summary>
+    public TestNode WithSetting(string key, string value)
+    {
+        _settings[key] = value;
+        return this;
+    }
+
     public string DataDirectory { get; }
     public string WebRoot { get; }
     public ListLoggerProvider Logs { get; } = new();
@@ -49,6 +58,7 @@ public sealed class TestNode : WebApplicationFactory<Program>
     {
         builder.UseSetting("Tutti:Data:Directory", DataDirectory);
         builder.UseSetting("Tutti:Web:Root", WebRoot);
+        foreach (var (key, value) in _settings) builder.UseSetting(key, value);
         builder.ConfigureLogging(l => l.AddProvider(Logs));
         builder.ConfigureTestServices(services => services.AddTuttiFakes());
     }

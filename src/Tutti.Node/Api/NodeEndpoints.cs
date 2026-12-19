@@ -1,3 +1,4 @@
+using Tutti.Node.Agents;
 using Tutti.Node.Health;
 using Tutti.Node.Security;
 using Tutti.Node.Storage;
@@ -18,9 +19,10 @@ public static class NodeEndpoints
         });
 
         // L2-018 AC2: this node's stable identity.
-        api.MapGet("/node", (CurrentNode current) =>
+        // L2-028 AC1: and the probe result of each agent profile.
+        api.MapGet("/node", (CurrentNode current, AgentRegistry agents) =>
             current.Identity is { } id
-                ? Results.Ok(new { nodeId = id.NodeId, name = id.Name })
+                ? Results.Ok(new { nodeId = id.NodeId, name = id.Name, agents = agents.Statuses })
                 : Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: "Storage is unavailable"));
 
         // L2-018 AC3 (storage); mesh and agents join in later slices (L2-054).
@@ -31,6 +33,9 @@ public static class NodeEndpoints
                 ? Results.Json(body, statusCode: StatusCodes.Status503ServiceUnavailable)
                 : Results.Ok(body);
         });
+
+        // L2-040 AC4: "Check again" re-runs the agent probe.
+        api.MapPost("/node/agents/probe", async (AgentRegistry agents, CancellationToken ct) => Results.Ok(await agents.ProbeAllAsync(ct)));
 
         return api;
     }

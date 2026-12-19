@@ -1,0 +1,55 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Agent profiles and CLI probe
+
+class AgentProfile {
+  +Name: string
+  +ArgumentTemplate: list
+  +DefaultModel: string?
+  +Timeout: TimeSpan
+  +ConfiguredPath: string?
+  +FromConfiguration(config): list
+}
+class AgentStatus {
+  +Name
+  +Installed: bool
+  +Path: string?
+  +Version: string?
+  +Reason: string?
+  +CheckedAt
+}
+class AgentRegistry {
+  +Profiles
+  +Statuses
+  +Capabilities
+  +ProbeAllAsync(ct)
+}
+class AgentResolver {
+  +Resolve(profile): string?
+}
+class AgentArguments <<static>> {
+  +Build(profile, prompt, model, workspace): list
+}
+interface IProcessRunner {
+  +RunAsync(spec, onOutput, ct): ProcessResult
+}
+interface IProcessEnvironment {
+  +Get(name): string?
+  +All(): map
+}
+AgentRegistry --> AgentProfile
+AgentRegistry --> AgentStatus
+AgentRegistry --> AgentResolver
+AgentRegistry --> IProcessRunner
+AgentResolver --> IProcessEnvironment
+AgentArguments ..> AgentProfile
+@enduml

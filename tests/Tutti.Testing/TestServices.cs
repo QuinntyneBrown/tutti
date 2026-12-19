@@ -18,6 +18,8 @@ public static class TestServices
         services.RemoveAll<IRealtimeNotifier>().AddSingleton<FakeRealtimeNotifier>().AddSingleton<IRealtimeNotifier>(sp => sp.GetRequiredService<FakeRealtimeNotifier>());
         services.RemoveAll<IWorkspaceProvider>().AddSingleton<FakeWorkspaceProvider>().AddSingleton<IWorkspaceProvider>(sp => sp.GetRequiredService<FakeWorkspaceProvider>());
         services.RemoveAll<ISecretStore>().AddSingleton<FakeSecretStore>().AddSingleton<ISecretStore>(sp => sp.GetRequiredService<FakeSecretStore>());
+        services.RemoveAll<IProcessRunner>().AddSingleton<FakeProcessRunner>().AddSingleton<IProcessRunner>(sp => sp.GetRequiredService<FakeProcessRunner>());
+        services.RemoveAll<IProcessEnvironment>().AddSingleton<FakeEnvironment>().AddSingleton<IProcessEnvironment>(sp => sp.GetRequiredService<FakeEnvironment>());
         services.RemoveAll<IMeshTransport>().AddSingleton(network).AddSingleton(_ => network.Join(nodeName));
         return services;
     }

@@ -16,7 +16,7 @@ Tick a slice when its issue is Completed. Each slice is no more than 4 days.
 - [x] [011 — Submit a job through the API](011-submit-a-job.md) — 3 days
 - [x] [012 — Query jobs and job history](012-query-jobs.md) — 2.5 days
 - [x] [013 — Deduplicate active jobs on one node](013-deduplicate-active-jobs.md) — 2 days
-- [ ] [014 — Agent profiles and CLI probe](014-agent-profiles-and-probe.md) — 3 days
+- [x] [014 — Agent profiles and CLI probe](014-agent-profiles-and-probe.md) — 3 days
 - [ ] [015 — Isolated job workspace and repository checkout](015-isolated-job-workspace.md) — 3 days
 - [ ] [016 — Run the agent with a local worker](016-local-worker-runs-agent.md) — 4 days
 - [ ] [017 — Redact credentials from output and logs](017-redact-credentials.md) — 2.5 days

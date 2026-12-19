@@ -1,0 +1,39 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Probe an agent — Agent profiles and CLI probe
+
+box "Backend — Tutti.Node" #D1FADF
+  participant "AgentProbeService" as svc
+  participant "AgentRegistry" as reg
+  participant "AgentResolver" as res
+  participant "ProcessRunner" as run
+end box
+participant "claude" as cli
+svc -> reg : ProbeAllAsync()
+reg -> res : Resolve(claude)
+alt not found
+  res --> reg : null
+  reg -> reg : installed=false, reason=not-found
+else found
+  res --> reg : /home/u/.local/bin/claude
+  reg -> run : RunAsync([--version], 8 s)
+  run -> cli : start
+  alt exits in time
+    cli --> run : 2.1.0 (Claude Code)
+    reg -> reg : installed=true, version
+  else timeout
+    run -> cli : SIGTERM, then kill tree
+    reg -> reg : installed=false, reason=probe-timeout
+  end
+end
+svc -> svc : wait 10 min (TimeProvider)
+@enduml

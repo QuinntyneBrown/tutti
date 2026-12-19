@@ -76,3 +76,38 @@ public sealed class FakeSecretStore : ISecretStore
         return Task.CompletedTask;
     }
 }
+
+/// <summary>A process runner that answers from a script instead of starting processes (ADR-0002).</summary>
+public sealed class FakeProcessRunner : IProcessRunner
+{
+    public ConcurrentQueue<ProcessSpec> Runs { get; } = new();
+
+    /// <summary>Returns the output lines and the result for each run. Default: prints "fake 1.0.0", exits 0.</summary>
+    public Func<ProcessSpec, CancellationToken, Task<(IReadOnlyList<string> Output, ProcessResult Result)>> Script { get; set; } =
+        (_, _) => Task.FromResult(Exit(0, "fake 1.0.0"));
+
+    public static (IReadOnlyList<string>, ProcessResult) Exit(int code, params string[] output) => (output, new ProcessResult(code, false));
+
+    public static (IReadOnlyList<string>, ProcessResult) TimedOut(params string[] output) => (output, new ProcessResult(-1, true));
+
+    public static (IReadOnlyList<string>, ProcessResult) NotStarted(string error) => ([], new ProcessResult(-1, false, error));
+
+    public async Task<ProcessResult> RunAsync(ProcessSpec spec, Func<string, ValueTask>? onOutput, CancellationToken cancellationToken)
+    {
+        Runs.Enqueue(spec);
+        var (output, result) = await Script(spec, cancellationToken);
+        if (onOutput is not null)
+            foreach (var line in output) await onOutput(line);
+        return result;
+    }
+}
+
+/// <summary>An environment that starts empty, so tests never find the developer's real tools or tokens.</summary>
+public sealed class FakeEnvironment : IProcessEnvironment
+{
+    public ConcurrentDictionary<string, string> Variables { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    public string? Get(string name) => Variables.TryGetValue(name, out var v) ? v : null;
+
+    public IReadOnlyDictionary<string, string> All() => new Dictionary<string, string>(Variables, StringComparer.OrdinalIgnoreCase);
+}

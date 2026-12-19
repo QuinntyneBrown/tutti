@@ -1,0 +1,13 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Containers — Agent profiles and CLI probe
+
+System_Boundary(n, "Tutti node") {
+  Container(api, "Local API", "ASP.NET Core", "GET /api/node, POST /api/node/agents/probe")
+  Container(agents, "Agents", ".NET", "Profiles, resolver, registry, probe service")
+}
+System_Ext(agent, "Agent CLI")
+Rel(api, agents, "Reads statuses")
+Rel(agents, agent, "Runs --version")
+@enduml

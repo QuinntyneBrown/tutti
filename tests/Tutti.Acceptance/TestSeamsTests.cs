@@ -15,6 +15,8 @@ public class TestSeamsTests(TestNode node) : IClassFixture<TestNode>
     [InlineData(typeof(IRealtimeNotifier))]
     [InlineData(typeof(IWorkspaceProvider))]
     [InlineData(typeof(ISecretStore))]
+    [InlineData(typeof(IProcessRunner))]
+    [InlineData(typeof(IProcessEnvironment))]
     [InlineData(typeof(TimeProvider))]
     public void Seams_resolve_to_fakes(Type seam)
     {

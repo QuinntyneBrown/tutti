@@ -58,6 +58,37 @@ public interface ISecretStore
     Task DeleteAsync(string name, CancellationToken cancellationToken);
 }
 
+/// <summary>One child process to start: an executable and its arguments, passed as a list and never through a shell.</summary>
+public sealed record ProcessSpec(
+    string FileName,
+    IReadOnlyList<string> Arguments,
+    string? WorkingDirectory,
+    TimeSpan Timeout,
+    IReadOnlyDictionary<string, string?>? Environment = null);
+
+/// <summary>How a process ended. <see cref="StartError"/> is set when it could not be started at all.</summary>
+public sealed record ProcessResult(int ExitCode, bool TimedOut, string? StartError = null)
+{
+    public bool Started => StartError is null;
+}
+
+/// <summary>
+/// Starts child processes: agent CLIs and git (ADR-0002). Output lines (stdout and stderr) go to
+/// <c>onOutput</c>; on timeout or cancellation the whole process tree is stopped.
+/// </summary>
+public interface IProcessRunner
+{
+    Task<ProcessResult> RunAsync(ProcessSpec spec, Func<string, ValueTask>? onOutput, CancellationToken cancellationToken);
+}
+
+/// <summary>The node process's environment variables (L2-028 resolution, L2-048 redaction).</summary>
+public interface IProcessEnvironment
+{
+    string? Get(string name);
+
+    IReadOnlyDictionary<string, string> All();
+}
+
 /// <summary>
 /// Real adapters (processes, sockets, credential stores) call <see cref="Check"/> before touching
 /// the outside world. Test assemblies set <see cref="Blocked"/>, so a test that reaches a real
