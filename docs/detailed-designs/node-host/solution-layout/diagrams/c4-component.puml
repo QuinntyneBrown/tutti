@@ -1,0 +1,21 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Solution layout and test harness
+
+Container_Boundary(nodeSvc, "Tutti.Node") {
+  Component(program, "Program", "Minimal API host", "Builds the WebApplication and maps the /api group")
+  Component(ping, "GET /api/ping", "Minimal API endpoint", "Liveness probe that proves the host is up")
+}
+Container_Boundary(acc, "Tutti.Acceptance") {
+  Component(pingTests, "PingTests", "xUnit test class", "Calls /api/ping through an in-memory client")
+  Component(factory, "WebApplicationFactory<Program>", "ASP.NET Core test host", "Runs Program in memory")
+}
+Container_Boundary(tooling, "Tooling tests") {
+  Component(trace, "traceability.test.mjs", "node --test", "Checks every acceptance test file has a Traces to header")
+}
+Rel(pingTests, factory, "Creates client from")
+Rel(factory, program, "Boots")
+Rel(program, ping, "Maps")
+Rel(trace, pingTests, "Reads header of")
+@enduml

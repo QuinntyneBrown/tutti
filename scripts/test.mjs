@@ -1,0 +1,37 @@
+#!/usr/bin/env node
+// Runs every test suite in the repository and fails if any of them fails:
+// the Node tests for the tooling, the .NET unit and acceptance tests, and the
+// Angular unit tests. `npm test` calls this before every push.
+import { spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const web = path.join(root, 'src', 'Tutti.Web');
+const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+
+const suites = [
+  { name: 'tooling (node --test)', cmd: process.execPath, args: ['--test', 'tests/*.test.mjs'], cwd: root },
+  { name: '.NET (dotnet test)', cmd: 'dotnet', args: ['test', 'Tutti.slnx', '--nologo', '--verbosity', 'quiet'], cwd: root },
+  { name: 'Angular (ng test)', cmd: npm, args: ['test', '--', '--watch=false'], cwd: web, needs: path.join(web, 'node_modules') },
+];
+
+const only = process.argv.slice(2);
+let failed = 0;
+for (const suite of suites) {
+  if (only.length && !only.some((o) => suite.name.toLowerCase().includes(o.toLowerCase()))) continue;
+  console.log(`\n=== ${suite.name} ===`);
+  if (suite.needs && !existsSync(suite.needs)) {
+    console.error(`Missing ${path.relative(root, suite.needs)}: run "npm ci" in ${path.relative(root, suite.cwd)} first.`);
+    failed++;
+    continue;
+  }
+  const res = spawnSync(suite.cmd, suite.args, { cwd: suite.cwd, stdio: 'inherit', shell: process.platform === 'win32' && suite.cmd === npm });
+  if (res.status !== 0) {
+    console.error(`--- ${suite.name} failed (exit ${res.status ?? res.error?.code})`);
+    failed++;
+  }
+}
+console.log(failed ? `\n${failed} suite(s) failed` : '\nAll suites passed');
+process.exit(failed ? 1 : 0);

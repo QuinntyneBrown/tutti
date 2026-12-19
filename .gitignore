@@ -1,2 +1,9 @@
 node_modules/
 .deployed-at
+bin/
+obj/
+.angular/
+src/Tutti.Web/dist/
+src/Tutti.Node/wwwroot/
+*.user
+TestResults/

@@ -1,0 +1,32 @@
+@startuml
+title UML sequence behaviour — Run npm test
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor "Developer" as dev
+box "Tooling — Node.js" #E0F2FE
+  participant "scripts/test.mjs" as runner
+  participant "node --test" as tooling
+end box
+box "Backend — Tutti.Node tests" #D1FADF
+  participant "dotnet test" as dotnet
+  participant "PingTests" as ping
+  participant "Program (in-process)" as program
+end box
+box "Frontend — Tutti.Web tests" #ECFDF3
+  participant "ng test (Vitest, jsdom)" as ng
+end box
+dev -> runner : npm test
+runner -> tooling : tests/*.test.mjs (incl. L2-057 AC3 header check)
+tooling --> runner : exit code
+runner -> dotnet : Tutti.slnx
+dotnet -> ping : run
+ping -> program : GET /api/ping
+program --> ping : 200 OK
+dotnet --> runner : exit code
+runner -> ng : test --watch=false
+ng --> runner : exit code
+runner --> dev : "All suites passed" or count of failed suites, exit 1
+@enduml

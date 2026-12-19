@@ -1,0 +1,22 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Containers — Solution layout and test harness
+
+Person(dev, "Developer", "Runs npm test")
+System_Boundary(repo, "Tutti repository") {
+  Container(runner, "Test runner", "Node.js script", "scripts/test.mjs runs every suite and fails if any fails")
+  Container(nodeSvc, "Tutti.Node", "ASP.NET Core, .NET 10", "Local API, mesh, worker and UI host on each computer")
+  Container(web, "Tutti.Web", "Angular 22", "Single-page factory UI")
+  Container(acc, "Tutti.Acceptance", "xUnit", "Boots Tutti.Node in-process and drives its API")
+  Container(unit, "Tutti.Node.Tests", "xUnit", "Unit tests for node components")
+  Container(tooling, "Tooling tests", "node --test", "Issues Viewer, gateway and traceability checks")
+}
+Rel(dev, runner, "Runs", "npm test")
+Rel(runner, tooling, "Runs")
+Rel(runner, acc, "Runs", "dotnet test")
+Rel(runner, unit, "Runs", "dotnet test")
+Rel(runner, web, "Runs unit tests of", "ng test, Vitest")
+Rel(acc, nodeSvc, "Hosts in-process", "WebApplicationFactory")
+Rel(unit, nodeSvc, "References")
+@enduml

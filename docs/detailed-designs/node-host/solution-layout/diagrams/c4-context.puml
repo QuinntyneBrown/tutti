@@ -1,0 +1,16 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System Context — Solution layout and test harness
+
+Person(dev, "Developer", "Builds Tutti and runs npm test before every push")
+System(tutti, "Tutti repository", "Node service, web UI, tooling and their tests")
+System_Ext(dotnet, ".NET 10 SDK", "Builds and tests the node")
+System_Ext(node, "Node.js and npm", "Runs the tooling tests and the Angular toolchain")
+System_Ext(git, "Git remote (main)", "Receives pushes when npm test is green")
+
+Rel(dev, tutti, "Edits and runs npm test in")
+Rel(tutti, dotnet, "Builds and tests with", "dotnet test")
+Rel(tutti, node, "Runs tooling and UI tests with", "node --test, ng test")
+Rel(dev, git, "Pushes to")
+@enduml

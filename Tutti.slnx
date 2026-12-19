@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Tutti.Node/Tutti.Node.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Tutti.Acceptance/Tutti.Acceptance.csproj" />
+    <Project Path="tests/Tutti.Node.Tests/Tutti.Node.Tests.csproj" />
+  </Folder>
+</Solution>
