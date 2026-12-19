@@ -1,0 +1,140 @@
+<div class="backdrop" (click)="close()"></div>
+<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="new-job-title" aria-describedby="new-job-desc">
+  <form class="dialog__panel dialog__panel--lg new-job" novalidate cdkTrapFocus (submit)="submit($event)">
+    <div class="dialog__header">
+      <div class="new-job__heading">
+        <h2 class="dialog__title" id="new-job-title">New job</h2>
+        <p class="new-job__desc" id="new-job-desc">Queued jobs run on the first free computer that can take them.</p>
+      </div>
+      <button class="btn btn--ghost btn--icon" type="button" aria-label="Close" [disabled]="busy()" (click)="close()">
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg>
+      </button>
+    </div>
+
+    <div class="dialog__body stack">
+      @if (failed()) {
+        <div class="alert alert--danger" role="alert">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="m9 9 6 6M15 9l-6 6" /></svg>
+          <div class="alert__body">
+            <div class="alert__title">Couldn't queue the job</div>
+            <div>The Tutti service on this computer didn't answer. Your draft is still here; try again in a moment.</div>
+          </div>
+        </div>
+      }
+      @if (summary().length) {
+        <div class="alert alert--danger form-summary" role="alert">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="m9 9 6 6M15 9l-6 6" /></svg>
+          <div class="alert__body">
+            <div class="alert__title">Fix {{ summary().length }} {{ summary().length === 1 ? 'thing' : 'things' }} before queuing</div>
+            <ul class="new-job__summary">
+              @for (item of summary(); track item.field) {
+                <li><button class="new-job__summary-link" type="button" (click)="focus(item.field)">{{ item.label }}: {{ item.message }}</button></li>
+              }
+            </ul>
+          </div>
+        </div>
+      }
+
+      <div class="form-row new-job__choices">
+        <div class="field">
+          <span class="field__label" id="nj-kind-label">Kind</span>
+          <div class="segmented segmented--field" role="group" aria-labelledby="nj-kind-label">
+            @for (kind of kinds; track kind) {
+              <button type="button" [attr.aria-pressed]="v().kind === kind" [disabled]="busy()" (click)="set('kind', kind)">{{ kind }}</button>
+            }
+          </div>
+          @if (errors().kind; as e) { <span class="field__error">{{ e }}</span> }
+        </div>
+        <div class="field">
+          <span class="field__label" id="nj-priority-label">Priority</span>
+          <div class="segmented segmented--field" role="group" aria-labelledby="nj-priority-label">
+            @for (p of priorities; track p) {
+              <button type="button" [attr.aria-pressed]="v().priority === p" [disabled]="busy()" (click)="set('priority', p)">{{ p }}</button>
+            }
+          </div>
+          @if (errors().priority; as e) { <span class="field__error">{{ e }}</span> }
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="nj-title">Title</label>
+        <input class="input" id="nj-title" type="text" maxlength="200" autocomplete="off" [value]="v().title" [readOnly]="busy()"
+          [attr.aria-invalid]="errors().title ? true : null" [attr.aria-describedby]="errors().title ? 'nj-title-error' : null"
+          (input)="text('title', $event)" />
+        @if (errors().title; as e) { <span class="field__error" id="nj-title-error">{{ e }}</span> }
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="nj-prompt">Prompt</label>
+        <textarea class="textarea" id="nj-prompt" rows="5" maxlength="65536" [value]="v().prompt" [readOnly]="busy()"
+          [attr.aria-invalid]="errors().prompt ? true : null"
+          [attr.aria-describedby]="errors().prompt ? 'nj-prompt-error nj-prompt-help' : 'nj-prompt-help'"
+          (input)="text('prompt', $event)"></textarea>
+        <span class="field__counter" aria-live="polite">{{ v().prompt.length.toLocaleString('en') }} / 65,536</span>
+        @if (errors().prompt; as e) { <span class="field__error" id="nj-prompt-error">{{ e }}</span> }
+        <span class="field__help" id="nj-prompt-help">What the agent should do. It also gets the job ID, its workspace and the results of any jobs this one depends on.</span>
+      </div>
+
+      <div class="form-row form-row--3">
+        <div class="form-row__wide">
+          <div class="field">
+            <label class="field__label" for="nj-repo">Repository address <span class="optional">(optional)</span></label>
+            <input class="input mono" id="nj-repo" type="url" autocomplete="off" placeholder="https://github.com/team/repo.git" [value]="v().repositoryUrl" [readOnly]="busy()"
+              [attr.aria-invalid]="errors().repo ? true : null" [attr.aria-describedby]="errors().repo ? 'nj-repo-error' : null"
+              (input)="text('repositoryUrl', $event)" />
+            @if (errors().repo; as e) { <span class="field__error" id="nj-repo-error">{{ e }}</span> }
+          </div>
+        </div>
+        <div class="field">
+          <label class="field__label" for="nj-ref">Branch or tag <span class="optional">(optional)</span></label>
+          <input class="input mono" id="nj-ref" type="text" autocomplete="off" placeholder="main" [value]="v().repositoryRef" [readOnly]="busy()"
+            [attr.aria-invalid]="errors().ref ? true : null" [attr.aria-describedby]="errors().ref ? 'nj-ref-error' : null"
+            (input)="text('repositoryRef', $event)" />
+          @if (errors().ref; as e) { <span class="field__error" id="nj-ref-error">{{ e }}</span> }
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="nj-caps">Required capabilities <span class="optional">(optional)</span></label>
+        <div class="tag-input">
+          @for (cap of v().capabilities; track cap) {
+            <span class="chip" aria-pressed="true">{{ cap }} <button class="remove" type="button" [attr.aria-label]="'Remove ' + cap" [disabled]="busy()" (click)="removeCap(cap)">×</button></span>
+          }
+          <input class="input" id="nj-caps" type="text" autocomplete="off" placeholder="Add, e.g. os:linux" [readOnly]="busy()"
+            [attr.aria-invalid]="errors().caps ? true : null"
+            [attr.aria-describedby]="errors().caps ? 'nj-caps-error nj-caps-help' : 'nj-caps-help'"
+            (input)="capInput($event)" (keydown)="capKey($event)" (blur)="addCap()" />
+        </div>
+        @if (errors().caps; as e) { <span class="field__error" id="nj-caps-error">{{ e }}</span> }
+        <span class="field__help" id="nj-caps-help">Only computers with every one of these can run the job. Press Enter after each.</span>
+      </div>
+
+      <div class="form-row form-row--end">
+        <div class="field">
+          <span class="field__label" id="nj-attempts-label">Attempts</span>
+          <div class="segmented segmented--field" role="group" aria-labelledby="nj-attempts-label">
+            @for (n of attempts; track n) {
+              <button type="button" [attr.aria-pressed]="v().maxAttempts === n" [disabled]="busy()" (click)="set('maxAttempts', n)">{{ n }}</button>
+            }
+          </div>
+          @if (errors().attempts; as e) { <span class="field__error">{{ e }}</span> }
+        </div>
+        <label class="switch">
+          <input type="checkbox" [checked]="v().pushBranch" [disabled]="busy()" (change)="set('pushBranch', $any($event.target).checked)" />
+          <span>Push commits to a <span class="mono">tutti/</span> branch</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="dialog__footer">
+      <button class="btn" type="button" [disabled]="busy()" (click)="close()">Cancel</button>
+      <button class="btn btn--primary" type="submit" [disabled]="busy()" [attr.aria-busy]="busy() ? true : null">
+        @if (busy()) {
+          <span class="spinner" aria-hidden="true"></span>Queuing…
+        } @else {
+          Queue job
+        }
+      </button>
+    </div>
+  </form>
+</div>

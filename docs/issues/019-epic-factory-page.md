@@ -17,7 +17,7 @@ Tick a slice when its issue is Completed. Each slice is no more than 4 days.
 - [x] [022 — Client real-time service and stores](022-client-realtime-service.md) — 3 days
 - [x] [023 — Job board](023-job-board.md) — 4 days
 - [x] [024 — Done-column paging and board virtualization](024-board-paging-and-virtualization.md) — 3 days
-- [ ] [025 — New job dialog](025-new-job-dialog.md) — 4 days
+- [x] [025 — New job dialog](025-new-job-dialog.md) — 4 days
 - [ ] [026 — Job detail drawer](026-job-detail-drawer.md) — 3 days
 - [ ] [027 — Job toasts](027-job-toasts.md) — 2 days
 

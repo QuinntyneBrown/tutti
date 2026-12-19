@@ -1,0 +1,11 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — New job dialog
+
+Person(user, "Developer")
+System(ui, "Tutti UI", "New job dialog")
+System(node, "Tutti node", "POST /api/jobs")
+Rel(user, ui, "Fills in, Queue job")
+Rel(ui, node, "POST /api/jobs")
+@enduml

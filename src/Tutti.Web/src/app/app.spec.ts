@@ -85,4 +85,22 @@ describe('App shell', () => {
     expect(document.documentElement.dataset['theme']).toBe('dark');
     expect(el.querySelector('button[aria-label="Switch to light theme"]')).not.toBeNull();
   });
+
+  // L2-037: New job opens the dialog, and closing it returns focus to the button.
+  it('opens the New job dialog from the top bar and returns focus on close', async () => {
+    const el = await ready();
+    const button = [...el.querySelectorAll<HTMLButtonElement>('.topbar button')].find((b) => b.textContent?.includes('New job'))!;
+    button.focus();
+    button.click();
+    TestBed.tick();
+    await new Promise((r) => setTimeout(r));
+    TestBed.tick();
+    const dialog = el.querySelector('[role="dialog"]');
+    expect(dialog?.getAttribute('aria-labelledby')).toBe('new-job-title');
+    el.querySelector<HTMLButtonElement>('.dialog__footer .btn:not(.btn--primary)')!.click();
+    TestBed.tick();
+    expect(el.querySelector('[role="dialog"]')).toBeNull();
+    expect(document.activeElement).toBe(button);
+    expect(el.querySelector('.toast-region[aria-live="polite"]')).not.toBeNull();
+  });
 });

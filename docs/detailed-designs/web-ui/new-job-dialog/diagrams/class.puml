@@ -1,0 +1,36 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Classes — New job dialog
+
+class NewJobDialog {
+  #busy: Signal<boolean>
+  #failed: Signal<boolean>
+  #errors: Signal<Partial<Record<Field, string>>>
+  #summary: Signal<SummaryItem[]>
+  +closed: output
+  #submit(event)
+  #focus(field)
+}
+class JobDraftStore {
+  +value: Signal<JobDraftValue>
+  +dirty: Signal<boolean>
+  +update(change)
+  +reset()
+}
+class Toasts {
+  +items: Signal<Toast[]>
+  +show(input): number
+  +dismiss(id)
+}
+NewJobDialog --> JobDraftStore
+NewJobDialog --> Toasts
+@enduml

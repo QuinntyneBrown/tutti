@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { NodeInfoStore } from './core/node-info';
 import { RealtimeEvents } from './core/realtime-events';
 import { Theme } from './core/theme';
@@ -7,21 +7,36 @@ import { JobList } from './jobs/job-list/job-list';
 import { JobsStore } from './core/jobs-store';
 import { SkipLink } from './shell/skip-link/skip-link';
 import { TopBar } from './shell/top-bar/top-bar';
+import { ToastRegion } from './shell/toast-region/toast-region';
+import { NewJobDialog } from './jobs/new-job-dialog/new-job-dialog';
 
 @Component({
   selector: 'app-root',
-  imports: [SkipLink, TopBar, FactoryLayout, JobList],
+  imports: [SkipLink, TopBar, FactoryLayout, JobList, ToastRegion, NewJobDialog],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {
   protected readonly node = inject(NodeInfoStore);
+  protected readonly newJobOpen = signal(false);
+  private opener: HTMLElement | null = null;
 
   constructor() {
     inject(Theme);
     inject(RealtimeEvents).start();
     this.node.load();
     inject(JobsStore).load();
+  }
+
+  protected openNewJob(): void {
+    this.opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    this.newJobOpen.set(true);
+  }
+
+  protected closeNewJob(): void {
+    this.newJobOpen.set(false);
+    this.opener?.focus();
+    this.opener = null;
   }
 }

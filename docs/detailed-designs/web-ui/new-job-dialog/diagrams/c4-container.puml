@@ -1,0 +1,11 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Containers — New job dialog
+
+Container(spa, "Angular app", "TypeScript", "App, JobList")
+Container(chunk, "new-job-dialog chunk", "TypeScript", "loaded on open")
+Container(api, "/api/jobs", "JSON", "JobDraftParser, JobSubmission")
+Rel(spa, chunk, "@defer")
+Rel(chunk, api, "POST")
+@enduml

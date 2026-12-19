@@ -58,6 +58,7 @@
       <p>Panel <code>--color-bg-surface-raised</code> with <code>--shadow-4</code> over <code>--color-bg-backdrop</code>. In dark theme the raised surface is the lightest surface, so the panel separates from the dimmed page.</p>
     </section>
     <section class="ds-section" id="accessibility"><h2><a href="#accessibility">Accessibility</a></h2>
+      <p>In the app, the page behind an open dialog is <code>inert</code>, focus is trapped in the panel (CDK <code>cdkTrapFocus</code>) and starts on the first field, Escape and the backdrop close it unless it is busy, and focus returns to the button that opened it. Form dialogs show a <code>.form-summary</code> alert listing each error with a button that moves focus to its field.</p>
       <h3>Role and pattern</h3>
 <code>role="dialog"</code>, <code>aria-modal="true"</code>, <code>aria-labelledby</code> the title (and <code>aria-describedby</code> the first paragraph for confirmations); everything outside is <code>inert</code>. Pattern: <a href="https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/">APG Dialog (Modal)</a>.
       <h3>Keyboard</h3>

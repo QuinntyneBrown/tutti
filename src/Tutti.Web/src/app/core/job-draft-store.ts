@@ -7,9 +7,12 @@ export interface JobDraftValue {
   repositoryUrl: string;
   repositoryRef: string;
   priority: string;
+  capabilities: string[];
+  maxAttempts: number;
+  pushBranch: boolean;
 }
 
-const EMPTY: JobDraftValue = { kind: 'implement', title: '', prompt: '', repositoryUrl: '', repositoryRef: 'main', priority: 'normal' };
+const EMPTY: JobDraftValue = { kind: 'implement', title: '', prompt: '', repositoryUrl: '', repositoryRef: 'main', priority: 'normal', capabilities: [], maxAttempts: 3, pushBranch: true };
 
 /**
  * The New job dialog's unsaved draft. It is owned by the person typing: no realtime scope

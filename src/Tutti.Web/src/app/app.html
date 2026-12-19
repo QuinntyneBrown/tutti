@@ -1,8 +1,9 @@
-<div class="app-frame">
+<div class="app-frame" [attr.inert]="newJobOpen() ? '' : null">
   <app-skip-link target="main" />
   <app-top-bar
     [title]="node.node()?.name ?? null"
     [syncText]="node.state() === 'error' ? 'this computer is not responding' : 'this computer only'"
+    (newJob)="openNewJob()"
   />
   <main id="main" class="factory" tabindex="-1" [attr.aria-busy]="node.state() === 'loading'">
     @switch (node.state()) {
@@ -16,16 +17,22 @@
       @case ('loading') {
         <app-factory-layout>
           <div network><span class="skeleton app__skeleton-ring"></span></div>
-          <app-job-list jobs />
+          <app-job-list jobs (newJob)="openNewJob()" />
           <div activity><span class="skeleton skeleton--text"></span></div>
         </app-factory-layout>
       }
       @default {
         <app-factory-layout>
           <span networkMeta class="factory__meta">This computer</span>
-          <app-job-list jobs />
+          <app-job-list jobs (newJob)="openNewJob()" />
         </app-factory-layout>
       }
     }
   </main>
 </div>
+@if (newJobOpen()) {
+  @defer (on immediate) {
+    <app-new-job-dialog (closed)="closeNewJob()" />
+  }
+}
+<app-toast-region />

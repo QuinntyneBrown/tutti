@@ -1,0 +1,29 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Queue job — New job dialog
+
+actor User
+participant NewJobDialog as D
+participant "/api/jobs" as A
+participant Toasts as T
+User -> D: Queue job
+D -> D: title and prompt filled?
+D -> A: POST draft
+alt 400
+  A --> D: errors {repository.url: [...]}
+  D -> D: errors next to fields, focus first
+else 202
+  A --> D: {jobId, deduplicated}
+  D -> T: Job queued / Already queued
+  D -> User: closes, focus back to New job
+end
+@enduml

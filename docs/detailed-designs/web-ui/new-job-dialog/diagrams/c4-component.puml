@@ -1,0 +1,15 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — New job dialog
+
+Component(app, "App", "Component", "open, close, inert, focus return")
+Component(dialog, "NewJobDialog", "Component")
+Component(draft, "JobDraftStore", "Service")
+Component(toasts, "Toasts", "Service")
+Component(region, "ToastRegion", "Component")
+Rel(app, dialog, "opens")
+Rel(dialog, draft, "reads, updates, resets")
+Rel(dialog, toasts, "show")
+Rel(region, toasts, "items")
+@enduml
