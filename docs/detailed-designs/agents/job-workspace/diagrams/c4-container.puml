@@ -1,0 +1,15 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Containers — Isolated job workspace
+
+System_Boundary(n, "Tutti node") {
+  Container(worker, "Job worker", ".NET", "Runs jobs (slice 016)")
+  Container(ws, "Workspaces", ".NET", "Provider, checkout, janitor")
+  ContainerDb(db, "tutti.db", "SQLite", "Job states")
+}
+System_Ext(git, "git")
+Rel(worker, ws, "PrepareAsync")
+Rel(ws, git, "clone")
+Rel(ws, db, "Reads job states for clean-up")
+@enduml

@@ -1,0 +1,60 @@
+# Isolated job workspace
+
+## Overview
+
+An agent edits files, so each job needs a folder of its own that no other job touches, and, when the job names a repository, a fresh checkout of the requested ref made with the user's own git credentials. Old workspaces must not fill the disk. This feature creates, checks out and cleans up job workspaces.
+
+- **workspace** — `<data>/workspaces/<jobId>` (the job ID in 32-digit form), owned and readable only by the user on Unix
+- **checkout** — a shallow clone of the repository at the job's ref through the user's `git`, with prompts turned off
+- **janitor** — the background sweep that deletes finished jobs' workspaces
+
+## Description
+
+- **`WorkspaceProvider`** (`src/Tutti.Node/Workspaces/Workspaces.cs`) — the real `IWorkspaceProvider`. `PathFor(jobId)` resolves the full path and throws if it does not start with the workspaces root (L2-029 AC3). `CreateAsync` deletes any left-over folder and creates an empty one (mode `0700` on Unix); `DeleteAsync` clears read-only attributes that git leaves on Windows before deleting; `ListAsync` lists job IDs with a workspace.
+- **`JobWorkspaces.PrepareAsync(job)`** — creates the workspace and, for a job with a repository, runs git through `IProcessRunner` with `GIT_TERMINAL_PROMPT=0` and `GCM_INTERACTIVE=never`, so git fails instead of waiting for a password. A branch or tag ref uses `git clone --depth 1 --no-tags --branch <ref> -- <url> <path>`; no ref clones the default branch; a 40-hex commit SHA uses `init`, `remote add`, `fetch --depth 1 origin <sha>` and `checkout --detach FETCH_HEAD`. Each git step has a 10-minute timeout. A failure returns `Repository checkout failed: <git's last fatal: or error: line>` and the worker (slice 016) fails the job without starting the agent.
+- **`WorkspaceJanitor`** — a background service that sweeps every 15 minutes on the injected clock. It deletes the workspace of a job that is terminal (or unknown) once 24 h have passed since it completed, and every finished job's workspace at once when free space on the data disk (`IDiskSpace`) is below 1 GiB. Workspaces of active jobs are never deleted.
+- **Tests** — acceptance tests drive git through `FakeProcessRunner` and disk space through `FakeDiskSpace`; `tests/Tutti.Integration/WorkspaceCheckoutTests` clones a branch and a commit from a real local bare repository and checks a missing ref (opt-in, ADR-0002).
+
+## Requirements
+
+| L2 ID | Refines (L1) | Requirement |
+| --- | --- | --- |
+| [`L2-029`](../../../../docs/specs/L2.md#l2-029-isolated-job-workspace) | [`L1-008`](../../../../docs/specs/L1.md#l1-008-agent-execution-on-a-node) | Each job runs in a new folder under `<data>/workspaces/<jobId>`. If the job names a repository, the node clones it at the requested ref with the user's own git credentials. The workspace is deleted 24 h after the job finishes, or at once when disk space falls below 1 GiB. |
+
+## Diagrams
+
+### System context
+
+The node clones with the user's git and their existing credentials.
+
+![System context — Isolated job workspace](diagrams/c4-context.png)
+
+### Containers
+
+Workspaces sit beside the database in the node's data folder.
+
+![Containers — Isolated job workspace](diagrams/c4-container.png)
+
+### Components
+
+Checkout and clean-up both work through the provider seam.
+
+![Components — Isolated job workspace](diagrams/c4-component.png)
+
+### Class structure
+
+`PreparedWorkspace` carries either the path or the checkout error.
+
+![Class structure — Isolated job workspace](diagrams/class.png)
+
+### Prepare a workspace with a repository
+
+A failed clone stops the job before the agent starts (L2-029 AC2).
+
+![Prepare a workspace with a repository — Isolated job workspace](diagrams/sequence-checkout.png)
+
+### Clean up workspaces
+
+Only finished jobs lose their workspace: after 24 h, or at once on low disk.
+
+![Clean up workspaces — Isolated job workspace](diagrams/sequence-cleanup.png)

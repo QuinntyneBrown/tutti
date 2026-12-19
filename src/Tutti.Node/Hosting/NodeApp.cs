@@ -13,6 +13,7 @@ using Tutti.Node.Ledger;
 using Tutti.Node.Seams;
 using Tutti.Node.Security;
 using Tutti.Node.Storage;
+using Tutti.Node.Workspaces;
 
 namespace Tutti.Node.Hosting;
 
@@ -55,6 +56,12 @@ public static class NodeApp
         builder.Services.AddSingleton<AgentResolver>();
         builder.Services.AddSingleton<AgentRegistry>();
         builder.Services.AddHostedService<AgentProbeService>();
+        // L2-029: job workspaces.
+        builder.Services.AddSingleton<IWorkspaceProvider, WorkspaceProvider>();
+        builder.Services.AddSingleton<IDiskSpace, DriveDiskSpace>();
+        builder.Services.AddSingleton<JobWorkspaces>();
+        builder.Services.AddSingleton<WorkspaceJanitor>();
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<WorkspaceJanitor>());
         configure?.Invoke(builder);
 
         var app = builder.Build();

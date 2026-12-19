@@ -46,6 +46,15 @@ public interface IWorkspaceProvider
     Task<string> CreateAsync(Guid jobId, CancellationToken cancellationToken);
 
     Task DeleteAsync(Guid jobId, CancellationToken cancellationToken);
+
+    /// <summary>The jobs that currently have a workspace.</summary>
+    Task<IReadOnlyList<Guid>> ListAsync(CancellationToken cancellationToken);
+}
+
+/// <summary>Free space on the disk that holds a folder (L2-029 clean-up).</summary>
+public interface IDiskSpace
+{
+    long FreeBytes(string path);
 }
 
 /// <summary>The operating system's credential store, for the factory secret (L1-014).</summary>

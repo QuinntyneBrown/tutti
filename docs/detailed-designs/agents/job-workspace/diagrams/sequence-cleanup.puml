@@ -1,0 +1,28 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Clean up workspaces — Isolated job workspace
+
+box "Backend — Tutti.Node" #D1FADF
+  participant "WorkspaceJanitor" as j
+  participant "WorkspaceProvider" as p
+  participant "LedgerStore" as s
+  participant "DriveDiskSpace" as d
+end box
+j -> d : FreeBytes(data)
+j -> p : ListAsync()
+loop each job with a workspace
+  j -> s : GetJob(id)
+  alt terminal and (ended >= 24 h ago or free < 1 GiB)
+    j -> p : DeleteAsync(id)
+  end
+end
+@enduml

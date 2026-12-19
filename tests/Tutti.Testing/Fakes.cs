@@ -54,6 +54,19 @@ public sealed class FakeWorkspaceProvider : IWorkspaceProvider
         if (Directory.Exists(path)) Directory.Delete(path, recursive: true);
         return Task.CompletedTask;
     }
+
+    public Task<IReadOnlyList<Guid>> ListAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<Guid>>(Directory.EnumerateDirectories(Root)
+            .Select(d => Guid.TryParseExact(Path.GetFileName(d), "N", out var id) ? id : Guid.Empty)
+            .Where(id => id != Guid.Empty).ToList());
+}
+
+/// <summary>Free disk space that a test sets. Default: 100 GiB.</summary>
+public sealed class FakeDiskSpace : IDiskSpace
+{
+    public long FreeBytes { get; set; } = 100L * 1024 * 1024 * 1024;
+
+    long IDiskSpace.FreeBytes(string path) => FreeBytes;
 }
 
 /// <summary>Secrets kept in memory instead of the OS credential store.</summary>

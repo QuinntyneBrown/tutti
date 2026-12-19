@@ -1,0 +1,17 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Isolated job workspace
+
+Container_Boundary(w, "Workspaces") {
+  Component(jw, "JobWorkspaces", "Service", "Create + checkout")
+  Component(prov, "WorkspaceProvider", "IWorkspaceProvider", "Paths under <data>/workspaces")
+  Component(jan, "WorkspaceJanitor", "BackgroundService", "24 h and low-disk clean-up")
+  Component(disk, "DriveDiskSpace", "IDiskSpace", "Free bytes")
+  Component(run, "ProcessRunner", "IProcessRunner", "git")
+}
+Rel(jw, prov, "CreateAsync")
+Rel(jw, run, "git clone")
+Rel(jan, prov, "ListAsync / DeleteAsync")
+Rel(jan, disk, "FreeBytes")
+@enduml

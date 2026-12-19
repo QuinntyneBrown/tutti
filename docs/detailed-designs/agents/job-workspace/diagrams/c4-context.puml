@@ -1,0 +1,13 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Isolated job workspace
+
+System(node, "Tutti node", "Creates job workspaces")
+System_Ext(git, "git", "With the user's credential helper")
+System_Ext(host, "Git host", "e.g. GitHub")
+System_Ext(disk, "File system", "<data>/workspaces")
+Rel(node, git, "clone / fetch", "child process")
+Rel(git, host, "HTTPS or SSH")
+Rel(node, disk, "Creates and deletes folders")
+@enduml

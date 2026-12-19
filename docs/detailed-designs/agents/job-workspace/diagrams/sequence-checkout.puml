@@ -1,0 +1,33 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Prepare a workspace with a repository — Isolated job workspace
+
+box "Backend — Tutti.Node" #D1FADF
+  participant "Job worker" as w
+  participant "JobWorkspaces" as jw
+  participant "WorkspaceProvider" as p
+  participant "ProcessRunner" as r
+end box
+participant "git" as git
+w -> jw : PrepareAsync(job)
+jw -> p : CreateAsync(jobId)
+p --> jw : <data>/workspaces/<id> (empty)
+jw -> r : git clone --depth 1 --branch ref -- url path
+r -> git : start (GIT_TERMINAL_PROMPT=0)
+alt success
+  git --> r : exit 0
+  jw --> w : PreparedWorkspace(path)
+else failure
+  git --> r : fatal: Remote branch x not found
+  jw --> w : Error "Repository checkout failed: fatal: ..."
+end
+@enduml

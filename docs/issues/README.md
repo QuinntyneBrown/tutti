@@ -91,7 +91,7 @@ Work the epics in this order:
 | 012 | [Query jobs and job history](012-query-jobs.md) | Slice | Completed |
 | 013 | [Deduplicate active jobs on one node](013-deduplicate-active-jobs.md) | Slice | Completed |
 | 014 | [Agent profiles and CLI probe](014-agent-profiles-and-probe.md) | Slice | Completed |
-| 015 | [Isolated job workspace and repository checkout](015-isolated-job-workspace.md) | Slice | Open |
+| 015 | [Isolated job workspace and repository checkout](015-isolated-job-workspace.md) | Slice | Completed |
 | 016 | [Run the agent with a local worker](016-local-worker-runs-agent.md) | Slice | Open |
 | 017 | [Redact credentials from output and logs](017-redact-credentials.md) | Slice | Open |
 | 018 | [Push the job branch](018-push-job-branch.md) | Slice | Open |

@@ -20,6 +20,7 @@ public static class TestServices
         services.RemoveAll<ISecretStore>().AddSingleton<FakeSecretStore>().AddSingleton<ISecretStore>(sp => sp.GetRequiredService<FakeSecretStore>());
         services.RemoveAll<IProcessRunner>().AddSingleton<FakeProcessRunner>().AddSingleton<IProcessRunner>(sp => sp.GetRequiredService<FakeProcessRunner>());
         services.RemoveAll<IProcessEnvironment>().AddSingleton<FakeEnvironment>().AddSingleton<IProcessEnvironment>(sp => sp.GetRequiredService<FakeEnvironment>());
+        services.RemoveAll<IDiskSpace>().AddSingleton<FakeDiskSpace>().AddSingleton<IDiskSpace>(sp => sp.GetRequiredService<FakeDiskSpace>());
         services.RemoveAll<IMeshTransport>().AddSingleton(network).AddSingleton(_ => network.Join(nodeName));
         return services;
     }

@@ -1,0 +1,44 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Isolated job workspace
+
+interface IWorkspaceProvider {
+  +CreateAsync(jobId): string
+  +DeleteAsync(jobId)
+  +ListAsync(): list<Guid>
+}
+interface IDiskSpace {
+  +FreeBytes(path): long
+}
+class WorkspaceProvider {
+  +Root: string
+  +PathFor(jobId): string
+  +ForceDelete(path)
+}
+class JobWorkspaces {
+  +PrepareAsync(job): PreparedWorkspace
+  +GitAsync(args, cwd): string?
+}
+class PreparedWorkspace {
+  +Path: string?
+  +Error: string?
+  +Succeeded: bool
+}
+class WorkspaceJanitor {
+  +SweepAsync()
+}
+IWorkspaceProvider <|.. WorkspaceProvider
+JobWorkspaces --> IWorkspaceProvider
+JobWorkspaces ..> PreparedWorkspace
+WorkspaceJanitor --> IWorkspaceProvider
+WorkspaceJanitor --> IDiskSpace
+@enduml
