@@ -1,11 +1,13 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ICONS, type IconName } from './icons/registry';
+import type { IconShape } from './icons/shape';
+
+export type { IconName } from './icons/registry';
 
 /**
- * The icons the Magic Patterns screens use, from Lucide (ISC licence), drawn
- * with currentColor so they take the text colour of their control.
+ * A Lucide icon (ISC licence) drawn with currentColor, so it takes the text
+ * colour of its control. Icons live in ./icons, one file per component group.
  */
-export type IconName = 'plus' | 'settings' | 'sun' | 'moon' | 'wifi' | 'wifi-off' | 'loader';
-
 @Component({
   selector: 'tutti-icon',
   templateUrl: './icon.html',
@@ -14,4 +16,5 @@ export type IconName = 'plus' | 'settings' | 'sun' | 'moon' | 'wifi' | 'wifi-off
 })
 export class Icon {
   readonly name = input.required<IconName>();
+  protected readonly shapes = computed<readonly IconShape[]>(() => ICONS[this.name()]);
 }

@@ -15,7 +15,7 @@ The technology choices are recorded in [ADR-0001](../../../adr/general/0001-node
 - **`backend/Tutti.slnx`** — the .NET solution. All .NET code lives under `backend/`: projects in `backend/src`, test projects in `backend/tests`. `backend/global.json` pins the .NET 10 SDK with feature roll-forward, and `scripts/test.mjs` runs `dotnet test` from `backend/` so the pin applies.
 - **`backend/src/Tutti.Node`** — the ASP.NET Core minimal API host. `Program` builds the `WebApplication` and maps an `/api` route group. In this slice the group holds one endpoint, `GET /api/ping`, which answers `200 OK` and proves the host starts.
 - **`frontend`** — the Angular 22 workspace (standalone components, zoneless change detection, signals). It holds two projects under `frontend/projects/`:
-  - **`tutti-web`** — the application. The root `App` component renders the product name and a router outlet.
+  - **`tutti`** — the application. The root `App` component renders the product name and a router outlet.
   - **`components`** — the shared component library, with the `tutti` selector prefix. The application imports it as `@tutti/components`, which `frontend/tsconfig.json` maps to the library's source, so the app needs no separate library build. `npm run build:components` packages it on its own into `frontend/dist/components`.
 
   `npm test` in `frontend` runs both projects' unit tests under Vitest in jsdom, so no browser is needed.

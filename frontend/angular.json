@@ -6,32 +6,32 @@
   },
   "newProjectRoot": "projects",
   "projects": {
-    "tutti-web": {
+    "tutti": {
       "projectType": "application",
       "schematics": {
         "@schematics/angular:component": {
           "style": "scss"
         }
       },
-      "root": "projects/tutti-web",
-      "sourceRoot": "projects/tutti-web/src",
+      "root": "projects/tutti",
+      "sourceRoot": "projects/tutti/src",
       "prefix": "app",
       "architect": {
         "build": {
           "builder": "@angular/build:application",
           "options": {
-            "browser": "projects/tutti-web/src/main.ts",
-            "tsConfig": "projects/tutti-web/tsconfig.app.json",
+            "browser": "projects/tutti/src/main.ts",
+            "tsConfig": "projects/tutti/tsconfig.app.json",
             "assets": [
               {
                 "glob": "**/*",
-                "input": "projects/tutti-web/public"
+                "input": "projects/tutti/public"
               }
             ],
             "styles": [
               "projects/components/src/styles/tutti.scss",
               "../docs/design-system/assets/components.css",
-              "projects/tutti-web/src/styles.scss"
+              "projects/tutti/src/styles.scss"
             ],
             "outputPath": {
               "base": "../backend/src/Tutti.Node/wwwroot",
@@ -75,10 +75,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "tutti-web:build:production"
+              "buildTarget": "tutti:build:production"
             },
             "development": {
-              "buildTarget": "tutti-web:build:development"
+              "buildTarget": "tutti:build:development"
             }
           },
           "defaultConfiguration": "development"
@@ -86,7 +86,7 @@
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {
-            "tsConfig": "projects/tutti-web/tsconfig.spec.json"
+            "tsConfig": "projects/tutti/tsconfig.spec.json"
           }
         }
       }

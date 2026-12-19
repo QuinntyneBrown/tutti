@@ -25,10 +25,10 @@
   "files": [],
   "references": [
     {
-      "path": "./projects/tutti-web/tsconfig.app.json"
+      "path": "./projects/tutti/tsconfig.app.json"
     },
     {
-      "path": "./projects/tutti-web/tsconfig.spec.json"
+      "path": "./projects/tutti/tsconfig.spec.json"
     },
     {
       "path": "./projects/components/tsconfig.lib.json"

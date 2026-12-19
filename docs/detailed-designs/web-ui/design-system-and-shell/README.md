@@ -6,7 +6,7 @@ The web UI implements the Magic Patterns design system from the file **Tutti Pee
 
 - **design tokens** — the CSS custom properties in `docs/design-system/tokens/tokens.css` (`--color-*`, `--font-*`, `--space-*`, `--radius-*`, `--duration-*`, ...), the single source of colour, type, space, shape and motion
 - **component library** — the Angular library project `components` in `frontend/projects/components`, published to the app as `@tutti/components` through a `tsconfig.json` path mapping
-- **app shell** — the `App` component of `tutti-web`: the header above a `<main>` that holds the router outlet
+- **app shell** — the `App` component of `tutti`: the header above a `<main>` that holds the router outlet
 - **theme** — `dark` or `light`; dark is the default, the OS preference applies when nothing is chosen, and the choice is stored on this computer
 
 ## Description
@@ -21,7 +21,7 @@ The web UI implements the Magic Patterns design system from the file **Tutti Pee
   - **`IconButton`** (`button[tutti-icon-button]`) — 36×36 icon-only button; the required `label` becomes its `aria-label` and `title`.
   - **`ThemeService`** — root service holding the theme signal. With nothing stored it reads `prefers-color-scheme: light`, otherwise dark. `set` and `toggle` write `data-theme` on `<html>` and the `tutti-theme` key in `localStorage`; a stored choice is applied when the service starts.
   - **`ThemeToggle`** (`tutti-theme-toggle`) — an `IconButton` showing a sun in dark ("Switch to light theme") and a moon in light ("Switch to dark theme").
-- **App shell** — `projects/tutti-web/src/app/app.{ts,html,scss}`: a skip link, then `header.app-header` laid out as in the Magic Patterns Factory screen (wrapping row, 12px/20px gaps, 1px bottom line, 16px side padding growing to 24px), holding the lockup, a 1px divider, the factory name, and the actions Settings, theme toggle and New job (primary, with a plus icon). `main#main` holds the router outlet. The factory name is a placeholder ("Factory"), and Settings and New job have no action yet: the name, Wi-Fi, sync pill, settings drawer and New job dialog arrive with their own slices.
+- **App shell** — `projects/tutti/src/app/app.{ts,html,scss}`: a skip link, then `header.app-header` laid out as in the Magic Patterns Factory screen (wrapping row, 12px/20px gaps, 1px bottom line, 16px side padding growing to 24px), holding the lockup, a 1px divider, the factory name, and the actions Settings, theme toggle and New job (primary, with a plus icon). `main#main` holds the router outlet. The factory name is a placeholder ("Factory"), and Settings and New job have no action yet: the name, Wi-Fi, sync pill, settings drawer and New job dialog arrive with their own slices.
 - **Rules** — no inline `template:` or `styles:`; class names are BEM (`app-header__actions`, `button--primary`) on design tokens; no utility-class frameworks. The workspace's component schematics default to SCSS and both projects set `inlineStyleLanguage: scss`.
 
 ## Requirements
@@ -34,5 +34,5 @@ The web UI implements the Magic Patterns design system from the file **Tutti Pee
 ## Tests
 
 - `projects/components/src/lib/*/*.spec.ts` — the mark and lockup are images named "Tutti" drawn in theme colours; buttons are native `type="button"` with BEM variant and size classes; busy sets `aria-busy`, disables and shows a spinner; icon buttons take their name from `label`; the theme toggle defaults to dark, follows an OS preference for light, flips `data-theme` and stores it, and keeps the choice after a reload.
-- `projects/tutti-web/src/app/app.spec.ts` — the header holds the lockup, the factory name, then Settings, the theme toggle and New job in that order, and `main#main` holds the router outlet.
-- `projects/tutti-web/src/app/component-library.spec.ts` — the app imports the library by its package name.
+- `projects/tutti/src/app/app.spec.ts` — the header holds the lockup, the factory name, then Settings, the theme toggle and New job in that order, and `main#main` holds the router outlet.
+- `projects/tutti/src/app/component-library.spec.ts` — the app imports the library by its package name.

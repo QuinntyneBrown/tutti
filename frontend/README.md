@@ -5,14 +5,14 @@ The Angular workspace for the UI that each Tutti node serves. See the
 
 | Project | Type | Path | Purpose |
 | --- | --- | --- | --- |
-| `tutti-web` | application | `projects/tutti-web` | The UI the node serves; builds into `backend/src/Tutti.Node/wwwroot` |
+| `tutti` | application | `projects/tutti` | The UI the node serves; builds into `backend/src/Tutti.Node/wwwroot` |
 | `components` | library | `projects/components` | Shared components, imported as `@tutti/components` |
 
 ```bash
 npm ci                      # install
-npm start                   # dev server for tutti-web on http://localhost:4200
+npm start                   # dev server for tutti on http://localhost:4200
 npm test                    # unit tests for both projects
-npm run build               # build tutti-web into ../backend/src/Tutti.Node/wwwroot
+npm run build               # build tutti into ../backend/src/Tutti.Node/wwwroot
 npm run build:components    # package the library into dist/components
 ```
 
