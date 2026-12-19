@@ -1,0 +1,31 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Record a local event — Ledger events and deterministic job state
+
+participant "Caller" as c
+box "Backend — Tutti.Node" #D1FADF
+  participant "LocalLedger" as l
+  participant "LedgerClock" as clk
+  participant "LedgerStore" as s
+  participant "JobReducer" as r
+end box
+database "tutti.db" as db
+c -> l : Record(JobCreated)
+l -> s : AppendNext(nodeId, build)
+s -> db : BEGIN; MAX(seq) for origin
+s -> clk : Now()
+s -> db : INSERT ledger_events
+s -> r : Reduce(job events)
+s -> db : UPSERT jobs; COMMIT
+s --> l : stamped event
+l --> c : event (durable)
+@enduml

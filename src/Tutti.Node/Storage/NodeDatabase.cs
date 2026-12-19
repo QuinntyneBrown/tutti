@@ -27,6 +27,31 @@ public sealed class NodeDatabase(IAppDataPaths paths)
             name      TEXT NOT NULL
         );
         """,
+        // L2-016: the ledger and the jobs read model computed from it.
+        """
+        CREATE TABLE ledger_events (
+            origin TEXT    NOT NULL,
+            seq    INTEGER NOT NULL,
+            job_id TEXT    NOT NULL,
+            hlc    INTEGER NOT NULL,
+            type   TEXT    NOT NULL,
+            body   TEXT    NOT NULL,
+            PRIMARY KEY (origin, seq)
+        );
+        CREATE INDEX ix_ledger_events_job ON ledger_events (job_id);
+        CREATE TABLE jobs (
+            job_id      TEXT    PRIMARY KEY,
+            status      TEXT    NOT NULL,
+            kind        TEXT    NOT NULL,
+            priority    INTEGER NOT NULL,
+            title       TEXT    NOT NULL,
+            node_id     TEXT,
+            created_hlc INTEGER NOT NULL,
+            updated_hlc INTEGER NOT NULL,
+            state       TEXT    NOT NULL
+        );
+        CREATE INDEX ix_jobs_status ON jobs (status, created_hlc);
+        """,
     ];
 
     public SqliteConnection Open()

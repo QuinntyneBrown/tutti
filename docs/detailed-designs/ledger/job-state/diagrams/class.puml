@@ -1,0 +1,75 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Ledger events and deterministic job state
+
+abstract class LedgerEvent {
+  +JobId: Guid
+  +Origin: Guid
+  +Sequence: long
+  +Timestamp: long
+}
+class JobCreated {
+  +Draft: JobDraft
+  +RetryOf: Guid?
+}
+class JobClaimed {
+  +Node: Guid
+}
+class JobCompleted {
+  +Node: Guid
+  +Outcome
+  +Summary
+  +ExitCode
+}
+class JobRequeued {
+  +Node: Guid
+  +ConsumesAttempt: bool
+}
+class JobSuperseded {
+  +By: Guid
+}
+class "JobClaimIntent, JobStarted, JobHeartbeat,\nJobCancelRequested, JobCancelled" as Others
+LedgerEvent <|-- JobCreated
+LedgerEvent <|-- JobClaimed
+LedgerEvent <|-- JobCompleted
+LedgerEvent <|-- JobRequeued
+LedgerEvent <|-- JobSuperseded
+LedgerEvent <|-- Others
+class JobState {
+  +JobId
+  +Status: JobStatus
+  +Node: Guid?
+  +AttemptCount: int
+  +Result: JobResult?
+}
+class JobReducer <<static>> {
+  +Reduce(events): JobState?
+  +Apply(state, event): JobState?
+}
+class EventOrder {
+  +Compare(x, y): int
+}
+class LedgerStore {
+  +Append(e): bool
+  +AppendNext(origin, build): LedgerEvent
+  +GetJob(id): JobState?
+  +EventsFor(id): list
+  +RebuildReadModel()
+}
+class LocalLedger {
+  +Record(e): T
+}
+JobReducer ..> EventOrder
+JobReducer ..> JobState : creates
+LedgerStore ..> JobReducer
+LocalLedger --> LedgerStore
+@enduml

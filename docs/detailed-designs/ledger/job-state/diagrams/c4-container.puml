@@ -1,0 +1,13 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Containers — Ledger events and deterministic job state
+
+System_Boundary(n, "Tutti node") {
+  Container(api, "Local API", "ASP.NET Core", "Writes and reads jobs")
+  Container(ledger, "Ledger", ".NET", "Events, reducer, clock")
+  ContainerDb(db, "tutti.db", "SQLite, WAL", "ledger_events, jobs")
+}
+Rel(api, ledger, "Records and queries")
+Rel(ledger, db, "Reads and writes")
+@enduml

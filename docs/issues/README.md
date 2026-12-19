@@ -86,7 +86,7 @@ Work the epics in this order:
 | 007 | [Protect the local API](007-protect-local-api.md) | Slice | Completed |
 | 008 | [Test seams and the simulated network](008-test-seams-and-simulated-network.md) | Slice | Completed |
 | 009 | [Epic: Jobs on a single node](009-epic-single-node-jobs.md) | Epic | Open |
-| 010 | [Ledger events and deterministic job state](010-ledger-events-and-job-state.md) | Slice | Open |
+| 010 | [Ledger events and deterministic job state](010-ledger-events-and-job-state.md) | Slice | Completed |
 | 011 | [Submit a job through the API](011-submit-a-job.md) | Slice | Open |
 | 012 | [Query jobs and job history](012-query-jobs.md) | Slice | Open |
 | 013 | [Deduplicate active jobs on one node](013-deduplicate-active-jobs.md) | Slice | Open |

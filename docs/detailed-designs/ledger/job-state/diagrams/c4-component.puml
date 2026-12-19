@@ -1,0 +1,17 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Ledger events and deterministic job state
+
+Container_Boundary(l, "Ledger") {
+  Component(local, "LocalLedger", "Service", "Stamps origin, sequence and timestamp")
+  Component(clock, "LedgerClock", "Service", "Strictly increasing HLC timestamps")
+  Component(store, "LedgerStore", "Service", "Durable events and jobs read model")
+  Component(reducer, "JobReducer", "Pure functions", "Events to JobState")
+}
+ContainerDb(db, "tutti.db", "SQLite")
+Rel(local, clock, "Now()")
+Rel(local, store, "AppendNext")
+Rel(store, reducer, "Reduce")
+Rel(store, db, "INSERT, UPSERT")
+@enduml

@@ -1,0 +1,133 @@
+using System.Text.Json.Serialization;
+using Tutti.Node.Jobs;
+
+namespace Tutti.Node.Ledger;
+
+/// <summary>Job statuses (L2 conventions). Written in PascalCase on the wire, for example <c>"Queued"</c>.</summary>
+public enum JobStatus { Blocked, Queued, Running, Succeeded, Failed, Cancelled }
+
+public static class JobStatuses
+{
+    public static bool IsTerminal(this JobStatus status) => status is JobStatus.Succeeded or JobStatus.Failed or JobStatus.Cancelled;
+
+    public static bool IsActive(this JobStatus status) => status is JobStatus.Blocked or JobStatus.Queued or JobStatus.Running;
+}
+
+public sealed record JobResult(string? Summary, int? ExitCode, string? Branch, string? HeadCommit);
+
+/// <summary>A job's state: a pure function of its ledger events (L2-016).</summary>
+public sealed record JobState
+{
+    public Guid JobId { get; init; }
+    public JobDraft Draft { get; init; } = new();
+    [JsonConverter(typeof(JsonStringEnumConverter<JobStatus>))]
+    public JobStatus Status { get; init; }
+    public Guid CreatedBy { get; init; }
+    public Guid? RetryOf { get; init; }
+    /// <summary>The node that owns the current or last run.</summary>
+    public Guid? Node { get; init; }
+    /// <summary>Attempts used up: runs that failed, expired or were interrupted. The running attempt is <c>AttemptCount + 1</c>.</summary>
+    public int AttemptCount { get; init; }
+    public bool CancelRequested { get; init; }
+    public long CreatedTimestamp { get; init; }
+    public long UpdatedTimestamp { get; init; }
+    public DateTimeOffset CreatedAt { get; init; }
+    public DateTimeOffset? StartedAt { get; init; }
+    public DateTimeOffset? CompletedAt { get; init; }
+    public DateTimeOffset? LastHeartbeatAt { get; init; }
+    public JobResult? Result { get; init; }
+    /// <summary>Why the job is Cancelled or Failed when no result says so, e.g. <c>dependency-failed: …</c>.</summary>
+    public string? Reason { get; init; }
+    public Guid? SupersededBy { get; init; }
+}
+
+/// <summary>Orders events by (HLC timestamp, origin node ID, sequence number) — the same on every node.</summary>
+public sealed class EventOrder : IComparer<LedgerEvent>
+{
+    public static EventOrder Instance { get; } = new();
+
+    public int Compare(LedgerEvent? x, LedgerEvent? y)
+    {
+        if (ReferenceEquals(x, y)) return 0;
+        if (x is null) return -1;
+        if (y is null) return 1;
+        var c = x.Timestamp.CompareTo(y.Timestamp);
+        if (c != 0) return c;
+        c = x.Origin.CompareTo(y.Origin);
+        return c != 0 ? c : x.Sequence.CompareTo(y.Sequence);
+    }
+}
+
+/// <summary>Folds a job's events into its state (L2-016).</summary>
+public static class JobReducer
+{
+    /// <summary>Computes the state from any ordering of the job's events; duplicates are ignored.</summary>
+    public static JobState? Reduce(IEnumerable<LedgerEvent> events)
+    {
+        JobState? state = null;
+        foreach (var e in events.DistinctBy(e => (e.Origin, e.Sequence)).Order(EventOrder.Instance))
+            state = Apply(state, e);
+        return state;
+    }
+
+    /// <summary>Applies one event that sorts after every event already applied.</summary>
+    public static JobState? Apply(JobState? state, LedgerEvent e)
+    {
+        if (e is JobCreated created)
+        {
+            if (state is not null) return state; // a job is created once
+            return new JobState
+            {
+                JobId = created.JobId,
+                Draft = created.Draft,
+                Status = created.Draft.DependsOn.Count > 0 ? JobStatus.Blocked : JobStatus.Queued,
+                CreatedBy = created.Origin,
+                RetryOf = created.RetryOf,
+                CreatedTimestamp = created.Timestamp,
+                UpdatedTimestamp = created.Timestamp,
+                CreatedAt = HybridTimestamp.ToDateTime(created.Timestamp),
+            };
+        }
+
+        // Events that sort before creation cannot be applied; a terminal job never changes (AC2).
+        if (state is null || state.Status.IsTerminal()) return state;
+
+        var at = HybridTimestamp.ToDateTime(e.Timestamp);
+        var next = e switch
+        {
+            JobClaimed c when state.Status == JobStatus.Queued =>
+                state with { Status = JobStatus.Running, Node = c.Node, StartedAt = null, LastHeartbeatAt = at },
+            JobStarted s when IsRunOf(state, s.Node) => state with { StartedAt = at, LastHeartbeatAt = at },
+            JobHeartbeat h when IsRunOf(state, h.Node) => state with { LastHeartbeatAt = at },
+            JobCompleted c when IsRunOf(state, c.Node) => state with
+            {
+                Status = c.Outcome == JobOutcome.Succeeded ? JobStatus.Succeeded : JobStatus.Failed,
+                AttemptCount = c.Outcome == JobOutcome.Failed ? state.AttemptCount + 1 : state.AttemptCount,
+                CompletedAt = at,
+                Result = new JobResult(c.Summary, c.ExitCode, c.Branch, c.HeadCommit),
+            },
+            JobCancelRequested when state.Status is JobStatus.Blocked or JobStatus.Queued =>
+                state with { Status = JobStatus.Cancelled, CancelRequested = true, CompletedAt = at, Reason = "cancelled" },
+            JobCancelRequested => state with { CancelRequested = true },
+            JobCancelled c => state with { Status = JobStatus.Cancelled, CompletedAt = at, Reason = c.Reason ?? "cancelled" },
+            JobRequeued r when IsRunOf(state, r.Node) && state.CancelRequested => state with
+            {
+                Status = JobStatus.Cancelled, CompletedAt = at, Reason = "cancelled",
+            },
+            JobRequeued r when IsRunOf(state, r.Node) => state with
+            {
+                Status = JobStatus.Queued,
+                Node = null,
+                StartedAt = null,
+                LastHeartbeatAt = null,
+                AttemptCount = r.ConsumesAttempt ? state.AttemptCount + 1 : state.AttemptCount,
+                Reason = r.Reason,
+            },
+            JobSuperseded s => state with { Status = JobStatus.Cancelled, CompletedAt = at, SupersededBy = s.By, Reason = $"superseded: {s.By}" },
+            _ => null,
+        };
+        return next is null ? state : next with { UpdatedTimestamp = e.Timestamp };
+    }
+
+    private static bool IsRunOf(JobState state, Guid node) => state.Status == JobStatus.Running && state.Node == node;
+}

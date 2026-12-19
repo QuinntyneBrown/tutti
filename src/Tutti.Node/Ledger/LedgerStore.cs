@@ -1,0 +1,185 @@
+using System.Text.Json;
+using Microsoft.Data.Sqlite;
+using Tutti.Node.Storage;
+
+namespace Tutti.Node.Ledger;
+
+/// <summary>
+/// The durable ledger (L2-016, L2-018): every event in <c>ledger_events</c>, keyed by (origin, seq),
+/// and a <c>jobs</c> read model that is recomputed from a job's events whenever one of them is added.
+/// An event is committed (synchronous = FULL) before <see cref="Append"/> returns.
+/// </summary>
+public sealed class LedgerStore(NodeDatabase database)
+{
+    private readonly Lock _write = new();
+
+    /// <summary>Raised after a job's stored state changed, outside the write transaction.</summary>
+    public event Action<JobState>? JobChanged;
+
+    /// <summary>Stores an event if it is new. Returns false for an event already held.</summary>
+    public bool Append(LedgerEvent e) => AppendAll([e]) > 0;
+
+    /// <summary>Stores the events that are new in one transaction and returns how many were new.</summary>
+    public int AppendAll(IReadOnlyCollection<LedgerEvent> events)
+    {
+        List<JobState> changed;
+        int added;
+        lock (_write)
+        {
+            using var connection = database.Open();
+            using var tx = connection.BeginTransaction();
+            (added, changed) = Insert(connection, tx, events);
+            tx.Commit();
+        }
+        foreach (var job in changed) JobChanged?.Invoke(job);
+        return added;
+    }
+
+    /// <summary>
+    /// Builds an event from the next sequence number of <paramref name="origin"/> and stores it in the same
+    /// transaction, so sequences have no gaps and a restart never reuses one.
+    /// </summary>
+    public LedgerEvent AppendNext(Guid origin, Func<long, LedgerEvent> build)
+    {
+        LedgerEvent e;
+        List<JobState> changed;
+        lock (_write)
+        {
+            using var connection = database.Open();
+            using var tx = connection.BeginTransaction();
+            var seq = Convert.ToInt64(Scalar(connection, tx, "SELECT COALESCE(MAX(seq), 0) FROM ledger_events WHERE origin = $o;", ("$o", origin.ToString()))) + 1;
+            e = build(seq);
+            (_, changed) = Insert(connection, tx, [e]);
+            tx.Commit();
+        }
+        foreach (var job in changed) JobChanged?.Invoke(job);
+        return e;
+    }
+
+    public JobState? GetJob(Guid jobId)
+    {
+        using var connection = database.Open();
+        var json = Scalar(connection, null, "SELECT state FROM jobs WHERE job_id = $j;", ("$j", jobId.ToString())) as string;
+        return json is null ? null : JsonSerializer.Deserialize<JobState>(json, LedgerJson.Options);
+    }
+
+    /// <summary>Every stored event of the job, in ledger order.</summary>
+    public IReadOnlyList<LedgerEvent> EventsFor(Guid jobId)
+    {
+        using var connection = database.Open();
+        return ReadEvents(connection, null, jobId);
+    }
+
+    /// <summary>The highest timestamp in the ledger, so the clock never goes back after a restart.</summary>
+    public long MaxTimestamp()
+    {
+        using var connection = database.Open();
+        return Convert.ToInt64(Scalar(connection, null, "SELECT COALESCE(MAX(hlc), 0) FROM ledger_events;"));
+    }
+
+    /// <summary>Recomputes every job's read model from its events.</summary>
+    public void RebuildReadModel()
+    {
+        lock (_write)
+        {
+            using var connection = database.Open();
+            using var tx = connection.BeginTransaction();
+            NodeDatabase.Execute(connection, "DELETE FROM jobs;", tx);
+            var jobs = new List<Guid>();
+            using (var cmd = Command(connection, tx, "SELECT DISTINCT job_id FROM ledger_events;"))
+            using (var reader = cmd.ExecuteReader())
+                while (reader.Read()) jobs.Add(Guid.Parse(reader.GetString(0)));
+            foreach (var job in jobs) Project(connection, tx, job);
+            tx.Commit();
+        }
+    }
+
+    private static (int Added, List<JobState> Changed) Insert(SqliteConnection connection, SqliteTransaction tx, IReadOnlyCollection<LedgerEvent> events)
+    {
+        var added = 0;
+        var touched = new HashSet<Guid>();
+        foreach (var e in events)
+        {
+            using var insert = Command(connection, tx,
+                "INSERT OR IGNORE INTO ledger_events (origin, seq, job_id, hlc, type, body) VALUES ($o, $s, $j, $h, $t, $b);",
+                ("$o", e.Origin.ToString()), ("$s", e.Sequence), ("$j", e.JobId.ToString()), ("$h", e.Timestamp), ("$t", e.Type),
+                ("$b", JsonSerializer.Serialize(e, LedgerJson.Options)));
+            if (insert.ExecuteNonQuery() == 1)
+            {
+                added++;
+                touched.Add(e.JobId);
+            }
+        }
+
+        var changed = new List<JobState>();
+        foreach (var job in touched)
+            if (Project(connection, tx, job) is { } state) changed.Add(state);
+        return (added, changed);
+    }
+
+    /// <summary>Recomputes one job's row. Returns the new state when it differs from the stored one.</summary>
+    private static JobState? Project(SqliteConnection connection, SqliteTransaction tx, Guid jobId)
+    {
+        var state = JobReducer.Reduce(ReadEvents(connection, tx, jobId));
+        if (state is null) return null;
+        var json = JsonSerializer.Serialize(state, LedgerJson.Options);
+        var old = Scalar(connection, tx, "SELECT state FROM jobs WHERE job_id = $j;", ("$j", jobId.ToString())) as string;
+        if (old == json) return null;
+
+        using var upsert = Command(connection, tx,
+            """
+            INSERT INTO jobs (job_id, status, kind, priority, title, node_id, created_hlc, updated_hlc, state)
+            VALUES ($j, $st, $k, $p, $ti, $n, $c, $u, $s)
+            ON CONFLICT (job_id) DO UPDATE SET status = $st, node_id = $n, updated_hlc = $u, state = $s;
+            """,
+            ("$j", jobId.ToString()), ("$st", state.Status.ToString()), ("$k", state.Draft.Kind.ToString()),
+            ("$p", (int)state.Draft.Priority), ("$ti", state.Draft.Title), ("$n", (object?)state.Node?.ToString() ?? DBNull.Value),
+            ("$c", state.CreatedTimestamp), ("$u", state.UpdatedTimestamp), ("$s", json));
+        upsert.ExecuteNonQuery();
+        return state;
+    }
+
+    private static List<LedgerEvent> ReadEvents(SqliteConnection connection, SqliteTransaction? tx, Guid jobId)
+    {
+        var events = new List<LedgerEvent>();
+        using var cmd = Command(connection, tx, "SELECT body FROM ledger_events WHERE job_id = $j;", ("$j", jobId.ToString()));
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read()) events.Add(JsonSerializer.Deserialize<LedgerEvent>(reader.GetString(0), LedgerJson.Options)!);
+        events.Sort(EventOrder.Instance);
+        return events;
+    }
+
+    internal static SqliteCommand Command(SqliteConnection connection, SqliteTransaction? tx, string sql, params (string Name, object? Value)[] parameters)
+    {
+        var cmd = connection.CreateCommand();
+        cmd.CommandText = sql;
+        cmd.Transaction = tx;
+        foreach (var (name, value) in parameters) cmd.Parameters.AddWithValue(name, value ?? DBNull.Value);
+        return cmd;
+    }
+
+    private static object? Scalar(SqliteConnection connection, SqliteTransaction? tx, string sql, params (string, object?)[] parameters)
+    {
+        using var cmd = Command(connection, tx, sql, parameters);
+        return cmd.ExecuteScalar();
+    }
+}
+
+/// <summary>Writes this node's own events: origin, next sequence number and timestamp (L2-016).</summary>
+public sealed class LocalLedger(LedgerStore store, LedgerClock clock, CurrentNode current)
+{
+    private bool _clockSynced;
+
+    public Guid NodeId => current.Identity?.NodeId ?? throw new InvalidOperationException("Storage is unavailable.");
+
+    public T Record<T>(T e) where T : LedgerEvent
+    {
+        var origin = NodeId;
+        if (!_clockSynced)
+        {
+            clock.Witness(store.MaxTimestamp());
+            _clockSynced = true;
+        }
+        return (T)store.AppendNext(origin, seq => e with { Origin = origin, Sequence = seq, Timestamp = clock.Now() });
+    }
+}

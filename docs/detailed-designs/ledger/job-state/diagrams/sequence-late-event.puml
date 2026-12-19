@@ -1,0 +1,25 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Apply a late event to a terminal job — Ledger events and deterministic job state
+
+participant "Peer event" as p
+box "Backend — Tutti.Node" #D1FADF
+  participant "LedgerStore" as s
+  participant "JobReducer" as r
+end box
+database "tutti.db" as db
+p -> s : Append(JobRequeued)
+s -> db : INSERT OR IGNORE
+s -> r : Reduce(Created, Claimed, Completed, Requeued)
+r --> s : Succeeded (unchanged)
+s -> db : state unchanged, no JobChanged
+@enduml

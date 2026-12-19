@@ -6,6 +6,7 @@ using Microsoft.Extensions.FileProviders;
 using Tutti.Node.Api;
 using Tutti.Node.Health;
 using Tutti.Node.Identity;
+using Tutti.Node.Ledger;
 using Tutti.Node.Security;
 using Tutti.Node.Storage;
 
@@ -38,6 +39,10 @@ public static class NodeApp
         builder.Services.AddSingleton<NodeHealth>();
         builder.Services.AddHostedService<StorageStartup>();
         builder.Services.AddSingleton<LocalSession>();
+        // L2-016: the job ledger.
+        builder.Services.AddSingleton<LedgerClock>();
+        builder.Services.AddSingleton<LedgerStore>();
+        builder.Services.AddSingleton<LocalLedger>();
         configure?.Invoke(builder);
 
         var app = builder.Build();

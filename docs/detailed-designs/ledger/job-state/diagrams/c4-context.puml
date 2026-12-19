@@ -1,0 +1,11 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Ledger events and deterministic job state
+
+Person(user, "User", "Submits and watches jobs")
+System(node, "Tutti node", "Holds a copy of the factory ledger and computes job state")
+System_Ext(peers, "Peer nodes", "Hold their own copies of the ledger")
+Rel(user, node, "Uses the local UI and API")
+Rel(node, peers, "Exchanges ledger events (slice 044)")
+@enduml
