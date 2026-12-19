@@ -10,10 +10,10 @@ Output of jobs on this computer is kept for 7 days, capped at 10 MiB per job, an
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-016 — Ledger retention (AC2)
-- L2-035 — Job detail page (AC1-AC2 for jobs running on this node)
+- [L2-019](../specs/L2.md#l2-019-ledger-retention) — Ledger retention (AC2)
+- [L2-038](../specs/L2.md#l2-038-job-detail-page) — Job detail page (AC1-AC2 for jobs running on this node)
 
 ## Design
 
@@ -39,7 +39,7 @@ Restore or rewrite these in `docs/specs/` (definition of done step 1). Their sou
 
 Write each test first and watch it fail for the expected reason.
 
-- L2-016 AC2; L2-035 AC1-AC2 locally.
+- L2-019 AC2; L2-038 AC1-AC2 locally.
 
 ## Definition of done
 

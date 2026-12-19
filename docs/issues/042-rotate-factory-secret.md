@@ -10,9 +10,9 @@ Any member issues a new secret that reaches every online member within 5 s; the 
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-004 — Rotate the factory secret (AC1-AC3)
+- [L2-007](../specs/L2.md#l2-007-rotate-the-factory-secret) — Rotate the factory secret (AC1-AC3)
 
 ## Design
 
@@ -36,7 +36,7 @@ Restore or rewrite these in `docs/specs/` (definition of done step 1). Their sou
 
 Write each test first and watch it fail for the expected reason.
 
-- L2-004 AC1-AC3.
+- L2-007 AC1-AC3.
 
 ## Definition of done
 

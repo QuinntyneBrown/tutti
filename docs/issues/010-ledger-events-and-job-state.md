@@ -10,9 +10,9 @@ Job state is computed from an append-only set of ledger events, and the same eve
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-013 — Ledger events and deterministic job state (AC1-AC2; AC3 (HLC) lands with slice 030)
+- [L2-016](../specs/L2.md#l2-016-ledger-events-and-deterministic-job-state) — Ledger events and deterministic job state (AC1-AC2; AC3 (HLC) lands with slice 030)
 
 ## Design
 
@@ -39,8 +39,8 @@ Restore or rewrite these in `docs/specs/` (definition of done step 1). Their sou
 
 Write each test first and watch it fail for the expected reason.
 
-- L2-013 AC1 property test.
-- L2-013 AC2: a terminal job stays terminal and keeps the late event for audit.
+- L2-016 AC1 property test.
+- L2-016 AC2: a terminal job stays terminal and keeps the late event for audit.
 
 ## Definition of done
 

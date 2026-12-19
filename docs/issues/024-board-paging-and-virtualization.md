@@ -10,10 +10,10 @@ The board stays fast with 1,000 jobs: Done shows the 50 newest with **Show more*
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-033 — Job board (AC3)
-- L2-049 — Web UI performance (AC1-AC2)
+- [L2-036](../specs/L2.md#l2-036-job-board) — Job board (AC3)
+- [L2-052](../specs/L2.md#l2-052-web-ui-performance) — Web UI performance (AC1-AC2)
 
 ## Design
 
@@ -34,8 +34,8 @@ Restore or rewrite these in `docs/specs/` (definition of done step 1). Their sou
 
 Write each test first and watch it fail for the expected reason.
 
-- L2-033 AC3.
-- L2-049 AC1 (build fails above budget); AC2 measured with a Playwright trace script.
+- L2-036 AC3.
+- L2-052 AC1 (build fails above budget); AC2 measured with a Playwright trace script.
 
 ## Definition of done
 

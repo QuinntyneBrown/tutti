@@ -10,10 +10,10 @@ Queued jobs are spread across eligible nodes by priority and age, and each job i
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-020 — Claim protocol (AC1-AC3)
-- L2-021 — Node accepting controls (AC2-AC3)
+- [L2-023](../specs/L2.md#l2-023-claim-protocol) — Claim protocol (AC1-AC3)
+- [L2-024](../specs/L2.md#l2-024-node-accepting-controls) — Node accepting controls (AC2-AC3)
 
 ## Design
 
@@ -38,7 +38,7 @@ Restore or rewrite these in `docs/specs/` (definition of done step 1). Their sou
 
 Write each test first and watch it fail for the expected reason.
 
-- L2-020 AC1-AC3; L2-021 AC2-AC3 in the simulated network.
+- L2-023 AC1-AC3; L2-024 AC2-AC3 in the simulated network.
 
 ## Definition of done
 

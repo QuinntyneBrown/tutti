@@ -10,9 +10,9 @@ Eight simulated nodes with 20 % loss reach identical state within 30 s of 100 su
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-042 — Packet-loss tolerance (AC1)
+- [L2-045](../specs/L2.md#l2-045-packet-loss-tolerance) — Packet-loss tolerance (AC1)
 
 ## Design
 
@@ -31,7 +31,7 @@ Restore or rewrite these in `docs/specs/` (definition of done step 1). Their sou
 
 Write each test first and watch it fail for the expected reason.
 
-- L2-042 AC1.
+- L2-045 AC1.
 
 ## Definition of done
 

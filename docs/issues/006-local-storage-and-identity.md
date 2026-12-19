@@ -10,9 +10,9 @@ The node keeps a stable node ID and name and its settings in a SQLite database (
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-015 — Local durable storage (AC2-AC3; AC1 lands with slice 011)
+- [L2-018](../specs/L2.md#l2-018-local-durable-storage) — Local durable storage (AC2-AC3; AC1 lands with slice 011)
 
 ## Design
 
@@ -37,8 +37,8 @@ Restore or rewrite these in `docs/specs/` (definition of done step 1). Their sou
 
 Write each test first and watch it fail for the expected reason.
 
-- L2-015 AC2: restart keeps node ID and name.
-- L2-015 AC3: unopenable database gives `storage: unhealthy` and a logged path.
+- L2-018 AC2: restart keeps node ID and name.
+- L2-018 AC3: unopenable database gives `storage: unhealthy` and a logged path.
 
 ## Definition of done
 

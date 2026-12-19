@@ -10,9 +10,9 @@ The node writes rolling JSON logs with node, job and peer IDs, so one job's whol
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-050 — Structured logs and job audit (AC1)
+- [L2-053](../specs/L2.md#l2-053-structured-logs-and-job-audit) — Structured logs and job audit (AC1)
 
 ## Design
 
@@ -30,7 +30,7 @@ Restore or rewrite these in `docs/specs/` (definition of done step 1). Their sou
 
 Write each test first and watch it fail for the expected reason.
 
-- L2-050 AC1.
+- L2-053 AC1.
 
 ## Definition of done
 

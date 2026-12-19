@@ -10,9 +10,9 @@ A member shows a checksummed Crockford base32 join code, and another node that e
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-002 — Show and use a join code (AC1-AC5)
+- [L2-005](../specs/L2.md#l2-005-show-and-use-a-join-code) — Show and use a join code (AC1-AC5)
 
 ## Design
 
@@ -32,7 +32,7 @@ Restore or rewrite these in `docs/specs/` (definition of done step 1). Their sou
 
 Write each test first and watch it fail for the expected reason.
 
-- L2-002 AC1-AC5 in the simulated network.
+- L2-005 AC1-AC5 in the simulated network.
 
 ## Definition of done
 

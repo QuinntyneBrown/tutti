@@ -10,9 +10,9 @@ Opening a job that runs on a peer shows its new output within 2 s.
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-035 — Job detail page (AC1 for jobs running on a peer)
+- [L2-038](../specs/L2.md#l2-038-job-detail-page) — Job detail page (AC1 for jobs running on a peer)
 
 ## Design
 
@@ -31,7 +31,7 @@ Restore or rewrite these in `docs/specs/` (definition of done step 1). Their sou
 
 Write each test first and watch it fail for the expected reason.
 
-- L2-035 AC1 across two simulated nodes.
+- L2-038 AC1 across two simulated nodes.
 
 ## Definition of done
 

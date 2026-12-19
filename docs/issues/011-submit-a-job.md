@@ -10,10 +10,10 @@ Epic: [009 — Jobs on a single node](009-epic-single-node-jobs.md)
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-017 — Submit a job (AC2-AC4; AC1 propagation lands with slice 044)
-- L2-015 — Local durable storage (AC1)
+- [L2-020](../specs/L2.md#l2-020-submit-a-job) — Submit a job (AC2-AC4; AC1 propagation lands with slice 044)
+- [L2-018](../specs/L2.md#l2-018-local-durable-storage) — Local durable storage (AC1)
 
 ## Design
 
@@ -40,9 +40,9 @@ Restore or rewrite these in `docs/specs/` (definition of done step 1). Their sou
 
 Write each test first and watch it fail for the expected reason.
 
-- L2-017 AC1 (local part: `202`, body, `Location`, timing).
-- L2-017 AC2-AC4.
-- L2-015 AC1: kill after `202`, restart, job exists.
+- L2-020 AC1 (local part: `202`, body, `Location`, timing).
+- L2-020 AC2-AC4.
+- L2-018 AC1: kill after `202`, restart, job exists.
 
 ## Definition of done
 

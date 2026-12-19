@@ -10,10 +10,10 @@ The owner sets the node name, slots, accepting state, accepted kinds and labels,
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-021 — Node accepting controls (AC1-AC4)
-- L2-019 — Capability matching (AC3)
+- [L2-024](../specs/L2.md#l2-024-node-accepting-controls) — Node accepting controls (AC1-AC4)
+- [L2-022](../specs/L2.md#l2-022-capability-matching) — Capability matching (AC3)
 
 ## Design
 
@@ -37,8 +37,8 @@ Restore or rewrite these in `docs/specs/` (definition of done step 1). Their sou
 
 Write each test first and watch it fail for the expected reason.
 
-- L2-021 AC1, AC4 (AC2-AC3 re-run in slice 050).
-- L2-019 AC3.
+- L2-024 AC1, AC4 (AC2-AC3 re-run in slice 050).
+- L2-022 AC3.
 
 ## Definition of done
 

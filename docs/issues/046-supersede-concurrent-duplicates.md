@@ -10,9 +10,9 @@ When two nodes accept the same draft at once, the later job is marked superseded
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-018 — Deduplicate active jobs (AC3)
+- [L2-021](../specs/L2.md#l2-021-deduplicate-active-jobs) — Deduplicate active jobs (AC3)
 
 ## Design
 
@@ -31,7 +31,7 @@ Restore or rewrite these in `docs/specs/` (definition of done step 1). Their sou
 
 Write each test first and watch it fail for the expected reason.
 
-- L2-018 AC3.
+- L2-021 AC3.
 
 ## Definition of done
 

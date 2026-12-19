@@ -10,9 +10,9 @@ Every state of the factory page passes axe with no serious or critical issues in
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-053 — Accessibility (AC1, AC2, AC4, AC5)
+- [L2-056](../specs/L2.md#l2-056-accessibility) — Accessibility (AC1, AC2, AC4, AC5)
 
 ## Design
 
@@ -32,7 +32,7 @@ Restore or rewrite these in `docs/specs/` (definition of done step 1). Their sou
 
 Write each test first and watch it fail for the expected reason.
 
-- L2-053 AC1, AC2, AC4, AC5.
+- L2-056 AC1, AC2, AC4, AC5.
 
 ## Definition of done
 

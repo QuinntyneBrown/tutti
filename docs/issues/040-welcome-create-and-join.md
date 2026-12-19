@@ -10,9 +10,9 @@ A computer that is not in a factory shows the welcome state of the factory page,
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-032 — Factory onboarding page (AC1-AC3, adapted to the single factory page)
+- [L2-035](../specs/L2.md#l2-035-factory-onboarding-page) — Factory onboarding page (AC1-AC3, adapted to the single factory page)
 
 ## Design
 
@@ -31,13 +31,13 @@ Restore or rewrite these in `docs/specs/` (definition of done step 1). Their sou
 
 - Welcome state, nearby factories found on the network by name only.
 - Create and join dialogs in default, invalid, busy and failed states; "Joined <name>" toast.
-- Update L2-032 to the single-page design (mocks open question 1).
+- Update L2-035 to the single-page design (mocks open question 1).
 
 ## Acceptance tests
 
 Write each test first and watch it fail for the expected reason.
 
-- L2-032 AC1-AC3 (AC1 restated as "the board is replaced by the welcome state").
+- L2-035 AC1-AC3 (AC1 restated as "the board is replaced by the welcome state").
 
 ## Definition of done
 

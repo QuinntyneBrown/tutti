@@ -10,10 +10,10 @@ A node with a free slot picks its own queued jobs, starts the agent with the sta
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-027 — Run the agent (AC1-AC4)
-- L2-007 — Network interface selection (AC3: isolated mode runs its own jobs)
+- [L2-030](../specs/L2.md#l2-030-run-the-agent) — Run the agent (AC1-AC4)
+- [L2-010](../specs/L2.md#l2-010-network-interface-selection) — Network interface selection (AC3: isolated mode runs its own jobs)
 
 ## Design
 
@@ -41,8 +41,8 @@ Restore or rewrite these in `docs/specs/` (definition of done step 1). Their sou
 
 Write each test first and watch it fail for the expected reason.
 
-- L2-027 AC1-AC4 with the fake runner.
-- L2-007 AC3: with no interface, a submitted job runs locally.
+- L2-030 AC1-AC4 with the fake runner.
+- L2-010 AC3: with no interface, a submitted job runs locally.
 
 ## Definition of done
 

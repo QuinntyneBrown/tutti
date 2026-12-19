@@ -10,10 +10,10 @@ Nodes in the same factory find each other within 5 s and track each peer as onli
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-005 — Multicast presence announcements (AC1-AC4)
-- L2-006 — Peer liveness (AC1-AC3)
+- [L2-008](../specs/L2.md#l2-008-multicast-presence-announcements) — Multicast presence announcements (AC1-AC4)
+- [L2-009](../specs/L2.md#l2-009-peer-liveness) — Peer liveness (AC1-AC3)
 
 ## Design
 
@@ -37,7 +37,7 @@ Restore or rewrite these in `docs/specs/` (definition of done step 1). Their sou
 
 Write each test first and watch it fail for the expected reason.
 
-- L2-005 AC1-AC4 and L2-006 AC1-AC3 in the simulated network.
+- L2-008 AC1-AC4 and L2-009 AC1-AC3 in the simulated network.
 
 ## Definition of done
 

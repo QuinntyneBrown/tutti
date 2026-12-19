@@ -10,9 +10,9 @@ Each browser tab keeps one event stream, batches bursts, reconnects with backoff
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-031 — Client real-time service (AC1-AC3)
+- [L2-034](../specs/L2.md#l2-034-client-real-time-service) — Client real-time service (AC1-AC3)
 
 ## Design
 
@@ -33,7 +33,7 @@ Restore or rewrite these in `docs/specs/` (definition of done step 1). Their sou
 
 Write each test first and watch it fail for the expected reason.
 
-- L2-031 AC1-AC3 with a fake `EventSource`.
+- L2-034 AC1-AC3 with a fake `EventSource`.
 
 ## Definition of done
 

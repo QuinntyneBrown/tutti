@@ -10,9 +10,9 @@ The factory page frame from the mocks (top bar, brand lockup, layout grid) rende
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-053 — Accessibility (theme follows `prefers-color-scheme`)
+- [L2-056](../specs/L2.md#l2-056-accessibility) — Accessibility (theme follows `prefers-color-scheme`)
 
 ## Design
 

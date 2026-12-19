@@ -10,10 +10,10 @@ Each new ledger event is written locally and then multicast, so a job created on
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-017 — Submit a job (AC1 propagation)
-- L2-030 — Real-time event stream (AC1 for peer changes)
+- [L2-020](../specs/L2.md#l2-020-submit-a-job) — Submit a job (AC1 propagation)
+- [L2-033](../specs/L2.md#l2-033-real-time-event-stream) — Real-time event stream (AC1 for peer changes)
 
 ## Design
 
@@ -38,7 +38,7 @@ Restore or rewrite these in `docs/specs/` (definition of done step 1). Their sou
 
 Write each test first and watch it fail for the expected reason.
 
-- L2-017 AC1 across 3 simulated nodes; L2-030 AC1 for a peer-created job.
+- L2-020 AC1 across 3 simulated nodes; L2-033 AC1 for a peer-created job.
 
 ## Definition of done
 

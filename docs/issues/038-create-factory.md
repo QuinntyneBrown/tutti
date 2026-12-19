@@ -10,9 +10,9 @@ Epic: [037 — Factory membership](037-epic-factory-membership.md)
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-001 — Create a factory (AC1-AC5)
+- [L2-004](../specs/L2.md#l2-004-create-a-factory) — Create a factory (AC1-AC5)
 
 ## Design
 
@@ -37,7 +37,7 @@ Restore or rewrite these in `docs/specs/` (definition of done step 1). Their sou
 
 Write each test first and watch it fail for the expected reason.
 
-- L2-001 AC1-AC5.
+- L2-004 AC1-AC5.
 
 ## Definition of done
 

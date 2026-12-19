@@ -10,9 +10,9 @@ No datagram, however malformed or frequent, can crash the receive loop, allocate
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-043 — Peer input hardening (AC1-AC3)
+- [L2-046](../specs/L2.md#l2-046-peer-input-hardening) — Peer input hardening (AC1-AC3)
 
 ## Design
 
@@ -31,7 +31,7 @@ Restore or rewrite these in `docs/specs/` (definition of done step 1). Their sou
 
 Write each test first and watch it fail for the expected reason.
 
-- L2-043 AC1-AC3.
+- L2-046 AC1-AC3.
 
 ## Definition of done
 

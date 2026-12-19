@@ -10,9 +10,9 @@ A node leaves its factory after confirming, hands back or cancels its running jo
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-003 — Leave a factory (AC1-AC3)
+- [L2-006](../specs/L2.md#l2-006-leave-a-factory) — Leave a factory (AC1-AC3)
 
 ## Design
 
@@ -33,7 +33,7 @@ Restore or rewrite these in `docs/specs/` (definition of done step 1). Their sou
 
 Write each test first and watch it fail for the expected reason.
 
-- L2-003 AC1-AC3.
+- L2-006 AC1-AC3.
 
 ## Definition of done
 

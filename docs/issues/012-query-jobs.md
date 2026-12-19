@@ -10,10 +10,10 @@ The UI can list jobs by status with cursor paging, read one job, and read a job'
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-033 — Job board (AC3 API part: cursor paging)
-- L2-050 — Structured logs and job audit (AC2)
+- [L2-036](../specs/L2.md#l2-036-job-board) — Job board (AC3 API part: cursor paging)
+- [L2-053](../specs/L2.md#l2-053-structured-logs-and-job-audit) — Structured logs and job audit (AC2)
 
 ## Design
 
@@ -37,7 +37,7 @@ Restore or rewrite these in `docs/specs/` (definition of done step 1). Their sou
 Write each test first and watch it fail for the expected reason.
 
 - Paging returns 50 newest Done jobs, then the next page from the cursor.
-- L2-050 AC2: events in deterministic order.
+- L2-053 AC2: events in deterministic order.
 
 ## Definition of done
 

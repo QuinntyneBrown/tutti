@@ -10,11 +10,11 @@ The page tells the user when it is looking for peers, back in sync, offline, see
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-009 — Replay protection (AC3 UI part)
-- L2-004 — Rotate the factory secret (AC3 UI part)
-- L2-002 — Show and use a join code (AC4 UI part)
+- [L2-012](../specs/L2.md#l2-012-replay-protection) — Replay protection (AC3 UI part)
+- [L2-007](../specs/L2.md#l2-007-rotate-the-factory-secret) — Rotate the factory secret (AC3 UI part)
+- [L2-005](../specs/L2.md#l2-005-show-and-use-a-join-code) — Show and use a join code (AC4 UI part)
 
 ## Design
 

@@ -10,9 +10,9 @@ A job with `pushBranch: true` that made commits ends with `tutti/<jobId>` pushed
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-027 — Run the agent (AC5)
+- [L2-030](../specs/L2.md#l2-030-run-the-agent) — Run the agent (AC5)
 
 ## Design
 
@@ -31,7 +31,7 @@ Restore or rewrite these in `docs/specs/` (definition of done step 1). Their sou
 
 Write each test first and watch it fail for the expected reason.
 
-- L2-027 AC5 against a local bare remote.
+- L2-030 AC5 against a local bare remote.
 
 ## Definition of done
 

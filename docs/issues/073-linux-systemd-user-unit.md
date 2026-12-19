@@ -10,10 +10,10 @@ Epic: [070 — Node service and installation](070-epic-node-service.md)
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-028 — Run in the user's session (AC2-AC3)
-- L2-038 — Background service lifecycle (AC1)
+- [L2-031](../specs/L2.md#l2-031-run-in-the-users-session) — Run in the user's session (AC2-AC3)
+- [L2-041](../specs/L2.md#l2-041-background-service-lifecycle) — Background service lifecycle (AC1)
 
 ## Design
 

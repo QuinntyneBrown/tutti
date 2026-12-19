@@ -10,9 +10,9 @@ The owner edits this computer's name, slots, accepting state, kinds, labels and 
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-037 — Settings page (AC1-AC4, adapted to the drawer)
+- [L2-040](../specs/L2.md#l2-040-settings-page) — Settings page (AC1-AC4, adapted to the drawer)
 
 ## Design
 
@@ -31,13 +31,13 @@ Restore or rewrite these in `docs/specs/` (definition of done step 1). Their sou
 
 - Drawer in default, invalid, busy and failed states; unsaved edits survive real-time updates.
 - Masked join code revealed for 60 s.
-- Update L2-037 to the drawer design.
+- Update L2-040 to the drawer design.
 
 ## Acceptance tests
 
 Write each test first and watch it fail for the expected reason.
 
-- L2-037 AC1-AC4.
+- L2-040 AC1-AC4.
 
 ## Definition of done
 

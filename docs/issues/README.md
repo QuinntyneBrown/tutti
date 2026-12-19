@@ -47,8 +47,8 @@ Tutti is planned as 12 epics and 66 slices, 196 effort days in all. Each slice i
 a thin vertical increment of no more than 4 days that follows the
 [definition of done](../definition-of-done.md). Every slice names its
 dependencies, so slices without a dependency between them can run in parallel.
-The requirements each slice cites come from the original specs, kept in git
-history at commit `cb87488`; step 1 of each slice restores them to `docs/specs/`.
+Each slice links the requirements in [docs/specs](../specs/L2.md) that it
+implements; step 1 of each slice sets their status.
 
 Work the epics in this order:
 

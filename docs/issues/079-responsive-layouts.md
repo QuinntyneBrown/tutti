@@ -10,9 +10,9 @@ The factory page, drawers and dialogs work from 320 px to 2560 px as the mocks s
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-052 — Responsive layouts (AC1-AC6, adapted to the single page)
+- [L2-055](../specs/L2.md#l2-055-responsive-layouts) — Responsive layouts (AC1-AC6, adapted to the single page)
 
 ## Design
 
@@ -32,7 +32,7 @@ Restore or rewrite these in `docs/specs/` (definition of done step 1). Their sou
 
 - XS list with status segmented control, SM single column, MD two columns, LG and XL full board.
 - Full-screen dialogs under 768 px; detail and output side by side at XL.
-- Update L2-052 to the single-page design.
+- Update L2-055 to the single-page design.
 
 ## Acceptance tests
 

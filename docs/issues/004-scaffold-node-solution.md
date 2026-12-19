@@ -10,9 +10,9 @@ An empty .NET node service and Angular app live in the repository, and `npm test
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-054 — Test seams (seams only: project layout that makes them possible)
+- [L2-057](../specs/L2.md#l2-057-test-seams) — Test seams (seams only: project layout that makes them possible)
 
 ## Design
 
@@ -27,7 +27,7 @@ Restore or rewrite these in `docs/specs/` (definition of done step 1). Their sou
 - ADR (recording-architecture-decisions) for .NET LTS + ASP.NET Core minimal APIs, Angular with signals, SQLite, xUnit, and the repository layout (`src/Tutti.Node`, `src/Tutti.Web`, `tests/Tutti.Node.Tests`, `tests/Tutti.Acceptance`).
 - `npm test` runs `node --test`, `dotnet test` and `ng test` (headless) and fails if any of them fails.
 - An acceptance test project with one trivial in-process test that uses `WebApplicationFactory`.
-- Every acceptance test file starts with a `Traces to: L2-xxx` header comment (L2-054 AC3).
+- Every acceptance test file starts with a `Traces to: L2-xxx` header comment (L2-057 AC3).
 
 ## Out of scope
 

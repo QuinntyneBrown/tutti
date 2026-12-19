@@ -10,9 +10,9 @@ A newly joined computer accepts no work until its owner turns accepting on and c
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-046 — Owner consent to run work (AC1-AC3)
+- [L2-049](../specs/L2.md#l2-049-owner-consent-to-run-work) — Owner consent to run work (AC1-AC3)
 
 ## Design
 
@@ -33,7 +33,7 @@ Restore or rewrite these in `docs/specs/` (definition of done step 1). Their sou
 
 Write each test first and watch it fail for the expected reason.
 
-- L2-046 AC1-AC3.
+- L2-049 AC1-AC3.
 
 ## Definition of done
 

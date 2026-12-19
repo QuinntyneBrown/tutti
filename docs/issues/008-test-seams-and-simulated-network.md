@@ -10,9 +10,9 @@ Tests can run many nodes in one process, with a fake clock, a fake agent runner 
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-054 — Test seams (AC1-AC2)
+- [L2-057](../specs/L2.md#l2-057-test-seams) — Test seams (AC1-AC2)
 
 ## Design
 
@@ -36,8 +36,8 @@ Restore or rewrite these in `docs/specs/` (definition of done step 1). Their sou
 
 Write each test first and watch it fail for the expected reason.
 
-- L2-054 AC1: the suite passes with networking disabled and starts no child process.
-- L2-054 AC2 is proven later by slice 065; here, two simulated nodes exchange one datagram through `SimulatedNetwork`.
+- L2-057 AC1: the suite passes with networking disabled and starts no child process.
+- L2-057 AC2 is proven later by slice 065; here, two simulated nodes exchange one datagram through `SimulatedNetwork`.
 
 ## Definition of done
 

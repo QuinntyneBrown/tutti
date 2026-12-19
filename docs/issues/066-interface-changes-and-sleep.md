@@ -10,9 +10,9 @@ After a Wi-Fi change or waking from sleep the node rebinds, rejoins the group an
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-041 — Interface changes, sleep and wake (AC1-AC2)
+- [L2-044](../specs/L2.md#l2-044-interface-changes-sleep-and-wake) — Interface changes, sleep and wake (AC1-AC2)
 
 ## Design
 
@@ -31,7 +31,7 @@ Restore or rewrite these in `docs/specs/` (definition of done step 1). Their sou
 
 Write each test first and watch it fail for the expected reason.
 
-- L2-041 AC1-AC2 with fake watchers; one manual check recorded.
+- L2-044 AC1-AC2 with fake watchers; one manual check recorded.
 
 ## Definition of done
 

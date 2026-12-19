@@ -10,10 +10,10 @@ Repeatable benchmarks show p95 propagation and claim-to-start within target on 3
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-047 — Latency targets (AC1-AC2)
-- L2-048 — Idle resource use (AC1)
+- [L2-050](../specs/L2.md#l2-050-latency-targets) — Latency targets (AC1-AC2)
+- [L2-051](../specs/L2.md#l2-051-idle-resource-use) — Idle resource use (AC1)
 
 ## Design
 
@@ -33,7 +33,7 @@ Restore or rewrite these in `docs/specs/` (definition of done step 1). Their sou
 
 Write each test first and watch it fail for the expected reason.
 
-- L2-047 AC1-AC2; L2-048 AC1.
+- L2-050 AC1-AC2; L2-051 AC1.
 
 ## Definition of done
 

@@ -10,10 +10,10 @@ Replayed or badly skewed datagrams are rejected, sequence numbers survive restar
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-009 — Replay protection (AC1-AC3)
-- L2-013 — Ledger events and deterministic job state (AC3)
+- [L2-012](../specs/L2.md#l2-012-replay-protection) — Replay protection (AC1-AC3)
+- [L2-016](../specs/L2.md#l2-016-ledger-events-and-deterministic-job-state) — Ledger events and deterministic job state (AC3)
 
 ## Design
 
@@ -37,8 +37,8 @@ Restore or rewrite these in `docs/specs/` (definition of done step 1). Their sou
 
 Write each test first and watch it fail for the expected reason.
 
-- L2-009 AC1-AC3 (AC3 API part).
-- L2-013 AC3.
+- L2-012 AC1-AC3 (AC3 API part).
+- L2-016 AC3.
 
 ## Definition of done
 

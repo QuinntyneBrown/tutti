@@ -10,9 +10,9 @@ Opening `http://localhost:7700/` loads the Angular app from the node, deep links
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-039 — Local web host (AC1-AC3)
+- [L2-042](../specs/L2.md#l2-042-local-web-host) — Local web host (AC1-AC3)
 
 ## Design
 
@@ -36,9 +36,9 @@ Restore or rewrite these in `docs/specs/` (definition of done step 1). Their sou
 
 Write each test first and watch it fail for the expected reason.
 
-- L2-039 AC1: connection to the LAN address is refused.
-- L2-039 AC2: `/jobs/<id>` returns the app shell.
-- L2-039 AC3: port conflict behaviour.
+- L2-042 AC1: connection to the LAN address is refused.
+- L2-042 AC2: `/jobs/<id>` returns the app shell.
+- L2-042 AC3: port conflict behaviour.
 
 ## Definition of done
 

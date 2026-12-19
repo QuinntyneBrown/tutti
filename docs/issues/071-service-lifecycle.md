@@ -10,9 +10,9 @@ A second instance exits at once, and a stop request stops claiming, sends `Leave
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-038 — Background service lifecycle (AC2-AC3)
+- [L2-041](../specs/L2.md#l2-041-background-service-lifecycle) — Background service lifecycle (AC2-AC3)
 
 ## Design
 
@@ -30,7 +30,7 @@ Restore or rewrite these in `docs/specs/` (definition of done step 1). Their sou
 
 Write each test first and watch it fail for the expected reason.
 
-- L2-038 AC2-AC3.
+- L2-041 AC2-AC3.
 
 ## Definition of done
 

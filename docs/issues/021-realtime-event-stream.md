@@ -10,9 +10,9 @@ Epic: [019 — Factory page and real-time UI](019-epic-factory-page.md)
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-030 — Real-time event stream (AC1-AC5)
+- [L2-033](../specs/L2.md#l2-033-real-time-event-stream) — Real-time event stream (AC1-AC5)
 
 ## Design
 
@@ -32,7 +32,7 @@ Restore or rewrite these in `docs/specs/` (definition of done step 1). Their sou
 
 Write each test first and watch it fail for the expected reason.
 
-- L2-030 AC1 (local change; peer change is re-run in slice 044), AC2-AC5.
+- L2-033 AC1 (local change; peer change is re-run in slice 044), AC2-AC5.
 
 ## Definition of done
 

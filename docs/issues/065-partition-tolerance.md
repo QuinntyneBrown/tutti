@@ -10,11 +10,11 @@ Both sides of a partition keep working, and when it heals every node shows the s
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-040 — Partition tolerance (AC1-AC2)
-- L2-020 — Claim protocol (AC4)
-- L2-054 — Test seams (AC2)
+- [L2-043](../specs/L2.md#l2-043-partition-tolerance) — Partition tolerance (AC1-AC2)
+- [L2-023](../specs/L2.md#l2-023-claim-protocol) — Claim protocol (AC4)
+- [L2-057](../specs/L2.md#l2-057-test-seams) — Test seams (AC2)
 
 ## Design
 
@@ -33,7 +33,7 @@ Restore or rewrite these in `docs/specs/` (definition of done step 1). Their sou
 
 Write each test first and watch it fail for the expected reason.
 
-- L2-040 AC1-AC2; L2-020 AC4; L2-054 AC2.
+- L2-043 AC1-AC2; L2-023 AC4; L2-057 AC2.
 
 ## Definition of done
 

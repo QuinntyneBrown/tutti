@@ -10,9 +10,9 @@ A job with dependencies waits as Blocked, is queued when all succeed, and is can
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-029 — Job dependencies (AC1-AC4)
+- [L2-032](../specs/L2.md#l2-032-job-dependencies) — Job dependencies (AC1-AC4)
 
 ## Design
 
@@ -32,7 +32,7 @@ Restore or rewrite these in `docs/specs/` (definition of done step 1). Their sou
 
 Write each test first and watch it fail for the expected reason.
 
-- L2-029 AC1-AC4.
+- L2-032 AC1-AC4.
 
 ## Definition of done
 

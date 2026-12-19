@@ -10,9 +10,9 @@ Terminal jobs older than the retention period are compacted to one snapshot even
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-016 — Ledger retention (AC1; AC2 lands with slice 062)
+- [L2-019](../specs/L2.md#l2-019-ledger-retention) — Ledger retention (AC1; AC2 lands with slice 062)
 
 ## Design
 
@@ -31,7 +31,7 @@ Restore or rewrite these in `docs/specs/` (definition of done step 1). Their sou
 
 Write each test first and watch it fail for the expected reason.
 
-- L2-016 AC1.
+- L2-019 AC1.
 
 ## Definition of done
 

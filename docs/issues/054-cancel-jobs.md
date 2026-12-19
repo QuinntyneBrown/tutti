@@ -10,10 +10,10 @@ Cancelling a queued or running job from any node stops it everywhere within 7 s 
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-024 — Cancel and retry (AC1, AC2, AC4)
-- L2-035 — Job detail page (AC5)
+- [L2-027](../specs/L2.md#l2-027-cancel-and-retry) — Cancel and retry (AC1, AC2, AC4)
+- [L2-038](../specs/L2.md#l2-038-job-detail-page) — Job detail page (AC5)
 
 ## Design
 
@@ -35,7 +35,7 @@ Restore or rewrite these in `docs/specs/` (definition of done step 1). Their sou
 
 Write each test first and watch it fail for the expected reason.
 
-- L2-024 AC1, AC2, AC4; L2-035 AC5.
+- L2-027 AC1, AC2, AC4; L2-038 AC5.
 
 ## Definition of done
 

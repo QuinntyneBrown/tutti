@@ -10,9 +10,9 @@ The node knows which agent CLIs are installed, where, and at which version, and 
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-025 — Agent profiles and CLI resolution (AC1-AC4)
+- [L2-028](../specs/L2.md#l2-028-agent-profiles-and-cli-resolution) — Agent profiles and CLI resolution (AC1-AC4)
 
 ## Design
 
@@ -36,7 +36,7 @@ Restore or rewrite these in `docs/specs/` (definition of done step 1). Their sou
 
 Write each test first and watch it fail for the expected reason.
 
-- L2-025 AC1-AC4 (AC4 asserts `; rm -rf ~` arrives as one literal argument).
+- L2-028 AC1-AC4 (AC4 asserts `; rm -rf ~` arrives as one literal argument).
 
 ## Definition of done
 

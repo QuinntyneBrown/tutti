@@ -10,9 +10,9 @@ The factory page shows this computer and every peer with status, OS, agent versi
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-036 — Peers page (AC1-AC3, adapted to the strip of peer cards)
+- [L2-039](../specs/L2.md#l2-039-peers-page) — Peers page (AC1-AC3, adapted to the strip of peer cards)
 
 ## Design
 
@@ -29,13 +29,13 @@ Restore or rewrite these in `docs/specs/` (definition of done step 1). Their sou
 
 - Peer card, node pill and slot meter from the design system.
 - Offline "Last seen" relative time and incompatible message.
-- Update L2-036 to the single-page design.
+- Update L2-039 to the single-page design.
 
 ## Acceptance tests
 
 Write each test first and watch it fail for the expected reason.
 
-- L2-036 AC1-AC3.
+- L2-039 AC1-AC3.
 
 ## Definition of done
 

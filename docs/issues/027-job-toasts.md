@@ -10,9 +10,9 @@ Job started, succeeded, failed and cancelled events raise toasts that stack, off
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-053 — Accessibility (AC3: polite announcements, batched)
+- [L2-056](../specs/L2.md#l2-056-accessibility) — Accessibility (AC3: polite announcements, batched)
 
 ## Design
 
@@ -32,7 +32,7 @@ Restore or rewrite these in `docs/specs/` (definition of done step 1). Their sou
 
 Write each test first and watch it fail for the expected reason.
 
-- Toasts appear for status transitions from the store; L2-053 AC3 batching.
+- Toasts appear for status transitions from the store; L2-056 AC3 batching.
 
 ## Definition of done
 

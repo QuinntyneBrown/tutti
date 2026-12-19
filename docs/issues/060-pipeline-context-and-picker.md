@@ -10,10 +10,10 @@ A stage's preamble includes each dependency's ID, title, summary and branch, and
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-029 — Job dependencies (AC5)
-- L2-034 — New job dialog (dependency picker)
+- [L2-032](../specs/L2.md#l2-032-job-dependencies) — Job dependencies (AC5)
+- [L2-037](../specs/L2.md#l2-037-new-job-dialog) — New job dialog (dependency picker)
 
 ## Design
 
@@ -35,7 +35,7 @@ Restore or rewrite these in `docs/specs/` (definition of done step 1). Their sou
 
 Write each test first and watch it fail for the expected reason.
 
-- L2-029 AC5; picker component test.
+- L2-032 AC5; picker component test.
 
 ## Definition of done
 

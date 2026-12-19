@@ -10,10 +10,10 @@ Only nodes that accept, have a free slot, have every required capability and a u
 
 ## Requirements
 
-Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status:** line, and adapt the wording where the design has moved on.
 
-- L2-019 — Capability matching (AC1-AC2)
-- L2-034 — New job dialog (AC4)
+- [L2-022](../specs/L2.md#l2-022-capability-matching) — Capability matching (AC1-AC2)
+- [L2-037](../specs/L2.md#l2-037-new-job-dialog) — New job dialog (AC4)
 
 ## Design
 
@@ -32,7 +32,7 @@ Restore or rewrite these in `docs/specs/` (definition of done step 1). Their sou
 
 Write each test first and watch it fail for the expected reason.
 
-- L2-019 AC1-AC2; L2-034 AC4.
+- L2-022 AC1-AC2; L2-037 AC4.
 
 ## Definition of done
 
