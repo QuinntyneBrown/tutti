@@ -1,0 +1,81 @@
+# Work streams
+
+From the cut-over on 2026-12-19, the open slices are worked by two Claude sessions in parallel, each on its own machine, both pushing straight to `main`.
+
+| Stream | Owner | Scope |
+| --- | --- | --- |
+| A | the second session | Mesh protocol, factory membership, replicated ledger and network resilience (backend) |
+| B | the integrator session | Node settings, scheduling, job control, live output, service install, observability |
+| C | the integrator session | UI slices on `@tutti/components` |
+
+The integrator also owns the shared files when they conflict: `docs/specs/L2.md` statuses, `docs/journeys.md`, `docs/issues/README.md`, and the hotspots `backend/src/Tutti.Node/Hosting/NodeApp.cs` and `backend/src/Tutti.Node/Seams/Seams.cs`. On a rebase conflict in any of them, keep both sides.
+
+## How to pick and claim a slice
+
+1. `git pull --rebase` on `main`.
+2. Take the first slice in your stream whose Status is `Open` (not claimed) and whose dependencies are all `Completed`.
+3. Claim it before working: change only its Status line to `**Status:** Open · **Claimed by:** stream X · ...` (keep the rest of the line), commit `NNN: claim`, push. If the push is rejected, pull and re-check; if the slice was claimed meanwhile, take the next one.
+4. Finish it under the [definition of done](../definition-of-done.md), set its Status to `Completed`, run `npm test`, push.
+
+## Stream A — mesh and distribution (critical path)
+
+| Order | Slice | Depends on |
+| --- | --- | --- |
+| 1 | [029 — Message envelope and AEAD encryption](029-message-envelope-and-encryption.md) | 008 |
+| 2 | [030 — Replay protection and hybrid logical clock](030-replay-protection-and-hlc.md) | 029 |
+| 3 | [031 — UDP multicast transport and interface selection](031-udp-transport-and-interfaces.md) | 029 |
+| 4 | [032 — Presence announcements and peer liveness](032-presence-and-liveness.md) | 030 |
+| 5 | [033 — Protocol versioning and incompatible peers](033-protocol-versioning.md) | 032 |
+| 6 | [034 — Reliable directed messages](034-reliable-directed-messages.md) | 030 |
+| 7 | [035 — Chunked payload transfer](035-chunked-transfers.md) | 034 |
+| 8 | [036 — Peer input hardening](036-peer-input-hardening.md) | 035 |
+| 9 | [038 — Create a factory and keep its secret safe](038-create-factory.md) | 029, 006 |
+| 10 | [039 — Join codes and joining a factory](039-join-codes-and-joining.md) | 038, 032 |
+| 11 | [041 — Leave a factory](041-leave-factory.md) | 039, 016 |
+| 12 | [042 — Rotate the factory secret](042-rotate-factory-secret.md) | 039, 034 |
+| 13 | [044 — Replicate ledger events over the mesh](044-replicate-ledger-events.md) | 032, 035, 011 |
+| 14 | [045 — Anti-entropy reconciliation](045-anti-entropy.md) | 044 |
+| 15 | [046 — Supersede concurrent duplicate jobs](046-supersede-concurrent-duplicates.md) | 044, 013 |
+| 16 | [065 — Partition tolerance and claim conflicts](065-partition-tolerance.md) | 045, 056 |
+| 17 | [066 — Interface changes, sleep and wake](066-interface-changes-and-sleep.md) | 031, 056 |
+| 18 | [068 — Convergence under packet loss](068-packet-loss-convergence.md) | 065 |
+| 19 | [069 — Ledger retention and compaction](069-ledger-retention.md) | 045 |
+
+## Stream B — node, scheduling, job control, service
+
+| Order | Slice | Depends on |
+| --- | --- | --- |
+| 1 | [062 — Output log and local output stream](062-output-log-and-local-stream.md) | 016, 026, 017 |
+| 2 | [047 — Node settings API and capabilities](047-node-settings-and-capabilities.md) | 014, 032 |
+| 3 | [048 — Owner consent to accept jobs](048-owner-consent.md) | 047, 023 |
+| 4 | [049 — Capability matching and eligibility](049-capability-matching.md) | 047 |
+| 5 | [050 — Claim protocol](050-claim-protocol.md) | 049, 016, 034 |
+| 6 | [054 — Cancel jobs across the factory](054-cancel-jobs.md) | 050, 026 |
+| 7 | [055 — Retry failed and cancelled jobs](055-retry-jobs.md) | 054 |
+| 8 | [056 — Lease, heartbeat and requeue](056-lease-and-heartbeat.md) | 050 |
+| 9 | [057 — Recover interrupted jobs at start-up](057-startup-recovery.md) | 056 |
+| 10 | [059 — Job dependencies](059-job-dependencies.md) | 044, 054 |
+| 11 | [060 — Dependency results downstream and the dependency picker](060-pipeline-context-and-picker.md) | 059, 025 |
+| 12 | [071 — Service lifecycle: single instance and graceful stop](071-service-lifecycle.md) | 056 |
+| 13 | [072 — macOS LaunchAgent install](072-macos-launch-agent.md) | 071 |
+| 14 | [073 — Linux systemd user unit](073-linux-systemd-user-unit.md) | 071 |
+| 15 | [074 — Windows per-user logon task](074-windows-logon-task.md) | 071 |
+| 16 | [076 — Structured logs and job audit](076-structured-logs-and-audit.md) | 050 |
+| 17 | [077 — Health and metrics](077-health-and-metrics.md) | 032, 014 |
+| 18 | [078 — Latency and idle resource benchmarks](078-latency-and-idle-benchmarks.md) | 068, 012 |
+
+## Stream C — UI
+
+| Order | Slice | Depends on |
+| --- | --- | --- |
+| 1 | [026 — Job detail drawer](026-job-detail-drawer.md) (claimed by stream C during the cut-over) | 023 |
+| 2 | [027 — Job toasts](027-job-toasts.md) | 022 |
+| 3 | [051 — Computers strip](051-computers-strip.md) | 032, 033, 022 |
+| 4 | [040 — Welcome state with create and join dialogs](040-welcome-create-and-join.md) | 038, 039, 023 |
+| 5 | [052 — Node settings drawer](052-node-settings-drawer.md) | 047, 048, 039, 041, 042 |
+| 6 | [063 — Stream output from remote computers](063-remote-output-stream.md) | 062, 035 |
+| 7 | [067 — Mesh banners and the offline state](067-mesh-banners.md) | 051, 042, 030 |
+| 8 | [079 — Responsive layouts](079-responsive-layouts.md) | 051, 052, 026 |
+| 9 | [080 — Accessibility audit](080-accessibility-audit.md) | 079 |
+
+[002 — Verify the permanent issues host on macOS](002-verify-issues-host-on-macos.md) needs a person at the Mac, and is outside the streams.

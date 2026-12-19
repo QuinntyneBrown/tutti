@@ -1,6 +1,6 @@
 # 026 — Job detail drawer
 
-**Status:** Open · **Type:** Slice · **Journey:** J10 · **Effort:** 3 days
+**Status:** Open · **Claimed by:** stream C · **Type:** Slice · **Journey:** J10 · **Effort:** 3 days
 
 Epic: [019 — Factory page and real-time UI](019-epic-factory-page.md)
 

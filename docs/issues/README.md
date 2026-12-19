@@ -43,6 +43,8 @@ start a new issue.
 
 ## Implementation plan
 
+Open slices are worked in parallel streams; see [STREAMS.md](STREAMS.md) for who works what, in which order, and how to claim a slice.
+
 Tutti is planned as 12 epics and 66 slices, 196 effort days in all. Each slice is
 a thin vertical increment of no more than 4 days that follows the
 [definition of done](../definition-of-done.md). Every slice names its
