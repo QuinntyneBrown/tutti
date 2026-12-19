@@ -1,0 +1,28 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Show more — Job board
+
+actor User
+participant JobList as L
+participant JobsStore as S
+participant "/api/jobs" as A
+S -> A: GET ?status=active&limit=200
+A --> S: 200 items, nextCursor c
+S -> A: GET ?status=active&cursor=c
+S -> A: GET ?status=done&limit=50
+A --> S: 50 items, total 230, nextCursor d1
+User -> L: Show more
+L -> S: loadMoreDone()
+S -> A: GET ?status=done&limit=50&cursor=d1
+A --> S: 50 items, nextCursor d2
+S -> L: items() has 100 done
+@enduml

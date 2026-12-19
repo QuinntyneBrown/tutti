@@ -30,7 +30,7 @@ describe('App shell', () => {
   async function ready() {
     const fixture = render();
     http.expectOne('/api/node').flush({ nodeId: 'n1', name: "Ada's MacBook Pro", agents: [] });
-    http.expectOne((r) => r.url === '/api/jobs').flush({ items: [], total: 0, nextCursor: null });
+    http.match((r) => r.url === '/api/jobs').forEach((r) => r.flush({ items: [], total: 0, nextCursor: null }));
     await fixture.whenStable();
     return fixture.nativeElement as HTMLElement;
   }

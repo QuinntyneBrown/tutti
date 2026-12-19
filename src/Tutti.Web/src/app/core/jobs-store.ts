@@ -1,6 +1,6 @@
-import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { filter } from 'rxjs';
+import { EMPTY, expand, filter, forkJoin, reduce } from 'rxjs';
 import { RealtimeEvents } from './realtime-events';
 
 export type JobStatus = 'Blocked' | 'Queued' | 'Running' | 'Succeeded' | 'Failed' | 'Cancelled';
@@ -26,15 +26,32 @@ export interface JobSummary {
 export interface JobPage {
   items: JobSummary[];
   total: number;
-  nextCursor: string | null;
+  nextCursor?: string | null;
 }
 
-/** The jobs list (GET /api/jobs), reloaded whenever the `jobs` scope changes (L2-034). */
+export const DONE_PAGE = 50;
+const ACTIVE_PAGE = 200;
+/** Active jobs are all shown; this caps how many pages one reload follows. */
+const ACTIVE_MAX_PAGES = 25;
+const DONE_RELOAD_LIMIT = 200;
+
+/**
+ * The jobs list (L2-036): every active job, plus the done jobs newest first, 50 at a time
+ * (AC3). Reloads whenever the `jobs` scope changes (L2-034), keeping as many done jobs as
+ * were already shown.
+ */
 @Injectable({ providedIn: 'root' })
 export class JobsStore {
   private readonly http = inject(HttpClient);
-  readonly items = signal<JobSummary[]>([]);
+  private readonly active = signal<JobSummary[]>([]);
+  private readonly done = signal<JobSummary[]>([]);
+  private readonly doneCursor = signal<string | null>(null);
+  private generation = 0;
+
+  readonly items = computed(() => [...this.active(), ...this.done()]);
   readonly total = signal(0);
+  readonly doneTotal = signal(0);
+  readonly hasMoreDone = computed(() => this.doneCursor() !== null);
   readonly state = signal<'idle' | 'loading' | 'ready' | 'error'>('idle');
 
   constructor() {
@@ -46,13 +63,47 @@ export class JobsStore {
 
   load(): void {
     if (this.state() === 'idle') this.state.set('loading');
-    this.http.get<JobPage>('/api/jobs', { params: { limit: 200 } }).subscribe({
-      next: (page) => {
-        this.items.set(page.items);
-        this.total.set(page.total);
+    const generation = ++this.generation;
+    const doneLimit = Math.min(DONE_RELOAD_LIMIT, Math.max(DONE_PAGE, this.done().length));
+    forkJoin([this.allActive(), this.page('done', doneLimit)]).subscribe({
+      next: ([active, done]) => {
+        if (generation !== this.generation) return;
+        this.active.set(active.items);
+        this.done.set(done.items);
+        this.doneCursor.set(done.nextCursor ?? null);
+        this.doneTotal.set(done.total);
+        this.total.set(active.total + done.total);
         this.state.set('ready');
       },
       error: () => this.state.set('error'),
     });
+  }
+
+  loadMoreDone(): void {
+    const cursor = this.doneCursor();
+    if (cursor === null) return;
+    this.page('done', DONE_PAGE, cursor).subscribe({
+      next: (more) => {
+        const seen = new Set(this.done().map((j) => j.jobId));
+        this.done.update((jobs) => [...jobs, ...more.items.filter((j) => !seen.has(j.jobId))]);
+        this.doneCursor.set(more.nextCursor ?? null);
+        this.doneTotal.set(more.total);
+      },
+    });
+  }
+
+  /** Every active job: follows the cursor, 200 at a time (L2-052: the list handles 1,000). */
+  private allActive() {
+    let pages = 0;
+    return this.page('active', ACTIVE_PAGE).pipe(
+      expand((p) => (p.nextCursor && ++pages < ACTIVE_MAX_PAGES ? this.page('active', ACTIVE_PAGE, p.nextCursor) : EMPTY)),
+      reduce((all, p) => ({ items: [...all.items, ...p.items], total: p.total, nextCursor: null }), { items: [] as JobSummary[], total: 0, nextCursor: null } as JobPage),
+    );
+  }
+
+  private page(status: 'active' | 'done', limit: number, cursor?: string) {
+    const params: Record<string, string | number> = { status, limit };
+    if (cursor) params['cursor'] = cursor;
+    return this.http.get<JobPage>('/api/jobs', { params });
   }
 }

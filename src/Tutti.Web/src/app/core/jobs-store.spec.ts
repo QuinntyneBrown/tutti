@@ -20,19 +20,64 @@ describe('Stores', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
+  const page = (ids: string[], nextCursor: string | null = null, total = ids.length) => ({
+    items: ids.map((jobId) => ({ jobId, title: jobId })),
+    total,
+    nextCursor,
+  });
+  const active = (r: { url: string; params: { get(k: string): string | null } }) => r.url === '/api/jobs' && r.params.get('status') === 'active';
+  const done = (r: { url: string; params: { get(k: string): string | null } }) => r.url === '/api/jobs' && r.params.get('status') === 'done';
+
   it('reloads the jobs list only when the jobs scope changes', () => {
     const jobs = TestBed.inject(JobsStore);
     jobs.load();
-    http.expectOne((r) => r.url === '/api/jobs').flush({ items: [{ jobId: 'a', title: 'One' }], total: 1, nextCursor: null });
+    http.expectOne(active).flush(page(['a']));
+    http.expectOne(done).flush(page([]));
     expect(jobs.items().map((j) => j.jobId)).toEqual(['a']);
 
     changes.next(new Set(['peers']));
     http.expectNone((r) => r.url === '/api/jobs');
 
     changes.next(new Set(['jobs', 'job:b']));
-    http.expectOne((r) => r.url === '/api/jobs').flush({ items: [{ jobId: 'b', title: 'Two' }, { jobId: 'a', title: 'One' }], total: 2, nextCursor: null });
+    http.expectOne(active).flush(page(['b', 'a']));
+    http.expectOne(done).flush(page([]));
     expect(jobs.items().map((j) => j.jobId)).toEqual(['b', 'a']);
     http.verify();
+  });
+
+  it('follows the cursor until every active job is loaded', () => {
+    const jobs = TestBed.inject(JobsStore);
+    jobs.load();
+    http.expectOne(active).flush(page(['a1', 'a2'], 'next', 3));
+    const second = http.expectOne(active);
+    expect(second.request.params.get('cursor')).toBe('next');
+    second.flush(page(['a3'], null, 3));
+    http.expectOne(done).flush(page([]));
+    expect(jobs.items().map((j) => j.jobId)).toEqual(['a1', 'a2', 'a3']);
+  });
+
+  // L2-036 AC3: Done shows the 50 newest, and Show more pages with the cursor.
+  it('pages the done jobs 50 at a time with the cursor', () => {
+    const jobs = TestBed.inject(JobsStore);
+    jobs.load();
+    http.expectOne(active).flush(page([]));
+    const first = http.expectOne(done);
+    expect(first.request.params.get('limit')).toBe('50');
+    first.flush(page(Array.from({ length: 50 }, (_, i) => `d${i}`), 'c1', 230));
+    expect(jobs.items().length).toBe(50);
+    expect(jobs.doneTotal()).toBe(230);
+    expect(jobs.hasMoreDone()).toBe(true);
+
+    jobs.loadMoreDone();
+    const more = http.expectOne(done);
+    expect(more.request.params.get('cursor')).toBe('c1');
+    more.flush(page(Array.from({ length: 50 }, (_, i) => `e${i}`), 'c2', 230));
+    expect(jobs.items().length).toBe(100);
+
+    // A change reloads the done jobs already shown, not just the first page.
+    changes.next(new Set(['jobs']));
+    http.expectOne(active).flush(page([]));
+    expect(http.expectOne(done).request.params.get('limit')).toBe('100');
   });
 
   it('reloads this computer on the node scope', () => {
@@ -50,7 +95,7 @@ describe('Stores', () => {
     expect(draft.dirty()).toBe(true);
 
     changes.next(new Set(['jobs']));
-    http.match((r) => r.url === '/api/jobs').forEach((r) => r.flush({ items: [], total: 0, nextCursor: null }));
+    http.match((r) => r.url === '/api/jobs').forEach((r) => r.flush(page([])));
     expect(draft.value().title).toBe('Half-written title');
     expect(draft.value().prompt).toBe('Do the thing');
   });

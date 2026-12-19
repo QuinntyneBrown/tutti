@@ -12,3 +12,15 @@
 .job-list__skeleton {
   cursor: default;
 }
+
+.job-list__viewport {
+  height: 100%;
+  min-height: 20rem;
+}
+
+.job-list__footer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--layout-margin);
+}

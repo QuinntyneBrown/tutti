@@ -62,11 +62,25 @@
         <div class="job-list__head" aria-hidden="true">
           <span>Kind</span><span>Job</span><span class="job-list__wide">Computer</span><span class="job-list__wide">Status</span><span class="job-list__time">Time</span>
         </div>
-        <ul class="job-list" aria-label="Jobs">
-          @for (job of shown(); track job.jobId) {
-            <li><app-job-row [job]="job" [computer]="computerOf(job)" [now]="now()" (open)="openJob.emit($event)" /></li>
-          }
-        </ul>
+        @if (shown().length > virtualFrom) {
+          <cdk-virtual-scroll-viewport class="job-list__viewport" [itemSize]="rowHeight" minBufferPx="400" maxBufferPx="800">
+            <ul class="job-list" aria-label="Jobs">
+              <li *cdkVirtualFor="let job of shown(); trackBy: trackJob"><app-job-row [job]="job" [computer]="computerOf(job)" [now]="now()" (open)="openJob.emit($event)" /></li>
+            </ul>
+          </cdk-virtual-scroll-viewport>
+        } @else {
+          <ul class="job-list" aria-label="Jobs">
+            @for (job of shown(); track job.jobId) {
+              <li><app-job-row [job]="job" [computer]="computerOf(job)" [now]="now()" (open)="openJob.emit($event)" /></li>
+            }
+          </ul>
+        }
+        @if (showMore()) {
+          <div class="job-list__footer">
+            <button class="btn job-list__more" type="button" (click)="store.loadMoreDone()">Show more</button>
+            <span class="job-search__count">{{ doneLoaded() }} of {{ store.doneTotal() }} done jobs shown</span>
+          </div>
+        }
       }
     }
     @default {

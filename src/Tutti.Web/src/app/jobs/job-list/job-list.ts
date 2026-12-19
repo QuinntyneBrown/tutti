@@ -2,10 +2,13 @@ import { ChangeDetectionStrategy, Component, DOCUMENT, computed, effect, inject,
 import { Clock } from '../../core/clock';
 import { JobSummary, JobsStore } from '../../core/jobs-store';
 import { NodeInfoStore } from '../../core/node-info';
+import { ScrollingModule } from '@angular/cdk/scrolling';
 import { JobRow } from '../job-row/job-row';
 import { COLUMNS, COLUMN_LABEL, Column, KINDS, columnOf } from '../columns';
 
 type StatusFilter = Column | 'all';
+const VIRTUAL_FROM = 100;
+const ROW_HEIGHT = 57;
 
 /**
  * The Jobs region (L2-036): status tabs with counts, search and kind filters kept in the URL,
@@ -13,7 +16,7 @@ type StatusFilter = Column | 'all';
  */
 @Component({
   selector: 'app-job-list',
-  imports: [JobRow],
+  imports: [JobRow, ScrollingModule],
   templateUrl: './job-list.html',
   styleUrl: './job-list.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,6 +43,7 @@ export class JobList {
   protected readonly counts = computed(() => {
     const counts: Record<Column, number> = { blocked: 0, queued: 0, running: 0, done: 0 };
     for (const job of this.store.items()) counts[columnOf(job.status)]++;
+    counts.done = Math.max(counts.done, this.store.doneTotal());
     return counts;
   });
 
@@ -54,6 +58,14 @@ export class JobList {
       .filter((j) => !query || j.title.toLowerCase().includes(query))
       .sort((a, b) => COLUMNS.indexOf(columnOf(a.status)) - COLUMNS.indexOf(columnOf(b.status)) || b.createdAt.localeCompare(a.createdAt));
   });
+
+  /** Lists longer than this render through the CDK virtual scroll viewport (L2-052). */
+  protected readonly virtualFrom = VIRTUAL_FROM;
+  protected readonly rowHeight = ROW_HEIGHT;
+  protected readonly showMore = computed(() => this.store.hasMoreDone() && (this.status() === 'all' || this.status() === 'done'));
+
+  protected readonly doneLoaded = computed(() => this.store.items().filter((j) => columnOf(j.status) === 'done').length);
+  protected readonly trackJob = (_: number, job: JobSummary) => job.jobId;
 
   protected readonly filtered = computed(() => this.status() !== 'all' || this.kind() !== 'all' || this.query().trim() !== '');
 

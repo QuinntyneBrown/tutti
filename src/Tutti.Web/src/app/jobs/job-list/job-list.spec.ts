@@ -20,6 +20,9 @@ describe('JobList', () => {
   const items = signal<JobSummary[]>([]);
   const state = signal<'idle' | 'loading' | 'ready' | 'error'>('ready');
   const load = vi.fn();
+  const doneTotal = signal(0);
+  const hasMoreDone = signal(false);
+  const loadMoreDone = vi.fn();
 
   beforeEach(() => {
     vi.useFakeTimers();
@@ -28,10 +31,13 @@ describe('JobList', () => {
     items.set([]);
     state.set('ready');
     load.mockReset();
+    doneTotal.set(0);
+    hasMoreDone.set(false);
+    loadMoreDone.mockReset();
     TestBed.configureTestingModule({
       imports: [JobList],
       providers: [
-        { provide: JobsStore, useValue: { items, state, total: signal(0), load } },
+        { provide: JobsStore, useValue: { items, state, total: signal(0), load, doneTotal, hasMoreDone, loadMoreDone } },
         { provide: NodeInfoStore, useValue: { node: signal({ nodeId: HERE, name: "Ada's MacBook Pro" }), state: signal('ready') } },
       ],
     });
@@ -130,5 +136,25 @@ describe('JobList', () => {
     expect(text(el.querySelector('[role="alert"] .factory__notice-title'))).toBe("Couldn't load jobs");
     el.querySelector<HTMLButtonElement>('[role="alert"] button')!.click();
     expect(load).toHaveBeenCalled();
+  });
+
+  // L2-036 AC3: more than the loaded done jobs means a Show more button, and the Done count is the total.
+  it('offers Show more for older done jobs', () => {
+    items.set(Array.from({ length: 50 }, (_, i) => job({ title: `Done ${i}`, status: 'Succeeded' })));
+    doneTotal.set(230);
+    hasMoreDone.set(true);
+    const { el } = render();
+    expect(text(el.querySelector('[role="tab"][data-status="done"] .status-tabs__count'))).toBe('230');
+    el.querySelector<HTMLButtonElement>('button.job-list__more')!.click();
+    expect(loadMoreDone).toHaveBeenCalled();
+  });
+
+  // L2-052: a long list renders only the rows in view.
+  it('virtualizes long lists', () => {
+    items.set(Array.from({ length: 1000 }, (_, i) => job({ title: `Job ${i}` })));
+    const { el } = render();
+    expect(el.querySelector('cdk-virtual-scroll-viewport')).not.toBeNull();
+    expect(rows(el).length).toBeLessThan(100);
+    expect(text(el.querySelector('.job-search__count'))).toBe('1000 jobs');
   });
 });
