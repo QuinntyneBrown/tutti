@@ -1,0 +1,41 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Run a queued job — Run the agent with a local worker
+
+box "Backend — Tutti.Node" #D1FADF
+  participant "JobWorker" as w
+  participant "LocalLedger" as l
+  participant "JobWorkspaces" as ws
+  participant "AgentRunner" as r
+  participant "OutputLog" as o
+end box
+participant "Agent CLI" as a
+w -> w : free slot; pick high priority, oldest
+w -> l : JobClaimed(self)
+w -> ws : PrepareAsync(job)
+ws --> w : workspace
+w -> l : JobStarted(self)
+w -> r : RunAsync(preamble + prompt, timeout)
+r -> a : start (argument list)
+loop output
+  a --> r : line
+  r --> w : onOutput(line)
+  w -> o : Append
+end
+a --> r : exit code
+alt exit 0
+  w -> l : JobCompleted(Succeeded, tail)
+else non-zero or timeout
+  w -> l : JobCompleted(Failed, tail or Timed out after N s)
+end
+w -> w : free slot, Wake()
+@enduml

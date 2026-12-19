@@ -1,0 +1,17 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Containers — Run the agent with a local worker
+
+System_Boundary(n, "Tutti node") {
+  Container(api, "Local API", "ASP.NET Core", "Submit, query, output")
+  Container(worker, "Job worker", ".NET BackgroundService", "Claims and runs jobs")
+  ContainerDb(db, "tutti.db", "SQLite", "Ledger")
+  ContainerDb(logs, "output/*.log", "Files", "Agent output")
+}
+System_Ext(agent, "Agent CLI")
+Rel(api, db, "JobCreated")
+Rel(worker, db, "Claimed, Started, Completed")
+Rel(worker, logs, "Appends lines")
+Rel(worker, agent, "Runs")
+@enduml

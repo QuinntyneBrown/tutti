@@ -60,6 +60,10 @@ public static class JobEndpoints
             return events.Count == 0 ? JobNotFound(id) : Results.Ok(events);
         });
 
+        // L2-030: the job's recorded output (streamed live from slice 062).
+        api.MapGet("/jobs/{id:guid}/output", (Guid id, LedgerStore store, Worker.OutputLog output) =>
+            store.GetJob(id) is null ? JobNotFound(id) : Results.Text(output.Read(id) ?? "", "text/plain; charset=utf-8"));
+
         return api;
     }
 

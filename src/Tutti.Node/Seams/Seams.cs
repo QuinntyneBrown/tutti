@@ -26,7 +26,7 @@ public interface IMeshTransport
 /// <summary>What to run for one agent invocation (L1-008).</summary>
 public sealed record AgentRunRequest(string Executable, IReadOnlyList<string> Arguments, string WorkingDirectory, TimeSpan Timeout);
 
-public sealed record AgentRunResult(int ExitCode, bool TimedOut);
+public sealed record AgentRunResult(int ExitCode, bool TimedOut, string? StartError = null);
 
 /// <summary>Starts the local agent CLI and streams its output.</summary>
 public interface IAgentRunner

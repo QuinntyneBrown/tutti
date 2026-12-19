@@ -1,0 +1,46 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Run the agent with a local worker
+
+class JobWorker {
+  +Slots: int
+  +RunningCount: int
+  +Wake()
+  -PickNext(): JobState?
+  -RunAsync(job)
+  +Preamble(job, workspace): string
+}
+interface IAgentRunner {
+  +RunAsync(request, onOutput, ct): AgentRunResult
+}
+class AgentRunner
+class AgentRunRequest {
+  +Executable
+  +Arguments
+  +WorkingDirectory
+  +Timeout
+}
+class AgentRunResult {
+  +ExitCode: int
+  +TimedOut: bool
+  +StartError: string?
+}
+class OutputLog {
+  +Append(jobId, line)
+  +Read(jobId): string?
+}
+IAgentRunner <|.. AgentRunner
+JobWorker --> IAgentRunner
+JobWorker --> OutputLog
+JobWorker ..> AgentRunRequest
+IAgentRunner ..> AgentRunResult
+@enduml

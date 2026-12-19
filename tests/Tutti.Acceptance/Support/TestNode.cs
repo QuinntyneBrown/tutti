@@ -50,6 +50,26 @@ public sealed class TestNode : WebApplicationFactory<Program>
         return this;
     }
 
+    /// <summary>Puts a fake <c>claude</c> executable on the fake PATH and probes it, so the worker can run jobs.</summary>
+    public async Task InstallFakeAgentAsync()
+    {
+        var bin = Directory.CreateTempSubdirectory("tutti-bin-").FullName;
+        File.WriteAllText(Path.Combine(bin, OperatingSystem.IsWindows() ? "claude.exe" : "claude"), "");
+        Services.GetRequiredService<FakeEnvironment>().Variables["PATH"] = bin;
+        await Services.GetRequiredService<Tutti.Node.Agents.AgentRegistry>().ProbeAllAsync(CancellationToken.None);
+    }
+
+    /// <summary>Polls until the condition holds (real time), for background work such as the job worker.</summary>
+    public static async Task Eventually(Func<bool> condition, int timeoutMs = 5000)
+    {
+        var deadline = DateTime.UtcNow.AddMilliseconds(timeoutMs);
+        while (!condition())
+        {
+            if (DateTime.UtcNow > deadline) throw new TimeoutException("Condition not met in time.");
+            await Task.Delay(10);
+        }
+    }
+
     public string DataDirectory { get; }
     public string WebRoot { get; }
     public ListLoggerProvider Logs { get; } = new();

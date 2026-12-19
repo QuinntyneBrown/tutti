@@ -1,0 +1,21 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Run the agent with a local worker
+
+Container_Boundary(w, "Job worker") {
+  Component(jw, "JobWorker", "BackgroundService", "Slots, selection, runs")
+  Component(ar, "AgentRunner", "IAgentRunner", "Agent via process seam")
+  Component(log, "OutputLog", "Service", "Output files")
+}
+Component(reg, "AgentRegistry", "Service", "Installed profiles")
+Component(ws, "JobWorkspaces", "Service", "Workspace + checkout")
+Component(led, "LocalLedger", "Service", "Job events")
+Component(q, "JobQueries", "Service", "Queued jobs")
+Rel(jw, q, "Queued jobs")
+Rel(jw, reg, "Profile and path")
+Rel(jw, ws, "PrepareAsync")
+Rel(jw, ar, "RunAsync")
+Rel(jw, log, "Append")
+Rel(jw, led, "Record")
+@enduml

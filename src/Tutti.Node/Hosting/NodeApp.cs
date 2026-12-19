@@ -13,6 +13,7 @@ using Tutti.Node.Ledger;
 using Tutti.Node.Seams;
 using Tutti.Node.Security;
 using Tutti.Node.Storage;
+using Tutti.Node.Worker;
 using Tutti.Node.Workspaces;
 
 namespace Tutti.Node.Hosting;
@@ -62,6 +63,11 @@ public static class NodeApp
         builder.Services.AddSingleton<JobWorkspaces>();
         builder.Services.AddSingleton<WorkspaceJanitor>();
         builder.Services.AddHostedService(sp => sp.GetRequiredService<WorkspaceJanitor>());
+        // L2-030: the local job worker.
+        builder.Services.AddSingleton<IAgentRunner, AgentRunner>();
+        builder.Services.AddSingleton<OutputLog>();
+        builder.Services.AddSingleton<JobWorker>();
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<JobWorker>());
         configure?.Invoke(builder);
 
         var app = builder.Build();

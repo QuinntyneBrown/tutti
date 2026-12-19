@@ -1,0 +1,209 @@
+using System.Text;
+using Tutti.Node.Agents;
+using Tutti.Node.Jobs;
+using Tutti.Node.Ledger;
+using Tutti.Node.Seams;
+using Tutti.Node.Workspaces;
+
+namespace Tutti.Node.Worker;
+
+/// <summary>Settings under <c>Tutti:Worker</c>.</summary>
+public sealed class WorkerOptions
+{
+    public const string Section = "Tutti:Worker";
+
+    /// <summary>Concurrent job slots (1-8, default 1). Node settings take this over in slice 047.</summary>
+    public int Slots { get; set; } = 1;
+}
+
+/// <summary>
+/// Runs queued jobs on this node (L2-030). While the node has a free slot and an installed agent, it takes
+/// the best queued job (highest priority, then oldest), writes <c>JobClaimed</c>, prepares the workspace,
+/// writes <c>JobStarted</c>, runs the agent and writes <c>JobCompleted</c>. One job's failure never stops the loop.
+/// Claiming between nodes (slice 050) replaces the direct claim here.
+/// </summary>
+public sealed class JobWorker(
+    LedgerStore store,
+    LocalLedger ledger,
+    JobQueries queries,
+    AgentRegistry agents,
+    JobWorkspaces workspaces,
+    IAgentRunner runner,
+    OutputLog output,
+    IConfiguration configuration,
+    TimeProvider time,
+    ILogger<JobWorker> logger) : BackgroundService
+{
+    public const int SummaryLength = 4000;
+    public static readonly TimeSpan IdlePoll = TimeSpan.FromSeconds(1);
+
+    private readonly SemaphoreSlim _wake = new(0, int.MaxValue);
+    private readonly Dictionary<Guid, Task> _running = [];
+    private readonly Lock _gate = new();
+
+    public int Slots => Math.Clamp(configuration.GetSection(WorkerOptions.Section).Get<WorkerOptions>()?.Slots ?? 1, 1, 8);
+
+    public int RunningCount { get { lock (_gate) return _running.Count; } }
+
+    /// <summary>Asks the loop to look for work now.</summary>
+    public void Wake() => _wake.Release();
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        store.JobChanged += OnJobChanged;
+        try
+        {
+            while (!stoppingToken.IsCancellationRequested)
+            {
+                try { FillSlots(stoppingToken); }
+                catch (Exception ex) { logger.LogError(ex, "Job worker loop error"); }
+
+                // Wake on a ledger change or a finished run; poll as a fallback (real time, so a fake clock never stalls it).
+                try { await _wake.WaitAsync(IdlePoll, stoppingToken); }
+                catch (OperationCanceledException) { break; }
+            }
+        }
+        finally
+        {
+            store.JobChanged -= OnJobChanged;
+        }
+    }
+
+    private void OnJobChanged(JobState job)
+    {
+        if (job.Status == JobStatus.Queued) Wake();
+    }
+
+    private void FillSlots(CancellationToken stoppingToken)
+    {
+        while (RunningCount < Slots && agents.AnyInstalled)
+        {
+            var next = PickNext();
+            if (next is null) return;
+            if (!agents.Statuses.Any(s => s.Installed && Eligible(next, s.Name))) return;
+            var claimed = ledger.Record(new JobClaimed { JobId = next.JobId, Node = ledger.NodeId });
+            if (store.GetJob(claimed.JobId) is not { Status: JobStatus.Running } running || running.Node != ledger.NodeId) continue;
+            lock (_gate) _running[running.JobId] = Task.Run(() => RunAsync(running, stoppingToken), CancellationToken.None);
+        }
+    }
+
+    /// <summary>The best queued job this node can run: highest priority, then oldest.</summary>
+    private JobState? PickNext()
+    {
+        string? cursor = null;
+        var best = default(JobState);
+        do
+        {
+            var page = queries.List(new JobQuery("queued", Limit: JobQueries.MaxLimit, Cursor: cursor));
+            foreach (var summary in page.Items)
+            {
+                if (_running.ContainsKey(summary.JobId)) continue;
+                var job = store.GetJob(summary.JobId);
+                if (job is null || job.Status != JobStatus.Queued || ProfileFor(job) is null) continue;
+                if (best is null || job.Draft.Priority > best.Draft.Priority
+                    || job.Draft.Priority == best.Draft.Priority && job.CreatedTimestamp < best.CreatedTimestamp)
+                    best = job;
+            }
+            cursor = page.NextCursor;
+        } while (cursor is not null);
+        return best;
+    }
+
+    /// <summary>The installed agent profile for a job: the one its <c>agent:&lt;name&gt;</c> capability names, else the first installed.</summary>
+    private AgentProfile? ProfileFor(JobState job)
+    {
+        var wanted = job.Draft.RequiredCapabilities.FirstOrDefault(c => c.StartsWith("agent:", StringComparison.Ordinal))?["agent:".Length..];
+        var installed = agents.Statuses.Where(s => s.Installed && (wanted is null || s.Name == wanted)).Select(s => agents.Find(s.Name));
+        return installed.FirstOrDefault();
+    }
+
+    private static bool Eligible(JobState job, string agent) =>
+        job.Draft.RequiredCapabilities.Where(c => c.StartsWith("agent:", StringComparison.Ordinal)).All(c => c == $"agent:{agent}");
+
+    private async Task RunAsync(JobState job, CancellationToken stoppingToken)
+    {
+        var nodeId = ledger.NodeId;
+        try
+        {
+            var profile = ProfileFor(job) ?? throw new InvalidOperationException("No installed agent for the job.");
+            var executable = agents.StatusOf(profile.Name)?.Path ?? throw new InvalidOperationException($"Agent {profile.Name} has no path.");
+
+            var workspace = await workspaces.PrepareAsync(job, stoppingToken);
+            if (!workspace.Succeeded)
+            {
+                logger.LogWarning("Job {JobId}: {Error}", job.JobId, workspace.Error);
+                Complete(job, nodeId, JobOutcome.Failed, workspace.Error, null);
+                return;
+            }
+
+            ledger.Record(new JobStarted { JobId = job.JobId, Node = nodeId });
+            var tail = new OutputTail(SummaryLength);
+            var prompt = Preamble(job, workspace.Path!) + job.Draft.Prompt;
+            var request = new AgentRunRequest(executable, AgentArguments.Build(profile, prompt, null, workspace.Path!), workspace.Path!, profile.Timeout);
+            logger.LogInformation("Job {JobId}: starting agent {Agent} in {Workspace}", job.JobId, profile.Name, workspace.Path);
+
+            var result = await runner.RunAsync(request, line =>
+            {
+                output.Append(job.JobId, line);
+                tail.Add(line);
+                return ValueTask.CompletedTask;
+            }, stoppingToken);
+
+            logger.LogInformation("Job {JobId}: agent exited with code {ExitCode}{TimedOut}", job.JobId, result.ExitCode, result.TimedOut ? " (timed out)" : "");
+            if (result.TimedOut) Complete(job, nodeId, JobOutcome.Failed, $"Timed out after {profile.Timeout.TotalSeconds:0} s", result.ExitCode);
+            else if (result.StartError is not null) Complete(job, nodeId, JobOutcome.Failed, $"The agent could not be started: {result.StartError}", null);
+            else Complete(job, nodeId, result.ExitCode == 0 ? JobOutcome.Succeeded : JobOutcome.Failed, tail.ToString(), result.ExitCode);
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            // Shutting down: the job stays Running on this node and start-up recovery requeues it (slice 057).
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Job {JobId} failed with an unexpected error", job.JobId);
+            try { Complete(job, nodeId, JobOutcome.Failed, $"Unexpected error: {ex.Message}", null); }
+            catch (Exception inner) { logger.LogError(inner, "Could not record the failure of job {JobId}", job.JobId); }
+        }
+        finally
+        {
+            lock (_gate) _running.Remove(job.JobId);
+            Wake();
+        }
+    }
+
+    private void Complete(JobState job, Guid nodeId, JobOutcome outcome, string? summary, int? exitCode) =>
+        ledger.Record(new JobCompleted { JobId = job.JobId, Node = nodeId, Outcome = outcome, Summary = summary, ExitCode = exitCode });
+
+    /// <summary>The standard preamble (L2-030): job ID, workspace and the closing-summary instruction.</summary>
+    public static string Preamble(JobState job, string workspace) =>
+        $"""
+        You are running as Tutti job {job.JobId} ({job.Draft.Kind.ToString().ToLowerInvariant()}: "{job.Draft.Title}").
+        Your working directory is {workspace}. Work only inside it. Nobody is watching, so do not wait for input.
+        When you have finished, end your output with a short summary of what you did and what is left to do.
+
+        Task:
+
+        """;
+
+    /// <summary>Keeps the last N characters of output, line by line.</summary>
+    private sealed class OutputTail(int max)
+    {
+        private readonly StringBuilder _text = new();
+        private readonly Lock _gate = new();
+
+        public void Add(string line)
+        {
+            lock (_gate)
+            {
+                if (_text.Length > 0) _text.Append('\n');
+                _text.Append(line);
+                if (_text.Length > max * 2) _text.Remove(0, _text.Length - max);
+            }
+        }
+
+        public override string ToString()
+        {
+            lock (_gate) return _text.Length <= max ? _text.ToString() : _text.ToString(_text.Length - max, max);
+        }
+    }
+}

@@ -1,0 +1,13 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Run the agent with a local worker
+
+Person(user, "User", "Submits jobs")
+System(node, "Tutti node", "Queues and runs jobs")
+System_Ext(agent, "Agent CLI", "e.g. claude")
+System_Ext(git, "git", "Repository checkout")
+Rel(user, node, "POST /api/jobs")
+Rel(node, git, "clone")
+Rel(node, agent, "runs with preamble + prompt")
+@enduml

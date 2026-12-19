@@ -1,0 +1,57 @@
+# Run the agent with a local worker
+
+## Overview
+
+Queued jobs are only useful once something runs them. The job worker is the part of each node that takes queued jobs while it has free slots, prepares a workspace, starts the agent CLI with a standard preamble, records its output and turns its exit into a result. It must survive anything a single job does, so one bad job never stops the node from running the next. On its own, without a mesh, this is how a node runs the jobs submitted to it (isolated mode).
+
+- **slot** — capacity for one concurrent job; `Tutti:Worker:Slots`, 1-8, default 1 (node settings take this over in slice 047)
+- **preamble** — text put before the user's prompt telling the agent its job ID, its workspace, that nobody is watching, and that it must end with a summary
+- **result summary** — the last 4000 characters of the agent's output, or the failure reason
+
+## Description
+
+- **`JobWorker`** (`src/Tutti.Node/Worker/JobWorker.cs`) — a background service. It wakes when the ledger reports a `Queued` job or a run ends, and otherwise every second. While fewer runs than slots are active and at least one agent is installed, it picks the best queued job (highest priority, then oldest `JobCreated` timestamp) for which it has an agent, writes `JobClaimed` for itself and starts the run in the background. Claiming between nodes (slice 050) replaces this direct claim.
+- **Agent choice** — a job that requires `agent:<name>` runs only with that profile; otherwise the first installed profile is used. A node with no installed agent claims nothing, and jobs stay `Queued`.
+- **A run** — prepares the workspace (slice 015; a failed checkout writes `JobCompleted(Failed, "Repository checkout failed: …")` and never starts the agent), writes `JobStarted`, builds the arguments from the profile with the preamble plus the prompt, and runs `IAgentRunner` with the profile's timeout. Each output line is appended to the output log and to a 4000-character tail. Exit `0` gives `Succeeded` with the tail as summary; a non-zero exit gives `Failed` with the exit code and the tail; a timeout gives `Failed` with "Timed out after <N> s"; a start error gives `Failed` with the reason.
+- **Failure isolation** — any exception in a run is logged with the job ID and recorded as `Failed` ("Unexpected error: …"); the loop itself catches and logs its own errors and keeps going (L2-030 AC4). On shutdown a running job is left `Running`; start-up recovery requeues it (slice 057).
+- **`AgentRunner`** — the real `IAgentRunner`, which runs the agent through `IProcessRunner`, so the process tree is stopped on timeout (L2-030 AC3).
+- **`OutputLog`** — appends lines to `<data>/output/<jobId>.log`; `GET /api/jobs/{id}/output` returns it as text until live streaming arrives (slice 062).
+
+## Requirements
+
+| L2 ID | Refines (L1) | Requirement |
+| --- | --- | --- |
+| [`L2-030`](../../../../docs/specs/L2.md#l2-030-run-the-agent) | [`L1-008`](../../../../docs/specs/L1.md#l1-008-agent-execution-on-a-node) | The node starts the agent with the resolved profile, using the job prompt plus a standard preamble. The preamble tells the agent its job ID, its workspace, and that it must end with a summary. Output (stdout and stderr) is recorded and also streamed to subscribers. The job succeeds when the agent exits with code 0 before its timeout (default 1800 s, configurable 60-14,400 s per profile). A non-zero exit, a timeout or a failure to start makes the job fail. The result summary is the last 4000 characters of the output. When `pushBranch` is true and the workspace has new commits, the node pushes them to the branch `tutti/<jobId>`, and records the branch name and head commit in the result. |
+| [`L2-010`](../../../../docs/specs/L2.md#l2-010-network-interface-selection) | [`L1-003`](../../../../docs/specs/L1.md#l1-003-peer-discovery-and-presence) | The node joins the multicast group on every up, non-loopback, multicast-capable IPv4 interface, unless `Tutti:Mesh:Interface` names exactly one interface. Interfaces that are virtual (Docker, VPN tunnels) are excluded by default. |
+
+## Diagrams
+
+### System context
+
+The node runs the agent CLI as the signed-in user, in the job's workspace.
+
+![System context — Run the agent with a local worker](diagrams/c4-context.png)
+
+### Containers
+
+The worker writes job events to the ledger and output to files.
+
+![Containers — Run the agent with a local worker](diagrams/c4-container.png)
+
+### Components
+
+The worker composes the agents, workspaces and ledger services.
+
+![Components — Run the agent with a local worker](diagrams/c4-component.png)
+
+### Class structure
+
+The worker depends only on seams and services, so tests drive it with fakes.
+
+![Class structure — Run the agent with a local worker](diagrams/class.png)
+
+### Run a queued job
+
+Each step is a durable ledger event; any exception ends in `Failed` and the loop continues.
+
+![Run a queued job — Run the agent with a local worker](diagrams/sequence-run.png)
