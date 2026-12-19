@@ -1,0 +1,94 @@
+# Hosting on macOS
+
+The permanent local host runs as the signed-in user, without `sudo` after
+first-time setup. It serves Tutti through a loopback gateway and serves the
+Issues Viewer at `issues.<hostname>` from a published copy of the issue files.
+
+```
+<host-root>/                       /opt/tutti, or ~/.local/share/tutti-host
+├── data/issues-site/              published issues site (scripts/sync-issues.sh)
+├── tls/<hostname>.pem             certificate for <hostname> and issues.<hostname>
+├── tls/<hostname>-key.pem
+└── logs/                          gateway.log, issues-sync.log
+```
+
+## First-time setup
+
+1. **Name resolution.** Add the hostnames to `/etc/hosts` (the only step that
+   needs administrator rights):
+
+   ```bash
+   echo "127.0.0.1 tutti.qb issues.tutti.qb" | sudo tee -a /etc/hosts
+   ```
+
+2. **Trusted certificate.** With [mkcert](https://github.com/FiloSottile/mkcert):
+
+   ```bash
+   mkcert -install
+   host_root="$HOME/.local/share/tutti-host"      # or /opt/tutti
+   mkdir -p "$host_root/tls"
+   mkcert -cert-file "$host_root/tls/tutti.qb.pem" \
+          -key-file  "$host_root/tls/tutti.qb-key.pem" \
+          tutti.qb issues.tutti.qb
+   ```
+
+3. **Deploy.**
+
+   ```bash
+   TUTTI_HOSTNAME=tutti.qb ./scripts/deploy
+   ```
+
+   This sets `core.hooksPath` to `.githooks`, publishes the issues site and
+   installs two user LaunchAgents:
+
+   | Label | Runs | When |
+   | --- | --- | --- |
+   | `com.tutti.gateway` | `node scripts/lib/gateway.mjs` | at login, kept alive |
+   | `com.tutti.issues-sync` | `scripts/sync-issues.sh --quiet` | at login, and on any change under `docs/issues`, `docs/journeys.md` or `tools/issues-viewer` (1 s throttle) |
+
+4. Open `http://issues.tutti.qb`. The gateway answers `308` to
+   `https://issues.tutti.qb`.
+
+## How the issues site stays current
+
+- The `com.tutti.issues-sync` LaunchAgent republishes on file changes.
+- `.githooks/post-commit` and `.githooks/post-merge` republish after Git
+  updates the working tree.
+- `./scripts/deploy --sync` republishes on demand.
+
+Each run copies `index.html` by atomic rename, mirrors the document folders
+with `rsync -a --delete`, and writes a UTC `.deployed-at` stamp that the
+viewer shows in its footer. The gateway reads the site on every request, so it
+never needs a restart.
+
+## Gateway configuration
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `TUTTI_API_URL` | `http://127.0.0.1:5000` | Tutti.Api upstream |
+| `TUTTI_HTTPS_PORT` | `443` | HTTPS listener on `127.0.0.1` |
+| `TUTTI_HTTP_PORT` | `80` | HTTP listener on `127.0.0.1` (308 to HTTPS) |
+| `TUTTI_TLS_CERT`, `TUTTI_TLS_KEY` | — | certificate and key paths |
+| `TUTTI_ISSUES_HOSTNAME` | — | `issues.<hostname>`; with `TUTTI_ISSUES_ROOT`, enables the issues virtual host |
+| `TUTTI_ISSUES_ROOT` | — | `<host-root>/data/issues-site` |
+
+Requests for the issues host are answered by
+`scripts/lib/issues-viewer-handler.mjs`. They are never proxied to Tutti.Api
+and never receive `__Host-Tutti` cookies, so the issues site cannot read or
+replay an application session.
+
+## Troubleshooting
+
+```bash
+launchctl print "gui/$(id -u)/com.tutti.issues-sync"
+tail -f ~/.local/share/tutti-host/logs/issues-sync.log
+curl -k https://issues.tutti.qb/__tutti_host/health
+```
+
+To remove the agents:
+
+```bash
+source scripts/lib/host-launchd.sh
+uninstall_launch_agent com.tutti.issues-sync
+uninstall_launch_agent com.tutti.gateway
+```
