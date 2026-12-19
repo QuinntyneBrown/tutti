@@ -90,7 +90,7 @@ Legend: ✅ mock exists · ➖ not applicable (reason in manifest) · ❌ missin
 | Screen | default | busy | invalid | failed | succeeded | job-failed | cancelling | Requirements |
 |---|---|---|---|---|---|---|---|---|
 | New job (`new-job`) | [✅](dialogs/new-job/default.html) | [✅](dialogs/new-job/busy.html) | [✅](dialogs/new-job/invalid.html) | [✅](dialogs/new-job/failed.html) |  |  |  | `L2-020`, `L2-021`, `L2-022`, `L2-032`, `L2-037` |
-| Job detail (`job-detail`) | [✅](dialogs/job-detail/default.html) | [✅](dialogs/job-detail/busy.html) | ➖ | [✅](dialogs/job-detail/failed.html) | [✅](dialogs/job-detail/succeeded.html) | [✅](dialogs/job-detail/job-failed.html) | [✅](dialogs/job-detail/cancelling.html) | `L2-027`, `L2-030`, `L2-038`, `L2-053` |
+| Job detail (`job-detail`, also [not-found](dialogs/job-detail/not-found.html)) | [✅](dialogs/job-detail/default.html) | [✅](dialogs/job-detail/busy.html) | ➖ | [✅](dialogs/job-detail/failed.html) | [✅](dialogs/job-detail/succeeded.html) | [✅](dialogs/job-detail/job-failed.html) | [✅](dialogs/job-detail/cancelling.html) | `L2-027`, `L2-030`, `L2-038`, `L2-053` |
 | Cancel job (`cancel-job`) | [✅](dialogs/cancel-job/default.html) | [✅](dialogs/cancel-job/busy.html) | ➖ | [✅](dialogs/cancel-job/failed.html) |  |  |  | `L2-027` |
 | Create a factory (`create-factory`) | [✅](dialogs/create-factory/default.html) | [✅](dialogs/create-factory/busy.html) | [✅](dialogs/create-factory/invalid.html) | [✅](dialogs/create-factory/failed.html) |  |  |  | `L2-004`, `L2-035` |
 | Join a factory (`join-factory`) | [✅](dialogs/join-factory/default.html) | [✅](dialogs/join-factory/busy.html) | [✅](dialogs/join-factory/invalid.html) | [✅](dialogs/join-factory/failed.html) |  |  |  | `L2-005`, `L2-035` |

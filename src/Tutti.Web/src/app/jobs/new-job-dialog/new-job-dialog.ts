@@ -41,7 +41,7 @@ export function fieldOf(key: string): Field | null {
   templateUrl: './new-job-dialog.html',
   styleUrl: './new-job-dialog.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(keydown.escape)': 'close()' },
+  host: { '(document:keydown.escape)': 'close()' },
 })
 export class NewJobDialog implements AfterViewInit {
   private readonly http = inject(HttpClient);

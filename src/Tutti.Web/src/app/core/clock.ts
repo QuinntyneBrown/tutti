@@ -19,3 +19,15 @@ export function duration(ms: number): string {
   const s = String(total % 60).padStart(2, '0');
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
 }
+
+/** A clock time (HH:MM) in the reader's own time zone. */
+export function clockTime(iso: string | null | undefined): string {
+  if (!iso) return '';
+  return new Date(iso).toTimeString().slice(0, 5);
+}
+
+/** HH:MM:SS, for history lines. */
+export function clockTimeSeconds(iso: string | null | undefined): string {
+  if (!iso) return '';
+  return new Date(iso).toTimeString().slice(0, 8);
+}

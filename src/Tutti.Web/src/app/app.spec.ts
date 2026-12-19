@@ -103,4 +103,31 @@ describe('App shell', () => {
     expect(document.activeElement).toBe(button);
     expect(el.querySelector('.toast-region[aria-live="polite"]')).not.toBeNull();
   });
+
+  // L2-038: the drawer opens from ?job=<id>, so a job can be linked to, and closing clears it.
+  it('opens the job drawer from the URL and from in-app job links', async () => {
+    history.replaceState(null, '', '/?job=j-9');
+    const el = await ready();
+    await new Promise((r) => setTimeout(r));
+    TestBed.tick();
+    http.expectOne('/api/jobs/j-9').flush({ title: 'Job not found' }, { status: 404, statusText: 'Not Found' });
+    http.match('/api/jobs/j-9/events').filter((r) => !r.cancelled).forEach((r) => r.flush(null, { status: 404, statusText: 'Not Found' }));
+    TestBed.tick();
+    expect(el.querySelector('.drawer__title')?.textContent).toContain('Job not found');
+    el.querySelector<HTMLAnchorElement>('.empty__actions a')!.click();
+    TestBed.tick();
+    expect(el.querySelector('.drawer')).toBeNull();
+    expect(location.search).toBe('');
+
+    const link = document.createElement('a');
+    link.href = '?job=j-10';
+    el.appendChild(link);
+    link.click();
+    TestBed.tick();
+    expect(location.search).toBe('?job=j-10');
+    await new Promise((r) => setTimeout(r));
+    TestBed.tick();
+    http.expectOne('/api/jobs/j-10');
+    history.replaceState(null, '', '/');
+  });
 });

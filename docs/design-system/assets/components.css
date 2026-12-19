@@ -614,3 +614,11 @@ a.job-row { text-decoration: none; color: inherit; }
 .segmented--field { width: auto; flex-wrap: wrap; margin-bottom: 0; }
 .segmented--field button { flex: 0 1 auto; min-height: 2rem; padding-inline: var(--space-3); font: var(--text-caption); font-weight: var(--font-weight-medium); font-family: var(--font-family-mono); }
 .segmented--field button:disabled { cursor: not-allowed; opacity: 0.6; }
+/* Job history (L2-053): the job's ledger events, oldest first, in the job detail drawer. */
+.history { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.history__item { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: var(--space-3); padding: var(--space-1-5, 0.375rem) 0; border-top: 1px solid var(--color-border-subtle, var(--color-border-default)); font: var(--text-body-sm); }
+.history__item:first-child { border-top: 0; }
+.history__time { font-family: var(--font-family-mono); color: var(--color-fg-subtle); font-variant-numeric: tabular-nums; }
+.history__text { min-width: 0; overflow-wrap: anywhere; }
+.history__item--failed .history__text { color: var(--color-danger-fg); }
+.history__item--succeeded .history__text { color: var(--color-success-fg); }

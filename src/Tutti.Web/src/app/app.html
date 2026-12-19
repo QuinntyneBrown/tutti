@@ -1,4 +1,4 @@
-<div class="app-frame" [attr.inert]="newJobOpen() ? '' : null">
+<div class="app-frame" [attr.inert]="newJobOpen() || jobRoute.jobId() ? '' : null">
   <app-skip-link target="main" />
   <app-top-bar
     [title]="node.node()?.name ?? null"
@@ -17,14 +17,14 @@
       @case ('loading') {
         <app-factory-layout>
           <div network><span class="skeleton app__skeleton-ring"></span></div>
-          <app-job-list jobs (newJob)="openNewJob()" />
+          <app-job-list jobs (newJob)="openNewJob()" (openJob)="openJob($event)" />
           <div activity><span class="skeleton skeleton--text"></span></div>
         </app-factory-layout>
       }
       @default {
         <app-factory-layout>
           <span networkMeta class="factory__meta">This computer</span>
-          <app-job-list jobs (newJob)="openNewJob()" />
+          <app-job-list jobs (newJob)="openNewJob()" (openJob)="openJob($event)" />
         </app-factory-layout>
       }
     }
@@ -33,6 +33,11 @@
 @if (newJobOpen()) {
   @defer (on immediate) {
     <app-new-job-dialog (closed)="closeNewJob()" />
+  }
+}
+@if (jobRoute.jobId(); as id) {
+  @defer (on immediate) {
+    <app-job-detail [jobId]="id" (closed)="closeJob()" />
   }
 }
 <app-toast-region />
