@@ -1,0 +1,49 @@
+// Choice cards (MP Welcome screen): two choices joined by a 1px line inside one rounded frame.
+:host {
+  display: grid;
+  gap: var(--border-width-hairline);
+  overflow: hidden;
+  border: var(--border-width-hairline) solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-border-default);
+}
+
+.choice-cards__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  background-color: var(--color-bg-surface);
+}
+
+.choice-cards__icon {
+  display: grid;
+  place-items: center;
+  inline-size: var(--control-height-md);
+  block-size: var(--control-height-md);
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg-subtle);
+}
+
+.choice-cards__title {
+  font: var(--font-weight-semibold) var(--font-size-md) / var(--line-height-snug)
+    var(--font-family-sans);
+  letter-spacing: normal;
+}
+
+.choice-cards__text {
+  margin-block-start: var(--space-1);
+  color: var(--color-fg-muted);
+}
+
+.choice-cards__action {
+  align-self: flex-start;
+  margin-block-start: auto;
+}
+
+// Side by side from 768 px (--layout-breakpoint-md).
+@media (min-width: 48rem) {
+  :host {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

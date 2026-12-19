@@ -1,0 +1,40 @@
+<section class="output-log" [attr.aria-labelledby]="titleId">
+  <div class="output-log__head">
+    <h3 class="output-log__title" [id]="titleId">{{ heading() }}</h3>
+    @if (meta()) {
+      <span class="output-log__meta">{{ meta() }}</span>
+    }
+  </div>
+  <div class="output-log__frame">
+    <ol
+      #list
+      class="output-log__lines"
+      tabindex="0"
+      [attr.aria-label]="label()"
+      [attr.aria-live]="streaming() ? 'polite' : null"
+      (scroll)="onScroll()"
+    >
+      @for (line of lines(); track $index) {
+        <li class="output-log__line">
+          <span class="output-log__time">{{ line.time }}</span>
+          <span
+            class="output-log__text"
+            [class.output-log__text--strong]="line.tone === 'strong'"
+            [class.output-log__text--ok]="line.tone === 'ok'"
+            [class.output-log__text--failed]="line.tone === 'failed'"
+            >{{ line.text }}</span
+          >
+        </li>
+      }
+      @if (streaming()) {
+        <li class="output-log__cursor" aria-hidden="true"></li>
+      }
+    </ol>
+    @if (showJump()) {
+      <button class="output-log__jump" type="button" (click)="jumpToLatest()">
+        <tutti-icon name="arrow-down" />
+        {{ jumpLabel() }}
+      </button>
+    }
+  </div>
+</section>

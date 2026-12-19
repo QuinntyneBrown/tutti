@@ -1,0 +1,41 @@
+// Magic Patterns Field: label, control, then help or error. Gap 6px.
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--space-1) * 1.5);
+  min-inline-size: 0;
+}
+
+.field__label {
+  font: var(--text-label);
+  color: var(--color-fg-default);
+}
+
+.field__optional {
+  margin-inline-start: calc(var(--space-1) * 1.5);
+  color: var(--color-fg-subtle);
+  font-weight: var(--font-weight-regular);
+}
+
+.field__help {
+  font: var(--text-caption);
+  color: var(--color-fg-subtle);
+}
+
+.field__error {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--space-1) * 1.5);
+  font: var(--text-caption);
+  color: var(--color-danger-fg);
+
+  tutti-icon {
+    inline-size: calc(var(--space-3) + var(--space-0-5));
+    block-size: calc(var(--space-3) + var(--space-0-5));
+  }
+}
+
+.field__warning {
+  font: var(--text-caption);
+  color: var(--color-warning-fg);
+}

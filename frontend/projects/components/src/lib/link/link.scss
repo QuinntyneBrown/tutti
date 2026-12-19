@@ -1,0 +1,39 @@
+// Design system links: base `a` (inline) and .toast__action / .banner__action /
+// .nearby__join (text actions).
+:host {
+  color: var(--color-fg-link);
+  cursor: pointer;
+}
+
+:host(.link--inline) {
+  text-decoration: underline;
+  text-decoration-thickness: var(--border-width-hairline);
+  text-underline-offset: 0.15em;
+
+  &:hover {
+    color: var(--color-fg-link-hover);
+    text-decoration-thickness: var(--border-width-thick);
+  }
+}
+
+:host(.link--action) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-fg-accent);
+  font: var(--font-weight-semibold) var(--font-size-sm) / var(--line-height-normal) var(--font-family-sans);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--color-fg-accent);
+    text-decoration: underline;
+  }
+}
+
+.link__arrow {
+  inline-size: calc(var(--space-3) + var(--space-0-5)); // 14px, icon--sm
+  block-size: calc(var(--space-3) + var(--space-0-5));
+}

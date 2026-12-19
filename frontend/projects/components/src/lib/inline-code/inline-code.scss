@@ -1,0 +1,7 @@
+// Design system inline code: mono on the subtle ground with a 4px radius.
+:host {
+  padding: 0.1em 0.35em;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-subtle);
+  font: var(--text-code);
+}

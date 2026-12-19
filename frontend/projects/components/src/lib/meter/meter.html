@@ -1,0 +1,8 @@
+@if (value() === null) {
+  —
+} @else {
+  <span class="meter__track">
+    <span class="meter__fill" [class.meter__fill--hot]="hot()" [style.--value]="value() + '%'"></span>
+  </span>
+  <span class="meter__value">{{ value() }}%</span>
+}

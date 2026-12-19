@@ -1,0 +1,25 @@
+@if (search()) {
+  <tutti-icon class="search__icon" name="search" />
+}
+<input
+  #input
+  class="input"
+  [class.input--mono]="mono()"
+  [class.input--sm]="sizeModifier() === 'sm'"
+  [class.input--lg]="sizeModifier() === 'lg'"
+  [id]="id()"
+  [type]="inputType()"
+  [value]="value()"
+  [disabled]="disabled()"
+  [readOnly]="readonly()"
+  [required]="required()"
+  [attr.name]="name() || null"
+  [attr.placeholder]="placeholder() || null"
+  [attr.autocomplete]="autocomplete() || null"
+  [attr.maxlength]="maxlength() ?? null"
+  [attr.aria-label]="ariaLabel() || null"
+  [attr.aria-invalid]="ariaInvalid()"
+  [attr.aria-describedby]="describedBy()"
+  (input)="onInput($event)"
+  (blur)="touch.emit()"
+/>

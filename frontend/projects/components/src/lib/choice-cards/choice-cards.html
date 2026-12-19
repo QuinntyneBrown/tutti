@@ -1,0 +1,17 @@
+@for (choice of choices(); track choice.id) {
+  <section class="choice-cards__card" [attr.aria-labelledby]="idPrefix + '-' + choice.id">
+    <span class="choice-cards__icon"><tutti-icon [name]="choice.icon" aria-hidden="true" /></span>
+    <div>
+      <h2 class="choice-cards__title" [id]="idPrefix + '-' + choice.id">{{ choice.title }}</h2>
+      <p class="choice-cards__text">{{ choice.text }}</p>
+    </div>
+    <button
+      tutti-button
+      class="choice-cards__action"
+      [variant]="choice.primary ? 'primary' : 'secondary'"
+      (click)="choose.emit(choice.id)"
+    >
+      {{ choice.action }}
+    </button>
+  </section>
+}

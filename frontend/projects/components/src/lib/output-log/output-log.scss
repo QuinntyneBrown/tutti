@@ -1,0 +1,137 @@
+// Design system Output log (MP live output): mono 12.5px lines with a subtle clock time, a blinking
+// block cursor while running, and a floating "Jump to latest" pill (.btn--pill) bottom right.
+:host {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+.output-log {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+.output-log__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5) 0;
+
+  @media (min-width: 40rem) {
+    padding-inline: var(--space-6);
+  }
+}
+
+.output-log__title {
+  font: var(--font-weight-semibold) var(--font-size-sm) / var(--line-height-normal) var(--font-family-sans);
+}
+
+.output-log__meta {
+  font: var(--text-caption);
+  color: var(--color-fg-muted);
+}
+
+.output-log__frame {
+  position: relative;
+  flex: 1;
+  min-block-size: 0;
+  margin-block-start: var(--space-3);
+}
+
+.output-log__lines {
+  block-size: 100%;
+  max-block-size: 28rem;
+  margin: 0;
+  overflow-y: auto;
+  padding: 0 var(--space-5) var(--space-4);
+  list-style: none;
+  font: var(--font-weight-regular) 0.78125rem / 1.5rem var(--font-family-mono);
+  color: var(--color-fg-muted);
+
+  @media (min-width: 40rem) {
+    padding-inline: var(--space-6);
+  }
+}
+
+.output-log__line {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.output-log__time {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-fg-subtle);
+}
+
+.output-log__text {
+  min-inline-size: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.output-log__text--strong {
+  color: var(--color-fg-default);
+}
+
+.output-log__text--ok {
+  color: var(--color-success-fg);
+}
+
+.output-log__text--failed {
+  color: var(--color-fg-accent);
+}
+
+.output-log__cursor {
+  display: block;
+  inline-size: var(--space-2);
+  block-size: var(--space-4);
+  margin-inline-start: 4.6rem;
+  background: var(--color-fg-muted);
+  animation: output-log-blink 1s steps(2, start) infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+// The secondary button look with the pill shape (.btn .btn--pill).
+.output-log__jump {
+  position: absolute;
+  inset-inline-end: var(--space-6);
+  inset-block-end: var(--space-4);
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--space-1) * 1.5);
+  min-block-size: var(--control-height-sm);
+  padding-inline: var(--space-3);
+  border: var(--border-width-hairline) solid var(--color-border-default);
+  border-radius: var(--radius-full);
+  background: var(--color-bg-surface);
+  box-shadow: var(--shadow-3);
+  color: var(--color-fg-default);
+  font: var(--font-weight-semibold) var(--font-size-xs) / 1 var(--font-family-sans);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
+
+  &:hover {
+    background: var(--color-bg-subtle);
+  }
+
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+@keyframes output-log-blink {
+  to {
+    visibility: hidden;
+  }
+}

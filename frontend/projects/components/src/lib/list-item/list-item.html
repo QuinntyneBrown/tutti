@@ -1,0 +1,9 @@
+<ng-content select="[tuttiListLead]" />
+<div class="list__body">
+  <p class="list__title">{{ label() }}</p>
+  @if (meta(); as meta) {
+    <p class="list__meta" [title]="meta">{{ meta }}</p>
+  }
+</div>
+<ng-content select="[tuttiListTrail]" />
+<ng-content />

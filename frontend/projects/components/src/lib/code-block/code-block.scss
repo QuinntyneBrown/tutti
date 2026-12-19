@@ -1,0 +1,18 @@
+// Design system .output: the plain mono block for docs and code.
+:host {
+  display: block;
+}
+
+.output {
+  margin: 0;
+  max-block-size: 22rem;
+  overflow: auto;
+  padding: var(--space-4);
+  background: var(--color-bg-canvas);
+  border: var(--border-width-hairline) solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  font: var(--font-weight-regular) 0.78125rem / 1.5rem var(--font-family-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--color-fg-muted);
+}

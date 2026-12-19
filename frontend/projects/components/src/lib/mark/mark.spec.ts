@@ -21,4 +21,11 @@ describe('Mark', () => {
     expect(svg.getAttribute('width')).toBe('40');
     expect(svg.getAttribute('height')).toBe('40');
   });
+
+  it('can sit on a surface, giving its nodes a surface halo', async () => {
+    const fixture = TestBed.createComponent(Mark);
+    fixture.componentRef.setInput('surface', true);
+    await fixture.whenStable();
+    expect((fixture.nativeElement as HTMLElement).classList).toContain('mark--on-surface');
+  });
 });

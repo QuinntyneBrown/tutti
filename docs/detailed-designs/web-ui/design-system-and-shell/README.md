@@ -36,3 +36,19 @@ The web UI implements the Magic Patterns design system from the file **Tutti Pee
 - `projects/components/src/lib/*/*.spec.ts` — the mark and lockup are images named "Tutti" drawn in theme colours; buttons are native `type="button"` with BEM variant and size classes; busy sets `aria-busy`, disables and shows a spinner; icon buttons take their name from `label`; the theme toggle defaults to dark, follows an OS preference for light, flips `data-theme` and stores it, and keeps the choice after a reload.
 - `projects/tutti/src/app/app.spec.ts` — the header holds the lockup, the factory name, then Settings, the theme toggle and New job in that order, and `main#main` holds the router outlet.
 - `projects/tutti/src/app/component-library.spec.ts` — the app imports the library by its package name.
+
+## Component library coverage
+
+Every component defined in `docs/design-system/components/` has an Angular component in `@tutti/components`. Each lives in its own folder under `frontend/projects/components/src/lib/` with `.ts`, `.html`, `.scss` and `.spec.ts`, uses the same BEM blocks as `components.css`, and is exported through one file per group:
+
+| Group (export file) | Components |
+| --- | --- |
+| Actions (`public-actions.ts`) | button, icon-button, button-group, link, badge, chip, avatar, divider, spinner, progress, skeleton, tooltip, mark, lockup, theme-toggle |
+| Forms (`public-forms.ts`) | form, form-row, form-actions, form-field, text-field, textarea, select, checkbox, radio-group, switch, segmented-control, tag-input, toggle-tags, consent-list, setting-row, agent-check, join-code |
+| Feedback (`public-feedback.ts`) | dialog, dialog-text, drawer, drawer-section, toast, toast-region and `ToastService`, banner, alert, inline-message, menu, empty-state, error-page, code-block, inline-code, output-log |
+| Navigation (`public-navigation.ts`) | app-frame, layout (`FactoryLayout`), panel, top-bar, skip-link, sidebar-navigation, breadcrumb, pagination, tabs, status-tabs, toolbar, card, choice-cards, nearby-factories |
+| Data (`public-data.ts`) | kind-tag, priority-tag, status-dot, status-label, status-track, meter, slots, latency, sync-pill, table, list, list-item, description-list, fact, network-ring, computers-table, job-list, activity-feed |
+
+Icons come from a typed registry (`lib/icon/icons/`), one file per group. Domain components (job list, computers table, network ring, activity feed) take plain input models declared next to them and emit outputs; they never read stores or call the API. The app composes pages from them and owns data, routing and timers. Form controls expose `value`/`checked` models and work with `[(value)]` and signal forms; they do not implement `ControlValueAccessor`.
+
+When a component is added to the design system, add its Angular component here in the same change.

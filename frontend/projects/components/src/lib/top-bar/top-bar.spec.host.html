@@ -1,0 +1,15 @@
+<tutti-top-bar
+  brandHref="/jobs"
+  brandLabel="Tutti, factory page"
+  [factoryName]="factoryName()"
+  [network]="network()"
+  [isolated]="isolated()"
+  [loading]="loading()"
+  settings
+  newJob
+  (settingsClick)="settingsClicks = settingsClicks + 1"
+  (newJobClick)="newJobClicks = newJobClicks + 1"
+>
+  <a id="help" href="/help">Help</a>
+  <div id="sync" tuttiTopBarStatus>multicast 239.42.0.7:5310 · 3 peers in sync</div>
+</tutti-top-bar>

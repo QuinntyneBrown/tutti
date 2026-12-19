@@ -1,0 +1,31 @@
+// Factory layout (MP Factory screen): panels on a 1px line colour; the gap draws the separators.
+:host {
+  // Component token: the Activity row under Jobs, 14rem (MP Factory screen).
+  --factory-layout-activity-height: calc(var(--space-24) * 2 + var(--space-8));
+
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--border-width-hairline);
+  background-color: var(--color-border-default);
+}
+
+.factory-layout__side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--border-width-hairline);
+  min-block-size: 0;
+  background-color: var(--color-border-default);
+}
+
+// 5:7 from 992 px (--layout-breakpoint-lg), Activity a 14rem row under Jobs (L2-055 AC3).
+@media (min-width: 62rem) {
+  :host {
+    min-block-size: 0;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+
+  .factory-layout__side {
+    grid-template-rows: minmax(0, 1fr) var(--factory-layout-activity-height);
+  }
+}

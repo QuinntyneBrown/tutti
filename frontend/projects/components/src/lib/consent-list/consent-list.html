@@ -1,0 +1,8 @@
+<ul class="consent-list">
+  @for (item of items(); track item.text) {
+    <li class="consent-list__item">
+      <span class="consent-list__icon"><tutti-icon [name]="item.icon" /></span>
+      <span class="consent-list__text">{{ item.text }}</span>
+    </li>
+  }
+</ul>

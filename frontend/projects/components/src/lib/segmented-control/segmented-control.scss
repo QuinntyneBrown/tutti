@@ -1,0 +1,58 @@
+// Magic Patterns Segmented: canvas well, 1px line, 8px radius, 2px padding; 28px
+// options, 6px radius, 12px medium, capitalised; the selected one raised.
+:host {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  max-inline-size: 100%;
+  padding: var(--space-0-5);
+  background-color: var(--color-bg-canvas);
+  border: var(--border-width-hairline) solid var(--color-border-default);
+  border-radius: var(--radius-md);
+}
+
+:host([aria-invalid='true']) {
+  border-color: var(--color-danger-fg);
+}
+
+.segmented__option {
+  min-block-size: var(--control-height-xs);
+  padding: 0 calc(var(--space-1) * 2.5);
+  border: 0;
+  border-radius: var(--radius-sm-md);
+  background-color: transparent;
+  color: var(--color-fg-muted);
+  font: var(--font-weight-medium) var(--font-size-xs) / 1 var(--font-family-sans);
+  white-space: nowrap;
+  text-transform: capitalize;
+  cursor: pointer;
+  transition:
+    color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard);
+
+  &:hover:not(:disabled) {
+    color: var(--color-fg-default);
+  }
+
+  &[aria-checked='true'] {
+    background-color: var(--color-bg-subtle);
+    color: var(--color-fg-default);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+:host(.segmented--mono) .segmented__option {
+  font-family: var(--font-family-mono);
+  text-transform: none;
+}
+
+@media (forced-colors: active) {
+  :host {
+    forced-color-adjust: none;
+    border: var(--border-width-hairline) solid CanvasText;
+  }
+}

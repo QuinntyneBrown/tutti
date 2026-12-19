@@ -1,0 +1,53 @@
+// Panel (MP Factory screen): flat canvas, a head with title and meta, a scroll area.
+:host {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  background-color: var(--color-bg-canvas);
+}
+
+.panel__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-4) 0;
+
+  &--center {
+    align-items: center;
+  }
+}
+
+.panel__title {
+  font: var(--font-weight-semibold) var(--font-size-sm) / var(--line-height-normal)
+    var(--font-family-sans);
+  letter-spacing: normal;
+}
+
+.panel__meta {
+  font: var(--text-caption);
+  color: var(--color-fg-muted);
+
+  &--mono {
+    font-family: var(--font-family-mono);
+    color: var(--color-fg-subtle);
+  }
+}
+
+.panel__scroll {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+
+  &--ruled {
+    border-block-start: var(--border-width-hairline) solid var(--color-border-default);
+  }
+}
+
+// 24px side padding from 640 px (--layout-breakpoint-sm).
+@media (min-width: 40rem) {
+  .panel__head {
+    padding-inline: var(--space-6);
+  }
+}

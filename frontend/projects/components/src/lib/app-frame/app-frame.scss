@@ -1,0 +1,16 @@
+// App frame (MP Factory screen): a full-height column on the canvas.
+:host {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100dvh;
+  background-color: var(--color-bg-canvas);
+}
+
+// From 992 px (--layout-breakpoint-lg) the page is one screen; panels scroll inside.
+@media (min-width: 62rem) {
+  :host(.app--fixed) {
+    block-size: 100dvh;
+    overflow: hidden;
+  }
+}

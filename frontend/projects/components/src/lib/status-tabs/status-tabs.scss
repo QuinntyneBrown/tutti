@@ -1,0 +1,54 @@
+// Status tabs (MP jobs filter): 28px, 6px radius, 12px medium; selected on the raised ground.
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+.status-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+
+  &__tab {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--control-height-xs);
+    padding: var(--space-1) calc(var(--space-1) * 2.5);
+    border: 0;
+    border-radius: var(--radius-sm-md);
+    background-color: transparent;
+    color: var(--color-fg-muted);
+    font: var(--font-weight-medium) var(--font-size-xs) / 1 var(--font-family-sans);
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      color var(--duration-fast) var(--ease-standard),
+      background-color var(--duration-fast) var(--ease-standard);
+
+    &:hover {
+      color: var(--color-fg-default);
+    }
+
+    &[aria-selected='true'] {
+      background-color: var(--color-bg-subtle);
+      color: var(--color-fg-default);
+    }
+  }
+
+  &__count {
+    margin-inline-start: calc(var(--space-1) * 1.5);
+    color: var(--color-fg-subtle);
+    font-family: var(--font-family-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+// Under 576 px one line that scrolls sideways (L2-055 AC1; MP wraps).
+@media (max-width: 35.99rem) {
+  .status-tabs {
+    flex-wrap: nowrap;
+    max-inline-size: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}

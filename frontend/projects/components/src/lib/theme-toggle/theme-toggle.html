@@ -1,3 +1,7 @@
 <button tutti-icon-button class="theme-toggle" [label]="label()" (click)="toggle()">
-  <tutti-icon [name]="dark() ? 'sun' : 'moon'" />
+  @if (dark()) {
+    <tutti-icon class="theme-toggle__sun" name="sun" />
+  } @else {
+    <tutti-icon class="theme-toggle__moon" name="moon" />
+  }
 </button>

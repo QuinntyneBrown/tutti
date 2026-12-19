@@ -1,0 +1,11 @@
+<tutti-text-field
+  [(value)]="value"
+  [mono]="mono()"
+  [size]="size()"
+  [disabled]="disabled()"
+  [invalid]="invalid()"
+  placeholder="github.com/acme/web"
+  (touch)="touches = touches + 1"
+/>
+<tutti-text-field search ariaLabel="Search jobs" placeholder="Search jobs" />
+<tutti-text-field [formField]="profile.name" />

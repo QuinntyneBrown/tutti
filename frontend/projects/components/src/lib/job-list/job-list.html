@@ -1,0 +1,35 @@
+<div class="job-list__columns" aria-hidden="true">
+  <span>Kind</span>
+  <span>Job</span>
+  <span class="job-list__column--wide">Computer</span>
+  <span class="job-list__column--wide" title="Blocked · Queued · Running · Done">Status</span>
+  <span class="job-list__column--time">Time</span>
+</div>
+<ul class="job-list" [attr.aria-label]="label()">
+  @for (job of jobs(); track job.id) {
+    <li class="job-list__item" [class.job-list__item--dim]="dim(job)">
+      <button type="button" class="job-list__row" (click)="jobSelect.emit(job)">
+        <span><tutti-kind-tag [kind]="job.kind" /></span>
+        <span class="job-list__main">
+          <span class="job-list__title-line">
+            <span class="job-list__title">{{ job.title }}</span>
+            <tutti-priority-tag [priority]="job.priority" />
+          </span>
+          <span class="job-list__sub"
+            >{{ job.source
+            }}@if (job.note) {<span [class.job-list__note--failed]="job.noteTone === 'failed'"> · {{ job.note }}</span>}</span
+          >
+        </span>
+        @if (job.computer) {
+          <span class="job-list__computer"><bdi>{{ job.computer }}</bdi></span>
+        } @else {
+          <span class="job-list__computer job-list__computer--none">not claimed</span>
+        }
+        <span class="job-list__track">
+          <tutti-status-track [status]="job.status" [hasDependencies]="job.hasDependencies ?? false" />
+        </span>
+        <span class="job-list__time" [class]="job.timeTone ? 'job-list__time--' + job.timeTone : ''">{{ job.time }}</span>
+      </button>
+    </li>
+  }
+</ul>

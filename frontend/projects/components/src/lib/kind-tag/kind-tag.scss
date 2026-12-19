@@ -1,0 +1,19 @@
+// Magic Patterns KindTag: 20px, 4px radius, 11px medium mono, muted text on the raised ground.
+:host {
+  display: inline-flex;
+  align-items: center;
+  block-size: 1.25rem;
+  padding-inline: calc(var(--space-1) * 1.5);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-subtle);
+  color: var(--color-fg-muted);
+  font: var(--font-weight-medium) var(--font-size-2xs) / 1 var(--font-family-mono);
+  white-space: nowrap;
+}
+
+@media (forced-colors: active) {
+  :host {
+    forced-color-adjust: none;
+    border: 1px solid CanvasText;
+  }
+}

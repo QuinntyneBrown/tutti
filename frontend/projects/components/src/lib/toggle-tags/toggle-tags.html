@@ -1,0 +1,12 @@
+@for (option of options(); track option) {
+  <button
+    class="toggle-tag"
+    type="button"
+    [attr.aria-pressed]="value().includes(option)"
+    [disabled]="disabled()"
+    (click)="toggle(option)"
+    (blur)="touch.emit()"
+  >
+    {{ option }}
+  </button>
+}

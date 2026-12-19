@@ -1,0 +1,26 @@
+// Magic Patterns PriorityTag: High is Signal ink on a faint Signal ground; Low is subtle text
+// with a 1px inset line. Never shrinks; the title beside it truncates first.
+:host {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  block-size: 1.25rem;
+  padding-inline: calc(var(--space-1) * 1.5);
+  border-radius: var(--radius-sm);
+  font: var(--font-weight-medium) var(--font-size-2xs) / 1 var(--font-family-sans);
+  white-space: nowrap;
+}
+
+:host([hidden]) {
+  display: none;
+}
+
+:host(.priority-tag--high) {
+  background: var(--color-accent-subtle);
+  color: var(--color-fg-accent);
+}
+
+:host(.priority-tag--low) {
+  color: var(--color-fg-subtle);
+  box-shadow: inset 0 0 0 1px var(--color-border-default);
+}

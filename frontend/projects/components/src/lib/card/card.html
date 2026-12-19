@@ -1,0 +1,18 @@
+@if (heading(); as heading) {
+  <div class="card__header">
+    @switch (level()) {
+      @case (2) {
+        <h2 class="card__title" [id]="titleId">{{ heading }}</h2>
+      }
+      @case (4) {
+        <h4 class="card__title" [id]="titleId">{{ heading }}</h4>
+      }
+      @default {
+        <h3 class="card__title" [id]="titleId">{{ heading }}</h3>
+      }
+    }
+    <ng-content select="[tuttiCardAside]" />
+  </div>
+}
+<ng-content />
+<div class="card__footer"><ng-content select="[tuttiCardFooter]" /></div>

@@ -1,0 +1,8 @@
+<tutti-icon class="alert__icon" [name]="icon()" />
+<div class="alert__body">
+  @if (heading()) {
+    <p class="alert__title">{{ heading() }}</p>
+  }
+  <p class="alert__text"><ng-content /></p>
+  <div class="alert__actions"><ng-content select="[tuttiAlertActions]" /></div>
+</div>

@@ -1,0 +1,17 @@
+<label class="field__label" [id]="labelId" [attr.for]="labelFor()"
+  >{{ label() }}
+  @if (optional()) {
+    <span class="field__optional">(optional)</span>
+  }
+</label>
+<ng-content />
+@if (error()) {
+  <p class="field__error" [id]="errorId"><tutti-icon name="circle-x" />{{ error() }}</p>
+} @else {
+  @if (help()) {
+    <p class="field__help" [id]="helpId">{{ help() }}</p>
+  }
+  @if (warning()) {
+    <p class="field__warning" role="status" [id]="warningId">{{ warning() }}</p>
+  }
+}

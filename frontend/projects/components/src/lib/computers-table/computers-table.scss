@@ -1,0 +1,156 @@
+// Magic Patterns ComputerRow table. Cell padding 16px at the edges, 24px from 640 px; CPU hides
+// under 768 px; names and status lines truncate.
+:host {
+  display: block;
+}
+
+.computers-table {
+  inline-size: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font: var(--text-body-sm);
+}
+
+.computers-table__head {
+  text-align: start;
+  padding: var(--space-2);
+  font: var(--font-weight-medium) var(--font-size-xs) / var(--line-height-normal) var(--font-family-sans);
+  color: var(--color-fg-subtle);
+}
+
+.computers-table__head:first-child,
+.computers-table__cell:first-child {
+  padding-inline-start: var(--space-4);
+
+  @media (min-width: 40rem) {
+    padding-inline-start: var(--space-6);
+  }
+}
+
+.computers-table__head:last-child,
+.computers-table__cell:last-child {
+  padding-inline-end: var(--space-4);
+  text-align: end;
+
+  @media (min-width: 40rem) {
+    padding-inline-end: var(--space-6);
+  }
+}
+
+.computers-table__head--slots {
+  inline-size: 4.5rem;
+}
+
+.computers-table__head--cpu {
+  inline-size: 6.5rem;
+}
+
+.computers-table__head--latency {
+  inline-size: 5.5rem;
+
+  @media (min-width: 40rem) {
+    inline-size: 6.5rem;
+  }
+}
+
+.computers-table__head--cpu,
+.computers-table__cell--cpu {
+  display: none;
+
+  @media (min-width: 48rem) {
+    display: table-cell;
+  }
+}
+
+.computers-table__row {
+  border-block-start: 1px solid color-mix(in srgb, var(--color-border-default) 60%, transparent);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+
+  &:hover,
+  &[aria-selected='true'] {
+    background: var(--color-bg-surface);
+  }
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+}
+
+.computers-table__row--offline {
+  cursor: default;
+
+  &:hover {
+    background: transparent;
+  }
+}
+
+.computers-table__cell {
+  padding: calc(var(--space-1) * 2.5) var(--space-2);
+  vertical-align: middle;
+}
+
+.computers-table__cell--latency {
+  font: var(--font-weight-regular) var(--font-size-xs) / 1 var(--font-family-mono);
+  color: var(--color-fg-muted);
+}
+
+.computers-table__who {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--space-1) * 2.5);
+  min-inline-size: 0;
+}
+
+.computers-table__text {
+  min-inline-size: 0;
+}
+
+.computers-table__name-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.computers-table__name {
+  font: var(--font-weight-regular) var(--font-size-xs-plus) / var(--line-height-normal) var(--font-family-mono);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.computers-table__name--offline {
+  color: var(--color-fg-subtle);
+}
+
+.computers-table__self {
+  flex: none;
+  padding: 1px calc(var(--space-1) * 1.5);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-subtle);
+  font: var(--font-weight-medium) 0.625rem / 1.4 var(--font-family-sans);
+  color: var(--color-fg-muted);
+}
+
+.computers-table__status {
+  font: var(--text-caption);
+  color: var(--color-fg-subtle);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  a {
+    color: inherit;
+    text-decoration: none;
+
+    &:hover {
+      color: var(--color-fg-default);
+      text-decoration: underline;
+    }
+  }
+}
+
+.computers-table__status--warning {
+  color: var(--color-warning-fg);
+}

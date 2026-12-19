@@ -1,0 +1,76 @@
+// Pagination: 32px mono page buttons, the current one on the raised ground.
+:host {
+  display: block;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &__page,
+  &__step {
+    display: inline-grid;
+    place-items: center;
+    min-inline-size: var(--control-height-sm);
+    block-size: var(--control-height-sm);
+    padding-inline: var(--space-2);
+    border: 0;
+    border-radius: var(--radius-md);
+    background: none;
+    color: var(--color-fg-muted);
+    font: var(--font-weight-medium) var(--font-size-xs) / 1 var(--font-family-mono);
+    cursor: pointer;
+
+    &:hover {
+      background-color: var(--color-bg-subtle);
+      color: var(--color-fg-default);
+    }
+
+    &[aria-current='page'] {
+      background-color: var(--color-bg-subtle);
+      color: var(--color-fg-default);
+    }
+
+    &[aria-disabled='true'] {
+      opacity: 0.5;
+      pointer-events: none;
+    }
+  }
+
+  // Small icons, 14px (icon--sm).
+  &__step tutti-icon {
+    inline-size: calc(var(--space-3) + var(--space-0-5));
+    block-size: calc(var(--space-3) + var(--space-0-5));
+  }
+
+  &__gap,
+  &__summary {
+    color: var(--color-fg-subtle);
+    font: var(--font-weight-medium) var(--font-size-xs) / 1 var(--font-family-mono);
+  }
+
+  &__gap {
+    padding-inline: var(--space-1);
+  }
+
+  &__summary {
+    display: none;
+    padding-inline: var(--space-2);
+    color: var(--color-fg-muted);
+  }
+}
+
+// Under 576 px: previous, "Page 2 of 9" and next only.
+@media (max-width: 35.99rem) {
+  .pagination__item {
+    display: none;
+  }
+
+  .pagination__summary {
+    display: block;
+  }
+}

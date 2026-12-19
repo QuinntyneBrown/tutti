@@ -1,0 +1,41 @@
+// Design system .chip (components.css "Badges, chips, avatars").
+:host {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-block-size: var(--control-height-xs);
+  padding-block: 0;
+  padding-inline: calc(var(--space-1) * 2.5); // 10px
+  border: 0;
+  border-radius: var(--radius-sm-md);
+  box-shadow: inset 0 0 0 var(--border-width-hairline) var(--color-border-default);
+  background-color: transparent;
+  color: var(--color-fg-muted);
+  font: var(--font-weight-medium) var(--font-size-xs) / 1 var(--font-family-sans);
+  cursor: pointer;
+  transition:
+    color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard);
+
+  &:hover:not(:disabled) {
+    color: var(--color-fg-default);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+}
+
+:host([aria-pressed='true']) {
+  background-color: var(--color-bg-subtle);
+  color: var(--color-fg-default);
+  box-shadow: inset 0 0 0 var(--border-width-hairline) var(--color-border-strong);
+}
+
+@media (forced-colors: active) {
+  :host {
+    forced-color-adjust: none;
+    border: var(--border-width-hairline) solid CanvasText;
+  }
+}

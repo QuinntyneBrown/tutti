@@ -1,0 +1,36 @@
+// Magic Patterns Latency: three rising 3px bars (6, 9, 12px) and the value in mono.
+:host {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font: var(--font-weight-regular) var(--font-size-xs) / 1 var(--font-family-mono);
+  color: var(--color-fg-muted);
+}
+
+.latency__bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 1px;
+}
+
+.latency__bar {
+  inline-size: 3px;
+  border-radius: var(--radius-xs);
+  background: var(--color-border-default);
+
+  &:nth-child(1) {
+    block-size: 6px;
+  }
+
+  &:nth-child(2) {
+    block-size: 9px;
+  }
+
+  &:nth-child(3) {
+    block-size: 12px;
+  }
+}
+
+.latency__bar--on {
+  background: var(--color-fg-muted);
+}

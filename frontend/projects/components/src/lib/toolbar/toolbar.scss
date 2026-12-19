@@ -1,0 +1,13 @@
+// Toolbar: a wrapping row of controls; a search field grows from 16rem up to 24rem.
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+
+  > .search,
+  > tutti-search {
+    flex: 1 1 calc(var(--space-16) * 4);
+    max-inline-size: calc(var(--space-24) * 4);
+  }
+}

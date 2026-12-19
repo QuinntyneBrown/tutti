@@ -1,0 +1,23 @@
+<nav class="sidebar" [attr.aria-label]="label()" [attr.data-open]="open()">
+  @for (group of groups(); track group.label) {
+    <p class="sidebar__group">{{ group.label }}</p>
+    @for (link of group.links; track link.href) {
+      <a
+        class="nav-link"
+        [attr.href]="link.href"
+        [attr.aria-current]="link.current ? 'page' : null"
+        (click)="navigate.emit({ link, event: $event })"
+      >
+        @if (link.icon; as icon) {
+          <tutti-icon [name]="icon" aria-hidden="true" />
+        }
+        {{ link.label }}
+        @if (link.count != null) {
+          <span class="badge badge--count" [attr.aria-label]="link.countLabel ?? null">{{
+            link.count
+          }}</span>
+        }
+      </a>
+    }
+  }
+</nav>

@@ -1,0 +1,15 @@
+@for (item of items(); track item.value; let index = $index) {
+  <button
+    #option
+    class="segmented__option"
+    type="button"
+    role="radio"
+    [attr.aria-checked]="item.value === value()"
+    [disabled]="disabled()"
+    (click)="select(item.value)"
+    (keydown)="onKeydown($event, index)"
+    (blur)="touch.emit()"
+  >
+    {{ item.label }}
+  </button>
+}

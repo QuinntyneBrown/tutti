@@ -1,0 +1,13 @@
+<div class="setting-row__text">
+  <p class="setting-row__title">{{ title() }}</p>
+  @if (help()) {
+    <p class="setting-row__help">{{ help() }}</p>
+  }
+</div>
+<tutti-switch
+  [label]="title()"
+  [(checked)]="checked"
+  [manual]="manual()"
+  [disabled]="disabled()"
+  (toggleRequest)="toggleRequest.emit($event)"
+/>

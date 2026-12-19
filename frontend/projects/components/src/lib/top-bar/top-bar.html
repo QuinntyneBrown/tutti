@@ -1,0 +1,52 @@
+<header class="topbar">
+  <a class="topbar__brand" [attr.href]="brandHref()" [attr.aria-label]="brandLabel()">
+    <tutti-lockup />
+  </a>
+  @if (hasFactory()) {
+    <span class="topbar__divider" aria-hidden="true"></span>
+    <div class="topbar__factory">
+      <h1 class="topbar__factory-name">
+        @if (factoryName(); as name) {
+          {{ name }}
+        } @else {
+          <span class="topbar__factory-skeleton"></span>
+          <span class="visually-hidden">Loading factory</span>
+        }
+      </h1>
+      @if (networkText(); as networkText) {
+        <span class="topbar__sep" aria-hidden="true">·</span>
+        <tutti-icon
+          class="topbar__network-icon"
+          [class.topbar__network-icon--warning]="isolated()"
+          [name]="isolated() ? 'wifi-off' : 'wifi'"
+          aria-hidden="true"
+        />
+        <span class="topbar__network">{{ networkText }}</span>
+      }
+    </div>
+  }
+  <div class="topbar__actions">
+    <ng-content select="[tuttiTopBarStatus]" />
+    <ng-content />
+    @if (settings()) {
+      <button tutti-icon-button [label]="settingsLabel()" (click)="settingsClick.emit()">
+        <tutti-icon name="settings" aria-hidden="true" />
+      </button>
+    }
+    @if (themeToggle()) {
+      <tutti-theme-toggle />
+    }
+    @if (newJob()) {
+      <button
+        tutti-button
+        variant="primary"
+        collapse
+        class="topbar__new-job"
+        (click)="newJobClick.emit()"
+      >
+        <tutti-icon name="plus" aria-hidden="true" />
+        {{ newJobLabel() }}
+      </button>
+    }
+  </div>
+</header>

@@ -1,0 +1,9 @@
+<tutti-form-field label="Prompt" help="What the agent should do.">
+  <tutti-textarea
+    [(value)]="prompt"
+    [maxlength]="65536"
+    counter
+    [mono]="mono()"
+    [disabled]="disabled()"
+  />
+</tutti-form-field>

@@ -1,0 +1,15 @@
+<button class="opener" type="button" (click)="open.set(true)">Open job</button>
+<tutti-drawer
+  [(open)]="open"
+  heading="Fix flaky test LedgerSyncTests.Retry"
+  [eyebrow]="eyebrow()"
+  [wide]="wide()"
+  [padded]="padded()"
+  (closed)="closed = closed + 1"
+>
+  <span class="kind" tuttiDrawerEyebrow>test</span>
+  <tutti-drawer-section heading="Result" [ruled]="true">
+    <a class="link" href="#result">Open branch</a>
+  </tutti-drawer-section>
+  <button class="retry" type="button" tuttiDrawerFooter>Retry</button>
+</tutti-drawer>

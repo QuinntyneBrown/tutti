@@ -1,0 +1,14 @@
+@for (toast of service.toasts(); track toast.id) {
+  <tutti-toast
+    [tone]="toast.tone"
+    [heading]="toast.title"
+    [text]="toast.text"
+    [action]="toast.action"
+    (acted)="service.act(toast.id)"
+    (dismissed)="service.dismiss(toast.id)"
+    (mouseenter)="service.pause(toast.id)"
+    (mouseleave)="service.resume(toast.id)"
+    (focusin)="service.pause(toast.id)"
+    (focusout)="service.resume(toast.id)"
+  />
+}

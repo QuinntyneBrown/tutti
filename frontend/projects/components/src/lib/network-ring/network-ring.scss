@@ -1,0 +1,196 @@
+// Magic Patterns NetworkRing. Scales with its panel, capped at 340px tall; labels sit outside
+// the ring. Pulses travel each chord in 1.8 s and the beacon expands every 2 s; both are removed
+// under reduced motion.
+:host {
+  display: block;
+}
+
+.network-ring {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  max-block-size: 340px;
+  margin-inline: auto;
+  overflow: visible;
+}
+
+.network-ring__track {
+  fill: none;
+  stroke: var(--color-fg-default);
+  stroke-width: 3;
+  opacity: 0.9;
+}
+
+.network-ring__track--quiet {
+  stroke: var(--color-fg-subtle);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 7;
+  opacity: 1;
+}
+
+.network-ring__link {
+  stroke: var(--color-brand);
+  stroke-width: 2;
+  opacity: 0.85;
+}
+
+.network-ring__pulse {
+  fill: var(--color-brand);
+  animation: ring-pulse 1.8s linear infinite;
+}
+
+.network-ring__count {
+  font: var(--font-weight-semibold) 34px / 1 var(--font-family-sans);
+  fill: var(--color-fg-default);
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+}
+
+.network-ring__count-label {
+  font: var(--font-weight-regular) 11px / 1 var(--font-family-sans);
+  fill: var(--color-fg-muted);
+  text-anchor: middle;
+}
+
+.network-ring__readout {
+  font: var(--font-weight-semibold) 15px / 1 var(--font-family-sans);
+  fill: var(--color-fg-default);
+  text-anchor: middle;
+}
+
+.network-ring__readout-sub {
+  font: var(--font-weight-regular) 11px / 1 var(--font-family-mono);
+  fill: var(--color-fg-muted);
+  text-anchor: middle;
+}
+
+.network-ring__seat {
+  fill: var(--color-bg-canvas);
+  stroke: var(--color-fg-subtle);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 3;
+}
+
+.network-ring__computer {
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: none;
+  }
+
+  &:focus-visible .network-ring__node {
+    stroke: var(--color-focus-ring);
+    stroke-width: 3;
+  }
+}
+
+.network-ring__computer--offline {
+  cursor: default;
+}
+
+.network-ring__node {
+  fill: var(--color-fg-muted);
+  stroke: var(--color-bg-canvas);
+  stroke-width: 4;
+  transition: fill 300ms var(--ease-standard);
+}
+
+.network-ring__node--running {
+  fill: var(--color-brand);
+}
+
+.network-ring__node--paused {
+  fill: var(--color-warning-icon);
+}
+
+.network-ring__node--offline {
+  fill: var(--color-bg-canvas);
+  stroke: var(--color-fg-subtle);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+}
+
+.network-ring__node--incompatible {
+  fill: var(--color-bg-canvas);
+  stroke: var(--color-warning-icon);
+  stroke-width: 2;
+}
+
+.network-ring__self {
+  fill: var(--color-bg-canvas);
+}
+
+.network-ring__selected {
+  fill: none;
+  stroke: var(--color-fg-default);
+  stroke-width: 1.5;
+}
+
+.network-ring__beacon {
+  fill: none;
+  stroke: var(--color-brand);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ring-beacon 2s linear infinite;
+}
+
+.network-ring__name {
+  font: var(--font-weight-regular) 12px / 1 var(--font-family-mono);
+  fill: var(--color-fg-default);
+}
+
+.network-ring__name--offline {
+  fill: var(--color-fg-subtle);
+}
+
+.network-ring__sub {
+  font: var(--font-weight-regular) 11px / 1 var(--font-family-sans);
+  fill: var(--color-fg-muted);
+}
+
+.network-ring__sub--running {
+  fill: var(--color-fg-accent);
+}
+
+.network-ring__sub--paused,
+.network-ring__sub--incompatible {
+  fill: var(--color-warning-fg);
+}
+
+@keyframes ring-pulse {
+  0% {
+    translate: 0 0;
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  78%,
+  100% {
+    translate: var(--dx, 0) var(--dy, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes ring-beacon {
+  from {
+    scale: 1;
+    opacity: 0.7;
+  }
+  to {
+    scale: 3.4;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .network-ring__pulse,
+  .network-ring__beacon {
+    display: none;
+  }
+}

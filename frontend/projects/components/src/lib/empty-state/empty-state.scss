@@ -1,0 +1,53 @@
+// Design system .empty: Magic Patterns puts it left-aligned inside the panel (--start); centred for
+// whole-page cases. Title 14px semibold, muted text up to 28rem, one action.
+:host {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-12) var(--space-6);
+  text-align: center;
+}
+
+:host(.empty--start) {
+  align-items: flex-start;
+  padding: var(--space-8) var(--space-4);
+  text-align: start;
+
+  @media (min-width: 40rem) {
+    padding-inline: var(--space-6);
+  }
+}
+
+:host(.empty--compact) {
+  padding: var(--space-6) var(--space-4);
+}
+
+.empty__icon {
+  display: grid;
+  place-items: center;
+  inline-size: var(--space-12);
+  block-size: var(--space-12);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-subtle);
+  color: var(--color-fg-default);
+}
+
+.empty__title {
+  font: var(--font-weight-semibold) var(--font-size-sm) / var(--line-height-normal) var(--font-family-sans);
+}
+
+.empty__text {
+  max-inline-size: 28rem;
+  color: var(--color-fg-muted);
+}
+
+.empty__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+
+  &:empty {
+    display: none;
+  }
+}

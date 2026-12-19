@@ -1,0 +1,99 @@
+<svg
+  class="network-ring"
+  viewBox="-60 0 560 300"
+  role="group"
+  [attr.aria-label]="'Computers in ' + factory()"
+>
+  <svg:circle
+    class="network-ring__track"
+    [class.network-ring__track--quiet]="quiet()"
+    [attr.cx]="centre.x"
+    [attr.cy]="centre.y"
+    [attr.r]="radius"
+  />
+
+  @for (chord of chords(); track chord.key) {
+    <svg:g aria-hidden="true">
+      <svg:line
+        class="network-ring__link"
+        [attr.x1]="chord.a.x"
+        [attr.y1]="chord.a.y"
+        [attr.x2]="chord.b.x"
+        [attr.y2]="chord.b.y"
+      />
+      <svg:circle
+        class="network-ring__pulse"
+        [attr.cx]="chord.a.x"
+        [attr.cy]="chord.a.y"
+        r="3.5"
+        [style.--dx]="chord.dx"
+        [style.--dy]="chord.dy"
+      />
+    </svg:g>
+  }
+
+  @if (quiet()) {
+    <svg:text class="network-ring__readout" [attr.x]="centre.x" [attr.y]="centre.y - 2">
+      {{ alone() === 'isolated' ? 'Working on its own' : 'No peers found yet' }}
+    </svg:text>
+    <svg:text class="network-ring__readout-sub" [attr.x]="centre.x" [attr.y]="centre.y + 16">
+      {{ alone() === 'isolated' ? 'no network' : multicast() }}
+    </svg:text>
+    @for (seat of seats; track $index) {
+      <svg:circle class="network-ring__seat" [attr.cx]="seat.x" [attr.cy]="seat.y" r="9" aria-hidden="true" />
+    }
+  } @else {
+    <svg:text class="network-ring__count" [attr.x]="centre.x" [attr.y]="centre.y + 6">{{ running() }}</svg:text>
+    <svg:text class="network-ring__count-label" [attr.x]="centre.x" [attr.y]="centre.y + 24">
+      {{ running() === 1 ? 'job running' : 'jobs running' }}
+    </svg:text>
+  }
+
+  @for (node of nodes(); track node.computer.name) {
+    @let c = node.computer;
+    <svg:g
+      class="network-ring__computer"
+      [class.network-ring__computer--offline]="!node.online"
+      role="button"
+      [attr.tabindex]="node.online ? 0 : -1"
+      [attr.aria-pressed]="selected() === c.name"
+      [attr.aria-label]="node.name"
+      (click)="toggle(c.name, node.online)"
+      (keydown)="onKey($event, c.name, node.online)"
+    >
+      @if (quiet() && c.self) {
+        <svg:circle class="network-ring__beacon" [attr.cx]="node.at.x" [attr.cy]="node.at.y" r="13" />
+      }
+      @if (selected() === c.name) {
+        <svg:circle class="network-ring__selected" [attr.cx]="node.at.x" [attr.cy]="node.at.y" r="20" />
+      }
+      <svg:circle
+        [attr.class]="'network-ring__node network-ring__node--' + c.state"
+        [attr.cx]="node.at.x"
+        [attr.cy]="node.at.y"
+        r="13"
+      />
+      @if (c.self) {
+        <svg:circle class="network-ring__self" [attr.cx]="node.at.x" [attr.cy]="node.at.y" r="4" />
+      }
+      <svg:text
+        class="network-ring__name"
+        [class.network-ring__name--offline]="!node.online"
+        [attr.x]="node.label.x"
+        [attr.y]="node.label.y"
+        [attr.text-anchor]="node.label.anchor"
+        >{{ c.name }}</svg:text
+      >
+      <svg:text
+        class="network-ring__sub"
+        [class.network-ring__sub--running]="c.state === 'running'"
+        [class.network-ring__sub--paused]="c.state === 'paused'"
+        [class.network-ring__sub--incompatible]="c.state === 'incompatible'"
+        [attr.x]="node.label.x"
+        [attr.y]="node.label.y + 15"
+        [attr.text-anchor]="node.label.anchor"
+        >{{ node.sub }}</svg:text
+      >
+    </svg:g>
+  }
+</svg>

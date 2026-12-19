@@ -1,0 +1,43 @@
+<nav [attr.aria-label]="label()">
+  <ul class="pagination">
+    <li>
+      <button
+        type="button"
+        class="pagination__step"
+        aria-label="Previous page"
+        [attr.aria-disabled]="atStart() ? 'true' : null"
+        (click)="go(page() - 1)"
+      >
+        <tutti-icon name="chevron-left" aria-hidden="true" />
+      </button>
+    </li>
+    @for (entry of entries(); track isPage(entry) ? entry.page : entry.gap) {
+      @if (isPage(entry)) {
+        <li class="pagination__item">
+          <button
+            type="button"
+            class="pagination__page"
+            [attr.aria-current]="entry.page === page() ? 'page' : null"
+            (click)="go(entry.page)"
+          >
+            {{ entry.page }}
+          </button>
+        </li>
+      } @else {
+        <li class="pagination__item pagination__gap" aria-hidden="true">…</li>
+      }
+    }
+    <li class="pagination__summary">Page {{ page() }} of {{ pageCount() }}</li>
+    <li>
+      <button
+        type="button"
+        class="pagination__step"
+        aria-label="Next page"
+        [attr.aria-disabled]="atEnd() ? 'true' : null"
+        (click)="go(page() + 1)"
+      >
+        <tutti-icon name="chevron-right" aria-hidden="true" />
+      </button>
+    </li>
+  </ul>
+</nav>

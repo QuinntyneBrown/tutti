@@ -1,8 +1,11 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+
+export type IconButtonSize = 'sm' | 'md';
 
 /**
- * A 36×36 icon-only button on a native <button>. The required label is its
- * accessible name and tooltip: `<button tutti-icon-button label="Settings">`.
+ * An icon-only button on a native <button> (design system .btn--icon): 36×36,
+ * or 32×32 small. The required label is its accessible name and tooltip:
+ * `<button tutti-icon-button label="Settings for this computer">`.
  */
 @Component({
   selector: 'button[tutti-icon-button]',
@@ -10,7 +13,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   styleUrl: './icon-button.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    class: 'icon-button',
+    '[class]': 'classes()',
     '[attr.type]': 'type()',
     '[attr.aria-label]': 'label()',
     '[attr.title]': 'label()',
@@ -19,4 +22,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 export class IconButton {
   readonly label = input.required<string>();
   readonly type = input<'button' | 'submit' | 'reset'>('button');
+  readonly size = input<IconButtonSize>('md');
+
+  protected readonly classes = computed(() => `icon-button icon-button--${this.size()}`);
 }

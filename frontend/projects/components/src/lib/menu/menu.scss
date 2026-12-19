@@ -1,0 +1,94 @@
+// Design system Menu: a raised surface panel (1px line, 8px radius, --shadow-3, 4px padding) at least
+// 12rem wide, under the trigger at its start edge; 32px items with an icon, a label and a shortcut.
+:host {
+  position: relative;
+  display: inline-block;
+}
+
+.menu {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-start: 0;
+  z-index: var(--z-dropdown);
+  min-inline-size: 12rem;
+  margin: var(--space-1) 0 0;
+  padding: var(--space-1);
+  list-style: none;
+  background: var(--color-bg-surface);
+  border: var(--border-width-hairline) solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-3);
+  transform-origin: top left;
+  animation: menu-in var(--duration-fast) var(--ease-enter);
+}
+
+.menu--up {
+  inset-block: auto 100%;
+  margin: 0 0 var(--space-1);
+  transform-origin: bottom left;
+}
+
+.menu--end {
+  inset-inline: auto 0;
+}
+
+.menu__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  inline-size: 100%;
+  min-block-size: var(--control-height-sm);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm-md);
+  background: none;
+  color: var(--color-fg-default);
+  font: var(--text-body-sm);
+  text-align: start;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    outline: none;
+    background: var(--color-bg-subtle);
+  }
+
+  &[aria-disabled='true'] {
+    color: var(--color-fg-disabled);
+    cursor: not-allowed;
+  }
+}
+
+.menu__item--danger {
+  color: var(--color-danger-fg);
+}
+
+.menu__icon {
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+}
+
+.menu__shortcut {
+  margin-inline-start: auto;
+  padding: 0.05em 0.4em;
+  background: var(--color-bg-surface);
+  border: var(--border-width-hairline) solid var(--color-border-strong);
+  border-block-end-width: var(--border-width-thick);
+  border-radius: var(--radius-sm);
+  font: var(--text-code);
+  font-size: var(--font-size-xs);
+}
+
+.menu__divider {
+  margin: var(--space-1) 0;
+  border-block-start: var(--border-width-hairline) solid var(--color-border-default);
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    translate: 0 var(--space-2);
+    scale: 0.98;
+  }
+}

@@ -1,0 +1,22 @@
+// Design system .toast-region: a fixed stack 12px from the edges on phones, 24px from the bottom
+// right from 640px. Only the toasts take pointer events.
+:host {
+  position: fixed;
+  z-index: var(--z-toast);
+  inset-inline: var(--space-3);
+  inset-block-end: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+  pointer-events: none;
+
+  @media (min-width: 40rem) {
+    inset-inline: auto var(--space-6);
+    inset-block-end: var(--space-6);
+  }
+
+  @media print {
+    display: none;
+  }
+}

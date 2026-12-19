@@ -1,0 +1,10 @@
+<tutti-switch
+  label="Push commits to a tutti/ branch"
+  [(checked)]="push"
+  [disabled]="disabled()"
+  [manual]="manual()"
+  (toggleRequest)="requests.push($event)"
+>
+  Push commits to a tutti/ branch
+</tutti-switch>
+<tutti-switch label="Accept jobs from Studio" [formField]="settings.accept" />

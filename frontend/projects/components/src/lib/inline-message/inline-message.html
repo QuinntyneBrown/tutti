@@ -1,0 +1,7 @@
+<tutti-icon class="inline-message__icon" [name]="icon()" />
+<div class="inline-message__body">
+  @if (lead()) {
+    <span class="inline-message__lead">{{ lead() }}</span>
+  }
+  <ng-content />
+</div>

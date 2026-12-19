@@ -1,0 +1,33 @@
+// Design system .avatar (components.css "Badges, chips, avatars").
+:host {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--control-height-md); // 36px
+  block-size: var(--control-height-md);
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg-subtle);
+  color: var(--color-fg-default);
+  font: var(--text-label);
+}
+
+:host(.avatar--sm) {
+  inline-size: var(--control-height-xs); // 28px
+  block-size: var(--control-height-xs);
+  border-radius: var(--radius-sm-md);
+  font-size: var(--font-size-xs);
+}
+
+:host(.avatar--lg) {
+  inline-size: calc(var(--space-12) + var(--space-2)); // 56px
+  block-size: calc(var(--space-12) + var(--space-2));
+  border-radius: var(--radius-lg);
+  font-size: var(--font-size-lg);
+}
+
+.avatar__image {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}

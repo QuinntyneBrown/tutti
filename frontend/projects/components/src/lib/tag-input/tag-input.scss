@@ -1,0 +1,91 @@
+// Mono tags on the raised ground inside an input-shaped box; the box shows the
+// focus ring when its text field has focus.
+:host {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--space-1) * 1.5);
+  min-block-size: var(--control-height-md);
+  padding: calc(var(--space-1) * 1.5) var(--space-3);
+  background-color: var(--color-bg-canvas);
+  border: var(--border-width-hairline) solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  transition: border-color var(--duration-fast) var(--ease-standard);
+
+  &:hover {
+    border-color: var(--color-border-strong);
+  }
+
+  &:focus-within {
+    outline: var(--focus-ring-width) solid var(--color-focus-ring);
+    outline-offset: 0;
+  }
+}
+
+:host(.tag-input--invalid) {
+  border-color: var(--color-danger-fg);
+}
+
+:host(.tag-input--disabled) {
+  opacity: 0.6;
+}
+
+.tag-input__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  block-size: var(--space-6);
+  padding: 0 var(--space-1) 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-bg-subtle);
+  font: var(--font-weight-regular) var(--font-size-xs) / 1 var(--font-family-mono);
+  color: var(--color-fg-default);
+}
+
+.tag-input__remove {
+  display: inline-grid;
+  place-items: center;
+  inline-size: calc(var(--space-4) + var(--space-0-5));
+  block-size: calc(var(--space-4) + var(--space-0-5));
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  color: var(--color-fg-subtle);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    color: var(--color-fg-default);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+  }
+}
+
+.tag-input__remove-icon {
+  inline-size: var(--space-3);
+  block-size: var(--space-3);
+}
+
+.tag-input__field {
+  flex: 1 1 calc(var(--space-24));
+  min-inline-size: calc(var(--space-24));
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  color: var(--color-fg-default);
+  font: var(--text-body-sm);
+
+  &::placeholder {
+    color: var(--color-fg-subtle);
+  }
+
+  &:focus-visible {
+    outline: none;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+  }
+}

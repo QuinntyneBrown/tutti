@@ -1,0 +1,12 @@
+@if (local()) {
+  local
+} @else if (ms() === null) {
+  —
+} @else {
+  <span class="latency__bars" aria-hidden="true">
+    @for (on of bars(); track $index) {
+      <span class="latency__bar" [class.latency__bar--on]="on"></span>
+    }
+  </span>
+  {{ ms() }}ms
+}

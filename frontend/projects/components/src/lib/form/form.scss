@@ -1,0 +1,6 @@
+// Fields stack with a 20px gap.
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}

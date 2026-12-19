@@ -1,0 +1,34 @@
+@use '../form-field/control';
+
+:host {
+  display: block;
+}
+
+.radio-group {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.radio-group__legend {
+  margin-block-end: calc(var(--space-1) * 1.5);
+  padding: 0;
+  font: var(--text-label);
+}
+
+// Rows 8px apart; horizontal options sit in a wrapping row 12px apart.
+.radio-group__options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.radio-group__options--horizontal {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+@include control.choice;

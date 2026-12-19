@@ -1,0 +1,52 @@
+<button
+  #trigger
+  tutti-icon-button
+  class="menu__trigger"
+  [label]="label()"
+  aria-haspopup="menu"
+  [attr.aria-expanded]="open()"
+  [attr.aria-controls]="open() ? menuId : null"
+  (click)="toggle()"
+  (keydown)="onTriggerKeydown($event)"
+>
+  <tutti-icon [name]="icon()" />
+</button>
+@if (open()) {
+  <ul
+    #list
+    class="menu"
+    [class.menu--up]="up()"
+    [class.menu--end]="end()"
+    [id]="menuId"
+    role="menu"
+    [attr.aria-label]="menuLabel() ?? null"
+    (keydown)="onMenuKeydown($event)"
+  >
+    @for (entry of items(); track $index) {
+      @if (entry.divider) {
+        <li class="menu__divider" role="separator"></li>
+      } @else {
+        <li class="menu__entry" role="none">
+          <button
+            #item
+            class="menu__item"
+            [class.menu__item--danger]="entry.danger"
+            type="button"
+            role="menuitem"
+            tabindex="-1"
+            [attr.aria-disabled]="entry.disabled ? 'true' : null"
+            (click)="choose(entry)"
+          >
+            @if (entry.icon) {
+              <tutti-icon class="menu__icon" [name]="entry.icon" />
+            }
+            {{ entry.label }}
+            @if (entry.shortcut) {
+              <kbd class="menu__shortcut">{{ entry.shortcut }}</kbd>
+            }
+          </button>
+        </li>
+      }
+    }
+  </ul>
+}

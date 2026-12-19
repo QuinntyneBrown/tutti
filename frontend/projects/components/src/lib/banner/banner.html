@@ -1,0 +1,5 @@
+<tutti-icon class="banner__icon" [name]="icon()" />
+<p class="banner__text"><ng-content /></p>
+@if (action()) {
+  <button class="banner__action" type="button" (click)="acted.emit()">{{ action() }}</button>
+}

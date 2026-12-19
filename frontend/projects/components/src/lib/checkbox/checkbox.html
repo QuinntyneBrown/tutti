@@ -1,0 +1,21 @@
+<label class="choice">
+  <input
+    #box
+    class="choice__input"
+    type="checkbox"
+    [checked]="checked()"
+    [indeterminate]="indeterminate()"
+    [disabled]="disabled()"
+    [required]="required()"
+    [attr.name]="name() || null"
+    [attr.aria-invalid]="ariaInvalid()"
+    (change)="onChange($event)"
+    (blur)="touch.emit()"
+  />
+  <span class="choice__text"
+    ><span class="choice__label"><ng-content /></span>
+    @if (description()) {
+      <small class="choice__help">{{ description() }}</small>
+    }
+  </span>
+</label>

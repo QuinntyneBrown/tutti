@@ -1,0 +1,9 @@
+<div class="panel__head" [class.panel__head--center]="centerHead()">
+  <h2 class="panel__title" [id]="titleId()" tabindex="-1">{{ heading() }}</h2>
+  @if (meta(); as meta) {
+    <span class="panel__meta" [class.panel__meta--mono]="metaMono()">{{ meta }}</span>
+  }
+  <ng-content select="[tuttiPanelHead]" />
+</div>
+<ng-content select="[tuttiPanelLead]" />
+<div class="panel__scroll" [class.panel__scroll--ruled]="ruled()"><ng-content /></div>

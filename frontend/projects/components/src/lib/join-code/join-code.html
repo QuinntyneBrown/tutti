@@ -1,0 +1,5 @@
+<code class="join-code__value" [attr.aria-labelledby]="labelledBy() || null">{{ shown() }}</code>
+<button tutti-button size="sm" (click)="toggleReveal()">
+  <tutti-icon name="eye" />{{ revealed() ? 'Hide' : 'Reveal' }}
+</button>
+<button tutti-button size="sm" (click)="copy()"><tutti-icon name="copy" />Copy</button>

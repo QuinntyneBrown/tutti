@@ -1,0 +1,35 @@
+@if (open()) {
+  <div class="dialog" [class.dialog--lg]="size() === 'lg'">
+    <div
+      #panel
+      [class]="panelClasses()"
+      role="dialog"
+      aria-modal="true"
+      tabindex="-1"
+      [attr.aria-labelledby]="titleId"
+      [attr.aria-describedby]="description() ? descriptionId : null"
+      [attr.aria-busy]="busy() ? 'true' : null"
+      (keydown)="onKeydown($event)"
+    >
+      <div class="dialog__header">
+        <div class="dialog__heading">
+          <h2 class="dialog__title" [id]="titleId">{{ heading() }}</h2>
+          @if (description()) {
+            <p class="dialog__description" [id]="descriptionId">{{ description() }}</p>
+          }
+        </div>
+        <button
+          class="dialog__close"
+          type="button"
+          [attr.aria-label]="closeLabel()"
+          [disabled]="busy()"
+          (click)="close()"
+        >
+          <tutti-icon name="x" />
+        </button>
+      </div>
+      <div class="dialog__body"><ng-content /></div>
+      <div class="dialog__footer"><ng-content select="[tuttiDialogFooter]" /></div>
+    </div>
+  </div>
+}

@@ -1,0 +1,32 @@
+@use '../form-field/control';
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--space-1) * 1.5);
+  min-inline-size: 0;
+}
+
+.textarea {
+  @include control.box;
+
+  min-block-size: calc(var(--control-height-md) * 2.5);
+  padding-block: var(--space-2);
+  line-height: var(--line-height-relaxed);
+  resize: vertical;
+}
+
+.textarea--mono {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  line-height: var(--space-5);
+}
+
+// 11px mono, right-aligned under the textarea.
+.field__counter {
+  align-self: flex-end;
+  font: var(--font-weight-regular) var(--font-size-2xs) / var(--line-height-normal)
+    var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-fg-subtle);
+}

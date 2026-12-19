@@ -1,0 +1,28 @@
+@for (tag of value(); track tag) {
+  <span class="tag-input__tag"
+    >{{ tag
+    }}<button
+      class="tag-input__remove"
+      type="button"
+      [attr.aria-label]="'Remove ' + tag"
+      [disabled]="disabled()"
+      (click)="remove(tag)"
+    >
+      <tutti-icon class="tag-input__remove-icon" name="x" /></button
+  ></span>
+}
+<input
+  #field
+  class="tag-input__field"
+  [id]="id()"
+  [value]="draft()"
+  [disabled]="disabled()"
+  [attr.name]="name() || null"
+  [attr.placeholder]="placeholder() || null"
+  [attr.aria-label]="ariaLabel() || null"
+  [attr.aria-invalid]="ariaInvalid()"
+  [attr.aria-describedby]="describedBy()"
+  (input)="onInput($event)"
+  (keydown)="onKeydown($event)"
+  (blur)="touch.emit()"
+/>

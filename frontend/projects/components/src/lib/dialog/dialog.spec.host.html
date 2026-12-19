@@ -1,0 +1,16 @@
+<button class="opener" type="button" (click)="open.set(true)">Cancel job…</button>
+<tutti-dialog
+  [(open)]="open"
+  heading="Cancel “Fix flaky test”?"
+  [description]="description()"
+  [size]="size()"
+  [busy]="busy()"
+  (closed)="closed = closed + 1"
+>
+  @if (withField()) {
+    <input class="field" aria-label="Title" />
+  }
+  <tutti-dialog-text><p>The agent on Kofi's ThinkPad stops.</p></tutti-dialog-text>
+  <button class="safe" type="button" tuttiDialogFooter>Keep running</button>
+  <button class="danger" type="button" tuttiDialogFooter>Cancel job</button>
+</tutti-dialog>

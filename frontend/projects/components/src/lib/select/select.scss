@@ -1,0 +1,35 @@
+@use '../form-field/control';
+
+:host {
+  display: inline-block;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+// A small chevron drawn from two gradients in the text colour.
+.select {
+  @include control.box;
+
+  appearance: none;
+  inline-size: auto;
+  max-inline-size: 100%;
+  padding-inline-end: var(--space-8);
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position:
+    calc(100% - 15px) 52%,
+    calc(100% - 11px) 52%;
+  background-size: var(--space-1) var(--space-1);
+  background-repeat: no-repeat;
+}
+
+.select--sm {
+  min-block-size: var(--control-height-sm);
+  padding-inline: var(--space-2) var(--space-8);
+  font-size: var(--font-size-xs);
+}
+
+.select--mono {
+  font-family: var(--font-family-mono);
+}

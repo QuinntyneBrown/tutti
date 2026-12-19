@@ -1,0 +1,11 @@
+<div class="error-page__icon" [class.error-page__icon--danger]="tone() === 'danger'">
+  <tutti-icon [name]="icon()" />
+</div>
+<h1 #title class="error-page__title" tabindex="-1">{{ heading() }}</h1>
+@if (text()) {
+  <p class="error-page__text">{{ text() }}</p>
+}
+@if (reference()) {
+  <p class="error-page__reference">Reference: <span class="error-page__reference-id">{{ reference() }}</span></p>
+}
+<div class="error-page__actions"><ng-content /></div>

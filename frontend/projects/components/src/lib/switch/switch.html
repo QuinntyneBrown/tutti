@@ -1,0 +1,15 @@
+<label class="switch">
+  <button
+    #control
+    class="switch__control"
+    type="button"
+    role="switch"
+    [attr.aria-checked]="checked()"
+    [attr.aria-label]="label()"
+    [attr.name]="name() || null"
+    [disabled]="disabled()"
+    (click)="toggle()"
+    (blur)="touch.emit()"
+  ></button>
+  <span class="switch__label"><ng-content /></span>
+</label>

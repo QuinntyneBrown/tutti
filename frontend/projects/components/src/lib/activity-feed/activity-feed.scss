@@ -1,0 +1,66 @@
+// Magic Patterns ActivityRow feed. The host passes the panel's flex through to the list, which
+// fills the panel and scrolls inside it.
+:host {
+  display: contents;
+}
+
+.activity-feed {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0 0 var(--space-3);
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+}
+
+.activity-feed__item {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: calc(var(--space-1) * 1.5) var(--space-4);
+  font: var(--text-body-sm);
+
+  @media (min-width: 40rem) {
+    padding-inline: var(--space-6);
+  }
+}
+
+.activity-feed__time {
+  flex: none;
+  font: var(--font-weight-regular) var(--font-size-xs) / 1 var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-fg-subtle);
+}
+
+.activity-feed__dot {
+  flex: none;
+  inline-size: 0.375rem;
+  block-size: 0.375rem;
+  border-radius: var(--radius-full);
+  background: var(--color-fg-muted);
+  translate: 0 -1px;
+}
+
+.activity-feed__dot--claim,
+.activity-feed__dot--fail {
+  background: var(--color-brand);
+}
+
+.activity-feed__dot--pass {
+  background: var(--color-success-icon);
+}
+
+.activity-feed__dot--leave,
+.activity-feed__dot--info {
+  background: var(--color-warning-icon);
+}
+
+.activity-feed__text {
+  min-inline-size: 0;
+  color: var(--color-fg-muted);
+}
+
+.activity-feed__who {
+  font: var(--font-weight-regular) var(--font-size-xs-plus) / 1 var(--font-family-mono);
+  color: var(--color-fg-default);
+}

@@ -1,0 +1,44 @@
+// Unencapsulated (see form-row.ts): every selector starts with the form-row block.
+.form-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-5);
+}
+
+.form-row--end {
+  align-items: end;
+}
+
+.form-row__inline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+@media (min-width: 36rem) {
+  .form-row {
+    grid-template-columns: repeat(var(--form-row-columns, 2), minmax(0, 1fr));
+  }
+
+  .form-row--3 {
+    --form-row-columns: 3;
+  }
+
+  .form-row--fill-auto {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .form-row--fill-12 {
+    grid-template-columns: minmax(0, 1fr) 12rem;
+  }
+
+  .form-row__wide {
+    grid-column: span 2;
+  }
+
+  .form-row__inline {
+    padding-block-start: var(--space-6);
+  }
+}

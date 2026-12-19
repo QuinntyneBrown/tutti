@@ -1,8 +1,19 @@
 // Mark and wordmark from the Magic Patterns "Tutti Logo" sheet, in theme colours:
 // Ink ring and letters, Signal nodes and i-dot, halo in the ground colour.
 :host {
+  --lockup-halo: var(--color-bg-canvas);
+
   display: inline-flex;
+  flex: none;
   block-size: var(--space-6); // 24px, as in the Factory header
+}
+
+:host(.lockup--lg) {
+  block-size: var(--space-16); // 64px
+}
+
+:host(.lockup--on-surface) {
+  --lockup-halo: var(--color-bg-surface);
 }
 
 .lockup {
@@ -18,7 +29,7 @@
 
   &__node {
     fill: var(--color-brand);
-    stroke: var(--color-bg-canvas);
+    stroke: var(--lockup-halo);
     stroke-width: 3;
   }
 

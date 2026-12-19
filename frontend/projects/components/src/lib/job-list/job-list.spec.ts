@@ -1,0 +1,79 @@
+import { TestBed } from '@angular/core/testing';
+import { JobList, JobRow } from './job-list';
+
+const JOBS: JobRow[] = [
+  {
+    id: 'a1', kind: 'test', title: 'Acceptance tests for CSV invoice export', priority: 'normal', source: 'ledger-api@main',
+    note: 'Waits for: Implement CSV invoice export endpoint', computer: null, status: 'Blocked', hasDependencies: true,
+    time: 'blocked', timeTone: 'quiet',
+  },
+  {
+    id: 'b2', kind: 'implement', title: 'Add rate limiting to /api/payments', priority: 'high', source: 'ledger-api@main',
+    computer: "Ada's MacBook Pro", status: 'Running', time: '4:12',
+  },
+  {
+    id: 'c3', kind: 'test', title: 'Fix flaky test', priority: 'low', source: 'ledger-api@main', note: 'exit code 1',
+    noteTone: 'failed', computer: "Kofi's ThinkPad", status: 'Failed', time: '13:58', timeTone: 'failed',
+  },
+];
+
+async function render(focusComputer: string | null = null) {
+  const fixture = TestBed.createComponent(JobList);
+  fixture.componentRef.setInput('jobs', JOBS);
+  fixture.componentRef.setInput('focusComputer', focusComputer);
+  await fixture.whenStable();
+  const root = fixture.nativeElement as HTMLElement;
+  const items = [...root.querySelectorAll('ul.job-list > li.job-list__item')] as HTMLElement[];
+  return { fixture, root, items };
+}
+
+describe('JobList', () => {
+  it('has decorative column heads and a list labelled "Jobs"', async () => {
+    const { root, items } = await render();
+    const heads = root.querySelector('.job-list__columns')!;
+    expect(heads.getAttribute('aria-hidden')).toBe('true');
+    expect([...heads.children].map((c) => c.textContent?.trim())).toEqual(['Kind', 'Job', 'Computer', 'Status', 'Time']);
+    expect(heads.children[3].getAttribute('title')).toBe('Blocked · Queued · Running · Done');
+    expect(root.querySelector('ul.job-list')?.getAttribute('aria-label')).toBe('Jobs');
+    expect(items.length).toBe(3);
+  });
+
+  it('shows kind, title, priority, source and note, computer, status track and time in one row button', async () => {
+    const { items } = await render();
+    const [blocked, running, failed] = items;
+    const row = running.querySelector('button.job-list__row') as HTMLButtonElement;
+    expect(row.type).toBe('button');
+    expect(row.querySelector('tutti-kind-tag')?.textContent?.trim()).toBe('implement');
+    expect(row.querySelector('.job-list__title')?.textContent?.trim()).toBe('Add rate limiting to /api/payments');
+    expect(row.querySelector('tutti-priority-tag')?.classList).toContain('priority-tag--high');
+    expect(row.querySelector('.job-list__sub')?.textContent?.trim()).toBe('ledger-api@main');
+    expect(row.querySelector('.job-list__computer bdi')?.textContent).toBe("Ada's MacBook Pro");
+    expect(row.querySelector('.job-list__track tutti-status-track')?.getAttribute('aria-label')).toBe('Status: Running');
+    expect(row.querySelector('.job-list__time')?.textContent?.trim()).toBe('4:12');
+
+    expect(blocked.querySelector('.job-list__sub')?.textContent?.trim()).toBe(
+      'ledger-api@main · Waits for: Implement CSV invoice export endpoint',
+    );
+    const none = blocked.querySelector('.job-list__computer')!;
+    expect(none.classList).toContain('job-list__computer--none');
+    expect(none.textContent?.trim()).toBe('not claimed');
+    expect(blocked.querySelector('.job-list__time')?.classList).toContain('job-list__time--quiet');
+    expect(blocked.querySelector('.status-track__segment')?.classList).toContain('status-track__segment--blocked');
+
+    expect(failed.querySelector('.job-list__note--failed')?.textContent).toBe(' · exit code 1');
+    expect(failed.querySelector('.job-list__time')?.classList).toContain('job-list__time--failed');
+  });
+
+  it('emits the job when its row is chosen', async () => {
+    const { fixture, items } = await render();
+    const chosen: string[] = [];
+    fixture.componentInstance.jobSelect.subscribe((job) => chosen.push(job.id));
+    (items[2].querySelector('.job-list__row') as HTMLButtonElement).click();
+    expect(chosen).toEqual(['c3']);
+  });
+
+  it('dims the jobs of other computers while one computer is in focus', async () => {
+    const { items } = await render("Ada's MacBook Pro");
+    expect(items.map((i) => i.classList.contains('job-list__item--dim'))).toEqual([true, false, true]);
+  });
+});

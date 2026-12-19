@@ -1,0 +1,44 @@
+// Quiet tables (design system "Table"). Not encapsulated: rules are scoped to the BEM blocks.
+.table-wrap {
+  display: block;
+  overflow-x: auto;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+}
+
+.table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font: var(--text-body-sm);
+
+  th,
+  td {
+    text-align: start;
+    padding: calc(var(--space-1) * 2.5) var(--space-3);
+    border-block-start: 1px solid var(--color-border-default);
+    vertical-align: middle;
+  }
+
+  thead th {
+    border-block-start: 0;
+    padding-block: var(--space-2);
+    font: var(--font-weight-medium) var(--font-size-xs) / var(--line-height-normal) var(--font-family-sans);
+    color: var(--color-fg-subtle);
+    white-space: nowrap;
+  }
+
+  tbody tr {
+    transition: background-color var(--duration-fast) var(--ease-standard);
+
+    &:hover,
+    &[aria-selected='true'] {
+      background: var(--color-bg-surface);
+    }
+  }
+
+  td.num,
+  th.num {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+}

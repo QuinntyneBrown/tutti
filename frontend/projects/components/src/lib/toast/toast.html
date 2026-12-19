@@ -1,0 +1,13 @@
+<tutti-icon class="toast__icon" [name]="icon()" />
+<div class="toast__body">
+  <p class="toast__title">{{ heading() }}</p>
+  @if (text()) {
+    <p class="toast__text">{{ text() }}</p>
+  }
+  @if (action()) {
+    <button class="toast__action" type="button" (click)="acted.emit()">{{ action() }}</button>
+  }
+</div>
+<button class="toast__close" type="button" [attr.aria-label]="dismissLabel()" (click)="dismissed.emit()">
+  <tutti-icon name="x" />
+</button>

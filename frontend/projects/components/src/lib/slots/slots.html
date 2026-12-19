@@ -1,0 +1,6 @@
+<span class="slots__pips" aria-hidden="true">
+  @for (busy of cells(); track $index) {
+    <span class="slots__cell" [class.slots__cell--busy]="busy"></span>
+  }
+</span>
+<span class="slots__count" aria-hidden="true">{{ used() }}/{{ total() }}</span>

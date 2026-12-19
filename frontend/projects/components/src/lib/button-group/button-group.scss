@@ -1,0 +1,72 @@
+// Design system .btn-group: secondary buttons joined by a shared 1px line.
+:host {
+  display: inline-flex;
+}
+
+.button-group__button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--control-height-md);
+  margin-inline-start: calc(var(--border-width-hairline) * -1);
+  padding-block: 0;
+  padding-inline: calc(var(--space-1) * 3.5); // 14px
+  border: var(--border-width-hairline) solid var(--color-border-default);
+  border-radius: 0;
+  background-color: var(--color-bg-surface);
+  color: var(--color-fg-default);
+  font: var(--font-weight-semibold) var(--font-size-sm) / 1 var(--font-family-sans);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+
+  &:first-child {
+    margin-inline-start: 0;
+    border-start-start-radius: var(--radius-md);
+    border-end-start-radius: var(--radius-md);
+  }
+
+  &:last-child {
+    border-start-end-radius: var(--radius-md);
+    border-end-end-radius: var(--radius-md);
+  }
+
+  &:hover:not(:disabled) {
+    background-color: var(--color-bg-subtle);
+  }
+
+  &:active:not(:disabled) {
+    background-color: var(--color-bg-subtle-hover);
+  }
+
+  &[aria-pressed='true'] {
+    z-index: 1;
+    background-color: var(--color-bg-subtle);
+    color: var(--color-fg-default);
+  }
+
+  &:focus-visible {
+    z-index: 2;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+}
+
+@media (forced-colors: active) {
+  .button-group__button {
+    forced-color-adjust: none;
+    border: var(--border-width-hairline) solid CanvasText;
+
+    &[aria-pressed='true'] {
+      background-color: Highlight;
+      color: HighlightText;
+    }
+  }
+}

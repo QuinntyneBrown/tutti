@@ -1,0 +1,125 @@
+// The look shared by the input, select and textarea (Magic Patterns inputClass):
+// 36px, 8px radius, canvas ground, a 1px line that strengthens on hover, a 2px
+// Signal outline with no offset on focus, a Signal-ink line when invalid.
+@mixin box {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: var(--control-height-md);
+  margin: 0;
+  padding: 0 var(--space-3);
+  font: var(--text-body-sm);
+  color: var(--color-fg-default);
+  background-color: var(--color-bg-canvas);
+  border: var(--border-width-hairline) solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  transition: border-color var(--duration-fast) var(--ease-standard);
+
+  &::placeholder {
+    color: var(--color-fg-subtle);
+  }
+
+  &:hover {
+    border-color: var(--color-border-strong);
+  }
+
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid var(--color-focus-ring);
+    outline-offset: 0;
+  }
+
+  &[aria-invalid='true'] {
+    border-color: var(--color-danger-fg);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+// The checkbox and radio of the design system's .choice block.
+@mixin choice {
+  .choice {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    min-block-size: var(--target-min);
+    padding-block: var(--space-1);
+    font: var(--text-body-sm);
+    cursor: pointer;
+  }
+
+  .choice__input {
+    appearance: none;
+    display: grid;
+    place-content: center;
+    flex: none;
+    inline-size: var(--space-4);
+    block-size: var(--space-4);
+    margin: var(--space-0-5) 0 0;
+    border: var(--border-width-hairline) solid var(--color-border-strong);
+    background-color: var(--color-bg-canvas);
+    cursor: pointer;
+    transition: background-color var(--duration-fast) var(--ease-standard);
+
+    &:checked,
+    &:indeterminate {
+      background-color: var(--color-accent);
+      border-color: var(--color-accent);
+    }
+
+    &[aria-invalid='true'] {
+      border-color: var(--color-danger-fg);
+    }
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    &[type='checkbox'] {
+      border-radius: var(--radius-sm);
+    }
+
+    &[type='radio'] {
+      border-radius: var(--radius-full);
+    }
+
+    // The tick: 10px, cut from the on-accent colour.
+    &[type='checkbox']:checked::before {
+      content: '';
+      inline-size: calc(var(--space-2) + var(--space-0-5));
+      block-size: calc(var(--space-2) + var(--space-0-5));
+      clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+      background-color: var(--color-fg-on-accent);
+    }
+
+    // Indeterminate: a short bar.
+    &[type='checkbox']:indeterminate::before {
+      content: '';
+      inline-size: calc(var(--space-2) + var(--space-0-5));
+      block-size: var(--space-0-5);
+      background-color: var(--color-fg-on-accent);
+    }
+
+    // The radio dot: 6px.
+    &[type='radio']:checked::before {
+      content: '';
+      inline-size: calc(var(--space-1) * 1.5);
+      block-size: calc(var(--space-1) * 1.5);
+      border-radius: var(--radius-full);
+      background-color: var(--color-fg-on-accent);
+    }
+  }
+
+  .choice__text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-0-5);
+  }
+
+  .choice__help {
+    font: var(--text-body-sm);
+    color: var(--color-fg-muted);
+  }
+}

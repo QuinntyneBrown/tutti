@@ -1,6 +1,8 @@
-// Magic Patterns IconButton: 36×36, 8px radius, muted icon that brightens on hover.
+// Magic Patterns IconButton (design system .btn--icon): 36×36, 8px radius,
+// muted icon that brightens on hover; pressing scales it to 97%.
 :host {
   display: inline-flex;
+  flex: none;
   align-items: center;
   justify-content: center;
   inline-size: var(--control-height-md);
@@ -13,15 +15,33 @@
   cursor: pointer;
   transition:
     background-color var(--duration-fast) var(--ease-standard),
-    color var(--duration-fast) var(--ease-standard);
+    color var(--duration-fast) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
 
   &:hover:not(:disabled) {
     background-color: var(--color-bg-subtle);
     color: var(--color-fg-default);
   }
 
+  &:active:not(:disabled) {
+    background-color: var(--color-bg-subtle-hover);
+    transform: scale(0.97);
+  }
+
   &:disabled {
     cursor: not-allowed;
     opacity: 0.6;
+  }
+}
+
+:host(.icon-button--sm) {
+  inline-size: var(--control-height-sm);
+  block-size: var(--control-height-sm);
+}
+
+@media (forced-colors: active) {
+  :host {
+    forced-color-adjust: none;
+    border: var(--border-width-hairline) solid CanvasText;
   }
 }

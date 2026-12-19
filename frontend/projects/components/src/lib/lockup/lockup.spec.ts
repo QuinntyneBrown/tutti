@@ -24,4 +24,18 @@ describe('Lockup', () => {
       expect(fill === null || fill === 'none').toBe(true);
     }
   });
+
+  it('comes in the large size and can sit on a surface', async () => {
+    const fixture = TestBed.createComponent(Lockup);
+    const host = fixture.nativeElement as HTMLElement;
+    await fixture.whenStable();
+    expect(host.classList).toContain('lockup--md');
+    expect(host.classList).not.toContain('lockup--on-surface');
+
+    fixture.componentRef.setInput('size', 'lg');
+    fixture.componentRef.setInput('surface', true);
+    await fixture.whenStable();
+    expect(host.classList).toContain('lockup--lg');
+    expect(host.classList).toContain('lockup--on-surface');
+  });
 });

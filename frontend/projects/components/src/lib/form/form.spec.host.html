@@ -1,0 +1,16 @@
+<form tutti-form (submit)="submit()">
+  <tutti-form-field label="Title" [error]="titleError()">
+    <tutti-text-field [(value)]="title" />
+  </tutti-form-field>
+  <tutti-form-row layout="fill-12">
+    <tutti-form-field label="Repository address" optional>
+      <tutti-text-field mono />
+    </tutti-form-field>
+    <tutti-form-field label="Branch or tag" [error]="refError()">
+      <tutti-text-field mono />
+    </tutti-form-field>
+  </tutti-form-row>
+  <tutti-form-actions>
+    <button tutti-button type="submit" variant="primary">Queue job</button>
+  </tutti-form-actions>
+</form>

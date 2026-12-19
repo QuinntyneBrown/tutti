@@ -1,0 +1,8 @@
+@if (icon(); as name) {
+  <div class="empty__icon"><tutti-icon [name]="name" /></div>
+}
+<p class="empty__title">{{ heading() }}</p>
+@if (text()) {
+  <p class="empty__text">{{ text() }}</p>
+}
+<div class="empty__actions"><ng-content /></div>

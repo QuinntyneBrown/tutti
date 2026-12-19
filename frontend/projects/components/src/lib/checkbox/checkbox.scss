@@ -1,0 +1,7 @@
+@use '../form-field/control';
+
+:host {
+  display: block;
+}
+
+@include control.choice;

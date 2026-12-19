@@ -1,0 +1,22 @@
+<textarea
+  #textarea
+  class="textarea"
+  [class.textarea--mono]="mono()"
+  [id]="id()"
+  [rows]="rows()"
+  [value]="value()"
+  [disabled]="disabled()"
+  [readOnly]="readonly()"
+  [required]="required()"
+  [attr.name]="name() || null"
+  [attr.placeholder]="placeholder() || null"
+  [attr.maxlength]="maxlength() ?? null"
+  [attr.aria-label]="ariaLabel() || null"
+  [attr.aria-invalid]="ariaInvalid()"
+  [attr.aria-describedby]="describedBy()"
+  (input)="onInput($event)"
+  (blur)="touch.emit()"
+></textarea>
+@if (counter()) {
+  <span class="field__counter" [id]="counterId">{{ count() }}</span>
+}

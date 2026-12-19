@@ -1,0 +1,13 @@
+<ol class="activity-feed" [attr.aria-label]="label()">
+  @for (item of items(); track item.id) {
+    <li class="activity-feed__item">
+      <span class="activity-feed__time">{{ item.time }}</span>
+      <span
+        class="activity-feed__dot"
+        [class]="item.tone === 'neutral' ? '' : 'activity-feed__dot--' + item.tone"
+        aria-hidden="true"
+      ></span>
+      <span class="activity-feed__text"><span class="activity-feed__who">{{ item.who }}</span> {{ item.text }}</span>
+    </li>
+  }
+</ol>

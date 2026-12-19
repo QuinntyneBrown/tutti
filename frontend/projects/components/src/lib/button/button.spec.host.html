@@ -4,7 +4,10 @@
   [size]="size()"
   [busy]="busy()"
   [disabled]="disabled()"
+  [block]="block()"
+  [collapse]="collapse()"
   (click)="clicks = clicks + 1"
 >
   Queue job
 </button>
+<a tutti-button class="as-link" variant="primary" href="/jobs/new" [disabled]="disabled()">New job</a>

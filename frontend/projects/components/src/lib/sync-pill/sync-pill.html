@@ -1,0 +1,10 @@
+<span
+  class="sync-pill__dot"
+  [class.sync-pill__dot--warning]="state() !== 'in-sync'"
+  [class.sync-pill__dot--live]="state() !== 'isolated'"
+  aria-hidden="true"
+></span>
+@if (state() !== 'isolated') {
+  multicast {{ multicast() }} ·
+}
+<span class="sync-pill__value">{{ value() }}</span>

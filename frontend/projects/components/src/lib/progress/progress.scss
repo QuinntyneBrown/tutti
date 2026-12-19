@@ -1,0 +1,53 @@
+// Design system .progress: a 6px track on the raised ground, Signal bar.
+:host {
+  display: block;
+  inline-size: 100%;
+  block-size: calc(var(--space-1) * 1.5); // 6px
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background-color: var(--color-bg-subtle);
+}
+
+.progress__bar {
+  inline-size: var(--value, 0%);
+  block-size: 100%;
+  border-radius: inherit;
+  background-color: var(--color-brand);
+  transition: inline-size var(--duration-slow) var(--ease-standard);
+}
+
+:host(.progress--indeterminate) .progress__bar {
+  inline-size: 33%;
+  animation: progress-indeterminate 1.6s linear infinite;
+}
+
+:host(.progress--success) .progress__bar {
+  background-color: var(--color-success-icon);
+}
+
+@keyframes progress-indeterminate {
+  from {
+    translate: -100% 0;
+  }
+
+  to {
+    translate: 300% 0;
+  }
+}
+
+// Static under reduced motion (the global rule would leave it at its last frame).
+@media (prefers-reduced-motion: reduce) {
+  :host(.progress--indeterminate) .progress__bar {
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  :host {
+    border: var(--border-width-hairline) solid CanvasText;
+  }
+
+  .progress__bar {
+    background-color: Highlight;
+  }
+}

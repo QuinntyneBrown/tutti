@@ -1,0 +1,51 @@
+// Magic Patterns Meter: a 4px bar (40px, 48px from 640 px) and a mono percentage. The fill's
+// width comes from --value and eases over 300 ms as samples arrive.
+:host(.meter) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+:host(.meter__none) {
+  font: var(--font-weight-regular) var(--font-size-xs) / 1 var(--font-family-mono);
+  color: var(--color-fg-subtle);
+}
+
+.meter__track {
+  display: block;
+  inline-size: 2.5rem;
+  block-size: 0.25rem;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--color-bg-subtle);
+
+  @media (min-width: 40rem) {
+    inline-size: 3rem;
+  }
+}
+
+.meter__fill {
+  display: block;
+  block-size: 100%;
+  inline-size: var(--value, 0%);
+  border-radius: inherit;
+  background: var(--color-fg-muted);
+  transition: inline-size 300ms var(--ease-standard);
+}
+
+.meter__fill--hot {
+  background: var(--color-brand);
+}
+
+.meter__value {
+  inline-size: 2rem;
+  font: var(--font-weight-regular) var(--font-size-xs) / 1 var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-fg-muted);
+}
+
+@media (forced-colors: active) {
+  .meter__track {
+    border: 1px solid CanvasText;
+  }
+}

@@ -1,0 +1,28 @@
+// Magic Patterns StatusLabel: Running and Failed in Signal ink, Succeeded ok green, Queued muted,
+// Blocked and Cancelled subtle, Cancelling… warn. Never wraps.
+:host {
+  font: var(--font-weight-medium) var(--font-size-xs) / var(--line-height-normal) var(--font-family-sans);
+  white-space: nowrap;
+}
+
+:host(.status-label--blocked),
+:host(.status-label--cancelled) {
+  color: var(--color-fg-subtle);
+}
+
+:host(.status-label--queued) {
+  color: var(--color-fg-muted);
+}
+
+:host(.status-label--running),
+:host(.status-label--failed) {
+  color: var(--color-fg-accent);
+}
+
+:host(.status-label--succeeded) {
+  color: var(--color-success-fg);
+}
+
+:host(.status-label--cancelling) {
+  color: var(--color-warning-fg);
+}

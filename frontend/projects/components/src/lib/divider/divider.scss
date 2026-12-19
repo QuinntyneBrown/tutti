@@ -1,0 +1,16 @@
+// Design system hr / .divider: a 1px Line rule, 24px above and below.
+:host {
+  display: block;
+  flex: none;
+}
+
+:host(.divider--horizontal) {
+  margin-block: var(--space-6);
+  border-block-start: var(--border-width-hairline) solid var(--color-border-default);
+}
+
+:host(.divider--vertical) {
+  align-self: stretch;
+  inline-size: var(--border-width-hairline);
+  background-color: var(--color-border-default);
+}

@@ -1,0 +1,42 @@
+@use '../form-field/control';
+
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+.input {
+  @include control.box;
+}
+
+.input--mono {
+  font-family: var(--font-family-mono);
+}
+
+.input--sm {
+  min-block-size: var(--control-height-sm);
+  font-size: var(--font-size-sm);
+}
+
+.input--lg {
+  min-block-size: var(--control-height-lg);
+  font-size: var(--font-size-md);
+}
+
+// Search: 32px, magnifier inside on the left.
+:host(.search) {
+  position: relative;
+
+  .input {
+    padding-inline-start: var(--space-8);
+  }
+}
+
+.search__icon {
+  position: absolute;
+  inset-inline-start: calc(var(--space-1) * 2.5);
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  color: var(--color-fg-subtle);
+  pointer-events: none;
+}

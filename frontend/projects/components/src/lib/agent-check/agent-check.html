@@ -1,0 +1,8 @@
+<span class="agent-check__name">{{ name() }}</span>
+<span class="agent-check__status"
+  ><tutti-icon class="agent-check__status-icon" name="circle-check" />{{ status() }}</span
+>
+<span class="agent-check__detail" [attr.title]="detail() || null">{{ detail() }}</span>
+<button tutti-button variant="ghost" size="sm" [busy]="checking()" (click)="checkAgain.emit()">
+  <tutti-icon name="refresh-cw" />Check again
+</button>

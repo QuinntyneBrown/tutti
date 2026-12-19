@@ -1,0 +1,12 @@
+<tutti-form-field
+  label="Computer name"
+  [optional]="optional()"
+  [help]="help()"
+  [error]="error()"
+  [warning]="warning()"
+>
+  <tutti-text-field [(value)]="name" />
+</tutti-form-field>
+<tutti-form-field label="Priority">
+  <tutti-segmented-control [options]="priorities" [(value)]="priority" />
+</tutti-form-field>

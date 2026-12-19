@@ -1,0 +1,43 @@
+// Design system .badge (components.css "Badges, chips, avatars").
+:host {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-block-size: var(--space-5); // 20px
+  padding-inline: calc(var(--space-1) * 1.5); // 6px
+  border-radius: var(--radius-sm);
+  background-color: var(--color-bg-subtle);
+  color: var(--color-fg-muted);
+  font: var(--font-weight-medium) var(--font-size-2xs) / 1 var(--font-family-sans);
+  white-space: nowrap;
+}
+
+:host(.badge--info) {
+  color: var(--color-info-fg);
+}
+
+:host(.badge--success) {
+  color: var(--color-success-fg);
+}
+
+:host(.badge--warning) {
+  color: var(--color-warning-fg);
+}
+
+:host(.badge--danger) {
+  color: var(--color-danger-fg);
+}
+
+:host(.badge--count) {
+  justify-content: center;
+  min-inline-size: var(--space-5);
+  font-family: var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (forced-colors: active) {
+  :host {
+    forced-color-adjust: none;
+    border: var(--border-width-hairline) solid CanvasText;
+  }
+}

@@ -65,4 +65,18 @@ describe('ThemeToggle', () => {
     expect(document.documentElement.getAttribute('data-theme')).toBe('light');
     expect(button.getAttribute('aria-label')).toBe('Switch to dark theme');
   });
+
+  it('is a ghost icon button with a hidden sun in dark and moon in light', async () => {
+    preferLight(false);
+    const { fixture, button } = await render();
+    expect(button.classList).toContain('icon-button');
+    expect(button.classList).toContain('theme-toggle');
+    expect(button.getAttribute('title')).toBe('Switch to light theme');
+    expect(button.querySelector('tutti-icon')?.classList).toContain('theme-toggle__sun');
+    expect(button.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+
+    button.click();
+    await fixture.whenStable();
+    expect(button.querySelector('tutti-icon')?.classList).toContain('theme-toggle__moon');
+  });
 });

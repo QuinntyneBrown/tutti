@@ -1,0 +1,58 @@
+<table class="computers-table">
+  <caption class="visually-hidden">{{ caption() }}</caption>
+  <thead>
+    <tr>
+      <th class="computers-table__head" scope="col">Computer</th>
+      <th class="computers-table__head computers-table__head--slots" scope="col">Slots</th>
+      <th class="computers-table__head computers-table__head--cpu" scope="col">CPU</th>
+      <th class="computers-table__head computers-table__head--latency" scope="col">Latency</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (row of computers(); track row.name) {
+      @let offline = row.state === 'offline';
+      <tr
+        class="computers-table__row"
+        [class.computers-table__row--offline]="offline"
+        [attr.aria-selected]="offline ? null : selected() === row.name"
+        [attr.tabindex]="offline ? null : 0"
+        (click)="toggle(row)"
+        (keydown)="onKey($event, row)"
+      >
+        <td class="computers-table__cell">
+          <div class="computers-table__who">
+            <tutti-status-dot [state]="row.state" />
+            <div class="computers-table__text">
+              <div class="computers-table__name-line">
+                <span class="computers-table__name" [class.computers-table__name--offline]="offline"
+                  ><bdi>{{ row.name }}</bdi></span
+                >
+                @if (row.self) {
+                  <span class="computers-table__self">this computer</span>
+                }
+              </div>
+              <div
+                class="computers-table__status"
+                [class.computers-table__status--warning]="row.statusTone === 'warning'"
+              >
+                {{ row.status }}
+                @if (row.job; as job) {
+                  <a [attr.href]="job.href ?? '#'" (click)="open($event, job.id, job.href)">{{ job.title }}</a>
+                }
+              </div>
+            </div>
+          </div>
+        </td>
+        <td class="computers-table__cell">
+          <tutti-slots [used]="row.busy" [total]="row.slots" />
+        </td>
+        <td class="computers-table__cell computers-table__cell--cpu">
+          <tutti-meter [value]="offline ? null : row.cpu" [label]="row.name + ' CPU'" />
+        </td>
+        <td class="computers-table__cell computers-table__cell--latency">
+          <tutti-latency [ms]="offline ? null : row.latencyMs" [local]="!!row.self && !offline" />
+        </td>
+      </tr>
+    }
+  </tbody>
+</table>

@@ -1,0 +1,27 @@
+<section class="nearby" [attr.aria-labelledby]="titleId">
+  <h2 class="nearby__title" [id]="titleId">
+    <tutti-icon name="wifi" aria-hidden="true" />{{ heading() }}
+  </h2>
+  <ul class="nearby__list">
+    @for (factory of factories(); track factory.id) {
+      <li class="nearby__item">
+        <span class="status-dot status-dot--ok status-dot--sm" aria-hidden="true"></span>
+        <span class="nearby__name">{{ factory.name }}</span>
+        <span class="nearby__meta">{{ metaOf(factory) }}</span>
+        <button
+          type="button"
+          class="nearby__join"
+          [attr.aria-label]="'Join ' + factory.name"
+          (click)="join.emit(factory)"
+        >
+          Join<tutti-icon name="arrow-right" aria-hidden="true" />
+        </button>
+      </li>
+    } @empty {
+      <li class="nearby__empty">{{ emptyText() }}</li>
+    }
+  </ul>
+  @if (listen(); as listen) {
+    <p class="nearby__listen">{{ listen }}</p>
+  }
+</section>

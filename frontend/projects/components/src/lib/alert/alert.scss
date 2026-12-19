@@ -1,0 +1,57 @@
+// Design system Alert: a bordered surface message with a 4px toned left edge, a tone icon, a label
+// title and muted text.
+:host {
+  --alert-edge: var(--color-fg-muted);
+  --alert-icon: var(--color-info-icon);
+
+  display: flex;
+  gap: calc(var(--space-1) * 2.5);
+  padding: calc(var(--space-1) * 2.5) var(--space-3);
+  border: var(--border-width-hairline) solid var(--color-border-default);
+  border-inline-start: var(--space-1) solid var(--alert-edge);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  color: var(--color-fg-muted);
+}
+
+:host(.alert--success) {
+  --alert-edge: var(--color-success-icon);
+  --alert-icon: var(--color-success-icon);
+}
+
+:host(.alert--warning) {
+  --alert-edge: var(--color-warning-icon);
+  --alert-icon: var(--color-warning-icon);
+}
+
+:host(.alert--danger) {
+  --alert-edge: var(--color-brand);
+  --alert-icon: var(--color-danger-icon);
+}
+
+.alert__icon {
+  margin-block-start: var(--space-0-5);
+  color: var(--alert-icon);
+}
+
+.alert__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.alert__title {
+  font: var(--text-label);
+  color: var(--color-fg-default);
+}
+
+.alert__actions {
+  display: flex;
+  gap: var(--space-3);
+  margin-block-start: var(--space-1);
+
+  &:empty {
+    display: none;
+  }
+}

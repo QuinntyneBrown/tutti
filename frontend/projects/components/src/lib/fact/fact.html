@@ -1,0 +1,9 @@
+<dt class="facts__term">{{ term() }}</dt>
+<dd class="facts__value" [class.facts__value--mono]="mono()">
+  @if (branch()) {
+    <span class="facts__branch"><tutti-icon name="git-branch" /><ng-container *ngTemplateOutlet="value" /></span>
+  } @else {
+    <ng-container *ngTemplateOutlet="value" />
+  }
+</dd>
+<ng-template #value><ng-content /></ng-template>
