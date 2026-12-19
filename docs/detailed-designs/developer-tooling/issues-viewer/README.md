@@ -1,0 +1,65 @@
+# Implementation of the Issues Viewer
+
+## Overview
+
+Tutti tracks implementation work as numbered Markdown files under `docs/issues/`. The Issues Viewer is a local web application that indexes those files, computes slice completion metrics, renders issue Markdown and linked design documents in the browser, and stays synchronized with the working tree without restarting the local gateway or requiring privileged commands.
+
+- **issue record** — parsed representation of one Markdown file in `docs/issues/`, containing its number, title, status (`open`, `completed`, or `overview`), epic flag, journey code, effort days, checklist counts, and raw Markdown content
+- **issues site** — published directory at `<host-root>/data/issues-site` holding an atomic mirror of `tools/issues-viewer/index.html`, `docs/issues/`, `docs/specs/`, `docs/design-system/`, `docs/detailed-designs/`, `docs/journeys.md`, `docs/hosting-macos.md`, and `.deployed-at`
+- **issues virtual host** — loopback HTTPS virtual host at `issues.<hostname>` served by `scripts/lib/gateway.mjs` from the issues site without issuing `__Host-Tutti` cookies or proxying requests to `Tutti.Api`
+- **local folder mode** — browser-only fallback activated when `tools/issues-viewer/index.html` opens directly from disk without an HTTP API, reading selected `.md` files through a `webkitdirectory` file input
+
+The feature operates in two runtime modes. In permanent host mode, `scripts/lib/gateway.mjs` routes requests targeting `issues.<hostname>` to the shared handler while `scripts/sync-issues.sh`, the `com.tutti.issues-sync` macOS `LaunchAgent`, and Git hooks keep the issues site current. In standalone mode, `tools/issues-viewer/server.mjs` mounts the same handler directly against the repository checkout on `127.0.0.1:4321`.
+
+## Description
+
+Six concrete artifacts implement the vertical slice from repository Markdown files to the browser interface.
+
+- **`tools/issues-viewer/index.html`** — single-page browser application styled with `docs/design-system/tokens/tokens.css` and `docs/design-system/assets/components.css`. It fetches `/api/issues` on load, filters records by status (`all`, `open`, `completed`), text search, and `hideEpics`, computes slice completion progress, renders Markdown with task checkboxes, tables, code blocks, and internal document links via `renderMarkdown`, toggles between rendered and raw Markdown (`showRaw`), supports light and dark themes (`t`) and search focus (`/`), displays the formatted `.deployed-at` timestamp in the left rail footer, and falls back to `parseClientIssue` in local folder mode.
+- **`scripts/lib/issues-viewer-handler.mjs`** — reusable Node.js HTTP request handler factory (`createIssuesViewerHandler(siteRoot)`). It enforces `GET` and `HEAD` methods, sets `Cache-Control: private, no-store` and optional `Strict-Transport-Security`, serves `/` and `/index.html`, serves CSS under `/docs/design-system/` after canonical path containment checks, returns parsed issue metadata and `deployedAt` at `/api/issues` via `listIssues`, `parseIssueMeta`, and `readDeployedAt`, serves linked Markdown files strictly inside `docs/` at `/api/doc?path=...`, and exposes `/__tutti_host/health`.
+- **`tools/issues-viewer/server.mjs`** — standalone Node.js HTTP server that binds `127.0.0.1` on `PORT` (default `4321`) and delegates every request to `createIssuesViewerHandler(repoRoot)` with `addHsts: false`.
+- **`scripts/lib/gateway.mjs`** — loopback HTTPS and HTTP reverse proxy. When `TUTTI_ISSUES_HOSTNAME` (`issues.<hostname>`) and `TUTTI_ISSUES_ROOT` are configured, it intercepts requests whose `Host` header matches `issuesHostname`, upgrades plain HTTP via `308 Permanent Redirect`, and dispatches HTTPS requests directly to `createIssuesViewerHandler(issuesRoot)` with `addHsts: true`, bypassing `Tutti.Api` proxying and `__Host-Tutti` cookie injection.
+- **`scripts/sync-issues.sh`** — idempotent Bash synchronization script that resolves `<host-root>/data/issues-site` (via `TUTTI_ISSUES_SITE_DIR`, `/opt/tutti/data/issues-site`, or `~/.local/share/tutti-host/data/issues-site`), atomically copies `tools/issues-viewer/index.html`, mirrors Markdown and design-system directories with `rsync -a --delete` (or copy fallback), and writes a UTC ISO-8601 `.deployed-at` stamp via temporary-file rename.
+- **`com.tutti.issues-sync` and Git hooks** — macOS user `LaunchAgent` rendered by `render_issues_sync_plist` in `scripts/lib/host-launchd.sh` with `WatchPaths` monitoring `docs/issues`, `docs/journeys.md`, and `tools/issues-viewer` (`ThrottleInterval` of `1` second), complemented by `.githooks/post-commit`, `.githooks/post-merge`, and `./scripts/deploy`.
+
+## Requirements
+
+The feature realizes the following level-2 (L2) requirements. Each L2 requirement refines its parent level-1 (L1) requirement, cited by identifier.
+
+| L2 ID | Refines (L1) | Requirement |
+| --- | --- | --- |
+| [`L2-001`](../../../specs/L2.md#l2-001-index-and-render-issue-files) | [`L1-001`](../../../specs/L1.md) | The Issues Viewer shall list every Markdown file in `docs/issues/` except `TEMPLATE.md`, parse each into an issue record, compute slice completion, and render issue Markdown and linked `.md` documents inside `docs/` in the browser, falling back to a selected folder when opened from disk. |
+| [`L2-002`](../../../specs/L2.md#l2-002-serve-the-issues-viewer-as-a-loopback-virtual-host) | [`L1-001`](../../../specs/L1.md) | The permanent local macOS host shall serve the Issues Viewer (`tools/issues-viewer/`) as a virtual host at `issues.<hostname>` (e.g., `http://issues.tutti.qb` redirecting via HTTP `308` to trusted `https://issues.tutti.qb`) on the existing loopback gateway without exposing extra ports or weakening `Tutti.Api`'s security boundary. |
+| [`L2-003`](../../../specs/L2.md#l2-003-synchronise-the-issues-site-automatically) | [`L1-001`](../../../specs/L1.md) | The permanent host shall automatically synchronize published issue files whenever any file under `docs/issues/` or `tools/issues-viewer/` changes, or a commit or merge lands, without `sudo` and without restarting the gateway. |
+
+## Diagrams
+
+### System context
+
+The author edits issue files in the repository checkout and inspects rendered progress through the Issues Viewer over trusted loopback HTTPS, while macOS `launchd` and Git hooks trigger automatic publishing to the issues site.
+
+![C4 system context for the Issues Viewer](diagrams/c4-context.png)
+
+### Containers
+
+Two serving paths share one handler implementation: the permanent loopback gateway serves `issues.<hostname>` from `<host-root>/data/issues-site` while `server.mjs` serves directly from the repository checkout. `scripts/sync-issues.sh` bridges repository edits into the published issues site without touching `Tutti.Api`.
+
+![C4 container view for the Issues Viewer](diagrams/c4-container.png)
+
+### Components
+
+Inside the gateway and viewer runtime, host-header dispatch routes `issues.<hostname>` traffic straight to `issues-viewer-handler.mjs`, which enforces directory containment before reading Markdown or CSS files and returns JSON consumed by the browser client.
+
+![C4 component view for the Issues Viewer](diagrams/c4-component.png)
+
+### Class structure
+
+`IssuesViewerHandler` parses Markdown into `IssueMeta` objects and serves `IssuesPayload` and `LinkedDocPayload` responses consumed by `IssuesViewerClient`, while `IssuesSyncPipeline` populates the published site root.
+
+![Class structure for the Issues Viewer](diagrams/class.png)
+
+### Behaviour — auto-sync and browse issues
+
+Repository file edits trigger `com.tutti.issues-sync` or Git hooks to run `scripts/sync-issues.sh` atomically, after which browser requests to `http://issues.<hostname>` upgrade via `308` and load `/api/issues` and `/api/doc` with strict path validation.
+
+![Sequence diagram for Issues Viewer auto-sync and browsing](diagrams/sequence-auto-sync-and-browse.png)

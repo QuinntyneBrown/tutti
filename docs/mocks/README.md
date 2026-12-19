@@ -63,15 +63,15 @@ Other jobs: Add rate limiting to /api/payments (running here, high priority), Re
 | Page | `factory` | The single MVP page. It has the computers strip and the job board (Blocked, Queued, Running, Done) with search and filters by kind. Its `welcome` state is the first run, before the computer is in a factory. Its `offline` state is the computer on its own, with no Wi-Fi. |
 | Drawer | `job-detail` | Status, dependencies, live agent output, result, Cancel and Retry. |
 | Drawer | `node-settings` | This computer's name, whether it accepts jobs, slots, job kinds, labels, agent check, join code, rotating the secret, and leaving the factory. |
-| Dialog | `new-job`, `cancel-job`, `create-factory`, `join-factory`, `accept-jobs`, `leave-factory` | Queuing a job, confirming a cancel, factory membership, and the owner's consent before accepting jobs (L2-046). |
+| Dialog | `new-job`, `cancel-job`, `create-factory`, `join-factory`, `accept-jobs`, `leave-factory` | Queuing a job, confirming a cancel, factory membership, and the owner's consent before accepting jobs (L2-049). |
 | Toast | `job-toast` | Job started, succeeded, deduplicated, failed, cancelled, and three toasts stacked. |
 | Banner | `mesh-banner` | Looking for peers, back in sync, clock skew, secret rotated, incompatible peer. |
 
 ## Open questions and assumptions
 
-1. **One page.** Your brief says the MVP is a single page, so the separate routes in L2-033 to L2-037 (`/jobs`, `/jobs/:id`, `/peers`, `/settings`, `/welcome`) are folded into it. Job detail and settings are drawers, the peers list is a strip of cards, and welcome is a state of the page. L2-032 to L2-037 need updating to match.
-2. **Theme toggle.** The specs say the theme follows the OS (L2-053). There is no toggle in the product UI; the toggle in the mock bar is for review only.
-3. **Agent CLI.** The mocks show `claude`. The specs only say the agent CLI is configurable (L2-025).
+1. **One page.** Your brief says the MVP is a single page, so the separate routes in L2-036 to L2-040 (`/jobs`, `/jobs/:id`, `/peers`, `/settings`, `/welcome`) are folded into it. Job detail and settings are drawers, the peers list is a strip of cards, and welcome is a state of the page. L2-035 to L2-040 need updating to match.
+2. **Theme toggle.** The specs say the theme follows the OS (L2-056). There is no toggle in the product UI; the toggle in the mock bar is for review only.
+3. **Agent CLI.** The mocks show `claude`. The specs only say the agent CLI is configurable (L2-028).
 4. **Join code.** It is shown as dash-separated Crockford base32 groups. The exact length depends on how the secret and checksum are encoded.
 5. **Inter.** The mocks name Inter but don't load it, so mocks opened from disk fall back to the system font.
 
@@ -83,26 +83,26 @@ Legend: ✅ mock exists · ➖ not applicable (reason in manifest) · ❌ missin
 
 | Screen | default | loading | empty | error | no-results | welcome | offline | long | edge | Requirements |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Factory (`factory`) | [✅](pages/factory/default.html) | [✅](pages/factory/loading.html) | [✅](pages/factory/empty.html) | [✅](pages/factory/error.html) | [✅](pages/factory/no-results.html) | [✅](pages/factory/welcome.html) | [✅](pages/factory/offline.html) | [✅](pages/factory/long.html) | [✅](pages/factory/edge.html) | `L2-005`, `L2-006`, `L2-019`, `L2-030`, `L2-031`, `L2-033`, `L2-036`, `L2-052`, `L2-053` |
+| Factory (`factory`) | [✅](pages/factory/default.html) | [✅](pages/factory/loading.html) | [✅](pages/factory/empty.html) | [✅](pages/factory/error.html) | [✅](pages/factory/no-results.html) | [✅](pages/factory/welcome.html) | [✅](pages/factory/offline.html) | [✅](pages/factory/long.html) | [✅](pages/factory/edge.html) | `L2-008`, `L2-009`, `L2-022`, `L2-033`, `L2-034`, `L2-036`, `L2-039`, `L2-055`, `L2-056` |
 
 ### Dialogs
 
 | Screen | default | busy | invalid | failed | succeeded | job-failed | cancelling | Requirements |
 |---|---|---|---|---|---|---|---|---|
-| New job (`new-job`) | [✅](dialogs/new-job/default.html) | [✅](dialogs/new-job/busy.html) | [✅](dialogs/new-job/invalid.html) | [✅](dialogs/new-job/failed.html) |  |  |  | `L2-017`, `L2-018`, `L2-019`, `L2-029`, `L2-034` |
-| Job detail (`job-detail`) | [✅](dialogs/job-detail/default.html) | [✅](dialogs/job-detail/busy.html) | ➖ | [✅](dialogs/job-detail/failed.html) | [✅](dialogs/job-detail/succeeded.html) | [✅](dialogs/job-detail/job-failed.html) | [✅](dialogs/job-detail/cancelling.html) | `L2-024`, `L2-027`, `L2-035`, `L2-050` |
-| Cancel job (`cancel-job`) | [✅](dialogs/cancel-job/default.html) | [✅](dialogs/cancel-job/busy.html) | ➖ | [✅](dialogs/cancel-job/failed.html) |  |  |  | `L2-024` |
-| Create a factory (`create-factory`) | [✅](dialogs/create-factory/default.html) | [✅](dialogs/create-factory/busy.html) | [✅](dialogs/create-factory/invalid.html) | [✅](dialogs/create-factory/failed.html) |  |  |  | `L2-001`, `L2-032` |
-| Join a factory (`join-factory`) | [✅](dialogs/join-factory/default.html) | [✅](dialogs/join-factory/busy.html) | [✅](dialogs/join-factory/invalid.html) | [✅](dialogs/join-factory/failed.html) |  |  |  | `L2-002`, `L2-032` |
-| Settings (`node-settings`) | [✅](dialogs/node-settings/default.html) | [✅](dialogs/node-settings/busy.html) | [✅](dialogs/node-settings/invalid.html) | [✅](dialogs/node-settings/failed.html) |  |  |  | `L2-021`, `L2-025`, `L2-037` |
-| Accept jobs (`accept-jobs`) | [✅](dialogs/accept-jobs/default.html) | [✅](dialogs/accept-jobs/busy.html) | ➖ |  |  |  |  | `L2-046` |
-| Leave factory (`leave-factory`) | [✅](dialogs/leave-factory/default.html) | [✅](dialogs/leave-factory/busy.html) | ➖ | [✅](dialogs/leave-factory/failed.html) |  |  |  | `L2-003`, `L2-037` |
+| New job (`new-job`) | [✅](dialogs/new-job/default.html) | [✅](dialogs/new-job/busy.html) | [✅](dialogs/new-job/invalid.html) | [✅](dialogs/new-job/failed.html) |  |  |  | `L2-020`, `L2-021`, `L2-022`, `L2-032`, `L2-037` |
+| Job detail (`job-detail`) | [✅](dialogs/job-detail/default.html) | [✅](dialogs/job-detail/busy.html) | ➖ | [✅](dialogs/job-detail/failed.html) | [✅](dialogs/job-detail/succeeded.html) | [✅](dialogs/job-detail/job-failed.html) | [✅](dialogs/job-detail/cancelling.html) | `L2-027`, `L2-030`, `L2-038`, `L2-053` |
+| Cancel job (`cancel-job`) | [✅](dialogs/cancel-job/default.html) | [✅](dialogs/cancel-job/busy.html) | ➖ | [✅](dialogs/cancel-job/failed.html) |  |  |  | `L2-027` |
+| Create a factory (`create-factory`) | [✅](dialogs/create-factory/default.html) | [✅](dialogs/create-factory/busy.html) | [✅](dialogs/create-factory/invalid.html) | [✅](dialogs/create-factory/failed.html) |  |  |  | `L2-004`, `L2-035` |
+| Join a factory (`join-factory`) | [✅](dialogs/join-factory/default.html) | [✅](dialogs/join-factory/busy.html) | [✅](dialogs/join-factory/invalid.html) | [✅](dialogs/join-factory/failed.html) |  |  |  | `L2-005`, `L2-035` |
+| Settings (`node-settings`) | [✅](dialogs/node-settings/default.html) | [✅](dialogs/node-settings/busy.html) | [✅](dialogs/node-settings/invalid.html) | [✅](dialogs/node-settings/failed.html) |  |  |  | `L2-024`, `L2-028`, `L2-040` |
+| Accept jobs (`accept-jobs`) | [✅](dialogs/accept-jobs/default.html) | [✅](dialogs/accept-jobs/busy.html) | ➖ |  |  |  |  | `L2-049` |
+| Leave factory (`leave-factory`) | [✅](dialogs/leave-factory/default.html) | [✅](dialogs/leave-factory/busy.html) | ➖ | [✅](dialogs/leave-factory/failed.html) |  |  |  | `L2-006`, `L2-040` |
 
 ### Notifications
 
 | Screen | info | success | warning | danger | with-action | stacked | persistent | Requirements |
 |---|---|---|---|---|---|---|---|---|
-| Job toast (`job-toast`) | [✅](notifications/job-toast/info.html) | [✅](notifications/job-toast/success.html) | [✅](notifications/job-toast/warning.html) | [✅](notifications/job-toast/danger.html) | [✅](notifications/job-toast/with-action.html) | [✅](notifications/job-toast/stacked.html) |  | `L2-018`, `L2-024`, `L2-027`, `L2-031` |
-| Network banner (`mesh-banner`) | [✅](notifications/mesh-banner/info.html) | [✅](notifications/mesh-banner/success.html) | [✅](notifications/mesh-banner/warning.html) | [✅](notifications/mesh-banner/danger.html) |  |  | [✅](notifications/mesh-banner/persistent.html) | `L2-004`, `L2-006`, `L2-009`, `L2-010`, `L2-040`, `L2-041` |
+| Job toast (`job-toast`) | [✅](notifications/job-toast/info.html) | [✅](notifications/job-toast/success.html) | [✅](notifications/job-toast/warning.html) | [✅](notifications/job-toast/danger.html) | [✅](notifications/job-toast/with-action.html) | [✅](notifications/job-toast/stacked.html) |  | `L2-021`, `L2-027`, `L2-030`, `L2-034` |
+| Network banner (`mesh-banner`) | [✅](notifications/mesh-banner/info.html) | [✅](notifications/mesh-banner/success.html) | [✅](notifications/mesh-banner/warning.html) | [✅](notifications/mesh-banner/danger.html) |  |  | [✅](notifications/mesh-banner/persistent.html) | `L2-007`, `L2-009`, `L2-012`, `L2-013`, `L2-043`, `L2-044` |
 
 <!-- coverage:end -->

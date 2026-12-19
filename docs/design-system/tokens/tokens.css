@@ -217,10 +217,10 @@
   --space-24: 6rem;      /* 96px */
 
   /* ---------- Semantic: layout ----------------------------------------- */
-  --layout-breakpoint-sm: 36rem;   /* 576px  large phones (L2-052 SM) */
-  --layout-breakpoint-md: 48rem;   /* 768px  tablets (L2-052 MD) */
-  --layout-breakpoint-lg: 62rem;   /* 992px  laptops (L2-052 LG) */
-  --layout-breakpoint-xl: 75rem;   /* 1200px desktops (L2-052 XL) */
+  --layout-breakpoint-sm: 36rem;   /* 576px  large phones (L2-055 SM) */
+  --layout-breakpoint-md: 48rem;   /* 768px  tablets (L2-055 MD) */
+  --layout-breakpoint-lg: 62rem;   /* 992px  laptops (L2-055 LG) */
+  --layout-breakpoint-xl: 75rem;   /* 1200px desktops (L2-055 XL) */
   --layout-breakpoint-2xl: 96rem;  /* 1536px wide screens */
 
   --layout-columns: 4;              /* grid columns at the current breakpoint */

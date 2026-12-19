@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Republish the issues site after Git changes the working tree. Never fails the Git command.
+repo_root="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
+[ -x "$repo_root/scripts/sync-issues.sh" ] || exit 0
+"$repo_root/scripts/sync-issues.sh" --quiet || echo "warning: issues sync failed (run scripts/sync-issues.sh)" >&2
+exit 0

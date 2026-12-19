@@ -7,7 +7,7 @@
 <meta name="mock:kind" content="dialog">
 <meta name="mock:screen" content="job-detail">
 <meta name="mock:state" content="job-failed">
-<meta name="mock:requirements" content="L2-024 L2-027 L2-035 L2-050">
+<meta name="mock:requirements" content="L2-027 L2-030 L2-038 L2-053">
 <meta name="description" content="A job that failed on its last attempt: exit code, last output, a hint and Retry.">
 <link rel="stylesheet" href="../../../design-system/tokens/tokens.css">
 <link rel="stylesheet" href="../../../design-system/assets/components.css">
@@ -79,7 +79,7 @@
   </form>
   <div class="cluster" role="group" aria-label="Filter by kind" style="gap: var(--space-2);"><button class="chip" type="button" aria-pressed="true">All</button><button class="chip" type="button" aria-pressed="false">Spec</button><button class="chip" type="button" aria-pressed="false">Design</button><button class="chip" type="button" aria-pressed="false">Implement</button><button class="chip" type="button" aria-pressed="false">Test</button><button class="chip" type="button" aria-pressed="false">Review</button><button class="chip" type="button" aria-pressed="false">Custom</button></div>
 </div>
-  <div class="segmented" role="group" aria-label="Show jobs by status"><button type="button" aria-pressed="false">Blocked <span class="board__count">2</span></button><button type="button" aria-pressed="false">Queued <span class="board__count">4</span></button><button type="button" aria-pressed="true">Running <span class="board__count">3</span></button><button type="button" aria-pressed="false">Done <span class="board__count">5</span></button></div>
+  <div class="segmented segmented--board" role="group" aria-label="Show jobs by status"><button type="button" aria-pressed="false">Blocked <span class="board__count">2</span></button><button type="button" aria-pressed="false">Queued <span class="board__count">4</span></button><button type="button" aria-pressed="true">Running <span class="board__count">3</span></button><button type="button" aria-pressed="false">Done <span class="board__count">5</span></button></div>
 <div class="board">
   <section class="board__column" aria-labelledby="col-blocked">
     <div class="board__head"><h3 id="col-blocked"><span class="badge ">Blocked</span></h3><span class="board__count" aria-label="2 jobs">2</span></div>

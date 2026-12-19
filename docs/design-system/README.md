@@ -26,7 +26,7 @@ The system documents the single-page Tutti UI (factory page, its dialogs, drawer
 | Component | Group | Variants | States | Source mocks |
 |---|---|---|---|---|
 | [Button](components/button.html) | Actions | primary, secondary, ghost, link, danger, quiet danger; icon-only; block; sm/md/lg | hover, focus, active, disabled, loading | 50 |
-| [Button group](components/button-group.html) | Actions | segmented (phone board), joined group | off, hover, focus, on, disabled | 37 |
+| [Button group](components/button-group.html) | Actions | segmented (phone board), joined group | off, hover, focus, on, disabled | core set (not in mocks yet) |
 | [Link](components/link.html) | Actions | inline, external, stretched card title | hover, focus | 50 |
 | [Menu](components/menu.html) | Actions | icons, shortcut, divider, danger item | hover, disabled, open | core set (not in mocks yet) |
 | [Text field](components/text-field.html) | Inputs | text, password + show, number, search, addon; sm/md/lg | hover, focus, invalid, disabled, read-only | 43 |
@@ -98,7 +98,7 @@ The system documents the single-page Tutti UI (factory page, its dialogs, drawer
 
 | Mock | Issue | Resolution |
 |---|---|---|
-| all mocks (`assets/ui.css`) | Responsive breakpoints at 40rem and 64rem; the specs (L2-052) define SM 576px and LG 992px | Breakpoint tokens and all media queries moved to 36rem / 48rem / 62rem / 75rem |
+| all mocks (`assets/ui.css`) | Responsive breakpoints at 40rem and 64rem; the specs (L2-055) define SM 576px and LG 992px | Breakpoint tokens and all media queries moved to 36rem / 48rem / 62rem / 75rem |
 | all mocks (`assets/ui.css`) | Tab underline radius `2px 2px 0 0`, a raw value | `--radius-xs` |
 | notifications/job-toast/* | Toast icons and close button coloured with palette primitives plus a dark-theme override block | New semantic tokens `--color-inverse-{info,success,warning,danger}-icon`; override removed |
 | dialogs/new-job/*, dialogs/node-settings/* | Inline `style="--layout-columns: 2/3"` on `.grid` for side-by-side fields; no phone collapse | `.form-row`, `.form-row--3`, `.form-row__wide` |
@@ -107,7 +107,7 @@ The system documents the single-page Tutti UI (factory page, its dialogs, drawer
 | pages/factory/edge | Online count excluded a not-responding peer; long and right-to-left names broke mid-word | Fixed in the mocks before extraction; documented on the peer-card page |
 | all | Brand Signal red and danger red are close in hue | Danger is always paired with an icon and a word; brand red is never used for errors or text |
 | dialogs/*, drawers | Header title wrapper uses inline `style="flex: 1;"` | Remaining drift: harmless, left in the mocks; the dialog and drawer pages use `.dialog__title` without it |
-| pages/factory/* | Specs L2-032 to L2-037 describe routes; the MVP mocks are one page with overlays | Open question, recorded on the navigation pattern |
+| pages/factory/* | Specs L2-035 to L2-040 describe routes; the MVP mocks are one page with overlays | Open question, recorded on the navigation pattern |
 
 ## Verification
 
@@ -127,3 +127,4 @@ Run on 2026-12-19 after the mocks were pointed at this system:
 ## Changelog
 
 - 2026-12-19: first extraction from the mocks.
+- 2026-12-19: merged with `main`. This system replaces the starter `tokens.css` and `components.css` that the Issues Viewer used; `.segmented` is now visible by default and the phone-only board switcher is `.segmented--board`; the viewer uses `.input` and `.choice`. Requirement IDs cited here were renumbered (L1 +1, L2 +3) to follow the Issues Viewer requirements.

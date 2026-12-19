@@ -1,0 +1,13 @@
+{
+  "name": "tutti",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "issues": "node tools/issues-viewer/server.mjs",
+    "sync-issues": "scripts/sync-issues.sh",
+    "test": "node --test tests/*.test.mjs"
+  }
+}

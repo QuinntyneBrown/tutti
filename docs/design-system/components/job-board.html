@@ -28,7 +28,7 @@
       <ul class="ds-toc"><li><a href="#overview">Overview</a></li><li><a href="#anatomy">Anatomy</a></li><li><a href="#variants">Variants</a></li><li><a href="#sizes">Sizes</a></li><li><a href="#states">States</a></li><li><a href="#responsive">Responsive</a></li><li><a href="#theming">Theming</a></li><li><a href="#accessibility">Accessibility</a></li><li><a href="#content">Content</a></li><li><a href="#do-dont">Do and don&#x27;t</a></li><li><a href="#tokens">Tokens</a></li><li><a href="#code">Code</a></li><li><a href="#sources">Sources</a></li></ul>
     </header>
     <section class="ds-section" id="overview"><h2><a href="#overview">Overview</a></h2>
-      <p>The board is the main content of the single page. Columns follow the job lifecycle (L1-008): <b>Blocked</b> waits on dependencies, <b>Queued</b> waits for a free slot, <b>Running</b> holds a lease on some computer, <b>Done</b> holds succeeded, failed and cancelled jobs, newest first. Done shows its 50 newest cards and a <i>Show N more</i> button (L2-033); other columns rarely grow that long but follow the same rule.</p>
+      <p>The board is the main content of the single page. Columns follow the job lifecycle (L1-009): <b>Blocked</b> waits on dependencies, <b>Queued</b> waits for a free slot, <b>Running</b> holds a lease on some computer, <b>Done</b> holds succeeded, failed and cancelled jobs, newest first. Done shows its 50 newest cards and a <i>Show N more</i> button (L2-036); other columns rarely grow that long but follow the same rule.</p>
     </section>
     <section class="ds-section" id="anatomy"><h2><a href="#anatomy">Anatomy</a></h2>
       <div class="ds-anatomy">
@@ -65,7 +65,7 @@
       <h3>Contrast</h3>
       <div class="ds-themes"><div data-theme="light"><div class="ds-example__canvas ds-example__canvas--stack" style="padding: 0; gap: var(--space-2);"><div class="ds-pair"><span>Count</span><span class="ds-pair__ratio" data-contrast="--color-fg-muted|--color-bg-canvas" data-min="4.5"></span></div></div></div><div data-theme="dark"><div class="ds-example__canvas ds-example__canvas--stack" style="padding: 0; gap: var(--space-2);"><div class="ds-pair"><span>Count</span><span class="ds-pair__ratio" data-contrast="--color-fg-muted|--color-bg-canvas" data-min="4.5"></span></div></div></div></div>
       <h3>Motion</h3>
-      <p>Cards do not animate between columns (L1-017 reduced-motion default).</p>
+      <p>Cards do not animate between columns (L1-018 reduced-motion default).</p>
       <h3>Touch</h3>
       <p>Segmented control and cards are full-size targets.</p>
     </section>
@@ -82,7 +82,7 @@
       </table></div>
     </section>
     <section class="ds-section" id="code"><h2><a href="#code">Code</a></h2>
-      <pre><code>&lt;div class=&quot;segmented&quot; role=&quot;group&quot; aria-label=&quot;Show jobs by status&quot;&gt;…&lt;/div&gt;
+      <pre><code>&lt;div class=&quot;segmented segmented--board&quot; role=&quot;group&quot; aria-label=&quot;Show jobs by status&quot;&gt;…&lt;/div&gt;
 &lt;div class=&quot;board&quot;&gt;
   &lt;section class=&quot;board__column&quot; aria-labelledby=&quot;col-running&quot; data-current&gt;
     &lt;div class=&quot;board__head&quot;&gt;&lt;h3 id=&quot;col-running&quot;&gt;&lt;span class=&quot;badge badge--warning&quot;&gt;Running&lt;/span&gt;&lt;/h3&gt;&lt;span class=&quot;board__count&quot; aria-label=&quot;3 jobs&quot;&gt;3&lt;/span&gt;&lt;/div&gt;

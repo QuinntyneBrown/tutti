@@ -1,0 +1,59 @@
+@startuml
+title UML sequence behaviour — Auto-sync and browse issues
+skinparam sequenceMessageAlign left
+autonumber
+
+actor Author
+box "Frontend — Issues Viewer Web UI" #E3F2FD
+  participant "index.html client" as client
+end box
+box "Backend — Loopback Gateway" #E8F5E9
+  participant "gateway.mjs" as gw
+  participant "issues-viewer-handler.mjs" as handler
+end box
+box "Backend — macOS Sync Automation" #F1F8E9
+  participant "com.tutti.issues-sync / Git hooks" as agent
+  participant "scripts/sync-issues.sh" as sync
+end box
+box "Backend — Local Filesystem" #FFF8E1
+  database "docs/issues (repo)" as repo
+  database "<host-root>/data/issues-site" as site
+end box
+
+Author -> repo : Edit or commit docs/issues/*.md
+repo --> agent : WatchPaths event or post-commit hook (L2-003)
+agent -> sync : Execute sync-issues.sh --quiet
+sync -> repo : Read index.html, docs/issues, docs/specs, docs/design-system
+repo --> sync : Source files
+sync -> site : Atomic mirror via rsync --delete and write .deployed-at (L2-003)
+site --> sync : Published without sudo or gateway restart
+
+Author -> gw : GET http://issues.<hostname>/
+gw --> Author : 308 Permanent Redirect to https://issues.<hostname>/ (L2-002)
+Author -> gw : GET https://issues.<hostname>/
+gw -> handler : Dispatch issues virtual host (no __Host-Tutti cookie, no Tutti.Api proxy)
+handler -> site : Read tools/issues-viewer/index.html
+site --> handler : HTML document
+handler --> client : 200 OK (HSTS, Cache-Control: private, no-store)
+client -> client : Render Issues Viewer shell
+client -> gw : GET /api/issues
+gw -> handler : Dispatch /api/issues
+handler -> site : Read docs/issues/*.md (excluding TEMPLATE.md) and .deployed-at
+site --> handler : Issue files and UTC timestamp
+handler --> client : 200 OK JSON { issuesDir, deployedAt, issues }
+client --> Author : Render stats, filtered rail, deployed stamp, and Markdown view
+
+opt Author follows internal Markdown link
+  Author -> client : Click relative link (e.g., ../specs/L2.md)
+  client -> gw : GET /api/doc?path=docs/specs/L2.md
+  gw -> handler : Dispatch /api/doc
+  alt Path resolves inside docs/ and ends with .md
+    handler -> site : Read validated Markdown file
+    site --> handler : Markdown content
+    handler --> client : 200 OK JSON { path, content }
+    client --> Author : Render linked document with Back to issue control
+  else Path escapes docs/ or is not .md
+    handler --> client : 400 Bad Request (containment error)
+  end
+end
+@enduml
