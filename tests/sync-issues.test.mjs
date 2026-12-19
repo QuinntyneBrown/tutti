@@ -42,6 +42,7 @@ describe('scripts/sync-issues.sh', () => {
       const target = path.join(await mkdtemp(path.join(os.tmpdir(), 'tutti-site-')), 'issues-site');
       let env = {};
       if (variant === 'copy fallback') {
+        if (process.platform === 'win32') { t.skip('needs a POSIX PATH built from symlinks (macOS and Linux only)'); return; }
         // Hide rsync by running with a PATH that only holds the basic tools.
         const bin = await mkdtemp(path.join(os.tmpdir(), 'tutti-bin-'));
         for (const tool of ['bash', 'cp', 'mv', 'rm', 'mkdir', 'mktemp', 'date', 'chmod', 'dirname', 'basename', 'cat', 'sed']) {

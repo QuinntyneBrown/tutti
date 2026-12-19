@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFile, stat } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -42,6 +42,8 @@ test('Git hooks run the sync script and never fail the Git command', async () =>
     const body = await readFile(file, 'utf8');
     assert.match(body, /scripts\/sync-issues\.sh" --quiet/);
     assert.match(body, /exit 0\s*$/);
-    assert.ok((await stat(file)).mode & 0o111, `${hook} is executable`);
+    // Git's index is the source of truth: Windows file systems have no executable bit.
+    const mode = execFileSync('git', ['ls-files', '-s', `.githooks/${hook}`], { cwd: repoRoot, encoding: 'utf8' }).split(' ')[0];
+    assert.equal(mode, '100755', `${hook} is committed as executable`);
   }
 });

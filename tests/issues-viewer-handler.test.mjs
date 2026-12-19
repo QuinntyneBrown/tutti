@@ -66,7 +66,11 @@ describe('createIssuesViewerHandler', () => {
       'secret.css': 'outside design system',
       '.deployed-at': '2026-12-19T10:00:00Z\n',
     });
-    await symlink(path.join(site, 'secret.md'), path.join(site, 'docs/specs/link.md'));
+    // Windows needs Developer Mode or admin rights to create symlinks; without
+    // one, link.md is simply missing and is still rejected below.
+    await symlink(path.join(site, 'secret.md'), path.join(site, 'docs/specs/link.md')).catch((err) => {
+      if (err.code !== 'EPERM') throw err;
+    });
     const handler = createIssuesViewerHandler(site);
     srv = await listen((req, res) => handler(req, res, { addHsts: false }));
   });

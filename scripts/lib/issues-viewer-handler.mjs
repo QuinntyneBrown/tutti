@@ -288,7 +288,7 @@ export function createIssuesViewerHandler(siteRoot, defaults = {}) {
 
       if (pathname === '/api/issues') {
         const [issues, deployedAt] = await Promise.all([listIssues(rootDir), readDeployedAt(rootDir)]);
-        sendJson(200, { issuesDir: path.relative(rootDir, issuesDir) || ISSUES_REL_DIR, deployedAt, issues });
+        sendJson(200, { issuesDir: path.relative(rootDir, issuesDir).split(path.sep).join('/') || ISSUES_REL_DIR, deployedAt, issues });
         return;
       }
 
