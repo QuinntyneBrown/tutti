@@ -20,7 +20,22 @@ public sealed class TestNode : WebApplicationFactory<Program>
     {
         DataDirectory = dataDirectory ?? Directory.CreateTempSubdirectory("tutti-data-").FullName;
         WebRoot = Directory.CreateTempSubdirectory("tutti-web-").FullName;
-        File.WriteAllText(Path.Combine(WebRoot, "index.html"), "<!doctype html><title>Tutti</title><app-root>shell</app-root>");
+        File.WriteAllText(Path.Combine(WebRoot, "index.html"),
+            "<!doctype html><title>Tutti</title><app-root ngCspNonce=\"__TUTTI_CSP_NONCE__\">shell</app-root>");
+        // The node only answers its own origin (L2-047), and cookies are handled by Session.
+        ClientOptions.BaseAddress = new Uri("http://localhost:7700");
+        ClientOptions.HandleCookies = false;
+    }
+
+    /// <summary>Loads the app shell like a browser and returns a client that sends its cookies and CSRF token.</summary>
+    public async Task<HttpClient> CreateSessionClientAsync()
+    {
+        var client = CreateClient();
+        var shell = await client.GetAsync("/");
+        var cookies = Session.CookiesFrom(shell);
+        client.DefaultRequestHeaders.Add("Cookie", string.Join("; ", cookies.Select(c => $"{c.Key}={c.Value}")));
+        client.DefaultRequestHeaders.Add("X-CSRF-Token", cookies["__Host-Tutti-CSRF"]);
+        return client;
     }
 
     public string DataDirectory { get; }

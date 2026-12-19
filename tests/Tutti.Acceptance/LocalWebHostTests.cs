@@ -64,7 +64,7 @@ public sealed class LocalWebHostTests : IDisposable
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("text/html", response.Content.Headers.ContentType?.MediaType);
-        Assert.Contains("<app-root>shell</app-root>", await response.Content.ReadAsStringAsync());
+        Assert.Contains(">shell</app-root>", await response.Content.ReadAsStringAsync());
     }
 
     [Fact]

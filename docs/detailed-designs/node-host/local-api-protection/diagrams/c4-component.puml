@@ -1,0 +1,19 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Local API protection
+
+Container_Boundary(host, "Tutti.Node") {
+  Component(guard, "LocalApiProtection", "Middleware", "Host, Origin and CSRF checks; security headers")
+  Component(session, "LocalSession", "Singleton", "Session IDs and HMAC CSRF tokens")
+  Component(statics, "Static files", "UseStaticFiles + ShellHidingFileProvider", "Assets except index.html")
+  Component(shell, "AppShell", "Endpoint", "index.html with nonce, cookies, no-store")
+  Component(api, "/api endpoints", "Minimal API", "Node API, GET /api/session")
+}
+Rel(guard, session, "Validates tokens with")
+Rel(guard, statics, "Passes allowed requests to")
+Rel(guard, api, "Passes allowed requests to")
+Rel(guard, shell, "Passes allowed requests to")
+Rel(shell, session, "Issue()")
+Rel(api, session, "Issue() on /api/session")
+@enduml

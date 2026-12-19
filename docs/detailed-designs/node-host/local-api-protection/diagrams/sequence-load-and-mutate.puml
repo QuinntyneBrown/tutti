@@ -1,0 +1,36 @@
+@startuml
+title UML sequence behaviour — Load the UI and make a change
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+skinparam roundcorner 12
+actor "Node owner" as owner
+box "Frontend — Tutti.Web" #E0F2FE
+  participant "Browser" as browser
+  participant "HttpClient (XSRF)" as http
+end box
+box "Backend — Tutti.Node" #D1FADF
+  participant "LocalApiProtection" as guard
+  participant "AppShell" as shell
+  participant "LocalSession" as session
+  participant "API endpoint" as api
+end box
+owner -> browser : open http://localhost:7700/
+browser -> guard : GET / (Host localhost:7700)
+guard -> shell : allowed host
+shell -> session : Issue()
+shell --> browser : index.html with nonce; Set-Cookie __Host-Tutti, __Host-Tutti-CSRF; CSP with style nonce
+owner -> http : queue a job
+http -> guard : POST /api/jobs, Origin localhost:7700, X-CSRF-Token from cookie
+guard -> session : HasValidCsrfToken (L2-047 AC1)
+session --> guard : true
+guard -> api : forward
+api --> http : response
+@enduml

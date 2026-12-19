@@ -1,0 +1,11 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Local API protection
+
+Person(owner, "Node owner", "Uses the Tutti UI")
+System(node, "Tutti node", "Local API and UI on loopback")
+System_Ext(evil, "Hostile website", "Open in the owner's browser; tries cross-site or DNS-rebinding requests")
+Rel(owner, node, "Uses", "HTTP, loopback, session cookie + CSRF token")
+Rel(evil, node, "Refused: foreign Host (421) or Origin / missing token (403)")
+@enduml

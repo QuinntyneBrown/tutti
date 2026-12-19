@@ -1,0 +1,14 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Containers — Local API protection
+
+Person(owner, "Node owner", "Browser")
+System_Boundary(node, "Tutti node") {
+  Container(spa, "Tutti.Web", "Angular", "Sends X-CSRF-Token via withXsrfConfiguration")
+  Container(host, "Tutti.Node", "ASP.NET Core", "Protection middleware, app shell, API")
+}
+Rel(owner, spa, "Uses")
+Rel(host, spa, "Serves app shell with cookies and style nonce")
+Rel(spa, host, "Calls /api with cookies and X-CSRF-Token", "JSON")
+@enduml

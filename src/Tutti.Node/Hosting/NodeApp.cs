@@ -6,6 +6,7 @@ using Microsoft.Extensions.FileProviders;
 using Tutti.Node.Api;
 using Tutti.Node.Health;
 using Tutti.Node.Identity;
+using Tutti.Node.Security;
 using Tutti.Node.Storage;
 
 namespace Tutti.Node.Hosting;
@@ -35,21 +36,25 @@ public static class NodeApp
         builder.Services.AddSingleton<CurrentNode>();
         builder.Services.AddSingleton<NodeHealth>();
         builder.Services.AddHostedService<StorageStartup>();
+        builder.Services.AddSingleton<LocalSession>();
         configure?.Invoke(builder);
 
         var app = builder.Build();
         var webRoot = Path.GetFullPath(web.Root ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot"));
         Directory.CreateDirectory(webRoot);
         var files = new PhysicalFileProvider(webRoot);
+        var shell = new AppShell(files, app.Services.GetRequiredService<LocalSession>());
 
-        app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = files });
-        app.UseStaticFiles(new StaticFileOptions { FileProvider = files });
+        // L2-047: Host, Origin and CSRF checks plus security headers, before anything else.
+        app.UseMiddleware<LocalApiProtection>();
+        app.UseStaticFiles(new StaticFileOptions { FileProvider = new ShellHidingFileProvider(files) });
 
         app.MapGroup("/api").MapNodeEndpoints();
         app.MapFallback("/api/{**path}", () => Results.NotFound());
 
-        // L2-042 AC2: any other path is a client-side route, so it gets the app shell.
-        app.MapFallbackToFile("index.html", new StaticFileOptions { FileProvider = files });
+        // L2-042 AC2: "/" and any other path is a client-side route, so it gets the app shell.
+        app.MapGet("/", shell.ServeAsync);
+        app.MapFallback(shell.ServeAsync);
 
         if (!files.GetFileInfo("index.html").Exists)
             app.Logger.LogWarning("No UI build found in {WebRoot}; run `npm run build` in src/Tutti.Web", webRoot);

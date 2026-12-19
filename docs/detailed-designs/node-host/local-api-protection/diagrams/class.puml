@@ -1,0 +1,44 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Local API protection
+
+class LocalSession {
+  +{static} SessionCookie: string = "__Host-Tutti"
+  +{static} CsrfCookie: string = "__Host-Tutti-CSRF"
+  +{static} CsrfHeader: string = "X-CSRF-Token"
+  -_key: byte[32]
+  +Issue(context: HttpContext): void
+  +HasValidCsrfToken(request: HttpRequest): bool
+  +HasSession(request: HttpRequest): bool
+  -TokenFor(sessionId: string): string
+}
+class LocalApiProtection <<middleware>> {
+  +{static} BaseCsp: string
+  +InvokeAsync(context: HttpContext): Task
+  -IsOwnAuthority(host: string, port: int?): bool
+  -IsOwnOrigin(origin: string): bool
+}
+class AppShell {
+  +{static} NoncePlaceholder: string
+  +ServeAsync(context: HttpContext): Task
+}
+class ShellHidingFileProvider {
+  +GetFileInfo(subpath: string): IFileInfo
+}
+class WebHostOptions {
+  +Port: int
+}
+LocalApiProtection --> LocalSession
+LocalApiProtection --> WebHostOptions
+AppShell --> LocalSession
+ShellHidingFileProvider ..> AppShell : hides index.html for
+@enduml

@@ -83,7 +83,7 @@ Work the epics in this order:
 | 004 | [Scaffold the node solution and test harness](004-scaffold-node-solution.md) | Slice | Completed |
 | 005 | [Serve the UI and API on loopback](005-local-web-host.md) | Slice | Completed |
 | 006 | [Local durable storage and node identity](006-local-storage-and-identity.md) | Slice | Completed |
-| 007 | [Protect the local API](007-protect-local-api.md) | Slice | Open |
+| 007 | [Protect the local API](007-protect-local-api.md) | Slice | Completed |
 | 008 | [Test seams and the simulated network](008-test-seams-and-simulated-network.md) | Slice | Open |
 | 009 | [Epic: Jobs on a single node](009-epic-single-node-jobs.md) | Epic | Open |
 | 010 | [Ledger events and deterministic job state](010-ledger-events-and-job-state.md) | Slice | Open |

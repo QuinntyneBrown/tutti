@@ -1,0 +1,24 @@
+@startuml
+title UML sequence behaviour — Refuse a rebinding or cross-site request
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+skinparam roundcorner 12
+participant "Hostile page" as evil
+box "Backend — Tutti.Node" #D1FADF
+  participant "LocalApiProtection" as guard
+end box
+evil -> guard : GET /api/ping, Host attacker.example:7700
+guard --> evil : 421 Misdirected Request (AC2)
+evil -> guard : POST /api/jobs, Origin https://attacker.example
+guard --> evil : 403 Foreign origin (AC3)
+evil -> guard : POST /api/jobs, no X-CSRF-Token
+guard --> evil : 403 Missing or invalid CSRF token (AC1)
+@enduml

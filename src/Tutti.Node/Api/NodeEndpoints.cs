@@ -1,4 +1,5 @@
 using Tutti.Node.Health;
+using Tutti.Node.Security;
 using Tutti.Node.Storage;
 
 namespace Tutti.Node.Api;
@@ -8,6 +9,13 @@ public static class NodeEndpoints
     public static RouteGroupBuilder MapNodeEndpoints(this RouteGroupBuilder api)
     {
         api.MapGet("/ping", () => Results.Ok());
+
+        // L2-047: (re)issues the session and CSRF cookies, for example after the node restarts.
+        api.MapGet("/session", (HttpContext context, LocalSession session) =>
+        {
+            session.Issue(context);
+            return Results.NoContent();
+        });
 
         // L2-018 AC2: this node's stable identity.
         api.MapGet("/node", (CurrentNode current) =>
