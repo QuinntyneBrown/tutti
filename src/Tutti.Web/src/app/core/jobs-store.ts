@@ -5,20 +5,21 @@ import { RealtimeEvents } from './realtime-events';
 
 export type JobStatus = 'Blocked' | 'Queued' | 'Running' | 'Succeeded' | 'Failed' | 'Cancelled';
 
+/** A row of GET /api/jobs. The API leaves null fields out, so they are optional here. */
 export interface JobSummary {
   jobId: string;
   kind: string;
   title: string;
   priority: string;
   status: JobStatus;
-  node: string | null;
+  node?: string | null;
   attemptCount: number;
   maxAttempts: number;
   cancelRequested: boolean;
-  reason: string | null;
+  reason?: string | null;
   createdAt: string;
-  startedAt: string | null;
-  completedAt: string | null;
+  startedAt?: string | null;
+  completedAt?: string | null;
   dependsOn: string[];
 }
 

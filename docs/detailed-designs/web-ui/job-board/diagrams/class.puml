@@ -1,0 +1,39 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Classes — Job board
+
+class JobList {
+  #status: Signal<StatusFilter>
+  #kind: Signal<string>
+  #query: Signal<string>
+  #shown: Signal<JobSummary[]>
+  #counts: Signal<Record<Column, number>>
+  +newJob: output
+  +openJob: output
+}
+class JobRow {
+  +job: input
+  +computer: input
+  +now: input
+  +open: output
+}
+class StatusTrack {
+  +status: input
+  +hadDependencies: input
+}
+class Clock {
+  +now: Signal<number>
+}
+JobList --> JobRow
+JobRow --> StatusTrack
+JobList --> Clock
+@enduml

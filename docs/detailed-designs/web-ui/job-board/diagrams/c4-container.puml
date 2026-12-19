@@ -1,0 +1,13 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Containers — Job board
+
+Container(spa, "Angular app", "TypeScript", "JobList, JobsStore")
+System_Boundary(n, "Tutti node") {
+  Container(api, "/api/jobs", "JSON", "JobQueries")
+  Container(sse, "/api/events", "SSE")
+}
+Rel(sse, spa, "jobs scope")
+Rel(spa, api, "GET ?limit=200")
+@enduml

@@ -1,0 +1,24 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — A peer adds a job while a kind filter is on — Job board
+
+participant "/api/events" as E
+participant RealtimeEvents as R
+participant JobsStore as S
+participant JobList as L
+E -> R: data-changed {jobs, job:id}
+R -> S: changes {jobs}
+S -> S: GET /api/jobs
+S -> L: items() updated
+L -> L: shown() = filter(kind = review)
+note right of L: new implement job hidden; count unchanged
+@enduml

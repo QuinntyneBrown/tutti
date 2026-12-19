@@ -99,7 +99,7 @@ Work the epics in this order:
 | 020 | [Angular shell, tokens and theming](020-angular-shell-and-tokens.md) | Slice | Completed |
 | 021 | [Real-time event stream](021-realtime-event-stream.md) | Slice | Completed |
 | 022 | [Client real-time service and stores](022-client-realtime-service.md) | Slice | Completed |
-| 023 | [Job board](023-job-board.md) | Slice | Open |
+| 023 | [Job board](023-job-board.md) | Slice | Completed |
 | 024 | [Done-column paging and board virtualization](024-board-paging-and-virtualization.md) | Slice | Open |
 | 025 | [New job dialog](025-new-job-dialog.md) | Slice | Open |
 | 026 | [Job detail drawer](026-job-detail-drawer.md) | Slice | Open |

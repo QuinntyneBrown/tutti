@@ -1,0 +1,17 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Job board
+
+Component(list, "JobList", "Component", "tabs, search, kind, URL")
+Component(row, "JobRow", "Component")
+Component(track, "StatusTrack", "Component")
+Component(store, "JobsStore", "Service")
+Component(node, "NodeInfoStore", "Service", "this computer's name")
+Component(clock, "Clock", "Service", "now every 1 s")
+Rel(list, store, "items, state")
+Rel(list, node, "node")
+Rel(list, clock, "now")
+Rel(list, row, "renders")
+Rel(row, track, "renders")
+@enduml

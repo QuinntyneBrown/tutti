@@ -65,21 +65,9 @@
 </section>
 <div class="factory__work">
 <section class="factory__region" aria-labelledby="jobs-h">
-  <div class="factory__head section-head"><h2 id="jobs-h">Jobs</h2><span class="text-caption">Updated live</span></div>
-  <div class="toolbar">
-  <form class="search" role="search">
-    <label class="visually-hidden" for="q">Search jobs</label>
-    <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-    <input class="input" id="q" type="search" placeholder="Search jobs by title or repository" value="webhook">
-  </form>
-  <div class="cluster" role="group" aria-label="Filter by kind" style="gap: var(--space-2);"><button class="chip" type="button" aria-pressed="false">All</button><button class="chip" type="button" aria-pressed="false">Spec</button><button class="chip" type="button" aria-pressed="true">Design</button><button class="chip" type="button" aria-pressed="false">Implement</button><button class="chip" type="button" aria-pressed="false">Test</button><button class="chip" type="button" aria-pressed="false">Review</button><button class="chip" type="button" aria-pressed="false">Custom</button></div>
-</div>
-  <div class="card empty empty--compact">
-  <div class="empty__icon"><svg class="icon icon--lg" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg></div>
-  <h3 class="empty__title">No jobs match these filters</h3>
-  <p class="empty__text">Nothing in Design matches “webhook”. Try another word or show every kind.</p>
-  <div class="empty__actions"><button class="btn" type="button">Clear filters</button></div>
-</div>
+<div class="factory__head job-filters"><h2 id="jobs-h">Jobs</h2><div class="status-tabs" role="tablist" aria-label="Filter by status"><button class="status-tabs__tab" type="button" role="tab" aria-selected="true">All</button><button class="status-tabs__tab" type="button" role="tab" aria-selected="false">Blocked <span class="status-tabs__count">2</span></button><button class="status-tabs__tab" type="button" role="tab" aria-selected="false">Queued <span class="status-tabs__count">4</span></button><button class="status-tabs__tab" type="button" role="tab" aria-selected="false">Running <span class="status-tabs__count">3</span></button><button class="status-tabs__tab" type="button" role="tab" aria-selected="false">Done <span class="status-tabs__count">5</span></button></div></div>
+<div class="job-search"><label class="job-search__field"><span class="visually-hidden">Search jobs</span><svg class="job-search__icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="job-search__input" type="search" placeholder="Search jobs" value="terraform"></label><label class="job-search__label"><span>Kind</span><select class="job-search__kind"><option>all kinds</option><option>spec</option><option>design</option><option>implement</option><option>test</option><option>review</option><option>custom</option></select></label><span class="job-search__count" role="status">0 jobs</span></div>
+<div class="factory__body"><div class="job-list__head" aria-hidden="true"><span>Kind</span><span>Job</span><span class="job-list__wide">Computer</span><span class="job-list__wide">Status</span><span class="job-list__time">Time</span></div><div class="factory__notice"><p class="factory__notice-title">No jobs match</p><p class="factory__notice-text">Nothing matches “terraform”.</p><button class="btn" type="button">Clear filters</button></div></div>
 </section>
 <section class="factory__region" aria-labelledby="activity-h">
   <div class="factory__head"><h2 id="activity-h" class="factory__title">Activity</h2><span class="factory__meta mono">14:20</span></div>

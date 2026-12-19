@@ -16,13 +16,14 @@
       @case ('loading') {
         <app-factory-layout>
           <div network><span class="skeleton app__skeleton-ring"></span></div>
-          <div jobs><span class="skeleton skeleton--text"></span><span class="skeleton skeleton--text"></span></div>
+          <app-job-list jobs />
           <div activity><span class="skeleton skeleton--text"></span></div>
         </app-factory-layout>
       }
       @default {
         <app-factory-layout>
           <span networkMeta class="factory__meta">This computer</span>
+          <app-job-list jobs />
         </app-factory-layout>
       }
     }

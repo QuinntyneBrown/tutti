@@ -1,0 +1,14 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+
+.job-search {
+  margin: var(--space-3) var(--layout-margin) 0;
+}
+
+.job-list__skeleton {
+  cursor: default;
+}

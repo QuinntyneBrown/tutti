@@ -1,0 +1,11 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Job board
+
+Person(user, "Developer")
+System(ui, "Tutti UI", "Job list")
+System(node, "Tutti node", "/api/jobs, /api/events")
+Rel(user, ui, "Filters, opens jobs")
+Rel(ui, node, "GET /api/jobs, SSE")
+@enduml
