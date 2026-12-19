@@ -1,0 +1,13 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Real-time event stream
+
+Person(user, "Developer")
+System(ui, "Tutti UI", "EventSource('/api/events')")
+System(node, "Tutti node", "Publishes changed scopes")
+System_Ext(peers, "Peer nodes", "Mesh events (slice 044)")
+Rel(user, ui, "Watches")
+Rel(ui, node, "SSE", "HTTP, loopback")
+Rel(peers, node, "Ledger events")
+@enduml

@@ -32,12 +32,16 @@ public sealed class FakeAgentRunner : IAgentRunner
     }
 }
 
-/// <summary>Records published scopes.</summary>
-public sealed class FakeRealtimeNotifier : IRealtimeNotifier
+/// <summary>Records published scopes, and passes them on to the node's hub when there is one.</summary>
+public sealed class FakeRealtimeNotifier(Tutti.Node.Realtime.RealtimeHub? hub = null) : IRealtimeNotifier
 {
     public ConcurrentQueue<IReadOnlyCollection<string>> Published { get; } = new();
 
-    public void Publish(IReadOnlyCollection<string> scopes) => Published.Enqueue(scopes);
+    public void Publish(IReadOnlyCollection<string> scopes)
+    {
+        Published.Enqueue(scopes);
+        hub?.Broadcast(scopes);
+    }
 }
 
 /// <summary>Workspaces under a temporary folder.</summary>

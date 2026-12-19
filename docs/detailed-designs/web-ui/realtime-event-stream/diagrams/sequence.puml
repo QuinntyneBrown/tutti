@@ -1,0 +1,30 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — A job is created while a tab listens — Real-time event stream
+
+participant "Browser" as B
+participant "/api/events" as E
+participant RealtimeHub as H
+participant LedgerChangeFeed as F
+participant LedgerStore as L
+B -> E: GET /api/events (cookies)
+E -> E: HasValidSession
+E -> H: Subscribe()
+E --> B: event: ready
+B -> L: POST /api/jobs (via JobSubmission)
+L -> F: JobChanged(job)
+F -> H: Broadcast([jobs, job:id])
+H -> E: channel item
+E --> B: event: data-changed {scopes}
+... 20 s idle ...
+E --> B: : keepalive
+@enduml

@@ -41,6 +41,18 @@ public sealed class LocalSession
 
     public bool HasSession(HttpRequest request) => !string.IsNullOrEmpty(request.Cookies[SessionCookie]);
 
+    /// <summary>
+    /// True when the request carries a session issued by this process: the CSRF cookie must be the
+    /// HMAC of the session cookie. Used where a request cannot send headers, such as EventSource.
+    /// </summary>
+    public bool HasValidSession(HttpRequest request)
+    {
+        var sessionId = request.Cookies[SessionCookie];
+        var csrf = request.Cookies[CsrfCookie];
+        if (string.IsNullOrEmpty(sessionId) || sessionId.Length != 43 || string.IsNullOrEmpty(csrf)) return false;
+        return CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(TokenFor(sessionId)), Encoding.ASCII.GetBytes(csrf));
+    }
+
     private string TokenFor(string sessionId) =>
         WebEncoders.Base64UrlEncode(HMACSHA256.HashData(_key, Encoding.UTF8.GetBytes(sessionId)));
 }

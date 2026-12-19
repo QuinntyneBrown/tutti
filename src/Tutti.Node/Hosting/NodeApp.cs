@@ -1,3 +1,4 @@
+using Tutti.Node.Realtime;
 using System.Net.Sockets;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -71,6 +72,10 @@ public static class NodeApp
         builder.Services.AddSingleton(RedactingLoggerFactory.Create);
         builder.Services.AddSingleton<JobWorker>();
         builder.Services.AddHostedService(sp => sp.GetRequiredService<JobWorker>());
+        // L2-033: changed scopes fan out to /api/events subscribers.
+        builder.Services.AddSingleton<RealtimeHub>();
+        builder.Services.AddSingleton<IRealtimeNotifier, RealtimeNotifier>();
+        builder.Services.AddHostedService<LedgerChangeFeed>();
         configure?.Invoke(builder);
 
         var app = builder.Build();
@@ -83,7 +88,7 @@ public static class NodeApp
         app.UseMiddleware<LocalApiProtection>();
         app.UseStaticFiles(new StaticFileOptions { FileProvider = new ShellHidingFileProvider(files) });
 
-        app.MapGroup("/api").MapNodeEndpoints().MapJobEndpoints();
+        app.MapGroup("/api").MapNodeEndpoints().MapJobEndpoints().MapEventEndpoints();
         app.MapFallback("/api/{**path}", () => Results.NotFound());
 
         // L2-042 AC2: "/" and any other path is a client-side route, so it gets the app shell.

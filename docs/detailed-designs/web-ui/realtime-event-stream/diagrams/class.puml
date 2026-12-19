@@ -1,0 +1,33 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Classes — Real-time event stream
+
+class RealtimeHub {
+  +BufferSize: int = 64
+  +Subscribe(): Subscription
+  +Broadcast(scopes): void
+}
+class Subscription {
+  +Reader: ChannelReader
+  +Dispose(): void
+}
+class RealtimeNotifier {
+  +Publish(scopes): void
+}
+class LedgerChangeFeed {
+  +StartAsync(): Task
+  +StopAsync(): Task
+}
+RealtimeHub *-- Subscription
+RealtimeNotifier --> RealtimeHub
+LedgerChangeFeed --> RealtimeNotifier
+@enduml

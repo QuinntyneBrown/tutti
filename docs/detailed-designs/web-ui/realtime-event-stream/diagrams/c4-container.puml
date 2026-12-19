@@ -1,0 +1,13 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Containers — Real-time event stream
+
+System_Boundary(n, "Tutti node") {
+  Container(api, "Node API", "ASP.NET Core", "/api/events")
+  ContainerDb(db, "tutti.db", "SQLite", "Ledger and read model")
+}
+Container(spa, "Angular app", "TypeScript")
+Rel(api, db, "JobChanged after commit")
+Rel(spa, api, "GET /api/events")
+@enduml

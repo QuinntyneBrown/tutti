@@ -15,7 +15,7 @@ public static class TestServices
         network ??= new SimulatedNetwork(time, seed: 1);
         services.RemoveAll<TimeProvider>().AddSingleton<TimeProvider>(time).AddSingleton(time);
         services.RemoveAll<IAgentRunner>().AddSingleton<FakeAgentRunner>().AddSingleton<IAgentRunner>(sp => sp.GetRequiredService<FakeAgentRunner>());
-        services.RemoveAll<IRealtimeNotifier>().AddSingleton<FakeRealtimeNotifier>().AddSingleton<IRealtimeNotifier>(sp => sp.GetRequiredService<FakeRealtimeNotifier>());
+        services.RemoveAll<IRealtimeNotifier>().AddSingleton(sp => new FakeRealtimeNotifier(sp.GetService<Tutti.Node.Realtime.RealtimeHub>())).AddSingleton<IRealtimeNotifier>(sp => sp.GetRequiredService<FakeRealtimeNotifier>());
         services.RemoveAll<IWorkspaceProvider>().AddSingleton<FakeWorkspaceProvider>().AddSingleton<IWorkspaceProvider>(sp => sp.GetRequiredService<FakeWorkspaceProvider>());
         services.RemoveAll<ISecretStore>().AddSingleton<FakeSecretStore>().AddSingleton<ISecretStore>(sp => sp.GetRequiredService<FakeSecretStore>());
         services.RemoveAll<IProcessRunner>().AddSingleton<FakeProcessRunner>().AddSingleton<IProcessRunner>(sp => sp.GetRequiredService<FakeProcessRunner>());

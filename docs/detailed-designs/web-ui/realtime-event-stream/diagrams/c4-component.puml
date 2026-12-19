@@ -1,0 +1,17 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Real-time event stream
+
+Component(store, "LedgerStore", "Service", "JobChanged event")
+Component(feed, "LedgerChangeFeed", "IHostedService")
+Component(notifier, "RealtimeNotifier", "IRealtimeNotifier")
+Component(hub, "RealtimeHub", "Singleton", "64-event buffers")
+Component(ep, "EventEndpoints", "Minimal API", "/api/events")
+Component(session, "LocalSession", "Service", "HasValidSession")
+Rel(store, feed, "JobChanged")
+Rel(feed, notifier, "Publish(jobs, job:id)")
+Rel(notifier, hub, "Broadcast")
+Rel(ep, session, "checks")
+Rel(ep, hub, "Subscribe")
+@enduml
