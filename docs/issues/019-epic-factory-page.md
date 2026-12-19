@@ -14,7 +14,7 @@ Tick a slice when its issue is Completed. Each slice is no more than 4 days.
 
 - [x] [020 — Angular shell, tokens and theming](020-angular-shell-and-tokens.md) — 3 days
 - [x] [021 — Real-time event stream](021-realtime-event-stream.md) — 3 days
-- [ ] [022 — Client real-time service and stores](022-client-realtime-service.md) — 3 days
+- [x] [022 — Client real-time service and stores](022-client-realtime-service.md) — 3 days
 - [ ] [023 — Job board](023-job-board.md) — 4 days
 - [ ] [024 — Done-column paging and board virtualization](024-board-paging-and-virtualization.md) — 3 days
 - [ ] [025 — New job dialog](025-new-job-dialog.md) — 4 days

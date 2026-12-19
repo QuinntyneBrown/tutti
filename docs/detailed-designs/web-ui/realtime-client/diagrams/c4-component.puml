@@ -1,0 +1,16 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Client real-time service and stores
+
+Component(rt, "RealtimeEvents", "Service", "batch, backoff, online")
+Component(es, "EventSource", "Browser API", "EVENT_SOURCE token")
+Component(jobs, "JobsStore", "Service", "jobs")
+Component(node, "NodeInfoStore", "Service", "node")
+Component(draft, "JobDraftStore", "Service", "no scope")
+Component(app, "App", "Component", "start()")
+Rel(app, rt, "start()")
+Rel(rt, es, "opens")
+Rel(jobs, rt, "changes | has('jobs')")
+Rel(node, rt, "changes | has('node')")
+@enduml

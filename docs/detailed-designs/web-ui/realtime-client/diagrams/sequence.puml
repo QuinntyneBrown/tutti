@@ -1,0 +1,28 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Drop, back online, reload once — Client real-time service and stores
+
+participant Browser as W
+participant RealtimeEvents as R
+participant EventSource as E
+participant JobsStore as J
+E -> R: error
+R -> E: close()
+R -> R: retry in 1 s, 2 s, ...
+W -> R: online
+R -> E: new EventSource('/api/events')
+E -> R: ready
+R -> R: queue(jobs, node, peers, factory)
+... 50 ms ...
+R -> J: changes {jobs, ...}
+J -> J: GET /api/jobs
+@enduml

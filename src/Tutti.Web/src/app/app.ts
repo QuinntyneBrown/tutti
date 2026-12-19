@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { NodeInfoStore } from './core/node-info';
+import { RealtimeEvents } from './core/realtime-events';
 import { Theme } from './core/theme';
 import { FactoryLayout } from './shell/factory-layout/factory-layout';
 import { SkipLink } from './shell/skip-link/skip-link';
@@ -17,6 +18,7 @@ export class App {
 
   constructor() {
     inject(Theme);
+    inject(RealtimeEvents).start();
     this.node.load();
   }
 }

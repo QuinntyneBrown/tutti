@@ -1,0 +1,13 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Containers — Client real-time service and stores
+
+Container(spa, "Angular app", "TypeScript", "RealtimeEvents, stores")
+System_Boundary(n, "Tutti node") {
+  Container(sse, "/api/events", "SSE", "scope names")
+  Container(api, "/api/jobs, /api/node", "JSON")
+}
+Rel(sse, spa, "data-changed")
+Rel(spa, api, "reload on scope")
+@enduml

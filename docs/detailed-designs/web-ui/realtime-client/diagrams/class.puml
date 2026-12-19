@@ -1,0 +1,37 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Classes — Client real-time service and stores
+
+class RealtimeEvents {
+  +changes: Observable<ReadonlySet<string>>
+  +start(): void
+  -queue(scopes): void
+  -retry(): void
+  -reconnectNow(): void
+}
+class JobsStore {
+  +items: Signal<JobSummary[]>
+  +total: Signal<number>
+  +load(): void
+}
+class NodeInfoStore {
+  +node: Signal<NodeInfo>
+  +load(): void
+}
+class JobDraftStore {
+  +value: Signal<JobDraftValue>
+  +dirty: Signal<boolean>
+  +update(change): void
+}
+JobsStore --> RealtimeEvents
+NodeInfoStore --> RealtimeEvents
+@enduml

@@ -1,0 +1,11 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Client real-time service and stores
+
+Person(user, "Developer")
+System(ui, "Tutti UI", "Angular, one stream per tab")
+System(node, "Tutti node", "/api/events and /api/*")
+Rel(user, ui, "Watches, types drafts")
+Rel(ui, node, "SSE + GET", "HTTP, loopback")
+@enduml

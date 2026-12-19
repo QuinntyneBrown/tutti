@@ -4,6 +4,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { App } from './app';
 import { installFakeMedia } from './testing/media';
+import { EVENT_SOURCE } from './core/realtime-events';
+import { FakeEventSource } from './testing/fake-event-source';
 
 describe('App shell', () => {
   let http: HttpTestingController;
@@ -13,7 +15,7 @@ describe('App shell', () => {
     installFakeMedia(false);
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: EVENT_SOURCE, useValue: (url: string) => new FakeEventSource(url) }],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
   });
