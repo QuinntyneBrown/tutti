@@ -1,0 +1,13 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Push the job branch
+
+Component(w, "JobWorker", "BackgroundService")
+Component(jw, "JobWorkspaces", "Service", "HeadAsync, PushBranchAsync")
+Component(run, "ProcessRunner", "IProcessRunner", "git")
+Component(led, "LocalLedger", "Service")
+Rel(w, jw, "PushBranchAsync(base)")
+Rel(jw, run, "rev-parse HEAD; push")
+Rel(w, led, "JobCompleted(branch, headCommit)")
+@enduml

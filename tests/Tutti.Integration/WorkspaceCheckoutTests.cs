@@ -47,3 +47,26 @@ public class WorkspaceCheckoutTests
         Assert.StartsWith("Repository checkout failed: ", prepared.Error);
     }
 }
+
+public class PushBranchIntegrationTests
+{
+    // L2-030 AC5 with real git: a new commit is pushed to tutti/<jobId> on a local bare remote.
+    [IntegrationFact]
+    public async Task Pushes_new_commits_to_the_job_branch()
+    {
+        var repo = await GitFixture.CreateAsync();
+        var workspaces = new JobWorkspaces(new WorkspaceProvider(new AppDataPaths(Directory.CreateTempSubdirectory("tutti-data-").FullName)), GitFixture.Runner);
+        var job = new JobState { JobId = Guid.NewGuid(), Draft = new JobDraft { Title = "t", Prompt = "p", Repository = new JobRepository(repo.Bare, "main") } };
+        var prepared = await workspaces.PrepareAsync(job, CancellationToken.None);
+        File.WriteAllText(Path.Combine(prepared.Path!, "CHANGE.md"), "agent work");
+        await GitFixture.Git(prepared.Path, "add", ".");
+        await GitFixture.Git(prepared.Path, "-c", "user.name=Agent", "-c", "user.email=agent@example.invalid", "commit", "--quiet", "-m", "agent");
+
+        var push = await workspaces.PushBranchAsync(job.JobId, prepared.Path!, prepared.BaseCommit!, CancellationToken.None);
+
+        Assert.Null(push.Error);
+        Assert.Equal($"tutti/{job.JobId}", push.Branch);
+        Assert.Equal(40, push.HeadCommit!.Length);
+        Assert.Equal(push.HeadCommit, (await GitFixture.Git(repo.Bare, "rev-parse", $"refs/heads/tutti/{job.JobId}")).Trim());
+    }
+}

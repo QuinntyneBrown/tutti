@@ -1,0 +1,35 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Push after a successful run — Push the job branch
+
+box "Backend — Tutti.Node" #D1FADF
+  participant "JobWorker" as w
+  participant "JobWorkspaces" as jw
+  participant "LocalLedger" as l
+end box
+participant "git" as git
+w -> jw : PushBranchAsync(id, path, base)
+jw -> git : rev-parse HEAD
+alt HEAD == base
+  jw --> w : nothing to push
+  w -> l : JobCompleted(Succeeded)
+else new commits
+  jw -> git : push origin HEAD:refs/heads/tutti/<id>
+  alt pushed
+    jw --> w : branch, head
+    w -> l : JobCompleted(Succeeded, branch, headCommit)
+  else rejected
+    jw --> w : Branch push failed: ...
+    w -> l : JobCompleted(Failed, error, headCommit)
+  end
+end
+@enduml

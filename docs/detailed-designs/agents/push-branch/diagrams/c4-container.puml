@@ -1,0 +1,15 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Containers — Push the job branch
+
+System_Boundary(n, "Tutti node") {
+  Container(worker, "Job worker", ".NET", "Decides whether to push")
+  Container(ws, "Workspaces", ".NET", "rev-parse, push")
+  ContainerDb(db, "tutti.db", "SQLite", "JobCompleted with branch")
+}
+System_Ext(git, "git")
+Rel(worker, ws, "PushBranchAsync")
+Rel(ws, git, "push origin HEAD:refs/heads/tutti/<id>")
+Rel(worker, db, "JobCompleted")
+@enduml

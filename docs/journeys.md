@@ -9,7 +9,7 @@
 | J05 | Configure this computer | Set name, slots, job kinds, labels and agent CLI | 13 | 46% |
 | J06 | Consent to accept jobs | Owner allows or pauses agent work on their computer | 2.5 | 0% |
 | J07 | Submit a job | Queue an agent job; duplicates return the existing active job | 18 | 50% |
-| J08 | Run a job on a free computer | Capable peer claims job and runs agent in isolated workspace | 18 | 53% |
+| J08 | Run a job on a free computer | Capable peer claims job and runs agent in isolated workspace | 18 | 64% |
 | J09 | Watch the job board live | See jobs move between columns in real time, search, filter | 26.5 | 9% |
 | J10 | Follow a job's live output | Open job detail to stream agent output and read result | 9.5 | 0% |
 | J11 | Cancel or retry a job | Stop a queued or running job, or rerun a failed one | 5 | 0% |

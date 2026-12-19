@@ -62,8 +62,8 @@ public sealed class DriveDiskSpace : IDiskSpace
     }
 }
 
-/// <summary>A prepared workspace, or why it could not be prepared.</summary>
-public sealed record PreparedWorkspace(string? Path, string? Error)
+/// <summary>A prepared workspace, or why it could not be prepared. <see cref="BaseCommit"/> is the checked-out commit.</summary>
+public sealed record PreparedWorkspace(string? Path, string? Error, string? BaseCommit = null)
 {
     public bool Succeeded => Error is null;
 }
@@ -104,11 +104,37 @@ public sealed partial class JobWorkspaces(IWorkspaceProvider provider, IProcessR
             var error = await GitAsync(args, steps.Length == 1 ? null : path, cancellationToken);
             if (error is not null) return new PreparedWorkspace(path, CheckoutFailed + error);
         }
-        return new PreparedWorkspace(path, null);
+        return new PreparedWorkspace(path, null, await HeadAsync(path, cancellationToken));
+    }
+
+    /// <summary>The workspace's HEAD commit, or null when it has none.</summary>
+    public async Task<string?> HeadAsync(string path, CancellationToken cancellationToken)
+    {
+        var (error, lines) = await GitWithOutputAsync(["rev-parse", "HEAD"], path, cancellationToken);
+        var sha = lines.LastOrDefault()?.Trim();
+        return error is null && sha is not null && CommitSha().IsMatch(sha) ? sha.ToLowerInvariant() : null;
+    }
+
+    public const string PushFailed = "Branch push failed: ";
+
+    /// <summary>
+    /// Pushes new commits to <c>tutti/&lt;jobId&gt;</c> on the job's remote with the user's git credentials (L2-030 AC5).
+    /// Returns nothing to push when HEAD is still the checked-out commit.
+    /// </summary>
+    public async Task<BranchPush> PushBranchAsync(Guid jobId, string path, string baseCommit, CancellationToken cancellationToken)
+    {
+        var head = await HeadAsync(path, cancellationToken);
+        if (head is null || head == baseCommit) return new BranchPush(null, null, null);
+        var branch = $"tutti/{jobId}";
+        var error = await GitAsync(["push", "origin", $"HEAD:refs/heads/{branch}"], path, cancellationToken);
+        return error is null ? new BranchPush(branch, head, null) : new BranchPush(null, head, PushFailed + error);
     }
 
     /// <summary>Runs git; returns null on success, otherwise its last meaningful error line.</summary>
-    public async Task<string?> GitAsync(IReadOnlyList<string> args, string? workingDirectory, CancellationToken cancellationToken)
+    public async Task<string?> GitAsync(IReadOnlyList<string> args, string? workingDirectory, CancellationToken cancellationToken) =>
+        (await GitWithOutputAsync(args, workingDirectory, cancellationToken)).Error;
+
+    private async Task<(string? Error, List<string> Lines)> GitWithOutputAsync(IReadOnlyList<string> args, string? workingDirectory, CancellationToken cancellationToken)
     {
         var lines = new List<string>();
         var result = await processes.RunAsync(new ProcessSpec("git", args, workingDirectory, GitTimeout, GitEnvironment), line =>
@@ -116,14 +142,17 @@ public sealed partial class JobWorkspaces(IWorkspaceProvider provider, IProcessR
             lock (lines) lines.Add(line);
             return ValueTask.CompletedTask;
         }, cancellationToken);
-        if (!result.Started) return $"git could not be started ({result.StartError})";
-        if (result.TimedOut) return $"git {args[0]} timed out after {GitTimeout.TotalMinutes:0} minutes";
-        if (result.ExitCode == 0) return null;
-        return lines.LastOrDefault(l => l.StartsWith("fatal:", StringComparison.Ordinal) || l.StartsWith("error:", StringComparison.Ordinal))
+        if (!result.Started) return ($"git could not be started ({result.StartError})", lines);
+        if (result.TimedOut) return ($"git {args[0]} timed out after {GitTimeout.TotalMinutes:0} minutes", lines);
+        if (result.ExitCode == 0) return (null, lines);
+        return (lines.LastOrDefault(l => l.StartsWith("fatal:", StringComparison.Ordinal) || l.StartsWith("error:", StringComparison.Ordinal))
                ?? lines.LastOrDefault(l => !string.IsNullOrWhiteSpace(l))
-               ?? $"git {args[0]} exited with code {result.ExitCode}";
+               ?? $"git {args[0]} exited with code {result.ExitCode}", lines);
     }
 }
+
+/// <summary>The outcome of pushing the job branch: the branch and head commit, or an error.</summary>
+public sealed record BranchPush(string? Branch, string? HeadCommit, string? Error);
 
 /// <summary>Deletes workspaces 24 h after their job ends, or at once when free space falls below 1 GiB (L2-029).</summary>
 public sealed class WorkspaceJanitor(IWorkspaceProvider provider, LedgerStore store, IDiskSpace disk, IAppDataPaths paths, TimeProvider time, ILogger<WorkspaceJanitor> logger)

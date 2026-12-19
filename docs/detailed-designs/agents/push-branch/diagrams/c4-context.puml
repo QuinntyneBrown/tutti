@@ -1,0 +1,13 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Push the job branch
+
+System(node, "Tutti node", "Runs jobs and pushes their commits")
+System_Ext(git, "git", "User's credential helper")
+System_Ext(host, "Git host", "Holds tutti/<jobId>")
+Person(reviewer, "Reviewer", "Reads the job branch")
+Rel(node, git, "push", "child process")
+Rel(git, host, "HTTPS or SSH")
+Rel(reviewer, host, "Reviews")
+@enduml

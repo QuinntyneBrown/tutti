@@ -155,7 +155,16 @@ public sealed class JobWorker(
             logger.LogInformation("Job {JobId}: agent exited with code {ExitCode}{TimedOut}", job.JobId, result.ExitCode, result.TimedOut ? " (timed out)" : "");
             if (result.TimedOut) Complete(job, nodeId, JobOutcome.Failed, $"Timed out after {profile.Timeout.TotalSeconds:0} s", result.ExitCode);
             else if (result.StartError is not null) Complete(job, nodeId, JobOutcome.Failed, $"The agent could not be started: {result.StartError}", null);
-            else Complete(job, nodeId, result.ExitCode == 0 ? JobOutcome.Succeeded : JobOutcome.Failed, tail.ToString(), result.ExitCode);
+            else if (result.ExitCode != 0) Complete(job, nodeId, JobOutcome.Failed, tail.ToString(), result.ExitCode);
+            else if (job.Draft.PushBranch && workspace.BaseCommit is { } baseCommit)
+            {
+                // L2-030 AC5: push new commits to tutti/<jobId>; a failed push fails the job.
+                var push = await workspaces.PushBranchAsync(job.JobId, workspace.Path!, baseCommit, stoppingToken);
+                if (push.Error is not null) logger.LogWarning("Job {JobId}: {Error}", job.JobId, push.Error);
+                else if (push.Branch is not null) logger.LogInformation("Job {JobId}: pushed {Branch} at {Commit}", job.JobId, push.Branch, push.HeadCommit);
+                Complete(job, nodeId, push.Error is null ? JobOutcome.Succeeded : JobOutcome.Failed, push.Error ?? tail.ToString(), result.ExitCode, push.Branch, push.HeadCommit);
+            }
+            else Complete(job, nodeId, JobOutcome.Succeeded, tail.ToString(), result.ExitCode);
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
@@ -174,8 +183,12 @@ public sealed class JobWorker(
         }
     }
 
-    private void Complete(JobState job, Guid nodeId, JobOutcome outcome, string? summary, int? exitCode) =>
-        ledger.Record(new JobCompleted { JobId = job.JobId, Node = nodeId, Outcome = outcome, Summary = redactor.RedactOrNull(summary), ExitCode = exitCode });
+    private void Complete(JobState job, Guid nodeId, JobOutcome outcome, string? summary, int? exitCode, string? branch = null, string? headCommit = null) =>
+        ledger.Record(new JobCompleted
+        {
+            JobId = job.JobId, Node = nodeId, Outcome = outcome, Summary = redactor.RedactOrNull(summary), ExitCode = exitCode,
+            Branch = branch, HeadCommit = headCommit,
+        });
 
     /// <summary>The standard preamble (L2-030): job ID, workspace and the closing-summary instruction.</summary>
     public static string Preamble(JobState job, string workspace) =>

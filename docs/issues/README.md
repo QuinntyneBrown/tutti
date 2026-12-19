@@ -85,7 +85,7 @@ Work the epics in this order:
 | 006 | [Local durable storage and node identity](006-local-storage-and-identity.md) | Slice | Completed |
 | 007 | [Protect the local API](007-protect-local-api.md) | Slice | Completed |
 | 008 | [Test seams and the simulated network](008-test-seams-and-simulated-network.md) | Slice | Completed |
-| 009 | [Epic: Jobs on a single node](009-epic-single-node-jobs.md) | Epic | Open |
+| 009 | [Epic: Jobs on a single node](009-epic-single-node-jobs.md) | Epic | Completed |
 | 010 | [Ledger events and deterministic job state](010-ledger-events-and-job-state.md) | Slice | Completed |
 | 011 | [Submit a job through the API](011-submit-a-job.md) | Slice | Completed |
 | 012 | [Query jobs and job history](012-query-jobs.md) | Slice | Completed |
@@ -94,7 +94,7 @@ Work the epics in this order:
 | 015 | [Isolated job workspace and repository checkout](015-isolated-job-workspace.md) | Slice | Completed |
 | 016 | [Run the agent with a local worker](016-local-worker-runs-agent.md) | Slice | Completed |
 | 017 | [Redact credentials from output and logs](017-redact-credentials.md) | Slice | Completed |
-| 018 | [Push the job branch](018-push-job-branch.md) | Slice | Open |
+| 018 | [Push the job branch](018-push-job-branch.md) | Slice | Completed |
 | 019 | [Epic: Factory page and real-time UI](019-epic-factory-page.md) | Epic | Open |
 | 020 | [Angular shell, tokens and theming](020-angular-shell-and-tokens.md) | Slice | Open |
 | 021 | [Real-time event stream](021-realtime-event-stream.md) | Slice | Open |

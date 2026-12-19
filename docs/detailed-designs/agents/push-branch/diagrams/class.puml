@@ -1,0 +1,35 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Push the job branch
+
+class PreparedWorkspace {
+  +Path: string?
+  +Error: string?
+  +BaseCommit: string?
+}
+class BranchPush {
+  +Branch: string?
+  +HeadCommit: string?
+  +Error: string?
+}
+class JobWorkspaces {
+  +PrepareAsync(job): PreparedWorkspace
+  +HeadAsync(path): string?
+  +PushBranchAsync(jobId, path, base): BranchPush
+}
+class JobCompleted {
+  +Branch: string?
+  +HeadCommit: string?
+}
+JobWorkspaces ..> PreparedWorkspace
+JobWorkspaces ..> BranchPush
+@enduml
