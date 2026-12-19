@@ -1,0 +1,58 @@
+# 011 — Submit a job through the API
+
+**Status:** Open · **Type:** Slice · **Journey:** J07 · **Effort:** 3 days
+
+Epic: [009 — Jobs on a single node](009-epic-single-node-jobs.md)
+
+## Goal
+
+`POST /api/jobs` validates a job draft, writes `JobCreated` durably and answers `202` with the job ID within 200 ms.
+
+## Requirements
+
+Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+
+- L2-017 — Submit a job (AC2-AC4; AC1 propagation lands with slice 044)
+- L2-015 — Local durable storage (AC1)
+
+## Design
+
+- Detailed design to write: `docs/detailed-designs/jobs/submit-job/README.md`
+
+## Depends on
+
+- [007 — Protect the local API](007-protect-local-api.md)
+- [010 — Ledger events and deterministic job state](010-ledger-events-and-job-state.md)
+
+## Scope
+
+- Draft validation with problem details for every invalid field; unknown properties rejected.
+- 128 KiB request limit answered with `413` before the body is read.
+- Repository URL scheme rule (`https`, `ssh`, `git@` only).
+- Event fsynced before the response.
+
+## Out of scope
+
+- Deduplication (slice 013).
+- Dependencies (slice 059).
+
+## Acceptance tests
+
+Write each test first and watch it fail for the expected reason.
+
+- L2-017 AC1 (local part: `202`, body, `Location`, timing).
+- L2-017 AC2-AC4.
+- L2-015 AC1: kill after `202`, restart, job exists.
+
+## Definition of done
+
+See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
+
+- [ ] 1. L1/L2 requirements added or updated
+- [ ] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI) — N/A: no visible change
+- [x] 4. HTML mocks match the design (UI) — N/A: no visible change
+- [x] 5. Design system updated (UI) — N/A: no visible change
+- [ ] 6. Detailed design written
+- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`

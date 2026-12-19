@@ -1,0 +1,54 @@
+# 026 — Job detail drawer
+
+**Status:** Open · **Type:** Slice · **Journey:** J10 · **Effort:** 3 days
+
+Epic: [019 — Factory page and real-time UI](019-epic-factory-page.md)
+
+## Goal
+
+Selecting a card opens a drawer with the job's status, draft, node, attempt history, timestamps, dependencies and result, deep-linkable by job ID.
+
+## Requirements
+
+Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+
+- L2-035 — Job detail page (AC3-AC4 and the detail fields; output in slices 062-063; Cancel in slice 054)
+
+## Design
+
+- Detailed design to write: `docs/detailed-designs/web-ui/job-detail/README.md`
+- Mocks: `docs/mocks/dialogs/job-detail`
+
+## Depends on
+
+- [023 — Job board](023-job-board.md)
+
+## Scope
+
+- Drawer route parameter so `/?job=<id>` (or the chosen URL scheme) opens it; "Job not found" state.
+- Event history list from `/api/jobs/{id}/events`.
+- Busy, failed, succeeded and job-failed states.
+
+## Out of scope
+
+- Live output (slices 062-063).
+- Cancel and Retry buttons (slices 054-055).
+
+## Acceptance tests
+
+Write each test first and watch it fail for the expected reason.
+
+- L2-035 AC3-AC4.
+
+## Definition of done
+
+See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
+
+- [ ] 1. L1/L2 requirements added or updated
+- [ ] 2. Journeys updated at start
+- [ ] 3. Magic Patterns design confirmed (UI)
+- [ ] 4. HTML mocks match the design (UI)
+- [ ] 5. Design system updated (UI)
+- [ ] 6. Detailed design written
+- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`

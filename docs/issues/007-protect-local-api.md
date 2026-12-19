@@ -1,0 +1,53 @@
+# 007 — Protect the local API
+
+**Status:** Open · **Type:** Slice · **Journey:** J16 · **Effort:** 3 days
+
+Epic: [003 — Node foundation (walking skeleton)](003-epic-node-foundation.md)
+
+## Goal
+
+Only the UI served by the node can call its API: other websites, DNS-rebinding hosts and requests without a CSRF token are refused.
+
+## Requirements
+
+Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+
+- L2-044 — Local API protection (AC1-AC4)
+
+## Design
+
+- Detailed design to write: `docs/detailed-designs/node-host/local-api-protection/README.md`
+
+## Depends on
+
+- [005 — Serve the UI and API on loopback](005-local-web-host.md)
+
+## Scope
+
+- `__Host-Tutti` session cookie issued with the app shell; CSRF token in `X-CSRF-Token` on mutating requests.
+- Host header allow-list (`localhost`, `127.0.0.1`, `[::1]` on the configured port) and Origin checks.
+- CSP, `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer` on HTML responses.
+- Angular HTTP interceptor that sends the CSRF token.
+
+## Out of scope
+
+- Rate limiting of join attempts (slice 039).
+
+## Acceptance tests
+
+Write each test first and watch it fail for the expected reason.
+
+- L2-044 AC1-AC4, one acceptance test each.
+
+## Definition of done
+
+See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
+
+- [ ] 1. L1/L2 requirements added or updated
+- [ ] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI) — N/A: no visible change
+- [x] 4. HTML mocks match the design (UI) — N/A: no visible change
+- [x] 5. Design system updated (UI) — N/A: no visible change
+- [ ] 6. Detailed design written
+- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`

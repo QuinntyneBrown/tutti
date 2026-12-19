@@ -1,0 +1,54 @@
+# 006 — Local durable storage and node identity
+
+**Status:** Open · **Type:** Slice · **Journey:** J05 · **Effort:** 3 days
+
+Epic: [003 — Node foundation (walking skeleton)](003-epic-node-foundation.md)
+
+## Goal
+
+The node keeps a stable node ID and name and its settings in a SQLite database (WAL) in the per-user app-data folder, and reports clearly when storage is broken.
+
+## Requirements
+
+Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+
+- L2-015 — Local durable storage (AC2-AC3; AC1 lands with slice 011)
+
+## Design
+
+- Detailed design to write: `docs/detailed-designs/node-host/local-storage/README.md`
+
+## Depends on
+
+- [004 — Scaffold the node solution and test harness](004-scaffold-node-solution.md)
+
+## Scope
+
+- Per-OS app-data path resolver behind an interface; schema migrations run at start-up.
+- Node identity (UUID v4) and default node name (computer name) created once and kept.
+- Minimal `GET /api/health` with the `storage` component; the node does not join the mesh when storage is unhealthy.
+
+## Out of scope
+
+- Ledger tables (slice 010).
+- Mesh and agent health components (slice 077).
+
+## Acceptance tests
+
+Write each test first and watch it fail for the expected reason.
+
+- L2-015 AC2: restart keeps node ID and name.
+- L2-015 AC3: unopenable database gives `storage: unhealthy` and a logged path.
+
+## Definition of done
+
+See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
+
+- [ ] 1. L1/L2 requirements added or updated
+- [ ] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI) — N/A: no visible change
+- [x] 4. HTML mocks match the design (UI) — N/A: no visible change
+- [x] 5. Design system updated (UI) — N/A: no visible change
+- [ ] 6. Detailed design written
+- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`

@@ -1,0 +1,53 @@
+# 052 — Node settings drawer
+
+**Status:** Open · **Type:** Slice · **Journey:** J05 · **Effort:** 4 days
+
+Epic: [043 — Replicated ledger and distributed scheduling](043-epic-distributed-scheduling.md)
+
+## Goal
+
+The owner edits this computer's name, slots, accepting state, kinds, labels and agent profiles, re-checks the agent, reveals the join code, rotates the secret and leaves the factory from one drawer.
+
+## Requirements
+
+Restore or rewrite these in `docs/specs/` (definition of done step 1). Their source text is in the original specs at commit `cb87488` (`git show cb87488:docs/specs/L2.md`).
+
+- L2-037 — Settings page (AC1-AC4, adapted to the drawer)
+
+## Design
+
+- Detailed design to write: `docs/detailed-designs/web-ui/node-settings/README.md`
+- Mocks: `docs/mocks/dialogs/node-settings`
+
+## Depends on
+
+- [047 — Node settings API and capabilities](047-node-settings-and-capabilities.md)
+- [048 — Owner consent to accept jobs](048-owner-consent.md)
+- [039 — Join codes and joining a factory](039-join-codes-and-joining.md)
+- [041 — Leave a factory](041-leave-factory.md)
+- [042 — Rotate the factory secret](042-rotate-factory-secret.md)
+
+## Scope
+
+- Drawer in default, invalid, busy and failed states; unsaved edits survive real-time updates.
+- Masked join code revealed for 60 s.
+- Update L2-037 to the drawer design.
+
+## Acceptance tests
+
+Write each test first and watch it fail for the expected reason.
+
+- L2-037 AC1-AC4.
+
+## Definition of done
+
+See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
+
+- [ ] 1. L1/L2 requirements added or updated
+- [ ] 2. Journeys updated at start
+- [ ] 3. Magic Patterns design confirmed (UI)
+- [ ] 4. HTML mocks match the design (UI)
+- [ ] 5. Design system updated (UI)
+- [ ] 6. Detailed design written
+- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
