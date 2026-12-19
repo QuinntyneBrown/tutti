@@ -70,6 +70,12 @@ public sealed class LedgerStore(NodeDatabase database)
         return ReadEvents(connection, null, jobId);
     }
 
+    public int CountEvents()
+    {
+        using var connection = database.Open();
+        return Convert.ToInt32(Scalar(connection, null, "SELECT COUNT(*) FROM ledger_events;"));
+    }
+
     /// <summary>The highest timestamp in the ledger, so the clock never goes back after a restart.</summary>
     public long MaxTimestamp()
     {

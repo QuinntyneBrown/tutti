@@ -1,0 +1,11 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Submit a job
+
+Person(user, "User", "Queues agent work")
+System(node, "Tutti node", "Validates drafts and records jobs")
+System_Ext(peers, "Peer nodes", "Receive the job later (slice 044)")
+Rel(user, node, "POST /api/jobs", "HTTP on loopback")
+Rel(node, peers, "Replicates JobCreated")
+@enduml

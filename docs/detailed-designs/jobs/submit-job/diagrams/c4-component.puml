@@ -1,0 +1,19 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Submit a job
+
+Container_Boundary(api, "Local API") {
+  Component(protect, "LocalApiProtection", "Middleware", "Host, Origin, CSRF")
+  Component(ep, "JobEndpoints", "Minimal API", "POST /api/jobs")
+  Component(body, "JsonBody", "Helper", "128 KiB limit, JSON parse")
+  Component(parser, "JobDraftParser", "Static", "Field rules, error codes")
+  Component(sub, "JobSubmission", "Service", "Records JobCreated")
+  Component(ledger, "LocalLedger", "Service", "Durable event write")
+}
+Rel(protect, ep, "Passes valid requests")
+Rel(ep, body, "ReadAsync")
+Rel(ep, parser, "Parse")
+Rel(ep, sub, "Submit")
+Rel(sub, ledger, "Record")
+@enduml

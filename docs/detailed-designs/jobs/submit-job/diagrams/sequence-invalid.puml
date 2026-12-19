@@ -1,0 +1,23 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Refuse an invalid draft — Submit a job
+
+participant "Web UI" as ui
+box "Backend — Tutti.Node" #D1FADF
+  participant "JobEndpoints" as ep
+  participant "JobDraftParser" as p
+end box
+ui -> ep : POST /api/jobs {colour, file:// url}
+ep -> p : Parse(json)
+p --> ep : errors {colour, prompt, repository.url}, code repository-url-scheme
+ep --> ui : 400 problem details
+@enduml

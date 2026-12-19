@@ -1,0 +1,36 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Submit a valid draft — Submit a job
+
+actor User as u
+box "Frontend — Angular" #E0F2FE
+  participant "Web UI" as ui
+end box
+box "Backend — Tutti.Node" #D1FADF
+  participant "JobEndpoints" as ep
+  participant "JobDraftParser" as p
+  participant "JobSubmission" as s
+  participant "LocalLedger" as l
+end box
+database "tutti.db" as db
+u -> ui : Queue job
+ui -> ep : POST /api/jobs (CSRF token)
+ep -> ep : JsonBody.ReadAsync (<= 128 KiB)
+ep -> p : Parse(json)
+p --> ep : draft
+ep -> s : Submit(draft)
+s -> l : Record(JobCreated)
+l -> db : INSERT + COMMIT (synchronous FULL)
+l --> s : event
+s --> ep : jobId, Queued
+ep --> ui : 202 Accepted, Location
+@enduml

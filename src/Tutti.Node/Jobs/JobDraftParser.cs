@@ -1,0 +1,165 @@
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
+namespace Tutti.Node.Jobs;
+
+/// <summary>The outcome of validating a draft: the draft, or every invalid field (and an error code).</summary>
+public sealed record DraftValidation(JobDraft? Draft, Dictionary<string, string[]> Errors, string? Code)
+{
+    public bool IsValid => Draft is not null;
+}
+
+/// <summary>
+/// Strict parsing and validation of a job draft (L2-020). Every field is checked so that the problem
+/// details list each invalid one; unknown properties are errors. Also used for drafts from peers (L2-046).
+/// </summary>
+public static partial class JobDraftParser
+{
+    public const int MaxTitle = 200;
+    public const int MaxPrompt = 65_536;
+    public const int MaxUrl = 2048;
+    public const int MaxRef = 255;
+    public const int MaxCapabilities = 16;
+    public const int MaxDependencies = 32;
+    public const int MaxDedupKey = 128;
+
+    [GeneratedRegex("^[a-z0-9][a-z0-9:._-]{0,63}$")]
+    public static partial Regex CapabilityPattern();
+
+    [GeneratedRegex(@"^git@[A-Za-z0-9.-]+:[^\s]+$")]
+    private static partial Regex ScpLikeUrl();
+
+    private static readonly HashSet<string> Known =
+        ["kind", "title", "prompt", "repository", "requiredCapabilities", "priority", "dependsOn", "dedupKey", "maxAttempts", "pushBranch"];
+
+    public static DraftValidation Parse(JsonElement root)
+    {
+        var errors = new Dictionary<string, string[]>();
+        string? code = null;
+        void Error(string field, string message) => errors[field] = [.. errors.GetValueOrDefault(field, []), message];
+
+        if (root.ValueKind != JsonValueKind.Object)
+            return new DraftValidation(null, new() { [""] = ["The body must be a JSON object."] }, null);
+
+        foreach (var p in root.EnumerateObject())
+            if (!Known.Contains(p.Name)) Error(p.Name, "Unknown property.");
+
+        var kind = ParseEnum<JobKind>(root, "kind", required: true, Error);
+        var title = ParseText(root, "title", MaxTitle, required: true, Error);
+        var prompt = ParseText(root, "prompt", MaxPrompt, required: true, Error);
+        var priority = ParseEnum<JobPriority>(root, "priority", required: false, Error) ?? JobPriority.Normal;
+
+        JobRepository? repository = null;
+        if (root.TryGetProperty("repository", out var repo) && repo.ValueKind != JsonValueKind.Null)
+        {
+            if (repo.ValueKind != JsonValueKind.Object) Error("repository", "Must be an object with url and ref.");
+            else
+            {
+                foreach (var p in repo.EnumerateObject())
+                    if (p.Name is not ("url" or "ref")) Error($"repository.{p.Name}", "Unknown property.");
+                var url = ParseText(repo, "url", MaxUrl, required: true, Error, prefix: "repository.");
+                var gitRef = ParseText(repo, "ref", MaxRef, required: false, Error, prefix: "repository.");
+                if (url is not null && !IsAllowedRepositoryUrl(url))
+                {
+                    Error("repository.url", "Use an https://, ssh:// or git@ URL.");
+                    code = "repository-url-scheme";
+                }
+                if (url is not null) repository = new JobRepository(url, gitRef);
+            }
+        }
+
+        var capabilities = ParseArray(root, "requiredCapabilities", MaxCapabilities, Error, (e, field) =>
+        {
+            if (e.ValueKind == JsonValueKind.String && CapabilityPattern().IsMatch(e.GetString()!)) return e.GetString();
+            Error(field, "Use lower-case letters, digits and : . _ - (at most 64 characters).");
+            return null;
+        });
+        var dependsOn = ParseArray(root, "dependsOn", MaxDependencies, Error, (e, field) =>
+        {
+            if (e.ValueKind == JsonValueKind.String && Guid.TryParse(e.GetString(), out var id)) return (Guid?)id;
+            Error(field, "Must be a job ID.");
+            return null;
+        });
+        var dedupKey = ParseText(root, "dedupKey", MaxDedupKey, required: false, Error);
+
+        var maxAttempts = 3;
+        if (root.TryGetProperty("maxAttempts", out var attempts) && attempts.ValueKind != JsonValueKind.Null)
+        {
+            if (attempts.ValueKind != JsonValueKind.Number || !attempts.TryGetInt32(out maxAttempts) || maxAttempts is < 1 or > 5)
+                Error("maxAttempts", "Must be a whole number from 1 to 5.");
+        }
+
+        var pushBranch = false;
+        if (root.TryGetProperty("pushBranch", out var push) && push.ValueKind != JsonValueKind.Null)
+        {
+            if (push.ValueKind is JsonValueKind.True or JsonValueKind.False) pushBranch = push.GetBoolean();
+            else Error("pushBranch", "Must be true or false.");
+        }
+
+        if (errors.Count > 0) return new DraftValidation(null, errors, code);
+        return new DraftValidation(new JobDraft
+        {
+            Kind = kind!.Value,
+            Title = title!,
+            Prompt = prompt!,
+            Repository = repository,
+            RequiredCapabilities = capabilities.Select(c => c!).Distinct().ToArray(),
+            Priority = priority,
+            DependsOn = dependsOn.Select(d => d!.Value).Distinct().ToArray(),
+            DedupKey = dedupKey,
+            MaxAttempts = maxAttempts,
+            PushBranch = pushBranch,
+        }, errors, null);
+    }
+
+    /// <summary>Validates a draft that is already typed, for example one received from a peer (L2-046).</summary>
+    public static DraftValidation Validate(JobDraft draft) =>
+        Parse(JsonSerializer.SerializeToElement(draft, Ledger.LedgerJson.Options));
+
+    public static bool IsAllowedRepositoryUrl(string url) =>
+        (Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme is "https" or "ssh" && !string.IsNullOrEmpty(uri.Host))
+        || ScpLikeUrl().IsMatch(url);
+
+    private static string? ParseText(JsonElement obj, string name, int max, bool required, Action<string, string> error, string prefix = "")
+    {
+        var field = prefix + name;
+        if (!obj.TryGetProperty(name, out var value) || value.ValueKind == JsonValueKind.Null)
+        {
+            if (required) error(field, "Required.");
+            return null;
+        }
+        if (value.ValueKind != JsonValueKind.String) { error(field, "Must be text."); return null; }
+        var text = value.GetString()!;
+        if (string.IsNullOrWhiteSpace(text)) { error(field, required ? "Required." : "Must not be blank."); return null; }
+        if (text.Length > max) { error(field, $"Must be at most {max:N0} characters."); return null; }
+        return text;
+    }
+
+    private static T? ParseEnum<T>(JsonElement obj, string name, bool required, Action<string, string> error) where T : struct, Enum
+    {
+        if (!obj.TryGetProperty(name, out var value) || value.ValueKind == JsonValueKind.Null)
+        {
+            if (required) error(name, "Required.");
+            return null;
+        }
+        if (value.ValueKind == JsonValueKind.String)
+        {
+            var text = value.GetString()!;
+            foreach (var option in Enum.GetValues<T>())
+                if (string.Equals(option.ToString(), text, StringComparison.OrdinalIgnoreCase) && text == text.ToLowerInvariant()) return option;
+        }
+        error(name, $"Must be one of {string.Join(", ", Enum.GetNames<T>().Select(n => n.ToLowerInvariant()))}.");
+        return null;
+    }
+
+    private static List<T> ParseArray<T>(JsonElement obj, string name, int max, Action<string, string> error, Func<JsonElement, string, T> item)
+    {
+        var list = new List<T>();
+        if (!obj.TryGetProperty(name, out var value) || value.ValueKind == JsonValueKind.Null) return list;
+        if (value.ValueKind != JsonValueKind.Array) { error(name, "Must be a list."); return list; }
+        if (value.GetArrayLength() > max) { error(name, $"At most {max} items."); return list; }
+        var i = 0;
+        foreach (var e in value.EnumerateArray()) list.Add(item(e, $"{name}[{i++}]"));
+        return list;
+    }
+}

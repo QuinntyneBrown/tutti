@@ -1,0 +1,48 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Submit a job
+
+class JobDraft {
+  +Kind: JobKind
+  +Title: string
+  +Prompt: string
+  +Repository: JobRepository?
+  +RequiredCapabilities: list
+  +Priority: JobPriority
+  +DependsOn: list
+  +DedupKey: string?
+  +MaxAttempts: int
+  +PushBranch: bool
+}
+class DraftValidation {
+  +Draft: JobDraft?
+  +Errors: map
+  +Code: string?
+  +IsValid: bool
+}
+class JobDraftParser <<static>> {
+  +Parse(json): DraftValidation
+  +Validate(draft): DraftValidation
+  +IsAllowedRepositoryUrl(url): bool
+}
+class JobSubmission {
+  +Submit(draft, retryOf): SubmitResult
+}
+class SubmitResult {
+  +JobId: Guid
+  +Status: JobStatus
+  +Deduplicated: bool
+}
+JobDraftParser ..> DraftValidation
+DraftValidation --> JobDraft
+JobSubmission ..> SubmitResult
+@enduml

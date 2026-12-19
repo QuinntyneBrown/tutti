@@ -1,0 +1,15 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Containers — Submit a job
+
+Person(user, "User")
+System_Boundary(n, "Tutti node") {
+  Container(ui, "Web UI", "Angular", "New job dialog (slice 025)")
+  Container(api, "Local API", "ASP.NET Core", "POST /api/jobs")
+  ContainerDb(db, "tutti.db", "SQLite", "ledger_events, jobs")
+}
+Rel(user, ui, "Fills in")
+Rel(ui, api, "Posts draft", "JSON")
+Rel(api, db, "Commits JobCreated")
+@enduml

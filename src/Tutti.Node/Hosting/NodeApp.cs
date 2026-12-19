@@ -6,6 +6,7 @@ using Microsoft.Extensions.FileProviders;
 using Tutti.Node.Api;
 using Tutti.Node.Health;
 using Tutti.Node.Identity;
+using Tutti.Node.Jobs;
 using Tutti.Node.Ledger;
 using Tutti.Node.Security;
 using Tutti.Node.Storage;
@@ -43,6 +44,7 @@ public static class NodeApp
         builder.Services.AddSingleton<LedgerClock>();
         builder.Services.AddSingleton<LedgerStore>();
         builder.Services.AddSingleton<LocalLedger>();
+        builder.Services.AddSingleton<JobSubmission>();
         configure?.Invoke(builder);
 
         var app = builder.Build();
@@ -55,7 +57,7 @@ public static class NodeApp
         app.UseMiddleware<LocalApiProtection>();
         app.UseStaticFiles(new StaticFileOptions { FileProvider = new ShellHidingFileProvider(files) });
 
-        app.MapGroup("/api").MapNodeEndpoints();
+        app.MapGroup("/api").MapNodeEndpoints().MapJobEndpoints();
         app.MapFallback("/api/{**path}", () => Results.NotFound());
 
         // L2-042 AC2: "/" and any other path is a client-side route, so it gets the app shell.
