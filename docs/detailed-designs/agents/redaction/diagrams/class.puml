@@ -1,0 +1,35 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Redact credentials from output and logs
+
+class Redactor {
+  +Mask: string
+  +Redact(text): string
+  +RedactOrNull(text): string?
+  +Refresh()
+}
+class RedactingLoggerFactory {
+  +CreateLogger(category): ILogger
+  +Create(services): ILoggerFactory
+}
+class RedactingLogger
+class RedactedState
+class RedactedException {
+  +OriginalType: string
+}
+interface IProcessEnvironment
+Redactor --> IProcessEnvironment
+RedactingLoggerFactory --> Redactor
+RedactingLoggerFactory ..> RedactingLogger
+RedactingLogger ..> RedactedState
+RedactingLogger ..> RedactedException
+@enduml

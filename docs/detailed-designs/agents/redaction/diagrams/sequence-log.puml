@@ -1,0 +1,23 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Redact a log message — Redact credentials from output and logs
+
+participant "Any component" as c
+box "Backend — Tutti.Node" #D1FADF
+  participant "RedactingLogger" as rl
+  participant "Redactor" as r
+  participant "Providers" as p
+end box
+c -> rl : LogError(ex, "Job {JobId} failed")
+rl -> r : Redact(message), Redact(state values), Redact(ex.ToString())
+rl -> p : Log(RedactedState, RedactedException)
+@enduml

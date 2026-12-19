@@ -1,0 +1,15 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Containers — Redact credentials from output and logs
+
+System_Boundary(n, "Tutti node") {
+  Container(worker, "Job worker", ".NET", "Redacts each line")
+  Container(logging, "Logging", "Microsoft.Extensions.Logging", "Redacting factory")
+  ContainerDb(db, "tutti.db", "SQLite", "Results in the ledger")
+  ContainerDb(out, "output/*.log", "Files", "Masked output")
+}
+Rel(worker, out, "Masked lines")
+Rel(worker, db, "Masked summaries")
+Rel(worker, logging, "Log calls")
+@enduml

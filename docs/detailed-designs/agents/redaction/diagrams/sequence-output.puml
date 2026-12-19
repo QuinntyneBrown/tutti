@@ -1,0 +1,29 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Redact a line of agent output — Redact credentials from output and logs
+
+participant "Agent CLI" as a
+box "Backend — Tutti.Node" #D1FADF
+  participant "JobWorker" as w
+  participant "Redactor" as r
+  participant "OutputLog" as o
+  participant "LocalLedger" as l
+end box
+a -> w : "token is ghp_..."
+w -> r : Redact(line)
+r --> w : "token is [REDACTED]"
+w -> o : Append(masked)
+w -> w : tail.Add(masked)
+... agent exits ...
+w -> r : RedactOrNull(summary)
+w -> l : JobCompleted(summary masked)
+@enduml

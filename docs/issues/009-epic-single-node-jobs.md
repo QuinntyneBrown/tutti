@@ -19,7 +19,7 @@ Tick a slice when its issue is Completed. Each slice is no more than 4 days.
 - [x] [014 — Agent profiles and CLI probe](014-agent-profiles-and-probe.md) — 3 days
 - [x] [015 — Isolated job workspace and repository checkout](015-isolated-job-workspace.md) — 3 days
 - [x] [016 — Run the agent with a local worker](016-local-worker-runs-agent.md) — 4 days
-- [ ] [017 — Redact credentials from output and logs](017-redact-credentials.md) — 2.5 days
+- [x] [017 — Redact credentials from output and logs](017-redact-credentials.md) — 2.5 days
 - [ ] [018 — Push the job branch](018-push-job-branch.md) — 2 days
 
 ## Done when

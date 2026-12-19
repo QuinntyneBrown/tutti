@@ -30,6 +30,7 @@ public sealed class JobWorker(
     JobWorkspaces workspaces,
     IAgentRunner runner,
     OutputLog output,
+    Security.Redactor redactor,
     IConfiguration configuration,
     TimeProvider time,
     ILogger<JobWorker> logger) : BackgroundService
@@ -137,13 +138,15 @@ public sealed class JobWorker(
             }
 
             ledger.Record(new JobStarted { JobId = job.JobId, Node = nodeId });
+            redactor.Refresh();
             var tail = new OutputTail(SummaryLength);
             var prompt = Preamble(job, workspace.Path!) + job.Draft.Prompt;
             var request = new AgentRunRequest(executable, AgentArguments.Build(profile, prompt, null, workspace.Path!), workspace.Path!, profile.Timeout);
             logger.LogInformation("Job {JobId}: starting agent {Agent} in {Workspace}", job.JobId, profile.Name, workspace.Path);
 
-            var result = await runner.RunAsync(request, line =>
+            var result = await runner.RunAsync(request, raw =>
             {
+                var line = redactor.Redact(raw); // L2-048: before it is stored, streamed or summarised
                 output.Append(job.JobId, line);
                 tail.Add(line);
                 return ValueTask.CompletedTask;
@@ -172,7 +175,7 @@ public sealed class JobWorker(
     }
 
     private void Complete(JobState job, Guid nodeId, JobOutcome outcome, string? summary, int? exitCode) =>
-        ledger.Record(new JobCompleted { JobId = job.JobId, Node = nodeId, Outcome = outcome, Summary = summary, ExitCode = exitCode });
+        ledger.Record(new JobCompleted { JobId = job.JobId, Node = nodeId, Outcome = outcome, Summary = redactor.RedactOrNull(summary), ExitCode = exitCode });
 
     /// <summary>The standard preamble (L2-030): job ID, workspace and the closing-summary instruction.</summary>
     public static string Preamble(JobState job, string workspace) =>

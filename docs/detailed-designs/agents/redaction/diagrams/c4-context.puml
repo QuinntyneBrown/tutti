@@ -1,0 +1,13 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Redact credentials from output and logs
+
+System(node, "Tutti node", "Masks credentials")
+System_Ext(agent, "Agent CLI", "Prints output that may hold tokens")
+System_Ext(peers, "Peer nodes", "Receive results and output")
+System_Ext(logs, "Log readers", "Operators")
+Rel(agent, node, "stdout / stderr")
+Rel(node, peers, "Redacted results and output")
+Rel(node, logs, "Redacted logs")
+@enduml

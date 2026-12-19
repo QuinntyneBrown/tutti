@@ -1,0 +1,15 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Redact credentials from output and logs
+
+Container_Boundary(s, "Security") {
+  Component(r, "Redactor", "Service", "Env values + token patterns")
+  Component(f, "RedactingLoggerFactory", "ILoggerFactory", "Wraps every logger")
+}
+Component(w, "JobWorker", "BackgroundService")
+Component(env, "IProcessEnvironment", "Seam")
+Rel(w, r, "Redact(line), Refresh()")
+Rel(f, r, "Redact(message, values, exception)")
+Rel(r, env, "All()")
+@enduml
