@@ -1,4 +1,30 @@
-<main id="main">
-  <h1>Tutti</h1>
-  <router-outlet />
-</main>
+<div class="app-frame">
+  <app-skip-link target="main" />
+  <app-top-bar
+    [title]="node.node()?.name ?? null"
+    [syncText]="node.state() === 'error' ? 'this computer is not responding' : 'this computer only'"
+  />
+  <main id="main" class="factory" tabindex="-1" [attr.aria-busy]="node.state() === 'loading'">
+    @switch (node.state()) {
+      @case ('error') {
+        <div class="factory__notice app__notice" role="alert">
+          <p class="factory__notice-title">Couldn't load the factory</p>
+          <p class="factory__notice-text">The Tutti service on this computer isn't answering. It restarts on its own within a few seconds.</p>
+          <button class="btn" type="button" (click)="node.load()">Try again</button>
+        </div>
+      }
+      @case ('loading') {
+        <app-factory-layout>
+          <div network><span class="skeleton app__skeleton-ring"></span></div>
+          <div jobs><span class="skeleton skeleton--text"></span><span class="skeleton skeleton--text"></span></div>
+          <div activity><span class="skeleton skeleton--text"></span></div>
+        </app-factory-layout>
+      }
+      @default {
+        <app-factory-layout>
+          <span networkMeta class="factory__meta">This computer</span>
+        </app-factory-layout>
+      }
+    }
+  </main>
+</div>

@@ -1,0 +1,39 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Classes — App shell, tokens and theming
+
+class Theme {
+  -system: Signal<ThemeName>
+  -chosen: Signal<ThemeName | null>
+  +current: Signal<ThemeName>
+  +toggle(): void
+}
+class NodeInfoStore {
+  +state: Signal<LoadState>
+  +node: Signal<NodeInfo | null>
+  +load(): void
+}
+class TopBar {
+  +title: input
+  +syncText: input
+  +newJob: output
+  +settings: output
+}
+class SkipLink {
+  +target: input
+  +skip(event): void
+}
+class App
+App --> NodeInfoStore
+App --> Theme
+TopBar --> Theme
+@enduml

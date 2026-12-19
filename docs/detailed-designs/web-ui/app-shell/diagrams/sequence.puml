@@ -1,0 +1,28 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Theme follows the OS, then the toggle — App shell, tokens and theming
+
+actor User
+participant OS
+participant Theme
+participant "<html>" as Html
+Theme -> OS: matchMedia(prefers-color-scheme: dark)
+OS --> Theme: matches = true
+Theme -> Html: data-theme = dark
+OS -> Theme: change (matches = false)
+Theme -> Html: data-theme = light
+User -> Theme: toggle()
+Theme -> Theme: chosen = dark; localStorage tutti-theme = dark
+Theme -> Html: data-theme = dark
+OS -> Theme: change (matches = false)
+note right of Theme: chosen wins; no change
+@enduml

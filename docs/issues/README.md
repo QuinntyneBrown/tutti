@@ -96,7 +96,7 @@ Work the epics in this order:
 | 017 | [Redact credentials from output and logs](017-redact-credentials.md) | Slice | Completed |
 | 018 | [Push the job branch](018-push-job-branch.md) | Slice | Completed |
 | 019 | [Epic: Factory page and real-time UI](019-epic-factory-page.md) | Epic | Open |
-| 020 | [Angular shell, tokens and theming](020-angular-shell-and-tokens.md) | Slice | Open |
+| 020 | [Angular shell, tokens and theming](020-angular-shell-and-tokens.md) | Slice | Completed |
 | 021 | [Real-time event stream](021-realtime-event-stream.md) | Slice | Open |
 | 022 | [Client real-time service and stores](022-client-realtime-service.md) | Slice | Open |
 | 023 | [Job board](023-job-board.md) | Slice | Open |

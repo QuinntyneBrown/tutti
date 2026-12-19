@@ -1,0 +1,15 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Containers — App shell, tokens and theming
+
+Person(user, "Developer")
+System_Boundary(n, "Tutti node") {
+  Container(spa, "Angular app", "TypeScript", "App frame")
+  Container(api, "Node API", "ASP.NET Core", "/api/node")
+}
+Container_Ext(ds, "Design system", "CSS", "tokens.css, components.css")
+Rel(user, spa, "Uses")
+Rel(spa, api, "GET /api/node")
+Rel(spa, ds, "bundled at build")
+@enduml

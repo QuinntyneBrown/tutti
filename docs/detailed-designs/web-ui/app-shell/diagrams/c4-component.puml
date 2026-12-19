@@ -1,0 +1,19 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — App shell, tokens and theming
+
+Component(app, "App", "Component", "Frame and page states")
+Component(skip, "SkipLink", "Component")
+Component(top, "TopBar", "Component", "Brand, title, actions")
+Component(lock, "BrandLockup", "Component", "SVG")
+Component(grid, "FactoryLayout", "Component", "Three regions")
+Component(theme, "Theme", "Service", "data-theme")
+Component(info, "NodeInfoStore", "Service", "GET /api/node")
+Rel(app, skip, "renders")
+Rel(app, top, "renders")
+Rel(app, grid, "renders")
+Rel(top, lock, "renders")
+Rel(top, theme, "toggle()")
+Rel(app, info, "load()")
+@enduml

@@ -509,3 +509,43 @@ legend { font: var(--text-label); padding: 0; margin-bottom: var(--space-2); }
 .tag-input .input { flex: 1 1 10rem; min-width: 0; }
 /* Quiet danger: low-emphasis destructive entry point that opens a confirmation. */
 .btn--danger-quiet { --btn-bg: transparent; --btn-border: transparent; --btn-fg: var(--color-danger-fg); --btn-bg-hover: var(--color-danger-bg); --btn-bg-active: var(--color-danger-bg); }
+
+/* ---------- App frame (Magic Patterns "Tutti App" › Factory, issue 020) ----
+   The factory page fills the viewport: the top bar, then a grid of three
+   regions split by 1px hairlines — Computers on the left (5fr), Jobs over
+   Activity on the right (7fr). Below 992px the regions stack and the page
+   scrolls; from 992px each region scrolls inside itself. */
+.app-frame { display: flex; flex-direction: column; min-height: 100dvh; background: var(--color-bg-canvas); }
+@media (min-width: 62rem) { .app-frame { height: 100dvh; overflow: hidden; } }
+.app-frame .topbar { position: static; background: var(--color-bg-canvas); flex-wrap: wrap; row-gap: var(--space-3); padding-block: var(--space-3); }
+.topbar__context { display: flex; align-items: center; gap: var(--space-2); min-width: 0; font: var(--text-body-sm); }
+.topbar__context .topbar__factory { color: var(--color-fg-default); font-weight: var(--font-weight-semibold); overflow: hidden; text-overflow: ellipsis; }
+.topbar__network { display: none; color: var(--color-fg-muted); white-space: nowrap; }
+@media (min-width: 36rem) { .topbar__network { display: inline; } }
+.topbar__actions { margin-left: auto; display: flex; align-items: center; gap: var(--space-1); }
+@media (min-width: 36rem) { .topbar__actions { gap: var(--space-2); } }
+.sync-pill { display: none; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-3); border: 1px solid var(--color-border-default); border-radius: var(--radius-full); background: var(--color-bg-surface); font: var(--text-caption); font-family: var(--font-family-mono); color: var(--color-fg-muted); white-space: nowrap; }
+@media (min-width: 48rem) { .sync-pill { display: inline-flex; } }
+.sync-pill__dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--color-success-icon); flex: none; }
+.sync-pill--warning .sync-pill__dot { background: var(--color-warning-icon); }
+.sync-pill__value { color: var(--color-fg-default); }
+.factory { flex: 1; display: grid; gap: 1px; background: var(--color-border-default); min-height: 0; }
+@media (min-width: 62rem) { .factory { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } }
+.factory__work { display: grid; gap: 1px; background: var(--color-border-default); min-height: 0; }
+@media (min-width: 62rem) { .factory__work { grid-template-rows: minmax(0, 1fr) 14rem; } }
+.factory__region { display: flex; flex-direction: column; min-height: 0; background: var(--color-bg-canvas); }
+.factory__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); padding: var(--space-4) var(--layout-margin) 0; }
+.factory__title { font: var(--text-label); font-weight: var(--font-weight-semibold); }
+.factory__meta { font: var(--text-caption); color: var(--color-fg-muted); }
+.factory__body { flex: 1; min-height: 0; overflow-y: auto; padding-block: var(--space-3); }
+.factory__body:focus-visible { outline-offset: calc(-1 * var(--focus-ring-width)); }
+.factory__notice { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); padding: var(--space-8) var(--layout-margin); }
+.factory__notice-title { font: var(--text-label); font-weight: var(--font-weight-semibold); }
+.factory__notice-text { font: var(--text-body-sm); color: var(--color-fg-muted); max-width: 28rem; }
+.topbar__context h1.topbar__factory { margin: 0; font: inherit; font-weight: var(--font-weight-semibold); padding-left: var(--space-3); }
+.factory__head h2 { font: var(--text-label); font-weight: var(--font-weight-semibold); margin: 0; }
+.factory__region > :not(.factory__head):not(.factory__body) { margin-inline: var(--layout-margin); }
+.factory__region > :not(.factory__head) { margin-top: var(--space-3); }
+@media (min-width: 62rem) { .factory__region { overflow-y: auto; } }
+.factory .peer-strip { grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); overflow: visible; }
+.factory__body.list .list__body { font: var(--text-body-sm); color: var(--color-fg-muted); }

@@ -32,7 +32,7 @@
   if (params.get('chrome') === '0') root.dataset.chrome = 'off';
 
   document.addEventListener('click', function (event) {
-    var toggle = event.target.closest('[data-theme-toggle]');
+    var toggle = event.target.closest('[data-theme-toggle], [data-theme-toggle-app]');
     if (toggle) { applyTheme(currentTheme() === 'dark' ? 'light' : 'dark', true); return; }
     var chrome = event.target.closest('[data-chrome-toggle]');
     if (chrome) { root.dataset.chrome = root.dataset.chrome === 'off' ? 'on' : 'off'; return; }

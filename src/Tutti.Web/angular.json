@@ -8,7 +8,12 @@
   "projects": {
     "tutti-web": {
       "projectType": "application",
-      "schematics": {},
+      "schematics": {
+        "@schematics/angular:component": {
+          "style": "scss",
+          "changeDetection": "OnPush"
+        }
+      },
       "root": "",
       "sourceRoot": "src",
       "prefix": "app",
@@ -25,12 +30,15 @@
               }
             ],
             "styles": [
-              "src/styles.css"
+              "../../docs/design-system/tokens/tokens.css",
+              "../../docs/design-system/assets/components.css",
+              "src/styles.scss"
             ],
             "outputPath": {
               "base": "../Tutti.Node/wwwroot",
               "browser": ""
-            }
+            },
+            "inlineStyleLanguage": "scss"
           },
           "configurations": {
             "production": {

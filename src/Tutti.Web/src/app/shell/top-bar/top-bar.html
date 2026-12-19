@@ -1,0 +1,40 @@
+<header class="topbar">
+  <a class="topbar__brand" href="/" aria-label="Tutti home"><app-brand-lockup /></a>
+  <div class="topbar__context">
+    @if (title(); as title) {
+      <h1 class="topbar__factory">{{ title }}</h1>
+    } @else {
+      <h1 class="topbar__factory"><span class="skeleton skeleton--text top-bar__title-skeleton"></span></h1>
+    }
+    @if (network(); as network) {
+      <span class="text-subtle" aria-hidden="true">·</span>
+      <span class="topbar__network">{{ network }}</span>
+    }
+  </div>
+  <div class="topbar__actions">
+    <span class="sync-pill" [class.sync-pill--warning]="sync() === 'warning'">
+      <span class="sync-pill__dot" aria-hidden="true"></span>
+      <span class="sync-pill__value">{{ syncText() }}</span>
+    </span>
+    <button class="btn btn--ghost btn--icon" type="button" aria-label="Settings for this computer" (click)="settings.emit()">
+      <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="3" />
+        <path d="M19 12a7 7 0 0 0-.1-1l2-1.5-2-3.4-2.3.9a7 7 0 0 0-1.7-1L14.5 3h-5l-.4 2.4a7 7 0 0 0-1.7 1L5.1 5.5l-2 3.4 2 1.5a7 7 0 0 0 0 2l-2 1.5 2 3.4 2.3-.9a7 7 0 0 0 1.7 1l.4 2.4h5l.4-2.4a7 7 0 0 0 1.7-1l2.3.9 2-3.4-2-1.5c.1-.3.1-.7.1-1z" />
+      </svg>
+    </button>
+    <button class="btn btn--ghost btn--icon" type="button" [attr.aria-label]="themeLabel()" (click)="theme.toggle()">
+      @if (theme.current() === 'dark') {
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+        </svg>
+      } @else {
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg>
+      }
+    </button>
+    <button class="btn btn--primary" type="button" (click)="newJob.emit()">
+      <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
+      New job
+    </button>
+  </div>
+</header>

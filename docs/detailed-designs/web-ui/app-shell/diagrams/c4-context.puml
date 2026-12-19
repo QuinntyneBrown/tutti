@@ -1,0 +1,13 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — App shell, tokens and theming
+
+Person(user, "Developer", "Uses the factory page")
+System(ui, "Tutti UI", "Angular single page")
+System(node, "Tutti node", "Serves the UI and /api on loopback")
+System_Ext(os, "Operating system", "prefers-color-scheme")
+Rel(user, ui, "Reads, presses keys")
+Rel(ui, node, "GET /api/node", "HTTP")
+Rel(ui, os, "matchMedia")
+@enduml

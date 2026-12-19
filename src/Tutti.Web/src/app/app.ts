@@ -1,11 +1,22 @@
-import { Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { NodeInfoStore } from './core/node-info';
+import { Theme } from './core/theme';
+import { FactoryLayout } from './shell/factory-layout/factory-layout';
+import { SkipLink } from './shell/skip-link/skip-link';
+import { TopBar } from './shell/top-bar/top-bar';
 
 @Component({
-  imports: [RouterOutlet],
   selector: 'app-root',
-  styleUrl: './app.css',
+  imports: [SkipLink, TopBar, FactoryLayout],
   templateUrl: './app.html',
+  styleUrl: './app.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {
+  protected readonly node = inject(NodeInfoStore);
+
+  constructor() {
+    inject(Theme);
+    this.node.load();
+  }
 }
