@@ -1,6 +1,9 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Tutti.Testing;
 
 namespace Tutti.Acceptance.Support;
 
@@ -47,6 +50,7 @@ public sealed class TestNode : WebApplicationFactory<Program>
         builder.UseSetting("Tutti:Data:Directory", DataDirectory);
         builder.UseSetting("Tutti:Web:Root", WebRoot);
         builder.ConfigureLogging(l => l.AddProvider(Logs));
+        builder.ConfigureTestServices(services => services.AddTuttiFakes());
     }
 
     public static string NewDataDirectory() => Directory.CreateTempSubdirectory("tutti-data-").FullName;

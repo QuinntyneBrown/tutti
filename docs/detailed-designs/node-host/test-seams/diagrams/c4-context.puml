@@ -1,0 +1,19 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Test seams and the simulated network
+
+Person(dev, "Developer", "Runs npm test")
+System(node, "Tutti node", "Reaches the outside world only through seams")
+System_Ext(agent, "Agent CLI", "e.g. claude")
+System_Ext(net, "Local network", "UDP multicast and unicast")
+System_Ext(vault, "OS credential store", "Factory secret")
+System_Ext(disk, "File system", "Job workspaces")
+System(testing, "Tutti.Testing", "Fakes and SimulatedNetwork used by every test")
+Rel(node, agent, "Starts in production")
+Rel(node, net, "Sends datagrams in production")
+Rel(node, vault, "Stores secret in production")
+Rel(node, disk, "Creates workspaces in production")
+Rel(dev, testing, "Runs tests on")
+Rel(testing, node, "Replaces seams of")
+@enduml

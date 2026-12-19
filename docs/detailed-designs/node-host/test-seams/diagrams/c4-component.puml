@@ -1,0 +1,25 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Test seams and the simulated network
+
+Container_Boundary(testing, "Tutti.Testing") {
+  Component(add, "TestServices.AddTuttiFakes", "Extension method", "Replaces every seam registration")
+  Component(net, "SimulatedNetwork", "Class", "Seeded loss, latency, partitions")
+  Component(transport, "SimulatedTransport", "IMeshTransport", "One member of the network")
+  Component(runner, "FakeAgentRunner", "IAgentRunner", "Scripted output and result")
+  Component(others, "FakeRealtimeNotifier, FakeWorkspaceProvider, FakeSecretStore", "Fakes", "In-memory behaviour")
+  Component(block, "BlockRealWorld", "Module initializer", "Sets RealWorldGuard.Blocked")
+}
+Container_Boundary(node, "Tutti.Node") {
+  Component(seams, "Seams", "Interfaces", "IMeshTransport, IAgentRunner, IRealtimeNotifier, IWorkspaceProvider, ISecretStore")
+  Component(guard, "RealWorldGuard", "Static class", "Throws when blocked")
+}
+Rel(add, net, "Joins node to")
+Rel(net, transport, "Creates")
+Rel(add, runner, "Registers")
+Rel(add, others, "Registers")
+Rel(transport, seams, "Implements")
+Rel(runner, seams, "Implements")
+Rel(block, guard, "Blocks")
+@enduml

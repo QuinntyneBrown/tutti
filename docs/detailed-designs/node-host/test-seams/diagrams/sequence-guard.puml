@@ -1,0 +1,28 @@
+@startuml
+title UML sequence behaviour — Block a real adapter in a test
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+skinparam roundcorner 12
+participant "Test" as test
+box "Backend — Tutti.Testing" #FFF4E5
+  participant "BlockRealWorld" as block
+end box
+box "Backend — Tutti.Node" #D1FADF
+  participant "Real adapter" as real
+  participant "RealWorldGuard" as guard
+end box
+test -> block : module initializer
+block -> guard : Blocked = true
+test -> real : (mistakenly) start agent process
+real -> guard : Check("an agent process")
+guard --> real : InvalidOperationException
+real --> test : test fails, no process started
+@enduml

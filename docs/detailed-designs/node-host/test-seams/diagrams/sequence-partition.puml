@@ -1,0 +1,31 @@
+@startuml
+title UML sequence behaviour — Deliver across a partition and heal
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+skinparam roundcorner 12
+participant "Test" as test
+box "Backend — Tutti.Testing" #FFF4E5
+  participant "SimulatedNetwork" as net
+  participant "Transport a" as a
+  participant "Transport b" as b
+  participant "Transport c" as c
+end box
+test -> net : Join a, b, c
+test -> net : Partition([a, b], [c])
+test -> a : SendMulticastAsync(datagram)
+a -> net : Send(from a)
+net -> b : inbox (same group)
+net -> net : drop for c (other group)
+test -> net : Heal()
+test -> a : SendMulticastAsync(datagram)
+net -> b : inbox
+net -> c : inbox (L2-057 AC2)
+@enduml

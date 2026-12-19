@@ -1,0 +1,24 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Time.Testing;
+using Tutti.Node.Seams;
+
+namespace Tutti.Testing;
+
+public static class TestServices
+{
+    /// <summary>Replaces every seam with its in-memory fake (L2-057 AC1).</summary>
+    public static IServiceCollection AddTuttiFakes(this IServiceCollection services, SimulatedNetwork? network = null, string nodeName = "node")
+    {
+        BlockRealWorld.Touch();
+        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        network ??= new SimulatedNetwork(time, seed: 1);
+        services.RemoveAll<TimeProvider>().AddSingleton<TimeProvider>(time).AddSingleton(time);
+        services.RemoveAll<IAgentRunner>().AddSingleton<FakeAgentRunner>().AddSingleton<IAgentRunner>(sp => sp.GetRequiredService<FakeAgentRunner>());
+        services.RemoveAll<IRealtimeNotifier>().AddSingleton<FakeRealtimeNotifier>().AddSingleton<IRealtimeNotifier>(sp => sp.GetRequiredService<FakeRealtimeNotifier>());
+        services.RemoveAll<IWorkspaceProvider>().AddSingleton<FakeWorkspaceProvider>().AddSingleton<IWorkspaceProvider>(sp => sp.GetRequiredService<FakeWorkspaceProvider>());
+        services.RemoveAll<ISecretStore>().AddSingleton<FakeSecretStore>().AddSingleton<ISecretStore>(sp => sp.GetRequiredService<FakeSecretStore>());
+        services.RemoveAll<IMeshTransport>().AddSingleton(network).AddSingleton(_ => network.Join(nodeName));
+        return services;
+    }
+}

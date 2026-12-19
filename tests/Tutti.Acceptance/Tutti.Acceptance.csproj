@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Tutti.Node\Tutti.Node.csproj" />
+    <ProjectReference Include="..\Tutti.Testing\Tutti.Testing.csproj" />
   </ItemGroup>
 
 </Project>

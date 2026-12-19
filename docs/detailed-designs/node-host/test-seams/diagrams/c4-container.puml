@@ -1,0 +1,16 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Containers — Test seams and the simulated network
+
+System_Boundary(repo, "Tutti repository") {
+  Container(node, "Tutti.Node", ".NET", "Defines the seams and RealWorldGuard")
+  Container(testing, "Tutti.Testing", ".NET class library", "Fakes, SimulatedNetwork, AddTuttiFakes")
+  Container(acc, "Tutti.Acceptance", "xUnit", "TestNode hosts nodes on fakes")
+  Container(unit, "Tutti.Node.Tests", "xUnit", "Unit tests, including SimulatedNetwork")
+}
+Rel(testing, node, "Implements seams of")
+Rel(acc, testing, "Uses")
+Rel(unit, testing, "Uses")
+Rel(acc, node, "Hosts in-process")
+@enduml

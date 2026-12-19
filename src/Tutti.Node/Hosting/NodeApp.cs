@@ -22,6 +22,7 @@ public static class NodeApp
         // L2-042 AC1: listen on 127.0.0.1 and [::1] only, never on a LAN address.
         builder.WebHost.ConfigureKestrel(k => k.ListenLocalhost(web.Port));
         builder.Services.AddSingleton(web);
+        builder.Services.AddSingleton(TimeProvider.System); // L2-057: every clock read goes through TimeProvider
         builder.Services.ConfigureHttpJsonOptions(o =>
         {
             o.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));

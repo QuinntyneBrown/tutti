@@ -1,0 +1,78 @@
+using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
+using Tutti.Node.Seams;
+
+namespace Tutti.Testing;
+
+/// <summary>Blocks real adapters in every assembly that references Tutti.Testing (L2-057 AC1).</summary>
+internal static class BlockRealWorld
+{
+    [ModuleInitializer]
+    internal static void Init() => RealWorldGuard.Blocked = true;
+
+    /// <summary>Forces the module initializer to run from a test assembly.</summary>
+    internal static void Touch() { }
+}
+
+/// <summary>An agent runner that returns a scripted result without starting a process.</summary>
+public sealed class FakeAgentRunner : IAgentRunner
+{
+    public ConcurrentQueue<AgentRunRequest> Runs { get; } = new();
+
+    /// <summary>Called for each run; returns the output lines and the result. Default: prints "done", exits 0.</summary>
+    public Func<AgentRunRequest, CancellationToken, Task<(IReadOnlyList<string> Output, AgentRunResult Result)>> Script { get; set; } =
+        (_, _) => Task.FromResult<(IReadOnlyList<string>, AgentRunResult)>((["done"], new AgentRunResult(0, false)));
+
+    public async Task<AgentRunResult> RunAsync(AgentRunRequest request, Func<string, ValueTask> onOutput, CancellationToken cancellationToken)
+    {
+        Runs.Enqueue(request);
+        var (output, result) = await Script(request, cancellationToken);
+        foreach (var line in output) await onOutput(line);
+        return result;
+    }
+}
+
+/// <summary>Records published scopes.</summary>
+public sealed class FakeRealtimeNotifier : IRealtimeNotifier
+{
+    public ConcurrentQueue<IReadOnlyCollection<string>> Published { get; } = new();
+
+    public void Publish(IReadOnlyCollection<string> scopes) => Published.Enqueue(scopes);
+}
+
+/// <summary>Workspaces under a temporary folder.</summary>
+public sealed class FakeWorkspaceProvider : IWorkspaceProvider
+{
+    public string Root { get; } = Directory.CreateTempSubdirectory("tutti-ws-").FullName;
+
+    public Task<string> CreateAsync(Guid jobId, CancellationToken cancellationToken) =>
+        Task.FromResult(Directory.CreateDirectory(Path.Combine(Root, jobId.ToString("N"))).FullName);
+
+    public Task DeleteAsync(Guid jobId, CancellationToken cancellationToken)
+    {
+        var path = Path.Combine(Root, jobId.ToString("N"));
+        if (Directory.Exists(path)) Directory.Delete(path, recursive: true);
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>Secrets kept in memory instead of the OS credential store.</summary>
+public sealed class FakeSecretStore : ISecretStore
+{
+    public ConcurrentDictionary<string, byte[]> Secrets { get; } = new();
+
+    public Task<byte[]?> ReadAsync(string name, CancellationToken cancellationToken) =>
+        Task.FromResult(Secrets.TryGetValue(name, out var v) ? v.ToArray() : null);
+
+    public Task WriteAsync(string name, byte[] secret, CancellationToken cancellationToken)
+    {
+        Secrets[name] = secret.ToArray();
+        return Task.CompletedTask;
+    }
+
+    public Task DeleteAsync(string name, CancellationToken cancellationToken)
+    {
+        Secrets.TryRemove(name, out _);
+        return Task.CompletedTask;
+    }
+}

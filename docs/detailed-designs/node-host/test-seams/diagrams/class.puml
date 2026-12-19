@@ -1,0 +1,63 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Test seams and the simulated network
+
+interface IMeshTransport {
+  +LocalEndpoint: IPEndPoint
+  +SendMulticastAsync(datagram, ct): ValueTask
+  +SendUnicastAsync(to, datagram, ct): ValueTask
+  +ReceiveAllAsync(ct): IAsyncEnumerable<ReceivedDatagram>
+}
+interface IAgentRunner {
+  +RunAsync(request: AgentRunRequest, onOutput, ct): Task<AgentRunResult>
+}
+interface IRealtimeNotifier {
+  +Publish(scopes): void
+}
+interface IWorkspaceProvider {
+  +CreateAsync(jobId, ct): Task<string>
+  +DeleteAsync(jobId, ct): Task
+}
+interface ISecretStore {
+  +ReadAsync(name, ct): Task<byte[]?>
+  +WriteAsync(name, secret, ct): Task
+  +DeleteAsync(name, ct): Task
+}
+class RealWorldGuard <<static>> {
+  +Blocked: bool
+  +Check(what: string): void
+}
+class SimulatedNetwork {
+  +LossRate: double
+  +Latency: TimeSpan
+  +DeliveredCount: int
+  +Join(name): IMeshTransport
+  +Leave(name): void
+  +Partition(groups: string[][]): void
+  +Heal(): void
+}
+class SimulatedTransport
+class FakeAgentRunner {
+  +Runs: ConcurrentQueue<AgentRunRequest>
+  +Script: Func<...>
+}
+class FakeRealtimeNotifier
+class FakeWorkspaceProvider
+class FakeSecretStore
+IMeshTransport <|.. SimulatedTransport
+IAgentRunner <|.. FakeAgentRunner
+IRealtimeNotifier <|.. FakeRealtimeNotifier
+IWorkspaceProvider <|.. FakeWorkspaceProvider
+ISecretStore <|.. FakeSecretStore
+SimulatedNetwork "1" *-- "*" SimulatedTransport : members
+SimulatedNetwork ..> TimeProvider : latency timers
+@enduml
