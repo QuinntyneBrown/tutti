@@ -16,27 +16,30 @@
    page has not forced [data-theme="light"]. High-contrast tweaks apply
    under prefers-contrast: more and forced-colors.
 
-   Values below are the starter palette. Replace them with the values
-   harvested from docs/mocks, then re-run scripts/check_contrast.py.
+   Tutti design system. Extracted from docs/mocks on 2026-12-19. Brand
+   values come from the Magic Patterns "Tutti Peer Network Branding" logo
+   sheet (Signal #E8432A, Ink #16151A, Paper #F6F3EE, Night #0E0D12,
+   Stone #6F6A62). Verify with scripts/check_contrast.py after any change.
    ========================================================================== */
 
-:root {
+:root,
+[data-theme="light"] {
   /* ---------- Primitives: colour --------------------------------------- */
   --palette-white: #ffffff;
   --palette-black: #000000;
 
-  --palette-gray-25: #fbfbfc;
-  --palette-gray-50: #f6f7f9;
-  --palette-gray-100: #eef0f3;
-  --palette-gray-200: #dfe3e8;
-  --palette-gray-300: #c9cfd8;
-  --palette-gray-400: #a3abb8;
-  --palette-gray-500: #677080;
-  --palette-gray-600: #5e6675;
-  --palette-gray-700: #444b58;
-  --palette-gray-800: #2c323c;
-  --palette-gray-900: #1a1e26;
-  --palette-gray-950: #0f1216;
+  --palette-gray-25: #fbfaf7;
+  --palette-gray-50: #f6f3ee;
+  --palette-gray-100: #eeeae3;
+  --palette-gray-200: #e2ddd4;
+  --palette-gray-300: #cbc5ba;
+  --palette-gray-400: #a8a196;
+  --palette-gray-500: #6f6a62;
+  --palette-gray-600: #5e5951;
+  --palette-gray-700: #45413b;
+  --palette-gray-800: #24222a;
+  --palette-gray-900: #16151a;
+  --palette-gray-950: #0e0d12;
 
   --palette-blue-50: #ebf2ff;
   --palette-blue-100: #d6e3ff;
@@ -49,6 +52,19 @@
   --palette-blue-800: #1e3fae;
   --palette-blue-900: #1b2f7a;
   --palette-blue-950: #0f1f3d;
+
+  /* Tutti "Signal" — the brand accent from the logo sheet (#E8432A = 500). */
+  --palette-signal-50: #fdeeeb;
+  --palette-signal-100: #fbd8d1;
+  --palette-signal-200: #f6b0a2;
+  --palette-signal-300: #f08a75;
+  --palette-signal-400: #ec6650;
+  --palette-signal-500: #e8432a;
+  --palette-signal-600: #c9341d;
+  --palette-signal-700: #a82a17;
+  --palette-signal-800: #862213;
+  --palette-signal-900: #5e180d;
+  --palette-signal-950: #3a0f08;
 
   --palette-green-50: #e9f8ee;
   --palette-green-100: #cdf0d9;
@@ -103,37 +119,45 @@
   --letter-spacing-normal: 0;
   --letter-spacing-wide: 0.04em; /* all-caps labels */
 
+  /* ---------- Semantic: brand ------------------------------------------ */
+  --color-brand: var(--palette-signal-500);         /* logo nodes and the i-dot only; same in both themes */
+  --color-brand-ink: var(--color-fg-default);       /* logo ring and letters */
+
   /* ---------- Semantic: colour (light) --------------------------------- */
-  --color-bg-canvas: var(--palette-gray-50);        /* page background */
+  --color-bg-canvas: var(--palette-gray-50);        /* page background: Paper */
   --color-bg-surface: var(--palette-white);         /* cards, panels, inputs */
   --color-bg-surface-raised: var(--palette-white);  /* dialogs, menus, popovers */
   --color-bg-surface-sunken: var(--palette-gray-100);/* wells, code blocks, table headers */
   --color-bg-subtle: var(--palette-gray-100);       /* hover rows, chips */
   --color-bg-subtle-hover: var(--palette-gray-200);
   --color-bg-inverse: var(--palette-gray-900);      /* tooltips, dark toasts */
-  --color-bg-backdrop: rgba(15, 18, 22, 0.55);      /* modal scrim */
+  --color-bg-backdrop: rgba(14, 13, 18, 0.55);      /* modal scrim */
+  --color-inverse-info-icon: var(--palette-blue-300);      /* status icons on the inverse (toast) surface */
+  --color-inverse-success-icon: var(--palette-green-300);
+  --color-inverse-warning-icon: var(--palette-amber-300);
+  --color-inverse-danger-icon: var(--palette-red-300);
 
   --color-fg-default: var(--palette-gray-900);      /* body text */
   --color-fg-muted: var(--palette-gray-600);        /* secondary text */
   --color-fg-subtle: var(--palette-gray-500);       /* placeholders, metadata (4.5:1 on surface) */
   --color-fg-disabled: var(--palette-gray-400);     /* disabled text; exempt from contrast */
   --color-fg-inverse: var(--palette-white);         /* text on inverse/accent backgrounds */
-  --color-fg-link: var(--palette-blue-700);
-  --color-fg-link-hover: var(--palette-blue-800);
+  --color-fg-link: var(--palette-signal-700);
+  --color-fg-link-hover: var(--palette-signal-800);
 
   --color-border-default: var(--palette-gray-200);  /* dividers, card edges (decorative) */
   --color-border-strong: var(--palette-gray-500);   /* form control edges (>= 3:1) */
   --color-border-inverse: var(--palette-gray-700);
 
-  --color-accent: var(--palette-blue-600);          /* primary actions, selected states */
-  --color-accent-hover: var(--palette-blue-700);
-  --color-accent-active: var(--palette-blue-800);
-  --color-accent-subtle: var(--palette-blue-50);    /* selected row, accent chip background */
-  --color-accent-subtle-hover: var(--palette-blue-100);
+  --color-accent: var(--palette-signal-600);          /* primary actions, selected states */
+  --color-accent-hover: var(--palette-signal-700);
+  --color-accent-active: var(--palette-signal-800);
+  --color-accent-subtle: var(--palette-signal-50);    /* selected row, accent chip background */
+  --color-accent-subtle-hover: var(--palette-signal-100);
   --color-fg-on-accent: var(--palette-white);
-  --color-fg-accent: var(--palette-blue-700);       /* accent-coloured text on surfaces */
+  --color-fg-accent: var(--palette-signal-700);       /* accent-coloured text on surfaces */
 
-  --color-focus-ring: var(--palette-blue-600);
+  --color-focus-ring: var(--palette-signal-600);
   --color-focus-ring-offset: var(--color-bg-surface);
 
   --color-info-bg: var(--palette-blue-50);
@@ -193,10 +217,10 @@
   --space-24: 6rem;      /* 96px */
 
   /* ---------- Semantic: layout ----------------------------------------- */
-  --layout-breakpoint-sm: 40rem;   /* 640px  large phones */
-  --layout-breakpoint-md: 48rem;   /* 768px  tablets */
-  --layout-breakpoint-lg: 64rem;   /* 1024px small laptops */
-  --layout-breakpoint-xl: 80rem;   /* 1280px desktops */
+  --layout-breakpoint-sm: 36rem;   /* 576px  large phones (L2-055 SM) */
+  --layout-breakpoint-md: 48rem;   /* 768px  tablets (L2-055 MD) */
+  --layout-breakpoint-lg: 62rem;   /* 992px  laptops (L2-055 LG) */
+  --layout-breakpoint-xl: 75rem;   /* 1200px desktops (L2-055 XL) */
   --layout-breakpoint-2xl: 96rem;  /* 1536px wide screens */
 
   --layout-columns: 4;              /* grid columns at the current breakpoint */
@@ -219,7 +243,7 @@
   --border-width-thick: 2px;
 
   /* ---------- Semantic: elevation -------------------------------------- */
-  --shadow-color: 20 25 35;
+  --shadow-color: 22 21 26;
   --shadow-1: 0 1px 2px rgb(var(--shadow-color) / 0.08);                                       /* cards */
   --shadow-2: 0 2px 6px rgb(var(--shadow-color) / 0.10), 0 1px 2px rgb(var(--shadow-color) / 0.06); /* raised cards, dropdowns */
   --shadow-3: 0 8px 24px rgb(var(--shadow-color) / 0.14), 0 2px 6px rgb(var(--shadow-color) / 0.08); /* popovers, menus */
@@ -269,7 +293,7 @@
   }
 }
 
-@media (min-width: 64rem) {
+@media (min-width: 62rem) {
   :root {
     --layout-columns: 12;
     --layout-gutter: var(--space-8);
@@ -282,33 +306,37 @@
   --color-bg-canvas: var(--palette-gray-950);
   --color-bg-surface: var(--palette-gray-900);
   --color-bg-surface-raised: var(--palette-gray-800);
-  --color-bg-surface-sunken: #14181e;
+  --color-bg-surface-sunken: #121116;
   --color-bg-subtle: var(--palette-gray-800);
   --color-bg-subtle-hover: var(--palette-gray-700);
   --color-bg-inverse: var(--palette-gray-100);
   --color-bg-backdrop: rgba(0, 0, 0, 0.65);
+  --color-inverse-info-icon: var(--palette-blue-600);
+  --color-inverse-success-icon: var(--palette-green-700);
+  --color-inverse-warning-icon: var(--palette-amber-700);
+  --color-inverse-danger-icon: var(--palette-red-600);
 
-  --color-fg-default: #e9ecf1;
-  --color-fg-muted: #b3bac5;
-  --color-fg-subtle: #959eab;
+  --color-fg-default: #eeebe5;
+  --color-fg-muted: #bdb7ad;
+  --color-fg-subtle: #a39c91;
   --color-fg-disabled: var(--palette-gray-600);
   --color-fg-inverse: var(--palette-gray-900);
-  --color-fg-link: var(--palette-blue-300);
-  --color-fg-link-hover: var(--palette-blue-200);
+  --color-fg-link: var(--palette-signal-300);
+  --color-fg-link-hover: var(--palette-signal-200);
 
-  --color-border-default: #2f3640;
-  --color-border-strong: #8d97a5;
+  --color-border-default: #2f2c34;
+  --color-border-strong: #8f887d;
   --color-border-inverse: var(--palette-gray-300);
 
-  --color-accent: var(--palette-blue-300);
-  --color-accent-hover: var(--palette-blue-200);
-  --color-accent-active: var(--palette-blue-100);
-  --color-accent-subtle: var(--palette-blue-950);
-  --color-accent-subtle-hover: var(--palette-blue-900);
-  --color-fg-on-accent: var(--palette-blue-950);
-  --color-fg-accent: var(--palette-blue-300);
+  --color-accent: var(--palette-signal-300);
+  --color-accent-hover: var(--palette-signal-200);
+  --color-accent-active: var(--palette-signal-100);
+  --color-accent-subtle: var(--palette-signal-950);
+  --color-accent-subtle-hover: var(--palette-signal-900);
+  --color-fg-on-accent: var(--palette-signal-950);
+  --color-fg-accent: var(--palette-signal-300);
 
-  --color-focus-ring: var(--palette-blue-300);
+  --color-focus-ring: var(--palette-signal-300);
 
   --color-info-bg: var(--palette-blue-950);
   --color-info-fg: var(--palette-blue-200);
@@ -351,29 +379,37 @@
     --color-bg-canvas: var(--palette-gray-950);
     --color-bg-surface: var(--palette-gray-900);
     --color-bg-surface-raised: var(--palette-gray-800);
-    --color-bg-surface-sunken: #14181e;
+    --color-bg-surface-sunken: #121116;
     --color-bg-subtle: var(--palette-gray-800);
     --color-bg-subtle-hover: var(--palette-gray-700);
     --color-bg-inverse: var(--palette-gray-100);
     --color-bg-backdrop: rgba(0, 0, 0, 0.65);
-    --color-fg-default: #e9ecf1;
-    --color-fg-muted: #b3bac5;
-    --color-fg-subtle: #959eab;
+    --color-inverse-info-icon: var(--palette-blue-600);
+    --color-inverse-success-icon: var(--palette-green-700);
+    --color-inverse-warning-icon: var(--palette-amber-700);
+    --color-inverse-danger-icon: var(--palette-red-600);
+  --color-inverse-info-icon: var(--palette-blue-600);
+  --color-inverse-success-icon: var(--palette-green-700);
+  --color-inverse-warning-icon: var(--palette-amber-700);
+  --color-inverse-danger-icon: var(--palette-red-600);
+    --color-fg-default: #eeebe5;
+    --color-fg-muted: #bdb7ad;
+    --color-fg-subtle: #a39c91;
     --color-fg-disabled: var(--palette-gray-600);
     --color-fg-inverse: var(--palette-gray-900);
-    --color-fg-link: var(--palette-blue-300);
-    --color-fg-link-hover: var(--palette-blue-200);
-    --color-border-default: #2f3640;
-    --color-border-strong: #8d97a5;
+    --color-fg-link: var(--palette-signal-300);
+    --color-fg-link-hover: var(--palette-signal-200);
+    --color-border-default: #2f2c34;
+    --color-border-strong: #8f887d;
     --color-border-inverse: var(--palette-gray-300);
-    --color-accent: var(--palette-blue-300);
-    --color-accent-hover: var(--palette-blue-200);
-    --color-accent-active: var(--palette-blue-100);
-    --color-accent-subtle: var(--palette-blue-950);
-    --color-accent-subtle-hover: var(--palette-blue-900);
-    --color-fg-on-accent: var(--palette-blue-950);
-    --color-fg-accent: var(--palette-blue-300);
-    --color-focus-ring: var(--palette-blue-300);
+    --color-accent: var(--palette-signal-300);
+    --color-accent-hover: var(--palette-signal-200);
+    --color-accent-active: var(--palette-signal-100);
+    --color-accent-subtle: var(--palette-signal-950);
+    --color-accent-subtle-hover: var(--palette-signal-900);
+    --color-fg-on-accent: var(--palette-signal-950);
+    --color-fg-accent: var(--palette-signal-300);
+    --color-focus-ring: var(--palette-signal-300);
     --color-info-bg: var(--palette-blue-950);
     --color-info-fg: var(--palette-blue-200);
     --color-info-border: var(--palette-blue-800);

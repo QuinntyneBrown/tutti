@@ -1,0 +1,236 @@
+{
+  "project": "Tutti",
+  "required_states": {
+    "page": [
+      "default",
+      "loading",
+      "empty",
+      "error"
+    ],
+    "dialog": [
+      "default",
+      "busy",
+      "invalid"
+    ],
+    "notification": [
+      "info",
+      "success",
+      "warning",
+      "danger"
+    ]
+  },
+  "screens": [
+    {
+      "id": "factory",
+      "kind": "page",
+      "title": "Factory",
+      "route": "/",
+      "states": [
+        "default",
+        "loading",
+        "empty",
+        "error",
+        "no-results",
+        "welcome",
+        "offline",
+        "long",
+        "edge"
+      ],
+      "not_applicable": {},
+      "requirements": [
+        "L2-008",
+        "L2-009",
+        "L2-022",
+        "L2-033",
+        "L2-034",
+        "L2-036",
+        "L2-039",
+        "L2-055",
+        "L2-056"
+      ]
+    },
+    {
+      "id": "new-job",
+      "kind": "dialog",
+      "title": "New job",
+      "opens_from": "factory",
+      "states": [
+        "default",
+        "busy",
+        "invalid",
+        "failed"
+      ],
+      "requirements": [
+        "L2-020",
+        "L2-021",
+        "L2-022",
+        "L2-032",
+        "L2-037"
+      ]
+    },
+    {
+      "id": "job-detail",
+      "kind": "dialog",
+      "title": "Job detail",
+      "opens_from": "factory",
+      "states": [
+        "default",
+        "succeeded",
+        "job-failed",
+        "cancelling",
+        "busy",
+        "failed"
+      ],
+      "not_applicable": {
+        "invalid": "Read-only drawer; Cancel and Retry take no input."
+      },
+      "requirements": [
+        "L2-027",
+        "L2-030",
+        "L2-038",
+        "L2-053"
+      ]
+    },
+    {
+      "id": "cancel-job",
+      "kind": "dialog",
+      "title": "Cancel job",
+      "opens_from": "factory",
+      "states": [
+        "default",
+        "busy",
+        "failed"
+      ],
+      "not_applicable": {
+        "invalid": "Confirmation only; there are no inputs."
+      },
+      "requirements": [
+        "L2-027"
+      ]
+    },
+    {
+      "id": "create-factory",
+      "kind": "dialog",
+      "title": "Create a factory",
+      "opens_from": "factory",
+      "states": [
+        "default",
+        "busy",
+        "invalid",
+        "failed"
+      ],
+      "requirements": [
+        "L2-004",
+        "L2-035"
+      ]
+    },
+    {
+      "id": "join-factory",
+      "kind": "dialog",
+      "title": "Join a factory",
+      "opens_from": "factory",
+      "states": [
+        "default",
+        "busy",
+        "invalid",
+        "failed"
+      ],
+      "requirements": [
+        "L2-005",
+        "L2-035"
+      ]
+    },
+    {
+      "id": "node-settings",
+      "kind": "dialog",
+      "title": "Settings",
+      "opens_from": "factory",
+      "states": [
+        "default",
+        "busy",
+        "invalid",
+        "failed"
+      ],
+      "requirements": [
+        "L2-024",
+        "L2-028",
+        "L2-040"
+      ]
+    },
+    {
+      "id": "accept-jobs",
+      "kind": "dialog",
+      "title": "Accept jobs",
+      "opens_from": "factory",
+      "states": [
+        "default",
+        "busy"
+      ],
+      "not_applicable": {
+        "invalid": "Consent confirmation only; there are no inputs."
+      },
+      "requirements": [
+        "L2-049"
+      ]
+    },
+    {
+      "id": "leave-factory",
+      "kind": "dialog",
+      "title": "Leave factory",
+      "opens_from": "factory",
+      "states": [
+        "default",
+        "busy",
+        "failed"
+      ],
+      "not_applicable": {
+        "invalid": "Confirmation only; there are no inputs."
+      },
+      "requirements": [
+        "L2-006",
+        "L2-040"
+      ]
+    },
+    {
+      "id": "job-toast",
+      "kind": "notification",
+      "title": "Job toast",
+      "opens_from": "factory",
+      "states": [
+        "info",
+        "success",
+        "warning",
+        "danger",
+        "with-action",
+        "stacked"
+      ],
+      "requirements": [
+        "L2-021",
+        "L2-027",
+        "L2-030",
+        "L2-034"
+      ]
+    },
+    {
+      "id": "mesh-banner",
+      "kind": "notification",
+      "title": "Network banner",
+      "opens_from": "factory",
+      "states": [
+        "info",
+        "success",
+        "warning",
+        "danger",
+        "persistent"
+      ],
+      "requirements": [
+        "L2-007",
+        "L2-009",
+        "L2-012",
+        "L2-013",
+        "L2-043",
+        "L2-044"
+      ]
+    }
+  ]
+}

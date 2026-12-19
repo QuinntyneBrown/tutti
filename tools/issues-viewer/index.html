@@ -103,14 +103,14 @@
           <button type="button" class="btn btn--ghost btn--sm" id="theme-toggle" aria-label="Toggle theme" title="Toggle theme (t)"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
         </div>
         <label class="visually-hidden" for="search">Search issues</label>
-        <input id="search" class="field" type="search" placeholder="Search issues  ( / )" autocomplete="off">
+        <input id="search" class="input input--sm" type="search" placeholder="Search issues  ( / )" autocomplete="off">
         <div class="rail__controls">
           <div class="segmented" role="group" aria-label="Filter by status" id="status-filter">
             <button type="button" class="btn btn--sm" data-filter="all" aria-pressed="true">All</button>
             <button type="button" class="btn btn--sm" data-filter="open" aria-pressed="false">Open</button>
             <button type="button" class="btn btn--sm" data-filter="completed" aria-pressed="false">Completed</button>
           </div>
-          <label class="checkbox"><input type="checkbox" id="hide-epics"> Hide epics</label>
+          <label class="choice"><input type="checkbox" id="hide-epics"> Hide epics</label>
         </div>
         <div class="stats" id="stats" aria-live="polite"></div>
       </div>
