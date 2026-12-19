@@ -13,11 +13,11 @@ The repository already holds Node-based tooling (the Issues Viewer) whose tests 
 
 ## Decision
 
-- **Node:** ASP.NET Core minimal APIs on **.NET 10 LTS** (`src/Tutti.Node`), with the SDK pinned in `global.json` (feature roll-forward).
-- **UI:** **Angular 22**, standalone components, zoneless, with signals, built with `@angular/build` and unit-tested with Vitest in jsdom (`src/Tutti.Web`).
+- **Node:** ASP.NET Core minimal APIs on **.NET 10 LTS** (`backend/src/Tutti.Node`), with the SDK pinned in `backend/global.json` (feature roll-forward). The .NET code lives under `backend/`: projects in `backend/src`, test projects in `backend/tests`, and the solution at `backend/Tutti.slnx` (moved from the repository root by issue 082).
+- **UI:** **Angular 22**, standalone components, zoneless, with signals, built with `@angular/build` and unit-tested with Vitest in jsdom. The UI is an Angular workspace in `frontend/` with two projects: the `tutti-web` application and the `components` library, imported as `@tutti/components` (moved from `src/Tutti.Web` by issue 081).
 - **Storage:** SQLite through `Microsoft.Data.Sqlite` (WAL mode), added by slice 006.
-- **Tests:** xUnit for .NET unit tests (`tests/Tutti.Node.Tests`) and acceptance tests (`tests/Tutti.Acceptance`, in-process through `WebApplicationFactory<Program>`). The Node tooling tests stay in `tests/*.test.mjs`.
-- **One command:** `npm test` runs `scripts/test.mjs`, which runs the tooling tests, `dotnet test Tutti.slnx` and `ng test --watch=false` in turn, and fails if any fails. `node scripts/test.mjs dotnet` runs one suite.
+- **Tests:** xUnit for .NET unit tests (`backend/tests/Tutti.Node.Tests`) and acceptance tests (`backend/tests/Tutti.Acceptance`, in-process through `WebApplicationFactory<Program>`). The Node tooling tests stay in `tests/*.test.mjs`.
+- **One command:** `npm test` runs `scripts/test.mjs`, which runs the tooling tests, `dotnet test Tutti.slnx` in `backend/` and `ng test --watch=false` in turn, and fails if any fails. `node scripts/test.mjs dotnet` runs one suite.
 
 ## Options Considered
 
@@ -40,7 +40,7 @@ The repository already holds Node-based tooling (the Issues Viewer) whose tests 
 - Windows, macOS and Linux developers run the same `npm test`.
 
 ### Negative
-- `npm test` now needs the .NET SDK and `npm ci` in `src/Tutti.Web`.
+- `npm test` now needs the .NET SDK and `npm ci` in `frontend`.
 - Three toolchains to keep current.
 
 ### Risks

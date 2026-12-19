@@ -14,7 +14,7 @@ Slices 014, 015, 016 and 018 start child processes: the agent CLI's `--version` 
 - Every child process the node starts goes through one seam, **`IProcessRunner`** (`RunAsync(ProcessSpec, onOutput, ct)` returning exit code and timeout flag). The real `ProcessRunner` calls `RealWorldGuard.Check`, passes arguments as an argument list (never a shell), and kills the whole process tree on timeout or cancellation.
 - `IAgentRunner` stays as the agent-specific seam; its real implementation uses `IProcessRunner`.
 - Acceptance tests use **`FakeProcessRunner`** from `Tutti.Testing`, whose script answers by executable and arguments (for example `git clone … --branch main` creates the workspace files; an unknown ref exits `128` with git's message).
-- Tests that need the real `git` (a local bare repository) live in `tests/Tutti.Integration`, run only when `TUTTI_INTEGRATION=1`, and lift the guard for their own process. `npm test` does not run them, so L2-057 AC1 holds; `node scripts/test.mjs integration` runs them on demand.
+- Tests that need the real `git` (a local bare repository) live in `backend/tests/Tutti.Integration`, run only when `TUTTI_INTEGRATION=1`, and lift the guard for their own process. `npm test` does not run them, so L2-057 AC1 holds; `node scripts/test.mjs integration` runs them on demand.
 
 ## Options Considered
 

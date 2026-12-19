@@ -10,7 +10,7 @@ An implement job is only useful to the rest of the team once its commits leave t
 ## Description
 
 - **Base commit** — `JobWorkspaces.PrepareAsync` records `git rev-parse HEAD` after checkout in `PreparedWorkspace.BaseCommit`.
-- **`JobWorkspaces.PushBranchAsync(jobId, path, baseCommit)`** (`src/Tutti.Node/Workspaces/Workspaces.cs`) — reads HEAD; if it is still the base commit there is nothing to push. Otherwise it runs `git push origin HEAD:refs/heads/tutti/<jobId>` with prompts disabled and returns the branch and head commit, or `Branch push failed: <git's error>`. Only commits the agent made are pushed; uncommitted changes are left in the workspace.
+- **`JobWorkspaces.PushBranchAsync(jobId, path, baseCommit)`** (`backend/src/Tutti.Node/Workspaces/Workspaces.cs`) — reads HEAD; if it is still the base commit there is nothing to push. Otherwise it runs `git push origin HEAD:refs/heads/tutti/<jobId>` with prompts disabled and returns the branch and head commit, or `Branch push failed: <git's error>`. Only commits the agent made are pushed; uncommitted changes are left in the workspace.
 - **Worker** — after an agent exits `0`, a job with `pushBranch: true` and a repository pushes its branch. Success writes `JobCompleted(Succeeded)` with `branch` and `headCommit`; a push failure writes `JobCompleted(Failed)` with the push error as summary and the unpushed head commit, so the work can still be found in the workspace for 24 h.
 - **Tests** — acceptance tests script git through `FakeProcessRunner`; `PushBranchIntegrationTests` pushes a real commit to a local bare repository and reads the branch back (opt-in, ADR-0002).
 

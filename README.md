@@ -8,7 +8,7 @@ Implementation work is tracked as numbered Markdown issues in
 [`docs/detailed-designs/`](docs/detailed-designs/).
 
 ```bash
-npm ci --prefix src/Tutti.Web   # once, for the Angular tests
+npm ci --prefix frontend   # once, for the Angular tests
 npm test            # every suite: tooling, .NET (dotnet test) and Angular (ng test)
 node scripts/test.mjs dotnet    # one suite, filtered by name
 npm run issues      # Issues Viewer on http://127.0.0.1:4321

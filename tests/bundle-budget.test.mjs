@@ -9,8 +9,8 @@ import path from 'node:path';
 import { BUDGET_BYTES, initialBundleSize } from '../scripts/check-bundle.mjs';
 
 test('the web build runs the compressed bundle check', async () => {
-  const pkg = JSON.parse(await readFile(new URL('../src/Tutti.Web/package.json', import.meta.url), 'utf8'));
-  assert.match(pkg.scripts.build, /ng build && node \.\.\/\.\.\/scripts\/check-bundle\.mjs/);
+  const pkg = JSON.parse(await readFile(new URL('../frontend/package.json', import.meta.url), 'utf8'));
+  assert.match(pkg.scripts.build, /ng build( [\w-]+)? && node \.\.\/scripts\/check-bundle\.mjs/);
   assert.equal(BUDGET_BYTES, 300 * 1024);
 });
 

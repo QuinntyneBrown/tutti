@@ -9,7 +9,7 @@ Users and scripts often submit the same work twice: a double click, a retried re
 
 ## Description
 
-- **`DedupIdentity.Of(draft)`** (`src/Tutti.Node/Jobs/DedupIdentity.cs`) — builds the identity. Each part is length-prefixed before hashing, so different tuples never collide by concatenation. Two drafts that differ only in title, priority or capabilities have the same identity.
+- **`DedupIdentity.Of(draft)`** (`backend/src/Tutti.Node/Jobs/DedupIdentity.cs`) — builds the identity. Each part is length-prefixed before hashing, so different tuples never collide by concatenation. Two drafts that differ only in title, priority or capabilities have the same identity.
 - **Read model** — migration 3 adds `jobs.dedup_identity` and the index `ix_jobs_dedup (dedup_identity, status)`; `LedgerStore` writes it on every projection.
 - **`LedgerStore.FindActiveDuplicate(identity)`** — returns the oldest active job with that identity, if any.
 - **`JobSubmission.Submit`** — under its lock, looks up a duplicate first and returns `{ jobId: existing, status, deduplicated: true }` without writing an event; otherwise records `JobCreated`. The lock makes the check and the write atomic for this node; two nodes accepting the same draft at once are handled by superseding (slice 046).

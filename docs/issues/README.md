@@ -157,3 +157,5 @@ Work the epics in this order:
 | 078 | [Latency and idle resource benchmarks](078-latency-and-idle-benchmarks.md) | Slice | Open |
 | 079 | [Responsive layouts](079-responsive-layouts.md) | Slice | Open |
 | 080 | [Accessibility audit](080-accessibility-audit.md) | Slice | Open |
+| 081 | [Frontend Angular workspace with an app and a component library](081-frontend-angular-workspace.md) | Slice | Completed |
+| 082 | [Move the .NET code into a backend folder](082-backend-folder.md) | Slice | Completed |

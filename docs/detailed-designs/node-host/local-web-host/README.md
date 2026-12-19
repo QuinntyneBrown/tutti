@@ -11,11 +11,11 @@ Each Tutti node serves its own web UI and local API to the person signed in on t
 
 ## Description
 
-- **`WebHostOptions`** (`src/Tutti.Node/Hosting/WebHostOptions.cs`) — the `Tutti:Web` settings: `Port` (default `7700`) and `Root` (web root override).
-- **`NodeApp.Build(args, configure)`** (`src/Tutti.Node/Hosting/NodeApp.cs`) — builds the `WebApplication`. It binds Kestrel with `ListenLocalhost(port)`, which listens on `127.0.0.1` and `[::1]` only. It serves the web root through `UseDefaultFiles` and `UseStaticFiles`, maps the `/api` route group, answers unknown `/api/*` paths with `404`, and maps `MapFallbackToFile("index.html")` for every other path. It logs a warning when the web root has no `index.html`. The optional `configure` callback lets tests add services or loggers before the build.
+- **`WebHostOptions`** (`backend/src/Tutti.Node/Hosting/WebHostOptions.cs`) — the `Tutti:Web` settings: `Port` (default `7700`) and `Root` (web root override).
+- **`NodeApp.Build(args, configure)`** (`backend/src/Tutti.Node/Hosting/NodeApp.cs`) — builds the `WebApplication`. It binds Kestrel with `ListenLocalhost(port)`, which listens on `127.0.0.1` and `[::1]` only. It serves the web root through `UseDefaultFiles` and `UseStaticFiles`, maps the `/api` route group, answers unknown `/api/*` paths with `404`, and maps `MapFallbackToFile("index.html")` for every other path. It logs a warning when the web root has no `index.html`. The optional `configure` callback lets tests add services or loggers before the build.
 - **`NodeApp.TryStartAsync(app)`** — starts the host. When the port is already bound it catches the `AddressInUseException`, logs a critical message that names the port and the `Tutti:Web:Port` setting, and returns `false`. On success it logs `Tutti is running at http://localhost:<port>/`.
 - **`NodeApp.RunAsync(app)`** — the entry point used by `Program`: returns exit code `1` when start-up fails, otherwise waits for shutdown and returns `0`.
-- **Angular build output** — `src/Tutti.Web/angular.json` writes the production build straight into `src/Tutti.Node/wwwroot` (ignored by Git), so `npm run build` followed by `dotnet run --project src/Tutti.Node` serves the current UI. Packaging the build into installers belongs to the service slices (072–074).
+- **Angular build output** — `frontend/angular.json` writes the `tutti-web` application's production build straight into `backend/src/Tutti.Node/wwwroot` (ignored by Git), so `npm run build` in `frontend` followed by `dotnet run --project backend/src/Tutti.Node` serves the current UI. Packaging the build into installers belongs to the service slices (072–074).
 
 ## Requirements
 

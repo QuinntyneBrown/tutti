@@ -10,7 +10,7 @@ Agents run with the user's own credentials, and they often print them: a token i
 
 ## Description
 
-- **`Redactor`** (`src/Tutti.Node/Security/Redactor.cs`) — `Redact(text)` first replaces every secret environment value (longest first, so one inside another is fully masked), then every known token format, with `[REDACTED]`. Values shorter than 6 characters are ignored, so ordinary words are never masked. `Refresh()` re-reads the environment; the worker calls it before each run.
+- **`Redactor`** (`backend/src/Tutti.Node/Security/Redactor.cs`) — `Redact(text)` first replaces every secret environment value (longest first, so one inside another is fully masked), then every known token format, with `[REDACTED]`. Values shorter than 6 characters are ignored, so ordinary words are never masked. `Refresh()` re-reads the environment; the worker calls it before each run.
 - **Worker** — each output line is redacted before it is appended to the output log and to the result tail, so the stored log, the summary in `JobCompleted` and the stream added in slice 062 all carry the masked text. Every summary written to the ledger (including "Unexpected error: …") is redacted too.
 - **`RedactingLoggerFactory`** — replaces the host's `ILoggerFactory`. Each logger redacts the formatted message, string values in the structured state, and the exception's text (passed on as a `RedactedException` that keeps the original type name) before any provider sees them, so the console, files and the structured JSON logs of slice 076 all receive masked text.
 - **What is not redacted** — the user's own job draft (title, prompt) is user data and is kept as written.

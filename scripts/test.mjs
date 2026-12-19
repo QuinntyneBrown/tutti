@@ -1,20 +1,20 @@
 #!/usr/bin/env node
 // Runs every test suite in the repository and fails if any of them fails:
-// the Node tests for the tooling, the .NET unit and acceptance tests, and the
-// Angular unit tests. `npm test` calls this before every push.
+// the Node tests for the tooling, the .NET unit and acceptance tests in
+// backend/, and the Angular unit tests in frontend/. `npm test` calls this before every push.
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const web = path.join(root, 'src', 'Tutti.Web');
+const web = path.join(root, 'frontend');
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 
 const suites = [
   { name: 'tooling (node --test)', cmd: process.execPath, args: ['--test', 'tests/*.test.mjs'], cwd: root },
-  { name: '.NET (dotnet test)', cmd: 'dotnet', args: ['test', 'Tutti.slnx', '--nologo', '--verbosity', 'quiet'], cwd: root },
-  { name: 'Angular (ng test)', cmd: npm, args: ['test', '--', '--watch=false'], cwd: web, needs: path.join(web, 'node_modules') },
+  { name: '.NET (dotnet test)', cmd: 'dotnet', args: ['test', 'Tutti.slnx', '--nologo', '--verbosity', 'quiet'], cwd: path.join(root, 'backend') },
+  { name: 'Angular (ng test)', cmd: npm, args: ['test'], cwd: web, needs: path.join(web, 'node_modules') },
 ];
 
 const only = process.argv.slice(2);

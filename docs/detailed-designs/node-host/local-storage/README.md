@@ -12,12 +12,12 @@ When the database cannot be opened, the node keeps its local API and UI running 
 
 ## Description
 
-- **`DataOptions`, `IAppDataPaths`, `AppDataPaths`** (`src/Tutti.Node/Storage/AppDataPaths.cs`) — resolve the data folder from `Tutti:Data:Directory` or the per-OS default, and the database path `<data>/tutti.db`. `DefaultDirectory(os, env)` is a pure function so each operating system's rule is unit-tested on any machine.
-- **`NodeDatabase`** (`src/Tutti.Node/Storage/NodeDatabase.cs`) — opens connections with `Microsoft.Data.Sqlite`, sets `synchronous = FULL`, `foreign_keys = ON` and a 5 s busy timeout on each connection. `Initialize()` creates the folder, switches the file to WAL and applies the ordered migrations inside a transaction each, bumping `user_version`. Migration 1 creates `node_identity`, a single-row table.
-- **`NodeIdentity`, `NodeIdentityStore`** (`src/Tutti.Node/Identity/NodeIdentity.cs`) — `LoadOrCreate()` reads the single identity row, or creates it with `Guid.NewGuid()` (version 4) and `Environment.MachineName`.
-- **`StorageStartup`** (`src/Tutti.Node/Storage/StorageStartup.cs`) — a hosted service that runs first. It initializes the database, loads the identity into `CurrentNode` and marks storage healthy. Any exception is logged at Error level with the database path, and storage is marked unhealthy; the exception does not stop the host.
-- **`NodeHealth`** (`src/Tutti.Node/Health/NodeHealth.cs`) — holds component health. `CanJoinMesh` is false unless storage is healthy; the mesh slices check it before joining.
-- **`NodeEndpoints`** (`src/Tutti.Node/Api/NodeEndpoints.cs`) — `GET /api/node` returns `{ nodeId, name }` (503 while storage is unavailable); `GET /api/health` returns `{ status, storage: { status, detail } }` with lower-case states, and answers 503 when the overall status is `unhealthy`.
+- **`DataOptions`, `IAppDataPaths`, `AppDataPaths`** (`backend/src/Tutti.Node/Storage/AppDataPaths.cs`) — resolve the data folder from `Tutti:Data:Directory` or the per-OS default, and the database path `<data>/tutti.db`. `DefaultDirectory(os, env)` is a pure function so each operating system's rule is unit-tested on any machine.
+- **`NodeDatabase`** (`backend/src/Tutti.Node/Storage/NodeDatabase.cs`) — opens connections with `Microsoft.Data.Sqlite`, sets `synchronous = FULL`, `foreign_keys = ON` and a 5 s busy timeout on each connection. `Initialize()` creates the folder, switches the file to WAL and applies the ordered migrations inside a transaction each, bumping `user_version`. Migration 1 creates `node_identity`, a single-row table.
+- **`NodeIdentity`, `NodeIdentityStore`** (`backend/src/Tutti.Node/Identity/NodeIdentity.cs`) — `LoadOrCreate()` reads the single identity row, or creates it with `Guid.NewGuid()` (version 4) and `Environment.MachineName`.
+- **`StorageStartup`** (`backend/src/Tutti.Node/Storage/StorageStartup.cs`) — a hosted service that runs first. It initializes the database, loads the identity into `CurrentNode` and marks storage healthy. Any exception is logged at Error level with the database path, and storage is marked unhealthy; the exception does not stop the host.
+- **`NodeHealth`** (`backend/src/Tutti.Node/Health/NodeHealth.cs`) — holds component health. `CanJoinMesh` is false unless storage is healthy; the mesh slices check it before joining.
+- **`NodeEndpoints`** (`backend/src/Tutti.Node/Api/NodeEndpoints.cs`) — `GET /api/node` returns `{ nodeId, name }` (503 while storage is unavailable); `GET /api/health` returns `{ status, storage: { status, detail } }` with lower-case states, and answers 503 when the overall status is `unhealthy`.
 
 ## Requirements
 

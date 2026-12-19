@@ -23,7 +23,7 @@ export async function initialBundleSize(outDir) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const outDir = process.argv[2] ?? path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'Tutti.Node', 'wwwroot');
+  const outDir = process.argv[2] ?? path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'backend', 'src', 'Tutti.Node', 'wwwroot');
   const { total, sizes } = await initialBundleSize(outDir);
   for (const [file, bytes] of sizes) console.log(`${(bytes / 1024).toFixed(1).padStart(8)} KB  ${file}`);
   console.log(`${(total / 1024).toFixed(1).padStart(8)} KB  initial, compressed (budget ${BUDGET_BYTES / 1024} KB)`);

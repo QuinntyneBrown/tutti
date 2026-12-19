@@ -8,34 +8,25 @@
   "projects": {
     "tutti-web": {
       "projectType": "application",
-      "schematics": {
-        "@schematics/angular:component": {
-          "style": "scss",
-          "changeDetection": "OnPush"
-        }
-      },
-      "root": "",
-      "sourceRoot": "src",
+      "schematics": {},
+      "root": "projects/tutti-web",
+      "sourceRoot": "projects/tutti-web/src",
       "prefix": "app",
       "architect": {
         "build": {
           "builder": "@angular/build:application",
           "options": {
-            "browser": "src/main.ts",
-            "tsConfig": "tsconfig.app.json",
+            "browser": "projects/tutti-web/src/main.ts",
+            "tsConfig": "projects/tutti-web/tsconfig.app.json",
             "assets": [
               {
                 "glob": "**/*",
-                "input": "public"
+                "input": "projects/tutti-web/public"
               }
             ],
-            "styles": [
-              "../../docs/design-system/tokens/tokens.css",
-              "../../docs/design-system/assets/components.css",
-              "src/styles.scss"
-            ],
+            "styles": ["projects/tutti-web/src/styles.css"],
             "outputPath": {
-              "base": "../Tutti.Node/wwwroot",
+              "base": "../backend/src/Tutti.Node/wwwroot",
               "browser": ""
             },
             "inlineStyleLanguage": "scss"
@@ -85,7 +76,38 @@
           "defaultConfiguration": "development"
         },
         "test": {
-          "builder": "@angular/build:unit-test"
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "projects/tutti-web/tsconfig.spec.json"
+          }
+        }
+      }
+    },
+    "components": {
+      "projectType": "library",
+      "root": "projects/components",
+      "sourceRoot": "projects/components",
+      "prefix": "tutti",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:library",
+          "options": {
+            "tsConfig": "projects/components/tsconfig.lib.json"
+          },
+          "configurations": {
+            "production": {},
+            "development": {
+              "compilationMode": "full",
+              "declarationMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "projects/components/tsconfig.spec.json"
+          }
         }
       }
     }

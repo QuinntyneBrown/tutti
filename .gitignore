@@ -3,7 +3,7 @@ node_modules/
 bin/
 obj/
 .angular/
-src/Tutti.Web/dist/
-src/Tutti.Node/wwwroot/
+frontend/dist/
+backend/src/Tutti.Node/wwwroot/
 *.user
 TestResults/

@@ -12,13 +12,17 @@ The technology choices are recorded in [ADR-0001](../../../adr/general/0001-node
 
 ## Description
 
-- **`Tutti.slnx`** — the .NET solution at the repository root. `global.json` pins the .NET 10 SDK with feature roll-forward.
-- **`src/Tutti.Node`** — the ASP.NET Core minimal API host. `Program` builds the `WebApplication` and maps an `/api` route group. In this slice the group holds one endpoint, `GET /api/ping`, which answers `200 OK` and proves the host starts.
-- **`src/Tutti.Web`** — the Angular 22 application (standalone components, zoneless change detection, signals). The root `App` component renders the product name and a router outlet. Unit tests run under Vitest in jsdom, so no browser is needed.
-- **`tests/Tutti.Acceptance`** — xUnit acceptance tests. `PingTests` hosts the node in-process through `WebApplicationFactory<Program>` and calls `/api/ping`.
-- **`tests/Tutti.Node.Tests`** — xUnit unit tests for node components; it references `Tutti.Node`.
-- **`tests/*.test.mjs`** — the existing tooling tests. `traceability.test.mjs` checks that every `.cs` file under `tests/Tutti.Acceptance` begins with a `// Traces to: L2-xxx` comment.
-- **`scripts/test.mjs`** — the test runner behind `npm test`. It runs the three suites in order, streams their output, reports each failed suite, and exits with `1` if any suite fails. Arguments filter suites by name (`node scripts/test.mjs dotnet`). When `src/Tutti.Web/node_modules` is missing, the runner reports that `npm ci` is needed and counts the Angular suite as failed.
+- **`backend/Tutti.slnx`** — the .NET solution. All .NET code lives under `backend/`: projects in `backend/src`, test projects in `backend/tests`. `backend/global.json` pins the .NET 10 SDK with feature roll-forward, and `scripts/test.mjs` runs `dotnet test` from `backend/` so the pin applies.
+- **`backend/src/Tutti.Node`** — the ASP.NET Core minimal API host. `Program` builds the `WebApplication` and maps an `/api` route group. In this slice the group holds one endpoint, `GET /api/ping`, which answers `200 OK` and proves the host starts.
+- **`frontend`** — the Angular 22 workspace (standalone components, zoneless change detection, signals). It holds two projects under `frontend/projects/`:
+  - **`tutti-web`** — the application. The root `App` component renders the product name and a router outlet.
+  - **`components`** — the shared component library, with the `tutti` selector prefix. The application imports it as `@tutti/components`, which `frontend/tsconfig.json` maps to the library's source, so the app needs no separate library build. `npm run build:components` packages it on its own into `frontend/dist/components`.
+
+  `npm test` in `frontend` runs both projects' unit tests under Vitest in jsdom, so no browser is needed.
+- **`backend/tests/Tutti.Acceptance`** — xUnit acceptance tests. `PingTests` hosts the node in-process through `WebApplicationFactory<Program>` and calls `/api/ping`.
+- **`backend/tests/Tutti.Node.Tests`** — xUnit unit tests for node components; it references `Tutti.Node`.
+- **`tests/*.test.mjs`** — the existing tooling tests. `traceability.test.mjs` checks that every `.cs` file under `backend/tests/Tutti.Acceptance` begins with a `// Traces to: L2-xxx` comment.
+- **`scripts/test.mjs`** — the test runner behind `npm test`. It runs the three suites in order, streams their output, reports each failed suite, and exits with `1` if any suite fails. Arguments filter suites by name (`node scripts/test.mjs dotnet`). When `frontend/node_modules` is missing, the runner reports that `npm ci` is needed and counts the Angular suite as failed.
 
 ## Requirements
 

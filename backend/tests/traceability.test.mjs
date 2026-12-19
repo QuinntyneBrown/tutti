@@ -20,7 +20,7 @@ async function sourceFiles(dir) {
 
 // L2-057 AC3: every acceptance test file names the requirements it covers in its header.
 test('every acceptance test file starts with a "Traces to: L2-xxx" header', async () => {
-  const files = await sourceFiles(path.join(repoRoot, 'tests', 'Tutti.Acceptance'));
+  const files = await sourceFiles(path.join(repoRoot, 'backend', 'tests', 'Tutti.Acceptance'));
   assert.ok(files.length > 0);
   const missing = [];
   for (const file of files) {

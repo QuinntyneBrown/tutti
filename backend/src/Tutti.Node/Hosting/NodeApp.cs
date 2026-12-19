@@ -96,7 +96,7 @@ public static class NodeApp
         app.MapFallback(shell.ServeAsync);
 
         if (!files.GetFileInfo("index.html").Exists)
-            app.Logger.LogWarning("No UI build found in {WebRoot}; run `npm run build` in src/Tutti.Web", webRoot);
+            app.Logger.LogWarning("No UI build found in {WebRoot}; run `npm run build` in frontend", webRoot);
 
         return app;
     }
