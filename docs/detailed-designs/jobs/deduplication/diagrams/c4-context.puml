@@ -1,0 +1,9 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Deduplicate active jobs
+
+Person(user, "User or script", "Submits job drafts")
+System(node, "Tutti node", "Returns the active job for a duplicate draft")
+Rel(user, node, "POST /api/jobs")
+@enduml

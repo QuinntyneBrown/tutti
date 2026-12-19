@@ -1,0 +1,15 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Deduplicate active jobs
+
+Container_Boundary(api, "Local API") {
+  Component(sub, "JobSubmission", "Service", "Check then create, under a lock")
+  Component(id, "DedupIdentity", "Static", "Identity hash")
+  Component(store, "LedgerStore", "Service", "FindActiveDuplicate")
+  Component(ledger, "LocalLedger", "Service", "Record JobCreated")
+}
+Rel(sub, id, "Of(draft)")
+Rel(sub, store, "FindActiveDuplicate")
+Rel(sub, ledger, "Record (only if none)")
+@enduml

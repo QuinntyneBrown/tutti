@@ -1,0 +1,31 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Deduplicate active jobs
+
+class DedupIdentity <<static>> {
+  +Of(draft: JobDraft): string
+}
+class JobSubmission {
+  +Submit(draft, retryOf): SubmitResult
+}
+class LedgerStore {
+  +FindActiveDuplicate(identity): JobState?
+}
+class SubmitResult {
+  +JobId
+  +Status
+  +Deduplicated: bool
+}
+JobSubmission ..> DedupIdentity
+JobSubmission --> LedgerStore
+JobSubmission ..> SubmitResult
+@enduml

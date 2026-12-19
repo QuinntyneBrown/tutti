@@ -1,0 +1,11 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Containers — Deduplicate active jobs
+
+System_Boundary(n, "Tutti node") {
+  Container(api, "Local API", "ASP.NET Core", "POST /api/jobs")
+  ContainerDb(db, "tutti.db", "SQLite", "jobs.dedup_identity indexed")
+}
+Rel(api, db, "Finds active duplicate, else inserts JobCreated")
+@enduml

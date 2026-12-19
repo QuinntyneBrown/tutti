@@ -1,0 +1,28 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Submit a duplicate draft — Deduplicate active jobs
+
+participant "Web UI" as ui
+box "Backend — Tutti.Node" #D1FADF
+  participant "JobSubmission" as s
+  participant "DedupIdentity" as d
+  participant "LedgerStore" as st
+end box
+database "tutti.db" as db
+ui -> s : Submit(draft)
+s -> d : Of(draft)
+d --> s : identity
+s -> st : FindActiveDuplicate(identity)
+st -> db : SELECT ... status IN (Blocked, Queued, Running)
+st --> s : existing job
+s --> ui : 202 { jobId: existing, deduplicated: true }
+@enduml

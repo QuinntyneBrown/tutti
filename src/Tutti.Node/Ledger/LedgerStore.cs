@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
+using Tutti.Node.Jobs;
 using Tutti.Node.Storage;
 
 namespace Tutti.Node.Ledger;
@@ -70,6 +71,16 @@ public sealed class LedgerStore(NodeDatabase database)
         return ReadEvents(connection, null, jobId);
     }
 
+    /// <summary>The oldest Blocked, Queued or Running job with this deduplication identity (L2-021).</summary>
+    public JobState? FindActiveDuplicate(string dedupIdentity)
+    {
+        using var connection = database.Open();
+        var json = Scalar(connection, null,
+            "SELECT state FROM jobs WHERE dedup_identity = $d AND status IN ('Blocked', 'Queued', 'Running') ORDER BY created_hlc, job_id LIMIT 1;",
+            ("$d", dedupIdentity)) as string;
+        return json is null ? null : JsonSerializer.Deserialize<JobState>(json, LedgerJson.Options);
+    }
+
     public int CountEvents()
     {
         using var connection = database.Open();
@@ -134,13 +145,13 @@ public sealed class LedgerStore(NodeDatabase database)
 
         using var upsert = Command(connection, tx,
             """
-            INSERT INTO jobs (job_id, status, kind, priority, title, node_id, created_hlc, updated_hlc, state)
-            VALUES ($j, $st, $k, $p, $ti, $n, $c, $u, $s)
+            INSERT INTO jobs (job_id, status, kind, priority, title, node_id, created_hlc, updated_hlc, state, dedup_identity)
+            VALUES ($j, $st, $k, $p, $ti, $n, $c, $u, $s, $d)
             ON CONFLICT (job_id) DO UPDATE SET status = $st, node_id = $n, updated_hlc = $u, state = $s;
             """,
             ("$j", jobId.ToString()), ("$st", state.Status.ToString()), ("$k", state.Draft.Kind.ToString()),
             ("$p", (int)state.Draft.Priority), ("$ti", state.Draft.Title), ("$n", (object?)state.Node?.ToString() ?? DBNull.Value),
-            ("$c", state.CreatedTimestamp), ("$u", state.UpdatedTimestamp), ("$s", json));
+            ("$c", state.CreatedTimestamp), ("$u", state.UpdatedTimestamp), ("$s", json), ("$d", DedupIdentity.Of(state.Draft)));
         upsert.ExecuteNonQuery();
         return state;
     }

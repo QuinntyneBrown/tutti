@@ -52,6 +52,11 @@ public sealed class NodeDatabase(IAppDataPaths paths)
         );
         CREATE INDEX ix_jobs_status ON jobs (status, created_hlc);
         """,
+        // L2-021: deduplication identity of each job, for active-job lookups.
+        """
+        ALTER TABLE jobs ADD COLUMN dedup_identity TEXT;
+        CREATE INDEX ix_jobs_dedup ON jobs (dedup_identity, status);
+        """,
     ];
 
     public SqliteConnection Open()
