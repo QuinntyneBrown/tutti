@@ -1,0 +1,70 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Local durable storage and node identity
+
+interface IAppDataPaths {
+  +DataDirectory: string
+  +DatabasePath: string
+}
+class AppDataPaths {
+  +{static} FromOptions(options: DataOptions): AppDataPaths
+  +{static} DefaultDirectory(os: OSPlatformKind, env: Func<string,string?>): string
+}
+class DataOptions {
+  +Directory: string?
+}
+class NodeDatabase {
+  +Path: string
+  +Open(): SqliteConnection
+  +Initialize(): void
+}
+class NodeIdentityStore {
+  +LoadOrCreate(): NodeIdentity
+}
+class NodeIdentity <<record>> {
+  +NodeId: Guid
+  +Name: string
+}
+class StorageStartup <<IHostedService>> {
+  +StartAsync(ct): Task
+}
+class NodeHealth {
+  +Storage: ComponentHealth
+  +Overall: HealthState
+  +CanJoinMesh: bool
+  +SetStorage(h: ComponentHealth): void
+}
+class ComponentHealth <<record>> {
+  +Status: HealthState
+  +Detail: string?
+}
+enum HealthState {
+  Healthy
+  Degraded
+  Unhealthy
+}
+class CurrentNode {
+  +Identity: NodeIdentity?
+}
+IAppDataPaths <|.. AppDataPaths
+AppDataPaths ..> DataOptions
+NodeDatabase --> IAppDataPaths
+NodeIdentityStore --> NodeDatabase
+NodeIdentityStore ..> NodeIdentity : creates
+StorageStartup --> NodeDatabase
+StorageStartup --> NodeIdentityStore
+StorageStartup --> NodeHealth
+StorageStartup --> CurrentNode
+NodeHealth --> ComponentHealth
+ComponentHealth --> HealthState
+CurrentNode --> NodeIdentity
+@enduml

@@ -1,6 +1,12 @@
 using System.Net.Sockets;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Connections;
 using Microsoft.Extensions.FileProviders;
+using Tutti.Node.Api;
+using Tutti.Node.Health;
+using Tutti.Node.Identity;
+using Tutti.Node.Storage;
 
 namespace Tutti.Node.Hosting;
 
@@ -15,6 +21,20 @@ public static class NodeApp
         // L2-042 AC1: listen on 127.0.0.1 and [::1] only, never on a LAN address.
         builder.WebHost.ConfigureKestrel(k => k.ListenLocalhost(web.Port));
         builder.Services.AddSingleton(web);
+        builder.Services.ConfigureHttpJsonOptions(o =>
+        {
+            o.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));
+            o.SerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
+        });
+
+        // L2-018: per-user storage, opened before anything else starts.
+        builder.Services.AddSingleton<IAppDataPaths>(sp =>
+            AppDataPaths.FromOptions(sp.GetRequiredService<IConfiguration>().GetSection(DataOptions.Section).Get<DataOptions>() ?? new DataOptions()));
+        builder.Services.AddSingleton<NodeDatabase>();
+        builder.Services.AddSingleton<NodeIdentityStore>();
+        builder.Services.AddSingleton<CurrentNode>();
+        builder.Services.AddSingleton<NodeHealth>();
+        builder.Services.AddHostedService<StorageStartup>();
         configure?.Invoke(builder);
 
         var app = builder.Build();
@@ -25,8 +45,7 @@ public static class NodeApp
         app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = files });
         app.UseStaticFiles(new StaticFileOptions { FileProvider = files });
 
-        var api = app.MapGroup("/api");
-        api.MapGet("/ping", () => Results.Ok());
+        app.MapGroup("/api").MapNodeEndpoints();
         app.MapFallback("/api/{**path}", () => Results.NotFound());
 
         // L2-042 AC2: any other path is a client-side route, so it gets the app shell.

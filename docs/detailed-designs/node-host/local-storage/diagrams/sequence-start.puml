@@ -1,0 +1,35 @@
+@startuml
+title UML sequence behaviour — Start with healthy storage
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+skinparam roundcorner 12
+actor "Service manager" as svc
+box "Backend — Tutti.Node" #D1FADF
+  participant "StorageStartup" as start
+  participant "NodeDatabase" as db
+  participant "NodeIdentityStore" as ids
+  participant "NodeHealth" as health
+end box
+box "Backend — Infrastructure" #FFF4E5
+  database "tutti.db" as file
+end box
+svc -> start : StartAsync
+start -> db : Initialize()
+db -> file : create folder, PRAGMA journal_mode = WAL
+db -> file : apply migrations past user_version
+start -> ids : LoadOrCreate()
+ids -> file : SELECT node_identity
+alt first start
+  ids -> file : INSERT (new UUID v4, computer name)
+end
+ids --> start : NodeIdentity
+start -> health : SetStorage(Healthy)
+@enduml

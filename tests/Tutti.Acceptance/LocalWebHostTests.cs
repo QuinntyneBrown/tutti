@@ -23,7 +23,7 @@ public sealed class LocalWebHostTests : IDisposable
 
     private WebApplication BuildRealHost(int port, ListLoggerProvider? logs = null) =>
         NodeApp.Build(
-            [$"--Tutti:Web:Port={port}", $"--Tutti:Web:Root={_webRoot}"],
+            [$"--Tutti:Web:Port={port}", $"--Tutti:Web:Root={_webRoot}", $"--Tutti:Data:Directory={TestNode.NewDataDirectory()}"],
             builder => { if (logs is not null) builder.Logging.AddProvider(logs); });
 
     // L2-042 AC1: the node listens on loopback only, so the LAN address refuses connections.
@@ -59,8 +59,7 @@ public sealed class LocalWebHostTests : IDisposable
     [InlineData("/settings")]
     public async Task Serves_the_app_shell_for_ui_routes(string path)
     {
-        await using var factory = new WebApplicationFactory<Program>()
-            .WithWebHostBuilder(b => b.UseSetting("Tutti:Web:Root", _webRoot));
+        await using var factory = new TestNode();
         var response = await factory.CreateClient().GetAsync(path);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -71,8 +70,7 @@ public sealed class LocalWebHostTests : IDisposable
     [Fact]
     public async Task Unknown_api_routes_are_404_not_the_shell()
     {
-        await using var factory = new WebApplicationFactory<Program>()
-            .WithWebHostBuilder(b => b.UseSetting("Tutti:Web:Root", _webRoot));
+        await using var factory = new TestNode();
         var response = await factory.CreateClient().GetAsync("/api/no-such-thing");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);

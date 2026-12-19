@@ -1,0 +1,11 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Local durable storage and node identity
+
+Person(owner, "Node owner", "Checks the node's health in the UI")
+System(node, "Tutti node", "Keeps its identity and state locally")
+System_Ext(fs, "Per-user file system", "Application-data folder of the signed-in user")
+Rel(owner, node, "Reads health and identity from", "HTTP, loopback")
+Rel(node, fs, "Stores tutti.db in", "SQLite WAL")
+@enduml

@@ -1,0 +1,15 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Containers — Local durable storage and node identity
+
+Person(owner, "Node owner", "Browser on this computer")
+System_Boundary(node, "Tutti node") {
+  Container(spa, "Tutti.Web", "Angular", "Factory UI")
+  Container(host, "Tutti.Node", "ASP.NET Core", "Local API, storage start-up")
+  ContainerDb(db, "tutti.db", "SQLite, WAL", "Identity, later the ledger and settings")
+}
+Rel(owner, spa, "Uses")
+Rel(spa, host, "GET /api/node, /api/health", "JSON")
+Rel(host, db, "Reads and writes", "Microsoft.Data.Sqlite")
+@enduml

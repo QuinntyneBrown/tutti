@@ -1,0 +1,25 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Local durable storage and node identity
+
+Container_Boundary(host, "Tutti.Node") {
+  Component(paths, "AppDataPaths", "Class", "Resolves the data folder and database path")
+  Component(db, "NodeDatabase", "Class", "Connections, WAL, migrations")
+  Component(ids, "NodeIdentityStore", "Class", "Loads or creates the node identity")
+  Component(start, "StorageStartup", "IHostedService", "Opens storage first; records failures")
+  Component(health, "NodeHealth", "Singleton", "Component health, CanJoinMesh")
+  Component(current, "CurrentNode", "Singleton", "This node's identity")
+  Component(ep, "NodeEndpoints", "Minimal API", "/api/node, /api/health")
+}
+ComponentDb(file, "tutti.db", "SQLite", "node_identity table")
+Rel(db, paths, "Uses")
+Rel(db, file, "Opens")
+Rel(ids, db, "Queries")
+Rel(start, db, "Initialize()")
+Rel(start, ids, "LoadOrCreate()")
+Rel(start, health, "SetStorage()")
+Rel(start, current, "Sets Identity")
+Rel(ep, current, "Reads")
+Rel(ep, health, "Reads")
+@enduml

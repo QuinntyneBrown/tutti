@@ -1,0 +1,37 @@
+@startuml
+title UML sequence behaviour — Start with a database that cannot be opened
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+skinparam roundcorner 12
+actor "Node owner" as owner
+box "Frontend — Tutti.Web" #E0F2FE
+  participant "Browser" as browser
+end box
+box "Backend — Tutti.Node" #D1FADF
+  participant "StorageStartup" as start
+  participant "NodeDatabase" as db
+  participant "NodeHealth" as health
+  participant "NodeEndpoints" as ep
+end box
+box "Backend — Infrastructure" #FFF4E5
+  database "tutti.db" as file
+end box
+start -> db : Initialize()
+db -> file : PRAGMA journal_mode = WAL
+file --> db : SqliteException (file is not a database)
+db --> start : exception
+start -> start : log Error with database path
+start -> health : SetStorage(Unhealthy); CanJoinMesh = false
+owner -> browser : open Tutti
+browser -> ep : GET /api/health
+ep -> health : Overall
+ep --> browser : 503 { status: unhealthy, storage: { status: unhealthy } }
+@enduml
