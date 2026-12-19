@@ -1,0 +1,46 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Query jobs and job history
+
+class JobQuery {
+  +Status: string?
+  +Kind: JobKind?
+  +Node: Guid?
+  +Text: string?
+  +Limit: int
+  +Cursor: string?
+}
+class JobPage {
+  +Items: list<JobSummary>
+  +Total: int
+  +NextCursor: string?
+}
+class JobSummary {
+  +JobId
+  +Kind
+  +Title
+  +Priority
+  +Status
+  +Node
+  +AttemptCount
+  +MaxAttempts
+  +CreatedAt
+  +CompletedAt
+}
+class JobQueries {
+  +List(query): JobPage
+  +IsValidCursor(cursor): bool
+}
+JobQueries ..> JobQuery
+JobQueries ..> JobPage
+JobPage --> JobSummary
+@enduml

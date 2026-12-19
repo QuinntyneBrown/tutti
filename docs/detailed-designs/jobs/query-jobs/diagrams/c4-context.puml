@@ -1,0 +1,9 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Query jobs and job history
+
+Person(user, "User", "Watches the board")
+System(node, "Tutti node", "Answers job queries from its local ledger")
+Rel(user, node, "GET /api/jobs", "HTTP on loopback")
+@enduml

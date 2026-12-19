@@ -1,0 +1,30 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Page through the Done column — Query jobs and job history
+
+participant "Web UI" as ui
+box "Backend — Tutti.Node" #D1FADF
+  participant "JobEndpoints" as ep
+  participant "JobQueries" as q
+end box
+database "tutti.db" as db
+ui -> ep : GET /api/jobs?status=done
+ep -> q : List(done, limit 50)
+q -> db : COUNT(*); SELECT ... ORDER BY updated_hlc DESC LIMIT 51
+q --> ep : 50 items, total, nextCursor
+ep --> ui : 200
+ui -> ep : GET /api/jobs?status=done&cursor=c
+ep -> q : List(done, cursor c)
+q -> db : SELECT ... WHERE updated_hlc < k OR (= k AND job_id < id)
+q --> ep : next items, no cursor
+ep --> ui : 200
+@enduml

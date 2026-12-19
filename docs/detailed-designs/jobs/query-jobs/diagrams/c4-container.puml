@@ -1,0 +1,13 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Containers — Query jobs and job history
+
+System_Boundary(n, "Tutti node") {
+  Container(ui, "Web UI", "Angular", "Board and detail (slices 023, 026)")
+  Container(api, "Local API", "ASP.NET Core", "Job queries")
+  ContainerDb(db, "tutti.db", "SQLite", "jobs, ledger_events")
+}
+Rel(ui, api, "GET", "JSON")
+Rel(api, db, "SELECT")
+@enduml

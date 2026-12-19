@@ -1,0 +1,16 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Query jobs and job history
+
+Container_Boundary(api, "Local API") {
+  Component(ep, "JobEndpoints", "Minimal API", "GET /api/jobs, /jobs/{id}, /jobs/{id}/events")
+  Component(q, "JobQueries", "Service", "Filters and keyset paging")
+  Component(store, "LedgerStore", "Service", "GetJob, EventsFor")
+}
+ContainerDb(db, "tutti.db", "SQLite")
+Rel(ep, q, "List(query)")
+Rel(ep, store, "GetJob / EventsFor")
+Rel(q, db, "SELECT jobs")
+Rel(store, db, "SELECT ledger_events")
+@enduml

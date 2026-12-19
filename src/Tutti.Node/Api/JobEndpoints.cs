@@ -1,5 +1,6 @@
 using Tutti.Node.Health;
 using Tutti.Node.Jobs;
+using Tutti.Node.Ledger;
 
 namespace Tutti.Node.Api;
 
@@ -30,8 +31,40 @@ public static class JobEndpoints
             }
         });
 
+        // L2-036 AC3: list jobs with filters and cursor paging.
+        api.MapGet("/jobs", (string? status, string? kind, Guid? node, string? q, int? limit, string? cursor, JobQueries queries) =>
+        {
+            var errors = new Dictionary<string, string[]>();
+            if (status is not null && !JobQueries.StatusGroups.ContainsKey(status))
+                errors["status"] = [$"Must be one of {string.Join(", ", JobQueries.StatusGroups.Keys)}."];
+            JobKind? parsedKind = null;
+            if (kind is not null)
+            {
+                if (Enum.TryParse<JobKind>(kind, ignoreCase: true, out var k)) parsedKind = k;
+                else errors["kind"] = ["Unknown job kind."];
+            }
+            if (limit is < 1 or > JobQueries.MaxLimit) errors["limit"] = [$"Must be from 1 to {JobQueries.MaxLimit}."];
+            if (cursor is not null && !JobQueries.IsValidCursor(cursor)) errors["cursor"] = ["Unknown cursor."];
+            if (errors.Count > 0) return Results.ValidationProblem(errors, title: "The query is not valid");
+
+            return Results.Ok(queries.List(new JobQuery(status, parsedKind, node, q, limit ?? 50, cursor)));
+        });
+
+        api.MapGet("/jobs/{id:guid}", (Guid id, LedgerStore store) =>
+            store.GetJob(id) is { } job ? Results.Ok(job) : JobNotFound(id));
+
+        // L2-053 AC2: the job's full event history in ledger order.
+        api.MapGet("/jobs/{id:guid}/events", (Guid id, LedgerStore store) =>
+        {
+            var events = store.EventsFor(id);
+            return events.Count == 0 ? JobNotFound(id) : Results.Ok(events);
+        });
+
         return api;
     }
+
+    public static IResult JobNotFound(Guid id) =>
+        Results.Problem(statusCode: StatusCodes.Status404NotFound, title: "Job not found", detail: $"There is no job {id}.");
 
     /// <summary>A 400 problem listing each invalid field, with an optional machine-readable error code.</summary>
     public static IResult Invalid(IDictionary<string, string[]> errors, string? code = null) =>

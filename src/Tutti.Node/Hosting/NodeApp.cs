@@ -44,6 +44,7 @@ public static class NodeApp
         builder.Services.AddSingleton<LedgerClock>();
         builder.Services.AddSingleton<LedgerStore>();
         builder.Services.AddSingleton<LocalLedger>();
+        builder.Services.AddSingleton<JobQueries>();
         builder.Services.AddSingleton<JobSubmission>();
         configure?.Invoke(builder);
 

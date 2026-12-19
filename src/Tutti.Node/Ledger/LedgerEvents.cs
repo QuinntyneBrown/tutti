@@ -28,6 +28,9 @@ public abstract record LedgerEvent
     public long Timestamp { get; init; }
 
     [JsonIgnore] public string Type => GetType().Name;
+
+    /// <summary>The wall-clock part of <see cref="Timestamp"/>, for people reading the history (L2-053).</summary>
+    public DateTimeOffset At => HybridTimestamp.ToDateTime(Timestamp);
 }
 
 /// <summary>A job was submitted. It starts <c>Blocked</c> when it has dependencies, otherwise <c>Queued</c>.</summary>
