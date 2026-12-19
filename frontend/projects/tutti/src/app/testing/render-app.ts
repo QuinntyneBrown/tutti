@@ -5,10 +5,13 @@ import { provideRouter, Router, withComponentInputBinding } from '@angular/route
 import { App } from '../app';
 import { routes } from '../app.routes';
 import { EVENT_SOURCE } from '../core/realtime-events';
-import type { JobSummary } from '../core/jobs-store';
+import type { JobStatus, JobSummary } from '../core/jobs-store';
+import type { JobDetail } from '../core/job-detail-store';
 import { FakeEventSource } from './fake-event-source';
 import { installFakeMedia } from './media';
 import { JOBS, NODE } from './fixtures';
+
+const DONE = new Set<JobStatus>(['Succeeded', 'Failed', 'Cancelled']);
 
 /**
  * Renders the whole app at a URL with the real routes and stores, a fake API
@@ -51,9 +54,21 @@ export async function renderApp(url: string) {
       pending('/api/node').forEach((r) => r.flush(body));
       await stable();
     },
-    /** Answers every pending GET /api/jobs. */
+    /** Answers every pending GET /api/jobs: active jobs to `status=active`, the rest to `status=done`. */
     async jobs(items: JobSummary[] = JOBS) {
-      pending('/api/jobs').forEach((r) => r.flush({ items, total: items.length, nextCursor: null }));
+      for (const r of pending('/api/jobs')) {
+        const done = r.request.params.get('status') === 'done';
+        const page = items.filter((j) => DONE.has(j.status) === done);
+        r.flush({ items: page, total: page.length, nextCursor: null });
+      }
+      await stable();
+    },
+    /** Answers GET /api/jobs/{id}, its events and its output. */
+    async detail(job: JobDetail, events: object[] = [], output = '') {
+      pending(`/api/jobs/${job.jobId}`).forEach((r) => r.flush(job));
+      pending(`/api/jobs/${job.jobId}/events`).forEach((r) => r.flush(events));
+      await stable();
+      pending(`/api/jobs/${job.jobId}/output`).forEach((r) => r.flush(output));
       await stable();
     },
     pending,

@@ -1,0 +1,120 @@
+@if (detail.state() !== 'not-found') {
+  <tutti-drawer wide [padded]="false" [open]="true" [heading]="heading()" (closed)="close()">
+    @if (job(); as j) {
+      <tutti-kind-tag tuttiDrawerEyebrow [kind]="j.draft.kind" />
+    }
+    @if (job(); as j) {
+      <tutti-status-label tuttiDrawerEyebrow [status]="j.cancelRequested && j.status === 'Running' ? 'Cancelling' : j.status" />
+    }
+    @if (priority() !== 'normal') {
+      <tutti-priority-tag tuttiDrawerEyebrow [priority]="priority()" />
+    }
+
+    @switch (detail.state()) {
+      @case ('error') {
+        <div class="job-detail__message">
+          <tutti-inline-message tone="danger" lead="Couldn't load the job.">
+            The Tutti service on this computer didn't answer.
+          </tutti-inline-message>
+          <button tutti-button class="job-detail__retry" (click)="detail.retry()">Try again</button>
+        </div>
+      }
+      @case ('ready') {
+        @if (job(); as j) {
+          <div class="job-detail">
+            <div class="job-detail__facts">
+              @if (failure(); as f) {
+                <tutti-inline-message tone="danger" class="job-detail__failure">{{ f }}</tutti-inline-message>
+              } @else if (j.status === 'Cancelled' && j.reason) {
+                <tutti-inline-message tone="warning">Cancelled · {{ j.reason }}</tutti-inline-message>
+              }
+
+              <tutti-status-track [status]="j.status" [hasDependencies]="j.draft.dependsOn.length > 0" />
+
+              <dl tutti-description-list>
+                <div tutti-fact term="Computer" mono>{{ computer(j.node) }}</div>
+                @if (timing(); as t) {
+                  <div tutti-fact [term]="t.term"><span class="job-detail__tabular">{{ t.value }}</span><span class="facts__aside">{{ t.aside }}</span></div>
+                }
+                <div tutti-fact term="Attempt">{{ attempt() }}</div>
+                @if (j.draft.repository; as repo) {
+                  <div tutti-fact term="Repository" mono>{{ repo.url }} &#64; {{ repo.ref || 'default branch' }}</div>
+                }
+                @if (j.draft.requiredCapabilities.length) {
+                  <div tutti-fact term="Capabilities" mono>{{ j.draft.requiredCapabilities.join(', ') }}</div>
+                }
+                <div tutti-fact term="Queued by">{{ computer(j.createdBy) }} at {{ clockTime(j.createdAt) }}</div>
+                @if (runsAfter().length) {
+                  <div tutti-fact term="Runs after">
+                    @for (d of runsAfter(); track d.id; let last = $last) {
+                      <a class="job-detail__link" [routerLink]="['/jobs', d.id]" queryParamsHandling="preserve">{{ d.title }}</a>
+                      @if (d.status) {
+                        <span [class.facts__ok]="d.status === 'Succeeded'"> · {{ d.status }}</span>
+                      }
+                      @if (!last) {, }
+                    }
+                  </div>
+                }
+                @if (waitingOnIt().length) {
+                  <div tutti-fact term="Waiting on it">
+                    @for (d of waitingOnIt(); track d.id; let last = $last) {
+                      <a class="job-detail__link" [routerLink]="['/jobs', d.id]" queryParamsHandling="preserve">{{ d.title }}</a>@if (!last) {, }
+                    }
+                  </div>
+                }
+                @if (j.result; as r) {
+                  @if (r.summary) {
+                    <div tutti-fact term="Result">{{ r.summary }}</div>
+                  }
+                  @if (r.exitCode != null) {
+                    <div tutti-fact term="Exit code" mono>{{ r.exitCode }}</div>
+                  }
+                  @if (r.branch) {
+                    <div tutti-fact term="Branch" mono branch>{{ r.branch }}</div>
+                  }
+                  @if (r.headCommit) {
+                    <div tutti-fact term="Head commit" mono><span [title]="r.headCommit">{{ short(r.headCommit) }}</span></div>
+                  }
+                }
+              </dl>
+
+              <details class="job-detail__prompt">
+                <summary class="job-detail__prompt-summary">Prompt</summary>
+                <p class="job-detail__prompt-text">{{ j.draft.prompt }}</p>
+              </details>
+
+              <tutti-drawer-section heading="History" ruled>
+                <ol class="job-detail__history">
+                  @for (h of history(); track $index) {
+                    <li class="job-detail__history-item" [class]="h.tone ? 'job-detail__history-item--' + h.tone : ''">
+                      <time class="job-detail__history-time" [attr.datetime]="h.at">{{ h.time }}</time>
+                      <span class="job-detail__history-text">{{ h.text }}</span>
+                    </li>
+                  }
+                </ol>
+              </tutti-drawer-section>
+            </div>
+
+            <tutti-output-log
+              class="job-detail__output"
+              [lines]="lines()"
+              [heading]="running() ? 'Live output' : 'Output'"
+              [meta]="outputMeta()"
+              [streaming]="running()"
+            />
+          </div>
+        }
+      }
+      @default {
+        <div class="job-detail__message" aria-busy="true">
+          <tutti-skeleton shape="track" />
+          <tutti-skeleton width="fill" />
+          <tutti-skeleton width="fill" />
+          <tutti-skeleton width="fill" />
+        </div>
+      }
+    }
+
+    <button tutti-button tuttiDrawerFooter variant="ghost" (click)="close()">Close</button>
+  </tutti-drawer>
+}

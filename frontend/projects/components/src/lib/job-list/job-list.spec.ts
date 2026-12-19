@@ -85,4 +85,21 @@ describe('JobList', () => {
     const sub = (fixture.nativeElement as HTMLElement).querySelector('.job-list__sub')!;
     expect(sub.textContent).toBe('Waits for: Implement CSV invoice export endpoint');
   });
+
+  // L2-052 AC2: past `virtualFrom` rows only the rows in view are in the DOM.
+  it('virtualizes long lists and keeps short ones whole', async () => {
+    const many = Array.from({ length: 1000 }, (_, i) => ({ ...JOBS[1], id: `j${i}`, title: `Job ${i}` }));
+    const fixture = TestBed.createComponent(JobList);
+    fixture.componentRef.setInput('jobs', many);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('cdk-virtual-scroll-viewport.job-list__viewport')).not.toBeNull();
+    expect(root.querySelectorAll('li.job-list__item').length).toBeLessThan(100);
+    expect(root.querySelector('ul.job-list')?.getAttribute('aria-label')).toBe('Jobs');
+
+    fixture.componentRef.setInput('jobs', many.slice(0, 100));
+    await fixture.whenStable();
+    expect(root.querySelector('cdk-virtual-scroll-viewport')).toBeNull();
+    expect(root.querySelectorAll('li.job-list__item').length).toBe(100);
+  });
 });

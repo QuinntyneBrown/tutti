@@ -3,6 +3,12 @@
   display: block;
 }
 
+.job-list__viewport {
+  display: block;
+  block-size: 100%;
+  min-block-size: 20rem;
+}
+
 .job-list {
   list-style: none;
   margin: 0;

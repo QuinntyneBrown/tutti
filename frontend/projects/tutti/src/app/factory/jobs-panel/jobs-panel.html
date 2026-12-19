@@ -6,6 +6,11 @@
       <span class="job-filters__kind-label">Kind</span>
       <tutti-select size="sm" mono [options]="kinds" [(value)]="kind" />
     </label>
+    <span class="job-filters__count" role="status">
+      @if (jobs.state() === 'ready') {
+        {{ count() }}
+      }
+    </span>
   </div>
   <div id="jobs-list">
     @if (jobs.state() === 'error') {
@@ -44,6 +49,12 @@
       </div>
     } @else {
       <tutti-job-list [jobs]="rows()" (jobSelect)="open($event)" />
+      @if (showMore()) {
+        <div class="jobs-panel__more">
+          <button tutti-button (click)="jobs.loadMoreDone()">Show more</button>
+          <span class="jobs-panel__more-count">{{ doneLoaded() }} of {{ jobs.doneTotal() }} done jobs shown</span>
+        </div>
+      }
     }
   </div>
 </section>

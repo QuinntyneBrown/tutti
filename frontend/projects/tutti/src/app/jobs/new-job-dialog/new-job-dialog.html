@@ -1,0 +1,78 @@
+<tutti-dialog
+  heading="New job"
+  description="Queued jobs run on the first free computer that can take them."
+  size="lg"
+  [busy]="busy()"
+  [(open)]="open"
+>
+  <form tutti-form class="new-job" (submit)="submit()">
+    @if (failed()) {
+      <tutti-inline-message tone="danger" lead="The job wasn't queued.">
+        This computer couldn't save it. Try again; nothing was sent to the other computers.
+      </tutti-inline-message>
+    } @else if (errorCount()) {
+      <tutti-inline-message tone="danger" [lead]="errorLead()"> before the job can be queued.</tutti-inline-message>
+    }
+
+    <tutti-form-row layout="fill-auto">
+      <tutti-form-field label="Kind" [error]="errors().kind ?? ''">
+        <tutti-segmented-control [options]="kinds" [disabled]="busy()" [value]="v().kind" (valueChange)="setChoice('kind', $event)" />
+      </tutti-form-field>
+      <tutti-form-field label="Priority" [error]="errors().priority ?? ''">
+        <tutti-segmented-control [options]="priorities" [disabled]="busy()" [value]="v().priority" (valueChange)="setChoice('priority', $event)" />
+      </tutti-form-field>
+    </tutti-form-row>
+
+    <tutti-form-field label="Title" [error]="errors().title ?? ''">
+      <tutti-text-field autocomplete="off" [maxlength]="200" [readonly]="busy()" [value]="v().title" (valueChange)="set('title', $event)" />
+    </tutti-form-field>
+
+    <tutti-form-field
+      label="Prompt"
+      help="What the agent should do. It also gets the job ID, its workspace and the results of any jobs this one depends on."
+      [error]="errors().prompt ?? ''"
+    >
+      <tutti-textarea counter [rows]="4" [maxlength]="65536" [readonly]="busy()" [value]="v().prompt" (valueChange)="set('prompt', $event)" />
+    </tutti-form-field>
+
+    <tutti-form-row layout="fill-12">
+      <tutti-form-field label="Repository address" optional [error]="errors().repo ?? ''">
+        <tutti-text-field type="url" mono autocomplete="off" placeholder="git@github.com:team/repo.git" [readonly]="busy()" [value]="v().repositoryUrl" (valueChange)="set('repositoryUrl', $event)" />
+      </tutti-form-field>
+      <tutti-form-field label="Branch or tag" optional [error]="errors().ref ?? ''">
+        <tutti-text-field mono autocomplete="off" placeholder="main" [readonly]="busy()" [value]="v().repositoryRef" (valueChange)="set('repositoryRef', $event)" />
+      </tutti-form-field>
+    </tutti-form-row>
+
+    <!-- TODO(issue 049): "No online computer has <capability>" warning (L2-037 AC4). -->
+    <tutti-form-field
+      label="Required capabilities"
+      optional
+      help="Only computers with every one of these can run the job. Press Enter after each."
+      [error]="errors().caps ?? ''"
+    >
+      <tutti-tag-input placeholder="os:macos, tool:node…" [disabled]="busy()" [value]="v().capabilities" (valueChange)="set('capabilities', [...$event])" />
+    </tutti-form-field>
+
+    <!-- TODO(issue 060): the Runs after job picker. -->
+
+    <tutti-form-row alignEnd>
+      <tutti-form-field label="Attempts" [error]="errors().attempts ?? ''">
+        <tutti-segmented-control [options]="attempts" [disabled]="busy()" [value]="v().maxAttempts" (valueChange)="setAttempts($event)" />
+      </tutti-form-field>
+      <div class="form-row__inline">
+        <tutti-switch label="Push commits to a branch" [disabled]="busy()" [checked]="v().pushBranch" (checkedChange)="set('pushBranch', $event)"
+          >Push commits to a <span class="new-job__mono">tutti/</span> branch</tutti-switch
+        >
+        @if (errors().push; as error) {
+          <p class="new-job__error">{{ error }}</p>
+        }
+      </div>
+    </tutti-form-row>
+  </form>
+
+  <button tutti-button tuttiDialogFooter variant="ghost" [disabled]="busy()" (click)="cancel()">Cancel</button>
+  <button tutti-button tuttiDialogFooter variant="primary" [busy]="busy()" (click)="submit()">
+    {{ busy() ? 'Queuing…' : 'Queue job' }}
+  </button>
+</tutti-dialog>

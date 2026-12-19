@@ -1,6 +1,6 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { filter } from 'rxjs';
+import { filter, forkJoin } from 'rxjs';
 import { RealtimeEvents } from './realtime-events';
 import type { JobStatus } from './jobs-store';
 
@@ -44,14 +44,27 @@ export interface JobDetail {
   supersededBy?: string | null;
 }
 
+/** One ledger event of the job (L2-053), as GET /api/jobs/{id}/events returns it. */
+export interface JobEvent {
+  type: string;
+  origin: string;
+  at: string;
+  node?: string;
+  outcome?: 'succeeded' | 'failed';
+  exitCode?: number | null;
+  reason?: string | null;
+  by?: string;
+}
+
 export type DetailState = 'idle' | 'loading' | 'ready' | 'not-found' | 'error';
 
 /** While a job runs, its recorded output is read again this often (L2-038 AC1: within 2 s). */
 export const OUTPUT_POLL_MS = 2000;
 
 /**
- * The job the detail drawer shows (L2-038): GET /api/jobs/{id} and its recorded output from
- * GET /api/jobs/{id}/output, reloaded on the `jobs` and `job:<id>` scopes. The output endpoint
+ * The job the detail drawer shows (L2-038): GET /api/jobs/{id}, its history from
+ * GET /api/jobs/{id}/events (L2-053) and its recorded output from GET /api/jobs/{id}/output,
+ * reloaded when the `job:<id>` scope changes (L2-034). The output endpoint
  * is plain text until the live stream arrives (issue 062), so a running job's output is read
  * again every 2 s.
  */
@@ -61,12 +74,14 @@ export class JobDetailStore {
   readonly id = signal<string | null>(null);
   readonly state = signal<DetailState>('idle');
   readonly job = signal<JobDetail | null>(null);
+  readonly events = signal<readonly JobEvent[]>([]);
   readonly output = signal<readonly string[]>([]);
+  private generation = 0;
   private poll: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
     const sub = inject(RealtimeEvents)
-      .changes.pipe(filter((scopes) => this.id() !== null && (scopes.has(`job:${this.id()}`) || scopes.has('jobs'))))
+      .changes.pipe(filter((scopes) => this.id() !== null && scopes.has(`job:${this.id()}`)))
       .subscribe(() => this.reload());
     inject(DestroyRef).onDestroy(() => {
       sub.unsubscribe();
@@ -79,6 +94,7 @@ export class JobDetailStore {
     this.stopPolling();
     this.id.set(id);
     this.job.set(null);
+    this.events.set([]);
     this.output.set([]);
     this.state.set('loading');
     this.reload();
@@ -86,24 +102,38 @@ export class JobDetailStore {
 
   close(): void {
     this.stopPolling();
+    this.generation++;
     this.id.set(null);
     this.job.set(null);
+    this.events.set([]);
     this.output.set([]);
     this.state.set('idle');
+  }
+
+  /** Loads again after a failure, showing the loading state. */
+  retry(): void {
+    if (this.id() === null) return;
+    this.state.set('loading');
+    this.reload();
   }
 
   reload(): void {
     const id = this.id();
     if (id === null) return;
-    this.http.get<JobDetail>(`/api/jobs/${id}`).subscribe({
-      next: (job) => {
-        if (this.id() !== id) return;
+    const generation = ++this.generation;
+    forkJoin([
+      this.http.get<JobDetail>(`/api/jobs/${id}`),
+      this.http.get<JobEvent[]>(`/api/jobs/${id}/events`),
+    ]).subscribe({
+      next: ([job, events]) => {
+        if (generation !== this.generation) return;
         this.job.set(job);
+        this.events.set(events);
         this.state.set('ready');
         this.loadOutput(id);
       },
       error: (e: HttpErrorResponse) => {
-        if (this.id() !== id) return;
+        if (generation !== this.generation) return;
         this.state.set(e.status === 404 ? 'not-found' : this.job() ? 'ready' : 'error');
       },
     });

@@ -2,7 +2,7 @@
 import { TestBed } from '@angular/core/testing';
 import { buttonNamed, renderApp } from '../../testing/render-app';
 import { FakeEventSource } from '../../testing/fake-event-source';
-import { JOBS, at, job } from '../../testing/fixtures';
+import { JOBS, at, detail, job } from '../../testing/fixtures';
 import { Clock } from '../../core/clock';
 
 const batch = () => new Promise((r) => setTimeout(r, 60));
@@ -83,11 +83,11 @@ describe('Factory page', () => {
     });
 
     // L2-036 AC1: running rows show the computer and a timer that updates every second.
-    it('lists the jobs, newest first, with a ticking timer on running rows', async () => {
+    it('lists the jobs Blocked, Queued, Running, Done, with a ticking timer on running rows', async () => {
       const app = await ready();
       const rows = app.el.querySelectorAll('.job-list__item');
       expect(rows.length).toBe(5);
-      const running = rows[1];
+      const running = rows[2];
       expect(running.querySelector('.job-list__title')?.textContent).toBe('Implement CSV invoice export endpoint');
       expect(running.querySelector('.job-list__computer')?.textContent?.trim()).toBe("Ada's MacBook Pro");
       expect(running.querySelector('.job-list__time')?.textContent?.trim()).toBe('12:47');
@@ -109,6 +109,7 @@ describe('Factory page', () => {
       select.dispatchEvent(new Event('change'));
       await app.stable();
       expect(app.all('.job-list__title')).toEqual(['Acceptance tests for CSV invoice export', 'Fix flaky test LedgerSyncTests.Retry']);
+      expect(app.router.url).toBe('/jobs?kind=test');
 
       const search = app.el.querySelector<HTMLInputElement>('input[type="search"]')!;
       search.value = 'flaky';
@@ -152,7 +153,7 @@ describe('Factory page', () => {
     it("says it couldn't load the jobs and tries again", async () => {
       const app = await renderApp('/jobs');
       await app.node();
-      app.pending('/api/jobs').forEach((r) => r.flush(null, { status: 503, statusText: 'Unavailable' }));
+      for (const r of app.pending('/api/jobs')) if (!r.cancelled) r.flush(null, { status: 503, statusText: 'Unavailable' });
       await app.stable();
       expect(app.el.querySelector('app-jobs-panel [role="alert"] .empty__title')?.textContent).toBe("Couldn't load jobs");
       buttonNamed(app.el, 'Try again').click();
@@ -193,6 +194,53 @@ describe('Factory page', () => {
       const app = await ready([]);
       expect(app.text('app-activity-panel .empty__title')).toBe('No activity yet');
     });
+  });
+
+  describe('Job detail', () => {
+    // L2-038: a row opens /jobs/:id over the page; closing returns to /jobs.
+    it('opens the job detail drawer from a row and closes it back to /jobs', async () => {
+      const app = await ready();
+      (app.el.querySelectorAll<HTMLButtonElement>('.job-list__row')[2]).click();
+      await app.stable();
+      expect(app.router.url).toBe('/jobs/b2');
+      await app.detail(detail({ jobId: 'b2' }), [], 'Cloned ledger-api\n');
+      const drawer = app.el.querySelector('app-job-detail [role="dialog"]')!;
+      expect(drawer.querySelector('.drawer__title')?.textContent?.trim()).toBe('Implement CSV invoice export endpoint');
+      expect(app.el.querySelector('main#main.factory-layout')).not.toBeNull();
+
+      buttonNamed(drawer, 'Close').click();
+      await app.stable();
+      expect(app.router.url).toBe('/jobs');
+      expect(app.el.querySelector('app-job-detail')).toBeNull();
+    });
+
+    // L2-038 AC4: an unknown id is a "Job not found" page with a link back to /jobs.
+    it('shows Job not found for an unknown id, with a way back to the jobs', async () => {
+      const app = await renderApp('/jobs/zz');
+      await app.node();
+      await app.jobs();
+      app.pending('/api/jobs/zz').forEach((r) => r.flush({ title: 'Job not found' }, { status: 404, statusText: 'Not Found' }));
+      await app.stable();
+      expect(app.text('tutti-error-page h1')).toBe('Job not found');
+      buttonNamed(app.el, 'Back to jobs').click();
+      await app.stable();
+      expect(app.router.url).toBe('/jobs');
+      expect(app.el.querySelector('main#main.factory-layout')).not.toBeNull();
+    });
+  });
+
+  // L2-037: New job opens from the header and from the empty state.
+  it('opens the New job dialog from the header', async () => {
+    const app = await ready();
+    buttonNamed(app.el.querySelector('tutti-top-bar')!, 'New job').click();
+    await app.stable();
+    await new Promise((r) => setTimeout(r));
+    await app.stable();
+    const dialog = app.el.querySelector('app-new-job-dialog [role="dialog"]')!;
+    expect(dialog.querySelector('.dialog__title')?.textContent?.trim()).toBe('New job');
+    buttonNamed(dialog, 'Cancel').click();
+    await app.stable();
+    expect(app.el.querySelector('app-new-job-dialog [role="dialog"]')).toBeNull();
   });
 
   // The node service is down: the shell stays and the body says so.

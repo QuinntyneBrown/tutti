@@ -33,6 +33,21 @@
   white-space: nowrap;
 }
 
+.job-filters__count {
+  margin-inline-start: auto;
+  font: var(--text-caption);
+  color: var(--color-fg-muted);
+}
+
+.jobs-panel__more {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  font: var(--text-caption);
+  color: var(--color-fg-muted);
+}
+
 .jobs-panel__skeletons {
   margin: var(--space-3) 0 0;
   padding: 0;
@@ -50,6 +65,7 @@
 // 24px side padding and a visible Kind label from 640 px (--layout-breakpoint-sm).
 @media (min-width: 40rem) {
   .job-filters,
+  .jobs-panel__more,
   .jobs-panel__skeleton {
     padding-inline: var(--space-6);
   }

@@ -8,6 +8,7 @@ import { LiveAnnouncer } from './core/live-announcer';
 import { NewJobDialogState } from './core/new-job-dialog-state';
 import { NodeInfoStore } from './core/node-info';
 import { RealtimeEvents } from './core/realtime-events';
+import { NewJobDialog } from './jobs/new-job-dialog/new-job-dialog';
 
 /**
  * The shell (MP Factory and Welcome screens): the library app frame and top bar, the routed
@@ -16,7 +17,7 @@ import { RealtimeEvents } from './core/realtime-events';
  */
 @Component({
   selector: 'app-root',
-  imports: [AppFrame, TopBar, ToastRegion, RouterOutlet],
+  imports: [AppFrame, TopBar, ToastRegion, RouterOutlet, NewJobDialog],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -25,7 +26,7 @@ export class App {
   protected readonly node = inject(NodeInfoStore);
   protected readonly live = inject(LiveAnnouncer);
   private readonly router = inject(Router);
-  private readonly newJob = inject(NewJobDialogState);
+  protected readonly newJob = inject(NewJobDialogState);
 
   private readonly url = toSignal(
     this.router.events.pipe(

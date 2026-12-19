@@ -11,6 +11,8 @@
   />
   <router-outlet />
 </tutti-app-frame>
-<!-- TODO: <app-new-job-dialog /> (L2-037) is not built yet on this branch. -->
+@defer (when newJob.opened()) {
+  <app-new-job-dialog [open]="newJob.opened()" (openChange)="newJob.opened.set($event)" />
+}
 <tutti-toast-region />
 <p class="app__live visually-hidden" aria-live="polite">{{ live.message() }}</p>

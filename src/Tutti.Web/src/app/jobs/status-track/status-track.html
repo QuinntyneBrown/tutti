@@ -1,5 +1,0 @@
-<span class="status-track" role="img" [attr.aria-label]="'Status: ' + status()">
-  @for (segment of segments(); track $index) {
-    <span class="status-track__segment" [class]="segment === 'empty' ? 'status-track__segment' : 'status-track__segment status-track__segment--' + segment"></span>
-  }
-</span>

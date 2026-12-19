@@ -1,0 +1,185 @@
+import { ChangeDetectionStrategy, Component, OnDestroy, computed, effect, inject, input, untracked } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import {
+  Button,
+  DescriptionList,
+  Drawer,
+  DrawerEyebrow,
+  DrawerFooter,
+  DrawerSection,
+  Fact,
+  InlineMessage,
+  KindTag,
+  OutputLog,
+  PriorityTag,
+  Skeleton,
+  StatusLabel,
+  StatusTrack,
+  type OutputLine,
+  type Priority,
+} from '@tutti/components';
+import { Clock, clockTime, clockTimeSeconds, duration } from '../../core/clock';
+import { JobDetailStore, type JobEvent } from '../../core/job-detail-store';
+import { JobsStore } from '../../core/jobs-store';
+import { NodeInfoStore } from '../../core/node-info';
+
+type HistoryTone = '' | 'succeeded' | 'failed';
+
+/**
+ * The job detail drawer at /jobs/:id (L2-038, MP job detail): kind, status and title, the
+ * status track, the draft, computer and attempt, timestamps, what it runs after and what waits
+ * on it, the result, the history (L2-053) and the output beside them. Closing returns to /jobs
+ * with the list's filters. An unknown id is the factory page's "Job not found" (AC4).
+ * TODO(issues 054, 055, 062): Cancel and Retry, and the streamed output (AC1, AC2, AC5).
+ */
+@Component({
+  selector: 'app-job-detail',
+  imports: [
+    Drawer,
+    DrawerEyebrow,
+    DrawerFooter,
+    DrawerSection,
+    DescriptionList,
+    Fact,
+    KindTag,
+    StatusLabel,
+    PriorityTag,
+    StatusTrack,
+    OutputLog,
+    InlineMessage,
+    Skeleton,
+    Button,
+    RouterLink,
+  ],
+  templateUrl: './job-detail.html',
+  styleUrl: './job-detail.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class JobDetail implements OnDestroy {
+  protected readonly detail = inject(JobDetailStore);
+  private readonly jobs = inject(JobsStore);
+  private readonly node = inject(NodeInfoStore);
+  private readonly now = inject(Clock).now;
+  private readonly router = inject(Router);
+
+  /** The job id, from the route. */
+  readonly id = input.required<string>();
+
+  protected readonly job = this.detail.job;
+  protected readonly heading = computed(() => {
+    const job = this.job();
+    if (job) return job.draft.title;
+    return this.detail.state() === 'error' ? 'Job' : 'Loading job…';
+  });
+  protected readonly priority = computed<Priority>(() => {
+    const p = this.job()?.draft.priority;
+    return p === 'high' || p === 'low' ? p : 'normal';
+  });
+  protected readonly running = computed(() => this.job()?.status === 'Running');
+  protected readonly attempt = computed(() => {
+    const j = this.job();
+    if (!j) return '';
+    const n = j.status === 'Failed' ? Math.max(1, j.attemptCount) : Math.min(j.attemptCount + 1, j.draft.maxAttempts);
+    return `${n} of ${j.draft.maxAttempts}`;
+  });
+  protected readonly timing = computed(() => {
+    const j = this.job();
+    if (!j?.startedAt) return null;
+    if (j.status === 'Running') {
+      return { term: 'Running for', value: duration(this.now() - Date.parse(j.startedAt)), aside: ` · started ${clockTime(j.startedAt)}` };
+    }
+    if (j.completedAt) {
+      return { term: 'Took', value: duration(Date.parse(j.completedAt) - Date.parse(j.startedAt)), aside: ` · finished ${clockTime(j.completedAt)}` };
+    }
+    return null;
+  });
+  protected readonly runsAfter = computed(() =>
+    (this.job()?.draft.dependsOn ?? []).map((id) => {
+      const s = this.jobs.items().find((j) => j.jobId === id);
+      return { id, title: s?.title ?? `job ${id.slice(0, 8)}`, status: s?.status ?? null };
+    }),
+  );
+  protected readonly waitingOnIt = computed(() => {
+    const id = this.id();
+    return this.jobs
+      .items()
+      .filter((j) => j.dependsOn?.includes(id))
+      .map((j) => ({ id: j.jobId, title: j.title }));
+  });
+  protected readonly failure = computed(() => {
+    const j = this.job();
+    if (j?.status !== 'Failed') return null;
+    const attempt = `Failed on attempt ${Math.max(1, j.attemptCount)} of ${j.draft.maxAttempts}`;
+    if (j.result?.exitCode != null) return `${attempt} · the agent exited with code ${j.result.exitCode}.`;
+    return j.reason ? `${attempt} · ${j.reason}.` : `${attempt}.`;
+  });
+  protected readonly history = computed(() =>
+    this.detail
+      .events()
+      .filter((e) => e.type !== 'JobHeartbeat')
+      .map((e) => ({ time: clockTimeSeconds(e.at), at: e.at, ...this.describe(e) })),
+  );
+  protected readonly lines = computed<OutputLine[]>(() => this.detail.output().map((text) => ({ time: '', text })));
+  protected readonly outputMeta = computed(() => {
+    const j = this.job();
+    if (!j?.node) return 'No output yet';
+    const from = this.computer(j.node);
+    if (j.status === 'Running') return `Streaming from ${from}`;
+    const n = this.lines().length;
+    return `From ${from} · ${n} ${n === 1 ? 'line' : 'lines'}`;
+  });
+
+  protected readonly clockTime = clockTime;
+
+  constructor() {
+    effect(() => {
+      const id = this.id();
+      untracked(() => this.detail.open(id));
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.detail.close();
+  }
+
+  protected close(): void {
+    void this.router.navigate(['/jobs'], { queryParamsHandling: 'preserve' });
+  }
+
+  protected computer(id: string | null | undefined): string {
+    if (!id) return 'Not claimed yet';
+    const here = this.node.node();
+    return here && id === here.nodeId ? here.name : `computer ${id.slice(0, 8)}`;
+  }
+
+  protected short(commit: string | null | undefined): string {
+    return commit ? commit.slice(0, 7) : '';
+  }
+
+  private describe(e: JobEvent): { text: string; tone: HistoryTone } {
+    switch (e.type) {
+      case 'JobCreated':
+        return { text: `Queued on ${this.computer(e.origin)}`, tone: '' };
+      case 'JobClaimIntent':
+        return { text: `${this.computer(e.node)} asked to run it`, tone: '' };
+      case 'JobClaimed':
+        return { text: `Claimed by ${this.computer(e.node)}`, tone: '' };
+      case 'JobStarted':
+        return { text: `Started on ${this.computer(e.node)}`, tone: '' };
+      case 'JobCompleted': {
+        const code = e.exitCode != null ? ` · exit code ${e.exitCode}` : '';
+        return e.outcome === 'succeeded' ? { text: `Succeeded${code}`, tone: 'succeeded' } : { text: `Failed${code}`, tone: 'failed' };
+      }
+      case 'JobCancelRequested':
+        return { text: `Cancel requested by ${this.computer(e.origin)}`, tone: '' };
+      case 'JobCancelled':
+        return { text: e.reason ? `Cancelled · ${e.reason}` : 'Cancelled', tone: 'failed' };
+      case 'JobRequeued':
+        return { text: e.reason ? `Back in the queue · ${e.reason}` : 'Back in the queue', tone: '' };
+      case 'JobSuperseded':
+        return { text: `Retried as job ${e.by?.slice(0, 8) ?? ''}`, tone: '' };
+      default:
+        return { text: e.type, tone: '' };
+    }
+  }
+}

@@ -1,8 +1,9 @@
-// Traces to: L2-038
+// Traces to: L2-038, L2-053
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Router, provideRouter } from '@angular/router';
 import { Subject } from 'rxjs';
 import { JobDetail } from './job-detail';
 import { JobSummary, JobsStore } from '../../core/jobs-store';
@@ -37,7 +38,7 @@ const events = [
   { type: 'JobHeartbeat', jobId: ID, origin: PEER, sequence: 3, timestamp: 4, at: at(3), node: PEER },
 ];
 
-describe('JobDetail', () => {
+describe('JobDetail drawer', () => {
   let http: HttpTestingController;
   const changes = new Subject<ReadonlySet<string>>();
 
@@ -51,7 +52,7 @@ describe('JobDetail', () => {
     TestBed.configureTestingModule({
       imports: [JobDetail],
       providers: [
-        provideHttpClient(), provideHttpClientTesting(),
+        provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
         { provide: JobsStore, useValue: { items: signal(summaries) } },
         { provide: NodeInfoStore, useValue: { node: signal({ nodeId: HERE, name: "Ada's MacBook Pro" }) } },
         { provide: RealtimeEvents, useValue: { changes } },
@@ -59,35 +60,44 @@ describe('JobDetail', () => {
     });
     http = TestBed.inject(HttpTestingController);
   });
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    document.body.replaceChildren();
+  });
 
   function render(id = ID) {
     const fixture = TestBed.createComponent(JobDetail);
-    fixture.componentRef.setInput('jobId', id);
-    const closed = vi.fn();
-    fixture.componentInstance.closed.subscribe(closed);
+    document.body.appendChild(fixture.nativeElement);
+    fixture.componentRef.setInput('id', id);
     fixture.autoDetectChanges();
-    return { fixture, el: fixture.nativeElement as HTMLElement, closed };
+    return { fixture, el: fixture.nativeElement as HTMLElement };
   }
   const text = (e: Element | null | undefined) => e?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
   const fact = (el: HTMLElement, term: string) => {
     const dt = [...el.querySelectorAll('dt')].find((d) => text(d) === term);
     return dt ? text(dt.nextElementSibling) : null;
   };
-  async function load(j = job(), ev = events) {
+  const button = (el: HTMLElement, name: string) =>
+    [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => text(b) === name || b.getAttribute('aria-label') === name)!;
+  async function load(j = job(), ev = events, output = 'Cloned ledger at main\nRunning tests\n') {
     const r = render();
+    await r.fixture.whenStable();
     http.expectOne(`/api/jobs/${ID}`).flush(j);
     http.expectOne(`/api/jobs/${ID}/events`).flush(ev);
+    await r.fixture.whenStable();
+    http.match(`/api/jobs/${ID}/output`).forEach((req) => req.flush(output));
     await r.fixture.whenStable();
     return r;
   }
 
-  it('shows the status, draft, computer, attempt, dependencies and history', async () => {
+  it('shows the status, draft, computer, attempt, dependencies, history and output', async () => {
     const { el } = await load();
-    expect(el.querySelector('[role="dialog"]')?.getAttribute('aria-modal')).toBe('true');
-    expect(text(el.querySelector('.drawer__title'))).toBe('Implement CSV export');
-    expect(text(el.querySelector('.job-detail__status'))).toBe('Running');
-    expect(text(el.querySelector('.kind-tag'))).toBe('implement');
+    const drawer = el.querySelector('[role="dialog"]')!;
+    expect(drawer.getAttribute('aria-modal')).toBe('true');
+    expect(text(drawer.querySelector('.drawer__title'))).toBe('Implement CSV export');
+    expect(text(drawer.querySelector('.drawer__eyebrow tutti-kind-tag'))).toBe('implement');
+    expect(text(drawer.querySelector('.drawer__eyebrow tutti-status-label'))).toBe('Running');
+    expect(drawer.querySelector('tutti-status-track')?.getAttribute('aria-label')).toBe('Status: Running');
     expect(fact(el, 'Computer')).toBe('computer 22222222');
     expect(fact(el, 'Running for')).toBe(`4:00 · started ${hm(4)}`);
     expect(fact(el, 'Attempt')).toBe('1 of 3');
@@ -96,10 +106,13 @@ describe('JobDetail', () => {
     expect(fact(el, 'Queued by')).toBe(`Ada's MacBook Pro at ${hm(5)}`);
     expect(fact(el, 'Runs after')).toBe('Design CSV export · Succeeded');
     expect(fact(el, 'Waiting on it')).toBe('Review CSV export');
-    expect(text(el.querySelector('.job-detail__prompt'))).toContain('Add GET /api/invoices/export.csv.');
-    expect([...el.querySelectorAll('.history__text')].map(text)).toEqual([
+    expect(text(el.querySelector('.job-detail__prompt-text'))).toContain('Add GET /api/invoices/export.csv.');
+    expect([...el.querySelectorAll('.job-detail__history-text')].map(text)).toEqual([
       "Queued on Ada's MacBook Pro", 'Claimed by computer 22222222', 'Started on computer 22222222',
     ]);
+    expect(text(el.querySelector('tutti-output-log .output-log__title'))).toBe('Live output');
+    expect(text(el.querySelector('tutti-output-log .output-log__meta'))).toBe('Streaming from computer 22222222');
+    expect([...el.querySelectorAll('.output-log__text')].map(text)).toEqual(['Cloned ledger at main', 'Running tests']);
   });
 
   // L2-038 AC3
@@ -113,6 +126,7 @@ describe('JobDetail', () => {
     expect(fact(el, 'Exit code')).toBe('0');
     expect(fact(el, 'Branch')).toBe('tutti/aaaa-csv');
     expect(fact(el, 'Head commit')).toBe('b81e04d');
+    expect(text(el.querySelector('tutti-output-log .output-log__title'))).toBe('Output');
     const buttons = [...el.querySelectorAll('button')].map(text);
     expect(buttons).not.toContain('Cancel job');
     expect(buttons).not.toContain('Retry');
@@ -123,30 +137,18 @@ describe('JobDetail', () => {
     expect(text(el.querySelector('.job-detail__failure'))).toBe('Failed on attempt 3 of 3 · the agent exited with code 1.');
   });
 
-  // L2-038 AC4
-  it('shows Job not found with a way back to the jobs', async () => {
-    const { el, fixture, closed } = render();
-    http.expectOne(`/api/jobs/${ID}`).flush({ title: 'Job not found' }, { status: 404, statusText: 'Not Found' });
-    http.match(`/api/jobs/${ID}/events`).filter((r) => !r.cancelled).forEach((r) => r.flush({ title: 'Job not found' }, { status: 404, statusText: 'Not Found' }));
-    await fixture.whenStable();
-    expect(text(el.querySelector('.drawer__title'))).toBe('Job not found');
-    const back = el.querySelector<HTMLAnchorElement>('.empty__actions a')!;
-    expect(text(back)).toBe('Back to jobs');
-    expect(back.getAttribute('href')).toBe('/');
-    back.click();
-    expect(closed).toHaveBeenCalled();
-  });
-
   it('shows a load failure with Try again', async () => {
     const { el, fixture } = render();
+    await fixture.whenStable();
     http.expectOne(`/api/jobs/${ID}`).flush(null, { status: 503, statusText: 'Unavailable' });
     http.match(`/api/jobs/${ID}/events`).filter((r) => !r.cancelled).forEach((r) => r.flush(null, { status: 503, statusText: 'Unavailable' }));
     await fixture.whenStable();
-    expect(text(el.querySelector('[role="alert"] .alert__title'))).toBe("Couldn't load the job");
-    el.querySelector<HTMLButtonElement>('[role="alert"] button')!.click();
+    expect(text(el.querySelector('[role="alert"] .inline-message__lead'))).toBe("Couldn't load the job.");
+    button(el, 'Try again').click();
     http.expectOne(`/api/jobs/${ID}`);
   });
 
+  // L2-034: only this job's scope reloads it.
   it('reloads when this job changes', async () => {
     await load();
     changes.next(new Set(['jobs', 'job:other']));
@@ -156,11 +158,20 @@ describe('JobDetail', () => {
     http.expectOne(`/api/jobs/${ID}/events`).flush(events);
   });
 
-  it('closes on Escape and the Close button', async () => {
-    const { el, closed } = await load();
+  // L2-038: closing returns to /jobs and keeps the list's filters.
+  it('closes on Escape and the Close button, back to /jobs', async () => {
+    const { el, fixture } = await load();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     el.querySelector('[role="dialog"]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    expect(closed).toHaveBeenCalledTimes(1);
-    el.querySelector<HTMLButtonElement>('.drawer__footer .btn')!.click();
-    expect(closed).toHaveBeenCalledTimes(2);
+    await fixture.whenStable();
+    expect(navigate).toHaveBeenCalledWith(['/jobs'], { queryParamsHandling: 'preserve' });
+    expect(navigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('has a Close button in the footer', async () => {
+    const { el } = await load();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    el.querySelector<HTMLButtonElement>('.drawer__footer button')!.click();
+    expect(navigate).toHaveBeenCalledWith(['/jobs'], { queryParamsHandling: 'preserve' });
   });
 });

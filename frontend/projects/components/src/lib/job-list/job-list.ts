@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { ScrollingModule } from '@angular/cdk/scrolling';
 import { KindTag } from '../kind-tag/kind-tag';
 import { PriorityTag, type Priority } from '../priority-tag/priority-tag';
 import { StatusTrack } from '../status-track/status-track';
@@ -31,13 +33,14 @@ export interface JobRow {
  * The jobs board (Magic Patterns JobRow list, L2-036): Kind · Job (title, priority, source and
  * note) · Computer · Status track · Time. Each row is one button that emits `jobSelect`.
  * With `focusComputer` set, other computers' jobs dim to 40%. From 576 px five columns; under
- * that the track moves under the title and the computer hides.
+ * that the track moves under the title and the computer hides. Lists longer than `virtualFrom`
+ * render through a CDK virtual scroll viewport, so 1,000 jobs keep about 30 rows in the DOM (L2-052).
  */
 @Component({
   selector: 'tutti-job-list',
   templateUrl: './job-list.html',
   styleUrl: './job-list.scss',
-  imports: [KindTag, PriorityTag, StatusTrack],
+  imports: [KindTag, PriorityTag, StatusTrack, NgTemplateOutlet, ScrollingModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class JobList {
@@ -47,6 +50,13 @@ export class JobList {
   readonly focusComputer = input<string | null>(null);
   /** A row was chosen; open its detail. */
   readonly jobSelect = output<JobRow>();
+  /** Longer lists are virtualized. */
+  readonly virtualFrom = input(100);
+  /** A row's height in px, for the virtual scroll viewport. */
+  readonly rowHeight = input(57);
+
+  protected readonly virtual = computed(() => this.jobs().length > this.virtualFrom());
+  protected readonly trackJob = (_: number, job: JobRow) => job.id;
 
   protected dim(job: JobRow): boolean {
     const focus = this.focusComputer();
