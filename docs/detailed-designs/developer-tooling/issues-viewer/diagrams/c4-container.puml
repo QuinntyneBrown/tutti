@@ -1,0 +1,24 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Containers — Implementation of the Issues Viewer
+
+Person(author, "Author", "Browses issues and linked Markdown docs in a browser")
+
+System_Boundary(sys, "Tutti Issues Viewer") {
+  Container(ui, "Issues Viewer Web UI", "HTML / CSS / Vanilla JS", "Renders issue rail, filters, slice progress bar, Markdown documents, raw view, theme toggle, and local folder fallback")
+  Container(gateway, "Loopback HTTPS Gateway", "Node.js (gateway.mjs)", "Redirects HTTP 308 on issues.<hostname> and routes HTTPS virtual-host requests directly to issues-viewer-handler.mjs")
+  Container(sync, "Issues Sync Agent & Hooks", "Bash (sync-issues.sh) + launchd WatchPaths", "Atomically mirrors docs and viewer HTML into issues-site and stamps .deployed-at on edits or commits")
+  Container(standalone, "Standalone Viewer Server", "Node.js (server.mjs)", "Serves the same handler directly from the repository checkout on 127.0.0.1:4321")
+  ContainerDb(site, "Published Issues Site", "Filesystem (<host-root>/data/issues-site)", "Read-only mirror of index.html, docs/issues/, docs/specs/, docs/design-system/, docs/detailed-designs/, and .deployed-at")
+}
+Container_Ext(tree, "Repository Working Tree", "Filesystem", "Source Markdown, design-system CSS, and tools/issues-viewer/index.html")
+
+Rel(author, ui, "Interacts with", "Browser DOM")
+Rel(ui, gateway, "Fetches /, /api/issues, /api/doc, /docs/design-system/*.css via", "HTTPS issues.<hostname>")
+Rel(ui, standalone, "Fetches /, /api/issues, /api/doc in dev mode via", "HTTP 127.0.0.1:4321")
+Rel(gateway, site, "Reads published files from", "fs/promises")
+Rel(sync, site, "Atomically mirrors into", "rsync --delete / atomic mv")
+Rel(sync, tree, "Reads changed files from", "rsync / cp")
+Rel(standalone, tree, "Reads working-tree files from", "fs/promises")
+@enduml

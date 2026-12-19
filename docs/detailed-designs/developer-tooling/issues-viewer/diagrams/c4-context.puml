@@ -1,0 +1,15 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System Context — Implementation of the Issues Viewer
+
+Person(author, "Author", "Creates and reviews numbered Markdown issues in docs/issues/")
+System_Ext(launchd, "macOS launchd & Git Hooks", "File-system WatchPaths watcher (com.tutti.issues-sync) and post-commit/post-merge hooks")
+System(viewer, "Tutti Issues Viewer", "Local web viewer and auto-sync pipeline for docs/issues/ and linked Markdown docs")
+System_Ext(repo, "Git Repository Checkout", "Working tree containing docs/issues/, docs/specs/, docs/design-system/, and tools/issues-viewer/")
+
+Rel(author, viewer, "Browses issues and linked docs at", "HTTPS issues.<hostname> or HTTP :4321")
+Rel(author, repo, "Edits issue Markdown and commits in")
+Rel(launchd, viewer, "Triggers passwordless sync via", "scripts/sync-issues.sh")
+Rel(viewer, repo, "Mirrors docs and viewer HTML from", "rsync / atomic rename")
+@enduml

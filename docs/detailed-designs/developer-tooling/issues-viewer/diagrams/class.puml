@@ -1,0 +1,87 @@
+@startuml
+title Class structure — Implementation of the Issues Viewer
+hide empty members
+skinparam classAttributeIconSize 8
+
+class GatewayVirtualHost {
+  - string issuesHostname
+  - string issuesRoot
+  + requestHostname(req): string
+  + handleRequest(req, res): void
+  + handleHttpRedirect(req, res): void
+}
+
+class IssuesSyncPipeline {
+  + string sourceRoot
+  + string targetDir
+  + resolveTargetDir(): string
+  + syncDir(src: string, dst: string): void
+  + writeDeployedAtStamp(): void
+}
+
+class IssuesViewerHandler {
+  - string rootDir
+  - string viewerDir
+  - string docsDir
+  - string issuesDir
+  - string designSystemDir
+  + createIssuesViewerHandler(siteRoot: string): RequestHandler
+  + parseIssueMeta(filename: string, content: string): IssueMeta
+  - listIssues(): Promise<IssueMeta[]>
+  - readDeployedAt(): Promise<string>
+  + handleIssuesViewerRequest(req, res, opts): Promise<void>
+}
+
+class IssuesViewerClient {
+  + IssueMeta[] issues
+  + string filter
+  + string search
+  + boolean hideEpics
+  + string? selectedFile
+  + LinkedDocPayload? externalDoc
+  + boolean showRaw
+  + boolean localMode
+  + loadIssues(): Promise<void>
+  + getFilteredIssues(): IssueMeta[]
+  + renderMarkdown(md: string): string
+  + renderStats(): void
+  + renderViewer(): void
+  + parseClientIssue(filename: string, content: string): IssueMeta
+}
+
+class LinkedDocPayload {
+  + string path
+  + string content
+}
+
+class IssuesPayload {
+  + string issuesDir
+  + string deployedAt
+  + IssueMeta[] issues
+}
+
+class IssueMeta {
+  + string filename
+  + string? number
+  + string title
+  + string status
+  + boolean isTracking
+  + boolean isReadme
+  + number? effortDays
+  + string? journey
+  + number checkedCount
+  + number uncheckedCount
+  + number totalChecks
+  + string metaLine
+  + string content
+}
+
+GatewayVirtualHost --> IssuesViewerHandler : delegates issues.<hostname>
+IssuesSyncPipeline ..> IssuesViewerHandler : populates siteRoot
+IssuesViewerHandler ..> LinkedDocPayload : returns on /api/doc
+IssuesViewerHandler ..> IssuesPayload : returns on /api/issues
+IssuesViewerClient ..> LinkedDocPayload : fetches
+IssuesViewerClient ..> IssuesPayload : fetches
+IssuesPayload "1" *-- "*" IssueMeta : contains
+IssuesViewerClient "1" o-- "*" IssueMeta : filters & renders
+@enduml

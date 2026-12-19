@@ -1,0 +1,36 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Implementation of the Issues Viewer
+
+Container_Boundary(web, "Issues Viewer Web UI (tools/issues-viewer/index.html)") {
+  Component(state, "ViewerState & Filters", "JavaScript state module", "Tracks issues, status filter, search query, hideEpics, selectedFile, externalDoc, showRaw, and localMode")
+  Component(md, "MarkdownRenderer", "renderMarkdown / renderInline", "Escapes HTML, renders headings, tables, task checkboxes, code fences, and internal data-doc-link anchors")
+  Component(local, "LocalFolderLoader", "webkitdirectory + parseClientIssue", "Loads and parses docs/issues/*.md directly from disk when /api/issues is unavailable")
+}
+
+Container_Boundary(gw, "Loopback Gateway & Viewer Handler (scripts/lib/)") {
+  Component(router, "VirtualHostRouter", "gateway.mjs", "Matches Host header against issues.<hostname>, serves 308 on HTTP, and isolates traffic from Tutti.Api and auth cookies")
+  Component(handler, "IssuesViewerHandler", "issues-viewer-handler.mjs", "Handles GET/HEAD for /, /docs/design-system/*.css, /api/issues, /api/doc, and /__tutti_host/health")
+  Component(parser, "IssueMetaParser", "parseIssueMeta / listIssues", "Parses issue number, status, epic flag, effort days, journey, and checkbox counts; excludes TEMPLATE.md")
+  Component(guard, "PathContainmentGuard", "resolveContained (realpath prefix checks)", "Restricts /docs/design-system/ to .css files and /api/doc to .md files inside docs/")
+}
+
+Container_Boundary(auto, "Auto-Sync Pipeline") {
+  Component(agent, "IssuesSyncWatchAgent", "com.tutti.issues-sync LaunchAgent", "Watches docs/issues, docs/journeys.md, and tools/issues-viewer with 1 s throttle")
+  Component(script, "SyncIssuesScript", "scripts/sync-issues.sh", "Atomically mirrors files into <host-root>/data/issues-site and stamps .deployed-at")
+}
+
+ContainerDb(sitedir, "Issues Site Directory", "<host-root>/data/issues-site", "Atomic filesystem mirror")
+
+Rel(state, md, "Renders selected issue or externalDoc via")
+Rel(state, local, "Falls back on API failure to")
+Rel(state, router, "Calls /api/issues and /api/doc over", "HTTPS")
+Rel(router, handler, "Delegates issues.<hostname> requests to")
+Rel(handler, parser, "Builds /api/issues payload with")
+Rel(handler, guard, "Validates CSS and Markdown paths with")
+Rel(parser, sitedir, "Reads Markdown and .deployed-at from")
+Rel(guard, sitedir, "Reads validated .css and .md files from")
+Rel(agent, script, "Executes on file change")
+Rel(script, sitedir, "Writes atomic mirror to")
+@enduml

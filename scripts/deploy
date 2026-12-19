@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Deploy the permanent local Tutti host for the current user (no sudo).
+#
+#   ./scripts/deploy            configure Git hooks, publish the issues site and,
+#                               on macOS, (re)install the LaunchAgents
+#   ./scripts/deploy --sync     only publish the issues site
+#
+# Environment:
+#   TUTTI_HOST_ROOT     host root (default: /opt/tutti when writable, else
+#                       ~/.local/share/tutti-host)
+#   TUTTI_HOSTNAME      gateway hostname (default: tutti.qb); the issues
+#                       virtual host is issues.$TUTTI_HOSTNAME
+set -euo pipefail
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=lib/host-launchd.sh
+source "$REPO_ROOT/scripts/lib/host-launchd.sh"
+
+if [ -n "${TUTTI_HOST_ROOT:-}" ]; then
+  HOST_ROOT="$TUTTI_HOST_ROOT"
+elif [ -d /opt/tutti/data ] && [ -w /opt/tutti/data ]; then
+  HOST_ROOT=/opt/tutti
+else
+  HOST_ROOT="$HOME/.local/share/tutti-host"
+fi
+HOSTNAME_BASE="${TUTTI_HOSTNAME:-tutti.qb}"
+export TUTTI_ISSUES_SITE_DIR="$HOST_ROOT/data/issues-site"
+
+sync_only=0
+[ "${1:-}" = "--sync" ] && sync_only=1
+
+"$REPO_ROOT/scripts/sync-issues.sh"
+[ "$sync_only" -eq 1 ] && exit 0
+
+if git -C "$REPO_ROOT" rev-parse --git-dir >/dev/null 2>&1; then
+  git -C "$REPO_ROOT" config core.hooksPath .githooks
+  echo "deploy: git hooks -> .githooks"
+fi
+
+if [ "$(uname -s)" = "Darwin" ]; then
+  mkdir -p "$HOST_ROOT/logs" "$HOST_ROOT/tls" "$HOST_ROOT/data"
+  node_bin="$(command -v node || echo /usr/local/bin/node)"
+  install_launch_agent "$TUTTI_ISSUES_SYNC_LABEL" "$(render_issues_sync_plist "$REPO_ROOT" "$HOST_ROOT")"
+  echo "deploy: LaunchAgent $TUTTI_ISSUES_SYNC_LABEL installed"
+  if [ -f "$HOST_ROOT/tls/$HOSTNAME_BASE.pem" ] && [ -f "$HOST_ROOT/tls/$HOSTNAME_BASE-key.pem" ]; then
+    install_launch_agent "$TUTTI_GATEWAY_LABEL" "$(render_gateway_plist "$REPO_ROOT" "$HOST_ROOT" "$HOSTNAME_BASE" "$node_bin")"
+    echo "deploy: LaunchAgent $TUTTI_GATEWAY_LABEL installed (https://issues.$HOSTNAME_BASE)"
+  else
+    echo "deploy: no certificate in $HOST_ROOT/tls for $HOSTNAME_BASE; gateway not installed (see docs/hosting-macos.md)"
+  fi
+else
+  echo "deploy: not macOS; LaunchAgents skipped (run tools/issues-viewer/server.mjs instead)"
+fi
