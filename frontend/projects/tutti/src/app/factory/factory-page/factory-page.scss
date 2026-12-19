@@ -1,0 +1,13 @@
+:host {
+  display: contents;
+}
+
+// A whole-page error fills the body under the header (design system Error page).
+.factory-page__message {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-12) var(--space-4);
+}

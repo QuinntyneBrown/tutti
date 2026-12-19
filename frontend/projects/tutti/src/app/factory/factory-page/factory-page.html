@@ -1,0 +1,29 @@
+@if (node.state() === 'error') {
+  <main id="main" class="factory-page__message" tabindex="-1">
+    <tutti-error-page
+      heading="Tutti isn't running"
+      text="The Tutti service on this computer didn't answer. It restarts on its own within a few seconds; jobs already running here keep going."
+      icon="circle-x"
+      tone="danger"
+    >
+      <button tutti-button variant="primary" (click)="retry()"><tutti-icon name="refresh-cw" />Try again</button>
+    </tutti-error-page>
+  </main>
+} @else if (detail.state() === 'not-found') {
+  <main id="main" class="factory-page__message" tabindex="-1">
+    <tutti-error-page
+      heading="Job not found"
+      text="There's no job with this ID on this computer. It may have been removed, or the link is wrong."
+      icon="circle-x"
+    >
+      <a tutti-button variant="primary" routerLink="/jobs">Back to jobs</a>
+    </tutti-error-page>
+  </main>
+} @else {
+  <main tutti-factory-layout id="main" tabindex="-1" [attr.aria-busy]="node.state() === 'loading'">
+    <app-computers-panel tuttiLayoutPrimary />
+    <app-jobs-panel />
+    <app-activity-panel />
+  </main>
+}
+<router-outlet />

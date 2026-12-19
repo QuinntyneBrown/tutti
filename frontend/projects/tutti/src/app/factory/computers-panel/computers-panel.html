@@ -1,0 +1,37 @@
+<section tutti-panel heading="Computers" headingId="computers-title" [meta]="meta()" ruled>
+  @if (node.node()) {
+    <div tuttiPanelLead class="computers-panel__ring">
+      <tutti-network-ring
+        [computers]="ring()"
+        [running]="running()"
+        [factory]="factory()"
+        alone="searching"
+        [(selected)]="selected"
+      />
+    </div>
+  } @else {
+    <div tuttiPanelLead class="computers-panel__ring computers-panel__ring--loading" aria-hidden="true">
+      <tutti-skeleton shape="ring" />
+    </div>
+  }
+  @if (node.node()) {
+    <div>
+      <tutti-computers-table
+        [computers]="computers()"
+        [caption]="'Computers in ' + factory()"
+        [(selected)]="selected"
+        (jobOpen)="openJob($event)"
+      />
+      <p class="computers-panel__note">
+        Other computers will appear here once this computer can find peers on the network. Until then, jobs run on
+        this computer.
+      </p>
+    </div>
+  } @else {
+    <ul class="computers-panel__skeletons" aria-busy="true" aria-label="Loading computers">
+      @for (row of [1, 2, 3]; track row) {
+        <li class="computers-panel__skeleton"><tutti-skeleton width="w-2-3" /></li>
+      }
+    </ul>
+  }
+</section>

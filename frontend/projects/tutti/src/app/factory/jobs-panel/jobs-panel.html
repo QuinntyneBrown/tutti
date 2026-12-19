@@ -1,0 +1,49 @@
+<section tutti-panel heading="Jobs" headingId="jobs-title" centerHead>
+  <tutti-status-tabs tuttiPanelHead [tabs]="tabs()" [(selected)]="status" />
+  <div tuttiPanelLead class="job-filters">
+    <tutti-text-field class="job-filters__search" search ariaLabel="Search jobs" placeholder="Search jobs" [(value)]="query" />
+    <label class="job-filters__kind">
+      <span class="job-filters__kind-label">Kind</span>
+      <tutti-select size="sm" mono [options]="kinds" [(value)]="kind" />
+    </label>
+  </div>
+  <div id="jobs-list">
+    @if (jobs.state() === 'error') {
+      <tutti-empty-state
+        error
+        heading="Couldn't load jobs"
+        text="The Tutti service on this computer isn't answering. It restarts on its own within a few seconds."
+      >
+        <button tutti-button (click)="jobs.load()"><tutti-icon name="refresh-cw" />Try again</button>
+      </tutti-empty-state>
+    } @else if (loading()) {
+      <ul class="jobs-panel__skeletons" aria-busy="true" aria-label="Loading jobs">
+        @for (row of [1, 2, 3, 4, 5]; track row) {
+          <li class="jobs-panel__skeleton">
+            <tutti-skeleton shape="tag" />
+            <tutti-skeleton width="fill" />
+            <tutti-skeleton shape="track" />
+          </li>
+        }
+      </ul>
+    } @else if (jobs.items().length === 0) {
+      <tutti-empty-state
+        heading="No jobs yet"
+        text="Queue a spec, design, implement, test or review job. The first free computer that can run it picks it up."
+      >
+        <button tutti-button variant="primary" (click)="openNewJob()"><tutti-icon name="plus" />New job</button>
+      </tutti-empty-state>
+    } @else if (rows().length === 0) {
+      <div role="status">
+        <tutti-empty-state
+          heading="No jobs match"
+          [text]="query().trim() ? 'Nothing matches “' + query().trim() + '”.' : 'No jobs match these filters.'"
+        >
+          <button tutti-button (click)="clearFilters()">Clear filters</button>
+        </tutti-empty-state>
+      </div>
+    } @else {
+      <tutti-job-list [jobs]="rows()" (jobSelect)="open($event)" />
+    }
+  </div>
+</section>

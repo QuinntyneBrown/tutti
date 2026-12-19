@@ -1,0 +1,13 @@
+<section tutti-panel heading="Activity" headingId="activity-title" [meta]="time()" metaMono>
+  @if (loading()) {
+    <ul class="activity-panel__skeletons" aria-busy="true" aria-label="Loading activity">
+      @for (row of [1, 2, 3]; track row) {
+        <li class="activity-panel__skeleton"><tutti-skeleton width="w-3-4" /></li>
+      }
+    </ul>
+  } @else if (items().length > 0) {
+    <tutti-activity-feed [items]="items()" />
+  } @else {
+    <tutti-empty-state compact heading="No activity yet" text="Jobs queued, claimed and finished show up here." />
+  }
+</section>

@@ -6,9 +6,9 @@ export interface RingComputer {
   readonly name: string;
   readonly state: ComputerState;
   readonly self?: boolean;
-  /** Slots running a job, and slots in all: "running 1 of 2". */
+  /** Slots running a job, and slots in all: "running 1 of 2"; null slots when not reported ("running 1"). */
   readonly busy: number;
-  readonly slots: number;
+  readonly slots: number | null;
   /** When an offline computer was last seen, as "2 h ago". */
   readonly lastSeen?: string;
 }
@@ -86,7 +86,9 @@ export class NetworkRing {
           c.state === 'offline'
             ? `offline · ${c.lastSeen ?? 'just now'}`
             : c.state === 'running'
-              ? `running ${c.busy} of ${c.slots}`
+              ? c.slots === null
+                ? `running ${c.busy}`
+                : `running ${c.busy} of ${c.slots}`
               : c.state;
         return {
           computer: c,

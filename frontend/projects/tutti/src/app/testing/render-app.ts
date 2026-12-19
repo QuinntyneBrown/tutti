@@ -1,0 +1,83 @@
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
+import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
+import { App } from '../app';
+import { routes } from '../app.routes';
+import { EVENT_SOURCE } from '../core/realtime-events';
+import type { JobSummary } from '../core/jobs-store';
+import { FakeEventSource } from './fake-event-source';
+import { installFakeMedia } from './media';
+import { JOBS, NODE } from './fixtures';
+
+/**
+ * Renders the whole app at a URL with the real routes and stores, a fake API
+ * (HttpTestingController) and a fake event stream, and returns helpers that
+ * answer the requests the page makes.
+ */
+export async function renderApp(url: string) {
+  localStorage.clear();
+  installFakeMedia(true);
+  FakeEventSource.instances = [];
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter(routes, withComponentInputBinding()),
+      provideHttpClient(),
+      provideHttpClientTesting(),
+      { provide: EVENT_SOURCE, useValue: (u: string) => new FakeEventSource(u) },
+    ],
+  });
+  const fixture = TestBed.createComponent(App);
+  fixture.autoDetectChanges();
+  document.body.appendChild(fixture.nativeElement);
+  const http = TestBed.inject(HttpTestingController);
+  const router = TestBed.inject(Router);
+  await router.navigateByUrl(url);
+  await fixture.whenStable();
+  const el = fixture.nativeElement as HTMLElement;
+
+  const stable = () => fixture.whenStable();
+  const pending = (path: string, method = 'GET'): TestRequest[] =>
+    http.match((r) => r.method === method && r.url === path);
+
+  return {
+    fixture,
+    el,
+    http,
+    router,
+    stable,
+    /** Answers GET /api/node. */
+    async node(body: object = NODE) {
+      pending('/api/node').forEach((r) => r.flush(body));
+      await stable();
+    },
+    /** Answers every pending GET /api/jobs. */
+    async jobs(items: JobSummary[] = JOBS) {
+      pending('/api/jobs').forEach((r) => r.flush({ items, total: items.length, nextCursor: null }));
+      await stable();
+    },
+    pending,
+    async navigate(to: string) {
+      await router.navigateByUrl(to);
+      await stable();
+    },
+    text(selector: string): string {
+      return el.querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+    },
+    all(selector: string): string[] {
+      return [...el.querySelectorAll(selector)].map((e) => e.textContent?.replace(/\s+/g, ' ').trim() ?? '');
+    },
+  };
+}
+
+export type RenderedApp = Awaited<ReturnType<typeof renderApp>>;
+
+/** Clicks a button or link found by its visible text or accessible name. */
+export function buttonNamed(root: ParentNode, name: string): HTMLElement {
+  const found = [...root.querySelectorAll<HTMLElement>('button, a')].find(
+    (b) =>
+      b.getAttribute('aria-label') === name || b.textContent?.replace(/\s+/g, ' ').trim() === name,
+  );
+  if (!found) throw new Error(`No button named "${name}"`);
+  return found;
+}

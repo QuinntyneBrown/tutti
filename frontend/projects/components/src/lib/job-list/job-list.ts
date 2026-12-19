@@ -11,7 +11,7 @@ export interface JobRow {
   readonly kind: string;
   readonly title: string;
   readonly priority: Priority;
-  /** Where it runs, as "ledger-api@main". */
+  /** Where it runs, as "ledger-api@main"; empty when not known. */
   readonly source: string;
   /** Joined after the source with " · ": "Waits for: …", "Attempt 2 of 3 · queued 3 min", "exit code 1". */
   readonly note?: string;

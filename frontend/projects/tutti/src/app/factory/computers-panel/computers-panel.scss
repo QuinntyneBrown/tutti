@@ -1,0 +1,43 @@
+// The Computers panel around the library ring and table (MP Factory screen).
+:host {
+  display: contents;
+}
+
+.computers-panel__ring {
+  padding-inline: var(--space-2);
+
+  &--loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-block: var(--space-6);
+  }
+}
+
+.computers-panel__note {
+  padding: var(--space-4);
+  color: var(--color-fg-muted);
+}
+
+.computers-panel__skeletons {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.computers-panel__skeleton {
+  padding: var(--space-3) var(--space-4);
+  border-block-end: var(--border-width-hairline) solid var(--color-border-default);
+}
+
+// 24px side padding from 640 px (--layout-breakpoint-sm).
+@media (min-width: 40rem) {
+  .computers-panel__ring {
+    padding-inline: var(--space-4);
+  }
+
+  .computers-panel__note,
+  .computers-panel__skeleton {
+    padding-inline: var(--space-6);
+  }
+}

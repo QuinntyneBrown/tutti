@@ -20,7 +20,8 @@ export interface ComputerRow {
   /** The running job, linked after the status line. */
   readonly job?: { readonly id: string; readonly title: string; readonly href?: string };
   readonly busy: number;
-  readonly slots: number;
+  /** Null when the computer does not report its slot count. */
+  readonly slots: number | null;
   /** CPU percent; null when there is no sample. */
   readonly cpu: number | null;
   /** Round trip in ms; null when offline or for this computer. */

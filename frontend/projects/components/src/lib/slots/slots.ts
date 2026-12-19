@@ -12,15 +12,20 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
   host: {
     class: 'slots',
     role: 'img',
-    '[attr.aria-label]': 'used() + " of " + total() + " slots busy"',
+    '[attr.aria-label]': 'label()',
   },
 })
 export class Slots {
   readonly used = input.required<number>();
-  /** Slots on the computer, 1–8. */
-  readonly total = input.required<number>();
+  /** Slots on the computer, 1–8; null when the computer does not report it (an em dash, no pips). */
+  readonly total = input.required<number | null>();
 
   protected readonly cells = computed(() =>
-    Array.from({ length: this.total() }, (_, i) => i < this.used()),
+    Array.from({ length: this.total() ?? 0 }, (_, i) => i < this.used()),
   );
+  protected readonly label = computed(() => {
+    const total = this.total();
+    if (total !== null) return `${this.used()} of ${total} slots busy`;
+    return `${this.used()} ${this.used() === 1 ? 'slot' : 'slots'} busy`;
+  });
 }

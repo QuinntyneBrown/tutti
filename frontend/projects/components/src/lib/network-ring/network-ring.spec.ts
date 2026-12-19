@@ -117,4 +117,11 @@ describe('NetworkRing', () => {
     expect(svg.querySelector('.network-ring__readout')?.textContent?.trim()).toBe('Working on its own');
     expect(svg.querySelector('.network-ring__readout-sub')?.textContent?.trim()).toBe('no network');
   });
+
+  it('says "running <n>" when the slot count is not known', async () => {
+    const { nodes } = await render({
+      computers: [{ name: "Ada's MacBook Pro", state: 'running', self: true, busy: 1, slots: null }],
+    });
+    expect(nodes[0].getAttribute('aria-label')).toBe("Ada's MacBook Pro, this computer, running 1");
+  });
 });

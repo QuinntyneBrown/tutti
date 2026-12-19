@@ -1,4 +1,4 @@
-import { DOCUMENT, Injectable, inject, signal } from '@angular/core';
+import { DOCUMENT, DestroyRef, Injectable, inject, signal } from '@angular/core';
 
 export type Theme = 'light' | 'dark';
 
@@ -7,8 +7,9 @@ export const THEME_STORAGE_KEY = 'tutti-theme';
 
 /**
  * The page theme. Dark is the default; with nothing stored it follows the OS
- * (prefers-color-scheme). A choice is written to <html data-theme> and to
- * localStorage, and restored on the next load.
+ * (prefers-color-scheme), including when the OS setting changes, and leaves
+ * <html> alone because the tokens follow the OS by themselves. A choice is
+ * written to <html data-theme> and to localStorage, and restored on the next load.
  */
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
@@ -17,13 +18,22 @@ export class ThemeService {
 
   readonly theme = this.state.asReadonly();
 
+  private chosen = this.stored() !== null;
+
   constructor() {
-    if (this.stored()) {
+    if (this.chosen) {
       this.apply(this.state());
     }
+    const media = this.document.defaultView?.matchMedia?.('(prefers-color-scheme: light)');
+    const onChange = (event: { matches: boolean }) => {
+      if (!this.chosen) this.state.set(event.matches ? 'light' : 'dark');
+    };
+    media?.addEventListener?.('change', onChange);
+    inject(DestroyRef).onDestroy(() => media?.removeEventListener?.('change', onChange));
   }
 
   set(theme: Theme): void {
+    this.chosen = true;
     this.state.set(theme);
     this.apply(theme);
     try {

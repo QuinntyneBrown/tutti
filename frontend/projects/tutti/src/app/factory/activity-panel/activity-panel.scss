@@ -1,0 +1,19 @@
+:host {
+  display: contents;
+}
+
+.activity-panel__skeletons {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.activity-panel__skeleton {
+  padding: calc(var(--space-1) * 1.5) var(--space-4);
+}
+
+@media (min-width: 40rem) {
+  .activity-panel__skeleton {
+    padding-inline: var(--space-6);
+  }
+}

@@ -18,6 +18,10 @@
   gap: var(--space-1);
   font: var(--font-weight-medium) var(--font-size-xs) / 1 var(--font-family-sans);
   color: var(--color-success-fg);
+
+  &--missing {
+    color: var(--color-warning-fg);
+  }
 }
 
 .agent-check__status-icon {

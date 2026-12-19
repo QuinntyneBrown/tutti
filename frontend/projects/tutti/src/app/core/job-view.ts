@@ -1,0 +1,230 @@
+import type { ActivityItem, ComputerRow, JobRow, Priority } from '@tutti/components';
+import type { JobStatus, JobSummary } from './jobs-store';
+import type { NodeInfo } from './node-info';
+
+/** Who this computer is, to put names on node ids. */
+export interface Names {
+  readonly selfId: string | null;
+  readonly selfName: string | null;
+}
+
+/** The Jobs panel's status tabs (L2-036): Done is Succeeded, Failed and Cancelled. */
+export type StatusFilter = 'all' | 'blocked' | 'queued' | 'running' | 'done';
+
+export interface JobFilter {
+  readonly status: StatusFilter;
+  /** A job kind, or `all`. */
+  readonly kind: string;
+  readonly query: string;
+}
+
+export const JOB_KINDS = ['spec', 'design', 'implement', 'test', 'review', 'custom'] as const;
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** A local clock time: "14:07" or, with seconds, "14:07:13". */
+export function clockTime(iso: string | number, seconds = false): string {
+  const d = new Date(iso);
+  const hm = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return seconds ? `${hm}:${pad(d.getSeconds())}` : hm;
+}
+
+/** A running timer: "4:12", "1:02:03". */
+export function timer(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
+}
+
+/** How long something took: "45s", "17m 02s", "1h 03m". */
+export function duration(ms: number): string {
+  const total = Math.max(0, Math.round(ms / 1000));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  if (h > 0) return `${h}h ${pad(m)}m`;
+  if (m > 0) return `${m}m ${pad(s)}s`;
+  return `${s}s`;
+}
+
+/** How long ago, for notes: "30 s", "3 min", "2 h". */
+export function ago(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  if (s < 60) return `${s} s`;
+  if (s < 3600) return `${Math.floor(s / 60)} min`;
+  return `${Math.floor(s / 3600)} h`;
+}
+
+/**
+ * A node's name. Only this computer's name is known until the mesh reports peers (issue 032),
+ * so a peer reads as "node" and the first 8 characters of its id.
+ */
+export function computerName(node: string | null | undefined, names: Names): string | null {
+  if (!node) return null;
+  if (node === names.selfId && names.selfName) return names.selfName;
+  return `node ${node.slice(0, 8)}`;
+}
+
+export function statusFilterOf(status: JobStatus): Exclude<StatusFilter, 'all'> {
+  switch (status) {
+    case 'Blocked':
+      return 'blocked';
+    case 'Queued':
+      return 'queued';
+    case 'Running':
+      return 'running';
+    default:
+      return 'done';
+  }
+}
+
+export function countsOf(jobs: readonly JobSummary[]): Record<StatusFilter, number> {
+  const counts: Record<StatusFilter, number> = { all: jobs.length, blocked: 0, queued: 0, running: 0, done: 0 };
+  for (const job of jobs) counts[statusFilterOf(job.status)]++;
+  return counts;
+}
+
+export function matches(job: JobSummary, filter: JobFilter): boolean {
+  if (filter.status !== 'all' && statusFilterOf(job.status) !== filter.status) return false;
+  if (filter.kind !== 'all' && job.kind !== filter.kind) return false;
+  const query = filter.query.trim().toLowerCase();
+  return query === '' || job.title.toLowerCase().includes(query);
+}
+
+function priorityOf(priority: string): Priority {
+  return priority === 'high' || priority === 'low' ? priority : 'normal';
+}
+
+function attemptNote(job: JobSummary): string | null {
+  return job.attemptCount > 0 ? `Attempt ${job.attemptCount + 1} of ${job.maxAttempts}` : null;
+}
+
+/** Why a job ended the way it did, from the ledger's reason ("cancelled", "superseded: …"). */
+function reasonNote(job: JobSummary): string | null {
+  const reason = job.reason;
+  if (!reason) return job.status === 'Cancelled' ? 'Cancelled' : null;
+  if (reason === 'cancelled') return 'Cancelled';
+  if (reason.startsWith('superseded')) return 'Superseded by a duplicate';
+  if (reason.startsWith('dependency-failed')) return 'A job it waits for failed';
+  return reason;
+}
+
+export interface RowContext {
+  readonly names: Names;
+  readonly now: number;
+  /** Job titles by id, to say what a blocked job waits for. */
+  readonly titles: ReadonlyMap<string, string>;
+}
+
+/**
+ * One job worded for the board (L2-036). The list API does not carry the repository yet, so
+ * the source is left empty and the note stands alone.
+ */
+export function jobRowOf(job: JobSummary, ctx: RowContext): JobRow {
+  const base = {
+    id: job.jobId,
+    kind: job.kind,
+    title: job.title,
+    priority: priorityOf(job.priority),
+    source: '',
+    computer: computerName(job.node, ctx.names),
+    status: job.status,
+    hasDependencies: job.dependsOn.length > 0,
+  };
+  const join = (...parts: (string | null)[]) => parts.filter(Boolean).join(' · ') || undefined;
+
+  switch (job.status) {
+    case 'Blocked': {
+      const deps = job.dependsOn;
+      const note =
+        deps.length === 1
+          ? `Waits for: ${ctx.titles.get(deps[0]) ?? 'another job'}`
+          : `Waits for ${deps.length} jobs`;
+      return { ...base, note, time: 'blocked', timeTone: 'quiet' };
+    }
+    case 'Queued':
+      return {
+        ...base,
+        note: join(attemptNote(job), `queued ${ago(ctx.now - Date.parse(job.createdAt))}`),
+        time: 'waiting',
+        timeTone: 'quiet',
+      };
+    case 'Running':
+      return {
+        ...base,
+        note: join(attemptNote(job), job.cancelRequested ? 'Cancelling…' : null),
+        time: job.startedAt ? timer(ctx.now - Date.parse(job.startedAt)) : '0:00',
+      };
+    default: {
+      const failed = job.status === 'Failed';
+      return {
+        ...base,
+        note: join(reasonNote(job)),
+        noteTone: failed ? 'failed' : undefined,
+        time: job.completedAt ? clockTime(job.completedAt) : '',
+        timeTone: failed ? 'failed' : job.status === 'Succeeded' ? 'succeeded' : 'quiet',
+      };
+    }
+  }
+}
+
+interface Dated extends ActivityItem {
+  readonly at: number;
+}
+
+/**
+ * The Activity feed (L2-036 AC6), newest first, from what the jobs history holds: when each job
+ * was queued, claimed and finished. Joins, leaves and pauses come with the mesh (issue 032).
+ */
+export function activityOf(jobs: readonly JobSummary[], names: Names, limit = 50): ActivityItem[] {
+  const items: Dated[] = [];
+  for (const job of jobs) {
+    const who = computerName(job.node, names);
+    items.push({ id: `${job.jobId}:queued`, at: Date.parse(job.createdAt), time: '', tone: 'neutral', who: job.title, text: 'queued' });
+    if (job.startedAt && who) {
+      items.push({ id: `${job.jobId}:claimed`, at: Date.parse(job.startedAt), time: '', tone: 'claim', who, text: `claimed ${job.title}` });
+    }
+    if (job.completedAt) {
+      const took = job.startedAt ? ` · ${duration(Date.parse(job.completedAt) - Date.parse(job.startedAt))}` : '';
+      const on = who ? ` on ${who}` : '';
+      const text =
+        job.status === 'Succeeded'
+          ? `succeeded${on}${took}`
+          : job.status === 'Failed'
+            ? `failed${on}${job.reason ? ` · ${job.reason}` : ''}`
+            : `was cancelled${job.reason?.startsWith('superseded') ? ' · superseded by a duplicate' : ''}`;
+      const tone = job.status === 'Succeeded' ? 'pass' : job.status === 'Failed' ? 'fail' : 'info';
+      items.push({ id: `${job.jobId}:done`, at: Date.parse(job.completedAt), time: '', tone, who: job.title, text });
+    }
+  }
+  return items
+    .map((item, order) => ({ item, order }))
+    .sort((a, b) => b.item.at - a.item.at || a.order - b.order)
+    .slice(0, limit)
+    .map(({ item }) => ({ id: item.id, time: clockTime(item.at, true), tone: item.tone, who: item.who, text: item.text }));
+}
+
+/**
+ * This computer as the Computers panel shows it (L2-039), from GET /api/node and the jobs it
+ * runs. The node does not report slots, CPU or OS yet (issue 047), so those read as unknown.
+ */
+export function selfComputerOf(node: NodeInfo, jobs: readonly JobSummary[]): ComputerRow {
+  const running = jobs.filter((j) => j.status === 'Running' && j.node === node.nodeId);
+  const installed = (node.agents ?? []).filter((a) => a.installed);
+  const agents = installed.map((a) => (a.version ? `${a.name} ${a.version}` : a.name)).join(', ');
+  const first = running[0];
+  return {
+    name: node.name,
+    state: running.length > 0 ? 'running' : 'idle',
+    self: true,
+    status: running.length > 0 ? 'Running' : `Idle · ${agents || 'no agent installed'}`,
+    statusTone: running.length === 0 && installed.length === 0 ? 'warning' : undefined,
+    job: first ? { id: first.jobId, title: first.title } : undefined,
+    busy: running.length,
+    slots: null,
+    cpu: null,
+    latencyMs: null,
+  };
+}

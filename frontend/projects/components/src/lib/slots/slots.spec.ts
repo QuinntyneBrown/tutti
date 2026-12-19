@@ -20,4 +20,16 @@ describe('Slots', () => {
     expect(count.textContent?.trim()).toBe('1/2');
     expect(count.getAttribute('aria-hidden')).toBe('true');
   });
+
+  // A computer that does not report its slot count yet: the busy count and an em dash.
+  it('reads "<used> slots busy" with no pips when the total is not known', async () => {
+    const fixture = TestBed.createComponent(Slots);
+    fixture.componentRef.setInput('used', 1);
+    fixture.componentRef.setInput('total', null);
+    await fixture.whenStable();
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.getAttribute('aria-label')).toBe('1 slot busy');
+    expect(host.querySelectorAll('.slots__cell').length).toBe(0);
+    expect(host.querySelector('.slots__count')?.textContent?.trim()).toBe('1/—');
+  });
 });

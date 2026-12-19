@@ -1,0 +1,83 @@
+// Traces to: L2-036, L2-039
+import { activityOf, countsOf, jobRowOf, matches, selfComputerOf } from './job-view';
+import { JOBS, NODE, PEER_ID, SELF_ID, at, job } from '../testing/fixtures';
+
+const names = { selfId: SELF_ID, selfName: "Ada's MacBook Pro" };
+const now = new Date(at(14, 20)).getTime();
+
+describe('job view', () => {
+  // L2-036: kind, title, priority, a status note, the computer, the track and the time.
+  it('words a running job with its computer and an m:ss timer', () => {
+    const row = jobRowOf(JOBS[1], { names, now, titles: new Map() });
+    expect(row).toEqual(
+      expect.objectContaining({
+        id: 'b2',
+        kind: 'implement',
+        priority: 'high',
+        computer: "Ada's MacBook Pro",
+        status: 'Running',
+        time: '12:47',
+        hasDependencies: false,
+      }),
+    );
+  });
+
+  it('words blocked, queued and done jobs as the board does', () => {
+    const titles = new Map(JOBS.map((j) => [j.jobId, j.title]));
+    const [blocked, , queued, succeeded, failed] = JOBS.map((j) => jobRowOf(j, { names, now, titles }));
+    expect(blocked).toEqual(
+      expect.objectContaining({ note: 'Waits for: Implement CSV invoice export endpoint', time: 'blocked', timeTone: 'quiet', hasDependencies: true, computer: null }),
+    );
+    expect(queued).toEqual(expect.objectContaining({ note: 'Attempt 2 of 3 · queued 3 min', time: 'waiting', timeTone: 'quiet' }));
+    expect(succeeded).toEqual(expect.objectContaining({ time: '13:58', timeTone: 'succeeded' }));
+    expect(failed).toEqual(
+      expect.objectContaining({ note: 'exit code 1', noteTone: 'failed', time: '12:15', timeTone: 'failed', computer: 'node 22222222' }),
+    );
+    expect(jobRowOf(job({ jobId: 'x', status: 'Blocked', dependsOn: ['a', 'b'] }), { names, now, titles }).note).toBe('Waits for 2 jobs');
+  });
+
+  it('counts each status tab and filters by status, kind and title', () => {
+    expect(countsOf(JOBS)).toEqual({ all: 5, blocked: 1, queued: 1, running: 1, done: 2 });
+    expect(JOBS.filter((j) => matches(j, { status: 'done', kind: 'all', query: '' })).map((j) => j.jobId)).toEqual(['d4', 'e5']);
+    expect(JOBS.filter((j) => matches(j, { status: 'all', kind: 'test', query: '' })).map((j) => j.jobId)).toEqual(['a1', 'c3']);
+    expect(JOBS.filter((j) => matches(j, { status: 'all', kind: 'all', query: 'csv' })).map((j) => j.jobId)).toEqual(['a1', 'b2', 'd4']);
+  });
+
+  // L2-036 AC6: the newest factory events first, with a clock time.
+  it('builds the activity feed from the jobs history, newest first', () => {
+    const items = activityOf(JOBS, names);
+    expect(items.slice(0, 3).map((i) => `${i.time} ${i.who} ${i.text}`)).toEqual([
+      '14:17:00 Fix flaky test LedgerSyncTests.Retry queued',
+      "14:07:13 Ada's MacBook Pro claimed Implement CSV invoice export endpoint",
+      '14:00:00 Acceptance tests for CSV invoice export queued',
+    ]);
+    const done = items.find((i) => i.who === 'Design CSV invoice export' && i.tone === 'pass');
+    expect(done?.text).toBe("succeeded on Ada's MacBook Pro · 17m 02s");
+    expect(items.find((i) => i.tone === 'fail')?.text).toBe('failed on node 22222222 · exit code 1');
+  });
+
+  // L2-039: this computer, worded for the table and the ring.
+  it('describes this computer from /api/node and the jobs it runs', () => {
+    const self = selfComputerOf(NODE, JOBS);
+    expect(self).toEqual(
+      expect.objectContaining({
+        name: "Ada's MacBook Pro",
+        state: 'running',
+        self: true,
+        busy: 1,
+        slots: null,
+        status: 'Running',
+        job: { id: 'b2', title: 'Implement CSV invoice export endpoint' },
+        cpu: null,
+        latencyMs: null,
+      }),
+    );
+    const idle = selfComputerOf(NODE, []);
+    expect(idle.state).toBe('idle');
+    expect(idle.status).toBe('Idle · claude 2.1.4');
+    const none = selfComputerOf({ ...NODE, agents: [{ name: 'claude', installed: false, reason: 'not-found' }] }, []);
+    expect(none.status).toBe('Idle · no agent installed');
+    expect(none.statusTone).toBe('warning');
+    expect(PEER_ID).not.toBe(SELF_ID);
+  });
+});

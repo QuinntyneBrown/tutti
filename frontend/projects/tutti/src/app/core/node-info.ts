@@ -3,9 +3,20 @@ import { HttpClient } from '@angular/common/http';
 import { filter } from 'rxjs';
 import { RealtimeEvents } from './realtime-events';
 
+/** One agent profile's probe result (L2-028). `reason`: not-found, probe-timeout, probe-failed, not-probed. */
+export interface AgentStatus {
+  name: string;
+  installed: boolean;
+  path?: string | null;
+  version?: string | null;
+  reason?: string | null;
+  checkedAt?: string | null;
+}
+
 export interface NodeInfo {
   nodeId: string;
   name: string;
+  agents?: AgentStatus[];
 }
 
 export type LoadState = 'loading' | 'ready' | 'error';
@@ -16,6 +27,8 @@ export class NodeInfoStore {
   private readonly http = inject(HttpClient);
   readonly state = signal<LoadState>('loading');
   readonly node = signal<NodeInfo | null>(null);
+  /** A "Check again" probe is running (L2-040 AC4). */
+  readonly probing = signal(false);
 
   constructor() {
     const sub = inject(RealtimeEvents)
@@ -32,6 +45,18 @@ export class NodeInfoStore {
         this.state.set('ready');
       },
       error: () => this.state.set('error'),
+    });
+  }
+
+  /** Re-runs the agent probe (POST /api/node/agents/probe) and keeps the results. */
+  probeAgents(): void {
+    this.probing.set(true);
+    this.http.post<AgentStatus[]>('/api/node/agents/probe', null).subscribe({
+      next: (agents) => {
+        this.node.update((node) => (node ? { ...node, agents } : node));
+        this.probing.set(false);
+      },
+      error: () => this.probing.set(false),
     });
   }
 }

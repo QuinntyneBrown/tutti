@@ -76,4 +76,13 @@ describe('JobList', () => {
     const { items } = await render("Ada's MacBook Pro");
     expect(items.map((i) => i.classList.contains('job-list__item--dim'))).toEqual([true, false, true]);
   });
+
+  // The jobs list API has no repository yet: a row without a source shows the note alone.
+  it('leaves out the " · " before the note when there is no source', async () => {
+    const fixture = TestBed.createComponent(JobList);
+    fixture.componentRef.setInput('jobs', [{ ...JOBS[0], source: '' }]);
+    await fixture.whenStable();
+    const sub = (fixture.nativeElement as HTMLElement).querySelector('.job-list__sub')!;
+    expect(sub.textContent).toBe('Waits for: Implement CSV invoice export endpoint');
+  });
 });

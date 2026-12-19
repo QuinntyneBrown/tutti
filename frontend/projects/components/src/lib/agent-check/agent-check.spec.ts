@@ -47,4 +47,17 @@ describe('AgentCheck', () => {
     button.click();
     expect(host.checks).toBe(1);
   });
+
+  // L2-028: a profile whose probe failed reads its reason with a warning icon, not a check.
+  it('shows a missing agent with a warning icon and its reason', async () => {
+    const fixture = TestBed.createComponent(AgentCheck);
+    fixture.componentRef.setInput('name', 'codex');
+    fixture.componentRef.setInput('installed', false);
+    fixture.componentRef.setInput('status', 'Not found');
+    await fixture.whenStable();
+    const status = (fixture.nativeElement as HTMLElement).querySelector('.agent-check__status')!;
+    expect(status.classList).toContain('agent-check__status--missing');
+    expect(status.textContent?.trim()).toBe('Not found');
+    expect(status.querySelector('tutti-icon.agent-check__status-icon--missing')).not.toBeNull();
+  });
 });

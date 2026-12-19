@@ -17,7 +17,7 @@
           </span>
           <span class="job-list__sub"
             >{{ job.source
-            }}@if (job.note) {<span [class.job-list__note--failed]="job.noteTone === 'failed'"> · {{ job.note }}</span>}</span
+            }}@if (job.note) {<span [class.job-list__note--failed]="job.noteTone === 'failed'">{{ job.source ? ' · ' : '' }}{{ job.note }}</span>}</span
           >
         </span>
         @if (job.computer) {

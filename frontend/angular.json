@@ -30,7 +30,6 @@
             ],
             "styles": [
               "projects/components/src/styles/tutti.scss",
-              "../docs/design-system/assets/components.css",
               "projects/tutti/src/styles.scss"
             ],
             "outputPath": {

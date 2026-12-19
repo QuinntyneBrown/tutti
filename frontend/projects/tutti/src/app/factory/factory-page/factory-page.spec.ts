@@ -1,0 +1,211 @@
+// Traces to: L2-034, L2-036, L2-039, L2-055
+import { TestBed } from '@angular/core/testing';
+import { buttonNamed, renderApp } from '../../testing/render-app';
+import { FakeEventSource } from '../../testing/fake-event-source';
+import { JOBS, at, job } from '../../testing/fixtures';
+import { Clock } from '../../core/clock';
+
+const batch = () => new Promise((r) => setTimeout(r, 60));
+
+async function ready(jobs = JOBS) {
+  const app = await renderApp('/jobs');
+  TestBed.inject(Clock).now.set(new Date(at(14, 20)).getTime());
+  await app.node();
+  await app.jobs(jobs);
+  return app;
+}
+
+describe('Factory page', () => {
+  afterEach(() => document.body.replaceChildren());
+
+  it('redirects / to /jobs', async () => {
+    const app = await renderApp('/');
+    expect(app.router.url).toBe('/jobs');
+  });
+
+  // L2-039: /peers is the computers panel on the factory page.
+  it('redirects /peers to /jobs', async () => {
+    const app = await renderApp('/peers');
+    expect(app.router.url).toBe('/jobs');
+  });
+
+  // L2-036, L2-055 AC3: Computers, then Jobs over Activity in the factory layout.
+  it('lays out the Computers, Jobs and Activity panels', async () => {
+    const app = await ready();
+    const main = app.el.querySelector('main#main.factory-layout')!;
+    expect(main.getAttribute('tabindex')).toBe('-1');
+    expect([...main.querySelectorAll('section.panel h2.panel__title')].map((h) => h.textContent?.trim())).toEqual([
+      'Computers',
+      'Jobs',
+      'Activity',
+    ]);
+    expect(main.querySelector('.factory-layout__side section.panel')).not.toBeNull();
+  });
+
+  describe('Computers panel', () => {
+    // L2-039 with no peer API yet: this computer alone, from /api/node and the jobs it runs.
+    it('shows this computer on a quiet ring and in the table', async () => {
+      const app = await ready();
+      expect(app.text('app-computers-panel .panel__meta')).toBe('1 of 1 online · 1 running');
+      const ring = app.el.querySelector('svg.network-ring')!;
+      expect(ring.getAttribute('aria-label')).toBe("Computers in Ada's MacBook Pro");
+      expect(ring.querySelector('.network-ring__readout')?.textContent?.trim()).toBe('No peers found yet');
+      expect(ring.querySelector('.network-ring__computer')?.getAttribute('aria-label')).toBe(
+        "Ada's MacBook Pro, this computer, running 1",
+      );
+      const row = app.el.querySelector('.computers-table__row')!;
+      expect(row.querySelector('.computers-table__self')?.textContent).toBe('this computer');
+      expect(row.querySelector('.computers-table__status')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+        'Running Implement CSV invoice export endpoint',
+      );
+      expect(row.querySelector('.slots')?.getAttribute('aria-label')).toBe('1 slot busy');
+      expect(row.querySelector('.computers-table__cell--latency')?.textContent?.trim()).toBe('local');
+      expect(app.text('app-computers-panel .computers-panel__note')).toContain('Other computers will appear here');
+    });
+
+
+    it('shows skeletons while loading', async () => {
+      const app = await renderApp('/jobs');
+      expect(app.text('app-computers-panel .panel__meta')).toBe('Loading…');
+      expect(app.el.querySelectorAll('app-computers-panel tutti-skeleton').length).toBeGreaterThan(0);
+    });
+  });
+
+  describe('Jobs panel', () => {
+    // L2-036: status tabs with counts, search and a kind filter.
+    it('shows the status tabs with counts, the search and the kind filter', async () => {
+      const app = await ready();
+      const tabs = [...app.el.querySelectorAll('[role="tab"]')].map((t) => t.getAttribute('aria-label'));
+      expect(tabs).toEqual(['All', 'Blocked 1', 'Queued 1', 'Running 1', 'Done 2']);
+      expect(app.el.querySelector('input[type="search"]')?.getAttribute('aria-label')).toBe('Search jobs');
+      const kinds = [...app.el.querySelectorAll('.job-filters__kind select option')].map((o) => o.textContent?.trim());
+      expect(kinds).toEqual(['all kinds', 'spec', 'design', 'implement', 'test', 'review', 'custom']);
+    });
+
+    // L2-036 AC1: running rows show the computer and a timer that updates every second.
+    it('lists the jobs, newest first, with a ticking timer on running rows', async () => {
+      const app = await ready();
+      const rows = app.el.querySelectorAll('.job-list__item');
+      expect(rows.length).toBe(5);
+      const running = rows[1];
+      expect(running.querySelector('.job-list__title')?.textContent).toBe('Implement CSV invoice export endpoint');
+      expect(running.querySelector('.job-list__computer')?.textContent?.trim()).toBe("Ada's MacBook Pro");
+      expect(running.querySelector('.job-list__time')?.textContent?.trim()).toBe('12:47');
+
+      TestBed.inject(Clock).now.set(new Date(at(14, 20, 1)).getTime());
+      await app.stable();
+      expect(running.querySelector('.job-list__time')?.textContent?.trim()).toBe('12:48');
+    });
+
+    it('filters by status tab, kind and search', async () => {
+      const app = await ready();
+      buttonNamed(app.el, 'Done 2').click();
+      await app.stable();
+      expect(app.all('.job-list__title')).toEqual(['Design CSV invoice export', 'Review PR #209: webhook retries']);
+
+      buttonNamed(app.el, 'All').click();
+      const select = app.el.querySelector<HTMLSelectElement>('.job-filters__kind select')!;
+      select.value = 'test';
+      select.dispatchEvent(new Event('change'));
+      await app.stable();
+      expect(app.all('.job-list__title')).toEqual(['Acceptance tests for CSV invoice export', 'Fix flaky test LedgerSyncTests.Retry']);
+
+      const search = app.el.querySelector<HTMLInputElement>('input[type="search"]')!;
+      search.value = 'flaky';
+      search.dispatchEvent(new Event('input'));
+      await app.stable();
+      expect(app.all('.job-list__title')).toEqual(['Fix flaky test LedgerSyncTests.Retry']);
+    });
+
+    // L2-036 AC5.
+    it('reads "No jobs match" with Clear filters when nothing matches', async () => {
+      const app = await ready();
+      const search = app.el.querySelector<HTMLInputElement>('input[type="search"]')!;
+      search.value = 'terraform';
+      search.dispatchEvent(new Event('input'));
+      await app.stable();
+      expect(app.el.querySelector('[role="status"] .empty__title')?.textContent).toBe('No jobs match');
+      expect(app.text('.empty__text')).toBe('Nothing matches “terraform”.');
+
+      buttonNamed(app.el, 'Clear filters').click();
+      await app.stable();
+      expect(app.el.querySelectorAll('.job-list__item').length).toBe(5);
+      expect(search.value).toBe('');
+    });
+
+    // L2-036 AC4.
+    it('reads "No jobs yet" with New job when there are no jobs', async () => {
+      const app = await ready([]);
+      expect(app.text('app-jobs-panel .empty__title')).toBe('No jobs yet');
+      expect(buttonNamed(app.el.querySelector('app-jobs-panel')!, 'New job')).toBeTruthy();
+    });
+
+    it('shows skeleton rows while loading', async () => {
+      const app = await renderApp('/jobs');
+      await app.node();
+      const loading = app.el.querySelector('app-jobs-panel [aria-busy="true"]')!;
+      expect(loading.getAttribute('aria-label')).toBe('Loading jobs');
+      expect(loading.querySelectorAll('tutti-skeleton').length).toBeGreaterThan(0);
+      expect(app.el.querySelectorAll('app-jobs-panel [role="tab"] .status-tabs__count').length).toBe(0);
+    });
+
+    it("says it couldn't load the jobs and tries again", async () => {
+      const app = await renderApp('/jobs');
+      await app.node();
+      app.pending('/api/jobs').forEach((r) => r.flush(null, { status: 503, statusText: 'Unavailable' }));
+      await app.stable();
+      expect(app.el.querySelector('app-jobs-panel [role="alert"] .empty__title')?.textContent).toBe("Couldn't load jobs");
+      buttonNamed(app.el, 'Try again').click();
+      await app.jobs();
+      expect(app.el.querySelectorAll('.job-list__item').length).toBe(5);
+    });
+
+
+    // L2-034, L2-036 AC2: the board refreshes from the event stream and keeps its filter.
+    it('reloads on a jobs change and keeps the kind filter', async () => {
+      const app = await ready();
+      const select = app.el.querySelector<HTMLSelectElement>('.job-filters__kind select')!;
+      select.value = 'review';
+      select.dispatchEvent(new Event('change'));
+      await app.stable();
+      expect(app.all('.job-list__title')).toEqual(['Review PR #209: webhook retries']);
+
+      FakeEventSource.last.changed('jobs', 'job:z9');
+      await batch();
+      await app.jobs([job({ jobId: 'z9', kind: 'implement', title: 'New from a peer' }), ...JOBS]);
+      expect(app.all('.job-list__title')).toEqual(['Review PR #209: webhook retries']);
+    });
+  });
+
+  describe('Activity panel', () => {
+    // L2-036 AC6: the newest events first, with a clock time.
+    it('lists the newest factory events with clock times', async () => {
+      const app = await ready();
+      expect(app.text('app-activity-panel .panel__meta')).toBe('14:20:00');
+      const first = app.el.querySelector('.activity-feed__item')!;
+      expect(first.querySelector('.activity-feed__time')?.textContent).toBe('14:17:00');
+      expect(first.querySelector('.activity-feed__text')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+        'Fix flaky test LedgerSyncTests.Retry queued',
+      );
+    });
+
+    it('says when there is no activity yet', async () => {
+      const app = await ready([]);
+      expect(app.text('app-activity-panel .empty__title')).toBe('No activity yet');
+    });
+  });
+
+  // The node service is down: the shell stays and the body says so.
+  it("shows that Tutti isn't running when this computer doesn't answer, and retries", async () => {
+    const app = await renderApp('/jobs');
+    app.pending('/api/node').forEach((r) => r.flush(null, { status: 503, statusText: 'Unavailable' }));
+    await app.stable();
+    expect(app.text('tutti-error-page h1')).toBe("Tutti isn't running");
+    expect(document.activeElement).toBe(app.el.querySelector('tutti-error-page h1'));
+    buttonNamed(app.el, 'Try again').click();
+    await app.node();
+    await app.jobs();
+    expect(app.el.querySelector('tutti-error-page')).toBeNull();
+    expect(app.el.querySelector('main#main.factory-layout')).not.toBeNull();
+  });
+});

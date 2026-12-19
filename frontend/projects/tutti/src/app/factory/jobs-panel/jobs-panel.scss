@@ -1,0 +1,64 @@
+// The Jobs panel's filters and loading rows (MP Factory screen, design system Job filters).
+:host {
+  display: contents;
+}
+
+.job-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
+  padding-inline: var(--space-4);
+}
+
+.job-filters__search {
+  flex: 1 1 12rem;
+}
+
+.job-filters__kind {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font: var(--text-caption);
+  color: var(--color-fg-muted);
+}
+
+.job-filters__kind-label {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.jobs-panel__skeletons {
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.jobs-panel__skeleton {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: calc(var(--space-1) * 3.5) var(--space-4);
+  border-block-end: var(--border-width-hairline) solid var(--color-border-default);
+}
+
+// 24px side padding and a visible Kind label from 640 px (--layout-breakpoint-sm).
+@media (min-width: 40rem) {
+  .job-filters,
+  .jobs-panel__skeleton {
+    padding-inline: var(--space-6);
+  }
+
+  .job-filters__kind-label {
+    position: static;
+    inline-size: auto;
+    block-size: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+}

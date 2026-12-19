@@ -3,4 +3,4 @@
     <span class="slots__cell" [class.slots__cell--busy]="busy"></span>
   }
 </span>
-<span class="slots__count" aria-hidden="true">{{ used() }}/{{ total() }}</span>
+<span class="slots__count" aria-hidden="true">{{ used() }}/{{ total() ?? '—' }}</span>
