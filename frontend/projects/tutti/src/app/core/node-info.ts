@@ -19,6 +19,10 @@ export interface NodeInfo {
   agents?: AgentStatus[];
   /** What this computer advertises (L2-022): os:*, agent:*, tool:*, label:*. */
   capabilities?: string[];
+  /** Jobs it runs at once, from its settings (L2-039 AC5). */
+  slots?: number;
+  /** Whether its owner lets it take jobs (L2-049); false shows it paused. */
+  accepting?: boolean;
 }
 
 export type LoadState = 'loading' | 'ready' | 'error';

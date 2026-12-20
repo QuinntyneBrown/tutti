@@ -22,6 +22,17 @@ describe('job view', () => {
     );
   });
 
+  // L2-036 AC7 (MP JobRow): repo@ref under the title, the repository named by its last path segment.
+  it('shows repo@ref under the title, before the note', () => {
+    const titles = new Map<string, string>();
+    const repo = (url: string, ref?: string | null) =>
+      jobRowOf(job({ jobId: 'r', status: 'Running', startedAt: at(14, 19), repository: { url, ref } }), { names, now, titles }).source;
+    expect(repo('git@github.com:harbourlabs/ledger-api.git', 'main')).toBe('ledger-api@main');
+    expect(repo('https://github.com/harbourlabs/ledger-web/', 'pr/214')).toBe('ledger-web@pr/214');
+    expect(repo('/srv/git/tools', null)).toBe('tools');
+    expect(jobRowOf(job({ jobId: 'n' }), { names, now, titles }).source).toBe('');
+  });
+
   it('words blocked, queued and done jobs as the board does', () => {
     const titles = new Map(JOBS.map((j) => [j.jobId, j.title]));
     const [blocked, , queued, succeeded, failed] = JOBS.map((j) => jobRowOf(j, { names, now, titles }));
@@ -88,6 +99,15 @@ describe('job view', () => {
     expect(none.status).toBe('Idle · no agent installed');
     expect(none.statusTone).toBe('warning');
     expect(PEER_ID).not.toBe(SELF_ID);
+  });
+
+  // L2-039 AC5 (MP ComputerRow): this computer's slots, and paused when its owner stopped taking jobs.
+  it('shows this computer\'s slots and pause from /api/node', () => {
+    const busy = selfComputerOf({ ...NODE, slots: 2, accepting: true }, JOBS);
+    expect(busy).toMatchObject({ state: 'running', busy: 1, slots: 2 });
+    const paused = selfComputerOf({ ...NODE, slots: 2, accepting: false }, []);
+    expect(paused).toMatchObject({ state: 'paused', status: 'Paused · not taking new jobs', busy: 0, slots: 2 });
+    expect(selfComputerOf({ ...NODE, slots: 2, accepting: false }, JOBS)).toMatchObject({ state: 'running', status: 'Running' });
   });
 
   // L2-039: a suspect peer keeps its row and says it has gone quiet; a nameless peer reads by its id.

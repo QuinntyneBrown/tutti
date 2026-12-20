@@ -23,6 +23,8 @@ export interface JobSummary {
   dependsOn: string[];
   /** For a queued job no online computer can run, what the closest one lacks (L2-022 AC2). */
   missingCapabilities?: string[] | null;
+  /** Where it runs (L2-036 AC7): shown as repo@ref under the title. */
+  repository?: { url: string; ref?: string | null } | null;
 }
 
 export interface JobPage {

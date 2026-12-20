@@ -9,16 +9,16 @@ namespace Tutti.Node.Ledger;
 /// <summary>Filters for listing jobs (L2-036). <see cref="Status"/> is a status name, <c>done</c> or <c>active</c>.</summary>
 public sealed record JobQuery(string? Status = null, JobKind? Kind = null, Guid? Node = null, string? Text = null, int Limit = 50, string? Cursor = null);
 
-/// <summary>A card on the board: the fields a list needs, without the prompt.</summary>
+/// <summary>A card on the board: the fields a list needs, without the prompt. <see cref="Repository"/> gives the row its <c>repo@ref</c>.</summary>
 public sealed record JobSummary(
     Guid JobId, JobKind Kind, string Title, JobPriority Priority, [property: System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<JobStatus>))] JobStatus Status,
     Guid? Node, int AttemptCount, int MaxAttempts, bool CancelRequested, string? Reason,
     DateTimeOffset CreatedAt, DateTimeOffset? StartedAt, DateTimeOffset? CompletedAt, IReadOnlyList<Guid> DependsOn,
-    IReadOnlyList<string>? MissingCapabilities = null)
+    IReadOnlyList<string>? MissingCapabilities = null, JobRepository? Repository = null)
 {
     public static JobSummary From(JobState s) => new(
         s.JobId, s.Draft.Kind, s.Draft.Title, s.Draft.Priority, s.Status, s.Node, s.AttemptCount, s.Draft.MaxAttempts,
-        s.CancelRequested, s.Reason, s.CreatedAt, s.StartedAt, s.CompletedAt, s.Draft.DependsOn);
+        s.CancelRequested, s.Reason, s.CreatedAt, s.StartedAt, s.CompletedAt, s.Draft.DependsOn, Repository: s.Draft.Repository);
 }
 
 public sealed record JobPage(IReadOnlyList<JobSummary> Items, int Total, string? NextCursor);

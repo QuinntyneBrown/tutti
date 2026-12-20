@@ -23,7 +23,7 @@ The factory page's **Computers** panel shows this computer and every peer the no
   | otherwise | idle | Idle |
 
   A `suspect` peer keeps its state and adds "· not heard from for *9 s*" in the warning tone. Slots are `totalSlots - freeSlots` of `totalSlots`; CPU and latency are null (a dash) because announcements carry neither. The job title comes from `JobsStore`, or `job <8 chars>` when the list doesn't hold it.
-- **`ComputersPanel`** — this computer first (`selfComputerOf`), then the peers in the node's order (by name). The meta reads "*online* of *all* online · *n* running", counting offline and incompatible computers as not online. The ring gets every computer, with `lastSeen` for offline seats, and is `alone="searching"` with the "Other computers will appear here…" note only while there are no peers. The last-seen times follow `Clock.now()`, so they age every second.
+- **`ComputersPanel`** — this computer first (`selfComputerOf`: its slots from `GET /api/node`, running when it runs a job, paused when `accepting` is false, L2-039 AC5), then the peers in the node's order (by name). The meta reads "*online* of *all* online · *n* running", counting offline and incompatible computers as not online. The ring gets every computer, with `lastSeen` for offline seats, and is `alone="searching"` with the "Other computers will appear here…" note only while there are no peers. The last-seen times follow `Clock.now()`, so they age every second.
 - **Job link (AC2)** — the table's `jobOpen` navigates to `/jobs/:id`, the detail drawer.
 
 ## Requirements

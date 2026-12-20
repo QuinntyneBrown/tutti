@@ -147,16 +147,23 @@ export interface RowContext {
 }
 
 /**
- * One job worded for the board (L2-036). The list API does not carry the repository yet, so
- * the source is left empty and the note stands alone.
+ * Where a job runs, as the board shows it (L2-036 AC7, MP JobRow): the repository's last path
+ * segment without `.git`, then `@ref` when a ref is set. Empty when the job has no repository.
  */
+export function sourceOf(repository: JobSummary['repository']): string {
+  if (!repository?.url) return '';
+  const name = repository.url.replace(/\/+$/, '').replace(/\.git$/, '').split(/[/:]/).pop() ?? '';
+  return repository.ref ? `${name}@${repository.ref}` : name;
+}
+
+/** One job worded for the board (L2-036): `repo@ref`, then the note, under the title. */
 export function jobRowOf(job: JobSummary, ctx: RowContext): JobRow {
   const base = {
     id: job.jobId,
     kind: job.kind,
     title: job.title,
     priority: priorityOf(job.priority),
-    source: '',
+    source: sourceOf(job.repository),
     computer: computerName(job.node, ctx.names),
     status: job.status,
     hasDependencies: job.dependsOn.length > 0,
@@ -240,22 +247,24 @@ export function activityOf(jobs: readonly JobSummary[], names: Names, limit = 50
 
 /**
  * This computer as the Computers panel shows it (L2-039), from GET /api/node and the jobs it
- * runs. The node does not report slots, CPU or OS yet (issue 047), so those read as unknown.
+ * runs: its slots, and paused when its owner stopped taking jobs (AC5). The node does not report
+ * CPU yet, so that reads as unknown.
  */
 export function selfComputerOf(node: NodeInfo, jobs: readonly JobSummary[]): ComputerRow {
   const running = jobs.filter((j) => j.status === 'Running' && j.node === node.nodeId);
   const installed = (node.agents ?? []).filter((a) => a.installed);
   const agents = installed.map((a) => (a.version ? `${a.name} ${a.version}` : a.name)).join(', ');
   const first = running[0];
+  const paused = running.length === 0 && node.accepting === false;
   return {
     name: node.name,
-    state: running.length > 0 ? 'running' : 'idle',
+    state: running.length > 0 ? 'running' : paused ? 'paused' : 'idle',
     self: true,
-    status: running.length > 0 ? 'Running' : `Idle · ${agents || 'no agent installed'}`,
-    statusTone: running.length === 0 && installed.length === 0 ? 'warning' : undefined,
+    status: running.length > 0 ? 'Running' : paused ? 'Paused · not taking new jobs' : `Idle · ${agents || 'no agent installed'}`,
+    statusTone: running.length === 0 && !paused && installed.length === 0 ? 'warning' : undefined,
     job: first ? { id: first.jobId, title: first.title } : undefined,
     busy: running.length,
-    slots: null,
+    slots: node.slots && node.slots > 0 ? node.slots : null,
     cpu: null,
     latencyMs: null,
   };

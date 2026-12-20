@@ -36,9 +36,17 @@ public class JobBoardContractTests(TestNode node) : IClassFixture<TestNode>
         Assert.True(job.GetProperty("createdAt").TryGetDateTimeOffset(out _));
         Assert.True(IsNull(job, "startedAt"));
         Assert.Equal(JsonValueKind.Array, job.GetProperty("dependsOn").ValueKind);
+        // L2-036 AC7: the row shows repo@ref under the title.
+        var repository = job.GetProperty("repository");
+        Assert.Equal("https://github.com/example/app.git", repository.GetProperty("url").GetString());
+        Assert.Equal("main", repository.GetProperty("ref").GetString());
 
         var self = await client.GetFromJsonAsync<JsonElement>("/api/node");
         Assert.True(Guid.TryParse(self.GetProperty("nodeId").GetString(), out _));
         Assert.False(string.IsNullOrEmpty(self.GetProperty("name").GetString()));
+        // L2-039 AC5: the Computers panel shows this computer's slots and whether it takes jobs.
+        var settings = await client.GetFromJsonAsync<JsonElement>("/api/node/settings");
+        Assert.Equal(settings.GetProperty("slots").GetInt32(), self.GetProperty("slots").GetInt32());
+        Assert.Equal(settings.GetProperty("accepting").GetBoolean(), self.GetProperty("accepting").GetBoolean());
     }
 }
