@@ -1,0 +1,49 @@
+WEBVTT
+
+00:00:02.000 --> 00:00:06.918
+One join code turns another computer into part of the factory. Here's how joining
+
+00:00:06.918 --> 00:00:07.582
+works.
+
+00:00:10.000 --> 00:00:14.910
+On the welcome page, choose Join, paste the join code from any computer already in
+
+00:00:14.910 --> 00:00:16.886
+the factory, and press Join.
+
+00:00:22.000 --> 00:00:26.892
+The code is the factory's name and secret in Crockford base thirty two, in groups of
+
+00:00:26.892 --> 00:00:29.638
+four, ending in a four character checksum.
+
+00:00:34.000 --> 00:00:38.920
+Change one character and the checksum fails. The code is refused, and the computer
+
+00:00:38.920 --> 00:00:40.000
+doesn't join.
+
+00:00:44.000 --> 00:00:48.669
+After five failed attempts in a minute, the next one is told to wait, with a Retry
+
+00:00:48.669 --> 00:00:49.709
+After header.
+
+00:00:54.000 --> 00:00:59.477
+Once joined, every datagram is sealed with AES two fifty six GCM, under a key
+
+00:00:59.477 --> 00:01:03.690
+derived from the secret. Other factories can't read it.
+
+00:01:06.000 --> 00:01:11.069
+If nobody in the factory is online yet, the ring reads No peers found yet, until a
+
+00:01:11.069 --> 00:01:12.173
+peer answers.
+
+00:01:16.000 --> 00:01:20.890
+That's journey three. Within five seconds, the new computer shows up online on every
+
+00:01:20.890 --> 00:01:21.481
+peer.

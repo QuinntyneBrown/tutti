@@ -52,7 +52,7 @@ function makeWorld() {
     const a = ((-90 + k * 72) * Math.PI) / 180;
     const m = new THREE.Mesh(new THREE.SphereGeometry(0.55, 48, 32), new THREE.MeshStandardMaterial({ color: SIGNAL, emissive: SIGNAL, emissiveIntensity: 0.25, roughness: 0.3, metalness: 0.1 }));
     m.position.set(3 * Math.cos(a), -3 * Math.sin(a), 0);
-    ring.add(m); nodes.push(m);
+    m.userData.home = m.position.clone(); ring.add(m); nodes.push(m);
   }
   // Lines from this computer (node 0) to the peers running work.
   const links = [1, 2].map((k) => {
@@ -87,7 +87,7 @@ function rest(w, t) {
   w.ring.visible = false; w.ring.position.set(0, 0, 0); w.ring.rotation.set(0, 0, 0); w.ring.scale.setScalar(1);
   w.links.forEach((l) => { l.material.opacity = 0; });
   w.pulses.forEach((p) => { p.material.opacity = 0; });
-  w.nodes.forEach((n) => { n.scale.setScalar(1); n.material.color.copy(SIGNAL); n.material.emissive.copy(SIGNAL); n.material.opacity = 1; n.material.transparent = false; });
+  w.nodes.forEach((n) => { n.position.copy(n.userData.home); n.scale.setScalar(1); n.material.color.copy(SIGNAL); n.material.emissive.copy(SIGNAL); n.material.opacity = 1; n.material.transparent = false; });
   w.ico.material.opacity = 0; w.ico.visible = false;
   w.slots.visible = false;
   w.camera.position.set(Math.sin(t * 0.07) * 0.6, Math.cos(t * 0.05) * 0.3, 16);

@@ -7,6 +7,7 @@ The text files are the source; the media is generated from them.
 |---|---------|-------|---------|
 | 01 | J13 · See the factory's computers | [01-see-the-factorys-computers](01-see-the-factorys-computers/README.md) | 1:30 |
 | 02 | J02 · Create a factory | [02-create-a-factory](02-create-a-factory/README.md) | 1:30 |
+| 03 | J03 · Join a factory | [03-join-a-factory](03-join-a-factory/README.md) | 1:26 |
 
 ## What every video is
 
