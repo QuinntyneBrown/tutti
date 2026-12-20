@@ -1,6 +1,6 @@
 # 062 — Output log and local output stream
 
-**Status:** Open · **Type:** Slice · **Journey:** J10 · **Effort:** 3 days
+**Status:** Open · **Claimed by:** stream B · **Type:** Slice · **Journey:** J10 · **Effort:** 3 days
 
 Epic: [061 — Live job output](061-epic-live-output.md)
 
