@@ -1,6 +1,6 @@
 # 080 — Accessibility audit
 
-**Status:** Open · **Type:** Slice · **Journey:** J09 · **Effort:** 3 days
+**Status:** Open · **Claimed by:** stream C · **Type:** Slice · **Journey:** J09 · **Effort:** 3 days
 
 Epic: [075 — Observability, performance and accessibility](075-epic-quality-and-observability.md)
 
