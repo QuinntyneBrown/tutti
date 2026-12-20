@@ -24,4 +24,4 @@
 | J20 | Follow a client's job live | Event stream with the token in the header or address, resumed without missing events, or a signed callback when the job ends, retried, with its attempts on the job's page | 13 | 100% |
 | J21 | Use Tutti from a phone, tablet or another computer | Owner turns on home network access; devices reach Tutti at the Mac's network name over a trusted certificate, from allowed web apps | 14 | 86% |
 | J22 | Run jobs with the tutti command | Submit, follow, wait for and cancel jobs from a terminal | 8 | 100% |
-| J23 | Build a client from the docs | Client API reference and tested examples for curl, Node.js and Python | 7 | 43% |
+| J23 | Build a client from the docs | Client API reference and tested examples for curl, Node.js and Python | 7 | 57% |

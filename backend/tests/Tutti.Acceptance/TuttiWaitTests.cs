@@ -184,12 +184,19 @@ public sealed class TuttiWaitTests : IAsyncDisposable
         var id = await SendAsync(token, url, "--format", "json", "Count the invoices");
         var (waiting, err) = TuttiCliTests.StartTutti(["wait", id.ToString()],
             new Dictionary<string, string> { ["TUTTI_TOKEN"] = token, ["TUTTI_URL"] = proxy.Address }, _folder);
-        await TestNode.Eventually(() => Job(id).Status == JobStatus.Running && err.ToString().Contains("Running"), 10_000);
+        // Each step names itself and shows what tutti printed if it takes too long.
+        async Task Step(string what, Func<bool> done)
+        {
+            try { await TestNode.Eventually(done, 10_000); }
+            catch (TimeoutException) { throw new TimeoutException($"{what}: not within 10 s. The job is {Job(id).Status}; tutti printed: {err}"); }
+        }
+
+        await Step("tutti shows Running", () => Job(id).Status == JobStatus.Running && err.ToString().Contains("Running"));
 
         proxy.Down = true; // every connection is reset, as with the Wi-Fi off
-        await TestNode.Eventually(() => err.ToString().Contains("Lost touch with Tutti. Trying again…"), 10_000);
+        await Step("tutti loses touch", () => err.ToString().Contains("Lost touch with Tutti. Trying again…"));
         _release.SetResult();
-        await TestNode.Eventually(() => Job(id).Status == JobStatus.Succeeded, 10_000);
+        await Step("the job succeeds", () => Job(id).Status == JobStatus.Succeeded);
         proxy.Down = false;
 
         var run = await waiting.WaitAsync(TimeSpan.FromSeconds(20));

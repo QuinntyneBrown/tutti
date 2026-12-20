@@ -19,6 +19,7 @@ If you only need a terminal, use [the `tutti` command](#the-tutti-command): it d
 - [Certificates](#certificates)
 - [Errors](#errors)
 - [Limits](#limits)
+- [Examples](#examples)
 - [The tutti command](#the-tutti-command)
 
 ## Get a token
@@ -331,6 +332,53 @@ Tutti serves HTTPS with a certificate from its own certificate authority, made w
 
 On the computer that runs Tutti, the installer asks you to trust the authority in the login keychain; once you have, curl and browsers there need nothing more.
 
+### curl on macOS
+
+macOS's own curl, `/usr/bin/curl`, reads the keychain. On the computer that runs Tutti it needs nothing more:
+
+```sh
+/usr/bin/curl -H "Authorization: Bearer $TUTTI_TOKEN" https://tutti.local/api/client
+```
+
+On another Mac, open `tutti-ca.crt` in Keychain Access, and under **Trust** choose **Always Trust**; or pass the file. curl from Homebrew uses OpenSSL and does not read the keychain, so it always needs the file:
+
+```sh
+curl --cacert tutti-ca.pem -H "Authorization: Bearer $TUTTI_TOKEN" https://my-mac.local:7443/api/client
+```
+
+### curl on Linux
+
+Pass the file, or set `CURL_CA_BUNDLE` for a shell that only calls Tutti, since it replaces the usual authorities:
+
+```sh
+curl --cacert tutti-ca.pem -H "Authorization: Bearer $TUTTI_TOKEN" https://my-mac.local:7443/api/client
+export CURL_CA_BUNDLE="$PWD/tutti-ca.pem"
+```
+
+To trust the authority for the whole computer, on Debian or Ubuntu:
+
+```sh
+sudo cp tutti-ca.pem /usr/local/share/ca-certificates/tutti-ca.crt
+sudo update-ca-certificates
+```
+
+On Fedora, copy it to `/etc/pki/ca-trust/source/anchors/` and run `sudo update-ca-trust`.
+
+### curl on Windows
+
+Windows 10 and 11 include `curl.exe`. It asks whether a certificate was revoked, and Tutti's authority publishes no revocation list, so add `--ssl-no-revoke`. In PowerShell, type `curl.exe`: there, `curl` can be another command.
+
+```powershell
+curl.exe --ssl-no-revoke --cacert tutti-ca.pem -H "Authorization: Bearer $env:TUTTI_TOKEN" https://my-mac.local:7443/api/client
+```
+
+Or trust the authority for your Windows account once, then leave out `--cacert`:
+
+```powershell
+certutil -user -addstore Root tutti-ca.crt
+curl.exe --ssl-no-revoke -H "Authorization: Bearer $env:TUTTI_TOKEN" https://my-mac.local:7443/api/client
+```
+
 ## Errors
 
 Tutti answers errors as [problem details](https://www.rfc-editor.org/rfc/rfc9457) in `application/problem+json`: `title` and `detail` in plain words, `errors` for invalid fields, and `code` for some. Only the gateway's `502` is plain text.
@@ -384,6 +432,34 @@ Retry `429` after `Retry-After`, and `502` and `503` after a pause. With an `Ide
 | Callback | `url` up to 2048 characters, `secret` 16 to 256; 5 tries |
 | Web origins per token | 10 |
 | Active tokens per computer | 50 |
+
+## Examples
+
+`npm test` runs every example against Tutti behind its gateway, with a certificate from a test authority.
+
+### curl
+
+[`examples/curl/`](examples/curl/) holds bash scripts that use curl and `jq`, which come with macOS; on Linux, install `jq`. Set three variables, then run the scripts from that folder:
+
+```sh
+export TUTTI_URL=https://my-mac.local:7443
+export TUTTI_TOKEN=tutti_…
+export TUTTI_CA_CERT=~/Downloads/tutti-ca.pem   # leave out if this computer trusts Tutti's authority
+cd docs/client-api/examples/curl
+./whoami.sh
+```
+
+| Script | What it does | What it prints |
+| --- | --- | --- |
+| [`tutti.sh`](examples/curl/tutti.sh) | Read by the others: checks the variables, and defines `api`, which sends the token from a file descriptor so it stays out of the list of running programs | Nothing |
+| [`whoami.sh`](examples/curl/whoami.sh) | Checks the token | `Signed in as Invoice bot` |
+| [`submit-text.sh`](examples/curl/submit-text.sh) `"<prompt>"` | Sends a text job, titled with the prompt's first line | The job's ID |
+| [`submit-json.sh`](examples/curl/submit-json.sh) `<schema file> "<prompt>" [key]` | Sends a JSON job with a schema, such as [`total.schema.json`](examples/curl/total.schema.json), a 10-minute time limit and an `Idempotency-Key`, and tries again after a network error | The job's ID; the same ID again for the same key |
+| [`list-jobs.sh`](examples/curl/list-jobs.sh) `[status]` | Lists your jobs, newest first, optionally only `active`, `done` or one status | `<job ID>  <status>  <title>`, one line per job |
+| [`output.sh`](examples/curl/output.sh) `<job ID>` | Reads a job's output | The text as it is, or the JSON indented. A failed job also prints why on standard error; a job that has not ended prints `The job is Queued: it has no output yet.` there. Both exit 1. |
+| [`cancel.sh`](examples/curl/cancel.sh) `<job ID>` | Cancels a job | `Cancel requested: <job ID> is <status>` |
+| [`follow.sh`](examples/curl/follow.sh) `<job ID>` | Follows the job event stream until the job ends; after a dropped connection, it connects again with `Last-Event-ID` | Each line the agent prints, once, and each status, such as `[Running]`, on standard error |
+| [`verify-signature.sh`](examples/curl/verify-signature.sh) `"<Tutti-Signature>" <body file>` | Checks a callback's signature with `openssl`, with your secret in `TUTTI_CALLBACK_SECRET` | `good signature`, or `bad signature` and exits 1 |
 
 ## The tutti command
 
