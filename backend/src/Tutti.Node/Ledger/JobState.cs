@@ -58,17 +58,56 @@ public sealed class EventOrder : IComparer<LedgerEvent>
     }
 }
 
+/// <summary>What a Blocked job's dependencies decided, and when (the HLC timestamp of the deciding dependency's change).</summary>
+public sealed record DependencyOutcome(JobStatus Status, string? Reason, long Timestamp)
+{
+    /// <summary>
+    /// L2-032: Cancelled with <c>dependency-failed: &lt;id&gt;</c> when a dependency is Failed or Cancelled (the earliest
+    /// such change), Queued when every dependency is Succeeded (at the latest success), otherwise still undecided.
+    /// </summary>
+    public static DependencyOutcome? Of(IReadOnlyList<Guid> dependsOn, Func<Guid, JobState?> lookup)
+    {
+        var states = dependsOn.Select(id => (Id: id, State: lookup(id))).ToList();
+        var failed = states.Where(d => d.State?.Status is JobStatus.Failed or JobStatus.Cancelled)
+            .OrderBy(d => d.State!.UpdatedTimestamp).ThenBy(d => d.Id).FirstOrDefault();
+        if (failed.State is not null) return new(JobStatus.Cancelled, $"dependency-failed: {failed.Id}", failed.State.UpdatedTimestamp);
+        if (states.Count > 0 && states.All(d => d.State?.Status == JobStatus.Succeeded))
+            return new(JobStatus.Queued, null, states.Max(d => d.State!.UpdatedTimestamp));
+        return null;
+    }
+}
+
 /// <summary>Folds a job's events into its state (L2-016).</summary>
 public static class JobReducer
 {
-    /// <summary>Computes the state from any ordering of the job's events; duplicates are ignored.</summary>
-    public static JobState? Reduce(IEnumerable<LedgerEvent> events)
+    /// <summary>
+    /// Computes the state from any ordering of the job's events; duplicates are ignored. <paramref name="dependencies"/>
+    /// gives the outcome of a Blocked job's dependencies (L2-032), applied at the point in HLC order where it happened.
+    /// </summary>
+    public static JobState? Reduce(IEnumerable<LedgerEvent> events, Func<JobState, DependencyOutcome?>? dependencies = null)
     {
         JobState? state = null;
         foreach (var e in events.DistinctBy(e => (e.Origin, e.Sequence)).Order(EventOrder.Instance))
+        {
+            if (dependencies is not null && state is { Status: JobStatus.Blocked } && dependencies(state) is { } early && early.Timestamp < e.Timestamp)
+                state = Unblock(state, early);
             state = Apply(state, e);
+        }
+        if (dependencies is not null && state is { Status: JobStatus.Blocked } && dependencies(state) is { } outcome)
+            state = Unblock(state, outcome);
         return state;
     }
+
+    /// <summary>A Blocked job's dependencies all succeeded (Queued) or one failed or was cancelled (Cancelled).</summary>
+    public static JobState Unblock(JobState state, DependencyOutcome outcome) => outcome.Status == JobStatus.Queued
+        ? state with { Status = JobStatus.Queued, UpdatedTimestamp = Math.Max(state.UpdatedTimestamp, outcome.Timestamp) }
+        : state with
+        {
+            Status = JobStatus.Cancelled,
+            Reason = outcome.Reason,
+            CompletedAt = HybridTimestamp.ToDateTime(outcome.Timestamp),
+            UpdatedTimestamp = Math.Max(state.UpdatedTimestamp, outcome.Timestamp),
+        };
 
     /// <summary>Applies one event that sorts after every event already applied.</summary>
     public static JobState? Apply(JobState? state, LedgerEvent e)

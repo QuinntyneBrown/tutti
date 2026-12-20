@@ -53,5 +53,5 @@ See [the definition of done](../definition-of-done.md). Mark steps that don't ap
 ## Notes
 
 - The cancel reaches the running node as a replicated `JobCancelRequested` ledger event; a separate `CancelRequest` directed message was not needed.
-- The MP dialog's sentence about jobs that wait on this one is left out until 059 cancels them with it (L2-032).
+- The MP dialog's sentence about jobs that wait on this one was left out until 059 cancelled them with it (L2-032); 059 added it.
 - Tests: `backend/tests/Tutti.Acceptance/CancelJobTests.cs`; `job-detail.spec.ts` "Cancel job".

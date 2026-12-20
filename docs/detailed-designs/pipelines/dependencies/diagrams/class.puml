@@ -1,0 +1,45 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Job dependencies
+
+class JobSubmission {
+  +Submit(draft, retryOf): SubmitResult
+  -Reaches(from, target): bool
+}
+class SubmitResult {
+  +JobId, Status, Deduplicated
+  +Code, Message
+}
+class DependencyOutcome {
+  +Status: Queued | Cancelled
+  +Reason
+  +Timestamp
+  +Of(dependsOn, lookup)
+}
+class JobReducer <<static>> {
+  +Reduce(events, dependencies)
+  +Unblock(state, outcome)
+}
+class LedgerStore {
+  -ProjectAll(jobs)
+  -Project(job)
+}
+class "job_dependencies" as table <<table>> {
+  job_id
+  depends_on
+}
+JobSubmission --> SubmitResult
+JobSubmission --> LedgerStore : GetJob, FindActiveDuplicate
+LedgerStore --> JobReducer : Reduce(events, outcome of dependencies)
+JobReducer --> DependencyOutcome
+LedgerStore --> table : who waits on a changed job
+@enduml

@@ -245,6 +245,16 @@ describe('JobDetail drawer', () => {
       http.expectNone(`/api/jobs/${ID}/cancel`);
     });
 
+    // L2-032: the jobs that wait on this one are cancelled with it, and the dialog names them.
+    it('names the jobs that wait on it and will be cancelled too', async () => {
+      await openCancel();
+      expect([...dialog()!.querySelectorAll('.dialog__text p')].map(text)).toEqual([
+        'The agent on computer 22222222 stops within a few seconds and its unpushed work is discarded.',
+        '1 job waits on this one and will be cancelled too: Review CSV export.',
+      ]);
+      expect(text(dialog()!.querySelector('.cancel-job__job'))).toBe('Review CSV export');
+    });
+
     it('says a queued job leaves the queue', async () => {
       await openCancel(job({ status: 'Queued', node: null, startedAt: null }));
       expect(text(dialog()!.querySelector('.dialog__text p'))).toBe('The job leaves the queue and no computer will run it.');

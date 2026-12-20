@@ -103,6 +103,7 @@ public sealed class LedgerStore(NodeDatabase database)
                 ON CONFLICT (origin) DO UPDATE SET seq = MAX(seq, excluded.seq);
                 DELETE FROM ledger_events;
                 DELETE FROM jobs;
+                DELETE FROM job_dependencies;
                 """, tx);
             tx.Commit();
             Interlocked.Increment(ref _version);
@@ -183,6 +184,7 @@ public sealed class LedgerStore(NodeDatabase database)
                 while (reader.Read()) jobs.Add(Guid.Parse(reader.GetString(0)));
             foreach (var job in jobs) Project(connection, tx, job);
             foreach (var job in jobs) Project(connection, tx, job); // superseding needs every sibling projected (L2-021 AC3)
+            ProjectAll(connection, tx, jobs); // L2-032: then down every dependency chain
             tx.Commit();
         }
     }
@@ -229,15 +231,41 @@ public sealed class LedgerStore(NodeDatabase database)
                     if (Project(connection, tx, job) is { } state) (changed[job], moved) = (state, true);
                 if (!moved) break;
             }
+        // L2-032: then every job that waits on a changed job, down the chain.
+        foreach (var state in ProjectAll(connection, tx, Dependents(connection, tx, changed.Keys))) changed[state.JobId] = state;
         return (added, changed.Values.ToList());
+    }
+
+    /// <summary>
+    /// Projects the jobs, then every job that waits on one that changed, and so on (L2-032: a dependency's outcome
+    /// unblocks or cancels the jobs that wait on it). Returns the jobs whose state changed, once each, last state.
+    /// </summary>
+    private static List<JobState> ProjectAll(SqliteConnection connection, SqliteTransaction tx, IEnumerable<Guid> jobs)
+    {
+        var changed = new Dictionary<Guid, JobState>();
+        var work = new Queue<Guid>(jobs);
+        while (work.TryDequeue(out var job))
+        {
+            if (Project(connection, tx, job) is not { } state) continue;
+            changed[job] = state;
+            using var cmd = Command(connection, tx, "SELECT job_id FROM job_dependencies WHERE depends_on = $j;", ("$j", job.ToString()));
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read()) work.Enqueue(Guid.Parse(reader.GetString(0)));
+        }
+        return [.. changed.Values];
     }
 
     /// <summary>Recomputes one job's row. Returns the new state when it differs from the stored one.</summary>
     private static JobState? Project(SqliteConnection connection, SqliteTransaction tx, Guid jobId)
     {
-        var state = JobReducer.Reduce(ReadEvents(connection, tx, jobId));
+        var state = JobReducer.Reduce(ReadEvents(connection, tx, jobId),
+            job => DependencyOutcome.Of(job.Draft.DependsOn, id => ReadState(connection, tx, id)));
         if (state is null) return null;
         state = Supersede(connection, tx, state);
+        foreach (var dependency in state.Draft.DependsOn)
+            using (var link = Command(connection, tx, "INSERT OR IGNORE INTO job_dependencies (job_id, depends_on) VALUES ($j, $d);",
+                ("$j", jobId.ToString()), ("$d", dependency.ToString())))
+                link.ExecuteNonQuery();
         var json = JsonSerializer.Serialize(state, LedgerJson.Options);
         var old = Scalar(connection, tx, "SELECT state FROM jobs WHERE job_id = $j;", ("$j", jobId.ToString())) as string;
         if (old == json) return null;
@@ -326,6 +354,24 @@ public sealed class LedgerStore(NodeDatabase database)
         while (reader.Read()) ids.Add(Guid.Parse(reader.GetString(0)));
         return ids;
     }
+
+    /// <summary>The jobs that wait on any of these jobs (L2-032).</summary>
+    private static List<Guid> Dependents(SqliteConnection connection, SqliteTransaction tx, IEnumerable<Guid> jobs)
+    {
+        var dependents = new List<Guid>();
+        foreach (var job in jobs)
+        {
+            using var cmd = Command(connection, tx, "SELECT job_id FROM job_dependencies WHERE depends_on = $j;", ("$j", job.ToString()));
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read()) dependents.Add(Guid.Parse(reader.GetString(0)));
+        }
+        return dependents;
+    }
+
+    private static JobState? ReadState(SqliteConnection connection, SqliteTransaction? tx, Guid jobId) =>
+        Scalar(connection, tx, "SELECT state FROM jobs WHERE job_id = $j;", ("$j", jobId.ToString())) is string json
+            ? JsonSerializer.Deserialize<JobState>(json, LedgerJson.Options)
+            : null;
 
     private static List<LedgerEvent> ReadEvents(SqliteConnection connection, SqliteTransaction? tx, Guid jobId)
     {

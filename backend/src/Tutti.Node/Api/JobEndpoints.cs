@@ -22,6 +22,7 @@ public static class JobEndpoints
                 if (!validation.IsValid) return Invalid(validation.Errors, validation.Code);
 
                 var result = submission.Submit(validation.Draft!);
+                if (result.Refused) return Invalid(new Dictionary<string, string[]> { ["dependsOn"] = [result.Message!] }, result.Code);
                 return Results.Accepted($"/api/jobs/{result.JobId}", new
                 {
                     jobId = result.JobId,
@@ -85,6 +86,7 @@ public static class JobEndpoints
                 return Results.Problem(statusCode: StatusCodes.Status409Conflict, title: "Only a failed or cancelled job can be retried",
                     detail: $"The job is {job.Status}.");
             var result = submission.Submit(job.Draft, retryOf: id);
+            if (result.Refused) return Invalid(new Dictionary<string, string[]> { ["dependsOn"] = [result.Message!] }, result.Code);
             return Results.Accepted($"/api/jobs/{result.JobId}", new
             {
                 jobId = result.JobId,

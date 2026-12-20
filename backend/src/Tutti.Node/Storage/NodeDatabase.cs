@@ -99,6 +99,17 @@ public sealed class NodeDatabase(IAppDataPaths paths)
         """
         CREATE INDEX ix_jobs_dedup_created ON jobs (dedup_identity, created_hlc);
         """,
+        // L2-032: which jobs wait on which, so a dependency's change re-projects the jobs that wait on it.
+        """
+        CREATE TABLE job_dependencies (
+            job_id     TEXT NOT NULL,
+            depends_on TEXT NOT NULL,
+            PRIMARY KEY (job_id, depends_on)
+        );
+        CREATE INDEX ix_job_dependencies_on ON job_dependencies (depends_on);
+        INSERT OR IGNORE INTO job_dependencies (job_id, depends_on)
+        SELECT jobs.job_id, d.value FROM jobs, json_each(jobs.state, '$.draft.dependsOn') AS d;
+        """,
     ];
 
     public SqliteConnection Open()

@@ -1,0 +1,33 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — A dependency finishes — Job dependencies
+
+box "Any node" #D1FADF
+  participant "LedgerStore" as s
+  participant "JobReducer" as r
+  participant "job_dependencies" as d
+  participant "JobWorker" as w
+end box
+s -> s : JobCompleted for A stored (local or replicated)
+s -> r : Reduce(A's events)
+r --> s : A Succeeded / Failed
+s -> d : jobs waiting on A
+d --> s : B
+s -> r : Reduce(B's events, outcome of B's dependencies)
+alt every dependency Succeeded
+  r --> s : B Queued (at A's change)
+  s -> w : JobChanged(B Queued): claim it
+else a dependency Failed or Cancelled
+  r --> s : B Cancelled, reason dependency-failed: A
+  s -> d : jobs waiting on B: cancel them too
+end
+@enduml

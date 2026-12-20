@@ -1,12 +1,12 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, inject, input, model, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, model, output, signal } from '@angular/core';
 import { Button, Dialog, DialogFooter, DialogText, InlineMessage } from '@tutti/components';
 
 /**
  * Cancel a job (L2-038 AC5, L2-027; MP CancelJobDialog, mocks dialogs/cancel-job): asks first,
  * then sends POST /api/jobs/{id}/cancel. On 202, or 409 when the job finished first, it closes and
  * emits `done` so the drawer reloads the job; on any other failure it stays open and says so.
- * The jobs that wait on this one are cancelled with it only once dependencies are in (issue 059).
+ * It names the jobs that wait on this one, which are cancelled with it (L2-032, issue 059).
  */
 @Component({
   selector: 'app-cancel-job-dialog',
@@ -23,11 +23,19 @@ export class CancelJobDialog {
   readonly jobTitle = input.required<string>();
   /** The computer running the job, or null when it is not running yet. */
   readonly runningOn = input<string | null>(null);
+  /** Titles of the Blocked jobs that wait on this one. */
+  readonly waiting = input<readonly string[]>([]);
   /** The cancel was accepted, or the job had already finished. */
   readonly done = output<void>();
 
   protected readonly busy = signal(false);
   protected readonly failed = signal(false);
+  protected readonly cascade = computed(() => {
+    const titles = this.waiting();
+    if (!titles.length) return null;
+    const lead = titles.length === 1 ? '1 job waits on this one' : `${titles.length} jobs wait on this one`;
+    return { lead: `${lead} and will be cancelled too: `, titles };
+  });
 
   protected keep(): void {
     if (!this.busy()) this.open.set(false);

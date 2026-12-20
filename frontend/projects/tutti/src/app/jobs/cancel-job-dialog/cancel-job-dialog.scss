@@ -1,1 +1,4 @@
-// Composed from @tutti/components (Dialog, DialogText, InlineMessage, Button); no styles of its own.
+// The jobs cancelled with this one read in the default text colour (MP text-fg).
+.cancel-job__job {
+  color: var(--color-fg-default);
+}

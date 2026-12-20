@@ -100,6 +100,11 @@ export class JobDetail implements OnDestroy {
   /** A cancel was requested and the computer running the job is stopping it. */
   protected readonly cancelPending = computed(() => this.job()?.status === 'Running' && !!this.job()?.cancelRequested);
   protected readonly confirmingCancel = signal(false);
+  /** L2-032: the Blocked jobs that wait on this one, which a cancel cancels too. */
+  protected readonly blockedOnIt = computed(() => {
+    const id = this.id();
+    return this.jobs.items().filter((s) => s.status === 'Blocked' && s.dependsOn?.includes(id)).map((s) => s.title);
+  });
   /** L2-027 AC3: only a finished job that did not succeed can be retried. */
   protected readonly canRetry = computed(() => this.job()?.status === 'Failed' || this.job()?.status === 'Cancelled');
   protected readonly retrying = signal(false);

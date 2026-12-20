@@ -138,6 +138,7 @@
       [jobId]="j.jobId"
       [jobTitle]="j.draft.title"
       [runningOn]="j.status === 'Running' ? computer(j.node) : null"
+      [waiting]="blockedOnIt()"
       [(open)]="confirmingCancel"
       (done)="detail.reload()"
     />

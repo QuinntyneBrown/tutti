@@ -8,6 +8,11 @@
     } @else {
       <p>The job leaves the queue and no computer will run it.</p>
     }
+    @if (cascade(); as c) {
+      <p>
+        {{ c.lead }}@for (title of c.titles; track $index; let last = $last; let i = $index) {@if (i > 0) {{{ last ? ' and ' : ', ' }}}<span class="cancel-job__job">{{ title }}</span>}.
+      </p>
+    }
   </tutti-dialog-text>
 
   <button tutti-button tuttiDialogFooter variant="ghost" data-autofocus [disabled]="busy()" (click)="keep()">Keep running</button>
