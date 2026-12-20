@@ -110,5 +110,12 @@ public sealed class MeshSession
 
     public ActiveMesh? Current => _current;
 
-    public void Set(ActiveMesh? mesh) => _current = mesh;
+    /// <summary>A membership's mesh started (or stopped, with null): services attach their handlers to it.</summary>
+    public event Action<ActiveMesh?>? Changed;
+
+    public void Set(ActiveMesh? mesh)
+    {
+        _current = mesh;
+        Changed?.Invoke(mesh);
+    }
 }

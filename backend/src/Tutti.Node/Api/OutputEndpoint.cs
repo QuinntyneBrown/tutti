@@ -1,5 +1,8 @@
+using System.Net;
 using System.Text.Json;
 using Tutti.Node.Ledger;
+using Tutti.Node.Output;
+using Tutti.Node.Presence;
 using Tutti.Node.Security;
 using Tutti.Node.Worker;
 
@@ -8,15 +11,19 @@ namespace Tutti.Node.Api;
 /// <summary>
 /// <c>GET /api/jobs/{id}/output</c>. With <c>Accept: text/event-stream</c> it streams the job's output (L2-038 AC1):
 /// <c>snapshot</c> with every recorded line, <c>output</c> with each batch of new lines while the run is active on
-/// this node, then <c>end</c>. Otherwise it returns the texts as plain text. Output from peers comes with slice 063.
+/// this node, then <c>end</c>. A job running on a peer is streamed from that peer, with the same events, through
+/// <see cref="RemoteOutputClient"/> (slice 063). Otherwise it returns the texts recorded here as plain text.
 /// </summary>
 public static class OutputEndpoint
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    public static async Task HandleAsync(Guid id, HttpContext context, LedgerStore store, OutputLog output, LocalSession session, TimeProvider time)
+    public static async Task HandleAsync(Guid id, HttpContext context, LedgerStore store, OutputLog output, LocalSession session, TimeProvider time,
+        PeerTable peers, RemoteOutputClient remote)
     {
-        if (store.GetJob(id) is null)
+        var job = store.GetJob(id);
+        var runner = output.IsActive(id) ? null : RunnerOf(id, job, peers);
+        if (job is null && runner is null)
         {
             await JobEndpoints.JobNotFound(id).ExecuteAsync(context);
             return;
@@ -36,6 +43,16 @@ public static class OutputEndpoint
         var response = context.Response;
         var ct = context.RequestAborted;
         EventEndpoints.StartStream(context);
+        if (runner is not null)
+        {
+            using var stream = await remote.OpenAsync(runner.NodeId, new IPEndPoint(IPAddress.Parse(runner.Address), runner.Port), id, ct);
+            if (stream is not null)
+            {
+                await StreamRemoteAsync(response, stream, time, ct);
+                return;
+            }
+            // The peer did not answer: what this node recorded, then the end.
+        }
         using var subscription = output.Subscribe(id);
         try
         {
@@ -66,6 +83,50 @@ public static class OutputEndpoint
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             // The browser closed the stream.
+        }
+    }
+
+    /// <summary>The peer that runs the job: one whose announcement lists it, or the node the ledger says claimed it.</summary>
+    private static Peer? RunnerOf(Guid id, JobState? job, PeerTable peers)
+    {
+        var reachable = peers.Snapshot().Where(p => p.Status is PeerStatus.Online or PeerStatus.Suspect).ToList();
+        return reachable.FirstOrDefault(p => p.RunningJobs.Contains(id))
+            ?? (job is { Status: JobStatus.Running, Node: { } node } ? reachable.FirstOrDefault(p => p.NodeId == node) : null);
+    }
+
+    private static async Task StreamRemoteAsync(HttpResponse response, RemoteOutputStream stream, TimeProvider time, CancellationToken ct)
+    {
+        try
+        {
+            Task<bool>? read = null;
+            while (!ct.IsCancellationRequested)
+            {
+                read ??= stream.Frames.WaitToReadAsync(ct).AsTask();
+                using var tick = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                var keepAlive = Task.Delay(EventEndpoints.KeepAliveInterval, time, tick.Token);
+                if (await Task.WhenAny(read, keepAlive) == keepAlive)
+                {
+                    await EventEndpoints.WriteAsync(response, ": keepalive\n\n", ct);
+                    continue;
+                }
+                await tick.CancelAsync();
+                if (!await read) break; // the peer went away
+                read = null;
+                while (stream.Frames.TryRead(out var frame))
+                {
+                    if (frame.Event == "end")
+                    {
+                        await EventEndpoints.WriteAsync(response, "event: end\ndata: {}\n\n", ct);
+                        return;
+                    }
+                    await EventEndpoints.WriteAsync(response, Event(frame.Event, frame.Lines), ct);
+                }
+            }
+            await EventEndpoints.WriteAsync(response, "event: end\ndata: {}\n\n", ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            // The browser closed the stream; disposing it unsubscribes.
         }
     }
 

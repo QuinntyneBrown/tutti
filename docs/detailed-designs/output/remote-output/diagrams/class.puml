@@ -1,0 +1,50 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Classes — Output from remote computers
+
+class SubscribeOutput {
+  Subscription: Guid
+  JobId: Guid
+  Renew: bool
+}
+class UnsubscribeOutput {
+  Subscription: Guid
+}
+class OutputFrame {
+  Subscription: Guid
+  JobId: Guid
+  Event: snapshot | output | end
+  Lines: OutputLine[]
+  +ToBytes()
+  +Parse(bytes): OutputFrame?
+}
+class RemoteOutputPublisher {
+  +Lease = 15 s
+  +MaxFrameBytes = 512 KiB
+  +ActiveSubscriptions: int
+  +Attach(mesh)
+}
+class RemoteOutputClient {
+  +RenewEvery = 5 s
+  +OpenAsync(peer, to, jobId): RemoteOutputStream?
+  +Attach(mesh)
+}
+class RemoteOutputStream {
+  +Frames: ChannelReader<OutputFrame>
+  +Dispose()
+}
+RemoteOutputClient --> RemoteOutputStream
+RemoteOutputClient ..> SubscribeOutput
+RemoteOutputClient ..> UnsubscribeOutput
+RemoteOutputPublisher ..> OutputFrame
+RemoteOutputStream --> OutputFrame
+@enduml

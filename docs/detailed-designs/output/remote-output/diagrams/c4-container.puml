@@ -1,0 +1,16 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Containers — Output from remote computers
+
+Container(spa, "Angular app", "TypeScript", "JobDetailStore, output panel")
+Container(api, "OutputEndpoint", "ASP.NET Core SSE", "snapshot, output, end")
+Container(client, "RemoteOutputClient", ".NET", "subscribe, renew, unsubscribe")
+Container(mesh, "Mesh", ".NET, UDP", "ReliableMessenger, TransferService")
+Container(pub, "RemoteOutputPublisher (peer)", ".NET", "OutputLog subscription per subscriber")
+Rel(spa, api, "EventSource")
+Rel(api, client, "OpenAsync")
+Rel(client, mesh, "directed messages")
+Rel(mesh, pub, "SubscribeOutput")
+Rel(pub, mesh, "Output transfers")
+@enduml

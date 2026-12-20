@@ -1,0 +1,38 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Stream a peer's output — Output from remote computers
+
+actor Browser
+participant "OutputEndpoint (A)" as E
+participant "RemoteOutputClient (A)" as C
+participant "RemoteOutputPublisher (B)" as P
+participant "OutputLog (B)" as L
+Browser -> E: GET /api/jobs/{id}/output (SSE)
+E -> E: RunnerOf: B announces the job
+E -> C: OpenAsync(B, job)
+C -> P: SubscribeOutput(sub, job) [directed, Ack]
+P -> L: Subscribe(job)
+P -> C: frame snapshot [transfer]
+C -> E: snapshot
+E -> Browser: event: snapshot
+loop while the run is active on B
+  L -> P: new lines
+  P -> C: frame output [transfer]
+  E -> Browser: event: output
+  C -> P: SubscribeOutput(renew) every 5 s
+end
+P -> C: frame end
+E -> Browser: event: end
+Browser -> E: closes the drawer
+E -> C: Dispose
+C -> P: UnsubscribeOutput(sub)
+@enduml

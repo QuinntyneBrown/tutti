@@ -1,0 +1,19 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Output from remote computers
+
+Component(ep, "OutputEndpoint", "Minimal API", "local or remote")
+Component(peers, "PeerTable", "Service", "who runs the job")
+Component(client, "RemoteOutputClient", "Service", "frames by subscription")
+Component(pub, "RemoteOutputPublisher", "Service", "pumps, leases")
+Component(log, "OutputLog", "Service", "snapshot and live lines")
+Component(att, "RemoteOutputAttachment", "Hosted service", "attaches to each mesh")
+Component(session, "MeshSession", "Service", "Changed event")
+Rel(ep, peers, "RunnerOf")
+Rel(ep, client, "OpenAsync")
+Rel(pub, log, "Subscribe")
+Rel(att, session, "Changed")
+Rel(att, pub, "Attach(mesh)")
+Rel(att, client, "Attach(mesh)")
+@enduml

@@ -1,0 +1,12 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Output from remote computers
+
+Person(user, "Developer")
+System(a, "Tutti node (this computer)", "GET /api/jobs/{id}/output")
+System(b, "Tutti node (peer)", "runs the job, records its output")
+Rel(user, a, "Opens the job's drawer")
+Rel(a, b, "SubscribeOutput, renewals, UnsubscribeOutput")
+Rel(b, a, "Output frames as chunked transfers")
+@enduml

@@ -63,6 +63,14 @@ public static class MessageBodies
             case TransferComplete t:
                 w.Guid(t.TransferId);
                 break;
+            case SubscribeOutput s:
+                w.Guid(s.Subscription);
+                w.Guid(s.JobId);
+                w.Byte(s.Renew ? (byte)1 : (byte)0);
+                break;
+            case UnsubscribeOutput u:
+                w.Guid(u.Subscription);
+                break;
             default:
                 throw new ArgumentException($"No body codec for {message.GetType().Name}.", nameof(message));
         }
@@ -110,6 +118,16 @@ public static class MessageBodies
             {
                 var id = r.UInt64();
                 return new TransferComplete(r.Guid()) { MessageId = id };
+            }
+            case MeshMessageType.SubscribeOutput:
+            {
+                var id = r.UInt64();
+                return new SubscribeOutput(r.Guid(), r.Guid(), r.Byte() != 0) { MessageId = id };
+            }
+            case MeshMessageType.UnsubscribeOutput:
+            {
+                var id = r.UInt64();
+                return new UnsubscribeOutput(r.Guid()) { MessageId = id };
             }
             case MeshMessageType.EventsRequest:
             {

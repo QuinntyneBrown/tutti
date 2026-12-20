@@ -97,6 +97,9 @@ public static class NodeApp
         builder.Services.AddSingleton<MeshMetrics>();
         builder.Services.AddSingleton<SequenceCounter>();
         builder.Services.AddSingleton<MeshSession>();
+        builder.Services.AddSingleton<Tutti.Node.Output.RemoteOutputPublisher>();
+        builder.Services.AddSingleton<Tutti.Node.Output.RemoteOutputClient>();
+        builder.Services.AddHostedService<Tutti.Node.Output.RemoteOutputAttachment>(); // L2-038 AC1: output from peers
         builder.Services.AddHostedService<Tutti.Node.Presence.PresenceService>();
         configure?.Invoke(builder);
 

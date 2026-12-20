@@ -12,6 +12,8 @@ public enum MeshMessageType : byte
     TransferChunk = 11,
     Nack = 12,
     TransferComplete = 13,
+    SubscribeOutput = 30,
+    UnsubscribeOutput = 31,
 }
 
 /// <summary>A typed message body. Equality is by value, including list contents.</summary>
@@ -109,4 +111,19 @@ public sealed record Nack(Guid TransferId, bool Whole, IReadOnlyList<int> Missin
 public sealed record TransferComplete(Guid TransferId) : DirectedMessage
 {
     public override MeshMessageType Type => MeshMessageType.TransferComplete;
+}
+
+/// <summary>
+/// Asks the peer running a job for its output (L2-038 AC1): a snapshot, then new lines, as
+/// <see cref="TransferKind.Output"/> transfers. <see cref="Renew"/> only extends the lease of a live subscription.
+/// </summary>
+public sealed record SubscribeOutput(Guid Subscription, Guid JobId, bool Renew) : DirectedMessage
+{
+    public override MeshMessageType Type => MeshMessageType.SubscribeOutput;
+}
+
+/// <summary>Ends an output subscription: the browser closed the drawer.</summary>
+public sealed record UnsubscribeOutput(Guid Subscription) : DirectedMessage
+{
+    public override MeshMessageType Type => MeshMessageType.UnsubscribeOutput;
 }
