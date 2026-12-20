@@ -1,6 +1,10 @@
-// Fields stack with a 20px gap.
+// Fields stack with a 20px gap (MP New job: gap-5), or 16px when compact (MP Create and Join: gap-4).
 :host {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
+}
+
+:host(.form--compact) {
+  gap: var(--space-4);
 }

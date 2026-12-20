@@ -9,6 +9,8 @@
   margin: 0;
   padding: 0;
   list-style: none;
+  // MP text-sm: 14px on 20px.
+  font: var(--font-weight-regular) var(--font-size-sm) / var(--space-5) var(--font-family-sans);
   color: var(--color-fg-muted);
 }
 

@@ -1,4 +1,4 @@
-<form tutti-form (submit)="submit()">
+<form tutti-form [compact]="compact()" (submit)="submit()">
   <tutti-form-field label="Title" [error]="titleError()">
     <tutti-text-field [(value)]="title" />
   </tutti-form-field>

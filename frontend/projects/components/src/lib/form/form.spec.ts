@@ -16,6 +16,7 @@ class Host {
   readonly title = signal('');
   readonly titleError = signal('');
   readonly refError = signal('');
+  readonly compact = signal(false);
   submits = 0;
 
   submit(): void {
@@ -40,6 +41,15 @@ describe('Form layout', () => {
     expect(row.classList).toContain('form-row');
     expect(row.classList).toContain('form-row--fill-12');
     expect(form.querySelector('tutti-form-actions')?.classList).toContain('form-actions');
+  });
+
+  // MP Create and Join dialogs stack their fields 16px apart (gap-4); New job keeps 20px.
+  it('marks a compact form with the form--compact modifier', async () => {
+    const { fixture, form } = await render();
+    expect(form.classList).not.toContain('form--compact');
+    fixture.componentInstance.compact.set(true);
+    await fixture.whenStable();
+    expect(form.classList).toContain('form--compact');
   });
 
   it('on submit, stays on the page and moves focus to the first invalid field', async () => {

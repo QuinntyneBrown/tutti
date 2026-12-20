@@ -4,7 +4,7 @@
   [busy]="busy()"
   [(open)]="open"
 >
-  <form tutti-form (submit)="submit()">
+  <form tutti-form compact (submit)="submit()">
     @if (failed(); as f) {
       <tutti-inline-message tone="danger" [lead]="f.lead"> {{ f.text }}</tutti-inline-message>
     }

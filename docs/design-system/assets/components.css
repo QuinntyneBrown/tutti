@@ -210,6 +210,8 @@ hr, .divider { border: 0; border-top: 1px solid var(--color-border-default); mar
 fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 legend { font: var(--text-label); padding: 0; margin-bottom: calc(var(--space-1) * 1.5); }
 .form { display: flex; flex-direction: column; gap: var(--space-5); }
+/* MP Create and Join dialogs (gap-4): fields 16px apart. */
+.form--compact { gap: var(--space-4); }
 .form-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: flex-end; padding-top: var(--space-4); }
 /* Form row: fields side by side from SM up, stacked on phones. */
 .form-row { display: grid; gap: var(--space-5); grid-template-columns: minmax(0, 1fr); align-items: start; }
@@ -629,11 +631,13 @@ legend { font: var(--text-label); padding: 0; margin-bottom: calc(var(--space-1)
 .dialog__close:hover { background: var(--color-bg-subtle); color: var(--color-fg-default); }
 .dialog__close .icon { width: 1rem; height: 1rem; }
 .dialog__body { flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-4) var(--space-5); }
-.dialog__text { display: flex; flex-direction: column; gap: var(--space-3); color: var(--color-fg-muted); }
+.dialog__text { display: flex; flex-direction: column; gap: var(--space-3); font: var(--font-weight-regular) var(--font-size-sm) / var(--space-5) var(--font-family-sans); color: var(--color-fg-muted); }
 .dialog__footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); padding: var(--space-3) var(--space-5); border-top: 1px solid var(--color-border-default); }
 
 /* Drawer (MP Drawer): from the right edge over the scrim; full width under 768 px. */
 .drawer { position: fixed; inset: 0; z-index: var(--z-modal); display: flex; justify-content: flex-end; background: var(--color-bg-backdrop); }
+/* A dialog open over the drawer (Leave, consent, Cancel job) brings its own scrim: the drawer yields, so the page is dimmed once. */
+.drawer--under-dialog { background: transparent; }
 .drawer__panel { display: flex; flex-direction: column; width: 100%; height: 100%; background: var(--color-bg-canvas); border-left: 1px solid var(--color-border-default); box-shadow: var(--shadow-drawer); animation: drawer-in var(--duration-slow) var(--ease-enter); }
 @media (min-width: 48rem) { .drawer__panel { max-width: 36rem; } .drawer__panel--wide { max-width: min(64rem, 92vw); } }
 .drawer__header { display: flex; align-items: flex-start; gap: var(--space-4); padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--color-border-default); }
@@ -698,7 +702,7 @@ legend { font: var(--text-label); padding: 0; margin-bottom: calc(var(--space-1)
 .join-code__value { flex: 1; min-width: 0; padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border-default); border-radius: var(--radius-md); background: var(--color-bg-surface); font: var(--font-weight-regular) var(--font-size-xs) / 1.25rem var(--font-family-mono); color: var(--color-fg-muted); word-break: break-all; }
 
 /* Consent list (MP AcceptJobsDialog): an icon tile and a sentence per item. */
-.consent-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); color: var(--color-fg-muted); }
+.consent-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); font: var(--font-weight-regular) var(--font-size-sm) / var(--space-5) var(--font-family-sans); color: var(--color-fg-muted); }
 .consent-list__item { display: flex; align-items: flex-start; gap: var(--space-3); }
 .consent-list__icon { display: grid; place-items: center; flex: none; width: 1.75rem; height: 1.75rem; border-radius: var(--radius-sm-md); background: var(--color-bg-subtle); color: var(--color-fg-default); }
 .consent-list__icon .icon { width: 1rem; height: 1rem; }
@@ -838,8 +842,8 @@ legend { font: var(--text-label); padding: 0; margin-bottom: calc(var(--space-1)
 @media (min-width: 48rem) { .choice-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .choice-cards__card { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-6); background: var(--color-bg-surface); }
 .choice-cards__icon { display: grid; place-items: center; width: var(--control-height-md); height: var(--control-height-md); border-radius: var(--radius-md); background: var(--color-bg-subtle); }
-.choice-cards__title { font: var(--font-weight-semibold) var(--font-size-md) / var(--line-height-snug) var(--font-family-sans); letter-spacing: normal; }
-.choice-cards__text { margin-top: var(--space-1); color: var(--color-fg-muted); }
+.choice-cards__title { font: var(--font-weight-semibold) var(--font-size-md) / var(--space-6) var(--font-family-sans); letter-spacing: normal; }
+.choice-cards__text { margin-top: var(--space-1); font: var(--font-weight-regular) var(--font-size-sm) / var(--space-5) var(--font-family-sans); color: var(--color-fg-muted); }
 .choice-cards__action { margin-top: auto; align-self: flex-start; }
 /* Factories on this network. */
 .nearby { margin-top: var(--space-10); }
