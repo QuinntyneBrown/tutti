@@ -1,6 +1,6 @@
 # 035 — Chunked payload transfer
 
-**Status:** Open · **Type:** Slice · **Journey:** J03 · **Effort:** 3.5 days
+**Status:** Open · **Claimed by:** stream A · **Type:** Slice · **Journey:** J03 · **Effort:** 3.5 days
 
 Epic: [028 — Mesh protocol](028-epic-mesh-protocol.md)
 
