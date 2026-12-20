@@ -1,6 +1,6 @@
 # 067 — Mesh banners and the offline state
 
-**Status:** Open · **Type:** Slice · **Journey:** J15 · **Effort:** 2.5 days
+**Status:** Open · **Claimed by:** stream C · **Type:** Slice · **Journey:** J15 · **Effort:** 2.5 days
 
 Epic: [064 — Network resilience](064-epic-network-resilience.md)
 
