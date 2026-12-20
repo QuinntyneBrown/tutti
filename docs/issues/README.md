@@ -59,6 +59,7 @@ Work the epics in this order:
 3. **A factory of computers** — [028](028-epic-mesh-protocol.md), [037](037-epic-factory-membership.md) and [043](043-epic-distributed-scheduling.md): the encrypted mesh, joining, replication and claiming.
 4. **Control and pipelines** — [053](053-epic-lifecycle-and-recovery.md), [058](058-epic-pipelines.md) and [061](061-epic-live-output.md).
 5. **Hardening and release** — [064](064-epic-network-resilience.md), [070](070-epic-node-service.md) and [075](075-epic-quality-and-observability.md).
+6. **Client programs** — [093](093-epic-client-programs.md): any outside program, a command-line tool or a web app on a phone, tablet or computer, runs jobs with a client token. Work [094](094-epic-client-tokens.md) and [100](100-epic-client-jobs-api.md) first, then [107](107-epic-live-updates.md), [113](113-epic-home-network.md) and [118](118-epic-tutti-command.md) in parallel, then [124](124-epic-client-api-docs.md).
 
 | Epic | Effort (days) |
 | --- | --- |
@@ -74,6 +75,17 @@ Work the epics in this order:
 | [064 — Network resilience](064-epic-network-resilience.md) | 12 |
 | [070 — Node service and installation](070-epic-node-service.md) | 11 |
 | [075 — Observability, performance and accessibility](075-epic-quality-and-observability.md) | 15 |
+
+Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-client-programs.md), add 6 epics and 30 slices, 68.5 effort days. Their screens are designed in Magic Patterns (see [093](093-epic-client-programs.md#designs)):
+
+| Epic | Effort (days) |
+| --- | --- |
+| [094 — Client tokens](094-epic-client-tokens.md) | 13.5 |
+| [100 — Client jobs API](100-epic-client-jobs-api.md) | 13 |
+| [107 — Live updates for clients](107-epic-live-updates.md) | 13 |
+| [113 — Client programs on the home network](113-epic-home-network.md) | 12 |
+| [118 — The tutti command](118-epic-tutti-command.md) | 8 |
+| [124 — Client API docs and examples](124-epic-client-api-docs.md) | 9 |
 
 ## Index
 
@@ -171,3 +183,40 @@ Work the epics in this order:
 | 090 | [Accept jobs and Save fail in a tab opened before the node restarted](090-settings-fail-after-node-restart.md) | Slice | Completed |
 | 091 | [Stuck "already in a factory" after a restart](091-stuck-in-factory-after-restart.md) | Slice | Completed |
 | 092 | [Windows Firewall hides the other computers](092-windows-firewall-blocks-peers.md) | Slice | Completed |
+| 093 | [Epic: Client programs run jobs on Tutti](093-epic-client-programs.md) | Epic | Open |
+| 094 | [Epic: Client tokens](094-epic-client-tokens.md) | Epic | Open |
+| 095 | [Create and name client tokens in Settings](095-create-client-tokens.md) | Slice | Open |
+| 096 | [Sign in with a client token](096-sign-in-with-a-client-token.md) | Slice | Open |
+| 097 | [Rename and revoke client tokens](097-rename-and-revoke-client-tokens.md) | Slice | Open |
+| 098 | [Clients submit jobs and see only their own](098-clients-submit-and-see-own-jobs.md) | Slice | Open |
+| 099 | [The Jobs page and the job's page show each job's client](099-jobs-page-shows-client.md) | Slice | Open |
+| 100 | [Epic: Client jobs API](100-epic-client-jobs-api.md) | Epic | Open |
+| 101 | [Give a job a time limit](101-job-time-limit.md) | Slice | Open |
+| 102 | [Choose a job's output format and read its output](102-output-format-and-read-output.md) | Slice | Open |
+| 103 | [Check JSON output against a schema before finishing](103-json-output-schema.md) | Slice | Open |
+| 104 | [Clients cancel their own jobs](104-clients-cancel-own-jobs.md) | Slice | Open |
+| 105 | [One idempotency key, one job](105-one-key-one-job.md) | Slice | Open |
+| 106 | [Say plainly when no computer can take a job](106-no-computer-can-take-job.md) | Slice | Open |
+| 107 | [Epic: Live updates for clients](107-epic-live-updates.md) | Epic | Open |
+| 108 | [Follow a job on a live event stream](108-job-event-stream.md) | Slice | Open |
+| 109 | [Live output on the job's event stream](109-live-output-on-stream.md) | Slice | Open |
+| 110 | [Resume a dropped stream without missing events](110-resume-dropped-stream.md) | Slice | Open |
+| 111 | [Signed callbacks when a job finishes, fails or is cancelled](111-signed-callbacks.md) | Slice | Open |
+| 112 | [Retry callbacks until the client answers](112-retry-callbacks.md) | Slice | Open |
+| 113 | [Epic: Client programs on the home network](113-epic-home-network.md) | Epic | Open |
+| 114 | [A certificate for the Mac's network name](114-certificate-for-network-name.md) | Slice | Open |
+| 115 | [Accept client calls from the home network, and refuse the internet](115-home-network-access.md) | Slice | Open |
+| 116 | [Show the owner how to trust the certificate on each device](116-trust-certificate-on-devices.md) | Slice | Open |
+| 117 | [Allow each web app's origin, set per client token (CORS)](117-cors-per-client-token.md) | Slice | Open |
+| 118 | [Epic: The tutti command](118-epic-tutti-command.md) | Epic | Open |
+| 119 | [tutti submit and tutti jobs](119-tutti-submit-and-jobs.md) | Slice | Open |
+| 120 | [tutti wait prints the job's output](120-tutti-wait.md) | Slice | Open |
+| 121 | [tutti cancel](121-tutti-cancel.md) | Slice | Open |
+| 122 | [The tutti certificate file option](122-tutti-cacert-option.md) | Slice | Open |
+| 123 | [tutti follow](123-tutti-follow.md) | Slice | Open |
+| 124 | [Epic: Client API docs and examples](124-epic-client-api-docs.md) | Epic | Open |
+| 125 | [Client API reference and OpenAPI document](125-client-api-reference.md) | Slice | Open |
+| 126 | [curl examples](126-curl-examples.md) | Slice | Open |
+| 127 | [Node.js examples](127-node-examples.md) | Slice | Open |
+| 128 | [Python examples](128-python-examples.md) | Slice | Open |
+| 129 | [Web app example for a phone, tablet or computer](129-web-app-example.md) | Slice | Open |
