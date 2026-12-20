@@ -1,6 +1,6 @@
 # 078 — Latency and idle resource benchmarks
 
-**Status:** Open · **Type:** Slice · **Journey:** J17 · **Effort:** 4 days
+**Status:** Open · **Claimed by:** stream A · **Type:** Slice · **Journey:** J17 · **Effort:** 4 days
 
 Epic: [075 — Observability, performance and accessibility](075-epic-quality-and-observability.md)
 
