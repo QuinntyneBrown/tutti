@@ -39,11 +39,14 @@ public sealed class JobWorker(
 
     /// <summary>How long a node waits after its intent for other intents on the same job (L2-023).</summary>
     public static readonly TimeSpan ClaimWindow = TimeSpan.FromMilliseconds(300);
+    /// <summary>How often a node in its claim window checks whether another intent already beat its own.</summary>
+    public static readonly TimeSpan LoserCheck = TimeSpan.FromMilliseconds(20);
 
     /// <summary>An intent this much older than the newest one no longer counts, so a claimer that vanished never blocks a job.</summary>
     public static readonly TimeSpan StaleIntent = TimeSpan.FromSeconds(1);
 
     private readonly SemaphoreSlim _wake = new(0, int.MaxValue);
+    private ITimer? _staggerTimer;
     private readonly Dictionary<Guid, Task> _running = [];
     private readonly Dictionary<Guid, CancellationTokenSource> _runTokens = [];
     private readonly Dictionary<Guid, Func<Guid, LedgerEvent?>> _stopping = [];
@@ -269,7 +272,18 @@ public sealed class JobWorker(
     {
         try
         {
-            await Task.Delay(ClaimWindow, time, stoppingToken);
+            // Wait out the claim window, but withdraw as soon as an intent that sorts first is seen: a later one can never
+            // make this node win, and the slot is free for another job at once (L2-050 AC1).
+            var deadline = time.GetUtcNow() + ClaimWindow;
+            for (var left = ClaimWindow; left > TimeSpan.Zero; left = deadline - time.GetUtcNow())
+            {
+                await Task.Delay(left < LoserCheck ? left : LoserCheck, time, stoppingToken);
+                if (store.GetJob(intent.JobId) is { Status: JobStatus.Queued } waiting && Winner(waiting, intent) != ledger.NodeId)
+                {
+                    metrics.ClaimConflict();
+                    return;
+                }
+            }
             var job = store.GetJob(intent.JobId);
             if (job is null || Held || !settings.Current.Accepting) return;
             if (job.Status == JobStatus.Queued && Winner(job, intent) == ledger.NodeId) Claim(job, stoppingToken);
@@ -326,9 +340,34 @@ public sealed class JobWorker(
             }
             cursor = page.NextCursor;
         } while (cursor is not null);
-        return candidates
-            .OrderByDescending(j => j.Draft.Priority).ThenBy(j => j.CreatedTimestamp).ThenBy(j => j.JobId)
-            .FirstOrDefault(j => !HasRivalIntent(j));
+        var ordered = candidates.OrderByDescending(j => j.Draft.Priority).ThenBy(j => j.CreatedTimestamp).ThenBy(j => j.JobId);
+        if (!HasPeers()) return ordered.FirstOrDefault(j => !HasRivalIntent(j));
+
+        // L2-050 AC1: each job is tried first by the node its rendezvous hash prefers, then by the next one a step later.
+        var me = ledger.NodeId;
+        var now = time.GetUtcNow();
+        var rivals = peers.Snapshot().Where(p => p is { Status: Presence.PeerStatus.Online, Accepting: true, FreeSlots: > 0 }).ToList();
+        DateTimeOffset? earliest = null;
+        foreach (var job in ordered)
+        {
+            if (HasRivalIntent(job)) continue;
+            var able = rivals.Where(p => Scheduling.Eligibility.Missing(job.Draft, p.Capabilities).Count == 0).Select(p => p.NodeId);
+            var at = HybridTimestamp.ToDateTime(job.UpdatedTimestamp) + Scheduling.ClaimStagger.Delay(Scheduling.ClaimStagger.Rank(job.JobId, me, able));
+            if (at <= now) return job;
+            if (earliest is null || at < earliest) earliest = at;
+        }
+        if (earliest is { } next) WakeAfter(next - now);
+        return null;
+    }
+
+    /// <summary>Wakes the worker when the next staggered job becomes this node's to try.</summary>
+    private void WakeAfter(TimeSpan delay)
+    {
+        lock (_gate)
+        {
+            _staggerTimer?.Dispose();
+            _staggerTimer = time.CreateTimer(_ => Wake(), null, delay > TimeSpan.Zero ? delay : TimeSpan.Zero, Timeout.InfiniteTimeSpan);
+        }
     }
 
     /// <summary>The installed agent profile for a job: the one its <c>agent:&lt;name&gt;</c> capability names, else the first installed.</summary>
