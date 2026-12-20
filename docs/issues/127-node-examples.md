@@ -1,6 +1,6 @@
 # 127 — Node.js examples
 
-**Status:** Open · **Type:** Slice · **Journey:** J23 · **Effort:** 1.5 days
+**Status:** Completed · **Type:** Slice · **Journey:** J23 · **Effort:** 1.5 days
 
 Epic: [124 — Client API docs and examples](124-epic-client-api-docs.md)
 
@@ -17,6 +17,8 @@ Update these in [L2](../specs/L2.md) at definition of done step 1: set the **Sta
 ## Design
 
 - Design: the examples and their test run on the test node fixture from [125](125-client-api-reference.md).
+- **Examples** (`docs/client-api/examples/node/`, ES modules for Node.js 20 or later, no dependencies): `tutti.mjs` reads `TUTTI_URL` and `TUTTI_TOKEN`. Its `api()` calls Tutti with `fetch`, which trusts `NODE_EXTRA_CA_CERTS`, and throws `TuttiError` with Tutti's own words on a refusal; plain-text gateway answers are read too. Its `run()` names an untrusted certificate, a refusal or an unreachable Tutti in one line, with exit code 1. `whoami.mjs` uses `node:https` with `ca` from `TUTTI_CA_CERT`, to show the TLS options. `submit-and-wait.mjs` keeps one `Idempotency-Key` for every try, retries lost connections and `429`, `502` and `503` (1, 2, 4 and 8 s apart), and polls the job every second. `follow.mjs` parses SSE from the response body, keeps the last `id` and reconnects with `Last-Event-ID` after a drop or 60 s of silence; on `reset` it counts lines from the start again and skips those already printed. `callback-server.mjs` reads the raw body, checks the signature with `createHmac` and `timingSafeEqual` within 5 minutes, and drops repeats by `Tutti-Delivery`.
+- **Test** (`NodeExamplesTests`): each example runs with `node` and only `PATH`, `TUTTI_URL`, `TUTTI_TOKEN` and `NODE_EXTRA_CA_CERTS` (`whoami.mjs` also with `TUTTI_CA_CERT` alone, and with neither), against `DocsNode`. The follow test cuts its connection through `TcpRelay`, as in 126. The callback test lets Tutti call the server, then sends a callback captured from Tutti, as it is and with one byte changed. `ExampleProcess` (in `Support/`) runs every example, curl's included.
 
 ## Depends on
 
@@ -44,15 +46,16 @@ Write each test first and watch it fail for the expected reason. Each test file 
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
+- [x] 1. L1/L2 requirements added or updated — L2-086 Implemented
+- [x] 2. Journeys updated at start — J23 (now 79%)
 - [x] 3. Magic Patterns design confirmed (UI) — N/A: documentation, no change to the UI
 - [x] 4. HTML mocks match the design (UI) — N/A: documentation, no change to the UI
 - [x] 5. Design system updated (UI) — N/A: documentation, no change to the UI
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 6. Detailed design written — recorded under Design above
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green — `NodeExamplesTests`
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
 - Planned on 2026-12-20 under the client programs epic.
+- Completed on 2026-12-20, tested with Node.js 24.

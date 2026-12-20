@@ -379,6 +379,26 @@ certutil -user -addstore Root tutti-ca.crt
 curl.exe --ssl-no-revoke -H "Authorization: Bearer $env:TUTTI_TOKEN" https://my-mac.local:7443/api/client
 ```
 
+### Node.js
+
+Start Node with the authority in `NODE_EXTRA_CA_CERTS`: `fetch` and `node:https` then trust Tutti as well as the usual authorities. Node reads it once, when it starts, so set it outside your program:
+
+```sh
+NODE_EXTRA_CA_CERTS=tutti-ca.pem node app.mjs
+```
+
+Or trust Tutti for one request, with the authority in the request's TLS options; with `ca`, that request trusts only Tutti's authority:
+
+```js
+import https from 'node:https';
+import { readFileSync } from 'node:fs';
+
+https.get('https://my-mac.local:7443/api/client', {
+  ca: readFileSync('tutti-ca.pem'),
+  headers: { Authorization: `Bearer ${process.env.TUTTI_TOKEN}` },
+}, (response) => response.pipe(process.stdout));
+```
+
 ## Errors
 
 Tutti answers errors as [problem details](https://www.rfc-editor.org/rfc/rfc9457) in `application/problem+json`: `title` and `detail` in plain words, `errors` for invalid fields, and `code` for some. Only the gateway's `502` is plain text.
@@ -460,6 +480,26 @@ cd docs/client-api/examples/curl
 | [`cancel.sh`](examples/curl/cancel.sh) `<job ID>` | Cancels a job | `Cancel requested: <job ID> is <status>` |
 | [`follow.sh`](examples/curl/follow.sh) `<job ID>` | Follows the job event stream until the job ends; after a dropped connection, it connects again with `Last-Event-ID` | Each line the agent prints, once, and each status, such as `[Running]`, on standard error |
 | [`verify-signature.sh`](examples/curl/verify-signature.sh) `"<Tutti-Signature>" <body file>` | Checks a callback's signature with `openssl`, with your secret in `TUTTI_CALLBACK_SECRET` | `good signature`, or `bad signature` and exits 1 |
+
+### Node.js
+
+[`examples/node/`](examples/node/) holds examples for Node.js 20 or later, with no dependencies. Set `TUTTI_URL` and `TUTTI_TOKEN`, and `NODE_EXTRA_CA_CERTS` unless this computer trusts Tutti's authority:
+
+```sh
+export TUTTI_URL=https://my-mac.local:7443
+export TUTTI_TOKEN=tutti_…
+export NODE_EXTRA_CA_CERTS=~/Downloads/tutti-ca.pem
+cd docs/client-api/examples/node
+node submit-and-wait.mjs "Summarise README.md in five lines."
+```
+
+| Example | What it does | What it prints |
+| --- | --- | --- |
+| [`tutti.mjs`](examples/node/tutti.mjs) | Imported by the others: reads the variables; `api()` calls Tutti with `fetch` and throws Tutti's own words when it refuses; `run()` turns an error into one line and exit code 1 | Nothing |
+| [`whoami.mjs`](examples/node/whoami.mjs) | Checks the token with `node:https`, trusting the authority in `TUTTI_CA_CERT`, if set, through the request's `ca` option | `Signed in as Invoice bot`. If Node trusts no authority for Tutti, it says to set `NODE_EXTRA_CA_CERTS` and exits 1. |
+| [`submit-and-wait.mjs`](examples/node/submit-and-wait.mjs) `[--schema <file>] [--callback <url>] "<prompt>"` | Sends a job with a 10-minute time limit and an `Idempotency-Key`, tries again after a lost connection, and waits for the job to end. With `--callback`, the secret comes from `TUTTI_CALLBACK_SECRET`. | `Sent job <job ID>` and each status on standard error, then the output: text as it is, JSON indented, such as with [`total.schema.json`](examples/node/total.schema.json). If the job fails, it says why; if it fails or is cancelled, it exits 1. |
+| [`follow.mjs`](examples/node/follow.mjs) `<job ID>` | Follows the job event stream; after a dropped connection, or a minute without a word, it connects again with `Last-Event-ID` | Each line the agent prints, once, and each status, such as `[Running]`, on standard error |
+| [`callback-server.mjs`](examples/node/callback-server.mjs) `[port]` | Receives callbacks on port 8787 and checks each signature with `crypto.timingSafeEqual`, with your secret in `TUTTI_CALLBACK_SECRET`; a retry of a callback already handled is answered but not handled again | `Listening on port 8787`, then `<type> <job ID> <status>`, such as `job.succeeded … Succeeded`, for each callback. One that does not check out gets `401`, and it prints `bad signature`. |
 
 ## The tutti command
 

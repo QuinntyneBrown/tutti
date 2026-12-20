@@ -20,7 +20,7 @@ Tick a slice when its issue is Completed. Each slice ships on its own and can be
 
 - [x] [125 — Client API reference and OpenAPI document](125-client-api-reference.md) — 3 days
 - [x] [126 — curl examples](126-curl-examples.md) — 1 day
-- [ ] [127 — Node.js examples](127-node-examples.md) — 1.5 days
+- [x] [127 — Node.js examples](127-node-examples.md) — 1.5 days
 - [ ] [128 — Python examples](128-python-examples.md) — 1.5 days
 - [ ] [129 — Web app example for a phone, tablet or computer](129-web-app-example.md) — 2 days
 
