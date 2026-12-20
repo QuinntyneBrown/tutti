@@ -27,6 +27,7 @@ The text files are the source; the media is generated from them.
 | 20 | J20 · Follow a client's job live | [20-follow-client-jobs](20-follow-client-jobs/README.md) | 1:30 |
 | 21 | J21 · Use Tutti from a phone, tablet or another computer | [21-home-network](21-home-network/README.md) | 1:28 |
 | 22 | J22 · Run jobs with the tutti command | [22-tutti-command](22-tutti-command/README.md) | 1:26 |
+| 23 | J23 · Build a client from the docs | [23-client-examples](23-client-examples/README.md) | 1:30 |
 
 ## What every video is
 

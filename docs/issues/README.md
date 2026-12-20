@@ -224,7 +224,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 131 | [Serve the Issues Viewer at issues.tutti.local from the installed gateway](131-issues-host-on-installed-gateway.md) | Slice | Completed |
 | 132 | [Support Codex CLI alongside Claude Code](132-codex-agent.md) | Slice | Completed |
 | 133 | [Support Google Antigravity and GitHub Copilot CLI](133-agy-copilot.md) | Slice | Completed |
-| 134 | [Refresh and complete the Tutti journey films](134-journey-films.md) | Epic | Open |
+| 134 | [Refresh and complete the Tutti journey films](134-journey-films.md) | Epic | Completed |
 | 135 | [Film J13 · See the factory's computers](135-film-j13.md) | Slice | Completed |
 | 136 | [Film J02 · Create a factory](136-film-j02.md) | Slice | Completed |
 | 137 | [Film J03 · Join a factory](137-film-j03.md) | Slice | Completed |
@@ -247,4 +247,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 154 | [Film J20 · Follow a client's job live](154-film-j20.md) | Slice | Completed |
 | 155 | [Film J21 · Use Tutti from a phone, tablet or another computer](155-film-j21.md) | Slice | Completed |
 | 156 | [Film J22 · Run jobs with the tutti command](156-film-j22.md) | Slice | Completed |
-| 157 | [Film J23 · Build a client from the docs](157-film-j23.md) | Slice | Open |
+| 157 | [Film J23 · Build a client from the docs](157-film-j23.md) | Slice | Completed |

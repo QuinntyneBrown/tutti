@@ -1,0 +1,46 @@
+WEBVTT
+
+00:00:02.000 --> 00:00:06.086
+Before you write a client from scratch, try the smallest working example in the
+
+00:00:06.086 --> 00:00:07.265
+language you use.
+
+00:00:10.000 --> 00:00:15.901
+Open the client API directory. Read the route guide for examples, check exact fields
+
+00:00:15.901 --> 00:00:19.714
+in the Open API file, then pick a starter program.
+
+00:00:22.000 --> 00:00:26.958
+Give the example a dedicated client. Store the token in the environment and set the
+
+00:00:26.958 --> 00:00:30.364
+server address for the machine running your example.
+
+00:00:34.000 --> 00:00:38.522
+If your runtime needs the certificate authority, verify the fingerprint and point
+
+00:00:38.522 --> 00:00:41.335
+the certificate variable to the trusted file.
+
+00:00:44.000 --> 00:00:48.829
+From the examples folder, try the shell script first. It uses curl and jay queue.
+
+00:00:48.829 --> 00:00:51.991
+Check that the printed name matches your client.
+
+00:00:56.000 --> 00:01:00.682
+Choose one of these scripts. Both send a job, report its status, and print the
+
+00:01:00.682 --> 00:01:04.104
+answer. Use the schema option for structured output.
+
+00:01:08.000 --> 00:01:12.895
+For live updates, open the follow example. For a signed notification, study the
+
+00:01:12.895 --> 00:01:17.409
+callback server. The browser example shows how to connect a web app.
+
+00:01:20.000 --> 00:01:25.559
+Check the identity first. Run one small job, then adapt the example to your program.

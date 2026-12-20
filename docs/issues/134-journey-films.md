@@ -1,6 +1,6 @@
 # 134 — Refresh and complete the Tutti journey films
 
-**Status:** Open · **Type:** Epic · **Journey:** n/a · **Effort:** 11.5 days
+**Status:** Completed · **Type:** Epic · **Journey:** n/a · **Effort:** 11.5 days
 
 ## Goal
 
@@ -30,4 +30,4 @@ Give every [journey](../journeys.md) a film in the [video library](../video/READ
 - [x] [154 — J20 · Follow a client's job live](154-film-j20.md)
 - [x] [155 — J21 · Use Tutti from a phone, tablet or another computer](155-film-j21.md)
 - [x] [156 — J22 · Run jobs with the tutti command](156-film-j22.md)
-- [ ] [157 — J23 · Build a client from the docs](157-film-j23.md)
+- [x] [157 — J23 · Build a client from the docs](157-film-j23.md)
