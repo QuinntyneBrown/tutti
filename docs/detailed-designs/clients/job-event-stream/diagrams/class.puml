@@ -1,0 +1,68 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Job event stream for clients
+
+class ClientAuthentication {
+  +InvokeAsync(context)
+  -IsStreamRoute(request): bool
+}
+class JobEndpoints {
+  +GET /api/jobs/{id}/events
+  +IsStreamRequest(request): bool
+}
+class JobEventStream {
+  +RunAsync(context, jobId, ct)
+  +Id(at, lines, waitingReason): string
+  +LoggedAddress(request): string
+}
+class JobStatusEvent <<record>> {
+  +JobId: Guid
+  +Status: string
+  +Node: Guid?
+  +Computer: string?
+  +Attempt: int
+  +Waiting: JobWaiting?
+  +Result: JobResult?
+  +Reason: string?
+}
+class ClientStreams {
+  +MaxPerToken = 20
+  +TryOpen(clientId): Lease?
+  +CloseAll(clientId)
+}
+class Lease {
+  +Closed: CancellationToken
+  +Dispose()
+}
+class RealtimeHub {
+  +Subscribe(): Subscription
+}
+class LedgerStore {
+  +GetJob(id): JobState?
+  +EventsFor(id): LedgerEvent[]
+}
+class UnrunnableJobs {
+  +WaitingFor(job): JobWaiting?
+}
+class ClientTokenEndpoints {
+  +DELETE /api/client-tokens/{id}
+}
+ClientAuthentication ..> JobEndpoints : IsStreamRequest
+JobEndpoints --> ClientStreams : TryOpen
+JobEndpoints --> JobEventStream : RunAsync
+ClientStreams *-- Lease
+JobEventStream --> RealtimeHub : job:<id>, peers, node
+JobEventStream --> LedgerStore : fold events
+JobEventStream --> UnrunnableJobs : waiting
+JobEventStream ..> JobStatusEvent
+ClientTokenEndpoints --> ClientStreams : CloseAll
+@enduml

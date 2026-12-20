@@ -1,0 +1,13 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Job event stream for clients
+
+Person_Ext(cli, "Command-line client", "Sends the token in the Authorization header")
+Person_Ext(web, "Web page", "EventSource: the token in the stream's address")
+System(a, "Tutti node A", "Took the job; streams it to its client")
+System(b, "Tutti node B", "Runs the job")
+Rel(cli, a, "GET /api/jobs/{id}/events, Accept: text/event-stream")
+Rel(web, a, "GET /api/jobs/{id}/events?access_token=…")
+Rel(b, a, "JobClaimed, JobCompleted (ledger)")
+@enduml

@@ -61,9 +61,10 @@ public static class ClientTokenEndpoints
         });
 
         // L2-061: revoke. The next request with the token is refused; jobs it already sent keep running.
-        tokens.MapDelete("/{id}", (string id, ClientTokenStore store, IRealtimeNotifier notifier) =>
+        tokens.MapDelete("/{id}", (string id, ClientTokenStore store, IRealtimeNotifier notifier, Clients.ClientStreams streams) =>
         {
             if (!Guid.TryParse(id, out var tokenId) || store.Revoke(tokenId) is not { } revoked) return NotFound();
+            streams.CloseAll(tokenId); // L2-070 AC7
             notifier.Publish([Scope]);
             return Results.Ok(Body(revoked));
         });

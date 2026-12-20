@@ -18,7 +18,7 @@ Starts when [094](094-epic-client-tokens.md) and [100](100-epic-client-jobs-api.
 
 Tick a slice when its issue is Completed. Each slice ships on its own and can be tested by a person; work them in this order unless their dependencies allow otherwise.
 
-- [ ] [108 — Follow a job on a live event stream](108-job-event-stream.md) — 2.5 days
+- [x] [108 — Follow a job on a live event stream](108-job-event-stream.md) — 2.5 days
 - [ ] [109 — Live output on the job's event stream](109-live-output-on-stream.md) — 2 days
 - [ ] [110 — Resume a dropped stream without missing events](110-resume-dropped-stream.md) — 2.5 days
 - [ ] [111 — Signed callbacks when a job finishes, fails or is cancelled](111-signed-callbacks.md) — 3.5 days

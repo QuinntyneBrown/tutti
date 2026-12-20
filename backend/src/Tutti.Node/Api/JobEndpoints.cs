@@ -80,11 +80,32 @@ public static class JobEndpoints
             Visible(context, store.GetJob(id)) is { } job ? Results.Ok(job with { Waiting = warnings.WaitingFor(job) }) : JobNotFound(id));
 
         // L2-053 AC2: the job's full event history in ledger order.
-        api.MapGet("/jobs/{id:guid}/events", (HttpContext context, Guid id, LedgerStore store) =>
+        // L2-070: with Accept: text/event-stream, the job's live event stream instead, for its client or the owner.
+        api.MapGet("/jobs/{id:guid}/events", async (HttpContext context, Guid id, LedgerStore store, ClientStreams streams, JobEventStream stream,
+            ILoggerFactory loggers) =>
         {
             if (context.Client() is not null && Visible(context, store.GetJob(id)) is null) return JobNotFound(id);
-            var events = store.EventsFor(id);
-            return events.Count == 0 ? JobNotFound(id) : Results.Ok(events);
+            if (!IsStreamRequest(context.Request))
+            {
+                var events = store.EventsFor(id);
+                return events.Count == 0 ? JobNotFound(id) : Results.Ok(events);
+            }
+            if (store.GetJob(id) is null) return JobNotFound(id);
+
+            // L2-070 AC6: at most 20 open streams per token; AC7: revoking the token closes them.
+            var client = context.Client();
+            using var lease = client is null ? null : streams.TryOpen(client.Id);
+            if (client is not null && lease is null)
+                return Results.Problem(statusCode: StatusCodes.Status429TooManyRequests, title: "Too many open streams",
+                    detail: $"A token can hold {ClientStreams.MaxPerToken} open streams. Close one first.");
+
+            loggers.CreateLogger("Tutti.Node.Api.JobEventStream").LogInformation("{Who} follows job {JobId} at {Address}",
+                client?.Name ?? "The owner", id, JobEventStream.LoggedAddress(context.Request));
+            using var stop = lease is null
+                ? CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted)
+                : CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted, lease.Closed);
+            await stream.RunAsync(context, id, stop.Token);
+            return Results.Empty;
         });
 
         // L2-027: cancel. A Blocked or Queued job is Cancelled at once; the node running a Running job stops its agent
@@ -126,6 +147,11 @@ public static class JobEndpoints
 
         return api;
     }
+
+    /// <summary>Whether the request asks for a Server-Sent Events stream (L2-070).</summary>
+    public static bool IsStreamRequest(HttpRequest request) =>
+        HttpMethods.IsGet(request.Method)
+        && request.Headers.Accept.Any(a => a?.Contains("text/event-stream", StringComparison.OrdinalIgnoreCase) == true);
 
     /// <summary>SHA-256 of the body's JSON text as sent, so the same bytes give the same hash (L2-068).</summary>
     private static string BodyHash(System.Text.Json.JsonElement body) =>

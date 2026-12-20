@@ -1,0 +1,39 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — Follow a job to its result — Job event stream for clients
+
+actor "Client program" as c
+box "Tutti node A" #D1FADF
+  participant "ClientAuthentication" as auth
+  participant "JobEndpoints" as e
+  participant "ClientStreams" as cs
+  participant "JobEventStream" as s
+  participant "RealtimeHub" as hub
+  participant "LedgerStore" as st
+end box
+participant "Tutti node B" as b
+
+c -> auth : GET /api/jobs/{id}/events\nAccept: text/event-stream, Bearer token
+auth -> e : client signed in
+e -> cs : TryOpen(client)
+cs --> e : lease (or null: 429)
+e -> s : RunAsync(id, request or lease closed)
+s -> st : GetJob(id)
+s --> c : id: t1-0-0 / status Queued
+b -> st : JobClaimed (replicated)
+st -> hub : job:<id>
+hub -> s : changed
+s -> st : EventsFor(id), fold after t1
+s --> c : id: t2-0-0 / status Running on B
+b -> st : JobCompleted (replicated)
+st -> hub : job:<id>
+hub -> s : changed
+s --> c : id: t3-0-0 / status Succeeded, result.output
+s --> c : end
+s -> cs : lease disposed
+note over s : ": keepalive" after 20 s without events;\nrevoking the token cancels the lease
+@enduml

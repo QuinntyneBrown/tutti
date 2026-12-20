@@ -14,13 +14,29 @@ public sealed class ClientAuthentication(RequestDelegate next, ClientTokenStore 
 {
     public const string Challenge = "Bearer realm=\"tutti\"";
     public const string InvalidChallenge = "Bearer realm=\"tutti\", error=\"invalid_token\"";
+    public const string AddressParameter = "access_token";
+
+    /// <summary>A job's event stream asked for as a stream (L2-070): the only request that may carry the token in its address.</summary>
+    private static bool IsStreamRoute(HttpRequest request) =>
+        Api.JobEndpoints.IsStreamRequest(request)
+        && (request.Path.Value ?? "").Trim('/').Split('/') is ["api", "jobs", var id, "events"] && Guid.TryParse(id, out _);
 
     public async Task InvokeAsync(HttpContext context)
     {
         var request = context.Request;
-        if (!request.Path.StartsWithSegments("/api") || request.Headers.Authorization.Count == 0)
+        var inAddress = request.Query.TryGetValue(AddressParameter, out var addressToken) ? addressToken.ToString() : null;
+        if (!request.Path.StartsWithSegments("/api") || (request.Headers.Authorization.Count == 0 && inAddress is null))
         {
             await next(context);
+            return;
+        }
+
+        // L2-070 AC2: a token in the address is for stream requests only, which a browser's EventSource cannot give a header.
+        if (inAddress is not null && !IsStreamRoute(request))
+        {
+            context.Response.Headers.WWWAuthenticate = InvalidChallenge;
+            await Results.Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Put the token in the Authorization header",
+                detail: "Only a job's event stream takes the token in its address.").ExecuteAsync(context);
             return;
         }
 
@@ -34,7 +50,8 @@ public sealed class ClientAuthentication(RequestDelegate next, ClientTokenStore 
         }
 
         var header = request.Headers.Authorization.ToString();
-        var token = header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ? header["Bearer ".Length..].Trim() : null;
+        var token = request.Headers.Authorization.Count == 0 ? inAddress
+            : header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ? header["Bearer ".Length..].Trim() : null;
         var client = token is null ? null : tokens.Authenticate(token);
         if (client is null)
         {

@@ -1,6 +1,6 @@
 # 108 — Follow a job on a live event stream
 
-**Status:** Open · **Type:** Slice · **Journey:** J20 · **Effort:** 2.5 days
+**Status:** Completed · **Type:** Slice · **Journey:** J20 · **Effort:** 2.5 days
 
 Epic: [107 — Live updates for clients](107-epic-live-updates.md)
 
@@ -56,15 +56,20 @@ Write each test first and watch it fail for the expected reason. Each test file 
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
+- [x] 1. L1/L2 requirements added or updated — L2-070 Implemented, with the status event's fields, the id's form and the `401` for a token in another route's address
+- [x] 2. Journeys updated at start — J20 stays 13 days; 19% when this is done
 - [x] 3. Magic Patterns design confirmed (UI) — N/A: no visible change
 - [x] 4. HTML mocks match the design (UI) — N/A: no visible change
 - [x] 5. Design system updated (UI) — N/A: no visible change
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 6. Detailed design written — [clients/job-event-stream](../detailed-designs/clients/job-event-stream/README.md)
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green — `JobEventStreamTests.cs` (12 on one computer, 1 with the job running on a peer) failed first because the route only gave the JSON history; the L2-053 history stays covered
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
 - Test by hand: `curl -N -H "Accept: text/event-stream" -H "Authorization: Bearer $TUTTI_TOKEN" http://localhost:7700/api/jobs/<id>/events`.
+- Decisions made while building it:
+  - The stream folds the job's ledger events after its place, so each change in status, computer or attempt is sent, even when the job runs and finishes between two wakes.
+  - The event id is `<ledger time>-<output lines>-<waiting>`, ready for live output (109) and resume (110).
+  - The owner's session can follow any job and holds no lease; only tokens count towards the 20.
+  - A cancelled keep-alive timer is not a keep-alive, so a revoked stream ends without a stray comment.
