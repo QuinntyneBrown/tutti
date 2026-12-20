@@ -105,7 +105,7 @@ public sealed class RotateSecretTests : IAsyncDisposable
             Assert.Equal(newId, m.FactoryId);
             Assert.Equal(newId, FactoryService.DeriveId(m.Secret));
             Assert.NotEqual(oldSecret, m.Secret);
-            Assert.Contains(n.Secrets.Secrets.Values, s => s.AsSpan().SequenceEqual(m.Secret)); // stored as L2-004 does
+            Assert.Contains(n.Secrets.FactorySecrets.Values, s => s.AsSpan().SequenceEqual(m.Secret)); // stored as L2-004 does
         }
         Assert.Equal(MembershipOf(a).Secret, MembershipOf(c).Secret);
 
@@ -244,6 +244,6 @@ public sealed class RotateSecretTests : IAsyncDisposable
         _ = restarted.Server;
         await TestNode.Eventually(() => restarted.Services.GetRequiredService<MeshSession>().Current is not null);
         Assert.Equal(old.FactoryId, MembershipOf(restarted).RetiredFactoryId);
-        Assert.Equal(2, secrets.Secrets.Count); // the current and the previous secret, no more
+        Assert.Equal(2, secrets.FactorySecrets.Count); // the current and the previous secret, no more
     }
 }

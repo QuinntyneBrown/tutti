@@ -12,7 +12,9 @@ public static class SecretStores
     public static ISecretStore ForCurrentPlatform(IAppDataPaths paths, ILoggerFactory loggers)
     {
         var fallback = new OwnerOnlyFileStore(Path.Combine(paths.DataDirectory, "secrets"), loggers.CreateLogger<OwnerOnlyFileStore>());
-        if (OperatingSystem.IsWindows()) return new WindowsCredentialStore();
+        if (OperatingSystem.IsWindows())
+            return new WindowsSecretStore(new WindowsCredentialStore(),
+                new WindowsProtectedFileStore(Path.Combine(paths.DataDirectory, "secrets")), loggers.CreateLogger<WindowsSecretStore>());
         if (OperatingSystem.IsMacOS()) return new MacKeychainStore();
         return new LinuxSecretServiceStore(fallback, loggers.CreateLogger<LinuxSecretServiceStore>());
     }
@@ -38,6 +40,133 @@ public static class SecretStores
         await process.WaitForExitAsync(timeout.Token);
         return (process.ExitCode, await output, await error);
     }
+}
+
+/// <summary>
+/// The Windows store (L2-004, 091): Credential Manager plus a DPAPI-protected copy in the user's data folder. A node started
+/// at boot by an S4U scheduled task runs without the user's logon credentials, and Credential Manager does not keep what it
+/// writes there across a restart; the protected copy does, so the node rejoins its factory after a reboot.
+/// </summary>
+public sealed class WindowsSecretStore(ISecretStore credentials, ISecretStore file, ILogger<WindowsSecretStore> logger) : ISecretStore
+{
+    public async Task<byte[]?> ReadAsync(string name, CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (await credentials.ReadAsync(name, cancellationToken) is { } secret) return secret;
+        }
+        catch (SecretStoreException ex)
+        {
+            logger.LogWarning("Credential Manager could not read {Entry} ({Error}); reading the protected copy.", name, ex.Message);
+        }
+        return await file.ReadAsync(name, cancellationToken);
+    }
+
+    public async Task WriteAsync(string name, byte[] secret, CancellationToken cancellationToken)
+    {
+        await file.WriteAsync(name, secret, cancellationToken);
+        try { await credentials.WriteAsync(name, secret, cancellationToken); }
+        catch (SecretStoreException ex)
+        {
+            logger.LogWarning("Credential Manager could not store {Entry} ({Error}); the protected copy is kept.", name, ex.Message);
+        }
+    }
+
+    public async Task DeleteAsync(string name, CancellationToken cancellationToken)
+    {
+        SecretStoreException? failed = null;
+        try { await credentials.DeleteAsync(name, cancellationToken); }
+        catch (SecretStoreException ex) { failed = ex; }
+        await file.DeleteAsync(name, cancellationToken);
+        if (failed is not null) throw failed;
+    }
+}
+
+/// <summary>
+/// One file per entry in the user's data folder, encrypted with DPAPI for this computer, so a node running without the
+/// user's logon credentials (an S4U boot task) can still read it. The folder inherits the profile's owner-only access.
+/// </summary>
+public sealed class WindowsProtectedFileStore(string directory) : ISecretStore
+{
+    private const int LocalMachine = 0x4;
+    private const int UiForbidden = 0x1;
+    private static readonly byte[] Entropy = "tutti-factory-secret"u8.ToArray();
+
+    private string PathOf(string name) => Path.Combine(directory, $"{name}.dpapi");
+
+    public async Task<byte[]?> ReadAsync(string name, CancellationToken cancellationToken)
+    {
+        RealWorldGuard.Check("DPAPI");
+        var path = PathOf(name);
+        if (!File.Exists(path)) return null;
+        return Transform(await File.ReadAllBytesAsync(path, cancellationToken), protect: false, name);
+    }
+
+    public async Task WriteAsync(string name, byte[] secret, CancellationToken cancellationToken)
+    {
+        RealWorldGuard.Check("DPAPI");
+        Directory.CreateDirectory(directory);
+        var protectedBytes = Transform(secret, protect: true, name);
+        var temporary = PathOf(name) + ".tmp";
+        await File.WriteAllBytesAsync(temporary, protectedBytes, cancellationToken);
+        File.Move(temporary, PathOf(name), overwrite: true);
+    }
+
+    public Task DeleteAsync(string name, CancellationToken cancellationToken)
+    {
+        RealWorldGuard.Check("DPAPI");
+        var path = PathOf(name);
+        if (File.Exists(path)) File.Delete(path); // File.Delete throws when the folder is missing (091)
+        return Task.CompletedTask;
+    }
+
+    private static byte[] Transform(byte[] data, bool protect, string name)
+    {
+        var input = GCHandle.Alloc(data, GCHandleType.Pinned);
+        var entropy = GCHandle.Alloc(Entropy, GCHandleType.Pinned);
+        try
+        {
+            var inBlob = new DataBlob { Size = data.Length, Data = input.AddrOfPinnedObject() };
+            var entropyBlob = new DataBlob { Size = Entropy.Length, Data = entropy.AddrOfPinnedObject() };
+            var ok = protect
+                ? CryptProtectData(ref inBlob, null, ref entropyBlob, IntPtr.Zero, IntPtr.Zero, LocalMachine | UiForbidden, out var outBlob)
+                : CryptUnprotectData(ref inBlob, IntPtr.Zero, ref entropyBlob, IntPtr.Zero, IntPtr.Zero, UiForbidden, out outBlob);
+            if (!ok)
+                throw new SecretStoreException($"DPAPI could not {(protect ? "protect" : "read")} {name}.", new Win32Exception(Marshal.GetLastWin32Error()));
+            try
+            {
+                var result = new byte[outBlob.Size];
+                Marshal.Copy(outBlob.Data, result, 0, result.Length);
+                return result;
+            }
+            finally
+            {
+                Marshal.Copy(new byte[outBlob.Size], 0, outBlob.Data, outBlob.Size);
+                LocalFree(outBlob.Data);
+            }
+        }
+        finally
+        {
+            input.Free();
+            entropy.Free();
+        }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct DataBlob
+    {
+        public int Size;
+        public IntPtr Data;
+    }
+
+    [DllImport("crypt32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern bool CryptProtectData(ref DataBlob dataIn, string? description, ref DataBlob entropy, IntPtr reserved, IntPtr prompt, int flags, out DataBlob dataOut);
+
+    [DllImport("crypt32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern bool CryptUnprotectData(ref DataBlob dataIn, IntPtr description, ref DataBlob entropy, IntPtr reserved, IntPtr prompt, int flags, out DataBlob dataOut);
+
+    [DllImport("kernel32.dll")]
+    private static extern IntPtr LocalFree(IntPtr memory);
 }
 
 /// <summary>Windows Credential Manager: a generic credential per entry, for the current user (L2-004).</summary>
@@ -247,7 +376,8 @@ public sealed class OwnerOnlyFileStore(string directory, ILogger<OwnerOnlyFileSt
     public Task DeleteAsync(string name, CancellationToken cancellationToken)
     {
         RealWorldGuard.Check("the secrets folder");
-        File.Delete(PathOf(name));
+        var path = PathOf(name);
+        if (File.Exists(path)) File.Delete(path); // File.Delete throws when the folder is missing (091)
         return Task.CompletedTask;
     }
 }

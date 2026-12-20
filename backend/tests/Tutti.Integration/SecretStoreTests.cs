@@ -35,6 +35,7 @@ public class SecretStoreTests
     {
         var directory = Path.Combine(Directory.CreateTempSubdirectory("tutti-secrets-").FullName, "secrets");
         var store = new OwnerOnlyFileStore(directory, NullLogger<OwnerOnlyFileStore>.Instance);
+        await store.DeleteAsync("never-written", CancellationToken.None); // no secrets folder yet
         await RoundTrip(store);
 
         await store.WriteAsync("probe", [1, 2, 3], CancellationToken.None);
@@ -43,5 +44,21 @@ public class SecretStoreTests
             Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(Path.Combine(directory, "probe.key")));
             Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute, File.GetUnixFileMode(directory));
         }
+    }
+
+    // 091: the DPAPI copy a node started at boot without the user's credentials can read.
+    [IntegrationFact]
+    public async Task The_windows_protected_file_keeps_the_secret_encrypted()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var directory = Path.Combine(Directory.CreateTempSubdirectory("tutti-secrets-").FullName, "secrets");
+        var store = new WindowsProtectedFileStore(directory);
+        await store.DeleteAsync("never-written", CancellationToken.None); // no secrets folder yet
+        await RoundTrip(store);
+
+        var secret = RandomNumberGenerator.GetBytes(32);
+        await store.WriteAsync("probe", secret, CancellationToken.None);
+        var bytes = await File.ReadAllBytesAsync(Path.Combine(directory, "probe.dpapi"));
+        Assert.True(bytes.AsSpan().IndexOf(secret) < 0, "the secret is stored in the clear");
     }
 }

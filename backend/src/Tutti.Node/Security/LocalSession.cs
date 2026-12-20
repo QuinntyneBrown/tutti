@@ -27,14 +27,22 @@ public sealed class LocalSession
     /// <summary>The key from the secret store, created there once, so open tabs keep working across restarts (090).</summary>
     public LocalSession(Tutti.Node.Seams.ISecretStore secrets)
     {
-        var stored = secrets.ReadAsync(KeyName, CancellationToken.None).GetAwaiter().GetResult();
-        if (stored is { Length: 32 })
+        try
         {
-            _key = stored;
-            return;
+            var stored = secrets.ReadAsync(KeyName, CancellationToken.None).GetAwaiter().GetResult();
+            if (stored is { Length: 32 })
+            {
+                _key = stored;
+                return;
+            }
+            _key = RandomNumberGenerator.GetBytes(32);
+            secrets.WriteAsync(KeyName, _key, CancellationToken.None).GetAwaiter().GetResult();
         }
-        _key = RandomNumberGenerator.GetBytes(32);
-        secrets.WriteAsync(KeyName, _key, CancellationToken.None).GetAwaiter().GetResult();
+        catch (Tutti.Node.Seams.SecretStoreException)
+        {
+            // A locked or failing store must not stop the node: the key then lasts for this process only (091).
+            _key ??= RandomNumberGenerator.GetBytes(32);
+        }
     }
 
     /// <summary>Keeps a valid session, or starts a new one, and (re)sets both cookies.</summary>

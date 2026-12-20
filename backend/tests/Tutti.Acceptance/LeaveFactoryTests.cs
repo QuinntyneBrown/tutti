@@ -104,7 +104,7 @@ public sealed class LeaveFactoryTests : IAsyncDisposable
     public async Task Leaving_tells_peers_deletes_the_secret_and_forgets_the_factory()
     {
         var (a, b) = await TwoMembersAsync();
-        Assert.NotEmpty(b.Secrets.Secrets);
+        Assert.NotEmpty(b.Secrets.FactorySecrets);
 
         var left = _time.GetUtcNow();
         var response = await Drive(LeaveAsync(b, null));
@@ -112,7 +112,7 @@ public sealed class LeaveFactoryTests : IAsyncDisposable
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         await Drive(() => StatusOn(a, b) == PeerStatus.Offline, maxMs: 1000);
         Assert.True(_time.GetUtcNow() - left <= TimeSpan.FromSeconds(1));
-        Assert.Empty(b.Secrets.Secrets);
+        Assert.Empty(b.Secrets.FactorySecrets);
         Assert.Null(b.Services.GetRequiredService<CurrentFactory>().Membership);
         Assert.Equal(HttpStatusCode.NotFound, (await (await b.CreateSessionClientAsync()).GetAsync("/api/factory")).StatusCode);
     }

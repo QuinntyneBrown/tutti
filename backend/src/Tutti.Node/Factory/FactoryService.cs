@@ -180,8 +180,26 @@ public sealed class FactoryService(NodeDatabase database, ISecretStore secrets, 
         }
         if (secret is null || secret.Length != SecretBytes || DeriveId(secret) != factoryId)
         {
-            logger.LogError("The factory secret {Entry} is missing from the credential store or does not match. This computer stays out of factory {FactoryId}.",
-                entry, factoryId);
+            logger.LogError("The factory secret {Entry} is missing from the credential store or does not match. This computer stays out of factory {FactoryId}; "
+                + "join it again with a join code, or create a factory.", entry, factoryId);
+            // 091: without its secret the membership can never be restored, so the row goes too; a stale row would answer
+            // 409 to every create and join while GET /api/factory says 404.
+            await _gate.WaitAsync(cancellationToken);
+            try
+            {
+                if (current.Membership is null)
+                {
+                    try { await ForgetAsync(cancellationToken); }
+                    catch (Exception ex) when (ex is SecretStoreException or IOException or UnauthorizedAccessException)
+                    {
+                        logger.LogWarning("Could not delete the old factory secrets: {Error}", ex.Message);
+                        current.Clear();
+                        using var connection = database.Open();
+                        NodeDatabase.Execute(connection, "DELETE FROM factory_membership;");
+                    }
+                }
+            }
+            finally { _gate.Release(); }
             return null;
         }
 

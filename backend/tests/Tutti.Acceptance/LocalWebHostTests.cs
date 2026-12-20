@@ -28,6 +28,7 @@ public sealed class LocalWebHostTests : IDisposable
             {
                 if (logs is not null) builder.Logging.AddProvider(logs);
                 builder.Services.AddSingleton<Tutti.Node.Seams.INetworkInterfaces, Tutti.Testing.FakeNetworkInterfaces>();
+                builder.Services.AddSingleton<Tutti.Node.Seams.ISecretStore, Tutti.Testing.FakeSecretStore>();
             });
 
     // L2-042 AC1: the node listens on loopback only, so the LAN address refuses connections.

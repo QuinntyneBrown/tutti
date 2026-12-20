@@ -103,6 +103,7 @@ public sealed class ServiceLifecycleTests : IAsyncDisposable
             {
                 builder.Logging.AddProvider(logs);
                 builder.Services.AddSingleton<INetworkInterfaces, FakeNetworkInterfaces>();
+                builder.Services.AddSingleton<ISecretStore, FakeSecretStore>();
             });
         _owned.Add(app);
         return app;

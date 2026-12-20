@@ -169,3 +169,4 @@ Work the epics in this order:
 | 088 | [Install Tutti on this Mac at https://tutti.local](088-local-install-tutti-local.md) | Slice | Completed |
 | 089 | [New job does nothing in a tab opened before a redeploy](089-new-job-dead-after-redeploy.md) | Slice | Completed |
 | 090 | [Accept jobs and Save fail in a tab opened before the node restarted](090-settings-fail-after-node-restart.md) | Slice | Completed |
+| 091 | [Stuck "already in a factory" after a restart](091-stuck-in-factory-after-restart.md) | Slice | Completed |

@@ -40,7 +40,7 @@ public sealed class CreateFactoryTests : IAsyncDisposable
         return await client.PostAsJsonAsync("/api/factory", body);
     }
 
-    private static byte[] SecretOf(TestNode node) => Assert.Single(node.Secrets.Secrets).Value;
+    private static byte[] SecretOf(TestNode node) => Assert.Single(node.Secrets.FactorySecrets).Value;
 
     private async Task Advance(TimeSpan total)
     {
@@ -110,7 +110,7 @@ public sealed class CreateFactoryTests : IAsyncDisposable
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
         Assert.True(problem.GetProperty("errors").TryGetProperty("name", out _));
-        Assert.Empty(node.Secrets.Secrets);
+        Assert.Empty(node.Secrets.FactorySecrets);
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/factory")).StatusCode);
         Assert.Null(node.Services.GetRequiredService<CurrentFactory>().Membership);
     }
@@ -136,7 +136,7 @@ public sealed class CreateFactoryTests : IAsyncDisposable
         var second = await Create(node, new { name = "Other" });
 
         Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
-        Assert.Single(node.Secrets.Secrets);
+        Assert.Single(node.Secrets.FactorySecrets);
     }
 
     // L2-004 AC4: the secret is not in the database, the logs or the configuration, in raw, hex or base64 form.
@@ -214,6 +214,36 @@ public sealed class CreateFactoryTests : IAsyncDisposable
         _ = withoutSecret.Server;
         await TestNode.Eventually(() => withoutSecret.Logs.Messages.Any(m => m.Contains("secret") && m.Contains("missing")));
         Assert.Null(withoutSecret.Services.GetRequiredService<CurrentFactory>().Membership);
+    }
+
+    // L2-004 AC6 (091): a node whose secret is missing after a restart is out of the factory, and can join it again or create another.
+    [Fact]
+    public async Task A_node_that_lost_its_secret_can_join_again_or_create_a_factory()
+    {
+        var secrets = new FakeSecretStore();
+        var first = Node("a", new TestNode().WithSecrets(secrets));
+        await Create(first, new { name = "Studio" });
+        var secret = SecretOf(first);
+        var data = first.DataDirectory;
+        await first.DisposeAsync();
+
+        secrets.Secrets.Clear();
+        var restarted = Node("a2", TestNode.WithData(data).WithSecrets(secrets));
+        _ = restarted.Server;
+        await TestNode.Eventually(() => restarted.Logs.Messages.Any(m => m.Contains("secret") && m.Contains("missing")));
+        var client = await restarted.CreateSessionClientAsync();
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/factory")).StatusCode);
+
+        var joined = await client.PostAsJsonAsync("/api/factory/join", new { joinCode = JoinCode.Encode("Studio", secret) });
+        Assert.Equal(HttpStatusCode.OK, joined.StatusCode);
+        Assert.Equal(FactoryService.DeriveId(secret), restarted.Services.GetRequiredService<CurrentFactory>().Membership!.FactoryId);
+        await restarted.DisposeAsync();
+
+        secrets.Secrets.Clear();
+        var again = Node("a3", TestNode.WithData(data).WithSecrets(secrets));
+        _ = again.Server;
+        await TestNode.Eventually(() => again.Logs.Messages.Any(m => m.Contains("secret") && m.Contains("missing")));
+        Assert.Equal(HttpStatusCode.Created, (await Create(again, new { name = "Workshop" })).StatusCode);
     }
 
     // L2-004: when the credential store fails, the answer is 503 and no factory is created.

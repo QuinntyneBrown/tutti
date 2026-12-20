@@ -80,7 +80,7 @@ public sealed class JoinFactoryTests : IAsyncDisposable
         Assert.Matches("^[0-9A-HJKMNP-TV-Z]{4}(-[0-9A-HJKMNP-TV-Z]{1,4})+$", code);
         Assert.True(JoinCode.TryDecode(code, out var name, out var secret));
         Assert.Equal("Studio", name);
-        Assert.Equal(Assert.Single(member.Secrets.Secrets).Value, secret);
+        Assert.Equal(Assert.Single(member.Secrets.FactorySecrets).Value, secret);
         Assert.DoesNotContain(member.Logs.Messages, m => m.Contains(code) || m.Contains(code.Replace("-", "")));
     }
 
@@ -100,7 +100,7 @@ public sealed class JoinFactoryTests : IAsyncDisposable
         var factoryId = a.Services.GetRequiredService<CurrentFactory>().Membership!.FactoryId;
         Assert.Equal(factoryId, body.GetProperty("factoryId").GetGuid());
         Assert.Equal("Studio", body.GetProperty("name").GetString());
-        Assert.Equal(a.Secrets.Secrets.Single().Value, c.Secrets.Secrets.Single().Value); // stored as L2-004 does
+        Assert.Equal(a.Secrets.FactorySecrets.Single().Value, c.Secrets.FactorySecrets.Single().Value); // stored as L2-004 does
 
         await Advance(TimeSpan.FromSeconds(5));
         Assert.Equal("online", await StatusOn(a, c));
@@ -124,7 +124,7 @@ public sealed class JoinFactoryTests : IAsyncDisposable
         Assert.Equal("join-code-invalid", problem.GetProperty("code").GetString());
         Assert.True(problem.GetProperty("errors").TryGetProperty("joinCode", out _));
         Assert.Null(b.Services.GetRequiredService<CurrentFactory>().Membership);
-        Assert.Empty(b.Secrets.Secrets);
+        Assert.Empty(b.Secrets.FactorySecrets);
     }
 
     // L2-005 AC3: the checksum catches every single-character change.

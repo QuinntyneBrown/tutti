@@ -82,6 +82,10 @@ public sealed class FakeSecretStore : ISecretStore
 {
     public ConcurrentDictionary<string, byte[]> Secrets { get; } = new();
 
+    /// <summary>The factory secrets only, without the local session key (090).</summary>
+    public IReadOnlyDictionary<string, byte[]> FactorySecrets =>
+        Secrets.Where(e => e.Key.StartsWith("factory-", StringComparison.Ordinal)).ToDictionary(e => e.Key, e => e.Value);
+
     /// <summary>Makes every write fail, as a locked or missing credential store would.</summary>
     public bool FailWrites { get; set; }
 
