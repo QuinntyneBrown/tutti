@@ -18,7 +18,7 @@ Give every [journey](../journeys.md) a film in the [video library](../video/READ
 - [x] [142 — J01 · Track implementation progress](142-film-j01.md)
 - [x] [143 — J07 · Submit a job](143-film-j07.md)
 - [x] [144 — J09 · Watch the job board live](144-film-j09.md)
-- [ ] [145 — J10 · Follow a job's live output](145-film-j10.md)
+- [x] [145 — J10 · Follow a job's live output](145-film-j10.md)
 - [ ] [146 — J11 · Cancel or retry a job](146-film-j11.md)
 - [ ] [147 — J12 · Run a multi-stage pipeline](147-film-j12.md)
 - [ ] [148 — J14 · Recover interrupted jobs](148-film-j14.md)

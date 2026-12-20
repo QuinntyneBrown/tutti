@@ -235,7 +235,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 142 | [Film J01 · Track implementation progress](142-film-j01.md) | Slice | Completed |
 | 143 | [Film J07 · Submit a job](143-film-j07.md) | Slice | Completed |
 | 144 | [Film J09 · Watch the job board live](144-film-j09.md) | Slice | Completed |
-| 145 | [Film J10 · Follow a job's live output](145-film-j10.md) | Slice | Open |
+| 145 | [Film J10 · Follow a job's live output](145-film-j10.md) | Slice | Completed |
 | 146 | [Film J11 · Cancel or retry a job](146-film-j11.md) | Slice | Open |
 | 147 | [Film J12 · Run a multi-stage pipeline](147-film-j12.md) | Slice | Open |
 | 148 | [Film J14 · Recover interrupted jobs](148-film-j14.md) | Slice | Open |

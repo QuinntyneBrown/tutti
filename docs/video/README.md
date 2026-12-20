@@ -15,6 +15,7 @@ The text files are the source; the media is generated from them.
 | 08 | J01 · Track implementation progress | [08-track-issues](08-track-issues/README.md) | 1:14 |
 | 09 | J07 · Submit a job | [09-submit-a-job](09-submit-a-job/README.md) | 1:16 |
 | 10 | J09 · Watch the job board live | [10-watch-the-board](10-watch-the-board/README.md) | 1:22 |
+| 11 | J10 · Follow a job's live output | [11-follow-job-output](11-follow-job-output/README.md) | 1:22 |
 
 ## What every video is
 

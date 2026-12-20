@@ -1,0 +1,43 @@
+WEBVTT
+
+00:00:02.000 --> 00:00:06.503
+When a job runs on another computer, where do you look for its progress? Open the
+
+00:00:06.503 --> 00:00:08.249
+job from your own browser.
+
+00:00:12.000 --> 00:00:17.417
+Choose a row in Jobs. The job opens on its own page. You can come back to the same
+
+00:00:17.417 --> 00:00:19.368
+filtered list afterwards.
+
+00:00:24.000 --> 00:00:28.927
+Find Output on the job page. Each line has a time. This finished job has three
+
+00:00:28.927 --> 00:00:31.628
+lines. Their contents are hidden here.
+
+00:00:36.000 --> 00:00:40.691
+Scroll up to study an earlier message. The panel holds your place while new lines
+
+00:00:40.691 --> 00:00:43.829
+arrive. Choose Jump to latest when you are ready.
+
+00:00:48.000 --> 00:00:52.724
+History tells you when the job changed state. Compare those event times with the
+
+00:00:52.724 --> 00:00:55.800
+output to see which attempt produced a message.
+
+00:01:00.000 --> 00:01:05.194
+Read the result and exit code after the run. Even when a command exits cleanly, a
+
+00:01:05.194 --> 00:01:07.866
+required output check can still fail.
+
+00:01:12.000 --> 00:01:16.850
+Use output to investigate the run. Use history and the result to explain the
+
+00:01:16.850 --> 00:01:17.660
+outcome.
