@@ -55,6 +55,10 @@ if [ "$build" = 1 ]; then
   fi
   bootout_agent "$TUTTI_MENU_LABEL"
   bootout_agent "$TUTTI_NODE_LABEL" # a graceful stop: running jobs are requeued (L2-041 AC2)
+  # bootout returns before the node has exited; give it 45 s to finish its graceful stop, then force it,
+  # so the new build is not blocked by an old process that hangs while shutting down.
+  for _ in $(seq 1 45); do pgrep -f "$bin/Tutti.Node" >/dev/null 2>&1 || break; sleep 1; done
+  pkill -9 -f "$bin/Tutti.Node" 2>/dev/null || true
   rm -rf "$bin"
   mv "$bin.new" "$bin"
 fi
