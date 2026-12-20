@@ -92,7 +92,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | # | Issue | Type | Status |
 | --- | --- | --- | --- |
 | 001 | [Issues Viewer](001-issues-viewer.md) | Slice | Completed |
-| 002 | [Verify the permanent issues host on macOS](002-verify-issues-host-on-macos.md) | Slice | Open |
+| 002 | [Verify the permanent issues host on macOS](002-verify-issues-host-on-macos.md) | Slice | Completed |
 | 003 | [Epic: Node foundation (walking skeleton)](003-epic-node-foundation.md) | Epic | Completed |
 | 004 | [Scaffold the node solution and test harness](004-scaffold-node-solution.md) | Slice | Completed |
 | 005 | [Serve the UI and API on loopback](005-local-web-host.md) | Slice | Completed |
