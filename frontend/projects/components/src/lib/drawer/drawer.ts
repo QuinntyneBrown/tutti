@@ -5,6 +5,7 @@ import {
   ElementRef,
   afterRenderEffect,
   booleanAttribute,
+  inject,
   input,
   model,
   output,
@@ -14,6 +15,7 @@ import {
 import { Icon } from '../icon/icon';
 import { IconButton } from '../icon-button/icon-button';
 import { restoreFocus, trapTab } from '../dialog/focus';
+import { OpenDialogs } from '../dialog/open-dialogs';
 
 let nextId = 0;
 
@@ -29,7 +31,8 @@ export class DrawerFooter {}
  * Magic Patterns' Drawer: a modal panel from the right edge over the scrim (job detail, this
  * computer's settings); full width under 768px, 36rem from 768px, wide up to min(64rem, 92vw).
  * Bind `[(open)]`. Focus moves to Close on open, Tab is trapped, Escape, Close and a click on the
- * scrim close it, and focus returns to the opener.
+ * scrim close it, and focus returns to the opener. While a dialog is open over it (Leave, consent,
+ * Cancel job), it drops its scrim (`drawer--under-dialog`), so the page is dimmed once.
  */
 @Component({
   selector: 'tutti-drawer',
@@ -51,6 +54,7 @@ export class Drawer {
   readonly closed = output<void>();
 
   protected readonly titleId = `tutti-drawer-${++nextId}-title`;
+  protected readonly underDialog = inject(OpenDialogs).any;
 
   private readonly closeButton = viewChild('closeButton', { read: ElementRef<HTMLElement> });
   private opener: HTMLElement | null = null;

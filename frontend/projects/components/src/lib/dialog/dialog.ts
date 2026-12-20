@@ -2,8 +2,11 @@ import {
   ChangeDetectionStrategy,
   Component,
   Directive,
+  DestroyRef,
   ElementRef,
   afterRenderEffect,
+  effect,
+  inject,
   booleanAttribute,
   computed,
   input,
@@ -13,6 +16,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { Icon } from '../icon/icon';
+import { OpenDialogs } from './open-dialogs';
 import { autofocusIn, firstFieldIn, focusableIn, restoreFocus, trapTab } from './focus';
 
 export type DialogSize = 'sm' | 'md' | 'lg';
@@ -28,7 +32,8 @@ export class DialogFooter {}
  * description, ×), a scrolling body and a right-aligned footer. Bind `[(open)]`.
  * Focus moves to an `autofocus`/`data-autofocus` element, else the first field, else the first footer
  * button (the safe choice on confirmations); Tab is trapped; Escape and × close (not while busy);
- * focus returns to the opener. The scrim does not close it.
+ * focus returns to the opener. The scrim does not close it. While it is open, a drawer under it
+ * drops its own scrim (`OpenDialogs`), so the page is dimmed once.
  */
 @Component({
   selector: 'tutti-dialog',
@@ -55,6 +60,19 @@ export class Dialog {
   private opener: HTMLElement | null = null;
 
   constructor() {
+    const dialogs = inject(OpenDialogs);
+    let counted = false;
+    const count = (open: boolean) => {
+      if (open === counted) return;
+      counted = open;
+      if (open) dialogs.opened();
+      else dialogs.closed();
+    };
+    effect(() => {
+      const open = this.open();
+      untracked(() => count(open));
+    });
+    inject(DestroyRef).onDestroy(() => count(false));
     afterRenderEffect(() => {
       const panel = this.panel()?.nativeElement;
       untracked(() => (panel ? this.onOpened(panel) : this.onClosed()));

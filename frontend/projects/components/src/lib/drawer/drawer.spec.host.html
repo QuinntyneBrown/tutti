@@ -12,4 +12,8 @@
     <a class="link" href="#result">Open branch</a>
   </tutti-drawer-section>
   <button class="retry" type="button" tuttiDrawerFooter>Retry</button>
+  <button class="confirm-opener" type="button" (click)="confirm.set(true)">Leave factory</button>
+  <tutti-dialog [(open)]="confirm" heading="Leave Studio?" size="sm">
+    <p>This computer stops syncing with Studio.</p>
+  </tutti-dialog>
 </tutti-drawer>

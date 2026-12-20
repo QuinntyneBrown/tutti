@@ -1,5 +1,5 @@
 @if (open()) {
-  <div class="drawer" (click)="onScrimClick($event)">
+  <div class="drawer" [class.drawer--under-dialog]="underDialog()" (click)="onScrimClick($event)">
     <aside
       class="drawer__panel"
       [class.drawer__panel--wide]="wide()"

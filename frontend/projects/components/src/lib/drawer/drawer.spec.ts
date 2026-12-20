@@ -4,9 +4,10 @@ import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Drawer, DrawerEyebrow, DrawerFooter } from './drawer';
 import { DrawerSection } from '../drawer-section/drawer-section';
+import { Dialog } from '../dialog/dialog';
 
 @Component({
-  imports: [Drawer, DrawerEyebrow, DrawerFooter, DrawerSection],
+  imports: [Drawer, DrawerEyebrow, DrawerFooter, DrawerSection, Dialog],
   templateUrl: './drawer.spec.host.html',
 })
 class Host {
@@ -14,6 +15,7 @@ class Host {
   readonly eyebrow = signal<string | undefined>('Running on Kofi\'s ThinkPad');
   readonly wide = signal(false);
   readonly padded = signal(true);
+  readonly confirm = signal(false);
   closed = 0;
 }
 
@@ -38,6 +40,22 @@ async function render() {
 }
 
 describe('Drawer', () => {
+  // MP: a dialog opened from a drawer (Leave, consent, Cancel job) dims the page once. The drawer
+  // yields its scrim while a dialog is open, and takes it back when the dialog closes.
+  it('drops its own scrim while a dialog is open over it', async () => {
+    const { fixture, root, host, openIt } = await render();
+    await openIt();
+    const scrim = root.querySelector<HTMLElement>('.drawer')!;
+    expect(scrim.classList).not.toContain('drawer--under-dialog');
+    host.confirm.set(true);
+    await fixture.whenStable();
+    expect(root.querySelector('.dialog')).not.toBeNull();
+    expect(scrim.classList).toContain('drawer--under-dialog');
+    host.confirm.set(false);
+    await fixture.whenStable();
+    expect(scrim.classList).not.toContain('drawer--under-dialog');
+  });
+
   it('renders nothing while closed', async () => {
     const { panel } = await render();
     expect(panel()).toBeNull();

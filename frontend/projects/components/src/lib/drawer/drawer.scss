@@ -14,6 +14,11 @@
   animation: drawer-fade-in var(--duration-base) var(--ease-enter);
 }
 
+// A dialog open over the drawer brings its own scrim: the drawer yields, so the page is dimmed once.
+.drawer--under-dialog {
+  background: transparent;
+}
+
 .drawer__panel {
   display: flex;
   flex-direction: column;
