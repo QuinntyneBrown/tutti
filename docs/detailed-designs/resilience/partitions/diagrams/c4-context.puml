@@ -1,0 +1,12 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Partition tolerance
+
+System(ab, "Nodes A and B", "One side of the partition")
+System(c, "Node C", "The other side")
+Person(user, "User", "Submits jobs on either side")
+Rel(user, ab, "POST /api/jobs (202)")
+Rel(user, c, "POST /api/jobs (202)")
+Rel(ab, c, "After healing: Announce digests, EventsRequest, LedgerBatch")
+@enduml

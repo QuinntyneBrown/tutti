@@ -1,0 +1,25 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Healing a claim conflict — Partition tolerance
+
+participant "Node A" as a
+participant "Node C" as c
+note over a, c : partitioned: both claimed job J and run it
+a -> a : JobClaimed J by A (HLC 100)
+c -> c : JobClaimed J by C (HLC 140)
+note over a, c : the partition heals
+a -> c : Announce digest; C requests A's events
+c -> c : reduce J: A's claim sorts first,\nC's claim and run events are ignored → Running on A
+c -> c : JobWorker: J no longer runs here →\nstop the agent, drop the result
+c -> a : JobSuperseded {node: C, by: A}
+a -> a : reduce: no change; A's run goes on
+@enduml

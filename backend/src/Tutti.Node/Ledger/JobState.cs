@@ -163,6 +163,7 @@ public static class JobReducer
                 AttemptCount = r.ConsumesAttempt ? state.AttemptCount + 1 : state.AttemptCount,
                 Reason = r.Reason,
             },
+            JobSuperseded { Node: not null } => null, // L2-023 AC4: records a stopped run; the job is unchanged
             JobSuperseded s => state with { Status = JobStatus.Cancelled, CompletedAt = at, SupersededBy = s.By, Reason = $"superseded: {s.By}" },
             _ => null,
         };

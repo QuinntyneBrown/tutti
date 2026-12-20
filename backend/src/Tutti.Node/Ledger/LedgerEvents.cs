@@ -99,10 +99,15 @@ public sealed record JobRequeued : LedgerEvent
     public bool ConsumesAttempt { get; init; } = true;
 }
 
-/// <summary>The job duplicates <see cref="By"/>, which runs instead (L2-021 AC3).</summary>
+/// <summary>
+/// Without <see cref="Node"/>: the job duplicates job <see cref="By"/>, which runs instead (L2-021 AC3).
+/// With <see cref="Node"/>: that node's run lost a claim conflict to node <see cref="By"/> after a partition and was
+/// stopped (L2-023 AC4); the job is unchanged.
+/// </summary>
 public sealed record JobSuperseded : LedgerEvent
 {
     public Guid By { get; init; }
+    public Guid? Node { get; init; }
 }
 
 /// <summary>A range of one origin's sequence numbers, <see cref="From"/> to <see cref="To"/> inclusive.</summary>

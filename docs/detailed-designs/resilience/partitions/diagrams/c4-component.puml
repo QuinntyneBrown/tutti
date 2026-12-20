@@ -1,0 +1,16 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Partition tolerance
+
+Container_Boundary(n, "Tutti node") {
+  Component(ae, "AntiEntropy", "Hosted service", "Fetches the other side's events")
+  ComponentDb(store, "LedgerStore", "SQLite", "Projects jobs in event order")
+  Component(reducer, "JobReducer", "Pure function", "First claim wins; run-level JobSuperseded changes nothing")
+  Component(worker, "JobWorker", "Hosted service", "Stops a run the ledger gave to another node")
+}
+Rel(ae, store, "AppendAll")
+Rel(store, reducer, "Reduce")
+Rel(store, worker, "JobChanged")
+Rel(worker, store, "JobSuperseded {node, by}")
+@enduml

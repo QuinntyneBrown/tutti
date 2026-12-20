@@ -184,7 +184,7 @@ public sealed class JobWorker(
         if (job is { Status: JobStatus.Running, CancelRequested: true }) StopForCancel(job.JobId);
         // L2-025 AC4: the ledger no longer gives this run to this node (its lease expired while it was cut off):
         // stop the agent and throw the result away.
-        else if (job.Status != JobStatus.Running || job.Node != SelfOrNull()) StopSuperseded(job.JobId);
+        else if (job.Status != JobStatus.Running || job.Node != SelfOrNull()) StopSuperseded(job);
     }
 
     private Guid? SelfOrNull()
@@ -193,15 +193,21 @@ public sealed class JobWorker(
         catch (InvalidOperationException) { return null; }
     }
 
-    private void StopSuperseded(Guid jobId)
+    private void StopSuperseded(JobState job)
     {
+        var jobId = job.JobId;
+        // L2-023 AC4: after a partition the ledger kept another node's earlier claim; record that this run lost.
+        var keptOn = job is { Status: JobStatus.Running, Node: { } other } && SelfOrNull() is { } self && other != self ? other : (Guid?)null;
         lock (_gate)
         {
             if (!_runTokens.TryGetValue(jobId, out var run) || _stopping.ContainsKey(jobId) || _completing.Contains(jobId)) return;
-            _stopping[jobId] = _ => null;
+            _stopping[jobId] = keptOn is { } by ? id => new JobSuperseded { JobId = id, Node = ledger.NodeId, By = by } : _ => null;
             run.Cancel();
         }
-        logger.LogWarning("Job {JobId}: the run was handed to the queue while this node was away; stopping the agent and dropping its result", jobId);
+        if (keptOn is { } winner)
+            logger.LogWarning("Job {JobId}: node {Winner} claimed it first, during a partition; stopping the agent and dropping its result", jobId, winner);
+        else
+            logger.LogWarning("Job {JobId}: the run was handed to the queue while this node was away; stopping the agent and dropping its result", jobId);
     }
 
     /// <summary>Stops the run of the job if it runs here and a cancel was requested; its agent's process tree is stopped (graceful, then forced).</summary>

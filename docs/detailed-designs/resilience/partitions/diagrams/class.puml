@@ -1,0 +1,31 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Partition tolerance
+
+class JobSuperseded {
+  +By: Guid
+  +Node: Guid?
+}
+note right of JobSuperseded
+  Node null: the job duplicates job By (L2-021)
+  Node set: Node's run lost to node By (L2-023 AC4)
+end note
+class JobWorker {
+  -OnJobChanged(job)
+  -StopSuperseded(job)
+}
+class JobReducer {
+  +Apply(state, e): JobState
+}
+JobWorker ..> JobSuperseded : records
+JobReducer ..> JobSuperseded : ignores when Node is set
+@enduml
