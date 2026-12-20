@@ -6,6 +6,7 @@ The text files are the source; the media is generated from them.
 | # | Journey | Video | Runtime |
 |---|---------|-------|---------|
 | 01 | J13 · See the factory's computers | [01-see-the-factorys-computers](01-see-the-factorys-computers/README.md) | 1:30 |
+| 02 | J02 · Create a factory | [02-create-a-factory](02-create-a-factory/README.md) | 1:30 |
 
 ## What every video is
 
