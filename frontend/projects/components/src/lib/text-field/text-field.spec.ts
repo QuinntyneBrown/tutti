@@ -57,6 +57,17 @@ describe('TextField', () => {
     expect(input.value).toBe('release/1.2');
   });
 
+  it('empties the input when its own value is set back to empty before the page renders the typing', async () => {
+    const { fixture, input } = await render();
+    const field = fixture.debugElement.query((d) => d.componentInstance instanceof TextField).componentInstance as TextField;
+    field.value.set('');
+    await fixture.whenStable();
+    type(input, 'https://dash.home.local'); // no render in between, as when Enter comes fast
+    field.value.set('');
+    await fixture.whenStable();
+    expect(input.value).toBe('');
+  });
+
   it('reports touch on blur, and shows disabled and invalid', async () => {
     const { fixture, host, input } = await render();
     input.dispatchEvent(new Event('blur'));

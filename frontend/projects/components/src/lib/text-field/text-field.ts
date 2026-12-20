@@ -4,6 +4,7 @@ import {
   ElementRef,
   booleanAttribute,
   computed,
+  effect,
   inject,
   input,
   model,
@@ -60,6 +61,17 @@ export class TextField {
     this.invalid() || this.field?.invalid() ? 'true' : null,
   );
   protected readonly describedBy = computed(() => this.field?.describedBy() ?? null);
+
+  constructor() {
+    // The input always shows the value. A [value] binding writes only when the value differs from what it wrote last,
+    // so a value set back to "" before the page rendered the typing (Enter right after typing, then cleared) would
+    // leave the typed text in the input.
+    effect(() => {
+      const value = this.value();
+      const native = this.inputRef().nativeElement;
+      if (native.value !== value) native.value = value;
+    });
+  }
 
   focus(options?: FocusOptions): void {
     this.inputRef().nativeElement.focus(options);

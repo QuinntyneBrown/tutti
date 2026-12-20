@@ -37,8 +37,13 @@ export class EntryList {
   private readonly field = viewChild.required(TextField);
   protected readonly announcement = signal('');
 
-  /** Empties the field: the parent calls it once it has added the value. */
+  /**
+   * Empties the field: the parent calls it once it has added the value. It sets the field's own value, not only
+   * `draft`: when Enter comes before the page renders the typing, `draft` goes from "" back to "" as far as the
+   * binding knows, and the field would keep the text.
+   */
   clear(): void {
+    this.field().value.set('');
     this.draft.set('');
   }
 

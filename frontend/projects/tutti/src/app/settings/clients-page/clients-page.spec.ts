@@ -397,8 +397,7 @@ describe('Clients settings page', () => {
       const RULE = 'Enter an origin like https://kitchen.local:5173 — scheme and host, no path.';
       const origins = (drawer: HTMLElement) => [...drawer.querySelectorAll('.entry-list__value')].map(text);
       const addOrigin = async (app: RenderedApp, drawer: HTMLElement, value: string) => {
-        type(control(drawer, 'Add origin'), value);
-        await app.stable(); // the page renders after each keystroke
+        type(control(drawer, 'Add origin'), value); // Add right away, before the page renders the typing
         buttonNamed(drawer, 'Add').click();
         await app.stable();
       };

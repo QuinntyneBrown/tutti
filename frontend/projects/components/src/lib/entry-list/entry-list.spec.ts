@@ -69,11 +69,11 @@ describe('EntryList', () => {
   it('empties the field when its parent clears it after an add', async () => {
     const { fixture, el, input } = await render();
     input.value = 'https://dash.home.local';
-    input.dispatchEvent(new Event('input'));
-    await fixture.whenStable(); // the page renders after each keystroke
+    input.dispatchEvent(new Event('input')); // no render before the clear, as when Enter comes fast
     fixture.debugElement.children[0].componentInstance.clear();
     await fixture.whenStable();
     expect(el.querySelector('input')!.value).toBe('');
+    expect(fixture.componentInstance.draft()).toBe('');
   });
 
   it('shows an error on the field and marks it invalid', async () => {
