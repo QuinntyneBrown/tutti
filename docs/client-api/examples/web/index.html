@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tutti jobs</title>
+  <link rel="stylesheet" href="app.css">
+  <script src="app.js" defer></script>
+</head>
+<body class="app">
+  <header class="app__header">
+    <h1 class="app__title">Tutti jobs</h1>
+    <p class="app__lead">Send a job to Tutti on your home network and follow it live.</p>
+  </header>
+
+  <main class="app__main">
+    <p class="notice" role="alert" hidden></p>
+
+    <section class="panel connect" aria-labelledby="connect-heading">
+      <h2 class="panel__heading" id="connect-heading">Connect</h2>
+      <form class="form connect__form">
+        <div class="form__field">
+          <label class="form__label" for="address">Tutti's address</label>
+          <input class="form__input" id="address" name="address" type="url" inputmode="url" autocomplete="url"
+            placeholder="https://my-mac.local:7443" required>
+        </div>
+        <div class="form__field">
+          <label class="form__label" for="token">Token</label>
+          <input class="form__input" id="token" name="token" type="password" autocomplete="off" spellcheck="false"
+            aria-describedby="token-hint" required>
+          <p class="form__hint" id="token-hint">Kept in this tab only, until you close it.</p>
+        </div>
+        <div class="form__actions">
+          <button class="button button--primary" type="submit">Connect</button>
+          <button class="button connect__forget" type="button" hidden>Forget</button>
+        </div>
+      </form>
+      <p class="connect__who" aria-live="polite"></p>
+    </section>
+
+    <section class="panel send" aria-labelledby="send-heading" hidden>
+      <h2 class="panel__heading" id="send-heading">New job</h2>
+      <form class="form send__form">
+        <div class="form__field">
+          <label class="form__label" for="prompt">Prompt</label>
+          <textarea class="form__input form__input--area" id="prompt" name="prompt" rows="3" maxlength="65536" required
+            placeholder="Summarise README.md in five lines."></textarea>
+        </div>
+        <div class="form__actions">
+          <button class="button button--primary" type="submit">Send</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel job" aria-labelledby="job-heading" hidden>
+      <h2 class="panel__heading job__title" id="job-heading"></h2>
+      <p class="job__meta">
+        <span class="status job__status" aria-live="polite"></span>
+        <span class="job__note" aria-live="polite"></span>
+      </p>
+      <h3 class="job__subheading">Agent output</h3>
+      <div class="job__lines" role="log" aria-label="Agent output" tabindex="0"></div>
+      <h3 class="job__subheading job__result-heading" hidden>Result</h3>
+      <pre class="job__result" hidden></pre>
+      <div class="form__actions">
+        <button class="button button--danger job__cancel" type="button" hidden>Cancel job</button>
+      </div>
+    </section>
+
+    <section class="panel jobs" aria-labelledby="jobs-heading" hidden>
+      <h2 class="panel__heading" id="jobs-heading">Your jobs</h2>
+      <p class="jobs__empty" hidden>No jobs yet.</p>
+      <ul class="jobs__list"></ul>
+    </section>
+  </main>
+</body>
+</html>

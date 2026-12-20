@@ -14,7 +14,7 @@ public sealed class ExampleProcess : IAsyncDisposable
     private readonly Process _process;
     private readonly StringBuilder _out = new();
     private readonly StringBuilder _err = new();
-    private readonly List<(Func<string, bool> Match, TaskCompletionSource Seen)> _waiting = [];
+    private readonly List<(Func<string, bool> Match, TaskCompletionSource<string> Seen)> _waiting = [];
     private readonly string _name;
 
     private ExampleProcess(string program, IEnumerable<string> args, IReadOnlyDictionary<string, string> env, string folder, Action<string>? onOut)
@@ -69,22 +69,29 @@ public sealed class ExampleProcess : IAsyncDisposable
         get { lock (_err) return _err.ToString(); }
     }
 
-    /// <summary>Waits for a line on standard output or standard error that matches.</summary>
-    public async Task WaitForLineAsync(Func<string, bool> match, TimeSpan timeout)
+    /// <summary>Waits for a line on standard output or standard error that matches, and returns the first such line.</summary>
+    public async Task<string> WaitForLineAsync(Func<string, bool> match, TimeSpan timeout)
     {
-        var seen = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var seen = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         lock (_waiting) _waiting.Add((match, seen));
         foreach (var line in (Out + Err).Split('\n'))
-            if (match(line)) seen.TrySetResult();
-        try { await seen.Task.WaitAsync(timeout); }
+            if (match(line)) seen.TrySetResult(line);
+        try { return await seen.Task.WaitAsync(timeout); }
         catch (TimeoutException) { throw new TimeoutException($"{_name}: no such line in {timeout.TotalSeconds} s. Output: {Out} Error: {Err}"); }
+    }
+
+    /// <summary>Writes a line to the program's standard input.</summary>
+    public async Task WriteLineAsync(string line)
+    {
+        await _process.StandardInput.WriteLineAsync(line);
+        await _process.StandardInput.FlushAsync();
     }
 
     private void Notify(string line)
     {
         lock (_waiting)
             foreach (var (match, seen) in _waiting)
-                if (match(line)) seen.TrySetResult();
+                if (match(line)) seen.TrySetResult(line);
     }
 
     public async Task<Run> ExitedAsync(TimeSpan timeout)

@@ -12,6 +12,7 @@ using Tutti.Testing;
 
 namespace Tutti.Acceptance;
 
+[Collection(nameof(Soak))]
 public sealed class AntiEntropyTests : IAsyncDisposable
 {
     private readonly FakeTimeProvider _time = new(DateTimeOffset.UtcNow);

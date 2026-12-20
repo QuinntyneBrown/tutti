@@ -1,0 +1,371 @@
+/*
+  The Tutti jobs example. Class names follow BEM; colours, type, spacing and radii are Tutti's design tokens
+  (docs/design-system/tokens/tokens.css), copied here so the example stands alone. Dark by default, light when the
+  device prefers it, as in Tutti.
+*/
+:root {
+  --font-family-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-family-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --font-size-xs: 0.75rem;
+  --font-size-xs-plus: 0.8125rem;
+  --font-size-sm: 0.875rem;
+  --font-size-md: 1rem;
+  --font-size-xl: 1.25rem;
+  --font-size-2xl: 1.5rem;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --line-height-tight: 1.2;
+  --line-height-normal: 1.5;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-full: 9999px;
+
+  --color-bg-canvas: #0e0d12;
+  --color-bg-surface: #15141a;
+  --color-bg-subtle: #1d1c23;
+  --color-bg-subtle-hover: #29272f;
+  --color-fg-default: #f6f3ee;
+  --color-fg-muted: #aaa49b;
+  --color-border-default: #29272f;
+  --color-border-strong: #827c73;
+  --color-accent: #c9381f;
+  --color-accent-hover: #b3301a;
+  --color-fg-on-accent: #ffffff;
+  --color-focus-ring: #e8432a;
+  --color-info-bg: #1d1c23;
+  --color-info-fg: #aaa49b;
+  --color-success-bg: #13221b;
+  --color-success-fg: #46b884;
+  --color-warning-bg: #241d12;
+  --color-warning-fg: #e0a33a;
+  --color-danger-bg: #1f1210;
+  --color-danger-fg: #e8432a;
+  --color-danger-border: #5e2418;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --color-bg-canvas: #f6f3ee;
+    --color-bg-surface: #fbfaf7;
+    --color-bg-subtle: #efebe4;
+    --color-bg-subtle-hover: #e2ddd4;
+    --color-fg-default: #16151a;
+    --color-fg-muted: #625d56;
+    --color-border-default: #e2ddd4;
+    --color-border-strong: #7d776e;
+    --color-accent: #c9381f;
+    --color-accent-hover: #b3301a;
+    --color-info-bg: #efebe4;
+    --color-info-fg: #625d56;
+    --color-success-bg: #f4f8f5;
+    --color-success-fg: #1e7c53;
+    --color-warning-bg: #fcf9f3;
+    --color-warning-fg: #976311;
+    --color-danger-bg: #fbeeea;
+    --color-danger-fg: #c9381f;
+    --color-danger-border: #f6b0a2;
+    color-scheme: light;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* Block: app */
+.app {
+  margin: 0;
+  background: var(--color-bg-canvas);
+  color: var(--color-fg-default);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-normal);
+}
+
+.app__header,
+.app__main {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 0 var(--space-4);
+}
+
+.app__header {
+  padding-top: var(--space-6);
+}
+
+.app__title {
+  margin: 0;
+  font-size: var(--font-size-2xl);
+  line-height: var(--line-height-tight);
+}
+
+.app__lead {
+  margin: var(--space-2) 0 var(--space-4);
+  color: var(--color-fg-muted);
+}
+
+.app__main {
+  display: grid;
+  gap: var(--space-4);
+  padding-bottom: var(--space-8);
+}
+
+/* Block: panel */
+.panel {
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface);
+}
+
+.panel__heading {
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-size-xl);
+  line-height: var(--line-height-tight);
+  overflow-wrap: anywhere;
+}
+
+/* Block: form */
+.form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.form__field {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.form__label {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.form__input {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-canvas);
+  color: var(--color-fg-default);
+  font: inherit;
+}
+
+.form__input--area {
+  resize: vertical;
+}
+
+.form__hint {
+  margin: 0;
+  color: var(--color-fg-muted);
+  font-size: var(--font-size-sm);
+}
+
+.form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Block: button */
+.button {
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-subtle);
+  color: var(--color-fg-default);
+  font: inherit;
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--color-bg-subtle-hover);
+}
+
+.button:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.button--primary {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-fg-on-accent);
+}
+
+.button--primary:hover {
+  background: var(--color-accent-hover);
+}
+
+.button--danger {
+  border-color: var(--color-danger-border);
+  background: var(--color-danger-bg);
+  color: var(--color-danger-fg);
+}
+
+.button:focus-visible,
+.form__input:focus-visible,
+.jobs__open:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+/* Block: notice */
+.notice {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-danger-border);
+  border-radius: var(--radius-md);
+  background: var(--color-danger-bg);
+  color: var(--color-danger-fg);
+  overflow-wrap: anywhere;
+}
+
+/* Block: connect */
+.connect__who {
+  margin: var(--space-3) 0 0;
+  color: var(--color-fg-muted);
+}
+
+.connect__who:empty {
+  display: none;
+}
+
+/* Block: status */
+.status {
+  display: inline-block;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-info-bg);
+  color: var(--color-info-fg);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.status--running,
+.status--queued,
+.status--blocked {
+  background: var(--color-warning-bg);
+  color: var(--color-warning-fg);
+}
+
+.status--succeeded {
+  background: var(--color-success-bg);
+  color: var(--color-success-fg);
+}
+
+.status--failed {
+  background: var(--color-danger-bg);
+  color: var(--color-danger-fg);
+}
+
+/* Block: job */
+.job__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0 0 var(--space-3);
+}
+
+.job__note {
+  color: var(--color-fg-muted);
+  font-size: var(--font-size-sm);
+}
+
+.job__subheading {
+  margin: var(--space-3) 0 var(--space-2);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-fg-muted);
+}
+
+.job__lines,
+.job__result {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-canvas);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs-plus);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.job__lines {
+  max-height: 20rem;
+  overflow-y: auto;
+}
+
+.job__lines:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.job__lines:empty::before {
+  content: "Nothing yet.";
+  color: var(--color-fg-muted);
+}
+
+/* Block: jobs */
+.jobs__empty {
+  margin: 0;
+  color: var(--color-fg-muted);
+}
+
+.jobs__list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.jobs__open {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-canvas);
+  color: var(--color-fg-default);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.jobs__open:hover {
+  background: var(--color-bg-subtle);
+}
+
+.jobs__open--current {
+  border-color: var(--color-border-strong);
+}
+
+.jobs__title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

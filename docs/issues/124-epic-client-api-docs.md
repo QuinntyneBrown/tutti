@@ -1,6 +1,6 @@
 # 124 — Epic: Client API docs and examples
 
-**Status:** Open · **Type:** Epic · **Journey:** J23 · **Effort:** 9 days
+**Status:** Completed · **Type:** Epic · **Journey:** J23 · **Effort:** 9 days
 
 Parent epic: [093 — Epic: Client programs run jobs on Tutti](093-epic-client-programs.md)
 
@@ -22,7 +22,7 @@ Tick a slice when its issue is Completed. Each slice ships on its own and can be
 - [x] [126 — curl examples](126-curl-examples.md) — 1 day
 - [x] [127 — Node.js examples](127-node-examples.md) — 1.5 days
 - [x] [128 — Python examples](128-python-examples.md) — 1.5 days
-- [ ] [129 — Web app example for a phone, tablet or computer](129-web-app-example.md) — 2 days
+- [x] [129 — Web app example for a phone, tablet or computer](129-web-app-example.md) — 2 days
 
 ## Requirements
 

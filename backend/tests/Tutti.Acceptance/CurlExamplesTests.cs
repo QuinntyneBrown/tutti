@@ -13,6 +13,7 @@ namespace Tutti.Acceptance;
 /// Runs each script in <c>docs/client-api/examples/curl/</c> against a node behind the gateway, with a certificate from a
 /// test authority, and with no environment but <c>PATH</c>, <c>TUTTI_URL</c>, <c>TUTTI_TOKEN</c> and <c>TUTTI_CA_CERT</c>.
 /// </summary>
+[Collection(nameof(Examples))]
 public sealed partial class CurlExamplesTests : IAsyncDisposable
 {
     internal static readonly string Examples = Path.Combine(DocsNode.RepoRoot(), "docs", "client-api", "examples", "curl");

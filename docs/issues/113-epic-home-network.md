@@ -1,6 +1,6 @@
 # 113 — Epic: Client programs on the home network
 
-**Status:** Open · **Type:** Epic · **Journey:** J21 · **Effort:** 12 days
+**Status:** Completed · **Type:** Epic · **Journey:** J21 · **Effort:** 12 days
 
 Parent epic: [093 — Epic: Client programs run jobs on Tutti](093-epic-client-programs.md)
 

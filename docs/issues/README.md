@@ -183,7 +183,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 090 | [Accept jobs and Save fail in a tab opened before the node restarted](090-settings-fail-after-node-restart.md) | Slice | Completed |
 | 091 | [Stuck "already in a factory" after a restart](091-stuck-in-factory-after-restart.md) | Slice | Completed |
 | 092 | [Windows Firewall hides the other computers](092-windows-firewall-blocks-peers.md) | Slice | Completed |
-| 093 | [Epic: Client programs run jobs on Tutti](093-epic-client-programs.md) | Epic | Open |
+| 093 | [Epic: Client programs run jobs on Tutti](093-epic-client-programs.md) | Epic | Completed |
 | 094 | [Epic: Client tokens](094-epic-client-tokens.md) | Epic | Completed |
 | 095 | [Create and name client tokens in Settings](095-create-client-tokens.md) | Slice | Completed |
 | 096 | [Sign in with a client token](096-sign-in-with-a-client-token.md) | Slice | Completed |
@@ -203,7 +203,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 110 | [Resume a dropped stream without missing events](110-resume-dropped-stream.md) | Slice | Completed |
 | 111 | [Signed callbacks when a job finishes, fails or is cancelled](111-signed-callbacks.md) | Slice | Completed |
 | 112 | [Retry callbacks until the client answers](112-retry-callbacks.md) | Slice | Completed |
-| 113 | [Epic: Client programs on the home network](113-epic-home-network.md) | Epic | Open |
+| 113 | [Epic: Client programs on the home network](113-epic-home-network.md) | Epic | Completed |
 | 114 | [A certificate for the Mac's network name](114-certificate-for-network-name.md) | Slice | Completed |
 | 115 | [Accept client calls from the home network, and refuse the internet](115-home-network-access.md) | Slice | Completed |
 | 116 | [Show the owner how to trust the certificate on each device](116-trust-certificate-on-devices.md) | Slice | Completed |
@@ -214,10 +214,10 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 121 | [tutti cancel](121-tutti-cancel.md) | Slice | Completed |
 | 122 | [The tutti certificate file option](122-tutti-cacert-option.md) | Slice | Completed |
 | 123 | [tutti follow](123-tutti-follow.md) | Slice | Completed |
-| 124 | [Epic: Client API docs and examples](124-epic-client-api-docs.md) | Epic | Open |
+| 124 | [Epic: Client API docs and examples](124-epic-client-api-docs.md) | Epic | Completed |
 | 125 | [Client API reference and OpenAPI document](125-client-api-reference.md) | Slice | Completed |
 | 126 | [curl examples](126-curl-examples.md) | Slice | Completed |
 | 127 | [Node.js examples](127-node-examples.md) | Slice | Completed |
 | 128 | [Python examples](128-python-examples.md) | Slice | Completed |
-| 129 | [Web app example for a phone, tablet or computer](129-web-app-example.md) | Slice | Open |
+| 129 | [Web app example for a phone, tablet or computer](129-web-app-example.md) | Slice | Completed |
 | 130 | [Steady the reliable-message and supersede acceptance tests](130-flaky-messaging-and-supersede-tests.md) | Slice | Completed |

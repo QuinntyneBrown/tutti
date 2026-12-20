@@ -16,6 +16,7 @@ namespace Tutti.Acceptance;
 /// a certificate from a test authority, and with no environment but <c>PATH</c> and the variables the reference names.
 /// <c>-B</c> keeps Python from writing <c>__pycache__</c> into the repository.
 /// </summary>
+[Collection(nameof(Examples))]
 public sealed partial class PythonExamplesTests : IAsyncDisposable
 {
     internal static readonly string Examples = Path.Combine(DocsNode.RepoRoot(), "docs", "client-api", "examples", "python");

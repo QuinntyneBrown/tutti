@@ -543,6 +543,19 @@ python3 submit_and_wait.py "Summarise README.md in five lines."
 | [`follow.py`](examples/python/follow.py) `<job ID>` | Follows the job event stream; after a dropped connection, or a minute without a word, it connects again with `Last-Event-ID` | Each line the agent prints, once, and each status, such as `[Running]`, on standard error |
 | [`callback_server.py`](examples/python/callback_server.py) `[port]` | An `http.server` handler on port 8787 that checks each callback's signature with `hmac.compare_digest`, with your secret in `TUTTI_CALLBACK_SECRET`; a retry of a callback already handled is answered but not handled again | `Listening on port 8787`, then `<type> <job ID> <status>`, such as `job.succeeded … Succeeded`, for each callback. One that does not check out gets `401`, and it prints `bad signature`. |
 
+### A web app
+
+[`examples/web/`](examples/web/) is a small web app for a phone, tablet or computer, in plain HTML, CSS and JavaScript with no framework: [`index.html`](examples/web/index.html), [`app.css`](examples/web/app.css), whose class names follow BEM and whose colours are Tutti's, and [`app.js`](examples/web/app.js). It asks for Tutti's address and a token, and keeps them in `sessionStorage`, so they last until the tab is closed. It lists your jobs, sends a prompt, follows the job live with `EventSource`, shows the agent's lines and the result, and cancels a job. After a reload it signs in again and lists your jobs. It works from 320 px wide, in dark and light.
+
+To try it from a phone:
+
+1. On your computer, serve the folder on the home network, for example with `python3 -m http.server 5173 --directory docs/client-api/examples/web`.
+2. In Tutti, under **Clients & network**, make a token for it, and add the folder's address, such as `http://192.168.1.30:5173`, under **Allowed web origins** (see [Web apps and CORS](#web-apps-and-cors)).
+3. Turn on **Home network** under **Who can connect**, and trust Tutti's certificate on the phone, as **Trust the certificate** in Tutti shows.
+4. On the phone, open `http://192.168.1.30:5173`, enter `https://my-mac.local:7443` and the token, and select **Connect**.
+
+If the page says Tutti did not answer, the browser does not say why: check the address, that the phone trusts the certificate, and that the page's address is allowed for the token.
+
 ## The tutti command
 
 `tutti`, installed with Tutti, is a client of this API for terminals and scripts. It reads the token only from `TUTTI_TOKEN`, and the address from `--url` or `TUTTI_URL` (`https://tutti.local` if neither is set).
