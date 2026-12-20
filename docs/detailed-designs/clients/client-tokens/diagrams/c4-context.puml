@@ -1,0 +1,13 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Client tokens
+
+Person(owner, "Owner", "Names a client and copies its token once")
+System(node, "Tutti node", "Makes tokens, keeps only their hashes")
+System_Ext(program, "Client program", "A script, CLI or web app that will send jobs")
+System(peers, "Other members", "Never see a token")
+Rel(owner, node, "Settings › Clients: GET and POST /api/client-tokens", "UI session + CSRF")
+Rel(owner, program, "Pastes the token into its settings")
+Rel_R(node, peers, "Replicates jobs, not tokens")
+@enduml

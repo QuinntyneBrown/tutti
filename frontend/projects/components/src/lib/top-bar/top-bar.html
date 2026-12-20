@@ -28,6 +28,17 @@
   <div class="topbar__actions">
     <ng-content select="[tuttiTopBarStatus]" />
     <ng-content />
+    @if (clients()) {
+      <button
+        type="button"
+        class="topbar__clients"
+        title="Settings: clients and network"
+        (click)="clientsClick.emit()"
+      >
+        <tutti-icon name="plug" aria-hidden="true" />
+        <span class="topbar__clients-label">Clients &amp; network</span>
+      </button>
+    }
     @if (settings()) {
       <button tutti-icon-button [label]="settingsLabel()" (click)="settingsClick.emit()">
         <tutti-icon name="settings" aria-hidden="true" />

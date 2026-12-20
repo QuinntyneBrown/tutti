@@ -1,0 +1,6 @@
+// New client dialog: the name field, then any failure.
+.new-client {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}

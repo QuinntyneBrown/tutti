@@ -1,0 +1,126 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Data.Sqlite;
+using Tutti.Node.Storage;
+
+namespace Tutti.Node.Clients;
+
+/// <summary>
+/// A client token as the owner sees it (L2-059): never the token itself or its hash. A client is any outside
+/// program holding a token; Tutti knows it only by the name the owner gave the token.
+/// </summary>
+public sealed record ClientToken(
+    Guid Id,
+    string Name,
+    string Prefix,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? LastUsedAt,
+    DateTimeOffset? RevokedAt,
+    IReadOnlyList<string> AllowedOrigins)
+{
+    public bool Revoked => RevokedAt is not null;
+}
+
+/// <summary>The outcome of creating a token: the token and its secret, shown once, or why it was refused.</summary>
+public sealed record CreatedClientToken(ClientToken? Token, string? Secret, ClientTokenRefusal? Refusal);
+
+public enum ClientTokenRefusal { NameTaken, Limit }
+
+/// <summary>
+/// This computer's client tokens (L2-059), in the node database. A token is <c>tutti_</c> and 43 base64url
+/// characters (32 random bytes). Only its SHA-256 hash and its first 4 characters after <c>tutti_</c> (its prefix)
+/// are kept, and tokens never leave this computer.
+/// </summary>
+public sealed class ClientTokenStore(NodeDatabase database, TimeProvider time)
+{
+    public const string Scheme = "tutti_";
+    public const int MaxName = 64;
+    public const int MaxActive = 50;
+    public const int PrefixLength = 4;
+
+    private readonly Lock _gate = new();
+
+    /// <summary>A new token from a cryptographic random source.</summary>
+    public static string NewSecret() => Scheme + WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
+
+    /// <summary>The lower-case hex SHA-256 of a token: what the database keeps.</summary>
+    public static string Hash(string token) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+
+    /// <summary>Trims a name and checks it: 1-64 characters. Returns null when it is not valid.</summary>
+    public static string? NormalizeName(string? name)
+    {
+        var trimmed = name?.Trim();
+        return string.IsNullOrEmpty(trimmed) || trimmed.Length > MaxName ? null : trimmed;
+    }
+
+    /// <summary>Every token of this computer, newest first; revoked tokens stay listed.</summary>
+    public IReadOnlyList<ClientToken> List()
+    {
+        using var connection = database.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = $"SELECT {Columns} FROM client_tokens ORDER BY created_at DESC, rowid DESC";
+        return Read(command);
+    }
+
+    public ClientToken? Get(Guid id)
+    {
+        using var connection = database.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = $"SELECT {Columns} FROM client_tokens WHERE id = $id";
+        command.Parameters.AddWithValue("$id", id.ToString());
+        return Read(command).SingleOrDefault();
+    }
+
+    /// <summary>
+    /// Makes a token for a client called <paramref name="name"/> (already normalized). Refused when an active token has the
+    /// same name, ignoring case, or when this computer already has <see cref="MaxActive"/> active tokens.
+    /// </summary>
+    public CreatedClientToken Create(string name)
+    {
+        lock (_gate)
+        {
+            var active = List().Where(t => !t.Revoked).ToList();
+            if (active.Any(t => string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase)))
+                return new(null, null, ClientTokenRefusal.NameTaken);
+            if (active.Count >= MaxActive) return new(null, null, ClientTokenRefusal.Limit);
+
+            var secret = NewSecret();
+            var token = new ClientToken(Guid.NewGuid(), name, secret.Substring(Scheme.Length, PrefixLength), time.GetUtcNow(), null, null, []);
+            using var connection = database.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                INSERT INTO client_tokens (id, name, hash, prefix, created_at, allowed_origins)
+                VALUES ($id, $name, $hash, $prefix, $created, '[]')
+                """;
+            command.Parameters.AddWithValue("$id", token.Id.ToString());
+            command.Parameters.AddWithValue("$name", token.Name);
+            command.Parameters.AddWithValue("$hash", Hash(secret));
+            command.Parameters.AddWithValue("$prefix", token.Prefix);
+            command.Parameters.AddWithValue("$created", token.CreatedAt.ToUnixTimeMilliseconds());
+            command.ExecuteNonQuery();
+            return new(token, secret, null);
+        }
+    }
+
+    private const string Columns = "id, name, prefix, created_at, last_used_at, revoked_at, allowed_origins";
+
+    private static List<ClientToken> Read(SqliteCommand command)
+    {
+        var tokens = new List<ClientToken>();
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            tokens.Add(new ClientToken(
+                Guid.Parse(reader.GetString(0)),
+                reader.GetString(1),
+                reader.GetString(2),
+                DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(3)),
+                reader.IsDBNull(4) ? null : DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(4)),
+                reader.IsDBNull(5) ? null : DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(5)),
+                JsonSerializer.Deserialize<string[]>(reader.GetString(6)) ?? []));
+        }
+        return tokens;
+    }
+}

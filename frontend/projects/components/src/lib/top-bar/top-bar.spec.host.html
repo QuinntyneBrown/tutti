@@ -5,8 +5,10 @@
   [network]="network()"
   [isolated]="isolated()"
   [loading]="loading()"
+  clients
   settings
   newJob
+  (clientsClick)="clientsClicks = clientsClicks + 1"
   (settingsClick)="settingsClicks = settingsClicks + 1"
   (newJobClick)="newJobClicks = newJobClicks + 1"
 >

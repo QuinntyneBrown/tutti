@@ -42,3 +42,34 @@
     font-variant-numeric: tabular-nums;
   }
 }
+
+// Flush (MP Clients): no box; rules above and below the head and under every row.
+.table-wrap--flush {
+  border: 0;
+  border-radius: 0;
+
+  .table {
+    thead th {
+      border-block: var(--border-width-hairline) solid var(--color-border-default);
+    }
+
+    td {
+      border-block-start: 0;
+      border-block-end: var(--border-width-hairline) solid var(--color-border-default);
+      padding-block: var(--space-3);
+    }
+
+    th:first-child,
+    td:first-child {
+      padding-inline-start: 0;
+    }
+
+    tbody tr:hover {
+      background: none;
+    }
+  }
+}
+
+.table--fixed {
+  table-layout: fixed;
+}

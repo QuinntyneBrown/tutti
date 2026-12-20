@@ -23,6 +23,19 @@ const STATES: State[] = [
     open: (p) => p.getByRole('button', { name: 'New job' }).click(),
   },
   { name: 'the welcome page', url: '/jobs', options: { factory: null }, ready: (p) => p.getByRole('heading', { level: 1 }).first() },
+  // L2-059 AC8
+  { name: 'the Clients settings page', url: '/settings/clients', ready: (p) => p.locator('tbody tr').first() },
+  { name: 'the empty Clients settings page', url: '/settings/clients', options: { clientTokens: [] }, ready: (p) => p.getByText('No clients yet') },
+  {
+    name: 'the client token dialog',
+    url: '/settings/clients',
+    ready: (p) => p.getByRole('dialog', { name: 'Token for “Build script”' }),
+    open: async (p) => {
+      await p.getByRole('button', { name: 'New client' }).first().click();
+      await p.getByRole('textbox', { name: 'Name' }).fill('Build script');
+      await p.getByRole('button', { name: 'Create token' }).click();
+    },
+  },
 ];
 
 /** Violations axe rates serious or critical: the ones L2-056 AC1 rules out. */
@@ -43,7 +56,7 @@ test.describe('Accessibility (L2-056)', () => {
         await stubApi(page, state.options);
         await page.goto(state.url);
         if (state.open) {
-          await expect(page.getByRole('button', { name: 'New job' })).toBeEnabled();
+          await expect(page.getByRole('button', { name: /^New (job|client)$/ }).first()).toBeEnabled();
           await state.open(page);
         }
         await expect(state.ready(page)).toBeVisible();

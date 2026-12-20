@@ -19,4 +19,15 @@ describe('Table', () => {
     expect(table.querySelectorAll('thead th[scope="col"]').length).toBe(2);
     expect(table.querySelector('tbody td')?.textContent).toBe("Kofi's ThinkPad");
   });
+
+  it('flush drops the box and fixed sets the column widths from the heads (MP Clients)', async () => {
+    const fixture = TestBed.createComponent(Host);
+    await fixture.whenStable();
+    const wrap = (fixture.nativeElement as HTMLElement).querySelector('#flush')!;
+    expect(wrap.classList).toContain('table-wrap--flush');
+    expect(wrap.querySelector('table')?.classList).toContain('table--fixed');
+    const plain = (fixture.nativeElement as HTMLElement).querySelector('tutti-table:not(#flush)')!;
+    expect(plain.classList).not.toContain('table-wrap--flush');
+    expect(plain.querySelector('table')?.classList).not.toContain('table--fixed');
+  });
 });

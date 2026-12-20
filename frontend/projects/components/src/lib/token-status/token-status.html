@@ -1,0 +1,17 @@
+@switch (state()) {
+  @case ('revoked') {
+    <tutti-icon class="token-status__icon" name="x" aria-hidden="true" />
+    Revoked
+    @if (revokedOn(); as on) {
+      <span class="token-status__date">{{ on }}</span>
+    }
+  }
+  @case ('never-used') {
+    <span class="token-status__dot token-status__dot--hollow" aria-hidden="true"></span>
+    Never used
+  }
+  @default {
+    <span class="token-status__dot" aria-hidden="true"></span>
+    Active
+  }
+}

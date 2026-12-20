@@ -152,4 +152,50 @@ test.describe('Responsive layouts (L2-055)', () => {
       await expectNoPageScroll(page);
     });
   }
+
+  // L2-059 AC8: the Clients section and the token dialog under 576 px, in either theme.
+  for (const scheme of ['dark', 'light'] as const) {
+    test(`under 576 px the Clients section keeps name and status, and the token wraps beside Copy (${scheme})`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.setViewportSize({ width: 320, height: 700 });
+      await stubApi(page);
+      await page.goto('/settings/clients');
+      const row = page.locator('tbody tr').first();
+      await expect(row).toBeVisible();
+      await expectNoPageScroll(page);
+      await expect(row.locator('.clients__name')).toBeVisible();
+      await expect(row.locator('tutti-token-status')).toBeVisible();
+      await expect(row.locator('.clients__used-short')).toHaveText(/^(Used .+|Never used)$/);
+      await expect(page.locator('th.clients__col-used')).toBeHidden();
+      await expect(page.locator('th.clients__col-created')).toBeHidden();
+      // The tabs stand in for the side nav.
+      await expect(page.locator('.settings-layout__tabs')).toBeVisible();
+      await expect(page.locator('.settings-layout__nav')).toBeHidden();
+
+      await page.getByRole('button', { name: 'New client' }).click();
+      await page.getByRole('textbox', { name: 'Name' }).fill('Build script');
+      await page.getByRole('button', { name: 'Create token' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Token for “Build script”' });
+      await expect(dialog).toBeVisible();
+      const value = (await dialog.locator('.client-token__value').boundingBox())!;
+      const panel = (await dialog.boundingBox())!;
+      expect(value.x + value.width).toBeLessThanOrEqual(panel.x + panel.width);
+      expect(value.height).toBeGreaterThan(24); // it wraps onto more lines rather than overflowing
+      await expect(dialog.getByRole('button', { name: 'Copy' })).toBeInViewport();
+      await expectNoPageScroll(page);
+    });
+  }
+
+  test('from 992 px the Settings sections sit down the left and the table shows every column', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await stubApi(page);
+    await page.goto('/settings/clients');
+    await expect(page.locator('tbody tr').first()).toBeVisible();
+    await expect(page.locator('.settings-layout__nav')).toBeVisible();
+    await expect(page.locator('.settings-layout__tabs')).toBeHidden();
+    await expect(page.locator('th.clients__col-created')).toBeVisible();
+    await expect(page.locator('th.clients__col-used')).toBeVisible();
+    await expect(page.locator('.clients__used-short').first()).toBeHidden();
+  });
 });
+

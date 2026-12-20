@@ -1,0 +1,11 @@
+<tutti-settings-layout
+  [sections]="sections"
+  current="clients"
+  factoryName="Studio"
+  description="Programs that send jobs to Studio."
+  (navigate)="onNavigate($event)"
+  (back)="onBack($event)"
+>
+  <button tuttiSettingsActions type="button">New client</button>
+  <p class="host-content">Clients table</p>
+</tutti-settings-layout>

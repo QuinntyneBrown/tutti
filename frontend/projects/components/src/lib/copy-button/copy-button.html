@@ -1,0 +1,18 @@
+<button
+  type="button"
+  class="copy-button__button"
+  [attr.aria-label]="done() ? 'Copied' : compact() ? label() : null"
+  [attr.title]="compact() ? label() : null"
+  (click)="copy()"
+>
+  <tutti-icon
+    class="copy-button__icon"
+    [class.copy-button__icon--done]="done()"
+    [name]="done() ? 'check' : 'copy'"
+    aria-hidden="true"
+  />
+  @if (!compact()) {
+    <span class="copy-button__label">{{ done() ? 'Copied' : label() }}</span>
+  }
+</button>
+<span class="visually-hidden" aria-live="polite">{{ done() ? announce() : '' }}</span>

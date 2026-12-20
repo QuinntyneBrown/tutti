@@ -53,6 +53,7 @@ public static class NodeApp
         builder.Services.AddSingleton<NodeHealth>();
         builder.Services.AddHostedService<StorageStartup>();
         builder.Services.AddSingleton(sp => new LocalSession(sp.GetRequiredService<ISecretStore>()));
+        builder.Services.AddSingleton<Tutti.Node.Clients.ClientTokenStore>(); // L2-059: this computer's client tokens
         // L2-016: the job ledger.
         builder.Services.AddSingleton<LedgerClock>();
         builder.Services.AddSingleton<LedgerStore>();
@@ -149,7 +150,7 @@ public static class NodeApp
         app.UseMiddleware<LocalApiProtection>();
         app.UseStaticFiles(new StaticFileOptions { FileProvider = new ShellHidingFileProvider(files) });
 
-        app.MapGroup("/api").MapNodeEndpoints().MapJobEndpoints().MapEventEndpoints().MapFactoryEndpoints();
+        app.MapGroup("/api").MapNodeEndpoints().MapJobEndpoints().MapEventEndpoints().MapFactoryEndpoints().MapClientTokenEndpoints();
         app.MapFallback("/api/{**path}", () => Results.NotFound());
 
         // L2-042 AC2: "/" and any other path is a client-side route, so it gets the app shell.

@@ -1,0 +1,57 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Client tokens
+
+class ClientTokenStore {
+  +Scheme = "tutti_"
+  +MaxName = 64
+  +MaxActive = 50
+  +PrefixLength = 4
+  +{static} NewSecret(): string
+  +{static} Hash(token): string
+  +{static} NormalizeName(name): string?
+  +List(): ClientToken[]
+  +Get(id): ClientToken?
+  +Create(name): CreatedClientToken
+}
+class ClientToken <<record>> {
+  +Id: Guid
+  +Name: string
+  +Prefix: string
+  +CreatedAt: DateTimeOffset
+  +LastUsedAt: DateTimeOffset?
+  +RevokedAt: DateTimeOffset?
+  +AllowedOrigins: string[]
+  +Revoked: bool
+}
+class CreatedClientToken <<record>> {
+  +Token: ClientToken?
+  +Secret: string?
+  +Refusal: ClientTokenRefusal?
+}
+enum ClientTokenRefusal {
+  NameTaken
+  Limit
+}
+class ClientTokenEndpoints {
+  +MapClientTokenEndpoints(api)
+  +Body(token): object
+}
+class OwnerRoutes {
+  +RequireOwner(group)
+}
+ClientTokenStore ..> ClientToken : reads
+ClientTokenStore ..> CreatedClientToken : returns
+CreatedClientToken --> ClientTokenRefusal
+ClientTokenEndpoints --> ClientTokenStore
+ClientTokenEndpoints ..> OwnerRoutes : group filter
+@enduml

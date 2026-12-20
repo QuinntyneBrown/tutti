@@ -1,0 +1,89 @@
+<tutti-settings-layout
+  [sections]="sections"
+  current="clients"
+  [factoryName]="factoryName()"
+  [description]="description()"
+  backHref="/jobs"
+  brandHref="/jobs"
+  (navigate)="go($event)"
+  (back)="back($event)"
+>
+  @if (store.state() !== 'error') {
+    <button tuttiSettingsActions tutti-button variant="primary" [disabled]="store.state() === 'loading'" (click)="openNewClient()">
+      <tutti-icon name="plus" aria-hidden="true" />New client
+    </button>
+  }
+
+  @switch (store.state()) {
+    @case ('loading') {
+      <div class="clients__loading" aria-busy="true" aria-label="Loading clients" role="status">
+        @for (row of [0, 1, 2]; track row) {
+          <div class="clients__loading-row">
+            <tutti-skeleton class="clients__skeleton-name" />
+            <tutti-skeleton class="clients__skeleton-date" />
+            <tutti-skeleton class="clients__skeleton-date" />
+            <tutti-skeleton shape="tag" />
+          </div>
+        }
+      </div>
+    }
+    @case ('error') {
+      <div class="clients__message" role="alert">
+        <p class="clients__message-title">Couldn't load clients</p>
+        <p class="clients__message-text">
+          The Tutti service on this computer isn't answering. It restarts on its own within a few seconds. Existing tokens keep working.
+        </p>
+        <button tutti-button variant="secondary" (click)="store.load()"><tutti-icon name="refresh-cw" aria-hidden="true" />Try again</button>
+      </div>
+    }
+    @default {
+      @if (rows().length === 0) {
+        <div class="clients__message">
+          <p class="clients__message-title">No clients yet</p>
+          <p class="clients__message-text">
+            Create a token for each program that should send jobs to {{ factoryName() ?? 'this factory' }}. Name it after the program so you can tell
+            them apart — Tutti only knows the name you give it.
+          </p>
+          <button tutti-button variant="primary" (click)="openNewClient()"><tutti-icon name="plus" aria-hidden="true" />New client</button>
+        </div>
+      } @else {
+        <p class="clients__count">
+          {{ active() }} active {{ active() === 1 ? 'token' : 'tokens' }}@if (revoked() > 0) { · {{ revoked() }} revoked}
+        </p>
+        <tutti-table class="clients__table" caption="Client tokens" flush fixed>
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col" class="clients__col-created">Created</th>
+              <th scope="col" class="clients__col-used">Last used</th>
+              <th scope="col" class="clients__col-status">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.token.id) {
+              <tr class="clients__row" [class.clients__row--revoked]="row.state === 'revoked'">
+                <td class="clients__name-cell">
+                  <span class="clients__name">{{ row.token.name }}</span>
+                  <span class="clients__meta"><span class="clients__prefix">{{ row.prefix }}</span> · {{ row.origins }}</span>
+                  <span class="clients__used-short">{{ row.lastUsed ? 'Used ' + row.lastUsed : 'Never used' }}</span>
+                </td>
+                <td class="clients__col-created">{{ row.created }}</td>
+                <td class="clients__col-used">
+                  @if (row.lastUsed) {
+                    {{ row.lastUsed }}
+                  } @else {
+                    <span class="clients__never">Never</span>
+                  }
+                </td>
+                <td class="clients__col-status"><tutti-token-status [state]="row.state" [revokedOn]="row.revoked" /></td>
+              </tr>
+            }
+          </tbody>
+        </tutti-table>
+      }
+    }
+  }
+</tutti-settings-layout>
+
+<app-new-client-dialog [(open)]="newClientOpen" (created)="showToken($event)" />
+<app-client-token-dialog [open]="tokenOpen()" (openChange)="tokenOpenChange($event)" [token]="created()" />

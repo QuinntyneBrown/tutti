@@ -5,6 +5,7 @@ export * from './layout/layout';
 export * from './welcome-layout/welcome-layout';
 export * from './panel/panel';
 export * from './top-bar/top-bar';
+export * from './settings-layout/settings-layout';
 export * from './sidebar-navigation/sidebar-navigation';
 export * from './breadcrumb/breadcrumb';
 export * from './pagination/pagination';

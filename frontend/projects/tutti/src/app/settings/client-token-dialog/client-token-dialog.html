@@ -1,0 +1,27 @@
+<tutti-dialog
+  [(open)]="open"
+  [heading]="heading()"
+  description="Put this token in the program's settings. It sends it with every job."
+>
+  @if (token(); as token) {
+    <div class="client-token">
+      <tutti-inline-message tone="warning">
+        <strong class="client-token__warning">This token won't be shown again.</strong>
+        Copy it now. If it's lost, revoke it and create a new one.
+      </tutti-inline-message>
+      <div class="client-token__row">
+        <code class="client-token__value">{{ token.token }}</code>
+        <tutti-copy-button [text]="token.token" announce="Token copied to the clipboard" (copied)="copied.set(true)" />
+      </div>
+    </div>
+  }
+  <button
+    tutti-button
+    tuttiDialogFooter
+    data-autofocus
+    [variant]="copied() ? 'primary' : 'secondary'"
+    (click)="open.set(false)"
+  >
+    {{ copied() ? 'Done' : "I've stored it" }}
+  </button>
+</tutti-dialog>

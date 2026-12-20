@@ -1,0 +1,81 @@
+<header class="settings-layout__bar">
+  <a class="settings-layout__brand" [attr.href]="brandHref()" [attr.aria-label]="brandLabel()">
+    <tutti-lockup />
+  </a>
+  <span class="settings-layout__divider" aria-hidden="true"></span>
+  <a class="settings-layout__back" [attr.href]="backHref()" (click)="back.emit($event)">
+    <tutti-icon name="arrow-left" aria-hidden="true" />
+    <span class="settings-layout__back-text">
+      Back to
+      @if (factoryName(); as name) {
+        <span class="settings-layout__factory">{{ name }}</span>
+      } @else {
+        jobs
+      }
+    </span>
+  </a>
+  <div class="settings-layout__bar-actions">
+    <tutti-theme-toggle />
+  </div>
+</header>
+
+<div class="settings-layout__body">
+  <nav class="settings-layout__nav" aria-label="Settings sections">
+    <p class="settings-layout__nav-label">Settings</p>
+    <ul class="settings-layout__nav-list">
+      @for (section of sections(); track section.id) {
+        <li>
+          <a
+            class="settings-layout__nav-link"
+            [attr.href]="section.href"
+            [attr.aria-current]="section.id === current() ? 'page' : null"
+            (click)="navigate.emit({ section, event: $event })"
+          >
+            <tutti-icon class="settings-layout__nav-icon" [name]="section.icon" aria-hidden="true" />
+            <span class="settings-layout__nav-text">
+              <span class="settings-layout__nav-name">{{ section.label }}</span>
+              <span class="settings-layout__nav-hint">{{ section.hint }}</span>
+            </span>
+          </a>
+        </li>
+      }
+    </ul>
+  </nav>
+
+  <main class="settings-layout__main" id="main" tabindex="-1">
+    <div class="settings-layout__content">
+      <div class="settings-layout__head">
+        <div class="settings-layout__titles">
+          <p class="settings-layout__kicker">Settings</p>
+          <h1 class="settings-layout__title" id="settings-title" tabindex="-1">{{ title() }}</h1>
+          @if (description(); as description) {
+            <p class="settings-layout__description">{{ description }}</p>
+          }
+        </div>
+        <div class="settings-layout__actions">
+          <ng-content select="[tuttiSettingsActions]" />
+        </div>
+      </div>
+
+      <nav class="settings-layout__tabs" aria-label="Settings sections">
+        <ul class="settings-layout__tab-list">
+          @for (section of sections(); track section.id) {
+            <li>
+              <a
+                class="settings-layout__tab"
+                [attr.href]="section.href"
+                [attr.aria-current]="section.id === current() ? 'page' : null"
+                (click)="navigate.emit({ section, event: $event })"
+                >{{ section.label }}</a
+              >
+            </li>
+          }
+        </ul>
+      </nav>
+
+      <div class="settings-layout__section">
+        <ng-content />
+      </div>
+    </div>
+  </main>
+</div>

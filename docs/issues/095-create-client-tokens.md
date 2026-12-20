@@ -1,6 +1,6 @@
 # 095 — Create and name client tokens in Settings
 
-**Status:** Open · **Type:** Slice · **Journey:** J18 · **Effort:** 3.5 days
+**Status:** Completed · **Type:** Slice · **Journey:** J18 · **Effort:** 3.5 days
 
 Epic: [094 — Client tokens](094-epic-client-tokens.md)
 
@@ -47,7 +47,7 @@ Write each test first and watch it fail for the expected reason. Each test file 
 
 - **L2-059 AC1**: Given no client tokens, when the owner opens **Clients & network**, then the Clients section reads "No clients yet" and shows **New client**.
 - **L2-059 AC2**: Given the owner selects **New client**, enters "Invoice bot" and selects **Create token**, when the token is created, then the dialog "Token for “Invoice bot”" shows the whole token once with **Copy** and "This token won't be shown again.", and after **I've stored it** the table shows "Invoice bot" with its prefix (`tutti_Ab3d…`) and "no web origins", its creation date, last used "Never", and the status **Never used**.
-- **L2-059 AC3**: Given a client named "Invoice bot", when the owner creates "invoice BOT", then the response is `409` and the name field reads "A client with this name already exists"; given an empty name, then the field reads "Give the client a name." and no request is sent; given a 65-character name, then the response is `400` and no token is created.
+- **L2-059 AC3**: Given an active client named "Invoice bot", when the owner creates "invoice BOT", then the response is `409` and the name field reads "A client with this name already exists"; given an empty name, then the field reads "Give the client a name." and no request is sent; given a 65-character name, then the response is `400` and no token is created.
 - **L2-059 AC4**: Given a token was created, when the node's database, logs, ledger and the `GET /api/client-tokens` response are searched for it, then it is found in none of them.
 - **L2-059 AC5**: Given a request that carries a client token, when it calls `GET` or `POST /api/client-tokens`, then the response is `403`.
 - **L2-059 AC6**: Given 50 active tokens, when the owner creates another, then the response is `409` with "This computer already has 50 client tokens. Revoke one first."
@@ -58,17 +58,23 @@ Write each test first and watch it fail for the expected reason. Each test file 
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI) — designed in [Clients](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=b9zwiSeG5f6dyREKToSKBy) and [Factory](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=nYebts8Y4KGQHa4cuTVSVK); confirm it against the acceptance tests
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated — L2-059: names are trimmed and unique among active tokens, so a revoked client's name can be used again; AC3 reads "an active client"
+- [x] 2. Journeys updated at start — J18 stays 7.5 days (095, 096, 097); 47% when this is done
+- [x] 3. Magic Patterns design confirmed (UI) — designed in [Clients](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=b9zwiSeG5f6dyREKToSKBy) and [Factory](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=nYebts8Y4KGQHa4cuTVSVK); checked against AC1-AC8. Intentional differences are under Notes
+- [x] 4. HTML mocks match the design (UI) — `docs/mocks/pages/settings-clients/` (default, loading, empty, error), `dialogs/new-client/` (default, busy, invalid, failed) and `dialogs/client-token/` (default, copied); **Clients & network** added to the header of every mock that draws it
+- [x] 5. Design system updated (UI) — new pages Settings layout, Copy button and Token status, the table's `flush` and `fixed` variants, and the header button; each in `@tutti/components`
+- [x] 6. Detailed design written — [clients/client-tokens](../detailed-designs/clients/client-tokens/README.md) with context, component, class and sequence diagrams
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green — `ClientTokenTests.cs` (13 tests) failed with `404` before the routes existed, then passed; `clients-page.spec.ts` (10), the library specs and the Playwright accessibility and responsive tests for AC8
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
 - A token belongs to the computer that made it. A client always talks to that computer; its jobs still run anywhere in the factory.
 - The design shows sample tokens as `tt_…`; the specs keep `tutti_…`, which is easier to recognise when one leaks and is what the redaction rule looks for. The mocks use `tutti_`.
 - Test by hand: open **Clients & network**, create "Invoice bot", copy the token, select **I've stored it**, and check the table.
+- Decisions made while building it:
+  - The Settings page lives at `/settings/clients`; `/settings` alone is still the This computer drawer. Only the Clients section shows until [115](115-home-network-access.md) adds Network, rather than a Network tab with nothing in it.
+  - The table has no Manage column and the name is not a button yet: both open the client drawer, which comes with [097](097-rename-and-revoke-client-tokens.md), with the footnote about revoked tokens.
+  - **Clients & network** keeps its words as its accessible name at every width (only the icon shows under 992 px), so speech input can say what is shown. The design names it "Settings: clients and network"; that stays its tooltip.
+  - Unknown properties in `POST /api/client-tokens` get `400`, as elsewhere in the API.
+

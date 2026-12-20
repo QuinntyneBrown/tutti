@@ -1,0 +1,137 @@
+// The Clients section (MP Clients screen): count line, the flush clients table, and its states.
+.clients {
+  &__loading {
+    border-block-start: var(--border-width-hairline) solid var(--color-border-default);
+  }
+
+  &__loading-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    padding-block: var(--space-4);
+    border-block-end: var(--border-width-hairline) solid var(--color-border-default);
+  }
+
+  &__skeleton-name {
+    inline-size: 10rem;
+    margin-inline-end: auto;
+  }
+
+  &__skeleton-date {
+    display: none;
+    inline-size: 6rem;
+  }
+
+  &__message {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+    padding-block: var(--space-8);
+    border-block-start: var(--border-width-hairline) solid var(--color-border-default);
+  }
+
+  &__message-title {
+    margin: 0;
+    font: var(--font-weight-semibold) var(--font-size-sm) / var(--line-height-normal) var(--font-family-sans);
+  }
+
+  &__message-text {
+    max-inline-size: 32rem;
+    margin: 0;
+    color: var(--color-fg-muted);
+    font: var(--text-body-sm);
+  }
+
+  &__count {
+    margin: 0 0 var(--space-2);
+    color: var(--color-fg-muted);
+    font: var(--text-caption);
+  }
+
+  &__name-cell {
+    min-inline-size: 0;
+  }
+
+  &__name,
+  &__meta,
+  &__used-short {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__name {
+    color: var(--color-fg-default);
+    font-weight: var(--font-weight-medium);
+  }
+
+  &__meta,
+  &__used-short {
+    margin-block-start: var(--space-0-5);
+    color: var(--color-fg-subtle);
+    font: var(--text-caption);
+  }
+
+  &__prefix {
+    font-family: var(--font-family-mono);
+  }
+
+  &__row--revoked &__name {
+    color: var(--color-fg-muted);
+  }
+
+  &__row--revoked {
+    color: var(--color-fg-subtle);
+  }
+
+  &__col-created,
+  &__col-used {
+    display: none;
+    color: var(--color-fg-muted);
+  }
+
+  &__col-created {
+    inline-size: 8rem;
+  }
+
+  &__col-used {
+    inline-size: 9rem;
+  }
+
+  &__col-status {
+    inline-size: 7rem;
+  }
+
+  &__never {
+    color: var(--color-fg-subtle);
+  }
+}
+
+// Cells sit at the top of their row, as in the design.
+.clients__row > td {
+  vertical-align: top;
+}
+
+// From 576 px: the Last used column; the short "Used …" line under the name goes.
+@media (min-width: 36rem) {
+  .clients__col-used {
+    display: table-cell;
+  }
+
+  .clients__used-short {
+    display: none;
+  }
+
+  .clients__skeleton-date {
+    display: block;
+  }
+}
+
+// From 768 px: the Created column.
+@media (min-width: 48rem) {
+  .clients__col-created {
+    display: table-cell;
+  }
+}

@@ -6,6 +6,8 @@ export const ACTIONS_ICONS = {
   'arrow-right': [{ path: 'M5 12h14' }, { path: 'm12 5 7 7-7 7' }],
   // Leave factory (MP SettingsDrawer).
   'log-out': [{ path: 'm16 17 5-5-5-5' }, { path: 'M21 12H9' }, { path: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4' }],
+  // Copied (MP CopyButton).
+  check: [{ path: 'M20 6 9 17l-5-5' }],
   // Cancel job (MP JobDetailDrawer).
   square: [{ rect: [3, 3, 18, 18, 2] }],
   // Retry (MP JobDetailDrawer).

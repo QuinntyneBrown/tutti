@@ -1,0 +1,27 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Client tokens
+
+Container_Boundary(ui, "Tutti app (Angular)") {
+  Component(page, "ClientsPage", "Route /settings/clients", "Table, loading, empty and error states")
+  Component(dialogs, "NewClientDialog, ClientTokenDialog", "Components", "Name the client; show the token once")
+  Component(store, "ClientTokensStore", "Service", "GET and POST /api/client-tokens")
+  Component(lib, "SettingsLayout, CopyButton, TokenStatus", "@tutti/components", "Page frame, copy, status")
+}
+Container_Boundary(n, "Tutti node") {
+  Component(protect, "LocalApiProtection", "Middleware", "Host, Origin and CSRF checks")
+  Component(owner, "OwnerRoutes", "Endpoint filter", "403 with Authorization; 401 without a session")
+  Component(api, "ClientTokenEndpoints", "Minimal API", "List and create")
+  Component(tokens, "ClientTokenStore", "Service", "Random token, SHA-256 hash, name rules, limit of 50")
+  ComponentDb(db, "client_tokens", "SQLite", "id, name, hash, prefix, times, allowed origins")
+}
+Rel(page, store, "load / create")
+Rel(page, dialogs, "opens")
+Rel(page, lib, "uses")
+Rel(store, protect, "HTTP")
+Rel(protect, owner, "next")
+Rel(owner, api, "next")
+Rel(api, tokens, "List / Create")
+Rel(tokens, db, "select / insert")
+@enduml

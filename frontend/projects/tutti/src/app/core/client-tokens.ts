@@ -1,0 +1,92 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject, signal } from '@angular/core';
+import { Observable, tap } from 'rxjs';
+import type { TokenState } from '@tutti/components';
+
+/** One client token as GET /api/client-tokens lists it (L2-059): never the token itself. */
+export interface ClientTokenInfo {
+  id: string;
+  name: string;
+  /** The first 4 characters after `tutti_`. */
+  prefix: string;
+  createdAt: string;
+  lastUsedAt?: string | null;
+  revokedAt?: string | null;
+  allowedOrigins: string[];
+}
+
+/** POST /api/client-tokens answers the whole token, once. */
+export interface CreatedClientToken {
+  id: string;
+  name: string;
+  prefix: string;
+  token: string;
+  createdAt: string;
+}
+
+/**
+ * This computer's client tokens (L2-059), from the owner routes GET and POST /api/client-tokens.
+ * A created token joins the list at once; its secret is handed to the caller and never kept here.
+ */
+@Injectable({ providedIn: 'root' })
+export class ClientTokensStore {
+  private readonly http = inject(HttpClient);
+  readonly state = signal<'loading' | 'ready' | 'error'>('loading');
+  readonly tokens = signal<readonly ClientTokenInfo[]>([]);
+
+  load(): void {
+    this.state.set('loading');
+    this.http.get<ClientTokenInfo[]>('/api/client-tokens').subscribe({
+      next: (tokens) => {
+        this.tokens.set(tokens);
+        this.state.set('ready');
+      },
+      error: () => this.state.set('error'),
+    });
+  }
+
+  create(name: string): Observable<CreatedClientToken> {
+    return this.http.post<CreatedClientToken>('/api/client-tokens', { name }).pipe(
+      tap(({ id, name, prefix, createdAt }) =>
+        this.tokens.update((tokens) => [{ id, name, prefix, createdAt, lastUsedAt: null, revokedAt: null, allowedOrigins: [] }, ...tokens]),
+      ),
+    );
+  }
+}
+
+/** Active, Never used or Revoked (L2-059). */
+export function tokenState(token: ClientTokenInfo): TokenState {
+  if (token.revokedAt) return 'revoked';
+  return token.lastUsedAt ? 'active' : 'never-used';
+}
+
+const DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+
+/** A day as the Settings page shows it: "12 Mar 2025". */
+export function shortDate(iso: string): string {
+  return DATE.format(new Date(iso));
+}
+
+/** When a token was last used: "Just now", "2 min ago", "3 h ago", "Yesterday, 18:42", else its date. */
+export function lastUsedText(iso: string, now: number): string {
+  const at = new Date(iso);
+  const ms = now - at.getTime();
+  if (ms < 60_000) return 'Just now';
+  if (ms < 3_600_000) return `${Math.floor(ms / 60_000)} min ago`;
+  const today = new Date(now);
+  const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
+  if (sameDay(at, today)) return `${Math.floor(ms / 3_600_000)} h ago`;
+  const yesterday = new Date(now);
+  yesterday.setDate(yesterday.getDate() - 1);
+  if (sameDay(at, yesterday)) return `Yesterday, ${at.toTimeString().slice(0, 5)}`;
+  return shortDate(iso);
+}
+
+/** "no web origins", "1 web origin", "2 web origins". */
+export function originsText(count: number): string {
+  if (count === 0) return 'no web origins';
+  return `${count} web ${count === 1 ? 'origin' : 'origins'}`;
+}
+
+/** The failure message of the Settings page's saves. */
+export const SAVE_FAILED = "Couldn't save. The Tutti service on this computer isn't answering — try again in a few seconds.";

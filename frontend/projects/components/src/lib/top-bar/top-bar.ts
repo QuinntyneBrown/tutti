@@ -16,8 +16,8 @@ import { ThemeToggle } from '../theme-toggle/theme-toggle';
  * The top bar (MP Factory header): the lockup linked home, a divider, the
  * factory name (the page's h1) with its Wi-Fi network, then the actions.
  * The sync pill comes in through `[tuttiTopBarStatus]` and any further
- * actions through the default slot; Settings, the theme toggle and New job
- * follow. With no factory name (and not loading) it is the welcome bar:
+ * actions through the default slot; Clients & network, Settings, the theme
+ * toggle and New job follow. With no factory name (and not loading) it is the welcome bar:
  * lockup and theme toggle only.
  */
 @Component({
@@ -37,6 +37,8 @@ export class TopBar {
   readonly isolated = input(false, { transform: booleanAttribute });
   /** The factory name is still loading: a skeleton stands in for it. */
   readonly loading = input(false, { transform: booleanAttribute });
+  /** Show **Clients & network**, which opens the Settings page (L2-059). */
+  readonly clients = input(false, { transform: booleanAttribute });
   /** Show the Settings icon button. */
   readonly settings = input(false, { transform: booleanAttribute });
   readonly settingsLabel = input('Settings for this computer');
@@ -45,6 +47,7 @@ export class TopBar {
   readonly newJob = input(false, { transform: booleanAttribute });
   readonly newJobLabel = input('New job');
 
+  readonly clientsClick = output<void>();
   readonly settingsClick = output<void>();
   readonly newJobClick = output<void>();
 

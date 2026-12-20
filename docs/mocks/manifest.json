@@ -126,7 +126,8 @@
         "cancelling",
         "busy",
         "failed",
-        "unrunnable"
+        "unrunnable",
+        "not-found"
       ],
       "not_applicable": {
         "invalid": "Read-only drawer; Cancel and Retry take no input."
@@ -206,6 +207,59 @@
       },
       "requirements": [
         "L2-049"
+      ]
+    },
+    {
+      "id": "settings-clients",
+      "kind": "page",
+      "title": "Settings · Clients",
+      "route": "/settings/clients",
+      "states": [
+        "default",
+        "loading",
+        "empty",
+        "error"
+      ],
+      "requirements": [
+        "L2-059",
+        "L2-055",
+        "L2-056"
+      ]
+    },
+    {
+      "id": "new-client",
+      "kind": "dialog",
+      "title": "New client",
+      "opens_from": "settings-clients",
+      "states": [
+        "default",
+        "busy",
+        "invalid",
+        "failed"
+      ],
+      "requirements": [
+        "L2-059",
+        "L2-055",
+        "L2-056"
+      ]
+    },
+    {
+      "id": "client-token",
+      "kind": "dialog",
+      "title": "Client token",
+      "opens_from": "new-client",
+      "states": [
+        "default",
+        "copied"
+      ],
+      "not_applicable": {
+        "busy": "Nothing to wait for: the token is already made when the dialog opens.",
+        "invalid": "No inputs: the dialog only shows the token."
+      },
+      "requirements": [
+        "L2-059",
+        "L2-055",
+        "L2-056"
       ]
     },
     {

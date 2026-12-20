@@ -1,0 +1,55 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Creating a client — Client tokens
+
+actor Owner as o
+box "Frontend" #DBEAFE
+  participant "NewClientDialog" as d
+  participant "ClientTokensStore" as s
+  participant "ClientTokenDialog" as t
+end box
+box "Backend" #D1FADF
+  participant "LocalApiProtection" as p
+  participant "OwnerRoutes" as r
+  participant "ClientTokenStore" as c
+  database "client_tokens" as db
+end box
+o -> d : name "Invoice bot", Create token
+alt name is empty after trimming
+  d --> o : "Give the client a name." (no request)
+else
+  d -> s : create("Invoice bot")
+  s -> p : POST /api/client-tokens {name}, session cookie, X-CSRF-Token
+  p -> r : Origin and CSRF valid
+  alt Authorization header present
+    r --> s : 403
+  else
+    r -> c : Create("Invoice bot")
+    alt an active token has the name (ignoring case)
+      c --> s : 409, errors.name
+      s --> d : "A client with this name already exists" under the field
+    else 50 active tokens
+      c --> s : 409, "Revoke one first."
+    else
+      c -> c : 32 random bytes → tutti_ + base64url
+      c -> db : insert id, name, SHA-256 hash, prefix, created_at
+      c --> s : 201 {id, name, prefix, token, createdAt}
+      s -> s : add the row (no token)
+      s --> d : created
+      d -> t : open with the token
+      t --> o : the token once, Copy, "I've stored it"
+      o -> t : I've stored it
+      t -> t : forget the token
+    end
+  end
+end
+@enduml

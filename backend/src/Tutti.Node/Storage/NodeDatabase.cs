@@ -121,6 +121,19 @@ public sealed class NodeDatabase(IAppDataPaths paths)
             PRIMARY KEY (origin, from_seq)
         );
         """,
+        // L2-059: client tokens of this computer. Only the SHA-256 hash of a token is kept, never the token.
+        """
+        CREATE TABLE client_tokens (
+            id              TEXT    PRIMARY KEY,
+            name            TEXT    NOT NULL,
+            hash            TEXT    NOT NULL UNIQUE,
+            prefix          TEXT    NOT NULL,
+            created_at      INTEGER NOT NULL,
+            last_used_at    INTEGER,
+            revoked_at      INTEGER,
+            allowed_origins TEXT    NOT NULL DEFAULT '[]'
+        );
+        """,
     ];
 
     public SqliteConnection Open()

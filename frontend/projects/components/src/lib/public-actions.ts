@@ -1,6 +1,7 @@
 // Public API of the actions components. Each group agent owns its file.
 export * from './button-group/button-group';
 export * from './link/link';
+export * from './copy-button/copy-button';
 export * from './badge/badge';
 export * from './chip/chip';
 export * from './avatar/avatar';

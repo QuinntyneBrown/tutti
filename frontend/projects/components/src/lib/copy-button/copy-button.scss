@@ -1,0 +1,50 @@
+// Copy button (MP CopyButton): 32px, bordered, on the canvas ground; compact is a 28px icon button.
+:host {
+  display: inline-flex;
+  flex: none;
+}
+
+.copy-button__button {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--space-1) * 1.5);
+  block-size: var(--control-height-sm);
+  padding-inline: calc(var(--space-1) * 2.5);
+  border: var(--border-width-hairline) solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg-canvas);
+  color: var(--color-fg-default);
+  font: var(--font-weight-medium) var(--font-size-sm) / 1 var(--font-family-sans);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+
+  &:hover {
+    background-color: var(--color-bg-subtle);
+  }
+}
+
+// The label keeps one width so the button does not jump between Copy and Copied.
+.copy-button__label {
+  min-inline-size: 3rem;
+  text-align: start;
+}
+
+.copy-button__icon--done {
+  color: var(--color-success-icon);
+}
+
+:host(.copy-button--compact) .copy-button__button {
+  justify-content: center;
+  inline-size: var(--control-height-xs);
+  block-size: var(--control-height-xs);
+  padding: 0;
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--color-fg-muted);
+
+  &:hover {
+    background-color: var(--color-bg-subtle);
+    color: var(--color-fg-default);
+  }
+}

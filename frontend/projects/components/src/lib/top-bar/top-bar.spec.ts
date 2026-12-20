@@ -14,6 +14,7 @@ class Host {
   readonly isolated = signal(false);
   readonly loading = signal(false);
   settingsClicks = 0;
+  clientsClicks = 0;
   newJobClicks = 0;
 }
 
@@ -73,15 +74,16 @@ describe('TopBar', () => {
     expect(bar.querySelector('.topbar__divider')).toBeNull();
   });
 
-  it('projects the sync pill and extra actions, then Settings, the theme toggle and New job', async () => {
+  it('projects the sync pill and extra actions, then Clients & network, Settings, the theme toggle and New job', async () => {
     const { bar } = await render();
     const actions = bar.querySelector('.topbar__actions') as HTMLElement;
     const order = Array.from(actions.children).map(
-      (el) => el.id || el.getAttribute('aria-label') || el.tagName.toLowerCase(),
+      (el) => el.id || el.getAttribute('aria-label') || (el.classList.contains('topbar__clients') ? 'topbar__clients' : el.tagName.toLowerCase()),
     );
     expect(order).toEqual([
       'sync',
       'help',
+      'topbar__clients',
       'Settings for this computer',
       'tutti-theme-toggle',
       'button',
@@ -100,11 +102,22 @@ describe('TopBar', () => {
     expect(host.newJobClicks).toBe(1);
   });
 
+  // L2-059: Clients & network opens the Settings page; its label is its name at every width.
+  it('emits clientsClick from Clients & network', async () => {
+    const { host, bar } = await render();
+    const clients = bar.querySelector('button.topbar__clients') as HTMLButtonElement;
+    expect(clients.textContent?.trim()).toBe('Clients & network');
+    expect(clients.getAttribute('title')).toBe('Settings: clients and network');
+    clients.click();
+    expect(host.clientsClicks).toBe(1);
+  });
+
   it('leaves out Settings and New job unless asked', async () => {
     const fixture = TestBed.createComponent(TopBar);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('.topbar__new-job')).toBeNull();
+    expect(el.querySelector('.topbar__clients')).toBeNull();
     expect(el.querySelector('[aria-label="Settings for this computer"]')).toBeNull();
     expect(el.querySelector('tutti-theme-toggle')).not.toBeNull();
     expect(el.querySelector('a.topbar__brand')?.getAttribute('href')).toBe('/');

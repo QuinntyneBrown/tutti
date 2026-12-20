@@ -1,18 +1,27 @@
-<tutti-app-frame [fixed]="!onWelcome()">
+<tutti-app-frame
+  [fixed]="!onWelcome() && !onSettingsPage()"
+  [skipTarget]="onSettingsPage() ? 'settings-title' : 'main'"
+  [skipLabel]="onSettingsPage() ? 'Skip to settings' : 'Skip to content'"
+>
   <!-- The OS does not report the Wi-Fi name yet: the header shows "No network" only when isolated. -->
-  <tutti-top-bar
-    [factoryName]="factoryName()"
-    [isolated]="sync() === 'isolated'"
-    [loading]="loading()"
-    [settings]="!onWelcome()"
-    [newJob]="!onWelcome()"
-    (settingsClick)="openSettings()"
-    (newJobClick)="openNewJob()"
-  >
-    @if (sync(); as state) {
-      <tutti-sync-pill tuttiTopBarStatus [state]="state" [multicast]="mesh.mesh()?.group ?? ''" [peers]="peersInSync()" />
-    }
-  </tutti-top-bar>
+  <!-- The Settings page draws its own app bar (L2-059). -->
+  @if (!onSettingsPage()) {
+    <tutti-top-bar
+      [factoryName]="factoryName()"
+      [isolated]="sync() === 'isolated'"
+      [loading]="loading()"
+      [clients]="!onWelcome()"
+      [settings]="!onWelcome()"
+      [newJob]="!onWelcome()"
+      (clientsClick)="openClients()"
+      (settingsClick)="openSettings()"
+      (newJobClick)="openNewJob()"
+    >
+      @if (sync(); as state) {
+        <tutti-sync-pill tuttiTopBarStatus [state]="state" [multicast]="mesh.mesh()?.group ?? ''" [peers]="peersInSync()" />
+      }
+    </tutti-top-bar>
+  }
   <router-outlet />
 </tutti-app-frame>
 @defer (when newJob.opened(); prefetch on idle) {

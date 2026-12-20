@@ -12,8 +12,24 @@ const SETTINGS = {
 
 const DONE = new Set(['Succeeded', 'Failed', 'Cancelled']);
 
+/** Client tokens of this computer (L2-059): one used, one never used. */
+export const CLIENT_TOKENS = [
+  {
+    id: '0f8c1c1e-0000-4000-8000-000000000001',
+    name: 'Kitchen tablet app with a long name that has to truncate',
+    prefix: 'a1d8',
+    createdAt: '2025-03-03T12:00:00Z',
+    lastUsedAt: '2025-04-19T18:42:00Z',
+    allowedOrigins: ['https://kitchen.local:5173', 'http://192.168.1.40:3000'],
+  },
+  { id: '0f8c1c1e-0000-4000-8000-000000000002', name: 'Release bot', prefix: '0c5a', createdAt: '2025-04-28T12:00:00Z', allowedOrigins: [] },
+];
+
+/** The token POST /api/client-tokens hands out, once. */
+export const NEW_TOKEN = 'tutti_4b7e9c21Qm8xV2kR5nL0pZ3aW7yD1sH6jF9tB4cE9xY';
+
 /** Answers the node's API the way a member of Studio with one peer and five jobs sees it. */
-export async function stubApi(page: Page, options: { jobs?: typeof JOBS; factory?: object | null } = {}) {
+export async function stubApi(page: Page, options: { jobs?: typeof JOBS; factory?: object | null; clientTokens?: object[] } = {}) {
   const jobs = options.jobs ?? JOBS;
   await page.route('**/api/**', async (route) => {
     const url = new URL(route.request().url());
@@ -31,6 +47,11 @@ export async function stubApi(page: Page, options: { jobs?: typeof JOBS; factory
     if (path === '/api/peers') return json([peer()]);
     if (path === '/api/health') return json({ status: 'Healthy', mesh: { status: 'Healthy', mode: 'connected', onlinePeers: 1, group: '239.255.77.77:47700' } });
     if (path === '/api/events') return stream();
+    if (path === '/api/client-tokens' && route.request().method() === 'POST') {
+      const { name } = route.request().postDataJSON();
+      return route.fulfill({ status: 201, json: { id: '0f8c1c1e-0000-4000-8000-000000000009', name, prefix: '4b7e', token: NEW_TOKEN, createdAt: new Date().toISOString() } });
+    }
+    if (path === '/api/client-tokens') return json(options.clientTokens ?? CLIENT_TOKENS);
     if (path === '/api/jobs') {
       const done = url.searchParams.get('status') === 'done';
       const items = jobs.filter((j) => DONE.has(j.status) === done);

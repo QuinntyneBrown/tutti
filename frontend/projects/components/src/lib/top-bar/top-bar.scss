@@ -83,6 +83,41 @@
     margin-inline-start: auto;
   }
 
+  // Clients & network (MP Factory header): a quiet 36px button; the label shows from 992 px.
+  &__clients {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: calc(var(--space-1) * 1.5);
+    block-size: var(--control-height-md);
+    padding-inline: calc(var(--space-1) * 2.5);
+    border: 0;
+    border-radius: var(--radius-md);
+    background-color: transparent;
+    color: var(--color-fg-muted);
+    font: var(--font-weight-medium) var(--font-size-sm) / 1 var(--font-family-sans);
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color var(--duration-fast) var(--ease-standard),
+      color var(--duration-fast) var(--ease-standard);
+
+    &:hover {
+      background-color: var(--color-bg-subtle);
+      color: var(--color-fg-default);
+    }
+  }
+
+  // Under 992 px only the icon shows; the label stays for screen readers and speech input.
+  &__clients-label {
+    position: absolute;
+    overflow: hidden;
+    inline-size: 1px;
+    block-size: 1px;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   &__new-job {
     margin-inline-start: var(--space-1);
   }
@@ -104,6 +139,16 @@
 
   .topbar__actions {
     gap: var(--space-2);
+  }
+}
+
+@media (min-width: 62rem) {
+  .topbar__clients-label {
+    position: static;
+    overflow: visible;
+    inline-size: auto;
+    block-size: auto;
+    clip-path: none;
   }
 }
 

@@ -1,0 +1,62 @@
+// Token status (MP TokenStatus): a 20px label, 11px medium, 4px radius.
+:host {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--space-1) * 1.5);
+  block-size: var(--space-5);
+  padding-inline: calc(var(--space-1) * 1.5);
+  border-radius: var(--radius-sm);
+  font: var(--font-weight-medium) var(--font-size-2xs) / 1 var(--font-family-sans);
+  white-space: nowrap;
+}
+
+:host(.token-status--active) {
+  background-color: var(--color-bg-subtle);
+  color: var(--color-fg-default);
+}
+
+:host(.token-status--never-used) {
+  box-shadow: inset 0 0 0 var(--border-width-hairline) var(--color-border-default);
+  color: var(--color-fg-muted);
+}
+
+:host(.token-status--revoked) {
+  box-shadow: inset 0 0 0 var(--border-width-hairline) var(--color-border-default);
+  color: var(--color-fg-accent);
+}
+
+.token-status__dot {
+  inline-size: calc(var(--space-1) * 1.5);
+  block-size: calc(var(--space-1) * 1.5);
+  border-radius: var(--radius-full);
+  background-color: var(--color-success-solid);
+
+  &--hollow {
+    border: var(--border-width-hairline) solid var(--color-fg-subtle);
+    background-color: transparent;
+  }
+}
+
+.token-status__icon {
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+}
+
+.token-status__date {
+  display: none;
+  color: var(--color-fg-subtle);
+  font-weight: var(--font-weight-regular);
+}
+
+@media (min-width: 62rem) {
+  .token-status__date {
+    display: inline;
+  }
+}
+
+@media (forced-colors: active) {
+  :host {
+    forced-color-adjust: none;
+    border: var(--border-width-hairline) solid CanvasText;
+  }
+}

@@ -9,6 +9,7 @@ export * from './slots/slots';
 export * from './latency/latency';
 export * from './sync-pill/sync-pill';
 export * from './table/table';
+export * from './token-status/token-status';
 export * from './list/list';
 export * from './list-item/list-item';
 export * from './description-list/description-list';
