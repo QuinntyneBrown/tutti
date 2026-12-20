@@ -1,0 +1,65 @@
+{
+  "voice": "af_heart",
+  "bpm": 120,
+  "beatsPerBar": 4,
+  "gapBeats": 1,
+  "outroSeconds": 3,
+  "music": {
+    "file": "../assets/music/en-la-playa-soca.mp3",
+    "offset": 0.27,
+    "duckDb": 16,
+    "betweenDb": 5,
+    "fadeSeconds": 2
+  },
+  "scenes": [
+    {
+      "id": "open",
+      "bars": 5,
+      "lines": [
+        "You queued the wrong task. Can you still stop it? That depends on where it is on the board."
+      ]
+    },
+    {
+      "id": "find",
+      "bars": 5,
+      "lines": [
+        "Start with the status tabs and open the job. A blocked or queued job can be cancelled before an agent starts."
+      ]
+    },
+    {
+      "id": "cancel",
+      "bars": 6,
+      "lines": [
+        "On the job page, choose Cancel job and confirm. If the agent is running, the computer executing the job has to stop it."
+      ]
+    },
+    {
+      "id": "stop",
+      "bars": 7,
+      "lines": [
+        "Tutti first requests a graceful stop. If the process is still alive after five seconds, the worker forces it to stop. Check for any work it already performed."
+      ]
+    },
+    {
+      "id": "success",
+      "bars": 6,
+      "lines": [
+        "This recorded job succeeded. Its page offers neither Cancel job nor Retry. A failed or cancelled job gives the owner a retry option."
+      ]
+    },
+    {
+      "id": "retry",
+      "bars": 6,
+      "lines": [
+        "Retry creates another job from the same draft. It gets its own identifier and links back to the original. To change the prompt, submit a new draft."
+      ]
+    },
+    {
+      "id": "close",
+      "bars": 5,
+      "lines": [
+        "Cancel work you no longer want. Retry only when you want to repeat the same request."
+      ]
+    }
+  ]
+}

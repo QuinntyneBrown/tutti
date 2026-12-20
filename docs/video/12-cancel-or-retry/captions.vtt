@@ -1,0 +1,40 @@
+WEBVTT
+
+00:00:02.000 --> 00:00:06.397
+You queued the wrong task. Can you still stop it? That depends on where it is on the
+
+00:00:06.397 --> 00:00:07.011
+board.
+
+00:00:10.000 --> 00:00:14.644
+Start with the status tabs and open the job. A blocked or queued job can be
+
+00:00:14.644 --> 00:00:16.988
+cancelled before an agent starts.
+
+00:00:20.000 --> 00:00:25.078
+On the job page, choose Cancel job and confirm. If the agent is running, the
+
+00:00:25.078 --> 00:00:28.185
+computer executing the job has to stop it.
+
+00:00:32.000 --> 00:00:36.951
+Tutti first requests a graceful stop. If the process is still alive after five
+
+00:00:36.951 --> 00:00:42.265
+seconds, the worker forces it to stop. Check for any work it already performed.
+
+00:00:46.000 --> 00:00:52.082
+This recorded job succeeded. Its page offers neither Cancel job nor Retry. A failed
+
+00:00:52.082 --> 00:00:55.900
+or cancelled job gives the owner a retry option.
+
+00:00:58.000 --> 00:01:03.336
+Retry creates another job from the same draft. It gets its own identifier and links
+
+00:01:03.336 --> 00:01:07.686
+back to the original. To change the prompt, submit a new draft.
+
+00:01:10.000 --> 00:01:15.484
+Cancel work you no longer want. Retry only when you want to repeat the same request.
