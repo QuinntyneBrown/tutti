@@ -76,11 +76,15 @@ public sealed class TestNode : WebApplicationFactory<Program>
         return this;
     }
 
-    /// <summary>Puts a fake <c>claude</c> executable on the fake PATH and probes it, so the worker can run jobs.</summary>
-    public async Task InstallFakeAgentAsync()
+    /// <summary>
+    /// Puts a fake <c>claude</c> executable (and, unless <paramref name="withGit"/> is false, a fake <c>git</c>, so the node
+    /// has <c>tool:git</c>, L2-022) on the fake PATH and probes it, so the worker can run jobs.
+    /// </summary>
+    public async Task InstallFakeAgentAsync(bool withGit = true)
     {
         var bin = Directory.CreateTempSubdirectory("tutti-bin-").FullName;
         File.WriteAllText(Path.Combine(bin, OperatingSystem.IsWindows() ? "claude.exe" : "claude"), "");
+        if (withGit) File.WriteAllText(Path.Combine(bin, OperatingSystem.IsWindows() ? "git.exe" : "git"), "");
         Services.GetRequiredService<FakeEnvironment>().Variables["PATH"] = bin;
         await Services.GetRequiredService<Tutti.Node.Agents.AgentRegistry>().ProbeAllAsync(CancellationToken.None);
     }

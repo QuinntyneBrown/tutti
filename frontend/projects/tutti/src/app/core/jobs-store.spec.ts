@@ -28,15 +28,20 @@ describe('Stores', () => {
   const active = (r: { url: string; params: { get(k: string): string | null } }) => r.url === '/api/jobs' && r.params.get('status') === 'active';
   const done = (r: { url: string; params: { get(k: string): string | null } }) => r.url === '/api/jobs' && r.params.get('status') === 'done';
 
-  it('reloads the jobs list only when the jobs scope changes', () => {
+  // L2-034; `peers` too, because a computer coming or going changes which queued jobs can run (L2-022 AC2).
+  it('reloads the jobs list only when the jobs or peers scope changes', () => {
     const jobs = TestBed.inject(JobsStore);
     jobs.load();
     http.expectOne(active).flush(page(['a']));
     http.expectOne(done).flush(page([]));
     expect(jobs.items().map((j) => j.jobId)).toEqual(['a']);
 
-    changes.next(new Set(['peers']));
+    changes.next(new Set(['node']));
     http.expectNone((r) => r.url === '/api/jobs');
+
+    changes.next(new Set(['peers']));
+    http.expectOne(active).flush(page(['a']));
+    http.expectOne(done).flush(page([]));
 
     changes.next(new Set(['jobs', 'job:b']));
     http.expectOne(active).flush(page(['b', 'a']));

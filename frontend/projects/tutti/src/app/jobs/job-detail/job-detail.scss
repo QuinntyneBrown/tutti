@@ -117,3 +117,9 @@
   font-variant-numeric: tabular-nums;
   color: var(--color-fg-subtle);
 }
+
+// L2-022 AC2: the capabilities a queued job needs, in the unrunnable warning.
+.job-detail__mono {
+  font-family: var(--font-family-mono);
+  color: var(--color-fg-default);
+}

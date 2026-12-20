@@ -75,6 +75,7 @@ public static class NodeApp
         // L2-024, L2-022: the owner's settings and the capabilities the node advertises.
         builder.Services.AddSingleton<Tutti.Node.Settings.NodeSettingsStore>();
         builder.Services.AddSingleton<Tutti.Node.Settings.NodeCapabilities>();
+        builder.Services.AddSingleton<Tutti.Node.Scheduling.UnrunnableJobs>();
         builder.Services.AddSingleton<JobWorker>();
         builder.Services.AddHostedService(sp => sp.GetRequiredService<JobWorker>());
         // L2-033: changed scopes fan out to /api/events subscribers.

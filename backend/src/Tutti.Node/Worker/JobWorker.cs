@@ -24,6 +24,7 @@ public sealed class JobWorker(
     OutputLog output,
     Security.Redactor redactor,
     NodeSettingsStore settings,
+    NodeCapabilities capabilities,
     TimeProvider time,
     ILogger<JobWorker> logger) : BackgroundService
 {
@@ -83,7 +84,6 @@ public sealed class JobWorker(
         {
             var next = PickNext(current);
             if (next is null) return;
-            if (!agents.Statuses.Any(s => s.Installed && Eligible(next, s.Name))) return;
             var claimed = ledger.Record(new JobClaimed { JobId = next.JobId, Node = ledger.NodeId });
             if (store.GetJob(claimed.JobId) is not { Status: JobStatus.Running } running || running.Node != ledger.NodeId) continue;
             lock (_gate) _running[running.JobId] = Task.Run(() => RunAsync(running, stoppingToken), CancellationToken.None);
@@ -93,6 +93,7 @@ public sealed class JobWorker(
     /// <summary>The best queued job this node can run: highest priority, then oldest.</summary>
     private JobState? PickNext(NodeSettings current)
     {
+        var mine = capabilities.All; // L2-022: only jobs whose every required capability this node has
         string? cursor = null;
         var best = default(JobState);
         do
@@ -102,7 +103,8 @@ public sealed class JobWorker(
             {
                 if (_running.ContainsKey(summary.JobId)) continue;
                 var job = store.GetJob(summary.JobId);
-                if (job is null || job.Status != JobStatus.Queued || !current.AcceptsKind(job.Draft.Kind) || ProfileFor(job) is null) continue;
+                if (job is null || job.Status != JobStatus.Queued || !current.AcceptsKind(job.Draft.Kind)
+                    || Scheduling.Eligibility.Missing(job.Draft, mine).Count > 0 || ProfileFor(job) is null) continue;
                 if (best is null || job.Draft.Priority > best.Draft.Priority
                     || job.Draft.Priority == best.Draft.Priority && job.CreatedTimestamp < best.CreatedTimestamp)
                     best = job;
@@ -119,9 +121,6 @@ public sealed class JobWorker(
         var installed = agents.Statuses.Where(s => s.Installed && (wanted is null || s.Name == wanted)).Select(s => agents.Find(s.Name));
         return installed.FirstOrDefault();
     }
-
-    private static bool Eligible(JobState job, string agent) =>
-        job.Draft.RequiredCapabilities.Where(c => c.StartsWith("agent:", StringComparison.Ordinal)).All(c => c == $"agent:{agent}");
 
     private async Task RunAsync(JobState job, CancellationToken stoppingToken)
     {

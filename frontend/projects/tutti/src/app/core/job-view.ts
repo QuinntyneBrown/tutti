@@ -58,6 +58,24 @@ export function duration(ms: number): string {
 }
 
 /** How long ago, for notes: "30 s", "3 min", "2 h". */
+/** A queued job warns that nobody can run it only after it has waited this long (L2-022 AC2). */
+export const UNRUNNABLE_AFTER_MS = 10_000;
+
+/** What a queued job needs that no online computer has, once it has waited 10 s; otherwise null. */
+export function unrunnableNeeds(job: Pick<JobSummary, 'status' | 'createdAt' | 'missingCapabilities'>, now: number): string | null {
+  if (job.status !== 'Queued' || !job.missingCapabilities?.length) return null;
+  return now - Date.parse(job.createdAt) >= UNRUNNABLE_AFTER_MS ? job.missingCapabilities.join(', ') : null;
+}
+
+/**
+ * The capabilities in `picked` that no online computer has (L2-037 AC4): this computer and the
+ * online peers.
+ */
+export function unavailableCapabilities(picked: readonly string[], self: readonly string[], peers: readonly PeerInfo[]): string[] {
+  const online = new Set([...self, ...peers.filter((p) => p.status === 'online').flatMap((p) => p.capabilities)]);
+  return picked.filter((c) => !online.has(c));
+}
+
 export function ago(ms: number): string {
   const s = Math.max(0, Math.floor(ms / 1000));
   if (s < 60) return `${s} s`;
@@ -157,7 +175,11 @@ export function jobRowOf(job: JobSummary, ctx: RowContext): JobRow {
     case 'Queued':
       return {
         ...base,
-        note: join(attemptNote(job), `queued ${ago(ctx.now - Date.parse(job.createdAt))}`),
+        note: join(
+          attemptNote(job),
+          (needs => (needs ? `Needs ${needs}` : null))(unrunnableNeeds(job, ctx.now)),
+          `queued ${ago(ctx.now - Date.parse(job.createdAt))}`,
+        ),
         time: 'waiting',
         timeTone: 'quiet',
       };

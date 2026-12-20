@@ -127,7 +127,7 @@ Work the epics in this order:
 | 046 | [Supersede concurrent duplicate jobs](046-supersede-concurrent-duplicates.md) | Slice | Open |
 | 047 | [Node settings API and capabilities](047-node-settings-and-capabilities.md) | Slice | Completed |
 | 048 | [Owner consent to accept jobs](048-owner-consent.md) | Slice | Completed |
-| 049 | [Capability matching and eligibility](049-capability-matching.md) | Slice | Open |
+| 049 | [Capability matching and eligibility](049-capability-matching.md) | Slice | Completed |
 | 050 | [Claim protocol](050-claim-protocol.md) | Slice | Open |
 | 051 | [Computers strip](051-computers-strip.md) | Slice | Completed |
 | 052 | [Node settings drawer](052-node-settings-drawer.md) | Slice | Open |

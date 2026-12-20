@@ -1,4 +1,4 @@
-// Traces to: L2-037
+// Traces to: L2-037 (AC4: capability warning, issue 049)
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -6,6 +6,8 @@ import { Router, provideRouter } from '@angular/router';
 import { ToastService } from '@tutti/components';
 import { NewJobDialog } from './new-job-dialog';
 import { JobDraftStore } from '../../core/job-draft-store';
+import { NodeInfoStore } from '../../core/node-info';
+import { PeersStore, type PeerInfo } from '../../core/peers-store';
 
 describe('NewJobDialog', () => {
   let http: HttpTestingController;
@@ -42,6 +44,27 @@ describe('NewJobDialog', () => {
   };
   const button = (el: HTMLElement, name: string) =>
     [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => text(b) === name || b.getAttribute('aria-label') === name)!;
+
+  // L2-037 AC4: a capability no online computer has is called out while the dialog is open.
+  it('warns about a picked capability that no online computer has', async () => {
+    TestBed.inject(NodeInfoStore).node.set({ nodeId: 'self', name: 'Here', capabilities: ['os:macos', 'agent:claude'] });
+    const peer = (status: PeerInfo['status'], capabilities: string[]) => ({ nodeId: status, name: status, status, capabilities }) as PeerInfo;
+    TestBed.inject(PeersStore).peers.set([peer('online', ['os:linux', 'tool:node']), peer('offline', ['label:gpu'])]);
+    const { el, fixture } = await render();
+    const caps = field(el, 'Required capabilities');
+    const tags = caps.querySelector<HTMLInputElement>('input')!;
+    for (const tag of ['os:macos', 'tool:node']) {
+      type(tags, tag);
+      tags.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await fixture.whenStable();
+    }
+    expect(caps.querySelector('.field__warning')).toBeNull();
+
+    type(tags, 'label:gpu');
+    tags.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await fixture.whenStable();
+    expect(text(caps.querySelector('.field__warning'))).toBe('No online computer has label:gpu. The job will wait until one joins.');
+  });
 
   it('opens as a modal dialog with focus on the title', async () => {
     const { el } = await render();

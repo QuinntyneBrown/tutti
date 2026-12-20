@@ -21,6 +21,8 @@ export interface JobSummary {
   startedAt?: string | null;
   completedAt?: string | null;
   dependsOn: string[];
+  /** For a queued job no online computer can run, what the closest one lacks (L2-022 AC2). */
+  missingCapabilities?: string[] | null;
 }
 
 export interface JobPage {
@@ -56,7 +58,8 @@ export class JobsStore {
 
   constructor() {
     const sub = inject(RealtimeEvents)
-      .changes.pipe(filter((scopes) => scopes.has('jobs')))
+      // `peers`: a computer coming or going changes which queued jobs can run (L2-022 AC2).
+      .changes.pipe(filter((scopes) => scopes.has('jobs') || scopes.has('peers')))
       .subscribe(() => this.load());
     inject(DestroyRef).onDestroy(() => sub.unsubscribe());
   }

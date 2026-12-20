@@ -17,6 +17,8 @@ export interface NodeInfo {
   nodeId: string;
   name: string;
   agents?: AgentStatus[];
+  /** What this computer advertises (L2-022): os:*, agent:*, tool:*, label:*. */
+  capabilities?: string[];
 }
 
 export type LoadState = 'loading' | 'ready' | 'error';

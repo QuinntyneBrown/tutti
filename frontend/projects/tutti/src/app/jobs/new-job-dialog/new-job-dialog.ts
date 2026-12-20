@@ -28,7 +28,9 @@ import {
   type SegmentedValue,
 } from '@tutti/components';
 import { JobDraftStore, type JobDraftValue } from '../../core/job-draft-store';
-import { JOB_KINDS } from '../../core/job-view';
+import { JOB_KINDS, unavailableCapabilities } from '../../core/job-view';
+import { NodeInfoStore } from '../../core/node-info';
+import { PeersStore } from '../../core/peers-store';
 
 export type Field = 'title' | 'prompt' | 'repo' | 'ref' | 'caps' | 'kind' | 'priority' | 'attempts' | 'push';
 
@@ -82,6 +84,8 @@ export class NewJobDialog {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   private readonly draft = inject(JobDraftStore);
+  private readonly node = inject(NodeInfoStore);
+  private readonly peers = inject(PeersStore);
 
   readonly open = model(false);
 
@@ -92,6 +96,11 @@ export class NewJobDialog {
   protected readonly busy = signal(false);
   protected readonly failed = signal(false);
   protected readonly errors = signal<Partial<Record<Field, string>>>({});
+  /** L2-037 AC4: picked capabilities that no online computer has. */
+  protected readonly capabilityWarning = computed(() => {
+    const missing = unavailableCapabilities(this.v().capabilities, this.node.node()?.capabilities ?? [], this.peers.peers());
+    return missing.length ? `No online computer has ${missing.join(' or ')}. The job will wait until one joins.` : '';
+  });
   protected readonly errorCount = computed(() => Object.keys(this.errors()).length);
   protected readonly errorLead = computed(() => {
     const n = this.errorCount();

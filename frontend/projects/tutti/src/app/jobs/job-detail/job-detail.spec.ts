@@ -1,6 +1,6 @@
 // Traces to: L2-038 (AC1 streamed output for jobs on this computer, issue 062), L2-053, L2-019 AC2
 import { TestBed } from '@angular/core/testing';
-import { signal } from '@angular/core';
+import { signal, type WritableSignal } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router, provideRouter } from '@angular/router';
@@ -200,6 +200,23 @@ describe('JobDetail drawer', () => {
     const { fixture } = await load();
     fixture.destroy();
     expect(stream()[0].closed).toBe(true);
+  });
+
+  // L2-022 AC2: a queued job no online computer can run says so, and what it needs, after 10 s.
+  it('warns that no online computer can run a queued job', async () => {
+    const items = TestBed.inject(JobsStore).items as WritableSignal<Partial<JobSummary>[]>;
+    items.update((all) => [...all, { jobId: ID, status: 'Queued', createdAt: at(2), dependsOn: [], missingCapabilities: ['os:macos', 'label:gpu'] }]);
+    const { el } = await load(job({ status: 'Queued', node: null, startedAt: null, createdAt: at(2) }), events, []);
+    expect(text(el.querySelector('.job-detail__unrunnable'))).toBe(
+      'No online computer can run this job. It needs os:macos, label:gpu, and stays queued until a computer that has it is online.',
+    );
+  });
+
+  it('does not warn while the job has waited less than 10 s', async () => {
+    const items = TestBed.inject(JobsStore).items as WritableSignal<Partial<JobSummary>[]>;
+    items.update((all) => [...all, { jobId: ID, status: 'Queued', createdAt: at(0.05), dependsOn: [], missingCapabilities: ['os:macos'] }]);
+    const { el } = await load(job({ status: 'Queued', node: null, startedAt: null, createdAt: at(0.05) }), events, []);
+    expect(el.querySelector('.job-detail__unrunnable')).toBeNull();
   });
 
   // L2-034: only this job's scope reloads it.

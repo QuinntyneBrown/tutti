@@ -19,6 +19,7 @@ import {
   type Priority,
 } from '@tutti/components';
 import { Clock, clockTime, clockTimeSeconds, duration } from '../../core/clock';
+import { unrunnableNeeds } from '../../core/job-view';
 import { JobDetailStore, type JobEvent } from '../../core/job-detail-store';
 import { JobsStore } from '../../core/jobs-store';
 import { NodeInfoStore } from '../../core/node-info';
@@ -110,6 +111,13 @@ export class JobDetail implements OnDestroy {
       .items()
       .filter((j) => j.dependsOn?.includes(id))
       .map((j) => ({ id: j.jobId, title: j.title }));
+  });
+  /** L2-022 AC2: what a queued job needs that no online computer has, after 10 s. */
+  protected readonly unrunnable = computed(() => {
+    const j = this.job();
+    const summary = this.jobs.items().find((s) => s.jobId === this.id());
+    if (j?.status !== 'Queued' || !summary) return null;
+    return unrunnableNeeds({ ...summary, status: j.status, createdAt: j.createdAt }, this.now());
   });
   protected readonly failure = computed(() => {
     const j = this.job();

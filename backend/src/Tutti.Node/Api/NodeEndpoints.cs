@@ -20,9 +20,10 @@ public static class NodeEndpoints
 
         // L2-018 AC2: this node's stable identity.
         // L2-028 AC1: and the probe result of each agent profile.
-        api.MapGet("/node", (CurrentNode current, AgentRegistry agents) =>
+        // L2-022: and the capabilities it advertises.
+        api.MapGet("/node", (CurrentNode current, AgentRegistry agents, Settings.NodeCapabilities capabilities) =>
             current.Identity is { } id
-                ? Results.Ok(new { nodeId = id.NodeId, name = id.Name, agents = agents.Statuses })
+                ? Results.Ok(new { nodeId = id.NodeId, name = id.Name, agents = agents.Statuses, capabilities = capabilities.All })
                 : Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: "Storage is unavailable"));
 
         // L2-018 AC3 (storage); mesh and agents join in later slices (L2-054).

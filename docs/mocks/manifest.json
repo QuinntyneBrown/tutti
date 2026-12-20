@@ -125,7 +125,8 @@
         "job-failed",
         "cancelling",
         "busy",
-        "failed"
+        "failed",
+        "unrunnable"
       ],
       "not_applicable": {
         "invalid": "Read-only drawer; Cancel and Retry take no input."

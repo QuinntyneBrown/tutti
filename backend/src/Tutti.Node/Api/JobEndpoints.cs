@@ -32,7 +32,8 @@ public static class JobEndpoints
         });
 
         // L2-036 AC3: list jobs with filters and cursor paging.
-        api.MapGet("/jobs", (string? status, string? kind, Guid? node, string? q, int? limit, string? cursor, JobQueries queries) =>
+        api.MapGet("/jobs", (string? status, string? kind, Guid? node, string? q, int? limit, string? cursor, JobQueries queries,
+            Scheduling.UnrunnableJobs warnings) =>
         {
             var errors = new Dictionary<string, string[]>();
             if (status is not null && !JobQueries.StatusGroups.ContainsKey(status))
@@ -47,7 +48,8 @@ public static class JobEndpoints
             if (cursor is not null && !JobQueries.IsValidCursor(cursor)) errors["cursor"] = ["Unknown cursor."];
             if (errors.Count > 0) return Results.ValidationProblem(errors, title: "The query is not valid");
 
-            return Results.Ok(queries.List(new JobQuery(status, parsedKind, node, q, limit ?? 50, cursor)));
+            var page = queries.List(new JobQuery(status, parsedKind, node, q, limit ?? 50, cursor));
+            return Results.Ok(page with { Items = page.Items.Select(warnings.Annotate).ToList() });
         });
 
         api.MapGet("/jobs/{id:guid}", (Guid id, LedgerStore store) =>

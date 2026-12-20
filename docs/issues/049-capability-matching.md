@@ -1,6 +1,6 @@
 # 049 — Capability matching and eligibility
 
-**Status:** Open · **Claimed by:** stream B · **Type:** Slice · **Journey:** J08 · **Effort:** 2.5 days
+**Status:** Completed · **Type:** Slice · **Journey:** J08 · **Effort:** 2.5 days
 
 Epic: [043 — Replicated ledger and distributed scheduling](043-epic-distributed-scheduling.md)
 
@@ -17,7 +17,9 @@ Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status
 
 ## Design
 
-- Detailed design to write: `docs/detailed-designs/scheduling/eligibility/README.md`
+- Detailed design: [`docs/detailed-designs/scheduling/eligibility/README.md`](../detailed-designs/scheduling/eligibility/README.md)
+- Magic Patterns: Tutti App design, `NewJobDialog` (invalid: the gpu warning), job rows ("Needs os:macos") and `JobDetailDrawer` (queued job with `needs`, added in this slice)
+- Mocks: `docs/mocks/dialogs/new-job/invalid`, `docs/mocks/dialogs/job-detail/unrunnable` (added)
 
 ## Depends on
 
@@ -38,11 +40,17 @@ Write each test first and watch it fail for the expected reason.
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [x] 3. Magic Patterns design confirmed (UI) — N/A: no visible change
-- [x] 4. HTML mocks match the design (UI) — N/A: no visible change
-- [x] 5. Design system updated (UI) — N/A: no visible change
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI) — the slice does have visible changes (the N/A was wrong): the New job warning and the "Needs" row note were in the design; the drawer warning for a queued job with `needs` was added to `JobDetailDrawer` in the Tutti App design
+- [x] 4. HTML mocks match the design (UI) — added `dialogs/job-detail/unrunnable`; `new-job/invalid` and the factory rows already showed the rest
+- [x] 5. Design system updated (UI) — nothing new: the warning `InlineMessage` and the form-field warning already exist
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+
+## Notes
+
+- 2026-12-19: completed. Acceptance tests: `backend/tests/Tutti.Acceptance/CapabilityMatchingTests.cs` (AC1 on this node, `tool:git` for a repository, AC2 `missingCapabilities` and its clearing when a peer with the label comes online, own capabilities on `GET /api/node`), `job-view.spec.ts` (row note after 10 s), `job-detail.spec.ts` (drawer warning) and `new-job-dialog.spec.ts` (L2-037 AC4).
+- Copy follows the design: "computer", not "node", in L2-022 AC2 and L2-037 AC4.
+- Test support: `InstallFakeAgentAsync` now also puts a fake `git` on the fake `PATH`, since a node without git no longer takes repository jobs.

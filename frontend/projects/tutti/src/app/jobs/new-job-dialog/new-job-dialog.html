@@ -44,12 +44,12 @@
       </tutti-form-field>
     </tutti-form-row>
 
-    <!-- TODO(issue 049): "No online computer has <capability>" warning (L2-037 AC4). -->
     <tutti-form-field
       label="Required capabilities"
       optional
       help="Only computers with every one of these can run the job. Press Enter after each."
       [error]="errors().caps ?? ''"
+      [warning]="capabilityWarning()"
     >
       <tutti-tag-input placeholder="os:macos, tool:node…" [disabled]="busy()" [value]="v().capabilities" (valueChange)="set('capabilities', [...$event])" />
     </tutti-form-field>

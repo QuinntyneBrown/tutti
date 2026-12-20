@@ -56,6 +56,6 @@ A 400 keeps the dialog open with field errors; a 202 closes it with a toast.
 
 ## Notes
 
-- The capability warning (AC4, "No online node has <capability>") comes with peer capabilities in slice 049, and the dependency picker with slice 060.
+- The capability warning (AC4) is in [Capability matching and eligibility](../../scheduling/eligibility/README.md); the dependency picker comes with slice 060.
 - Magic Patterns shows kind, priority and attempts as segmented controls; the older mocks used selects, and were updated.
 - **Cut-over to `@tutti/components` (major-fixes).** The dialog is `tutti-dialog` with `tutti-form-field`, `tutti-segmented-control`, `tutti-text-field`, `tutti-textarea`, `tutti-tag-input` and `tutti-switch`, mounted once in the shell with `@defer (when NewJobDialogState.opened())` and opened from the header and the empty Jobs panel. The error summary is a `tutti-inline-message` ("2 fields need attention before the job can be queued."), the service failure reads "The job wasn't queued." (MP copy), and focus moves to the first `aria-invalid` control. `Toasts` and `ToastRegion` are replaced by the library `ToastService` and `tutti-toast-region`; **View job** navigates to `/jobs/<id>`.

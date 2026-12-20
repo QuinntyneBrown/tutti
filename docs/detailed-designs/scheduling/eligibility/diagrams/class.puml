@@ -1,0 +1,39 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Capability matching and eligibility
+
+class Eligibility <<static>> {
+  +Required(draft): string[]
+  +Missing(draft, capabilities): string[]
+  +CanTake(draft, accepting, freeSlots, capabilities): bool
+  +MissingOnline(draft, onlineNodes): string[]?
+}
+class UnrunnableJobs {
+  +Annotate(summary): JobSummary
+}
+class JobWorker
+class NodeCapabilities {
+  +All: string[]
+}
+class PeerTable {
+  +Snapshot(): Peer[]
+}
+class JobSummary <<record>> {
+  +MissingCapabilities: string[]?
+}
+JobWorker ..> Eligibility : Missing
+JobWorker --> NodeCapabilities
+UnrunnableJobs ..> Eligibility : MissingOnline
+UnrunnableJobs --> NodeCapabilities : this node
+UnrunnableJobs --> PeerTable : online peers
+UnrunnableJobs ..> JobSummary
+@enduml

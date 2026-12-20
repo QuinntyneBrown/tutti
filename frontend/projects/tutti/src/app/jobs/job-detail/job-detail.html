@@ -25,6 +25,10 @@
             <div class="job-detail__facts">
               @if (failure(); as f) {
                 <tutti-inline-message tone="danger" class="job-detail__failure">{{ f }}</tutti-inline-message>
+              } @else if (unrunnable(); as needs) {
+                <tutti-inline-message tone="warning" lead="No online computer can run this job." class="job-detail__unrunnable">
+                  It needs <span class="job-detail__mono">{{ needs }}</span>, and stays queued until a computer that has it is online.
+                </tutti-inline-message>
               } @else if (j.status === 'Cancelled' && j.reason) {
                 <tutti-inline-message tone="warning">Cancelled · {{ j.reason }}</tutti-inline-message>
               }

@@ -13,7 +13,8 @@ public sealed record JobQuery(string? Status = null, JobKind? Kind = null, Guid?
 public sealed record JobSummary(
     Guid JobId, JobKind Kind, string Title, JobPriority Priority, [property: System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<JobStatus>))] JobStatus Status,
     Guid? Node, int AttemptCount, int MaxAttempts, bool CancelRequested, string? Reason,
-    DateTimeOffset CreatedAt, DateTimeOffset? StartedAt, DateTimeOffset? CompletedAt, IReadOnlyList<Guid> DependsOn)
+    DateTimeOffset CreatedAt, DateTimeOffset? StartedAt, DateTimeOffset? CompletedAt, IReadOnlyList<Guid> DependsOn,
+    IReadOnlyList<string>? MissingCapabilities = null)
 {
     public static JobSummary From(JobState s) => new(
         s.JobId, s.Draft.Kind, s.Draft.Title, s.Draft.Priority, s.Status, s.Node, s.AttemptCount, s.Draft.MaxAttempts,

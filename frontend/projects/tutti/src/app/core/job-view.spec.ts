@@ -1,4 +1,4 @@
-// Traces to: L2-036, L2-039
+// Traces to: L2-036, L2-039, L2-022 AC2
 import { activityOf, computerName, countsOf, jobRowOf, matches, peerComputerOf, selfComputerOf } from './job-view';
 import { JOBS, NODE, PEER_ID, SELF_ID, at, job, peer } from '../testing/fixtures';
 
@@ -34,6 +34,15 @@ describe('job view', () => {
       expect.objectContaining({ note: 'exit code 1', noteTone: 'failed', time: '12:15', timeTone: 'failed', computer: 'node 22222222' }),
     );
     expect(jobRowOf(job({ jobId: 'x', status: 'Blocked', dependsOn: ['a', 'b'] }), { names, now, titles }).note).toBe('Waits for 2 jobs');
+  });
+
+  // L2-022 AC2 (MP job row "Needs os:macos"): after 10 s, a job no online computer can run says what it needs.
+  it('says what a queued job needs once it has waited 10 s and no online computer can run it', () => {
+    const titles = new Map<string, string>();
+    const stuck = (seconds: number) =>
+      job({ jobId: 'n', status: 'Queued', createdAt: new Date(now - seconds * 1000).toISOString(), missingCapabilities: ['os:macos', 'label:gpu'] });
+    expect(jobRowOf(stuck(120), { names, now, titles }).note).toBe('Needs os:macos, label:gpu · queued 2 min');
+    expect(jobRowOf(stuck(5), { names, now, titles }).note).toBe('queued 5 s');
   });
 
   it('counts each status tab and filters by status, kind and title', () => {
