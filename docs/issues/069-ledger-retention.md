@@ -1,6 +1,6 @@
 # 069 — Ledger retention and compaction
 
-**Status:** Open · **Type:** Slice · **Journey:** J15 · **Effort:** 3 days
+**Status:** Open · **Claimed by:** stream A · **Type:** Slice · **Journey:** J15 · **Effort:** 3 days
 
 Epic: [043 — Replicated ledger and distributed scheduling](043-epic-distributed-scheduling.md)
 
