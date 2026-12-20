@@ -15,11 +15,13 @@ public sealed record JobSummary(
     Guid JobId, JobKind Kind, string Title, JobPriority Priority, [property: System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<JobStatus>))] JobStatus Status,
     Guid? Node, int AttemptCount, int MaxAttempts, bool CancelRequested, string? Reason,
     DateTimeOffset CreatedAt, DateTimeOffset? StartedAt, DateTimeOffset? CompletedAt, IReadOnlyList<Guid> DependsOn,
-    IReadOnlyList<string>? MissingCapabilities = null, JobRepository? Repository = null)
+    IReadOnlyList<string>? MissingCapabilities = null, JobRepository? Repository = null, Jobs.JobClient? Client = null)
 {
+    /// <summary>The row for <paramref name="s"/>; <see cref="Client"/> is the client that sent it, for the Jobs page (L2-063 AC1).</summary>
     public static JobSummary From(JobState s) => new(
         s.JobId, s.Draft.Kind, s.Draft.Title, s.Draft.Priority, s.Status, s.Node, s.AttemptCount, s.Draft.MaxAttempts,
-        s.CancelRequested, s.Reason, s.CreatedAt, s.StartedAt, s.CompletedAt, s.Draft.DependsOn, Repository: s.Draft.Repository);
+        s.CancelRequested, s.Reason, s.CreatedAt, s.StartedAt, s.CompletedAt, s.Draft.DependsOn, Repository: s.Draft.Repository,
+        Client: s.Client);
 }
 
 public sealed record JobPage(IReadOnlyList<JobSummary> Items, int Total, string? NextCursor);

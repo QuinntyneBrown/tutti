@@ -49,6 +49,10 @@ export class App {
   protected readonly onWelcome = computed(() => this.url().startsWith('/welcome'));
   /** The Settings page (L2-059), which has its own app bar; /settings alone is the drawer. */
   protected readonly onSettingsPage = computed(() => this.url().startsWith('/settings/'));
+  /** A job's own page (L2-038), which also has its own app bar. */
+  protected readonly onJobPage = computed(() => /^\/jobs\/[^/?#]+/.test(this.url()));
+  /** Pages that draw their own app bar instead of the top bar. */
+  protected readonly ownBar = computed(() => this.onSettingsPage() || this.onJobPage());
   /** The factory's name; this computer's name while membership is not known. */
   protected readonly factoryName = computed(() =>
     this.onWelcome() ? null : (this.factory.factory()?.name ?? this.node.node()?.name ?? null),

@@ -5,6 +5,13 @@ import { RealtimeEvents } from './realtime-events';
 
 export type JobStatus = 'Blocked' | 'Queued' | 'Running' | 'Succeeded' | 'Failed' | 'Cancelled';
 
+/** The client program that sent a job (L2-062, L2-063): its name when it sent it, and a command line or a web app. */
+export interface JobClient {
+  id: string;
+  name: string;
+  kind: 'cli' | 'web';
+}
+
 /** A row of GET /api/jobs. The API leaves null fields out, so they are optional here. */
 export interface JobSummary {
   jobId: string;
@@ -25,6 +32,8 @@ export interface JobSummary {
   missingCapabilities?: string[] | null;
   /** Where it runs (L2-036 AC7): shown as repo@ref under the title. */
   repository?: { url: string; ref?: string | null } | null;
+  /** The client that sent it; none for a job queued in the Tutti app (L2-063). */
+  client?: JobClient | null;
 }
 
 export interface JobPage {

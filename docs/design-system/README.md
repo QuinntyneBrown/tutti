@@ -120,6 +120,7 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 | [Output log](components/output-log.html) | Live agent output with clock times | live, finished, failed | streaming, scrolled up |
 | [Settings parts](components/settings-parts.html) | Setting row, toggle tags, agent check, join code | setting row, toggle tags, agent check, join code | on/off, masked/revealed |
 | [Settings layout](components/settings-layout.html) | The Settings page frame: back link, sections, heading | side nav, tabs | current section |
+| [Page layout](components/page-layout.html) | A page of its own under the factory: the Jobs link back and one column | — | back link hover |
 | [Copy button](components/copy-button.html) | Copies a text and says so for a moment | default, compact | copied |
 | [Token status](components/token-status.html) | A client token's status | active, never used, revoked | — |
 | [Consent list](components/consent-list.html) | What accepting jobs means, item by item | three items | — |

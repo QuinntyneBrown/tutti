@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { FACTORY, JOBS, JOIN_CODE, NODE, detail, peer } from '../projects/tutti/src/app/testing/fixtures';
+import { FACTORY, JOBS, JOIN_CODE, NODE, PEER_ID, at, detail, job, peer } from '../projects/tutti/src/app/testing/fixtures';
 
 const SETTINGS = {
   name: NODE.name,
@@ -34,12 +34,26 @@ export const CLIENT_TOKENS = [
   },
 ];
 
+const LEDGER = { url: 'git@github.com:harbourlabs/ledger-api.git', ref: 'main' };
+
+/** Jobs that client programs sent (L2-063): one from a command line, one from a web app with a long name. */
+export const CLIENT_JOBS = [
+  job({
+    jobId: 'f6', kind: 'spec', title: 'Write release notes for 2.4', status: 'Queued', createdAt: at(14, 18), repository: LEDGER,
+    client: { id: CLIENT_TOKENS[1].id, name: 'Release bot', kind: 'cli' },
+  }),
+  job({
+    jobId: 'g7', kind: 'implement', title: 'Add pantry list sync', status: 'Running', node: PEER_ID, startedAt: at(14, 12), repository: LEDGER,
+    client: { id: CLIENT_TOKENS[0].id, name: CLIENT_TOKENS[0].name, kind: 'web' },
+  }),
+];
+
 /** The token POST /api/client-tokens hands out, once. */
 export const NEW_TOKEN = 'tutti_4b7e9c21Qm8xV2kR5nL0pZ3aW7yD1sH6jF9tB4cE9xY';
 
-/** Answers the node's API the way a member of Studio with one peer and five jobs sees it. */
+/** Answers the node's API the way a member of Studio with one peer and seven jobs, two from clients, sees it. */
 export async function stubApi(page: Page, options: { jobs?: typeof JOBS; factory?: object | null; clientTokens?: object[] } = {}) {
-  const jobs = options.jobs ?? JOBS;
+  const jobs = options.jobs ?? [...JOBS, ...CLIENT_JOBS];
   await page.route('**/api/**', async (route) => {
     const url = new URL(route.request().url());
     const path = url.pathname;

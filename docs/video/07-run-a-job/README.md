@@ -28,5 +28,5 @@ issue [015](../../issues/015-isolated-job-workspace.md)) and running the agent
 
 | File | What |
 |------|------|
-| `docs/mocks/dialogs/new-job/default.html`, `docs/mocks/dialogs/job-detail/succeeded.html` | Screens (dark theme) |
+| `docs/mocks/dialogs/new-job/default.html`, `docs/mocks/pages/job/succeeded.html` | Screens (dark theme) |
 | `backend/src/Tutti.Node/Worker/JobWorker.cs` | `Winner` |

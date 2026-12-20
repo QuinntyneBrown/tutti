@@ -264,22 +264,37 @@ describe('Factory page', () => {
     });
   });
 
-  describe('Job detail', () => {
-    // L2-038: a row opens /jobs/:id over the page; closing returns to /jobs.
-    it('opens the job detail drawer from a row and closes it back to /jobs', async () => {
-      const app = await ready();
-      (app.el.querySelectorAll<HTMLButtonElement>('.job-list__row')[2]).click();
+  describe('Job page', () => {
+    // L2-063 AC7, L2-038: a row opens the job's own page at /jobs/:id; Jobs returns to the list, still filtered.
+    it('opens the job\'s page from a row and returns to the list as it was', async () => {
+      const app = await renderApp('/jobs?status=running');
+      TestBed.inject(Clock).now.set(new Date(at(14, 20)).getTime());
+      await app.node();
+      await app.jobs(JOBS);
+      expect(app.all('.job-list__title')).toEqual(['Implement CSV invoice export endpoint']);
+      app.el.querySelector<HTMLButtonElement>('.job-list__row')!.click();
       await app.stable();
-      expect(app.router.url).toBe('/jobs/b2');
+      expect(app.router.url).toBe('/jobs/b2?status=running');
       await app.detail(detail({ jobId: 'b2' }), [], ['Cloned ledger-api']);
-      const drawer = app.el.querySelector('app-job-detail [role="dialog"]')!;
-      expect(drawer.querySelector('.drawer__title')?.textContent?.trim()).toBe('Implement CSV invoice export endpoint');
-      expect(app.el.querySelector('main#main.factory-layout')).not.toBeNull();
 
-      buttonNamed(drawer, 'Close').click();
+      expect(app.el.querySelector('main#main.factory-layout')).toBeNull();
+      expect(app.el.querySelector('tutti-top-bar')).toBeNull();
+      const page = app.el.querySelector('app-job-detail tutti-page-layout')!;
+      expect(page.querySelector('main#main h1')?.textContent?.trim()).toBe('Implement CSV invoice export endpoint');
+      expect(page.querySelector('.job-detail__eyebrow tutti-status-label')?.textContent?.trim()).toBe('Running');
+      expect([...page.querySelectorAll('.job-detail__actions button')].map((b) => b.textContent?.trim())).toEqual(['Cancel job']);
+      expect(page.querySelector('dl')?.textContent).toContain('Sent by');
+      expect(page.querySelector('h2.output-log__title')?.textContent?.trim()).toBe('Live output');
+
+      const back = page.querySelector<HTMLAnchorElement>('a.page-layout__back')!;
+      expect(back.getAttribute('href')).toBe('/jobs?status=running');
+      back.click();
       await app.stable();
-      expect(app.router.url).toBe('/jobs');
+      expect(app.router.url).toBe('/jobs?status=running');
       expect(app.el.querySelector('app-job-detail')).toBeNull();
+      expect(app.el.querySelector('main#main.factory-layout')).not.toBeNull();
+      expect(app.el.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toContain('Running');
+      expect(app.all('.job-list__title')).toEqual(['Implement CSV invoice export endpoint']);
     });
 
     // L2-038 AC4: an unknown id is a "Job not found" page with a link back to /jobs.
@@ -293,6 +308,7 @@ describe('Factory page', () => {
       buttonNamed(app.el, 'Back to jobs').click();
       await app.stable();
       expect(app.router.url).toBe('/jobs');
+      await app.jobs();
       expect(app.el.querySelector('main#main.factory-layout')).not.toBeNull();
     });
   });

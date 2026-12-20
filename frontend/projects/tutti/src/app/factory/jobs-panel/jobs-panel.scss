@@ -24,6 +24,17 @@
   color: var(--color-fg-muted);
 }
 
+// L2-063: Sent by (MP max-w-[11rem]): a long client name cuts inside the select instead of widening the filters.
+.job-filters__sender {
+  min-inline-size: 0;
+  max-inline-size: 15rem;
+
+  tutti-select {
+    min-inline-size: 0;
+    max-inline-size: 11rem;
+  }
+}
+
 .job-filters__kind-label {
   position: absolute;
   inline-size: 1px;

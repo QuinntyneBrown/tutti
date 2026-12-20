@@ -2,7 +2,7 @@ import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { filter, forkJoin } from 'rxjs';
 import { EVENT_SOURCE, EventSourceLike, RealtimeEvents } from './realtime-events';
-import type { JobStatus } from './jobs-store';
+import type { JobClient, JobStatus } from './jobs-store';
 
 /** What the user asked for (L2-020), as GET /api/jobs/{id} returns it. */
 export interface JobDraftDetail {
@@ -42,6 +42,8 @@ export interface JobDetail {
   result?: JobResult | null;
   reason?: string | null;
   supersededBy?: string | null;
+  /** The client that sent it; none for a job queued in the Tutti app (L2-063 AC2). */
+  client?: JobClient | null;
 }
 
 /** One ledger event of the job (L2-053), as GET /api/jobs/{id}/events returns it. */

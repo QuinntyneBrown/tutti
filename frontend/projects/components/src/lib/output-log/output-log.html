@@ -1,6 +1,10 @@
-<section class="output-log" [attr.aria-labelledby]="titleId">
+<section class="output-log" [class.output-log--boxed]="boxed()" [attr.aria-labelledby]="titleId">
   <div class="output-log__head">
-    <h3 class="output-log__title" [id]="titleId">{{ heading() }}</h3>
+    @if (headingLevel() === 2) {
+      <h2 class="output-log__title" [id]="titleId">{{ heading() }}</h2>
+    } @else {
+      <h3 class="output-log__title" [id]="titleId">{{ heading() }}</h3>
+    }
     @if (meta()) {
       <span class="output-log__meta">{{ meta() }}</span>
     }

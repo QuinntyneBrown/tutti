@@ -135,3 +135,26 @@
     visibility: hidden;
   }
 }
+
+// On a page (MP Job Detail): no inset head; the lines sit in a bordered, rounded surface box, 24rem high at most.
+.output-log--boxed {
+  .output-log__head {
+    padding: 0;
+  }
+
+  .output-log__frame {
+    border: var(--border-width-hairline) solid var(--color-border-default);
+    border-radius: var(--radius-md);
+    background-color: var(--color-bg-surface);
+  }
+
+  .output-log__lines {
+    max-block-size: 24rem;
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .output-log__jump {
+    inset-inline-end: var(--space-4);
+    inset-block-end: var(--space-3);
+  }
+}

@@ -27,7 +27,29 @@ async function render(focusComputer: string | null = null) {
   return { fixture, root, items };
 }
 
+const FROM_CLIENTS: JobRow[] = [
+  { ...JOBS[1], id: 'd4', sender: { name: 'Invoice bot', kind: 'cli' } },
+  { ...JOBS[1], id: 'e5', sender: { name: 'Phone app', kind: 'web' } },
+];
+
 describe('JobList', () => {
+  // L2-063 AC1: a client's job shows its icon and name before the repository; the name reads "From …" to screen readers.
+  it('shows who sent a job before its source: a terminal for a command line, a window for a web app', async () => {
+    const fixture = TestBed.createComponent(JobList);
+    fixture.componentRef.setInput('jobs', [...FROM_CLIENTS, JOBS[0]]);
+    await fixture.whenStable();
+    const [cli, web, ui] = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.job-list__sub')] as HTMLElement[];
+
+    expect(cli.textContent?.replace(/\s+/g, ' ').trim()).toBe('From Invoice bot · ledger-api@main');
+    expect(cli.querySelector('.job-list__sender-icon svg')).toBeTruthy();
+    expect(cli.querySelector('.job-list__sender-icon')?.getAttribute('data-icon')).toBe('terminal');
+    expect(cli.querySelector('.job-list__sender .visually-hidden')?.textContent).toBe('From ');
+    expect(cli.querySelector('.job-list__sender-sep')?.getAttribute('aria-hidden')).toBe('true');
+    expect(web.querySelector('.job-list__sender-icon')?.getAttribute('data-icon')).toBe('app-window');
+    expect(web.querySelector('.job-list__sender-name')?.textContent).toBe('Phone app');
+    expect(ui.querySelector('.job-list__sender')).toBeNull();
+  });
+
   it('has decorative column heads and a list labelled "Jobs"', async () => {
     const { root, items } = await render();
     const heads = root.querySelector('.job-list__columns')!;

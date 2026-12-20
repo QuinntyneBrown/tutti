@@ -27,7 +27,7 @@ Epics 107, 113 and 118 run in parallel once 094 and 100 are done, and no slice i
 
 Tick an epic when all its slices are Completed.
 
-- [ ] [094 — Epic: Client tokens](094-epic-client-tokens.md) — 13.5 days
+- [x] [094 — Epic: Client tokens](094-epic-client-tokens.md) — 13.5 days
 - [ ] [100 — Epic: Client jobs API](100-epic-client-jobs-api.md) — 13 days
 - [ ] [107 — Epic: Live updates for clients](107-epic-live-updates.md) — 13 days
 - [ ] [113 — Epic: Client programs on the home network](113-epic-home-network.md) — 12 days

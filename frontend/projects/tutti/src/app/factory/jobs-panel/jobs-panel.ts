@@ -14,8 +14,11 @@ import {
   type SelectOption,
   type StatusTab,
 } from '@tutti/components';
+import { ClientTokensStore } from '../../core/client-tokens';
 import { Clock } from '../../core/clock';
 import { JOB_KINDS, countsOf, jobRowOf, matches, namesOf, statusFilterOf, type StatusFilter } from '../../core/job-view';
+
+const STATUS_WORD: Record<StatusFilter, string> = { all: '', blocked: 'blocked', queued: 'queued', running: 'running', done: 'done' };
 import { PeersStore } from '../../core/peers-store';
 import type { JobSummary } from '../../core/jobs-store';
 import { JobsStore } from '../../core/jobs-store';
@@ -31,8 +34,9 @@ function byBoard(a: JobSummary, b: JobSummary): number {
 }
 
 /**
- * The Jobs panel (L2-036, MP jobs list): status tabs with counts, search and kind filter over
- * the library job list, kept in the URL (`?status=&kind=&q=`) so a reload or a link keeps them;
+ * The Jobs panel (L2-036, MP jobs list): status tabs with counts, search, kind filter and, once a
+ * listed job came from a client, the Sent by filter (L2-063 AC4, AC5) over the library job list,
+ * kept in the URL (`?status=&kind=&sender=&q=`) so a reload or a link keeps them;
  * loading, empty, no-results and error states. Every active job is loaded; done jobs come 50 at
  * a time with Show more, and the Done tab counts the server total (AC3). Long lists are
  * virtualized by the library job list (L2-052). A row opens /jobs/:id (L2-038).
@@ -52,16 +56,52 @@ export class JobsPanel {
   private readonly router = inject(Router);
   private readonly newJob = inject(NewJobDialogState);
   private readonly params = inject(ActivatedRoute).snapshot.queryParamMap;
+  private readonly clientTokens = inject(ClientTokensStore);
 
   protected readonly status = signal<string>(asStatus(this.params.get('status')));
   protected readonly kind = signal(this.params.get('kind') ?? 'all');
   protected readonly query = signal(this.params.get('q') ?? '');
+  /** `all`, `app` or a client's id. */
+  protected readonly sender = signal(this.params.get('sender') ?? 'all');
 
   protected readonly kinds: SelectOption[] = [
     { value: 'all', label: 'all kinds' },
     ...JOB_KINDS.map((k) => ({ value: k })),
   ];
   protected readonly loading = computed(() => this.jobs.state() === 'idle' || this.jobs.state() === 'loading');
+
+  /** L2-063 AC5: the Sent by filter shows only once a listed job came from a client. */
+  protected readonly showSender = computed(() => this.jobs.items().some((j) => !!j.client));
+  /** The filter in force: none while the Sent by filter is hidden. */
+  private readonly senderInForce = computed(() => (this.showSender() ? this.sender() : 'all'));
+  /**
+   * Each client by id: the computer's own tokens (not revoked) by their name now, and every client a listed job came
+   * from, peers' included, by the name it sent its newest job with. Sorted by name.
+   */
+  private readonly clients = computed(() => {
+    const names = new Map<string, string>();
+    const newest = [...this.jobs.items()].filter((j) => j.client).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    for (const j of newest) names.set(j.client!.id, j.client!.name);
+    for (const t of this.clientTokens.tokens()) {
+      if (!t.revokedAt || names.has(t.id)) names.set(t.id, t.name);
+    }
+    return [...names].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+  });
+  protected readonly senderOptions = computed<SelectOption[]>(() => [
+    { value: 'all', label: 'all senders' },
+    { value: 'app', label: 'Tutti app' },
+    ...this.clients().map((c) => ({ value: c.id, label: c.name })),
+  ]);
+  /** MP: "Nothing running of kind test from Invoice bot matches “x”." Each filter in force adds its words. */
+  protected readonly noResults = computed(() => {
+    const status = STATUS_WORD[this.status() as StatusFilter] ?? '';
+    const kind = this.kind() === 'all' ? '' : `of kind ${this.kind()}`;
+    const sender = this.senderInForce();
+    const from =
+      sender === 'all' ? '' : sender === 'app' ? 'queued in the Tutti app' : `from ${this.clients().find((c) => c.id === sender)?.name ?? 'that client'}`;
+    const query = this.query().trim();
+    return ['Nothing', status, kind, from, query ? `matches “${query}”` : 'right now'].filter(Boolean).join(' ') + '.';
+  });
 
   protected readonly tabs = computed<StatusTab[]>(() => {
     const counts = this.loading() ? null : countsOf(this.jobs.items());
@@ -80,7 +120,7 @@ export class JobsPanel {
     const node = this.node.node();
     const names = namesOf(node, this.peers.names());
     const titles = new Map(items.map((j) => [j.jobId, j.title]));
-    const filter = { status: this.status() as StatusFilter, kind: this.kind(), query: this.query() };
+    const filter = { status: this.status() as StatusFilter, kind: this.kind(), query: this.query(), sender: this.senderInForce() };
     const now = this.clock.now();
     return items
       .filter((j) => matches(j, filter))
@@ -98,11 +138,14 @@ export class JobsPanel {
   protected readonly doneLoaded = computed(() => this.jobs.items().filter((j) => statusFilterOf(j.status) === 'done').length);
 
   constructor() {
+    // The computer's own clients, for the Sent by filter's names (L2-063 AC4).
+    this.clientTokens.load(true);
     // Filters live in the URL so a reload or a shared link keeps them.
     effect(() => {
       const wanted: Record<string, string | null> = {
         status: this.status() === 'all' ? null : this.status(),
         kind: this.kind() === 'all' ? null : this.kind(),
+        sender: this.sender() === 'all' ? null : this.sender(),
         q: this.query().trim() || null,
       };
       const current = this.router.parseUrl(this.router.url).queryParamMap;
@@ -118,6 +161,7 @@ export class JobsPanel {
   protected clearFilters(): void {
     this.status.set('all');
     this.kind.set('all');
+    this.sender.set('all');
     this.query.set('');
   }
 

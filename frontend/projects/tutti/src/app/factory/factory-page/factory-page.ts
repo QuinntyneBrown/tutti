@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { RouterLink, RouterOutlet } from '@angular/router';
+import { RouterOutlet } from '@angular/router';
 import { Button, ErrorPage, FactoryLayout, Icon } from '@tutti/components';
-import { JobDetailStore } from '../../core/job-detail-store';
 import { JobsStore } from '../../core/jobs-store';
 import { NodeInfoStore } from '../../core/node-info';
 import { PeersStore } from '../../core/peers-store';
@@ -13,20 +12,19 @@ import { JobsPanel } from '../jobs-panel/jobs-panel';
 
 /**
  * The factory page (L2-036, MP Factory screen): the library FactoryLayout with the Computers
- * panel on the left and Jobs over Activity on the right. The job detail and settings drawers
- * are child routes drawn over it. When this computer's service does not answer, or the routed
- * job does not exist, the page body becomes a whole-page error and the header stays.
+ * panel on the left and Jobs over Activity on the right. The settings drawer is a child route
+ * drawn over it; a job opens on its own page (L2-038). When this computer's service does not
+ * answer, the page body becomes a whole-page error and the header stays.
  */
 @Component({
   selector: 'app-factory-page',
-  imports: [FactoryLayout, ErrorPage, Button, Icon, RouterLink, RouterOutlet, MeshBanners, ComputersPanel, JobsPanel, ActivityPanel],
+  imports: [FactoryLayout, ErrorPage, Button, Icon, RouterOutlet, MeshBanners, ComputersPanel, JobsPanel, ActivityPanel],
   templateUrl: './factory-page.html',
   styleUrl: './factory-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FactoryPage {
   protected readonly node = inject(NodeInfoStore);
-  protected readonly detail = inject(JobDetailStore);
   private readonly jobs = inject(JobsStore);
   private readonly peers = inject(PeersStore);
   private readonly mesh = inject(MeshStore);
@@ -34,7 +32,6 @@ export class FactoryPage {
   constructor() {
     this.jobs.load();
     this.peers.load();
-    this.mesh.load();
     this.mesh.load();
   }
 

@@ -1,6 +1,6 @@
 # 099 — The Jobs page and the job's page show each job's client
 
-**Status:** Open · **Type:** Slice · **Journey:** J19 · **Effort:** 3 days
+**Status:** Completed · **Type:** Slice · **Journey:** J19 · **Effort:** 3 days
 
 Epic: [094 — Client tokens](094-epic-client-tokens.md)
 
@@ -58,15 +58,19 @@ Write each test first and watch it fail for the expected reason. Each test file 
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI) — designed in [Factory](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=nYebts8Y4KGQHa4cuTVSVK) and [Job Detail](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=sRXcE1dL4XW8zx9mDjcG9V); confirm it against the acceptance tests
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated — L2-063 Implemented; L2-061 Implemented (AC4); L2-036 (the row's client and **Sent by**), L2-038 (the job's own page), L2-055 AC4 (side by side from 992 px on the page) and AC6 (drawers only), L2-056 (the page in the keyboard and axe checks)
+- [x] 2. Journeys updated at start — J19 stays 19 days; 32% when this is done
+- [x] 3. Magic Patterns design confirmed (UI) — designed in [Factory](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=nYebts8Y4KGQHa4cuTVSVK) and [Job Detail](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=sRXcE1dL4XW8zx9mDjcG9V); the design gap is closed in Job Detail: live output, Runs after, Waiting on it, Result, Branch, Head commit, the Prompt, the failure message and the `cancelling` and `cancel-failed` states
+- [x] 4. HTML mocks match the design (UI) — `docs/mocks/pages/job/*` (13 states) replace `dialogs/job-detail`; `pages/factory/clients` and `sender-no-results`; Cancel job opens over the page. Differences in the mocks README: History kept, **Sent by** wraps its kind
+- [x] 5. Design system updated (UI) — new `page-layout`; `output-log` boxed; `job-list` sender; the toolbar's **Sent by**; icons `terminal` and `app-window`; the drawer page no longer shows a job
+- [x] 6. Detailed design written — [web-ui/job-detail](../detailed-designs/web-ui/job-detail/README.md) (now the job page) and [web-ui/job-board](../detailed-designs/web-ui/job-board/README.md)
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green — `ClientJobDisplayTests.cs` (5 tests, two nodes for AC1) failed first with no `client` in the jobs list; the app, library and Playwright specs for the row, the filter, the page, AC6 and AC7 failed first on the missing sender and page
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
 - The page replaces the drawer because the Tutti App design opens a job on its own page. Its address can be bookmarked and shared on this computer.
+- Decisions made while building it:
+  - The **Sent by** choices join the clients on listed jobs (by their newest name) with this computer's tokens that are not revoked, so "Nothing from Invoice bot right now." can be reached; the filter itself still shows only when a listed job came from a client (AC5).
+  - `kind` is `web` when the token had allowed origins when the job was sent, else `cli`; it is stored with the job, so peers show the same.
+  - On the page "· command line" drops to a second line when it does not fit beside the name; Magic Patterns cuts the name instead.

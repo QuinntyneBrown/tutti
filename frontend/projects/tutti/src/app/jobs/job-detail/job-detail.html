@@ -1,68 +1,153 @@
-@if (detail.state() !== 'not-found') {
-  <tutti-drawer wide [padded]="false" [open]="true" [heading]="heading()" (closed)="close()">
-    @if (job(); as j) {
-      <tutti-kind-tag tuttiDrawerEyebrow [kind]="j.draft.kind" />
+<tutti-page-layout [factoryName]="factoryName()" [backHref]="backHref()" (back)="goBack($event)">
+  @switch (detail.state()) {
+    @case ('not-found') {
+      <tutti-error-page
+        class="job-detail__not-found"
+        heading="Job not found"
+        text="There's no job with this ID on this computer. It may have been removed, or the link is wrong."
+        icon="circle-x"
+      >
+        <a tutti-button variant="primary" routerLink="/jobs">Back to jobs</a>
+      </tutti-error-page>
     }
-    @if (job(); as j) {
-      <tutti-status-label tuttiDrawerEyebrow [status]="j.cancelRequested && j.status === 'Running' ? 'Cancelling' : j.status" />
+    @case ('error') {
+      <div class="job-detail__message" role="alert">
+        <h1 class="job-detail__message-title">Couldn't load this job</h1>
+        <p class="job-detail__message-text">
+          The Tutti service on this computer isn't answering. It restarts on its own within a few
+          seconds.
+        </p>
+        <button tutti-button (click)="detail.retry()">
+          <tutti-icon name="refresh-cw" />Try again
+        </button>
+      </div>
     }
-    @if (priority() !== 'normal') {
-      <tutti-priority-tag tuttiDrawerEyebrow [priority]="priority()" />
-    }
-
-    @switch (detail.state()) {
-      @case ('error') {
-        <div class="job-detail__message">
-          <tutti-inline-message tone="danger" lead="Couldn't load the job.">
-            The Tutti service on this computer didn't answer.
-          </tutti-inline-message>
-          <button tutti-button class="job-detail__retry" (click)="detail.retry()">Try again</button>
+    @case ('ready') {
+      @if (job(); as j) {
+        <div class="job-detail__eyebrow">
+          <tutti-kind-tag [kind]="j.draft.kind" />
+          <tutti-status-label [status]="cancelPending() ? 'Cancelling' : j.status" />
+          @if (priority() !== 'normal') {
+            <tutti-priority-tag [priority]="priority()" />
+          }
+          <span class="job-detail__id">job {{ j.jobId.slice(0, 8) }}</span>
         </div>
-      }
-      @case ('ready') {
-        @if (job(); as j) {
-          <div class="job-detail">
-            <div class="job-detail__facts">
-              @if (failure(); as f) {
-                <tutti-inline-message tone="danger" class="job-detail__failure">{{ f }}</tutti-inline-message>
-              } @else if (unrunnable(); as needs) {
-                <tutti-inline-message tone="warning" lead="No online computer can run this job." class="job-detail__unrunnable">
-                  It needs <span class="job-detail__mono">{{ needs }}</span>, and stays queued until a computer that has it is online.
-                </tutti-inline-message>
-              } @else if (j.status === 'Cancelled' && j.reason) {
-                <tutti-inline-message tone="warning">Cancelled · {{ j.reason }}</tutti-inline-message>
+        <div class="job-detail__head">
+          <h1 class="job-detail__title">{{ j.draft.title }}</h1>
+          @if (canRetry() || canCancel() || cancelPending()) {
+            <div class="job-detail__actions">
+              @if (canRetry()) {
+                <button tutti-button variant="secondary" [busy]="retrying()" (click)="retry()">
+                  <tutti-icon name="rotate-ccw" />{{ retrying() ? 'Retrying…' : 'Retry' }}
+                </button>
               }
+              @if (cancelPending()) {
+                <button tutti-button variant="secondary" busy>Cancelling…</button>
+              } @else if (canCancel()) {
+                <button tutti-button variant="secondary" (click)="confirmingCancel.set(true)">
+                  <tutti-icon name="square" />Cancel job
+                </button>
+              }
+            </div>
+          }
+        </div>
+        <tutti-status-track
+          class="job-detail__track"
+          [status]="j.status"
+          [hasDependencies]="j.draft.dependsOn.length > 0"
+        />
 
-              <tutti-status-track [status]="j.status" [hasDependencies]="j.draft.dependsOn.length > 0" />
+        @if (failure() || unrunnable() || (j.status === 'Cancelled' && j.reason)) {
+          <div class="job-detail__messages">
+            @if (failure(); as f) {
+              <tutti-inline-message tone="danger" class="job-detail__failure">{{
+                f
+              }}</tutti-inline-message>
+            } @else if (unrunnable(); as needs) {
+              <tutti-inline-message
+                tone="warning"
+                lead="No online computer can run this job."
+                class="job-detail__unrunnable"
+              >
+                It needs <span class="job-detail__mono">{{ needs }}</span>, and stays queued until a
+                computer that has it is online.
+              </tutti-inline-message>
+            } @else if (j.status === 'Cancelled' && j.reason) {
+              <tutti-inline-message tone="warning">Cancelled · {{ j.reason }}</tutti-inline-message>
+            }
+          </div>
+        }
 
-              <dl tutti-description-list>
+        <div class="job-detail__grid">
+          <div class="job-detail__column">
+            <section aria-labelledby="job-facts-title">
+              <h2 class="job-detail__section-title" id="job-facts-title">Job</h2>
+              <dl tutti-description-list class="job-detail__ruled">
+                <div tutti-fact term="Sent by">
+                  @if (j.client; as c) {
+                    <span class="job-detail__sender"
+                      ><tutti-icon
+                        class="job-detail__sender-icon"
+                        [name]="c.kind === 'web' ? 'app-window' : 'terminal'"
+                        [attr.data-icon]="c.kind === 'web' ? 'app-window' : 'terminal'"
+                        aria-hidden="true"
+                      /><span class="job-detail__sender-name">{{ c.name }}</span
+                      ><span class="job-detail__sender-kind facts__aside">
+                        · {{ c.kind === 'web' ? 'web app' : 'command line' }}</span
+                      ></span
+                    >
+                  } @else {
+                    Tutti app<span class="facts__aside"> on {{ computer(j.createdBy) }}</span>
+                  }
+                </div>
                 <div tutti-fact term="Computer" mono>{{ computer(j.node) }}</div>
                 @if (timing(); as t) {
-                  <div tutti-fact [term]="t.term"><span class="job-detail__tabular">{{ t.value }}</span><span class="facts__aside">{{ t.aside }}</span></div>
+                  <div tutti-fact [term]="t.term">
+                    <span class="job-detail__tabular">{{ t.value }}</span
+                    ><span class="facts__aside">{{ t.aside }}</span>
+                  </div>
                 }
                 <div tutti-fact term="Attempt">{{ attempt() }}</div>
                 @if (j.draft.repository; as repo) {
-                  <div tutti-fact term="Repository" mono>{{ repo.url }} &#64; {{ repo.ref || 'default branch' }}</div>
+                  <div tutti-fact term="Repository" mono>
+                    {{ repo.url }} &#64; {{ repo.ref || 'default branch' }}
+                  </div>
                 }
                 @if (j.draft.requiredCapabilities.length) {
-                  <div tutti-fact term="Capabilities" mono>{{ j.draft.requiredCapabilities.join(', ') }}</div>
+                  <div tutti-fact term="Needs" mono>
+                    {{ j.draft.requiredCapabilities.join(', ') }}
+                  </div>
                 }
-                <div tutti-fact term="Queued by">{{ computer(j.createdBy) }} at {{ clockTime(j.createdAt) }}</div>
                 @if (runsAfter().length) {
                   <div tutti-fact term="Runs after">
                     @for (d of runsAfter(); track d.id; let last = $last) {
-                      <a class="job-detail__link" [routerLink]="['/jobs', d.id]" queryParamsHandling="preserve">{{ d.title }}</a>
+                      <a
+                        class="job-detail__link"
+                        [routerLink]="['/jobs', d.id]"
+                        queryParamsHandling="preserve"
+                        >{{ d.title }}</a
+                      >
                       @if (d.status) {
                         <span [class.facts__ok]="d.status === 'Succeeded'"> · {{ d.status }}</span>
                       }
-                      @if (!last) {, }
+                      @if (!last) {
+                        ,
+                      }
                     }
                   </div>
                 }
                 @if (waitingOnIt().length) {
                   <div tutti-fact term="Waiting on it">
                     @for (d of waitingOnIt(); track d.id; let last = $last) {
-                      <a class="job-detail__link" [routerLink]="['/jobs', d.id]" queryParamsHandling="preserve">{{ d.title }}</a>@if (!last) {, }
+                      <a
+                        class="job-detail__link"
+                        [routerLink]="['/jobs', d.id]"
+                        queryParamsHandling="preserve"
+                        >{{ d.title }}</a
+                      >
+                      @if (!last) {
+                        ,
+                      }
                     }
                   </div>
                 }
@@ -77,7 +162,9 @@
                     <div tutti-fact term="Branch" mono branch>{{ r.branch }}</div>
                   }
                   @if (r.headCommit) {
-                    <div tutti-fact term="Head commit" mono><span [title]="r.headCommit">{{ short(r.headCommit) }}</span></div>
+                    <div tutti-fact term="Head commit" mono>
+                      <span [title]="r.headCommit">{{ short(r.headCommit) }}</span>
+                    </div>
                   }
                 }
               </dl>
@@ -86,61 +173,69 @@
                 <summary class="job-detail__prompt-summary">Prompt</summary>
                 <p class="job-detail__prompt-text">{{ j.draft.prompt }}</p>
               </details>
+            </section>
 
-              <tutti-drawer-section heading="History" ruled>
-                <ol class="job-detail__history">
+            @if (history().length) {
+              <section aria-labelledby="job-history-title">
+                <h2 class="job-detail__section-title" id="job-history-title">History</h2>
+                <ol class="job-detail__history job-detail__ruled">
                   @for (h of history(); track $index) {
-                    <li class="job-detail__history-item" [class]="h.tone ? 'job-detail__history-item--' + h.tone : ''">
-                      <time class="job-detail__history-time" [attr.datetime]="h.at">{{ h.time }}</time>
+                    <li
+                      class="job-detail__history-item"
+                      [class]="h.tone ? 'job-detail__history-item--' + h.tone : ''"
+                    >
+                      <time class="job-detail__history-time" [attr.datetime]="h.at">{{
+                        h.time
+                      }}</time>
                       <span class="job-detail__history-text">{{ h.text }}</span>
                     </li>
                   }
                 </ol>
-              </tutti-drawer-section>
-            </div>
-
-            <tutti-output-log
-              class="job-detail__output"
-              [lines]="lines()"
-              [heading]="running() ? 'Live output' : 'Output'"
-              [meta]="outputMeta()"
-              [streaming]="running()"
-            />
+              </section>
+            }
           </div>
-        }
-      }
-      @default {
-        <div class="job-detail__message" aria-busy="true">
-          <tutti-skeleton shape="track" />
-          <tutti-skeleton width="fill" />
-          <tutti-skeleton width="fill" />
-          <tutti-skeleton width="fill" />
+
+          <tutti-output-log
+            class="job-detail__output"
+            boxed
+            [headingLevel]="2"
+            [lines]="lines()"
+            [heading]="running() ? 'Live output' : 'Output'"
+            [meta]="outputMeta()"
+            [streaming]="running()"
+          />
         </div>
       }
     }
-
-    <button tutti-button tuttiDrawerFooter variant="ghost" (click)="close()">Close</button>
-    @if (canRetry()) {
-      <button tutti-button tuttiDrawerFooter variant="secondary" [busy]="retrying()" (click)="retry()">
-        <tutti-icon name="rotate-ccw" />{{ retrying() ? 'Retrying…' : 'Retry' }}
-      </button>
+    @default {
+      <h1 class="visually-hidden">Loading job…</h1>
+      <div class="job-detail__loading" aria-busy="true" aria-label="Loading job" role="status">
+        <tutti-skeleton shape="tag" />
+        <tutti-skeleton width="fill" />
+        <tutti-skeleton shape="track" />
+        <div class="job-detail__loading-grid">
+          <div class="job-detail__loading-column">
+            @for (row of [1, 2, 3, 4, 5]; track row) {
+              <tutti-skeleton width="fill" />
+            }
+          </div>
+          <div class="job-detail__loading-column">
+            @for (row of [1, 2, 3]; track row) {
+              <tutti-skeleton width="fill" />
+            }
+          </div>
+        </div>
+      </div>
     }
-    @if (cancelPending()) {
-      <button tutti-button tuttiDrawerFooter variant="danger" busy>Cancelling…</button>
-    } @else if (canCancel()) {
-      <button tutti-button tuttiDrawerFooter variant="danger" (click)="confirmingCancel.set(true)">
-        <tutti-icon name="square" />Cancel job
-      </button>
-    }
-  </tutti-drawer>
-  @if (job(); as j) {
-    <app-cancel-job-dialog
-      [jobId]="j.jobId"
-      [jobTitle]="j.draft.title"
-      [runningOn]="j.status === 'Running' ? computer(j.node) : null"
-      [waiting]="blockedOnIt()"
-      [(open)]="confirmingCancel"
-      (done)="detail.reload()"
-    />
   }
+</tutti-page-layout>
+@if (job(); as j) {
+  <app-cancel-job-dialog
+    [jobId]="j.jobId"
+    [jobTitle]="j.draft.title"
+    [runningOn]="j.status === 'Running' ? computer(j.node) : null"
+    [waiting]="blockedOnIt()"
+    [(open)]="confirmingCancel"
+    (done)="detail.reload()"
+  />
 }

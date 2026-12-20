@@ -52,9 +52,9 @@ Jobs: Running – Add rate limiting to /api/payments (Ada, high, 4:12), Implemen
 
 | Kind | Screen | What it covers |
 |---|---|---|
-| Page | `factory` | Header (lockup, factory and Wi-Fi, sync pill, Settings, theme toggle, New job); the Computers panel (network ring and table), the Jobs panel (status tabs with counts, search, kind filter, job rows with a 4-step status track) and the Activity feed. States follow Magic Patterns: `default` (MP "live"), `loading`, `empty`, `no-results`, `error`, `alone` (no peer has answered yet), `isolated` (no network), plus `long` and `edge` stress states. |
+| Page | `factory` | Header (lockup, factory and Wi-Fi, sync pill, Settings, theme toggle, New job); the Computers panel (network ring and table), the Jobs panel (status tabs with counts, search, kind filter, job rows with a 4-step status track) and the Activity feed. States follow Magic Patterns: `default` (MP "live"), `loading`, `empty`, `no-results`, `error`, `alone` (no peer has answered yet), `isolated` (no network), plus `long` and `edge` stress states. `clients` (MP clients "many") shows each client's icon and name before the repository and the **Sent by** filter; `sender-no-results` reads "Nothing from Invoice bot right now." (L2-063). |
 | Page | `welcome` | Before the computer is in a factory: Create a factory, Join with a code, and Factories on this network. |
-| Drawer | `job-detail` | Kind, status, title, status track, facts, dependencies, result, Prompt, and output beside the details from 1200 px. Cancel job and Retry only when allowed. |
+| Page | `job` | The job's own page at `/jobs/<id>` (MP Job Detail): the **Jobs** link back, kind, status, short id, title, Cancel job or Retry, the status track, then the facts (**Sent by** first: "Invoice bot · command line", "Support dashboard · web app" or "Tutti app on …"), Prompt and History beside the boxed output from 992 px. Replaces the job detail drawer (issue 099). |
 | Drawer | `node-settings` | This computer: name, accepting, slots, kinds, labels, agent check, model and timeout; the factory: members, masked join code, Rotate secret, Leave factory. |
 | Dialog | `new-job`, `cancel-job`, `create-factory`, `join-factory`, `accept-jobs`, `leave-factory` | Queuing a job, confirming a cancel, factory membership, and the owner's consent before accepting jobs (L2-049). |
 | Toast | `job-toast` | Started, succeeded, deduplicated, failed, cancelled, queued (`with-action`), three stacked, and a queued retry (`retried`, [retried.html](notifications/job-toast/retried.html)). |
@@ -62,12 +62,13 @@ Jobs: Running – Add rate limiting to /api/payments (Ada, high, 4:12), Implemen
 
 ## Open questions and assumptions
 
-1. **States beyond Magic Patterns.** `long` (11 computers, Done tab with Show more, L2-036 AC3), `edge` (long and right-to-left names, 8 slots, a 4-hour run, an incompatible peer, L2-039 AC3), `welcome/empty`, and `job-detail/busy` (Retry pressed) are extrapolated in the Magic Patterns style; Magic Patterns has no frame for them.
+1. **States beyond Magic Patterns.** `long` (11 computers, Done tab with Show more, L2-036 AC3), `edge` (long and right-to-left names, 8 slots, a 4-hour run, an incompatible peer, L2-039 AC3), `welcome/empty`, and `job/busy` (Retry pressed) are extrapolated in the Magic Patterns style; Magic Patterns has no frame for them.
 2. **Ring with more than five computers.** Magic Patterns draws five seats. With more computers the ring spaces them evenly and drops the labels; the table names them.
 3. **Phone job rows.** L2-055 AC1 says rows show kind, title and time under 576 px; Magic Patterns keeps the status track on a second line. The mocks follow Magic Patterns; the spec may need a line on it.
 4. **Spec-driven tweaks on Magic Patterns.** Under 576 px New job becomes an icon button and the status tabs scroll sideways (L2-055 AC1); the CPU column hides under 768 px (L2-055 AC5; Magic Patterns hides it under 640 px); a running computer's job title links to its detail (L2-039 AC2).
 5. **Agent CLI.** The mocks show `claude`. The specs only say the agent CLI is configurable (L2-028).
-6. **Join code.** Shown as dash-separated groups. The exact length depends on how the secret and checksum are encoded.
+6. **History on the job's page.** Magic Patterns' Job Detail screen has no History; L2-053 asks for it, so it sits under the Prompt in the facts column, in the page's section style. The Callback and Output schema sections of the Job Detail screen arrive with issues 111 and 103. Magic Patterns cuts **Sent by** to one line; the mocks let "· command line" drop to a second line when the name and the kind don't fit, so a short name like "Invoice bot" is never cut.
+7. **Join code.** Shown as dash-separated groups. The exact length depends on how the secret and checksum are encoded.
 
 <!-- coverage:start -->
 
@@ -75,28 +76,28 @@ Legend: ✅ mock exists · ➖ not applicable (reason in manifest) · ❌ missin
 
 ### Pages
 
-| Screen | default | loading | empty | error | no-results | alone | isolated | long | edge | Requirements |
-|---|---|---|---|---|---|---|---|---|---|---|
-| Factory (`factory`) | [✅](pages/factory/default.html) | [✅](pages/factory/loading.html) | [✅](pages/factory/empty.html) | [✅](pages/factory/error.html) | [✅](pages/factory/no-results.html) | [✅](pages/factory/alone.html) | [✅](pages/factory/isolated.html) | [✅](pages/factory/long.html) | [✅](pages/factory/edge.html) | `L2-008`, `L2-009`, `L2-010`, `L2-022`, `L2-033`, `L2-034`, `L2-036`, `L2-039`, `L2-055`, `L2-056` |
-| Welcome (`welcome`) | [✅](pages/welcome/default.html) | ➖ | [✅](pages/welcome/empty.html) | ➖ |  |  |  |  |  | `L2-035`, `L2-055`, `L2-056` |
-| Settings · Clients (`settings-clients`) | [✅](pages/settings-clients/default.html) | [✅](pages/settings-clients/loading.html) | [✅](pages/settings-clients/empty.html) | [✅](pages/settings-clients/error.html) |  |  |  |  |  | `L2-059`, `L2-061`, `L2-055`, `L2-056` |
+| Screen | default | loading | empty | error | clients | sender-no-results | no-results | alone | isolated | long | edge | web-app | from-app | succeeded | job-failed | busy | cancelling | failed | unrunnable | not-found | Requirements |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Factory (`factory`) | [✅](pages/factory/default.html) | [✅](pages/factory/loading.html) | [✅](pages/factory/empty.html) | [✅](pages/factory/error.html) | [✅](pages/factory/clients.html) | [✅](pages/factory/sender-no-results.html) | [✅](pages/factory/no-results.html) | [✅](pages/factory/alone.html) | [✅](pages/factory/isolated.html) | [✅](pages/factory/long.html) | [✅](pages/factory/edge.html) |  |  |  |  |  |  |  |  |  | `L2-008`, `L2-009`, `L2-010`, `L2-022`, `L2-033`, `L2-034`, `L2-036`, `L2-039`, `L2-055`, `L2-056`, `L2-063` |
+| Welcome (`welcome`) | [✅](pages/welcome/default.html) | ➖ | [✅](pages/welcome/empty.html) | ➖ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | `L2-035`, `L2-055`, `L2-056` |
+| Settings · Clients (`settings-clients`) | [✅](pages/settings-clients/default.html) | [✅](pages/settings-clients/loading.html) | [✅](pages/settings-clients/empty.html) | [✅](pages/settings-clients/error.html) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | `L2-059`, `L2-061`, `L2-055`, `L2-056` |
+| Job (`job`) | [✅](pages/job/default.html) | [✅](pages/job/loading.html) | [✅](pages/job/empty.html) | [✅](pages/job/error.html) |  |  |  |  |  |  |  | [✅](pages/job/web-app.html) | [✅](pages/job/from-app.html) | [✅](pages/job/succeeded.html) | [✅](pages/job/job-failed.html) | [✅](pages/job/busy.html) | [✅](pages/job/cancelling.html) | [✅](pages/job/failed.html) | [✅](pages/job/unrunnable.html) | [✅](pages/job/not-found.html) | `L2-038`, `L2-063`, `L2-027`, `L2-030`, `L2-053`, `L2-055`, `L2-056` |
 
 ### Dialogs
 
-| Screen | default | busy | invalid | failed | succeeded | job-failed | cancelling | unrunnable | not-found | copied | revoked | Requirements |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Create a factory (`create-factory`) | [✅](dialogs/create-factory/default.html) | [✅](dialogs/create-factory/busy.html) | [✅](dialogs/create-factory/invalid.html) | [✅](dialogs/create-factory/failed.html) |  |  |  |  |  |  |  | `L2-004`, `L2-035` |
-| Join a factory (`join-factory`) | [✅](dialogs/join-factory/default.html) | [✅](dialogs/join-factory/busy.html) | [✅](dialogs/join-factory/invalid.html) | [✅](dialogs/join-factory/failed.html) |  |  |  |  |  |  |  | `L2-005`, `L2-035` |
-| New job (`new-job`) | [✅](dialogs/new-job/default.html) | [✅](dialogs/new-job/busy.html) | [✅](dialogs/new-job/invalid.html) | [✅](dialogs/new-job/failed.html) |  |  |  |  |  |  |  | `L2-020`, `L2-021`, `L2-022`, `L2-032`, `L2-037` |
-| Job detail (`job-detail`) | [✅](dialogs/job-detail/default.html) | [✅](dialogs/job-detail/busy.html) | ➖ | [✅](dialogs/job-detail/failed.html) | [✅](dialogs/job-detail/succeeded.html) | [✅](dialogs/job-detail/job-failed.html) | [✅](dialogs/job-detail/cancelling.html) | [✅](dialogs/job-detail/unrunnable.html) | [✅](dialogs/job-detail/not-found.html) |  |  | `L2-027`, `L2-030`, `L2-038`, `L2-053`, `L2-055` |
-| Settings (`node-settings`) | [✅](dialogs/node-settings/default.html) | [✅](dialogs/node-settings/busy.html) | [✅](dialogs/node-settings/invalid.html) | [✅](dialogs/node-settings/failed.html) |  |  |  |  |  |  |  | `L2-024`, `L2-028`, `L2-040` |
-| Cancel job (`cancel-job`) | [✅](dialogs/cancel-job/default.html) | [✅](dialogs/cancel-job/busy.html) | ➖ | [✅](dialogs/cancel-job/failed.html) |  |  |  |  |  |  |  | `L2-027`, `L2-038` |
-| Leave factory (`leave-factory`) | [✅](dialogs/leave-factory/default.html) | [✅](dialogs/leave-factory/busy.html) | ➖ | [✅](dialogs/leave-factory/failed.html) |  |  |  |  |  |  |  | `L2-006`, `L2-040` |
-| Accept jobs (`accept-jobs`) | [✅](dialogs/accept-jobs/default.html) | [✅](dialogs/accept-jobs/busy.html) | ➖ |  |  |  |  |  |  |  |  | `L2-049` |
-| New client (`new-client`) | [✅](dialogs/new-client/default.html) | [✅](dialogs/new-client/busy.html) | [✅](dialogs/new-client/invalid.html) | [✅](dialogs/new-client/failed.html) |  |  |  |  |  |  |  | `L2-059`, `L2-055`, `L2-056` |
-| Client token (`client-token`) | [✅](dialogs/client-token/default.html) | ➖ | ➖ |  |  |  |  |  |  | [✅](dialogs/client-token/copied.html) |  | `L2-059`, `L2-055`, `L2-056` |
-| Client (`client`) | [✅](dialogs/client/default.html) | [✅](dialogs/client/busy.html) | [✅](dialogs/client/invalid.html) | [✅](dialogs/client/failed.html) |  |  |  |  |  |  | [✅](dialogs/client/revoked.html) | `L2-061`, `L2-059`, `L2-055`, `L2-056` |
-| Revoke client (`revoke-client`) | [✅](dialogs/revoke-client/default.html) | [✅](dialogs/revoke-client/busy.html) | ➖ | [✅](dialogs/revoke-client/failed.html) |  |  |  |  |  |  |  | `L2-061`, `L2-059`, `L2-055`, `L2-056` |
+| Screen | default | busy | invalid | failed | copied | revoked | Requirements |
+|---|---|---|---|---|---|---|---|
+| Create a factory (`create-factory`) | [✅](dialogs/create-factory/default.html) | [✅](dialogs/create-factory/busy.html) | [✅](dialogs/create-factory/invalid.html) | [✅](dialogs/create-factory/failed.html) |  |  | `L2-004`, `L2-035` |
+| Join a factory (`join-factory`) | [✅](dialogs/join-factory/default.html) | [✅](dialogs/join-factory/busy.html) | [✅](dialogs/join-factory/invalid.html) | [✅](dialogs/join-factory/failed.html) |  |  | `L2-005`, `L2-035` |
+| New job (`new-job`) | [✅](dialogs/new-job/default.html) | [✅](dialogs/new-job/busy.html) | [✅](dialogs/new-job/invalid.html) | [✅](dialogs/new-job/failed.html) |  |  | `L2-020`, `L2-021`, `L2-022`, `L2-032`, `L2-037` |
+| Settings (`node-settings`) | [✅](dialogs/node-settings/default.html) | [✅](dialogs/node-settings/busy.html) | [✅](dialogs/node-settings/invalid.html) | [✅](dialogs/node-settings/failed.html) |  |  | `L2-024`, `L2-028`, `L2-040` |
+| Cancel job (`cancel-job`) | [✅](dialogs/cancel-job/default.html) | [✅](dialogs/cancel-job/busy.html) | ➖ | [✅](dialogs/cancel-job/failed.html) |  |  | `L2-027`, `L2-038` |
+| Leave factory (`leave-factory`) | [✅](dialogs/leave-factory/default.html) | [✅](dialogs/leave-factory/busy.html) | ➖ | [✅](dialogs/leave-factory/failed.html) |  |  | `L2-006`, `L2-040` |
+| Accept jobs (`accept-jobs`) | [✅](dialogs/accept-jobs/default.html) | [✅](dialogs/accept-jobs/busy.html) | ➖ |  |  |  | `L2-049` |
+| New client (`new-client`) | [✅](dialogs/new-client/default.html) | [✅](dialogs/new-client/busy.html) | [✅](dialogs/new-client/invalid.html) | [✅](dialogs/new-client/failed.html) |  |  | `L2-059`, `L2-055`, `L2-056` |
+| Client token (`client-token`) | [✅](dialogs/client-token/default.html) | ➖ | ➖ |  | [✅](dialogs/client-token/copied.html) |  | `L2-059`, `L2-055`, `L2-056` |
+| Client (`client`) | [✅](dialogs/client/default.html) | [✅](dialogs/client/busy.html) | [✅](dialogs/client/invalid.html) | [✅](dialogs/client/failed.html) |  | [✅](dialogs/client/revoked.html) | `L2-061`, `L2-059`, `L2-055`, `L2-056` |
+| Revoke client (`revoke-client`) | [✅](dialogs/revoke-client/default.html) | [✅](dialogs/revoke-client/busy.html) | ➖ | [✅](dialogs/revoke-client/failed.html) |  |  | `L2-061`, `L2-059`, `L2-055`, `L2-056` |
 
 ### Notifications
 

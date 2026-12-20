@@ -1,9 +1,10 @@
-// Traces to: L2-036, L2-052
+// Traces to: L2-036, L2-052, L2-063 (AC1, AC4, AC5), L2-061 AC4
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { Router, provideRouter } from '@angular/router';
 import { JobsPanel } from './jobs-panel';
 import { JobSummary, JobsStore } from '../../core/jobs-store';
+import { ClientTokensStore, type ClientTokenInfo as ClientToken } from '../../core/client-tokens';
 import { NewJobDialogState } from '../../core/new-job-dialog-state';
 import { NodeInfoStore } from '../../core/node-info';
 
@@ -25,6 +26,8 @@ describe('JobsPanel', () => {
   const doneTotal = signal(0);
   const hasMoreDone = signal(false);
   const loadMoreDone = vi.fn();
+  const tokens = signal<ClientToken[]>([]);
+  const loadTokens = vi.fn();
 
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
@@ -35,11 +38,14 @@ describe('JobsPanel', () => {
     doneTotal.set(0);
     hasMoreDone.set(false);
     loadMoreDone.mockReset();
+    tokens.set([]);
+    loadTokens.mockReset();
     TestBed.configureTestingModule({
       imports: [JobsPanel],
       providers: [
         provideRouter([{ path: '**', children: [] }]),
         { provide: JobsStore, useValue: { items, state, total: signal(0), load, doneTotal, hasMoreDone, loadMoreDone } },
+        { provide: ClientTokensStore, useValue: { tokens, load: loadTokens } },
         { provide: NodeInfoStore, useValue: { node: signal({ nodeId: HERE, name: "Ada's MacBook Pro" }), state: signal('ready') } },
       ],
     });
@@ -176,5 +182,99 @@ describe('JobsPanel', () => {
     expect(el.querySelector('cdk-virtual-scroll-viewport')).not.toBeNull();
     expect(rows(el).length).toBeLessThan(100);
     expect(text(el.querySelector('.job-filters__count'))).toBe('1000 jobs');
+  });
+
+  describe('who sent each job', () => {
+    const INVOICE = { id: 'c-invoice', name: 'Invoice bot', kind: 'cli' as const };
+    const PHONE = { id: 'c-phone', name: 'Phone app', kind: 'web' as const };
+    const repository = { url: 'https://github.com/acme/ledger-api.git', ref: 'main' };
+    const token = (over: Partial<ClientToken>): ClientToken => ({
+      id: 'c-x', name: 'x', prefix: 'abcd', createdAt: new Date(NOW).toISOString(), lastUsedAt: null, revokedAt: null, allowedOrigins: [], ...over,
+    });
+    const select = (el: HTMLElement) => el.querySelector<HTMLSelectElement>('.job-filters__sender select');
+    async function choose(fixture: { whenStable(): Promise<unknown> }, el: HTMLElement, value: string) {
+      const s = select(el)!;
+      s.value = value;
+      s.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+    }
+    function mixed() {
+      items.set([
+        job({ title: 'Export invoices', client: INVOICE, repository }),
+        job({ title: 'Photo upload', client: PHONE, repository, status: 'Succeeded', completedAt: new Date(NOW).toISOString() }),
+        job({ title: 'From the app', repository }),
+      ]);
+    }
+
+    // L2-063 AC1, L2-061 AC4: the row shows the client's icon and name before the repository, revoked or not.
+    it("shows the client's icon and name before the repository", async () => {
+      mixed();
+      const { el } = await render();
+      const row = (title: string) => rows(el).find((r) => text(r.querySelector('.job-list__title')) === title)!;
+      expect(text(row('Export invoices').querySelector('.job-list__sub'))).toBe('From Invoice bot · ledger-api@main · queued 1 min');
+      expect(row('Export invoices').querySelector('.job-list__sender-icon')?.getAttribute('data-icon')).toBe('terminal');
+      expect(text(row('Photo upload').querySelector('.job-list__sub'))).toBe('From Phone app · ledger-api@main');
+      expect(row('Photo upload').querySelector('.job-list__sender-icon')?.getAttribute('data-icon')).toBe('app-window');
+      expect(text(row('From the app').querySelector('.job-list__sub'))).toBe('ledger-api@main · queued 1 min');
+    });
+
+    // L2-063 AC4: Sent by lists all senders, the Tutti app and each client; it filters the list and lives in the URL.
+    it('filters by sender: one client, or jobs queued in the Tutti app', async () => {
+      mixed();
+      tokens.set([token({ id: INVOICE.id, name: 'Invoice bot' }), token({ id: 'c-old', name: 'Old CLI', revokedAt: new Date(NOW).toISOString() })]);
+      const { fixture, el } = await render();
+      expect(loadTokens).toHaveBeenCalledWith(true);
+      expect(text(el.querySelector('.job-filters__sender .job-filters__kind-label'))).toBe('Sent by');
+      expect([...select(el)!.options].map((o) => o.textContent?.trim())).toEqual(['all senders', 'Tutti app', 'Invoice bot', 'Phone app']);
+
+      await choose(fixture, el, INVOICE.id);
+      expect(titles(el)).toEqual(['Export invoices']);
+      expect(TestBed.inject(Router).url).toBe(`/jobs?sender=${INVOICE.id}`);
+
+      await choose(fixture, el, 'app');
+      expect(titles(el)).toEqual(['From the app']);
+      expect(TestBed.inject(Router).url).toBe('/jobs?sender=app');
+    });
+
+    // L2-063 AC4: a sender with nothing listed reads "Nothing from <client> right now." with Clear filters.
+    it('says when nothing from that sender is listed, and clears the filters', async () => {
+      items.set([job({ title: 'Photo upload', client: PHONE, repository })]);
+      tokens.set([token({ id: INVOICE.id, name: 'Invoice bot' })]);
+      const { fixture, el } = await render(`/jobs?sender=${INVOICE.id}`);
+      expect(select(el)!.value).toBe(INVOICE.id);
+      expect(text(el.querySelector('.empty__title'))).toBe('No jobs match');
+      expect(text(el.querySelector('.empty__text'))).toBe('Nothing from Invoice bot right now.');
+
+      tab(el, 'Running').click();
+      await fixture.whenStable();
+      expect(text(el.querySelector('.empty__text'))).toBe('Nothing running from Invoice bot right now.');
+      await choose(fixture, el, 'app');
+      expect(text(el.querySelector('.empty__text'))).toBe('Nothing running queued in the Tutti app right now.');
+
+      button(el, 'Clear filters').click();
+      await fixture.whenStable();
+      expect(titles(el)).toEqual(['Photo upload']);
+      expect(TestBed.inject(Router).url).toBe('/jobs');
+    });
+
+    it('words the other filters the same way', async () => {
+      items.set([job({ title: 'Export invoices', client: INVOICE })]);
+      const { fixture, el } = await render('/jobs?kind=test');
+      expect(text(el.querySelector('.empty__text'))).toBe('Nothing of kind test right now.');
+      const search = el.querySelector<HTMLInputElement>('input[type="search"]')!;
+      search.value = 'terraform';
+      search.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+      expect(text(el.querySelector('.empty__text'))).toBe('Nothing of kind test matches “terraform”.');
+    });
+
+    // L2-063 AC5: no listed job came from a client, so there is no Sent by filter, whatever the URL says.
+    it('has no Sent by filter when no listed job came from a client', async () => {
+      items.set([job({ title: 'From the app' })]);
+      tokens.set([token({ id: INVOICE.id, name: 'Invoice bot' })]);
+      const { el } = await render(`/jobs?sender=${INVOICE.id}`);
+      expect(el.querySelector('.job-filters__sender')).toBeNull();
+      expect(titles(el)).toEqual(['From the app']);
+    });
   });
 });

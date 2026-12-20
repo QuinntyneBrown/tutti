@@ -656,13 +656,41 @@ legend { font: var(--text-label); padding: 0; margin-bottom: calc(var(--space-1)
 .drawer__footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); padding: var(--space-3) var(--space-5); border-top: 1px solid var(--color-border-default); }
 @media (min-width: 40rem) { .drawer__footer { padding-inline: var(--space-6); } }
 
-/* Job detail (MP JobDetailDrawer): details and live output side by side from 1200 px, stacked under. */
-.job-detail { display: grid; }
-@media (min-width: 75rem) { .job-detail { grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); } }
-.job-detail__facts { display: flex; flex-direction: column; gap: var(--space-5); padding: var(--space-5); }
-@media (min-width: 40rem) { .job-detail__facts { padding-inline: var(--space-6); } }
-.job-detail__output { display: flex; flex-direction: column; min-height: 22rem; border-top: 1px solid var(--color-border-default); }
-@media (min-width: 75rem) { .job-detail__output { border-top: 0; border-left: 1px solid var(--color-border-default); } }
+/* Job page (MP Job Detail, 099): eyebrow, title and actions, the status track, then the facts column (20rem)
+   beside the boxed output from 992 px, stacked under. Sections: a small semibold h2 over a hairline rule. */
+.job-detail__eyebrow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.job-detail__id { font: var(--font-weight-regular) var(--font-size-xs) / var(--line-height-normal) var(--font-family-mono); color: var(--color-fg-subtle); }
+.job-detail__head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-3) var(--space-6); margin-top: var(--space-2); }
+.job-detail__title { min-width: 0; max-width: 48rem; margin: 0; font: var(--font-weight-semibold) var(--font-size-xl) / var(--line-height-snug) var(--font-family-sans); overflow-wrap: anywhere; }
+@media (min-width: 36rem) { .job-detail__title { font-size: var(--font-size-2xl); } }
+.job-detail__actions { display: flex; gap: var(--space-2); }
+.job-detail__track { max-width: 28rem; margin-top: var(--space-5); }
+.job-detail__messages { display: flex; flex-direction: column; gap: var(--space-3); max-width: 48rem; margin-top: var(--space-6); }
+.job-detail__grid { display: grid; gap: var(--space-10) var(--space-12); margin-top: var(--space-8); }
+@media (min-width: 62rem) { .job-detail__grid { grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); align-items: start; } }
+.job-detail__column { display: flex; flex-direction: column; gap: var(--space-10); min-width: 0; }
+.job-detail__section-title { margin: 0; font: var(--font-weight-semibold) var(--font-size-sm) / var(--line-height-normal) var(--font-family-sans); }
+.job-detail__ruled { margin-top: var(--space-3); padding-top: var(--space-4); border-top: 1px solid var(--color-border-default); }
+.job-detail__prompt { margin-top: var(--space-5); }
+.job-detail__output { min-width: 0; }
+.job-detail__sender { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 calc(var(--space-1) * 1.5); min-width: 0; max-width: 100%; }
+.job-detail__sender-icon { flex: none; width: var(--space-4); height: var(--space-4); color: var(--color-fg-subtle); }
+.job-detail__sender-name { flex: 0 1 auto; min-width: 0; max-width: calc(100% - var(--space-6)); overflow: hidden; font-weight: var(--font-weight-medium); text-overflow: ellipsis; white-space: nowrap; }
+.job-detail__sender-kind { flex: none; white-space: pre; }
+.job-detail__history { display: flex; flex-direction: column; gap: var(--space-1); margin-bottom: 0; padding-left: 0; list-style: none; font: var(--text-caption); color: var(--color-fg-muted); }
+.job-detail__history-item { display: flex; gap: var(--space-3); }
+.job-detail__history-item--succeeded { color: var(--color-success-fg); }
+.job-detail__history-item--failed { color: var(--color-danger-fg); }
+.job-detail__history-time { flex: none; font-family: var(--font-family-mono); font-variant-numeric: tabular-nums; color: var(--color-fg-subtle); }
+.job-detail__no-output { margin: 0; padding: var(--space-3) var(--space-4); font: var(--text-body-sm); color: var(--color-fg-muted); }
+.job-detail__message { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); padding-block: var(--space-4); }
+.job-detail__message-title { margin: 0; font: var(--font-weight-semibold) var(--font-size-md) / var(--line-height-normal) var(--font-family-sans); }
+.job-detail__message-text { max-width: 28rem; margin: 0; font: var(--text-body-sm); color: var(--color-fg-muted); }
+.job-detail__not-found { padding-block: var(--space-12); }
+.job-detail__loading { display: flex; flex-direction: column; gap: var(--space-3); max-width: 48rem; }
+.job-detail__loading-grid { display: grid; gap: var(--space-10); margin-top: var(--space-8); }
+@media (min-width: 62rem) { .job-detail__loading-grid { grid-template-columns: 20rem minmax(0, 1fr); } }
+.job-detail__loading-column { display: flex; flex-direction: column; gap: var(--space-3); }
 
 /* Output log (MP live output): mono lines with a clock time; a cursor while running. */
 .output-log { display: flex; flex-direction: column; flex: 1; min-height: 0; }
@@ -1011,3 +1039,35 @@ a.clients__name:hover, button.clients__name:hover { text-decoration: underline; 
 .client-drawer__revoke { margin-inline-end: auto; }
 .revoke-client__name { color: var(--color-fg-default); font-weight: var(--font-weight-semibold); }
 @media (min-width: 62rem) { .clients__col-status { width: 10rem; } }
+
+/* Page layout (MP Job Detail, 099, L2-038): a page of its own under the factory. The app bar puts the back link
+   first ("← Jobs"), then the lockup from 576 px, the factory name and the theme toggle; the content is at most 72rem. */
+.page-layout { display: flex; flex-direction: column; min-height: 100dvh; background-color: var(--color-bg-canvas); color: var(--color-fg-default); }
+.page-layout__bar { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--color-border-default); }
+@media (min-width: 36rem) { .page-layout__bar { gap: var(--space-5); padding-inline: var(--space-6); } }
+.page-layout__back { display: inline-flex; flex: none; align-items: center; gap: calc(var(--space-1) * 1.5); min-height: var(--control-height-md); margin-left: calc(var(--space-2) * -1); padding-inline: var(--space-2); border-radius: var(--radius-md); color: var(--color-fg-muted); font: var(--font-weight-medium) var(--font-size-sm) / 1 var(--font-family-sans); text-decoration: none; white-space: nowrap; transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard); }
+.page-layout__back:hover { background-color: var(--color-bg-subtle); color: var(--color-fg-default); }
+.page-layout__back .icon { flex: none; }
+.page-layout__divider, .page-layout__lockup { display: none; }
+@media (min-width: 36rem) { .page-layout__divider, .page-layout__lockup { display: block; } }
+.page-layout__divider { width: 1px; height: var(--space-5); background-color: var(--color-border-default); }
+.page-layout__lockup { flex: none; height: var(--space-6); width: auto; }
+.page-layout__title { min-width: 0; overflow: hidden; font: var(--font-weight-semibold) var(--font-size-sm) / var(--line-height-normal) var(--font-family-sans); text-overflow: ellipsis; white-space: nowrap; }
+.page-layout__actions { display: flex; align-items: center; margin-left: auto; }
+.page-layout__main { flex: 1; }
+.page-layout__main:focus { outline: none; }
+.page-layout__content { width: 100%; max-width: 72rem; margin-inline: auto; padding: var(--space-6) var(--space-4) var(--space-12); }
+@media (min-width: 36rem) { .page-layout__content { padding-inline: var(--space-6); padding-top: var(--space-8); } }
+
+/* Output log, boxed (099): on a page the lines sit in a bordered surface box under an h2, 24rem high at most. */
+.output-log--boxed .output-log__head { padding: 0; }
+.output-log--boxed .output-log__frame { border: 1px solid var(--color-border-default); border-radius: var(--radius-md); background-color: var(--color-bg-surface); }
+.output-log--boxed .output-log__lines { max-height: 24rem; padding: var(--space-3) var(--space-4); }
+.output-log--boxed .output-log__jump { right: var(--space-4); bottom: var(--space-3); }
+
+/* Job list and filters: who sent each job (099, L2-063). The client's icon and name sit before the source in the
+   sans face; the line still cuts with an ellipsis, so a long name never wraps the row. Sent by caps at 11rem. */
+.job-list__sender { font-family: var(--font-family-sans); color: var(--color-fg-muted); }
+.job-list__sender-icon { display: inline-block; width: 0.875rem; height: 0.875rem; margin-right: var(--space-1); vertical-align: -0.125rem; }
+.job-filters__sender { min-width: 0; max-width: 15rem; }
+.job-filters__sender .select { min-width: 0; max-width: 11rem; }

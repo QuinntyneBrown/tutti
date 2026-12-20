@@ -4,28 +4,27 @@ skinparam shadowing false
 skinparam roundcorner 8
 skinparam defaultFontName Arial
 skinparam ArrowColor #344054
-title UML sequence behaviour — Open a job — Job detail drawer
+title UML sequence behaviour — Open a job — Job page
 
 actor User
 participant Router as R
 participant JobDetail as D
 participant JobDetailStore as S
 participant "/api/jobs/{id}" as A
-participant FactoryPage as P
-User -> R: /jobs/:id
+User -> R: /jobs/:id (from /jobs?status=running)
 R -> D: id
 D -> S: open(id)
 S -> A: GET job + GET events
 alt 404
   A --> S: not found
   S -> S: state = not-found
-  P -> User: "Job not found", Back to jobs
+  D -> User: "Job not found", Back to jobs
 else 200
-  A --> S: job, events
+  A --> S: job (with client), events
   S -> S: state = ready
-  S -> A: EventSource /api/jobs/{id}/output (snapshot, output, end; slice 062)
-  D -> User: drawer: status, facts, history, output
+  S -> A: EventSource /api/jobs/{id}/output (snapshot, output, end)
+  D -> User: page: status, Sent by, facts, history, output
 end
-User -> D: Escape or Close
-D -> R: navigate /jobs (filters kept)
+User -> D: Jobs
+D -> R: navigateByUrl /jobs?status=running
 @enduml

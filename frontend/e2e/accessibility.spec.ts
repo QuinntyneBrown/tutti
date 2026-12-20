@@ -1,4 +1,4 @@
-// Traces to: L2-056 (AC1, AC2, AC4, AC5). axe-core, the keyboard and reduced motion in the real app in Chromium.
+// Traces to: L2-056 (AC1, AC2, AC4, AC5), L2-063 (AC6, AC7). axe-core, the keyboard and reduced motion in the real app in Chromium.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { stubApi } from './stub-api';
@@ -14,7 +14,11 @@ interface State {
 const STATES: State[] = [
   { name: 'the job board', url: '/jobs', ready: (p) => p.locator('.job-list__row').first() },
   { name: 'the empty job board', url: '/jobs', options: { jobs: [] }, ready: (p) => p.getByText('No jobs yet') },
-  { name: 'the job detail drawer', url: '/jobs/b2', ready: (p) => p.locator('.job-detail__facts') },
+  // L2-038, L2-063: the job's own page, for a job from the Tutti app and for one a web app sent.
+  { name: "a job's page", url: '/jobs/b2', ready: (p) => p.locator('.job-detail__grid') },
+  { name: "a client job's page", url: '/jobs/g7', ready: (p) => p.locator('.job-detail__sender') },
+  { name: 'a missing job', url: '/jobs/zz', ready: (p) => p.getByRole('heading', { name: 'Job not found' }) },
+  { name: 'the job board filtered by sender', url: '/jobs?sender=0f8c1c1e-0000-4000-8000-000000000002', ready: (p) => p.locator('.job-filters__sender') },
   { name: 'the settings drawer', url: '/settings', ready: (p) => p.getByRole('dialog', { name: 'This computer' }) },
   {
     name: 'the New job dialog',
@@ -193,22 +197,26 @@ test.describe('Accessibility (L2-056)', () => {
       await expect(page.getByRole('button', { name: 'New job' })).toBeFocused();
     });
 
-    test('a job row opens the detail drawer, which traps focus and gives it back on close', async ({ page }) => {
+    // L2-063 AC7: filtered to Running, a row opens the job's page; Jobs returns to the list, still filtered.
+    test("a job row opens the job's page, and Jobs returns to the list as it was", async ({ page }) => {
+      await page.goto('/jobs?status=running');
+      await expect(page.locator('[role="tab"][aria-selected="true"]')).toContainText('Running');
       await tabTo(page, (el) => el.classList.contains('job-list__row'));
       await expectVisibleFocus(page);
       const title = await page.evaluate(() => document.activeElement!.querySelector('.job-list__title')!.textContent!.trim());
       await page.keyboard.press('Enter');
-      const drawer = page.getByRole('dialog', { name: title });
-      await expect(drawer).toBeVisible();
-      await expect.poll(() => drawer.evaluate((d) => d.contains(document.activeElement))).toBe(true);
-      for (let i = 0; i < 30; i++) {
-        await page.keyboard.press('Tab');
-        expect(await drawer.evaluate((d) => d.contains(document.activeElement))).toBe(true);
-      }
-      await page.keyboard.press('Escape');
-      await expect(drawer).toBeHidden();
-      await expect(page).toHaveURL(/\/jobs$/);
-      expect(await page.evaluate(() => document.activeElement?.querySelector('.job-list__title')?.textContent?.trim())).toBe(title);
+      await expect(page).toHaveURL(/\/jobs\/[^/?]+\?status=running$/);
+      await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 2, name: 'Live output' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Cancel job' })).toBeVisible();
+      await expect(page.locator('.job-detail__grid dt', { hasText: 'Sent by' })).toBeVisible();
+
+      await tabTo(page, (el) => el.classList.contains('page-layout__back'));
+      await expectVisibleFocus(page);
+      await page.keyboard.press('Enter');
+      await expect(page).toHaveURL(/\/jobs\?status=running$/);
+      await expect(page.locator('[role="tab"][aria-selected="true"]')).toContainText('Running');
+      await expect(page.locator('.job-list__title', { hasText: title })).toBeVisible();
     });
 
     test('the status tabs move with the arrow keys', async ({ page }) => {
@@ -228,7 +236,7 @@ test.describe('Accessibility (L2-056)', () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await stubApi(page);
     await page.goto('/jobs/b2');
-    await expect(page.locator('.job-detail__facts')).toBeVisible();
+    await expect(page.locator('.job-detail__grid')).toBeVisible();
     const long = await page.evaluate(() =>
       document
         .getAnimations()

@@ -9,18 +9,20 @@ skinparam class {
   FontColor #101828
   BackgroundColor #F9FAFB
 }
-title Classes — Job detail drawer
+title Classes — Job page
 
 class JobDetail {
   +id: input<string>
-  #heading: Signal<string>
+  #factoryName: Signal<string | null>
+  #backHref: Signal<string>
   #attempt: Signal<string>
   #timing: Signal<Timing | null>
   #runsAfter: Signal<Link[]>
   #waitingOnIt: Signal<Link[]>
   #failure: Signal<string | null>
   #history: Signal<HistoryItem[]>
-  #close()
+  #goBack(event)
+  #retry()
 }
 class JobDetailStore {
   +id: Signal<string | null>
@@ -33,6 +35,11 @@ class JobDetailStore {
   +retry()
   +reload()
 }
+class JobClient {
+  +id: string
+  +name: string
+  +kind: 'cli' | 'web'
+}
 enum DetailState {
   idle
   loading
@@ -40,8 +47,14 @@ enum DetailState {
   not-found
   error
 }
-class FactoryPage
+class PageLayout {
+  +backLabel: input<string>
+  +backHref: input<string>
+  +factoryName: input<string | null>
+  +back: output<MouseEvent>
+}
 JobDetail --> JobDetailStore
-FactoryPage --> JobDetailStore
+JobDetail --> PageLayout
 JobDetailStore --> DetailState
+JobDetailStore --> JobClient : job.client
 @enduml

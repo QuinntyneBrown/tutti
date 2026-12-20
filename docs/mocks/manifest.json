@@ -24,6 +24,8 @@
         "default",
         "loading",
         "empty",
+        "clients",
+        "sender-no-results",
         "no-results",
         "error",
         "alone",
@@ -41,7 +43,8 @@
         "L2-036",
         "L2-039",
         "L2-055",
-        "L2-056"
+        "L2-056",
+        "L2-063"
       ]
     },
     {
@@ -115,32 +118,6 @@
       ]
     },
     {
-      "id": "job-detail",
-      "kind": "dialog",
-      "title": "Job detail",
-      "opens_from": "factory",
-      "states": [
-        "default",
-        "succeeded",
-        "job-failed",
-        "cancelling",
-        "busy",
-        "failed",
-        "unrunnable",
-        "not-found"
-      ],
-      "not_applicable": {
-        "invalid": "Read-only drawer; Cancel and Retry take no input."
-      },
-      "requirements": [
-        "L2-027",
-        "L2-030",
-        "L2-038",
-        "L2-053",
-        "L2-055"
-      ]
-    },
-    {
       "id": "node-settings",
       "kind": "dialog",
       "title": "Settings",
@@ -161,7 +138,7 @@
       "id": "cancel-job",
       "kind": "dialog",
       "title": "Cancel job",
-      "opens_from": "job-detail",
+      "opens_from": "job",
       "states": [
         "default",
         "busy",
@@ -223,6 +200,36 @@
       "requirements": [
         "L2-059",
         "L2-061",
+        "L2-055",
+        "L2-056"
+      ]
+    },
+    {
+      "id": "job",
+      "kind": "page",
+      "title": "Job",
+      "route": "/jobs/<id>",
+      "states": [
+        "default",
+        "web-app",
+        "from-app",
+        "loading",
+        "empty",
+        "error",
+        "succeeded",
+        "job-failed",
+        "busy",
+        "cancelling",
+        "failed",
+        "unrunnable",
+        "not-found"
+      ],
+      "requirements": [
+        "L2-038",
+        "L2-063",
+        "L2-027",
+        "L2-030",
+        "L2-053",
         "L2-055",
         "L2-056"
       ]

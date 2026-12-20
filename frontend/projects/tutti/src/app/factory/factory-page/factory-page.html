@@ -9,16 +9,6 @@
       <button tutti-button variant="primary" (click)="retry()"><tutti-icon name="refresh-cw" />Try again</button>
     </tutti-error-page>
   </main>
-} @else if (detail.state() === 'not-found') {
-  <main id="main" class="factory-page__message" tabindex="-1">
-    <tutti-error-page
-      heading="Job not found"
-      text="There's no job with this ID on this computer. It may have been removed, or the link is wrong."
-      icon="circle-x"
-    >
-      <a tutti-button variant="primary" routerLink="/jobs">Back to jobs</a>
-    </tutti-error-page>
-  </main>
 } @else {
   <app-mesh-banners />
   <main tutti-factory-layout id="main" tabindex="-1" [attr.aria-busy]="node.state() === 'loading'">

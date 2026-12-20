@@ -111,6 +111,21 @@
   white-space: nowrap;
 }
 
+// L2-063: the client that sent the job, in the sans face and muted ink before the mono source. The whole line
+// stays one line and cuts with an ellipsis, so a long client name never wraps the row (AC6).
+.job-list__sender {
+  font-family: var(--font-family-sans);
+  color: var(--color-fg-muted);
+}
+
+.job-list__sender-icon {
+  display: inline-block;
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  margin-inline-end: var(--space-1);
+  vertical-align: -0.125rem;
+}
+
 .job-list__note--failed {
   color: var(--color-fg-accent);
 }

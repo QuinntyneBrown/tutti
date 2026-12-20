@@ -11,29 +11,46 @@ skinparam class {
 }
 title Classes — Job board
 
-class JobList {
+class JobsPanel {
   #status: Signal<StatusFilter>
   #kind: Signal<string>
+  #sender: Signal<string>
   #query: Signal<string>
-  #shown: Signal<JobSummary[]>
-  #counts: Signal<Record<Column, number>>
-  +newJob: output
-  +openJob: output
+  #clients: Signal<JobClient[]>
+  #senderOptions: Signal<SelectOption[]>
+  #showSender: Signal<boolean>
+  #noResults: Signal<string>
+  #clearFilters()
+}
+class JobFilter {
+  +status
+  +kind
+  +sender?: 'all' | 'app' | clientId
+  +query
 }
 class JobRow {
-  +job: input
-  +computer: input
-  +now: input
-  +open: output
+  +id
+  +title
+  +sender?: JobSender
+  +sub
+  +status
 }
-class StatusTrack {
-  +status: input
-  +hadDependencies: input
+class JobSender {
+  +name: string
+  +kind: 'cli' | 'web'
 }
-class Clock {
-  +now: Signal<number>
+class JobSummary {
+  +jobId
+  +client?: JobClient
 }
-JobList --> JobRow
-JobRow --> StatusTrack
-JobList --> Clock
+class JobClient {
+  +id
+  +name
+  +kind: 'cli' | 'web'
+}
+JobsPanel --> JobFilter
+JobsPanel --> JobRow : jobRowOf()
+JobRow --> JobSender
+JobSummary --> JobClient
+JobsPanel --> JobSummary
 @enduml

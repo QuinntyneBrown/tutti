@@ -4,15 +4,13 @@ import { Router, RouterLink } from '@angular/router';
 import {
   Button,
   DescriptionList,
-  Drawer,
-  DrawerEyebrow,
-  DrawerFooter,
-  DrawerSection,
+  ErrorPage,
   Fact,
   Icon,
   InlineMessage,
   KindTag,
   OutputLog,
+  PageLayout,
   PriorityTag,
   Skeleton,
   StatusLabel,
@@ -25,6 +23,7 @@ import { CancelJobDialog } from '../cancel-job-dialog/cancel-job-dialog';
 import { Clock, clockTime, clockTimeSeconds, duration } from '../../core/clock';
 import { unrunnableNeeds } from '../../core/job-view';
 import { JobDetailStore, type JobEvent } from '../../core/job-detail-store';
+import { FactoryStore } from '../../core/factory-store';
 import { JobsStore } from '../../core/jobs-store';
 import { NodeInfoStore } from '../../core/node-info';
 import { PeersStore } from '../../core/peers-store';
@@ -35,10 +34,10 @@ type HistoryTone = '' | 'succeeded' | 'failed';
 const TRUNCATED_MARKER = 'Output truncated';
 
 /**
- * The job detail drawer at /jobs/:id (L2-038, MP job detail): kind, status and title, the
- * status track, the draft, computer and attempt, timestamps, what it runs after and what waits
- * on it, the result, the history (L2-053) and the output beside them. Closing returns to /jobs
- * with the list's filters. An unknown id is the factory page's "Job not found" (AC4).
+ * The job's own page at /jobs/:id (L2-038, MP Job Detail): under the app bar's **Jobs** link, which returns to the
+ * list with its filters, the kind, status, priority, short id and title with the actions, the status track, then the
+ * facts (who sent it (L2-063 AC2), computer, timing, attempt, repository, needs, what it runs after and what waits on
+ * it, the result), the prompt and the history (L2-053) beside the output. An unknown id reads "Job not found" (AC4).
  * The output is streamed (AC1, AC2; issue 062). **Cancel job** (AC5, issue 054) shows while the job is
  * Blocked, Queued or Running, and **Cancelling…** once a cancel is requested. **Retry** (AC3, issue 055) shows
  * for a Failed or Cancelled job and queues a new job linked by `retryOf`; a toast opens it.
@@ -46,10 +45,8 @@ const TRUNCATED_MARKER = 'Output truncated';
 @Component({
   selector: 'app-job-detail',
   imports: [
-    Drawer,
-    DrawerEyebrow,
-    DrawerFooter,
-    DrawerSection,
+    PageLayout,
+    ErrorPage,
     DescriptionList,
     Fact,
     KindTag,
@@ -77,15 +74,17 @@ export class JobDetail implements OnDestroy {
   private readonly router = inject(Router);
   private readonly http = inject(HttpClient);
   private readonly toasts = inject(ToastService);
+  private readonly factory = inject(FactoryStore);
 
   /** The job id, from the route. */
   readonly id = input.required<string>();
 
   protected readonly job = this.detail.job;
-  protected readonly heading = computed(() => {
-    const job = this.job();
-    if (job) return job.draft.title;
-    return this.detail.state() === 'error' ? 'Job' : 'Loading job…';
+  protected readonly factoryName = computed(() => this.factory.factory()?.name ?? this.node.node()?.name ?? null);
+  /** The Jobs list as it was: the list's filters ride along in the query string (L2-063 AC7). */
+  protected readonly backHref = computed(() => {
+    this.id();
+    return this.router.serializeUrl(this.router.createUrlTree(['/jobs'], { queryParamsHandling: 'preserve' }));
   });
   protected readonly priority = computed<Priority>(() => {
     const p = this.job()?.draft.priority;
@@ -182,6 +181,9 @@ export class JobDetail implements OnDestroy {
       const id = this.id();
       untracked(() => this.detail.open(id));
     });
+    // Opened from a link or a bookmark, the page still names the jobs it waits on and the computers.
+    if (this.jobs.state() === 'idle') this.jobs.load();
+    if (this.peers.peers().length === 0) this.peers.load();
   }
 
   ngOnDestroy(): void {
@@ -211,8 +213,11 @@ export class JobDetail implements OnDestroy {
     });
   }
 
-  protected close(): void {
-    void this.router.navigate(['/jobs'], { queryParamsHandling: 'preserve' });
+  /** A plain click routes in the app; a click with a modifier opens the link as the browser would. */
+  protected goBack(event: MouseEvent): void {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    void this.router.navigateByUrl(this.backHref());
   }
 
   protected computer(id: string | null | undefined): string {

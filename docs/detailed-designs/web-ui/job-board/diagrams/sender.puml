@@ -1,0 +1,25 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — Filter by who sent the job — Job board
+
+actor User
+participant JobsPanel as P
+participant ClientTokensStore as T
+participant JobsStore as J
+participant Router as R
+P -> T: load(true)
+P -> J: items()
+P -> P: clients = job clients + live tokens
+User -> P: Sent by = Invoice bot
+P -> R: navigate ?sender=<client id> (replaceUrl)
+P -> P: shown = items.filter(matches)
+alt no job from Invoice bot
+  P -> User: "Nothing from Invoice bot right now." + Clear filters
+else jobs from Invoice bot
+  P -> User: rows with the terminal icon and "Invoice bot"
+end
+@enduml

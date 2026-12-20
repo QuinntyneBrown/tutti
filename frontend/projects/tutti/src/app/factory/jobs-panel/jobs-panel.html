@@ -6,6 +6,12 @@
       <span class="job-filters__kind-label">Kind</span>
       <tutti-select size="sm" mono [options]="kinds" [(value)]="kind" />
     </label>
+    @if (showSender()) {
+      <label class="job-filters__kind job-filters__sender">
+        <span class="job-filters__kind-label">Sent by</span>
+        <tutti-select size="sm" [options]="senderOptions()" [(value)]="sender" />
+      </label>
+    }
     <span class="job-filters__count" role="status">
       @if (jobs.state() === 'ready') {
         {{ count() }}
@@ -42,7 +48,7 @@
       <div role="status">
         <tutti-empty-state
           heading="No jobs match"
-          [text]="query().trim() ? 'Nothing matches “' + query().trim() + '”.' : 'No jobs match these filters.'"
+          [text]="noResults()"
         >
           <button tutti-button (click)="clearFilters()">Clear filters</button>
         </tutti-empty-state>

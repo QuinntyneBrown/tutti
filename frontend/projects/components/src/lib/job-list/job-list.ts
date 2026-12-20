@@ -1,12 +1,19 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { ScrollingModule } from '@angular/cdk/scrolling';
+import { Icon } from '../icon/icon';
 import { KindTag } from '../kind-tag/kind-tag';
 import { PriorityTag, type Priority } from '../priority-tag/priority-tag';
 import { StatusTrack } from '../status-track/status-track';
 import type { JobStatus } from '../status-label/status-label';
 
 /** One job on the board, already worded for display. */
+/** The client program that sent a job (L2-063): its name when it sent it, and whether it is a command line or a web app. */
+export interface JobSender {
+  readonly name: string;
+  readonly kind: 'cli' | 'web';
+}
+
 export interface JobRow {
   readonly id: string;
   /** spec, design, implement, test, review or custom. */
@@ -15,6 +22,8 @@ export interface JobRow {
   readonly priority: Priority;
   /** Where it runs, as "ledger-api@main"; empty when not known. */
   readonly source: string;
+  /** The client that sent it, shown before the source with its icon; none for a job queued in the Tutti app. */
+  readonly sender?: JobSender | null;
   /** Joined after the source with " · ": "Waits for: …", "Attempt 2 of 3 · queued 3 min", "exit code 1". */
   readonly note?: string;
   /** `failed` sets the note in Signal ink. */
@@ -30,8 +39,8 @@ export interface JobRow {
 }
 
 /**
- * The jobs board (Magic Patterns JobRow list, L2-036): Kind · Job (title, priority, source and
- * note) · Computer · Status track · Time. Each row is one button that emits `jobSelect`.
+ * The jobs board (Magic Patterns JobRow list, L2-036): Kind · Job (title, priority, the client
+ * that sent it with its icon (L2-063), source and note) · Computer · Status track · Time. Each row is one button that emits `jobSelect`.
  * With `focusComputer` set, other computers' jobs dim to 40%. From 576 px five columns; under
  * that the track moves under the title and the computer hides. Lists longer than `virtualFrom`
  * render through a CDK virtual scroll viewport, so 1,000 jobs keep about 30 rows in the DOM (L2-052).
@@ -40,7 +49,7 @@ export interface JobRow {
   selector: 'tutti-job-list',
   templateUrl: './job-list.html',
   styleUrl: './job-list.scss',
-  imports: [KindTag, PriorityTag, StatusTrack, NgTemplateOutlet, ScrollingModule],
+  imports: [KindTag, PriorityTag, StatusTrack, Icon, NgTemplateOutlet, ScrollingModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class JobList {

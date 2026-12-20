@@ -1,0 +1,20 @@
+<header class="page-layout__bar">
+  <a class="page-layout__back" [attr.href]="backHref()" (click)="back.emit($event)">
+    <tutti-icon name="arrow-left" aria-hidden="true" />
+    {{ backLabel() }}
+  </a>
+  <span class="page-layout__divider" aria-hidden="true"></span>
+  <tutti-lockup class="page-layout__lockup" />
+  @if (factoryName(); as name) {
+    <span class="page-layout__title">{{ name }}</span>
+  }
+  <div class="page-layout__actions">
+    <tutti-theme-toggle />
+  </div>
+</header>
+
+<main class="page-layout__main" id="main" tabindex="-1">
+  <div class="page-layout__content">
+    <ng-content />
+  </div>
+</main>

@@ -184,12 +184,12 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 091 | [Stuck "already in a factory" after a restart](091-stuck-in-factory-after-restart.md) | Slice | Completed |
 | 092 | [Windows Firewall hides the other computers](092-windows-firewall-blocks-peers.md) | Slice | Completed |
 | 093 | [Epic: Client programs run jobs on Tutti](093-epic-client-programs.md) | Epic | Open |
-| 094 | [Epic: Client tokens](094-epic-client-tokens.md) | Epic | Open |
+| 094 | [Epic: Client tokens](094-epic-client-tokens.md) | Epic | Completed |
 | 095 | [Create and name client tokens in Settings](095-create-client-tokens.md) | Slice | Completed |
 | 096 | [Sign in with a client token](096-sign-in-with-a-client-token.md) | Slice | Completed |
 | 097 | [Rename and revoke client tokens](097-rename-and-revoke-client-tokens.md) | Slice | Completed |
 | 098 | [Clients submit jobs and see only their own](098-clients-submit-and-see-own-jobs.md) | Slice | Completed |
-| 099 | [The Jobs page and the job's page show each job's client](099-jobs-page-shows-client.md) | Slice | Open |
+| 099 | [The Jobs page and the job's page show each job's client](099-jobs-page-shows-client.md) | Slice | Completed |
 | 100 | [Epic: Client jobs API](100-epic-client-jobs-api.md) | Epic | Open |
 | 101 | [Give a job a time limit](101-job-time-limit.md) | Slice | Open |
 | 102 | [Choose a job's output format and read its output](102-output-format-and-read-output.md) | Slice | Open |

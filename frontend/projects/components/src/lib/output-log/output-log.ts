@@ -45,6 +45,10 @@ export class OutputLog {
   readonly lines = input.required<readonly OutputLine[]>();
   /** "Live output" while running, "Output" when done. */
   readonly heading = input('Output');
+  /** 3 in a drawer; 2 on a page, where the sections beside it are h2. */
+  readonly headingLevel = input<2 | 3>(3);
+  /** On a page: the lines sit in their own bordered box under the heading (MP Job Detail). */
+  readonly boxed = input(false, { transform: booleanAttribute });
   /** The source, e.g. "Streaming from Kofi's ThinkPad" or "From Mira's Mac mini · 6 lines". */
   readonly meta = input<string>();
   readonly streaming = input(false, { transform: booleanAttribute });

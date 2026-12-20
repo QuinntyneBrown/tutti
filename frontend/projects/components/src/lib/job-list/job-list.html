@@ -32,7 +32,14 @@
         <tutti-priority-tag [priority]="job.priority" />
       </span>
       <span class="job-list__sub"
-        >{{ job.source
+        >@if (job.sender; as sender) {<span class="job-list__sender"
+            ><tutti-icon
+              class="job-list__sender-icon"
+              [name]="sender.kind === 'web' ? 'app-window' : 'terminal'"
+              [attr.data-icon]="sender.kind === 'web' ? 'app-window' : 'terminal'"
+              aria-hidden="true" /><span class="visually-hidden">From </span><span class="job-list__sender-name">{{ sender.name }}</span
+            ><span class="job-list__sender-sep" aria-hidden="true"> · </span></span
+          >}{{ job.source
         }}@if (job.note) {<span [class.job-list__note--failed]="job.noteTone === 'failed'">{{ job.source ? ' · ' : '' }}{{ job.note }}</span>}</span
       >
     </span>

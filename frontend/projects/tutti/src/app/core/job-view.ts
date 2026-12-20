@@ -24,6 +24,8 @@ export interface JobFilter {
   /** A job kind, or `all`. */
   readonly kind: string;
   readonly query: string;
+  /** Who sent it (L2-063 AC4): `all`, `app` for jobs queued in the Tutti app, or a client's id. */
+  readonly sender?: string;
 }
 
 export const JOB_KINDS = ['spec', 'design', 'implement', 'test', 'review', 'custom'] as const;
@@ -117,6 +119,8 @@ export function countsOf(jobs: readonly JobSummary[]): Record<StatusFilter, numb
 export function matches(job: JobSummary, filter: JobFilter): boolean {
   if (filter.status !== 'all' && statusFilterOf(job.status) !== filter.status) return false;
   if (filter.kind !== 'all' && job.kind !== filter.kind) return false;
+  const sender = filter.sender ?? 'all';
+  if (sender === 'app' ? !!job.client : sender !== 'all' && job.client?.id !== sender) return false;
   const query = filter.query.trim().toLowerCase();
   return query === '' || job.title.toLowerCase().includes(query);
 }
@@ -164,6 +168,7 @@ export function jobRowOf(job: JobSummary, ctx: RowContext): JobRow {
     title: job.title,
     priority: priorityOf(job.priority),
     source: sourceOf(job.repository),
+    sender: job.client ? { name: job.client.name, kind: job.client.kind } : null,
     computer: computerName(job.node, ctx.names),
     status: job.status,
     hasDependencies: job.dependsOn.length > 0,

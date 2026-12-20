@@ -1,12 +1,13 @@
-// Traces to: L2-055 (AC1-AC6). The real app in Chromium at each breakpoint, with the node's API stubbed.
+// Traces to: L2-055 (AC1-AC6), L2-063 AC6. The real app in Chromium at each breakpoint, with the node's API stubbed.
 import { expect, test, type Page } from '@playwright/test';
-import { stubApi } from './stub-api';
+import AxeBuilder from '@axe-core/playwright';
+import { CLIENT_JOBS, stubApi } from './stub-api';
 
 async function open(page: Page, width: number, url = '/jobs', height = 900) {
   await page.setViewportSize({ width, height });
   await stubApi(page);
   await page.goto(url);
-  await expect(page.locator('.job-list__row').first()).toBeVisible();
+  await expect(page.locator(url.startsWith('/jobs/') ? '.job-detail__grid' : '.job-list__row').first()).toBeVisible();
 }
 
 /** The box of an element, or of its first child when the element itself has no box (display: contents). */
@@ -100,11 +101,11 @@ test.describe('Responsive layouts (L2-055)', () => {
   // AC4
   for (const [width, side] of [
     [1280, true],
-    [1000, false],
+    [960, false],
   ] as const) {
-    test(`at ${width} px the job detail shows details and output ${side ? 'side by side' : 'stacked'}`, async ({ page }) => {
+    test(`at ${width} px the job's page shows details and output ${side ? 'side by side' : 'stacked'}`, async ({ page }) => {
       await open(page, width, '/jobs/b2');
-      const facts = await box(page, '.job-detail__facts');
+      const facts = await box(page, '.job-detail__column');
       const output = await box(page, '.job-detail__output');
       if (side) {
         expect(output.x).toBeGreaterThanOrEqual(facts.right - 1);
@@ -134,8 +135,7 @@ test.describe('Responsive layouts (L2-055)', () => {
   // AC6
   for (const [width, url] of [
     [320, '/settings'],
-    [320, '/jobs/b2'],
-    [1440, '/jobs/b2'],
+    [1440, '/settings'],
   ] as const) {
     test(`at ${width} px the drawer at ${url} fits the viewport and scrolls inside`, async ({ page }) => {
       await open(page, width, url, 640);
@@ -150,6 +150,38 @@ test.describe('Responsive layouts (L2-055)', () => {
       );
       expect(scroller).toBe(true);
       await expectNoPageScroll(page);
+    });
+  }
+
+  // L2-055: the job's page works from 320 px without the page scrolling sideways.
+  for (const width of [320, 375, 2560]) {
+    test(`at ${width} px the job's page never scrolls sideways`, async ({ page }) => {
+      await open(page, width, '/jobs/g7');
+      await expect(page.locator('.job-detail__sender-name')).toBeVisible();
+      await expectNoPageScroll(page);
+    });
+  }
+
+  // L2-063 AC6: under 576 px a client's name is cut with an ellipsis, never wrapping the row, in either theme.
+  for (const scheme of ['dark', 'light'] as const) {
+    test(`under 576 px a client's name is cut with an ellipsis instead of wrapping the row (${scheme})`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await open(page, 375, '/jobs');
+      const row = (title: string) => page.locator('.job-list__row').filter({ has: page.locator('.job-list__title', { hasText: new RegExp(`^${title}$`) }) });
+      const long = row(CLIENT_JOBS[1].title);
+      const plain = row('Fix flaky test LedgerSyncTests.Retry'); // a row with a second line too
+      const sub = long.locator('.job-list__sub');
+      await expect(sub).toContainText(CLIENT_JOBS[1].client!.name);
+      const cut = await sub.evaluate((el) => ({
+        overflow: getComputedStyle(el).textOverflow,
+        wraps: getComputedStyle(el).whiteSpace !== 'nowrap',
+        cut: el.scrollWidth > el.clientWidth,
+      }));
+      expect(cut).toEqual({ overflow: 'ellipsis', wraps: false, cut: true });
+      expect(Math.round((await long.boundingBox())!.height)).toBe(Math.round((await plain.boundingBox())!.height));
+      await expectNoPageScroll(page);
+      const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+      expect(results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id)).toEqual([]);
     });
   }
 

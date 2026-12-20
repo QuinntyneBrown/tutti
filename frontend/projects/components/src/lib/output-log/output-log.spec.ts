@@ -113,4 +113,18 @@ describe('OutputLog', () => {
     await scrollTo(list.scrollHeight);
     expect(jump()).toBeNull();
   });
+
+  // L2-038 on the job's page: the log sits in its own bordered box under an h2, as the Job Detail design shows.
+  it('can be boxed under a level-2 heading for a page', async () => {
+    const fixture = TestBed.createComponent(OutputLog);
+    fixture.componentRef.setInput('lines', lines(2));
+    fixture.componentRef.setInput('boxed', true);
+    fixture.componentRef.setInput('headingLevel', 2);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.output-log')?.classList).toContain('output-log--boxed');
+    const title = el.querySelector('.output-log__title')!;
+    expect(title.tagName).toBe('H2');
+    expect(el.querySelector('section')?.getAttribute('aria-labelledby')).toBe(title.id);
+  });
 });
