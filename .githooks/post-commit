@@ -6,7 +6,10 @@ if [ -x "$repo_root/scripts/sync-issues.sh" ]; then
 fi
 
 # L2-058: a commit that marks an issue Completed redeploys the local install, in the background.
-if [ "$(uname -s)" = Darwin ] && [ -f "$HOME/Library/LaunchAgents/to.tutti.node.plist" ] \
+git_dir="$(git -C "$repo_root" rev-parse --git-dir)"
+in_rebase=0
+{ [ -d "$git_dir/rebase-merge" ] || [ -d "$git_dir/rebase-apply" ]; } && in_rebase=1
+if [ "$in_rebase" = 0 ] && [ "$(uname -s)" = Darwin ] && [ -f "$HOME/Library/LaunchAgents/to.tutti.node.plist" ] \
   && git -C "$repo_root" show --format= --unified=0 HEAD -- 'docs/issues/[0-9]*.md' 2>/dev/null \
      | grep -q '^+\*\*Status:\*\* Completed'; then
   log="$HOME/Library/Logs/Tutti/deploy.log"

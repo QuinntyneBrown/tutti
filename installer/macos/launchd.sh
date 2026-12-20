@@ -93,6 +93,12 @@ bootstrap_agent() {
   local label="$1" plist="$2" domain
   domain="gui/$(id -u)"
   launchctl bootout "$domain/$label" >/dev/null 2>&1 || true
+  # bootout returns before launchd has finished unloading the old job; retry until it has.
+  local try
+  for try in 1 2 3 4 5 6 7 8 9 10; do
+    launchctl bootstrap "$domain" "$plist" 2>/dev/null && return 0
+    sleep 1
+  done
   launchctl bootstrap "$domain" "$plist"
 }
 

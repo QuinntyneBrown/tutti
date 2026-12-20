@@ -7,6 +7,11 @@ export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 # Run from the repository root: backend/global.json is not on the lookup path from here, so the
 # installed .NET 10 SDK builds the node even when the pinned patch is not installed.
 cd "$repo"
+# One deploy at a time: a second one waits for the first, then deploys the newer checkout.
+lock="$HOME/Library/Application Support/Tutti/deploy.lock"
+mkdir -p "$(dirname "$lock")"
+for _ in $(seq 1 600); do mkdir "$lock" 2>/dev/null && break; sleep 1; done
+trap 'rmdir "$lock" 2>/dev/null || true' EXIT
 "$repo/installer/macos/install.sh" "$@"
 for _ in $(seq 1 30); do
   v="$(curl -fsS https://tutti.local/api/health 2>/dev/null | /usr/bin/python3 -c 'import sys,json; print(json.load(sys.stdin).get("version",""))' 2>/dev/null || true)"

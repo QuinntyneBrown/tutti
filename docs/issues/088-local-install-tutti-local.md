@@ -33,3 +33,4 @@ See [the definition of done](../definition-of-done.md). Mark steps that don't ap
 ## Notes
 
 - 2026-12-19: installed on this Mac. `https://tutti.local` serves the UI over a trusted local CA; `/api/health` reports `0.1.0`; `http://tutti.local` redirects with 308. The Playwright CLI screenshot shows the Welcome page.
+- 2026-12-19: fixes after the first automatic deploy: `bootstrap_agent` retries until launchd has unloaded the old job (it failed with "Bootstrap failed: 5"), `scripts/deploy-local` takes a lock so two deploys never overlap, and the post-commit hook does not deploy while a rebase replays commits.
