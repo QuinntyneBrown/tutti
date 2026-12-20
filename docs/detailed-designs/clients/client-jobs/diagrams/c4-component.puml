@@ -1,0 +1,24 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Client jobs
+
+Container_Boundary(n, "Tutti node") {
+  Component(auth, "ClientAuthentication", "Middleware", "Puts the client on the request; ClientRoutes allow the job routes")
+  Component(api, "JobEndpoints", "Minimal API", "Submit, list, read, history; Visible() hides other jobs")
+  Component(submit, "JobSubmission", "Service", "Own dependencies only; client in the dedup identity")
+  Component(queries, "JobQueries", "Service", "List scoped by client_id")
+  Component(ledger, "LocalLedger / LedgerStore", "Service", "JobCreated with client → JobState.Client, jobs.client_id")
+  Component(gate, "RemoteEventGate", "Service", "Checks a peer's client field")
+  ComponentDb(db, "jobs, ledger_events", "SQLite", "client_id column, ix_jobs_client")
+}
+System_Ext(mesh, "Mesh", "Replication to peers")
+Rel(auth, api, "next, with the client")
+Rel(api, submit, "Submit(draft, client)")
+Rel(api, queries, "List(query with Client)")
+Rel(submit, ledger, "Record(JobCreated)")
+Rel(ledger, db, "project")
+Rel(ledger, mesh, "replicate")
+Rel(mesh, gate, "a peer's JobCreated")
+Rel(gate, ledger, "valid events")
+@enduml

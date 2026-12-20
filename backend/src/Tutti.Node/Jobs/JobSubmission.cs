@@ -21,17 +21,18 @@ public sealed class JobSubmission(LocalLedger ledger, LedgerStore store)
 
     private readonly Lock _gate = new();
 
-    public SubmitResult Submit(JobDraft draft, Guid? retryOf = null)
+    /// <param name="client">The client program that sent the draft (L2-062), or null for the UI.</param>
+    public SubmitResult Submit(JobDraft draft, Guid? retryOf = null, JobClient? client = null)
     {
         lock (_gate)
         {
-            // L2-032 AC3: every dependency must already exist.
+            // L2-032 AC3: every dependency must already exist. L2-062 AC5: for a client, only its own jobs exist.
             foreach (var dependency in draft.DependsOn)
-                if (store.GetJob(dependency) is null)
+                if (store.GetJob(dependency) is not { } needed || (client is not null && needed.Client?.Id != client.Id))
                     return SubmitResult.Refuse(UnknownDependency, $"There is no job {dependency}.");
 
-            // L2-021: an active job with the same identity is returned instead of a second run.
-            if (store.FindActiveDuplicate(DedupIdentity.Of(draft)) is { } existing)
+            // L2-021: an active job with the same identity is returned instead of a second run; a client's identity names it.
+            if (store.FindActiveDuplicate(DedupIdentity.Of(draft, client?.Id)) is { } existing)
             {
                 // L2-032 AC4: the draft names that job, so waiting on it (directly or through others) would be a cycle.
                 if (Reaches(draft.DependsOn, existing.JobId))
@@ -39,7 +40,7 @@ public sealed class JobSubmission(LocalLedger ledger, LedgerStore store)
                 return new SubmitResult(existing.JobId, existing.Status, Deduplicated: true);
             }
 
-            var created = ledger.Record(new JobCreated { JobId = Guid.NewGuid(), Draft = draft, RetryOf = retryOf });
+            var created = ledger.Record(new JobCreated { JobId = Guid.NewGuid(), Draft = draft, RetryOf = retryOf, Client = client });
             var status = store.GetJob(created.JobId)?.Status ?? (draft.DependsOn.Count > 0 ? JobStatus.Blocked : JobStatus.Queued);
             return new SubmitResult(created.JobId, status, Deduplicated: false);
         }

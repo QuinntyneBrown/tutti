@@ -27,6 +27,7 @@ public sealed class RemoteEventGate(LedgerStore store, MeshMetrics metrics, ILog
             var validation = JobDraftParser.Validate(created.Draft);
             if (!validation.IsValid)
                 return string.Join("; ", validation.Errors.Select(kv => $"{kv.Key}: {string.Join(" ", kv.Value)}"));
+            if (CheckClient(created.Client) is { } client) return client;
         }
         if (e is JobSnapshot snapshot)
         {
@@ -34,11 +35,22 @@ public sealed class RemoteEventGate(LedgerStore store, MeshMetrics metrics, ILog
             if (snapshot.State.JobId != e.JobId) return "state: names another job";
             if (!snapshot.State.Status.IsTerminal()) return "state: the job has not finished";
             if (snapshot.State.Draft is null || !JobDraftParser.Validate(snapshot.State.Draft).IsValid) return "state: invalid draft";
+            if (CheckClient(snapshot.State.Client) is { } client) return $"state: {client}";
             if (snapshot.Covers is null || snapshot.Covers.Count > MaxCoveredRanges) return $"covers: at most {MaxCoveredRanges} ranges";
             if (snapshot.Covers.Any(r => r is null || r.Origin == Guid.Empty || r.From < 1 || r.To < r.From)) return "covers: invalid range";
         }
         return null;
     }
+
+    /// <summary>L2-062: a job's client, when it has one, has an ID, a name of 1-64 characters and a known kind.</summary>
+    private static string? CheckClient(JobClient? client) => client switch
+    {
+        null => null,
+        { Id: var id } when id == Guid.Empty => "client: empty id",
+        { Name: var name } when string.IsNullOrWhiteSpace(name) || name.Length > Clients.ClientTokenStore.MaxName => "client: name must be 1-64 characters",
+        { Kind: var kind } when !Enum.IsDefined(kind) => "client: unknown kind",
+        _ => null,
+    };
 
     /// <summary>The most ranges one snapshot may replace (L2-019).</summary>
     public const int MaxCoveredRanges = 10_000;

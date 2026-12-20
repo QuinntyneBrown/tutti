@@ -7,7 +7,8 @@ using Tutti.Node.Storage;
 namespace Tutti.Node.Ledger;
 
 /// <summary>Filters for listing jobs (L2-036). <see cref="Status"/> is a status name, <c>done</c> or <c>active</c>.</summary>
-public sealed record JobQuery(string? Status = null, JobKind? Kind = null, Guid? Node = null, string? Text = null, int Limit = 50, string? Cursor = null);
+/// <param name="Client">Only the jobs this client sent (L2-062): set for a client's request, never from the query string.</param>
+public sealed record JobQuery(string? Status = null, JobKind? Kind = null, Guid? Node = null, string? Text = null, int Limit = 50, string? Cursor = null, Guid? Client = null);
 
 /// <summary>A card on the board: the fields a list needs, without the prompt. <see cref="Repository"/> gives the row its <c>repo@ref</c>.</summary>
 public sealed record JobSummary(
@@ -54,6 +55,7 @@ public sealed class JobQueries(NodeDatabase database)
         }
         if (query.Kind is { } kind) { where.Add("kind = $kind"); args.Add(("$kind", kind.ToString())); }
         if (query.Node is { } node) { where.Add("node_id = $node"); args.Add(("$node", node.ToString())); }
+        if (query.Client is { } client) { where.Add("client_id = $client"); args.Add(("$client", client.ToString())); }
         if (!string.IsNullOrWhiteSpace(query.Text))
         {
             where.Add(@"title LIKE $q ESCAPE '\'");

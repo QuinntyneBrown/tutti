@@ -1,0 +1,50 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Client jobs
+
+class JobClient <<record>> {
+  +Id: Guid
+  +Name: string
+  +Kind: ClientKind
+}
+enum ClientKind {
+  Cli
+  Web
+}
+class JobCreated <<event>> {
+  +Draft: JobDraft
+  +RetryOf: Guid?
+  +Client: JobClient?
+}
+class JobState <<record>> {
+  +Client: JobClient?
+}
+class DedupIdentity <<static>> {
+  +Of(draft, client?): string
+}
+class JobSubmission {
+  +Submit(draft, retryOf?, client?): SubmitResult
+}
+class JobQuery <<record>> {
+  +Client: Guid?
+}
+class JobEndpoints <<static>> {
+  +Visible(context, job): JobState?
+}
+JobClient --> ClientKind
+JobCreated --> JobClient
+JobState --> JobClient
+JobSubmission ..> DedupIdentity
+JobSubmission ..> JobCreated : records
+JobEndpoints ..> JobSubmission
+JobEndpoints ..> JobQuery
+@enduml

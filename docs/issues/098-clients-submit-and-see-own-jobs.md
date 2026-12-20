@@ -1,6 +1,6 @@
 # 098 — Clients submit jobs and see only their own
 
-**Status:** Open · **Type:** Slice · **Journey:** J19 · **Effort:** 3 days
+**Status:** Completed · **Type:** Slice · **Journey:** J19 · **Effort:** 3 days
 
 Epic: [094 — Client tokens](094-epic-client-tokens.md)
 
@@ -57,16 +57,22 @@ Write each test first and watch it fail for the expected reason. Each test file 
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
+- [x] 1. L1/L2 requirements added or updated — L2-020 (a client submits with its token alone) and L2-021 (the client's ID in the identity)
+- [x] 2. Journeys updated at start — J19 stays 19 days; 16% when this is done
 - [x] 3. Magic Patterns design confirmed (UI) — N/A: no visible change
 - [x] 4. HTML mocks match the design (UI) — N/A: no visible change
 - [x] 5. Design system updated (UI) — N/A: no visible change
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 6. Detailed design written — [clients/client-jobs](../detailed-designs/clients/client-jobs/README.md)
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green — `ClientJobsTests.cs` (12 tests, three nodes for AC1): 11 failed first because jobs had no client and the job routes refused tokens; the regression suites for L2-020 and L2-021 still pass
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
 - `404`, not `403`, for other jobs, so a client cannot probe which job IDs exist.
 - Jobs written before this slice have no `client` on `JobCreated`; they read as sent from the UI.
+- Decisions made while building it:
+  - A dependency on another sender's job gets the same `400` "There is no job <id>." as a missing one, so a client cannot probe for jobs.
+  - The job keeps the client's name from when it was sent; a later rename changes only new jobs.
+  - `POST /api/jobs/{id}/cancel` also refuses a token until [104](104-clients-cancel-own-jobs.md).
+  - Jobs stored before the `client_id` column have no client, which is right: no client could have sent them.
+

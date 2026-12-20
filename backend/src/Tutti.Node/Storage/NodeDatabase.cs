@@ -134,6 +134,11 @@ public sealed class NodeDatabase(IAppDataPaths paths)
             allowed_origins TEXT    NOT NULL DEFAULT '[]'
         );
         """,
+        // L2-062: which client sent each job, so a client lists only its own. UI jobs, and every job before this, have none.
+        """
+        ALTER TABLE jobs ADD COLUMN client_id TEXT;
+        CREATE INDEX ix_jobs_client ON jobs (client_id, created_hlc);
+        """,
     ];
 
     public SqliteConnection Open()

@@ -9,6 +9,11 @@ public static class ClientRoutes
     private static readonly (string Method, string[] Segments)[] Allowed =
     [
         ("GET", ["api", "client"]),
+        // L2-062: submit, list and read the client's own jobs. Retry and cancel stay owner routes (cancel: 104).
+        ("POST", ["api", "jobs"]),
+        ("GET", ["api", "jobs"]),
+        ("GET", ["api", "jobs", "{id}"]),
+        ("GET", ["api", "jobs", "{id}", "events"]),
     ];
 
     /// <summary>Whether a token may call <paramref name="method"/> on <paramref name="path"/>; <c>{id}</c> matches one segment.</summary>

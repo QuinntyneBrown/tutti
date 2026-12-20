@@ -1,0 +1,44 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — A client submits a job — Client jobs
+
+participant "Client program" as c
+box "Backend" #D1FADF
+  participant "ClientAuthentication" as a
+  participant "JobEndpoints" as e
+  participant "JobSubmission" as s
+  participant "LedgerStore" as l
+end box
+participant "Peers" as p
+
+c -> a : POST /api/jobs, Bearer token, draft
+a -> e : next, with client "Invoice bot"
+e -> e : JobClient(id, name now, cli or web)
+e -> s : Submit(draft, client)
+s -> l : each dependsOn: a job this client sent?
+alt a dependency is missing or another sender's
+  e --> c : 400 unknown-dependency "There is no job …"
+else
+  s -> l : FindActiveDuplicate(identity with client id)
+  alt this client's active duplicate
+    e --> c : 202 {jobId, status, deduplicated: true}
+  else
+    s -> l : Record(JobCreated{client})
+    l -> l : project: JobState.Client, jobs.client_id
+    l -> p : replicate JobCreated
+    e --> c : 202 {jobId, status, deduplicated: false}
+  end
+end
+c -> e : GET /api/jobs (later)
+e -> l : List(query, client_id = this client)
+e --> c : only its own jobs, newest first
+@enduml

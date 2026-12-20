@@ -1,0 +1,13 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Client jobs
+
+System_Ext(program, "Client program", "Sends jobs with its token; reads only its own")
+System(node, "Tutti node", "Records which client sent each job")
+System(peers, "Other computers in the factory", "Receive the job, client included")
+Person(owner, "Owner", "Sees every job in the Tutti app")
+Rel(program, node, "POST /api/jobs, GET /api/jobs[/{id}[/events]]", "Bearer token")
+Rel(node, peers, "JobCreated with client", "encrypted mesh")
+Rel(owner, node, "Jobs page", "UI session")
+@enduml

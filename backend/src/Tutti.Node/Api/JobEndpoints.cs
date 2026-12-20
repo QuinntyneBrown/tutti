@@ -1,3 +1,4 @@
+using Tutti.Node.Clients;
 using Tutti.Node.Health;
 using Tutti.Node.Jobs;
 using Tutti.Node.Ledger;
@@ -21,7 +22,7 @@ public static class JobEndpoints
                 var validation = JobDraftParser.Parse(document!.RootElement);
                 if (!validation.IsValid) return Invalid(validation.Errors, validation.Code);
 
-                var result = submission.Submit(validation.Draft!);
+                var result = submission.Submit(validation.Draft!, client: JobClientOf(context));
                 if (result.Refused) return Invalid(new Dictionary<string, string[]> { ["dependsOn"] = [result.Message!] }, result.Code);
                 return Results.Accepted($"/api/jobs/{result.JobId}", new
                 {
@@ -33,7 +34,8 @@ public static class JobEndpoints
         });
 
         // L2-036 AC3: list jobs with filters and cursor paging.
-        api.MapGet("/jobs", (string? status, string? kind, Guid? node, string? q, int? limit, string? cursor, JobQueries queries,
+        // L2-062 AC2: a client lists only the jobs it sent, with the same filters, order and paging.
+        api.MapGet("/jobs", (HttpContext context, string? status, string? kind, Guid? node, string? q, int? limit, string? cursor, JobQueries queries,
             Scheduling.UnrunnableJobs warnings) =>
         {
             var errors = new Dictionary<string, string[]>();
@@ -49,16 +51,18 @@ public static class JobEndpoints
             if (cursor is not null && !JobQueries.IsValidCursor(cursor)) errors["cursor"] = ["Unknown cursor."];
             if (errors.Count > 0) return Results.ValidationProblem(errors, title: "The query is not valid");
 
-            var page = queries.List(new JobQuery(status, parsedKind, node, q, limit ?? 50, cursor));
+            var page = queries.List(new JobQuery(status, parsedKind, node, q, limit ?? 50, cursor, context.Client()?.Id));
             return Results.Ok(page with { Items = page.Items.Select(warnings.Annotate).ToList() });
         });
 
-        api.MapGet("/jobs/{id:guid}", (Guid id, LedgerStore store) =>
-            store.GetJob(id) is { } job ? Results.Ok(job) : JobNotFound(id));
+        // L2-062 AC3: a job another client or the UI sent does not exist for a client.
+        api.MapGet("/jobs/{id:guid}", (HttpContext context, Guid id, LedgerStore store) =>
+            Visible(context, store.GetJob(id)) is { } job ? Results.Ok(job) : JobNotFound(id));
 
         // L2-053 AC2: the job's full event history in ledger order.
-        api.MapGet("/jobs/{id:guid}/events", (Guid id, LedgerStore store) =>
+        api.MapGet("/jobs/{id:guid}/events", (HttpContext context, Guid id, LedgerStore store) =>
         {
+            if (context.Client() is not null && Visible(context, store.GetJob(id)) is null) return JobNotFound(id);
             var events = store.EventsFor(id);
             return events.Count == 0 ? JobNotFound(id) : Results.Ok(events);
         });
@@ -101,6 +105,15 @@ public static class JobEndpoints
 
         return api;
     }
+
+    /// <summary>The client that sent this request, as a job records it (L2-062): its token's name now, and its kind.</summary>
+    private static JobClient? JobClientOf(HttpContext context) => context.Client() is { } c
+        ? new JobClient(c.Id, c.Name, c.AllowedOrigins.Count > 0 ? ClientKind.Web : ClientKind.Cli)
+        : null;
+
+    /// <summary>The job if the request may see it: the UI sees every job, a client only the jobs it sent (L2-062).</summary>
+    public static JobState? Visible(HttpContext context, JobState? job) =>
+        job is null || context.Client() is not { } client || job.Client?.Id == client.Id ? job : null;
 
     public static IResult JobNotFound(Guid id) =>
         Results.Problem(statusCode: StatusCodes.Status404NotFound, title: "Job not found", detail: $"There is no job {id}.");

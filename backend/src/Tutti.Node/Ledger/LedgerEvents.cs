@@ -39,6 +39,8 @@ public sealed record JobCreated : LedgerEvent
 {
     public JobDraft Draft { get; init; } = new();
     public Guid? RetryOf { get; init; }
+    /// <summary>The client program that sent the job (L2-062), or null for a job from the UI.</summary>
+    public JobClient? Client { get; init; }
 }
 
 /// <summary>A node wants to run a queued job; the claim window decides between intents (L2-023).</summary>

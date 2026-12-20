@@ -23,6 +23,8 @@ public sealed record JobState
     [JsonConverter(typeof(JsonStringEnumConverter<JobStatus>))]
     public JobStatus Status { get; init; }
     public Guid CreatedBy { get; init; }
+    /// <summary>The client program that sent the job (L2-062), or null for a job from the UI.</summary>
+    public JobClient? Client { get; init; }
     public Guid? RetryOf { get; init; }
     /// <summary>The node that owns the current or last run.</summary>
     public Guid? Node { get; init; }
@@ -122,6 +124,7 @@ public static class JobReducer
                 Draft = created.Draft,
                 Status = created.Draft.DependsOn.Count > 0 ? JobStatus.Blocked : JobStatus.Queued,
                 CreatedBy = created.Origin,
+                Client = created.Client,
                 RetryOf = created.RetryOf,
                 CreatedTimestamp = created.Timestamp,
                 UpdatedTimestamp = created.Timestamp,
