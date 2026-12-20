@@ -1,0 +1,72 @@
+{
+  "voice": "af_heart",
+  "bpm": 120,
+  "beatsPerBar": 4,
+  "gapBeats": 1,
+  "outroSeconds": 3,
+  "music": {
+    "file": "../assets/music/en-la-playa-soca.mp3",
+    "offset": 0.27,
+    "duckDb": 16,
+    "betweenDb": 5,
+    "fadeSeconds": 2
+  },
+  "scenes": [
+    {
+      "id": "open",
+      "bars": 5,
+      "lines": [
+        "Your phone needs a different address from the one you use on the Mac. Find it in Tutti."
+      ]
+    },
+    {
+      "id": "switch",
+      "bars": 6,
+      "lines": [
+        "Open Clients and network, then Network. Under Who can connect, turn on Home network for devices you trust. Here it is off."
+      ]
+    },
+    {
+      "id": "copy",
+      "bars": 6,
+      "lines": [
+        "Choose Copy address. On the second device use the Mac’s network name with port seventy four forty three. The local address stays on the Mac."
+      ]
+    },
+    {
+      "id": "cert",
+      "bars": 5,
+      "lines": [
+        "Download the certificate. Compare its fingerprint with the one Tutti displays on the Mac before trusting the certificate on your device."
+      ]
+    },
+    {
+      "id": "trust",
+      "bars": 5,
+      "lines": [
+        "Choose the instructions for your device. Follow each step, including enabling trust where required, and keep certificate checks on."
+      ]
+    },
+    {
+      "id": "origins",
+      "bars": 6,
+      "lines": [
+        "For a web app, open its client in Tutti. Add the web app’s exact origin under Allowed web origins. Include the port and omit the path."
+      ]
+    },
+    {
+      "id": "test",
+      "bars": 6,
+      "lines": [
+        "Use the client’s own token to check its identity. If the network name will not resolve, try the fallback address shown on the Mac."
+      ]
+    },
+    {
+      "id": "close",
+      "bars": 5,
+      "lines": [
+        "Check the address, certificate and client permissions. Turn off home access when you finish sharing."
+      ]
+    }
+  ]
+}

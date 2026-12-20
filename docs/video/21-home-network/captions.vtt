@@ -1,0 +1,49 @@
+WEBVTT
+
+00:00:02.000 --> 00:00:06.196
+Your phone needs a different address from the one you use on the Mac. Find it in
+
+00:00:06.196 --> 00:00:06.811
+Tutti.
+
+00:00:10.000 --> 00:00:15.114
+Open Clients and network, then Network. Under Who can connect, turn on Home network
+
+00:00:15.114 --> 00:00:17.756
+for devices you trust. Here it is off.
+
+00:00:22.000 --> 00:00:26.764
+Choose Copy address. On the second device use the Mac’s network name with port
+
+00:00:26.764 --> 00:00:30.790
+seventy four forty three. The local address stays on the Mac.
+
+00:00:34.000 --> 00:00:38.669
+Download the certificate. Compare its fingerprint with the one Tutti displays on the
+
+00:00:38.669 --> 00:00:41.804
+Mac before trusting the certificate on your device.
+
+00:00:44.000 --> 00:00:48.967
+Choose the instructions for your device. Follow each step, including enabling trust
+
+00:00:48.967 --> 00:00:52.080
+where required, and keep certificate checks on.
+
+00:00:54.000 --> 00:00:58.978
+For a web app, open its client in Tutti. Add the web app’s exact origin under
+
+00:00:58.978 --> 00:01:02.899
+Allowed web origins. Include the port and omit the path.
+
+00:01:06.000 --> 00:01:10.534
+Use the client’s own token to check its identity. If the network name will not
+
+00:01:10.534 --> 00:01:13.799
+resolve, try the fallback address shown on the Mac.
+
+00:01:18.000 --> 00:01:22.500
+Check the address, certificate and client permissions. Turn off home access when you
+
+00:01:22.500 --> 00:01:23.603
+finish sharing.
