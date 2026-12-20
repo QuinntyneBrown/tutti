@@ -18,6 +18,9 @@ public sealed record AgentProfile(string Name, IReadOnlyList<string> ArgumentTem
     public const int MaxTimeoutSeconds = 14_400;
     public const int DefaultTimeoutSeconds = 1800;
 
+    // Only built-in templates may drop the model option to defer to the CLI's own settings.
+    internal bool OptionalModel { get; init; }
+
     /// <summary>The built-in profile for Claude Code, run non-interactively in the job's workspace.</summary>
     public static AgentProfile Claude { get; } = new(
         "claude",
@@ -30,7 +33,19 @@ public sealed record AgentProfile(string Name, IReadOnlyList<string> ArgumentTem
         "codex",
         ["exec", "-c", "approval_policy=\"never\"", "--sandbox", "workspace-write", "--skip-git-repo-check", "--model={model}", "--", "{prompt}"],
         null,
-        TimeSpan.FromSeconds(DefaultTimeoutSeconds));
+        TimeSpan.FromSeconds(DefaultTimeoutSeconds)) { OptionalModel = true };
+
+    public static AgentProfile Antigravity { get; } = new(
+        "agy",
+        ["--sandbox", "--mode", "auto", "--model={model}", "--print", "{prompt}"],
+        null,
+        TimeSpan.FromSeconds(DefaultTimeoutSeconds)) { OptionalModel = true };
+
+    public static AgentProfile Copilot { get; } = new(
+        "copilot",
+        ["--sandbox", "--assisted-approval", "--allow-tool=write", "--no-ask-user", "--silent", "--model={model}", "--prompt", "{prompt}"],
+        null,
+        TimeSpan.FromSeconds(DefaultTimeoutSeconds)) { OptionalModel = true };
 
     public static IReadOnlyList<AgentProfile> FromConfiguration(IConfiguration configuration)
     {
@@ -39,6 +54,8 @@ public sealed record AgentProfile(string Name, IReadOnlyList<string> ArgumentTem
         {
             [Claude.Name] = Claude,
             [Codex.Name] = Codex,
+            [Antigravity.Name] = Antigravity,
+            [Copilot.Name] = Copilot,
         };
         foreach (var child in section.GetChildren())
         {
@@ -48,12 +65,15 @@ public sealed record AgentProfile(string Name, IReadOnlyList<string> ArgumentTem
             profiles[name] = baseline with
             {
                 ArgumentTemplate = o.Arguments is { Length: > 0 } a ? a : baseline.ArgumentTemplate,
+                OptionalModel = baseline.OptionalModel && o.Arguments is not { Length: > 0 },
                 DefaultModel = o.DefaultModel ?? baseline.DefaultModel,
                 Timeout = o.TimeoutSeconds is { } t ? TimeSpan.FromSeconds(Math.Clamp(t, MinTimeoutSeconds, MaxTimeoutSeconds)) : baseline.Timeout,
                 ConfiguredPath = string.IsNullOrWhiteSpace(o.Path) ? null : o.Path,
             };
         }
-        return profiles.Values.OrderBy(p => p.Name, StringComparer.Ordinal).ToList();
+        // The worker takes the first installed profile for jobs without an agent requirement.
+        return profiles.Values.OrderBy(p => p.Name is "agy" or "copilot")
+            .ThenBy(p => p.Name, StringComparer.Ordinal).ToList();
     }
 }
 
@@ -67,8 +87,7 @@ public static class AgentArguments
     public static IReadOnlyList<string> Build(AgentProfile profile, string prompt, string? model, string workspace)
     {
         model ??= profile.DefaultModel;
-        // Let Codex choose its own model. Configured argument lists always pass through as supplied.
-        var omitModel = profile.ArgumentTemplate == AgentProfile.Codex.ArgumentTemplate && string.IsNullOrWhiteSpace(model);
+        var omitModel = profile.OptionalModel && string.IsNullOrWhiteSpace(model);
         return profile.ArgumentTemplate
             .Where(entry => !omitModel || entry != "--model={model}")
             .Select(entry => entry

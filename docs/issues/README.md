@@ -223,3 +223,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 130 | [Steady the reliable-message and supersede acceptance tests](130-flaky-messaging-and-supersede-tests.md) | Slice | Completed |
 | 131 | [Serve the Issues Viewer at issues.tutti.local from the installed gateway](131-issues-host-on-installed-gateway.md) | Slice | Completed |
 | 132 | [Support Codex CLI alongside Claude Code](132-codex-agent.md) | Slice | Completed |
+| 133 | [Support Google Antigravity and GitHub Copilot CLI](133-agy-copilot.md) | Slice | Completed |

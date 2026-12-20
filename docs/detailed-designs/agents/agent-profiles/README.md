@@ -4,7 +4,7 @@
 
 A node runs jobs by invoking a local agent CLI such as `claude` or `codex`. Before it can offer to run work it must know which agents are installed, where, and at which version, and it must start them without a shell so that a prompt can never become a command. This feature defines agent profiles, finds their executables, probes them periodically, and builds their argument lists safely.
 
-- **agent profile** — a name, an argument template, a default model and a timeout (60-14,400 s, default 1800 s). Both `claude` and `codex` are built in
+- **agent profile** — a name, an argument template, a default model and a timeout (60-14,400 s, default 1800 s). Built-ins are `claude`, `codex`, `agy` and `copilot`
 - **argument template** — a list of arguments in which `{prompt}`, `{model}` and `{workspace}` are replaced; each entry is exactly one argument
 - **probe** — `<executable> --version` with an 8 s timeout, at start-up, every 10 minutes and on demand
 - **process seam** — `IProcessRunner`, through which the node starts every child process (ADR-0002)
@@ -13,7 +13,9 @@ A node runs jobs by invoking a local agent CLI such as `claude` or `codex`. Befo
 
 - **`AgentProfile`** (`backend/src/Tutti.Node/Agents/AgentProfiles.cs`) — the built-in `claude` profile runs `claude -p {prompt} --model {model} --permission-mode bypassPermissions --output-format text` with default model `sonnet`. `Tutti:Agents:<name>` overrides `Path`, `Arguments`, `DefaultModel` and `TimeoutSeconds` (clamped to 60-14,400) or adds another profile.
 - **Codex CLI** runs [non-interactively](https://developers.openai.com/codex/noninteractive/) as `codex exec -c approval_policy="never" --sandbox workspace-write --skip-git-repo-check [--model={model}] -- {prompt}`. The worker sets the working directory. The Git check is skipped because a job without a repository gets an empty directory. The separator keeps the prompt positional. The built-in template omits the model option when the owner leaves it blank so Codex uses its local default.
-- **`JobWorker.ProfileFor`** selects the installed agent named in the job capabilities or the first installed profile by name. With both built-ins available, Claude runs untargeted jobs. The worker applies the selected profile's settings and uses the existing output, cancellation and timeout handling.
+- **[Antigravity](https://antigravity.google/docs/cli/headless/)** uses `agy --sandbox --mode auto --print {prompt}`. **[GitHub Copilot](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-programmatic-reference)** uses `copilot --sandbox --assisted-approval --allow-tool=write --no-ask-user --silent --prompt {prompt}`. Each uses the CLI default unless the owner supplies a model. As for Codex, the optional `--model={model}` precedes the prompt. Custom templates keep every argument.
+- **`AgentRegistry`** treats exit 127 from the VS Code `copilot-shim` launcher as a missing CLI. Other probe failures retain their diagnostics.
+- **`JobWorker.ProfileFor`** selects the installed agent named in the job capabilities or the first installed profile in registry order. Existing profiles stay in name order before Antigravity and Copilot. The worker applies the selected profile's settings and uses the existing output, cancellation and timeout handling.
 - **`AgentResolver`** — finds the executable in this order: `Tutti:Agents:<name>:Path`, `TUTTI_AGENT_<NAME>_BIN`, well-known folders (`~/.local/bin`, `~/.<name>/local`, `%LOCALAPPDATA%\Programs\<name>` on Windows, `/opt/homebrew/bin` and `/usr/local/bin` elsewhere), then each `PATH` folder. It returns an absolute path or nothing. On Windows only `.exe` and `.com` files are used, because a `.cmd` or `.bat` wrapper would run through `cmd.exe`, which parses arguments.
 - **`AgentRegistry`** — holds the profiles and the latest `AgentStatus` for each (`installed`, `path`, `version`, `reason`: `not-found`, `probe-timeout` or `probe-failed`, `checkedAt`). `Capabilities` lists `agent:<name>` for installed profiles only, so scheduling (slice 049) never claims a job for a missing agent. `AgentProbeService` probes at start-up and every 10 minutes on the injected clock; `POST /api/node/agents/probe` probes now (the Settings page's **Check again**).
 - **`AgentArguments.Build`** — substitutes placeholders into each template entry as literal text (the prompt last, so text inside it is never re-substituted) and returns a list. `ProcessRunner` passes it through `ProcessStartInfo.ArgumentList`, so no shell parses it.
@@ -24,7 +26,7 @@ A node runs jobs by invoking a local agent CLI such as `claude` or `codex`. Befo
 
 | L2 ID | Refines (L1) | Requirement |
 | --- | --- | --- |
-| [`L2-028`](../../../../docs/specs/L2.md#l2-028-agent-profiles-and-cli-resolution) | [`L1-008`](../../../../docs/specs/L1.md#l1-008-agent-execution-on-a-node) | A node has one or more agent profiles. Claude Code and Codex CLI have built-in profiles. A job can require `agent:codex`. With no explicit agent the first installed profile in name order runs. Each has a name, an executable, an argument template using `{prompt}`, `{model}` and `{workspace}` placeholders, a default model and a timeout. The executable is looked up in this order: `Tutti:Agents:<name>:Path`, the environment variable `TUTTI_AGENT_<NAME>_BIN`, the well-known install locations for the operating system, then `PATH`. At start-up and every 10 minutes, the node runs `<executable> --version` with an 8 s timeout and records whether it is installed, the path it resolved and the version. |
+| [`L2-028`](../../../../docs/specs/L2.md#l2-028-agent-profiles-and-cli-resolution) | [`L1-008`](../../../../docs/specs/L1.md#l1-008-agent-execution-on-a-node) | A node has one or more agent profiles. The built-in profiles are Claude Code, Codex CLI, Google Antigravity and GitHub Copilot. A job can require `agent:claude`, `agent:codex`, `agent:agy` or `agent:copilot`. Without an agent requirement, existing profiles keep name order, followed by `agy` then `copilot`. Each has a name, an executable, an argument template using `{prompt}`, `{model}` and `{workspace}` placeholders, a default model and a timeout. The executable is looked up in this order: `Tutti:Agents:<name>:Path`, the environment variable `TUTTI_AGENT_<NAME>_BIN`, the well-known install locations for the operating system, then `PATH`. At start-up and every 10 minutes, the node runs `<executable> --version` with an 8 s timeout and records whether it is installed, the path it resolved and the version. |
 
 ## Diagrams
 
@@ -63,3 +65,9 @@ A missing executable is never started; a slow one is stopped after 8 s (L2-028 A
 A successful probe enables scheduling. The worker passes the resolved executable and arguments to the runner.
 
 ![Run a Codex job](diagrams/sequence-codex.png)
+
+### Run an Antigravity or Copilot job
+
+Both profiles use the worker's workspace and stream their output through the existing runner.
+
+![Antigravity and Copilot job execution](diagrams/sequence-agy-copilot.png)

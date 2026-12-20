@@ -21,7 +21,7 @@
 Tutti turns the computers on one local network into a single software factory.
 Each computer runs a Tutti **node**: a .NET background service with a local API,
 an encrypted peer-to-peer mesh over UDP multicast, a job worker that drives a
-local agent CLI (for example `claude` or `codex`), and an Angular web UI. Nodes pool their
+local agent CLI (`claude`, `codex`, `agy` or `copilot`), and an Angular web UI. Nodes pool their
 capacity to run coding-agent jobs (specify, design, implement, test, review).
 There is no central server and no shared database: the nodes together hold the
 factory's state in a replicated job ledger.
@@ -51,7 +51,7 @@ factory's state in a replicated job ledger.
 
 - [Node.js](https://nodejs.org/) 20 or later
 - [.NET SDK](https://dotnet.microsoft.com/download) (version in [`backend/global.json`](backend/global.json))
-- [Claude Code](https://claude.com/claude-code) or [Codex CLI](https://developers.openai.com/codex/cli/), installed and signed in as the user running Tutti
+- At least one of the agent CLIs below, installed and signed in as the user running Tutti
 
 ### Install and test
 
@@ -65,22 +65,33 @@ node scripts/test.mjs dotnet      # one suite, filtered by name
 
 ## Usage
 
-### Run a job with Codex
+### Choose an agent for a job
 
-In **Settings**, use **Check again** to verify that Tutti finds `codex`. If the
-node cannot find it on its PATH, set `TUTTI_AGENT_CODEX_BIN` to the executable
-path in the node's environment and restart it. On Windows use a native `.exe`.
-Leave the model blank to use Codex's own default or set a model and timeout
-for the Codex profile.
+In **Settings**, use **Check again** to see which CLIs Tutti can run. The
+version probe checks installation. Sign in to the CLI separately before
+running a job. For Copilot, install the standalone CLI even if VS Code
+already provides a `copilot` launcher.
 
-Enter `agent:codex` under **Required capabilities** when creating a job,
-or send `"requiredCapabilities": ["agent:codex"]` in the job request.
-A node with only Codex can also run jobs without an agent requirement.
-With both built-ins installed, Claude remains first for those jobs.
+| Agent | Required capabilities | Executable override |
+| --- | --- | --- |
+| [Claude Code](https://claude.com/claude-code) | `agent:claude` | `TUTTI_AGENT_CLAUDE_BIN` |
+| [Codex CLI](https://developers.openai.com/codex/cli/) | `agent:codex` | `TUTTI_AGENT_CODEX_BIN` |
+| [Google Antigravity CLI](https://antigravity.google/docs/cli/headless/) | `agent:agy` | `TUTTI_AGENT_AGY_BIN` |
+| [GitHub Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/install-copilot-cli) | `agent:copilot` | `TUTTI_AGENT_COPILOT_BIN` |
 
-Tutti runs [Codex non-interactively](https://developers.openai.com/codex/noninteractive/)
-with the `workspace-write` sandbox. The version check confirms installation.
-It does not check whether the account can run a model.
+Enter one capability under **Required capabilities** when creating a job,
+or send `"requiredCapabilities": ["agent:agy"]` in the job request.
+With no agent requirement, a node tries installed profiles in name order
+among Claude, Codex and custom profiles, followed by Antigravity and Copilot.
+If a CLI is missing from the node's PATH, set its override to the executable
+path and restart the node. On Windows use a native `.exe`.
+
+Set each agent's model and timeout independently in **Settings**. A blank
+model uses the profile default, which defers to the CLI for Codex, Antigravity
+and Copilot unless configured otherwise. Codex uses its `workspace-write`
+sandbox. Antigravity runs in auto mode and Copilot uses assisted approval
+with file writes allowed. Both request command sandboxing. Check job logs
+for any actions the CLI denied during unattended execution.
 
 ### Issues Viewer
 

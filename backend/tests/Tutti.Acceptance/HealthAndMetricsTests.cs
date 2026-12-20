@@ -1,4 +1,4 @@
-// Traces to: L2-054 (AC1, AC2)
+// Traces to: L2-054 (AC1, AC2, AC4), L2-028 (AC10)
 using System.Net;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
@@ -81,6 +81,28 @@ public sealed class HealthAndMetricsTests : IAsyncDisposable
         Assert.Equal("unhealthy", agents.GetProperty("status").GetString());
         var claude = agents.GetProperty("profiles").EnumerateArray().Single(p => p.GetProperty("name").GetString() == "claude");
         Assert.False(claude.GetProperty("installed").GetBoolean());
+    }
+
+    // L2-028 AC10, L2-054 AC4: a launcher alone does not install Copilot.
+    [Theory]
+    [InlineData(127, "not-found", "healthy")]
+    [InlineData(1, "probe-failed", "degraded")]
+    public async Task Copilot_launcher_distinguishes_a_missing_CLI_from_a_failed_probe(int exit, string reason, string health)
+    {
+        await using var node = new TestNode();
+        var bin = Directory.CreateDirectory(Path.Combine(node.DataDirectory, "copilot-shim")).FullName;
+        var launcher = Path.Combine(bin, OperatingSystem.IsWindows() ? "copilot.exe" : "copilot");
+        File.WriteAllText(launcher, "");
+        File.WriteAllText(Path.Combine(bin, OperatingSystem.IsWindows() ? "agy.exe" : "agy"), "");
+        node.Services.GetRequiredService<FakeEnvironment>().Variables["PATH"] = bin;
+        node.Services.GetRequiredService<FakeProcessRunner>().Script = (spec, _) =>
+            Task.FromResult(FakeProcessRunner.Exit(spec.FileName == launcher ? exit : 0, "version"));
+        var registry = node.Services.GetRequiredService<Tutti.Node.Agents.AgentRegistry>();
+        await registry.ProbeAllAsync(CancellationToken.None);
+        Assert.Equal(reason, registry.StatusOf("copilot")?.Reason);
+        Assert.Equal(["agent:agy"], registry.Capabilities);
+        var (_, body) = await Health(node);
+        Assert.Equal(health, body.GetProperty("agents").GetProperty("status").GetString());
     }
 
     // L2-054 AC4: an absent built-in is optional unless explicitly configured.

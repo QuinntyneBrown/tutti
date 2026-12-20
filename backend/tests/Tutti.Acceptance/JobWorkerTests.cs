@@ -50,6 +50,56 @@ public class JobWorkerTests
         return registry;
     }
 
+    // L2-028 AC8, AC9: either CLI alone, then explicitly selected alongside existing providers.
+    [Theory]
+    [InlineData("agy", null)]
+    [InlineData("copilot", null)]
+    [InlineData("agy", "claude")]
+    [InlineData("copilot", "codex")]
+    public async Task Antigravity_and_Copilot_run_in_the_job_workspace(string name, string? preferred)
+    {
+        await using var node = new TestNode();
+        var bin = Directory.CreateDirectory(Path.Combine(node.DataDirectory, "bin")).FullName;
+        string Exe(string agent) => Path.Combine(bin, OperatingSystem.IsWindows() ? agent + ".exe" : agent);
+        File.WriteAllText(Exe(name), "");
+        if (preferred != null)
+            foreach (var agent in new[] { preferred, "agy", "copilot" }) File.WriteAllText(Exe(agent), "");
+
+        node.Services.GetRequiredService<FakeEnvironment>().Variables["PATH"] = bin;
+        await node.Services.GetRequiredService<AgentRegistry>().ProbeAllAsync(CancellationToken.None);
+        var client = await node.CreateSessionClientAsync();
+        var info = await client.GetFromJsonAsync<JsonElement>("/api/node");
+        Assert.Contains("agent:" + name, info.GetProperty("capabilities").EnumerateArray().Select(c => c.GetString()));
+        var runner = node.Services.GetRequiredService<FakeAgentRunner>();
+        var draft = Draft();
+        draft["prompt"] = "Inspect {model} and {workspace}; echo $HOME";
+        List<string> expected = name == "agy"
+            ? ["--sandbox", "--mode", "auto"]
+            : ["--sandbox", "--assisted-approval", "--allow-tool=write", "--no-ask-user", "--silent"];
+        if (preferred != null)
+        {
+            Assert.Equal(JobStatus.Succeeded, (await Finished(node, await Submit(node, Draft()))).Status);
+            Assert.True(runner.Runs.TryDequeue(out var first));
+            Assert.Equal(Exe(preferred), first.Executable);
+            var response = await client.PutAsJsonAsync("/api/node/settings", new
+            {
+                agents = new[] { new { name, defaultModel = "test model", timeoutSeconds = 120 } },
+            });
+            response.EnsureSuccessStatusCode();
+            draft["requiredCapabilities"] = new JsonArray("agent:" + name);
+            expected.Add("--model=test model");
+        }
+        expected.Add(name == "agy" ? "--print" : "--prompt");
+        var job = await Finished(node, await Submit(node, draft));
+        Assert.Equal(JobStatus.Succeeded, job.Status);
+        var run = Assert.Single(runner.Runs);
+        Assert.Equal(Exe(name), run.Executable);
+        Assert.EndsWith(job.JobId.ToString("N"), run.WorkingDirectory);
+        Assert.Equal(TimeSpan.FromSeconds(preferred == null ? 1800 : 120), run.Timeout);
+        Assert.Equal(expected, run.Arguments.SkipLast(1));
+        Assert.EndsWith(job.Draft.Prompt, run.Arguments[^1]);
+    }
+
     // L2-028 AC5
     [Fact]
     public async Task Codex_alone_runs_an_untargeted_job_with_its_own_model()

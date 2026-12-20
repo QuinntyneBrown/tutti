@@ -58,6 +58,11 @@ public sealed class AgentRegistry(IConfiguration configuration, AgentResolver re
         }, cancellationToken);
 
         if (result.TimedOut) return new AgentStatus(profile.Name, false, path, null, "probe-timeout", now);
+        // VS Code adds a launcher to PATH even on computers without GitHub Copilot CLI.
+        if (profile.Name == "copilot" && result.ExitCode == 127 &&
+            string.Equals(Path.GetFileName(Path.GetDirectoryName(path)), "copilot-shim", StringComparison.OrdinalIgnoreCase))
+            return new AgentStatus(profile.Name, false, null, null, "not-found", now);
+
         if (!result.Started || result.ExitCode != 0)
         {
             logger.LogWarning("Agent {Agent} at {Path} failed its probe (exit {ExitCode}): {Error}", profile.Name, path, result.ExitCode, result.StartError);
