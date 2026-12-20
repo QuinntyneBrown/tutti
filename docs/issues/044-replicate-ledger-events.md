@@ -1,6 +1,6 @@
 # 044 — Replicate ledger events over the mesh
 
-**Status:** Open · **Type:** Slice · **Journey:** J07 · **Effort:** 3 days
+**Status:** Open · **Claimed by:** stream D · **Type:** Slice · **Journey:** J07 · **Effort:** 3 days
 
 Epic: [043 — Replicated ledger and distributed scheduling](043-epic-distributed-scheduling.md)
 

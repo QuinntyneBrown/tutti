@@ -7,6 +7,7 @@ From the cut-over on 2026-12-19, the open slices are worked by two Claude sessio
 | A | the second session | Mesh protocol, factory membership, replicated ledger and network resilience (backend) |
 | B | the integrator session | Node settings, scheduling, job control, live output, service install, observability |
 | C | the integrator session | UI slices on `@tutti/components` |
+| D | a helper session (joined 2026-12-19) | Unblocking slices on the critical path, taken from any stream when unclaimed and ready; first 044, which 050 and all of stream B wait on |
 
 The integrator also owns the shared files when they conflict: `docs/specs/L2.md` statuses, `docs/journeys.md`, `docs/issues/README.md`, and the hotspots `backend/src/Tutti.Node/Hosting/NodeApp.cs` and `backend/src/Tutti.Node/Seams/Seams.cs`. On a rebase conflict in any of them, keep both sides.
 
