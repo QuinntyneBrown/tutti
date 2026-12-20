@@ -2,7 +2,7 @@
 
 ## Overview
 
-`tutti` sends jobs to Tutti from a terminal or a script, as a client program with its own token (L2-059). It has `submit` and `jobs` (119) and `wait` (120); `cancel`, `--cacert` and `follow` come in 121 to 123. It is a .NET console app, published self-contained beside the node, so the computer needs no .NET. The installers put it on the user's `PATH`.
+`tutti` sends jobs to Tutti from a terminal or a script, as a client program with its own token (L2-059). It has `submit` and `jobs` (119), `wait` (120) and `cancel` (121); `--cacert` and `follow` come in 122 and 123. It is a .NET console app, published self-contained beside the node, so the computer needs no .NET. The installers put it on the user's `PATH`.
 
 - **client token** — read only from `TUTTI_TOKEN`, never from an argument, so it stays out of shell history and process lists
 - **address** — `--url`, else `TUTTI_URL`, else `https://tutti.local`; from another device, `https://<name>.local:7443` (L2-075)
@@ -53,6 +53,10 @@
     - Neither cancels the job.
   - Another client's job, or a missing one, is "No job <id> for this token", exit 4.
   - With `--wait`, `submit` prints "Job <id>" on standard error, so standard output carries only the output.
+- **`tutti cancel <job ID> [--wait]`** (`Commands/CancelCommand.cs`)
+  - It sends `POST /api/jobs/{id}/cancel` (L2-067) and prints "Cancelling <job ID>".
+  - With `--wait` it reads the job, as `wait` does, until it is `Cancelled` (exit 0). A job that finishes another way first is "The job finished as <status> before it could be cancelled", exit 4.
+  - The node's `409` becomes "The job has already finished" and its `404` "No job <job ID> for this token", both exit 4: `CliFailure.Status` carries the answer's status.
 - **Calls** (`TuttiApi.cs`)
   - One `HttpClient`, 30 s timeout, `Authorization: Bearer`, `User-Agent: tutti/<version>`.
   - A lost answer is sent again: a connection error, an ended stream, a timeout, or a `502`/`503`/`504` from the gateway. Each command makes at most 3 attempts, 1 s then 2 s apart, with the same body and headers. So the same `Idempotency-Key` returns the job the first attempt made (L2-068), and exactly one job exists.
@@ -70,6 +74,7 @@
 | L2 ID | Refines (L1) | Requirement |
 | --- | --- | --- |
 | [`L2-080`](../../../specs/L2.md#l2-080-tutti-wait) | [`L1-024`](../../../specs/L1.md#l1-024-the-tutti-command) | `tutti wait` and `tutti submit --wait`: the output on standard output, status changes on standard error, retrying after a dropped connection, and exit codes 0, 1, 6, 7 and 130. |
+| [`L2-081`](../../../specs/L2.md#l2-081-tutti-cancel) | [`L1-024`](../../../specs/L1.md#l1-024-the-tutti-command) | `tutti cancel`, with `--wait`, and its two refusals. |
 | [`L2-079`](../../../specs/L2.md#l2-079-tutti-submit-and-tutti-jobs) | [`L1-024`](../../../specs/L1.md#l1-024-the-tutti-command) | `tutti submit` and `tutti jobs`, with the token from `TUTTI_TOKEN` only, the address from `--url`, `TUTTI_URL` or `https://tutti.local`, the options of a draft, a random idempotency key sent again after a lost answer, the exit codes, and `tutti` on the user's `PATH` after installing. |
 
 ## Diagrams

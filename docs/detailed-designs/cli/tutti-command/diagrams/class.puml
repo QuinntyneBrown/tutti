@@ -44,6 +44,10 @@ package "Tutti.Cli (assembly tutti)" {
     +WaitAsync(api, id, settings, context) : Task<int>
     +WriteOutputAsync(output, json, pretty, context)
   }
+  class CancelCommand <<static>> {
+    +AlreadyFinished : string
+    +RunAsync(args, context) : Task<int>
+  }
   class Connection <<static>> {
     +DefaultAddress = "https://tutti.local"
     +Open(arguments, context) : (TuttiApi, Uri)
@@ -85,6 +89,8 @@ Program --> TuttiCli
 TuttiCli --> SubmitCommand
 TuttiCli --> JobsCommand
 TuttiCli --> WaitCommand
+TuttiCli --> CancelCommand
+CancelCommand --> Connection
 SubmitCommand --> WaitCommand : --wait
 WaitCommand --> Connection
 WaitCommand --> TuttiApi

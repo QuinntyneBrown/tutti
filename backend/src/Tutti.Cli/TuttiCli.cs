@@ -29,6 +29,8 @@ public static class TuttiCli
               --pretty                      Indent JSON output
               --quiet                       Don't print status changes on standard error
               --timeout <time>              Stop waiting after it, such as 30s or 10m; the job keeps running
+          tutti cancel <job ID>             Cancel a job you sent
+              --wait                        Until it is cancelled
           tutti --version                   The version
           tutti --help                      This help
 
@@ -64,6 +66,8 @@ public static class TuttiCli
                     return await JobsCommand.RunAsync(rest, context);
                 case ["wait", .. var rest]:
                     return await WaitCommand.RunAsync(rest, context);
+                case ["cancel", .. var rest]:
+                    return await CancelCommand.RunAsync(rest, context);
                 default:
                     // Options may come first: tutti --url <address> submit "…".
                     if (Leading(args) is { } reordered) return await RunAsync(reordered, context);
@@ -80,8 +84,8 @@ public static class TuttiCli
     /// <summary><c>--url &lt;address&gt;</c> before the command moves after it, or null.</summary>
     private static string[]? Leading(string[] args)
     {
-        if (args is ["--url", var value, var command, .. var rest] && command is "submit" or "jobs" or "wait") return [command, "--url", value, .. rest];
-        if (args is [var single, var command2, .. var rest2] && single.StartsWith("--url=", StringComparison.Ordinal) && command2 is "submit" or "jobs" or "wait")
+        if (args is ["--url", var value, var command, .. var rest] && command is "submit" or "jobs" or "wait" or "cancel") return [command, "--url", value, .. rest];
+        if (args is [var single, var command2, .. var rest2] && single.StartsWith("--url=", StringComparison.Ordinal) && command2 is "submit" or "jobs" or "wait" or "cancel")
             return [command2, single, .. rest2];
         return null;
     }

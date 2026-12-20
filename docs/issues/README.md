@@ -211,7 +211,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 118 | [Epic: The tutti command](118-epic-tutti-command.md) | Epic | Open |
 | 119 | [tutti submit and tutti jobs](119-tutti-submit-and-jobs.md) | Slice | Completed |
 | 120 | [tutti wait prints the job's output](120-tutti-wait.md) | Slice | Completed |
-| 121 | [tutti cancel](121-tutti-cancel.md) | Slice | Open |
+| 121 | [tutti cancel](121-tutti-cancel.md) | Slice | Completed |
 | 122 | [The tutti certificate file option](122-tutti-cacert-option.md) | Slice | Open |
 | 123 | [tutti follow](123-tutti-follow.md) | Slice | Open |
 | 124 | [Epic: Client API docs and examples](124-epic-client-api-docs.md) | Epic | Open |
