@@ -81,7 +81,9 @@ if [ -n "$host" ]; then
   ensure_local_cert "$app/tls" "$host"
   trust_local_ca "$app/tls" "$host"
   mkdir -p "$app/gateway"
-  cp "$repo/scripts/lib/gateway.mjs" "$repo/scripts/lib/issues-viewer-handler.mjs" "$app/gateway/"
+  # L2-075: the gateway also answers the Mac's network name on port 7443, and keeps its certificate with local-ca.sh.
+  cp "$repo/scripts/lib/gateway.mjs" "$repo/scripts/lib/issues-viewer-handler.mjs" "$repo/scripts/lib/network-cert.mjs" \
+    "$here/local-ca.sh" "$app/gateway/"
   node_bin="$(PATH="$path" command -v node || echo /opt/homebrew/bin/node)"
   render_gateway_plist "$app" "$logs" "$host" "$port" "$node_bin" > "$agents/$TUTTI_GATEWAY_LABEL.plist"
   bootstrap_agent "$TUTTI_GATEWAY_LABEL" "$agents/$TUTTI_GATEWAY_LABEL.plist"
@@ -95,6 +97,9 @@ for _ in $(seq 1 "$wait"); do
   if launchctl print "gui/$uid/$TUTTI_NODE_LABEL" 2>/dev/null | grep -q "state = running"; then
     echo "Tutti is running at http://localhost:$port/ (version $(cat "$app/VERSION" 2>/dev/null))"
     [ -n "$host" ] && echo "Open https://$host/"
+    if [ -n "$host" ] && name="$(scutil --get LocalHostName 2>/dev/null)" && [ -n "$name" ]; then
+      echo "On this Mac it also answers https://$(printf %s "$name" | tr '[:upper:]' '[:lower:]').local:7443/"
+    fi
     echo "It starts when you sign in and restarts if it stops. Logs: $logs/node.log"
     exit 0
   fi

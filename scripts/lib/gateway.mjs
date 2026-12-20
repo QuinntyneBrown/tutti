@@ -19,17 +19,27 @@
 //   DNS-rebinding and CSRF checks (L2-047) hold unchanged. The node issues its
 //   own __Host- cookies, so cookies pass through unchanged.
 //
+// - Network name (L2-075), when TUTTI_TLS_DIR is set: a third listener on
+//   TUTTI_NETWORK_PORT (default 7443) answers https://<name>.local:7443 and
+//   https://<address>:7443, the Mac's Bonjour name and home network address, with
+//   the same Host and Origin handling as the app host. One certificate, kept in
+//   TUTTI_TLS_DIR by network-cert.mjs, names tutti.local, <name>.local and the
+//   address; both HTTPS listeners serve it and take a new one without a restart.
+//
 // Every listener binds TUTTI_GATEWAY_BIND (default 127.0.0.1). macOS lets a
 // user bind port 443 only on the wildcard address, so with "::" or "0.0.0.0"
-// every connection whose peer is not loopback is dropped before it is read.
-// TLS material comes from TUTTI_TLS_CERT and TUTTI_TLS_KEY (see docs/hosting-macos.md).
+// every connection whose peer is not this computer is dropped before it is read:
+// loopback, and on the network listener also the Mac's own network addresses.
+// TLS material comes from TUTTI_TLS_DIR, or TUTTI_TLS_CERT and TUTTI_TLS_KEY (see docs/hosting-macos.md).
 
 import http from 'node:http';
 import https from 'node:https';
 import { readFileSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createIssuesViewerHandler } from './issues-viewer-handler.mjs';
+import { NETWORK_CHECK_MS, NETWORK_PORT, createCertificateKeeper, readNetwork } from './network-cert.mjs';
 
 export const LOOPBACK = '127.0.0.1';
 export const COOKIE_PREFIX = '__Host-Tutti';
@@ -113,15 +123,19 @@ export function createGateway(options = {}) {
 
   const isIssuesRequest = (req) => issuesHandler !== null && requestHostname(req) === issuesHostname;
 
-  function proxyToApi(req, res) {
+  // L2-075: the Mac's network name and address, answered on the network listener.
+  let network = { name: '', address: '' };
+
+  /** `origin` is the public origin the request came to, for an app-host or network request; null otherwise. */
+  function proxyToApi(req, res, origin = appHost ? publicOrigin : null) {
     const headers = {};
     for (const [k, v] of Object.entries(req.headers)) {
       if (!HOP_BY_HOP.has(k.toLowerCase())) headers[k] = v;
     }
-    if (appHost) {
+    if (origin) {
       headers.host = upstreamHost;
       if (headers.origin) headers.origin = `http://${upstreamHost}`;
-      if (headers.referer) headers.referer = String(headers.referer).replace(publicOrigin, `http://${upstreamHost}`);
+      if (headers.referer) headers.referer = String(headers.referer).replace(origin, `http://${upstreamHost}`);
     } else if (headers.cookie) {
       headers.cookie = fromHostCookies(headers.cookie);
     }
@@ -144,8 +158,8 @@ export function createGateway(options = {}) {
         for (const [k, v] of Object.entries(up.headers)) {
           if (HOP_BY_HOP.has(k.toLowerCase())) continue;
           const name = k.toLowerCase();
-          if (name === 'set-cookie') out[k] = appHost ? v : [].concat(v).map(toHostCookie);
-          else if (appHost && name === 'location') out[k] = String(v).replace(`http://${upstreamHost}`, publicOrigin);
+          if (name === 'set-cookie') out[k] = origin ? v : [].concat(v).map(toHostCookie);
+          else if (origin && name === 'location') out[k] = String(v).replace(`http://${upstreamHost}`, origin);
           else out[k] = v;
         }
         out['strict-transport-security'] = 'max-age=31536000';
@@ -159,7 +173,7 @@ export function createGateway(options = {}) {
       const retries = req.gatewayRetries ?? 0;
       if (err.code === 'ECONNREFUSED' && (req.method === 'GET' || req.method === 'HEAD') && retries < 120 && !res.headersSent) {
         req.gatewayRetries = retries + 1;
-        setTimeout(() => proxyToApi(req, res), 500);
+        setTimeout(() => proxyToApi(req, res, origin), 500);
         return;
       }
       if (!res.headersSent) {
@@ -192,6 +206,24 @@ export function createGateway(options = {}) {
     proxyToApi(req, res);
   }
 
+  /**
+   * Network listener handler (L2-075): only the Mac's network name and address (421 otherwise), and only an Origin
+   * that is the address the request came to (403 otherwise), proxied as the app host is.
+   */
+  function handleNetworkRequest(req, res) {
+    const hostname = requestHostname(req);
+    const names = [network.name && `${network.name}.local`, network.address].filter(Boolean);
+    if (!upstreamHost || !names.includes(hostname)) return refuse(res, 421, 'Misdirected Request');
+    const origin = `https://${req.headers.host}`;
+    if (req.headers.origin && req.headers.origin !== origin) return refuse(res, 403, 'Forbidden');
+    proxyToApi(req, res, origin);
+  }
+
+  /** The name and address the network listener answers. */
+  function setNetwork(next) {
+    network = { name: next.name || '', address: next.address || '' };
+  }
+
   /** HTTP listener handler: 308 to HTTPS for every host, issues host included. */
   function handleHttpRedirect(req, res) {
     const hostname = requestHostname(req);
@@ -206,7 +238,7 @@ export function createGateway(options = {}) {
     res.end();
   }
 
-  return { issuesHostname, issuesRoot, requestHostname, handleRequest, handleHttpRedirect };
+  return { issuesHostname, issuesRoot, requestHostname, handleRequest, handleHttpRedirect, handleNetworkRequest, setNetwork };
 }
 
 /** Read gateway configuration from the environment. */
@@ -222,18 +254,44 @@ export function configFromEnv(env = process.env) {
     publicHostname: env.TUTTI_PUBLIC_HOSTNAME || '',
     upstreamHost: env.TUTTI_UPSTREAM_HOST || '',
     bindAddress: env.TUTTI_GATEWAY_BIND || LOOPBACK,
+    tlsDir: env.TUTTI_TLS_DIR || '',
+    caScript: env.TUTTI_CA_SCRIPT || '',
+    networkPort: Number(env.TUTTI_NETWORK_PORT || NETWORK_PORT),
+    networkCheckMs: NETWORK_CHECK_MS,
   };
 }
 
-/** Start the HTTPS and HTTP listeners on the bind address, accepting loopback peers only. */
-export function startGateway(config = configFromEnv()) {
-  if (!config.tlsCert || !config.tlsKey) {
-    throw new Error('TUTTI_TLS_CERT and TUTTI_TLS_KEY must name the loopback certificate and key');
-  }
+/** This computer's own addresses: a connection from one of them comes from this Mac (L2-075). */
+export function ownAddresses(interfaces = os.networkInterfaces()) {
+  return new Set(Object.values(interfaces).flat().map((entry) => String(entry.address).toLowerCase()));
+}
+
+/**
+ * Start the HTTPS and HTTP listeners on the bind address, accepting loopback peers only, and with TUTTI_TLS_DIR
+ * the network listener, which also accepts the Mac's own addresses (L2-075). `deps` lets tests stand in for the
+ * network name and address and for this computer's addresses.
+ */
+export function startGateway(config = configFromEnv(), deps = {}) {
   const gateway = createGateway(config);
-  const tls = { cert: readFileSync(config.tlsCert), key: readFileSync(config.tlsKey) };
-  const httpsServer = https.createServer(tls, gateway.handleRequest);
+  const servers = [];
+  const keeper = config.tlsDir
+    ? createCertificateKeeper({
+        tlsDir: config.tlsDir,
+        caScript: config.caScript,
+        publicHostname: config.publicHostname || 'tutti.local',
+        read: deps.readNetwork ?? readNetwork,
+        onChange: (current) => {
+          gateway.setNetwork(current);
+          for (const server of servers) server.setSecureContext({ cert: current.cert, key: current.key });
+        },
+      })
+    : null;
+  keeper?.check();
+  const tls = keeper?.current ?? (config.tlsCert && config.tlsKey ? { cert: readFileSync(config.tlsCert), key: readFileSync(config.tlsKey) } : null);
+  if (!tls) throw new Error('TUTTI_TLS_DIR, or TUTTI_TLS_CERT and TUTTI_TLS_KEY, must name the certificate and key');
+  const httpsServer = https.createServer({ cert: tls.cert, key: tls.key }, gateway.handleRequest);
   const httpServer = http.createServer(gateway.handleHttpRedirect);
+  servers.push(httpsServer);
   const bind = config.bindAddress || LOOPBACK;
   for (const server of [httpsServer, httpServer]) {
     server.on('connection', (socket) => {
@@ -242,12 +300,39 @@ export function startGateway(config = configFromEnv()) {
   }
   httpsServer.listen(config.httpsPort, bind);
   httpServer.listen(config.httpPort, bind);
-  return { gateway, httpsServer, httpServer };
+
+  let networkServer = null;
+  let timer = null;
+  if (keeper?.current && Number.isInteger(config.networkPort)) {
+    const own = deps.ownAddresses ?? (() => ownAddresses());
+    networkServer = https.createServer({ cert: tls.cert, key: tls.key }, gateway.handleNetworkRequest);
+    servers.push(networkServer);
+    networkServer.on('connection', (socket) => {
+      const peer = String(socket.remoteAddress || '').replace(/^::ffff:/i, '').toLowerCase();
+      // Only this Mac for now: calls from the home network arrive with L2-076.
+      if (!isLoopbackPeer(peer) && !own().has(peer)) socket.destroy();
+    });
+    networkServer.listen(config.networkPort, bind);
+    timer = setInterval(() => {
+      try {
+        keeper.check();
+      } catch (err) {
+        console.error(`gateway: could not issue the network certificate: ${err.message}`);
+      }
+    }, config.networkCheckMs ?? NETWORK_CHECK_MS);
+    timer.unref();
+  }
+
+  const stop = () => {
+    clearInterval(timer);
+    for (const server of [httpsServer, httpServer, networkServer]) server?.close();
+  };
+  return { gateway, httpsServer, httpServer, networkServer, keeper, stop };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const config = configFromEnv();
-  const { gateway, httpsServer, httpServer } = startGateway(config);
+  const { gateway, httpsServer, httpServer, networkServer, stop } = startGateway(config);
   httpsServer.on('listening', () =>
     console.log(
       `gateway: https://${config.publicHostname || LOOPBACK}:${config.httpsPort} (bind ${config.bindAddress}) -> ${config.apiUrl}` +
@@ -257,10 +342,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     ),
   );
   httpServer.on('listening', () => console.log(`gateway: http://${config.bindAddress}:${config.httpPort} -> 308 https`));
+  networkServer?.on('listening', () => console.log(`gateway: network name on port ${config.networkPort} -> ${config.apiUrl}`));
   for (const signal of ['SIGINT', 'SIGTERM']) {
     process.on(signal, () => {
-      httpsServer.close();
-      httpServer.close(() => process.exit(0));
+      stop();
+      httpServer.once('close', () => process.exit(0));
     });
   }
 }

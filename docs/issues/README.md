@@ -204,7 +204,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 111 | [Signed callbacks when a job finishes, fails or is cancelled](111-signed-callbacks.md) | Slice | Completed |
 | 112 | [Retry callbacks until the client answers](112-retry-callbacks.md) | Slice | Completed |
 | 113 | [Epic: Client programs on the home network](113-epic-home-network.md) | Epic | Open |
-| 114 | [A certificate for the Mac's network name](114-certificate-for-network-name.md) | Slice | Open |
+| 114 | [A certificate for the Mac's network name](114-certificate-for-network-name.md) | Slice | Completed |
 | 115 | [Accept client calls from the home network, and refuse the internet](115-home-network-access.md) | Slice | Open |
 | 116 | [Show the owner how to trust the certificate on each device](116-trust-certificate-on-devices.md) | Slice | Open |
 | 117 | [Allow each web app's origin, set per client token (CORS)](117-cors-per-client-token.md) | Slice | Open |

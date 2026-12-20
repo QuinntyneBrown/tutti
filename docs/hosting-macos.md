@@ -71,6 +71,9 @@ never needs a restart.
 | `TUTTI_TLS_CERT`, `TUTTI_TLS_KEY` | — | certificate and key paths |
 | `TUTTI_ISSUES_HOSTNAME` | — | `issues.<hostname>`; with `TUTTI_ISSUES_ROOT`, enables the issues virtual host |
 | `TUTTI_ISSUES_ROOT` | — | `<host-root>/data/issues-site` |
+| `TUTTI_TLS_DIR` | — | Tutti's local CA folder; the gateway keeps `network.pem`, naming `tutti.local`, `<name>.local` and the Mac's address, there and serves it on every HTTPS listener (L2-075) |
+| `TUTTI_CA_SCRIPT` | — | `installer/macos/local-ca.sh`, copied beside the gateway; issues that certificate |
+| `TUTTI_NETWORK_PORT` | `7443` | listener for `https://<name>.local:7443` and `https://<address>:7443`; the name and address are checked every 15 s |
 
 Requests for the issues host are answered by
 `scripts/lib/issues-viewer-handler.mjs`. They are never proxied to Tutti.Api

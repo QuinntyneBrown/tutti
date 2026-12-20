@@ -148,6 +148,12 @@ render_gateway_plist() {
     <string>${app}/tls/${host}.pem</string>
     <key>TUTTI_TLS_KEY</key>
     <string>${app}/tls/${host}-key.pem</string>
+    <key>TUTTI_TLS_DIR</key>
+    <string>${app}/tls</string>
+    <key>TUTTI_CA_SCRIPT</key>
+    <string>${app}/gateway/local-ca.sh</string>
+    <key>TUTTI_NETWORK_PORT</key>
+    <string>7443</string>
   </dict>
   <key>LimitLoadToSessionType</key>
   <string>Aqua</string>

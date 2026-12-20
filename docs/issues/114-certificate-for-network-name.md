@@ -1,6 +1,6 @@
 # 114 — A certificate for the Mac's network name
 
-**Status:** Open · **Type:** Slice · **Journey:** J21 · **Effort:** 2.5 days
+**Status:** Completed · **Type:** Slice · **Journey:** J21 · **Effort:** 2.5 days
 
 Epic: [113 — Client programs on the home network](113-epic-home-network.md)
 
@@ -49,15 +49,19 @@ Write each test first and watch it fail for the expected reason. Each test file 
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
+- [x] 1. L1/L2 requirements added or updated — L2-075 Implemented: the gateway issues the certificate at start and on its 15 s check; port 7443 answers only this Mac until 115. L2-058 notes the shared certificate
+- [x] 2. Journeys updated at start — J21 stays 14 days (113's 12 and 129's 2); 18% when this is done
 - [x] 3. Magic Patterns design confirmed (UI) — N/A: no screen changes; the installer and gateway change
 - [x] 4. HTML mocks match the design (UI) — N/A: no screen changes; the installer and gateway change
 - [x] 5. Design system updated (UI) — N/A: no screen changes; the installer and gateway change
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 6. Detailed design written — [home-network/network-certificate](../detailed-designs/home-network/network-certificate/README.md); `docs/hosting-macos.md` lists the new gateway settings
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green — `tests/network-cert.test.mjs`: a real gateway with a throwaway CA, curl with `--cacert` in place of the keychain for AC1, the served certificate for AC2, a changed name and address for AC3 and AC4, a 29-day certificate for AC5, `scutil` shimmed, and the LaunchAgent's settings
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
 - The design gives the address with port 7443 and an IP fallback for devices that cannot resolve `.local` names, so the certificate names the address too.
+- Decisions made while building it:
+  - One certificate names `tutti.local`, `<name>.local` and the address, and both HTTPS listeners serve it, so there is one thing to renew.
+  - The gateway, not the installer, keeps it: it already runs all the time, so it can watch the name and address and swap the certificate with `setSecureContext`.
+  - The certificate is made with `-extfile`, which macOS's LibreSSL takes as OpenSSL does; the pair is moved into place only once both files are made.

@@ -1,0 +1,44 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title Class structure — Certificate for the Mac's network name
+
+class "gateway.mjs" as gateway <<module>> {
+  +startGateway(config, deps)
+  +createGateway(options)
+  +handleNetworkRequest(req, res)
+  +setNetwork({ name, address })
+  +ownAddresses()
+}
+class "network-cert.mjs" as cert <<module>> {
+  +NETWORK_PORT = 7443
+  +NETWORK_CHECK_MS = 15000
+  +readNetwork()
+  +pickAddress(interfaces)
+  +certificateCovers(pem, names, now)
+  +issueNetworkCert(options)
+  +createCertificateKeeper(options)
+}
+class CertificateKeeper {
+  +current: { cert, key, name, address }
+  +check(): bool
+}
+class "local-ca.sh" as ca <<script>> {
+  +ensure_local_ca(dir)
+  +ensure_local_cert(dir, host)
+  +issue_network_cert(dir, host, name, address)
+  +trust_local_ca(dir, host)
+}
+class "launchd.sh" as launchd <<script>> {
+  +render_gateway_plist(): TUTTI_TLS_DIR, TUTTI_CA_SCRIPT, TUTTI_NETWORK_PORT
+}
+
+gateway --> cert : keeper, readNetwork
+cert ..> CertificateKeeper : creates
+CertificateKeeper ..> ca : issue_network_cert (bash, openssl)
+CertificateKeeper ..> gateway : onChange: setSecureContext, setNetwork
+launchd ..> gateway : starts with
+@enduml

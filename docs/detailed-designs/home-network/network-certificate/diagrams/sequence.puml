@@ -1,0 +1,28 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — The owner renames the Mac — Certificate for the Mac's network name
+
+actor "Owner" as o
+participant "macOS" as mac
+participant "Gateway timer" as t
+participant "CertificateKeeper" as k
+participant "local-ca.sh" as ca
+participant "HTTPS listeners\n(443, 7443)" as l
+
+o -> mac : rename the Mac to studio-mac
+...within 15 s...
+t -> k : check()
+k -> mac : scutil --get LocalHostName, interfaces
+mac --> k : studio-mac, 192.168.1.24
+k -> k : network.pem names quinns-mac.local: not covered
+k -> ca : issue_network_cert tls tutti.local studio-mac 192.168.1.24
+ca --> k : network.pem, network-key.pem
+k -> l : setSecureContext(cert, key)
+k -> l : setNetwork(studio-mac, 192.168.1.24)
+o -> l : https://studio-mac.local:7443/api/ping
+l --> o : 200, certificate names studio-mac.local
+@enduml

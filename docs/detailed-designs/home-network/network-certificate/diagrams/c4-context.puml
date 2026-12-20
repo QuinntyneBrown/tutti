@@ -1,0 +1,15 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Certificate for the Mac's network name
+
+Person(owner, "Owner on this Mac", "Browser or curl")
+System(gw, "Tutti gateway", "443: tutti.local; 7443: <name>.local and the address")
+System(node, "Tutti node", "127.0.0.1:7700")
+System_Ext(mac, "macOS", "scutil LocalHostName, network interfaces, login keychain")
+System_Ext(ca, "Tutti local CA", "local-ca.sh with openssl, in the TLS folder")
+Rel(owner, gw, "https://quinns-mac.local:7443")
+Rel(gw, node, "Host and Origin rewritten to loopback")
+Rel(gw, mac, "reads the name and address every 15 s")
+Rel(gw, ca, "issue_network_cert when they change or it expires")
+@enduml
