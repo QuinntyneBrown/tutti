@@ -10,9 +10,10 @@ namespace Tutti.Node.Worker;
 
 /// <summary>
 /// Runs queued jobs on this node (L2-030). While the node has a free slot and an installed agent, it takes
-/// the best queued job (highest priority, then oldest), writes <c>JobClaimed</c>, prepares the workspace,
-/// writes <c>JobStarted</c>, runs the agent and writes <c>JobCompleted</c>. One job's failure never stops the loop.
-/// Claiming between nodes (slice 050) replaces the direct claim here.
+/// the best queued job (highest priority, then oldest) and claims it (L2-023): with peers online it writes
+/// <c>JobClaimIntent</c>, waits <see cref="ClaimWindow"/>, and writes <c>JobClaimed</c> only if its intent sorts first;
+/// with none it writes <c>JobClaimed</c> at once. It then prepares the workspace, writes <c>JobStarted</c>, runs the agent
+/// and writes <c>JobCompleted</c>. One job's failure never stops the loop.
 /// </summary>
 public sealed class JobWorker(
     LedgerStore store,
@@ -26,16 +27,24 @@ public sealed class JobWorker(
     NodeSettingsStore settings,
     NodeCapabilities capabilities,
     Observability.NodeMetrics metrics,
+    Presence.PeerTable peers,
     TimeProvider time,
     ILogger<JobWorker> logger) : BackgroundService
 {
     public const int SummaryLength = 4000;
     public static readonly TimeSpan IdlePoll = TimeSpan.FromSeconds(1);
 
+    /// <summary>How long a node waits after its intent for other intents on the same job (L2-023).</summary>
+    public static readonly TimeSpan ClaimWindow = TimeSpan.FromMilliseconds(300);
+
+    /// <summary>An intent this much older than the newest one no longer counts, so a claimer that vanished never blocks a job.</summary>
+    public static readonly TimeSpan StaleIntent = TimeSpan.FromSeconds(1);
+
     private readonly SemaphoreSlim _wake = new(0, int.MaxValue);
     private readonly Dictionary<Guid, Task> _running = [];
     private readonly Dictionary<Guid, CancellationTokenSource> _runTokens = [];
     private readonly Dictionary<Guid, Func<Guid, LedgerEvent>> _stopping = [];
+    private readonly Dictionary<Guid, Task> _claiming = [];
     private readonly Lock _gate = new();
     private int _holds;
 
@@ -43,6 +52,9 @@ public sealed class JobWorker(
     public int Slots => settings.Current.Slots;
 
     public int RunningCount { get { lock (_gate) return _running.Count; } }
+
+    /// <summary>Intents this node has sent whose claim window is still open; each holds a slot.</summary>
+    public int ClaimingCount { get { lock (_gate) return _claiming.Count; } }
 
     /// <summary>The jobs running on this node now, for its announcements (L2-008).</summary>
     public IReadOnlyList<Guid> RunningJobIds { get { lock (_gate) return _running.Keys.ToList(); } }
@@ -124,44 +136,104 @@ public sealed class JobWorker(
     {
         // L2-024: a paused node claims nothing new, never more than its slots, and only the kinds it accepts.
         var current = settings.Current;
-        while (Volatile.Read(ref _holds) == 0 && current.Accepting && RunningCount < current.Slots && agents.AnyInstalled)
+        while (!Held && current.Accepting && RunningCount + ClaimingCount < current.Slots && agents.AnyInstalled)
         {
             var next = PickNext(current);
             if (next is null) return;
-            var claimed = ledger.Record(new JobClaimed { JobId = next.JobId, Node = ledger.NodeId });
-            if (store.GetJob(claimed.JobId) is not { Status: JobStatus.Running } running || running.Node != ledger.NodeId) continue;
-            lock (_gate)
+            if (!HasPeers())
             {
-                var run = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
-                _runTokens[running.JobId] = run;
-                _running[running.JobId] = Task.Run(() => RunAsync(running, run.Token, stoppingToken), CancellationToken.None);
+                // Isolated: nobody to race, so the claim needs no window.
+                Claim(next, stoppingToken);
+                continue;
             }
+            var intent = ledger.Record(new JobClaimIntent { JobId = next.JobId, Node = ledger.NodeId });
+            lock (_gate) _claiming[next.JobId] = Task.Run(() => DecideAsync(intent, stoppingToken), CancellationToken.None);
         }
     }
 
-    /// <summary>The best queued job this node can run: highest priority, then oldest.</summary>
+    private bool Held => Volatile.Read(ref _holds) > 0;
+
+    private bool HasPeers() => peers.Snapshot().Any(p => p.Status is Presence.PeerStatus.Online or Presence.PeerStatus.Suspect);
+
+    /// <summary>Writes <c>JobClaimed</c> and starts the run if the ledger then names this node.</summary>
+    private bool Claim(JobState job, CancellationToken stoppingToken)
+    {
+        var claimed = ledger.Record(new JobClaimed { JobId = job.JobId, Node = ledger.NodeId });
+        if (store.GetJob(claimed.JobId) is not { Status: JobStatus.Running } running || running.Node != ledger.NodeId) return false;
+        lock (_gate)
+        {
+            var run = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
+            _runTokens[running.JobId] = run;
+            _running[running.JobId] = Task.Run(() => RunAsync(running, run.Token, stoppingToken), CancellationToken.None);
+        }
+        return true;
+    }
+
+    /// <summary>After the claim window, claims the job if this node's intent sorts first; otherwise withdraws (L2-023).</summary>
+    private async Task DecideAsync(JobClaimIntent intent, CancellationToken stoppingToken)
+    {
+        try
+        {
+            await Task.Delay(ClaimWindow, time, stoppingToken);
+            var job = store.GetJob(intent.JobId);
+            if (job is null || Held || !settings.Current.Accepting) return;
+            if (job.Status == JobStatus.Queued && Winner(job, intent) == ledger.NodeId) Claim(job, stoppingToken);
+            else if (job.Status is JobStatus.Queued or JobStatus.Running) metrics.ClaimConflict(); // another node's intent or claim won
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { logger.LogError(ex, "Claim of job {JobId} failed", intent.JobId); }
+        finally
+        {
+            lock (_gate) _claiming.Remove(intent.JobId);
+            Wake();
+        }
+    }
+
+    /// <summary>
+    /// The node whose intent sorts first by (HLC timestamp, node ID), among the intents sent since the job was last queued
+    /// and no more than <see cref="StaleIntent"/> older than this node's own. Every node that saw the same intents picks the same one.
+    /// </summary>
+    private Guid Winner(JobState job, JobClaimIntent mine)
+    {
+        var oldest = HybridTimestamp.ToDateTime(mine.Timestamp) - StaleIntent;
+        return store.EventsFor(job.JobId).OfType<JobClaimIntent>()
+            .Where(i => i.Timestamp > job.UpdatedTimestamp && i.At >= oldest)
+            .Append(mine)
+            .OrderBy(i => i.Timestamp).ThenBy(i => i.Node)
+            .First().Node;
+    }
+
+    /// <summary>A fresh intent from another node already sorts before any this node could send now: leave the job to it.</summary>
+    private bool HasRivalIntent(JobState job)
+    {
+        var oldest = time.GetUtcNow() - StaleIntent;
+        var me = ledger.NodeId;
+        return store.EventsFor(job.JobId).OfType<JobClaimIntent>()
+            .Any(i => i.Node != me && i.Timestamp > job.UpdatedTimestamp && i.At >= oldest);
+    }
+
+    /// <summary>The best queued job this node can run and no other node is claiming: highest priority, then oldest.</summary>
     private JobState? PickNext(NodeSettings current)
     {
         var mine = capabilities.All; // L2-022: only jobs whose every required capability this node has
+        var candidates = new List<JobState>();
         string? cursor = null;
-        var best = default(JobState);
         do
         {
             var page = queries.List(new JobQuery("queued", Limit: JobQueries.MaxLimit, Cursor: cursor));
             foreach (var summary in page.Items)
             {
-                if (_running.ContainsKey(summary.JobId)) continue;
+                lock (_gate) if (_running.ContainsKey(summary.JobId) || _claiming.ContainsKey(summary.JobId)) continue;
                 var job = store.GetJob(summary.JobId);
-                // Until the claim protocol (050), a node runs only the jobs it created: replicated jobs (044) stay with their creator.
-                if (job is null || job.Status != JobStatus.Queued || job.CreatedBy != ledger.NodeId || !current.AcceptsKind(job.Draft.Kind)
+                if (job is null || job.Status != JobStatus.Queued || !current.AcceptsKind(job.Draft.Kind)
                     || Scheduling.Eligibility.Missing(job.Draft, mine).Count > 0 || ProfileFor(job) is null) continue;
-                if (best is null || job.Draft.Priority > best.Draft.Priority
-                    || job.Draft.Priority == best.Draft.Priority && job.CreatedTimestamp < best.CreatedTimestamp)
-                    best = job;
+                candidates.Add(job);
             }
             cursor = page.NextCursor;
         } while (cursor is not null);
-        return best;
+        return candidates
+            .OrderByDescending(j => j.Draft.Priority).ThenBy(j => j.CreatedTimestamp).ThenBy(j => j.JobId)
+            .FirstOrDefault(j => !HasRivalIntent(j));
     }
 
     /// <summary>The installed agent profile for a job: the one its <c>agent:&lt;name&gt;</c> capability names, else the first installed.</summary>

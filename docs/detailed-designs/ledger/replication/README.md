@@ -16,7 +16,7 @@ Each ledger event this node writes is committed first, then multicast at once, s
 - **Receiving** — `PresenceService` hands every multicast message it does not handle itself to `MeshSession.RaiseBroadcastAsync`. The replicator listens there for `LedgerEvents`, and on each membership's `TransferService.Completed` for `LedgerBatch` transfers. `LedgerBatch.Parse` refuses anything that is not a list of known events, counting `mesh_rejected_total{reason="invalid-event"}`. Otherwise `RemoteEventGate.Admit` checks each event and stores the valid ones in one `AppendAll` transaction. `INSERT OR IGNORE` on (origin, seq) makes a repeated event a no-op.
 - **Clock** — each accepted datagram has already merged its HLC timestamp (L2-016 AC3), so events written after a peer's event order after it.
 - **Real-time** — `AppendAll` raises `JobChanged` for each job whose state changed, and `LedgerChangeFeed` publishes `jobs` and `job:<id>`, exactly as for a local change.
-- **No double runs before the claim protocol** — until [050](../../../issues/050-claim-protocol.md), `JobWorker` claims only queued jobs this node created (`CreatedBy`). A replicated job stays with its creator instead of being run by every accepting peer. 050 removes this rule.
+- **One run per job** — the claim protocol ([050](../../scheduling/claim-protocol/README.md)) decides which accepting node runs a replicated job; until 050, a node ran only the jobs it created.
 
 ## Requirements
 

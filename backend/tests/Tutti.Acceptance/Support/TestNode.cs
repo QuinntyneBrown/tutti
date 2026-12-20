@@ -113,6 +113,21 @@ public sealed class TestNode : WebApplicationFactory<Program>
         }
     }
 
+    /// <summary>
+    /// Polls until the condition holds, moving the shared fake clock on 20 ms per step, for background work that waits
+    /// on node time, such as the claim window on a mesh (L2-023).
+    /// </summary>
+    public static async Task Eventually(Func<bool> condition, Microsoft.Extensions.Time.Testing.FakeTimeProvider time, int timeoutMs = 5000)
+    {
+        var deadline = DateTime.UtcNow.AddMilliseconds(timeoutMs);
+        while (!condition())
+        {
+            if (DateTime.UtcNow > deadline) throw new TimeoutException("Condition not met in time.");
+            await Task.Delay(5);
+            time.Advance(TimeSpan.FromMilliseconds(20));
+        }
+    }
+
     public string DataDirectory { get; }
     public string WebRoot { get; }
     public ListLoggerProvider Logs { get; } = new();

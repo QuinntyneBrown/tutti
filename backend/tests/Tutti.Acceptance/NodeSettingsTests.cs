@@ -157,7 +157,7 @@ public sealed class NodeSettingsTests : IAsyncDisposable
         await a.InstallFakeAgentAsync();
         await Put(a, new JsonObject { ["accepting"] = true }); // the owner's consent (L2-049)
         var running = await Submit(a);
-        await TestNode.Eventually(() => Job(a, running).Status == JobStatus.Running);
+        await TestNode.Eventually(() => Job(a, running).Status == JobStatus.Running, _time);
 
         Assert.Equal(HttpStatusCode.OK, (await Put(a, new JsonObject { ["accepting"] = false })).StatusCode);
         await Advance(TimeSpan.FromSeconds(3));
@@ -170,7 +170,7 @@ public sealed class NodeSettingsTests : IAsyncDisposable
         Assert.Equal(JobStatus.Queued, Job(a, next).Status);
 
         await Put(a, new JsonObject { ["accepting"] = true });
-        await TestNode.Eventually(() => Job(a, next).Status == JobStatus.Succeeded);
+        await TestNode.Eventually(() => Job(a, next).Status == JobStatus.Succeeded, _time);
     }
 
     // L2-024 AC2 (on this node; across the mesh in slice 050): with 2 slots, at most 2 jobs run at once.

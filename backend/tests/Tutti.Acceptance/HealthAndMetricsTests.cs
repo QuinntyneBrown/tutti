@@ -131,7 +131,7 @@ public sealed class HealthAndMetricsTests : IAsyncDisposable
         await client.PutAsJsonAsync("/api/node/settings", new JsonObject { ["accepting"] = true });
         var response = await client.PostAsJsonAsync("/api/jobs", new JsonObject { ["kind"] = "test", ["title"] = "Metrics", ["prompt"] = "Run" });
         var id = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid();
-        await TestNode.Eventually(() => a.Services.GetRequiredService<LedgerStore>().GetJob(id)!.Status == JobStatus.Succeeded);
+        await TestNode.Eventually(() => a.Services.GetRequiredService<LedgerStore>().GetJob(id)!.Status == JobStatus.Succeeded, _time);
         await Advance(TimeSpan.FromSeconds(3));
 
         var text = await Metrics(a);

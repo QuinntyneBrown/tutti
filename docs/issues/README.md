@@ -128,7 +128,7 @@ Work the epics in this order:
 | 047 | [Node settings API and capabilities](047-node-settings-and-capabilities.md) | Slice | Completed |
 | 048 | [Owner consent to accept jobs](048-owner-consent.md) | Slice | Completed |
 | 049 | [Capability matching and eligibility](049-capability-matching.md) | Slice | Completed |
-| 050 | [Claim protocol](050-claim-protocol.md) | Slice | Open |
+| 050 | [Claim protocol](050-claim-protocol.md) | Slice | Completed |
 | 051 | [Computers strip](051-computers-strip.md) | Slice | Completed |
 | 052 | [Node settings drawer](052-node-settings-drawer.md) | Slice | Completed |
 | 053 | [Epic: Job control and recovery](053-epic-lifecycle-and-recovery.md) | Epic | Open |

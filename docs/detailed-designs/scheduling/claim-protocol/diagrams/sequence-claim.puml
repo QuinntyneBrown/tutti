@@ -1,0 +1,38 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Two nodes claim one job — Claim protocol
+
+box "Node A" #D1FADF
+  participant "JobWorker" as wa
+  participant "Ledger" as la
+end box
+box "Node B" #DBEAFE
+  participant "JobWorker" as wb
+  participant "Ledger" as lb
+end box
+note over wa, wb : both accepting, a free slot, every required capability
+wa -> wa : PickNext: best queued job J, no fresh rival intent
+wa -> la : Record JobClaimIntent(J, A) @ t1
+wb -> wb : PickNext: J
+wb -> lb : Record JobClaimIntent(J, B) @ t2
+la -> lb : multicast LedgerEvents
+lb -> la : multicast LedgerEvents
+... claim window 300 ms ...
+wa -> la : intents for J since queued: (t1, A), (t2, B)
+wa -> wa : Winner = lowest (HLC, node ID) = A
+wa -> la : Record JobClaimed(J, A); J is Running on A
+wa -> wa : RunAsync(J)
+wb -> lb : intents for J: (t1, A), (t2, B)
+wb -> wb : Winner = A: withdraw, ClaimConflict()
+la -> lb : multicast JobClaimed
+wb -> wb : Wake: PickNext the next job
+@enduml

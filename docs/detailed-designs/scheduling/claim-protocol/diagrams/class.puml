@@ -1,0 +1,56 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Claim protocol
+
+class JobWorker {
+  +ClaimWindow = 300 ms
+  +StaleIntent = 1 s
+  +RunningCount: int
+  +ClaimingCount: int
+  -FillSlots()
+  -PickNext(settings): JobState?
+  -HasRivalIntent(job): bool
+  -DecideAsync(intent)
+  -Winner(job, intent): Guid
+  -Claim(job): bool
+}
+class LocalLedger {
+  +Record(event)
+  +Recorded: event
+}
+class LedgerStore {
+  +GetJob(id): JobState?
+  +EventsFor(id): LedgerEvent[]
+}
+class PeerTable {
+  +Snapshot(): Peer[]
+}
+class LedgerReplicator
+class NodeMetrics {
+  +ClaimConflict()
+}
+class Eligibility <<static>>
+class JobClaimIntent {
+  +Node: Guid
+}
+class JobClaimed {
+  +Node: Guid
+}
+JobWorker --> LocalLedger : writes intents and claims
+JobWorker --> LedgerStore : reads intents
+JobWorker --> PeerTable : any peer online?
+JobWorker --> Eligibility : Missing(draft, capabilities)
+JobWorker --> NodeMetrics : lost claims
+LocalLedger ..> LedgerReplicator : Recorded (multicast)
+LocalLedger ..> JobClaimIntent
+LocalLedger ..> JobClaimed
+@enduml

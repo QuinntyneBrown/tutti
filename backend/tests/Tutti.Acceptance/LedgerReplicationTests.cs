@@ -121,8 +121,8 @@ public sealed class LedgerReplicationTests : IAsyncDisposable
         (await client.PutAsJsonAsync("/api/node/settings", new JsonObject { ["accepting"] = true })).EnsureSuccessStatusCode();
     }
 
-    // Later events of a job replicate too, so every node computes the same state (L2-016). Until the claim
-    // protocol (050), a node runs only the jobs it created, so an accepting peer leaves a replicated job alone.
+    // Later events of a job replicate too, so every node computes the same state (L2-016), and the claim
+    // protocol (050) lets exactly one of the accepting nodes run it.
     [Fact]
     public async Task A_run_on_one_node_is_seen_by_its_peers_and_not_repeated()
     {
@@ -131,13 +131,14 @@ public sealed class LedgerReplicationTests : IAsyncDisposable
         await AcceptJobsAsync(b);
 
         var id = await SubmitAsync(a, $"Run me {Guid.NewGuid()}");
-        await Drive(() => JobOn(a, id)?.Status.IsTerminal() == true);
-        var final = JobOn(a, id)!;
+        await Drive(() => JobOn(a, id)?.Status.IsTerminal() == true && JobOn(b, id)?.Status.IsTerminal() == true);
+        var runner = new[] { a, b }.Single(n => n.Services.GetRequiredService<FakeAgentRunner>().Runs.Count == 1);
+        var final = JobOn(runner, id)!;
         static (JobStatus, Guid?, long) View(JobState? j) => j is null ? default : (j.Status, j.Node, j.UpdatedTimestamp);
         await Drive(() => View(JobOn(b, id)) == View(final) && View(JobOn(c, id)) == View(final));
 
-        var runner = a.Services.GetRequiredService<LocalLedger>().NodeId;
-        Assert.Equal(runner, final.Node);
+        Assert.Equal(runner.Services.GetRequiredService<LocalLedger>().NodeId, final.Node);
+        Assert.Equal(1, a.Services.GetRequiredService<FakeAgentRunner>().Runs.Count + b.Services.GetRequiredService<FakeAgentRunner>().Runs.Count);
         Assert.Equal(JobStatus.Succeeded, final.Status);
         Assert.Equal(
             a.Services.GetRequiredService<LedgerStore>().EventsFor(id).Select(e => (e.Origin, e.Sequence)),

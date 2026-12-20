@@ -1,0 +1,21 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title System context — Claim protocol
+
+actor "Factory member" as user
+rectangle "Tutti node (this computer)" as me #D1FADF
+rectangle "Tutti peers on the LAN" as peers #DBEAFE
+rectangle "Coding agent CLI" as agent #F9FAFB
+user --> me : submits jobs, sets accepting and slots
+me <--> peers : JobClaimIntent and JobClaimed\n(multicast ledger events)
+me --> agent : runs the claimed job
+@enduml
