@@ -18,8 +18,13 @@ public sealed record NodeSettings(
     IReadOnlyList<JobKind> Kinds,
     IReadOnlyList<string> Labels,
     IReadOnlyList<AgentSettings> Agents,
-    DateTimeOffset? ConsentedAt = null)
+    DateTimeOffset? ConsentedAt = null,
+    int RetentionDays = NodeSettings.DefaultRetentionDays)
 {
+    /// <summary>How long finished jobs keep their full history before compaction (L2-019).</summary>
+    public const int DefaultRetentionDays = 30;
+    public const int MinRetentionDays = 1;
+    public const int MaxRetentionDays = 365;
     public const int MinSlots = 1;
     public const int MaxSlots = 8;
     public const int MaxName = 64;
@@ -49,7 +54,7 @@ public static partial class NodeSettingsParser
     [GeneratedRegex("^[a-z0-9][a-z0-9._-]{0,57}$")]
     public static partial Regex LabelPattern();
 
-    private static readonly HashSet<string> Known = ["name", "accepting", "slots", "kinds", "labels", "agents"];
+    private static readonly HashSet<string> Known = ["name", "accepting", "slots", "kinds", "labels", "agents", "retentionDays"];
 
     public static (NodeSettings? Settings, Dictionary<string, string[]> Errors) Parse(JsonElement root, NodeSettings current, IReadOnlyList<string> agentNames)
     {
@@ -81,6 +86,14 @@ public static partial class NodeSettingsParser
             if (s.ValueKind != JsonValueKind.Number || !s.TryGetInt32(out var value) || value is < NodeSettings.MinSlots or > NodeSettings.MaxSlots)
                 Error("slots", $"Must be a whole number from {NodeSettings.MinSlots} to {NodeSettings.MaxSlots}.");
             else slots = value;
+        }
+
+        var retention = current.RetentionDays;
+        if (Present(root, "retentionDays", out var r))
+        {
+            if (r.ValueKind != JsonValueKind.Number || !r.TryGetInt32(out var value) || value is < NodeSettings.MinRetentionDays or > NodeSettings.MaxRetentionDays)
+                Error("retentionDays", $"Must be a whole number from {NodeSettings.MinRetentionDays} to {NodeSettings.MaxRetentionDays}.");
+            else retention = value;
         }
 
         var kinds = current.Kinds;
@@ -121,7 +134,7 @@ public static partial class NodeSettingsParser
         }
 
         if (errors.Count > 0) return (null, errors);
-        return (new NodeSettings(name, accepting, slots, kinds, labels, agents.OrderBy(x => x.Name, StringComparer.Ordinal).ToList(), current.ConsentedAt), errors);
+        return (new NodeSettings(name, accepting, slots, kinds, labels, agents.OrderBy(x => x.Name, StringComparer.Ordinal).ToList(), current.ConsentedAt, retention), errors);
     }
 
     private static AgentSettings? ParseAgent(JsonElement e, string field, IReadOnlyList<string> agentNames, Action<string, string> error)
@@ -208,7 +221,7 @@ public sealed class NodeSettingsStore(
             return new NodeSettings(current.Identity?.Name ?? Environment.MachineName, stored.Accepting ?? factory.Membership is null,
                 stored.Slots, stored.Kinds, stored.Labels,
                 agents.Profiles.Select(p => stored.Agents.FirstOrDefault(a => a.Name == p.Name) ?? new AgentSettings(p.Name)).ToList(),
-                stored.ConsentedAt);
+                stored.ConsentedAt, stored.RetentionDays ?? NodeSettings.DefaultRetentionDays);
         }
     }
 
@@ -234,7 +247,8 @@ public sealed class NodeSettingsStore(
             var accepting = acceptingChosen ? settings.Accepting : before.Accepting;
             var consentedAt = before.ConsentedAt ?? (accepting == true ? time.GetUtcNow() : null);
             var stored = new Stored(accepting, settings.Slots, settings.Kinds, settings.Labels,
-                settings.Agents.Where(a => a.DefaultModel is not null || a.TimeoutSeconds is not null).ToList(), consentedAt);
+                settings.Agents.Where(a => a.DefaultModel is not null || a.TimeoutSeconds is not null).ToList(), consentedAt,
+                settings.RetentionDays == NodeSettings.DefaultRetentionDays ? null : settings.RetentionDays);
             using var connection = database.Open();
             using var tx = connection.BeginTransaction();
             using (var write = connection.CreateCommand())
@@ -279,7 +293,7 @@ public sealed class NodeSettingsStore(
 
     /// <summary>What is saved. <see cref="Accepting"/> is null until the owner chooses.</summary>
     private sealed record Stored(bool? Accepting, int Slots, IReadOnlyList<JobKind> Kinds, IReadOnlyList<string> Labels,
-        IReadOnlyList<AgentSettings> Agents, DateTimeOffset? ConsentedAt = null);
+        IReadOnlyList<AgentSettings> Agents, DateTimeOffset? ConsentedAt = null, int? RetentionDays = null);
 }
 
 /// <summary>

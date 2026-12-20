@@ -20,6 +20,7 @@ namespace Tutti.Node.Ledger;
 [JsonDerivedType(typeof(JobCancelled), nameof(JobCancelled))]
 [JsonDerivedType(typeof(JobRequeued), nameof(JobRequeued))]
 [JsonDerivedType(typeof(JobSuperseded), nameof(JobSuperseded))]
+[JsonDerivedType(typeof(JobSnapshot), nameof(JobSnapshot))]
 public abstract record LedgerEvent
 {
     public Guid JobId { get; init; }
@@ -102,6 +103,25 @@ public sealed record JobRequeued : LedgerEvent
 public sealed record JobSuperseded : LedgerEvent
 {
     public Guid By { get; init; }
+}
+
+/// <summary>A range of one origin's sequence numbers, <see cref="From"/> to <see cref="To"/> inclusive.</summary>
+public sealed record SequenceRange(Guid Origin, long From, long To);
+
+/// <summary>
+/// A finished job's events compacted to its final state (L2-019). It stands where the job's <see cref="JobCreated"/>
+/// stood, with its origin and sequence, and replaces the job's other events, listed in <see cref="Covers"/>.
+/// </summary>
+public sealed record JobSnapshot : LedgerEvent
+{
+    public JobState State { get; init; } = new();
+    public IReadOnlyList<SequenceRange> Covers { get; init; } = [];
+
+    public bool Equals(JobSnapshot? other) =>
+        other is not null && base.Equals(other) && JsonSerializer.Serialize(State, LedgerJson.Options) == JsonSerializer.Serialize(other.State, LedgerJson.Options)
+        && Covers.SequenceEqual(other.Covers);
+
+    public override int GetHashCode() => HashCode.Combine(JobId, Origin, Sequence, Timestamp);
 }
 
 /// <summary>JSON settings shared by the ledger store, the API and the mesh.</summary>

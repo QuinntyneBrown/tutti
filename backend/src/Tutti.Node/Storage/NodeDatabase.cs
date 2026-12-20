@@ -110,6 +110,17 @@ public sealed class NodeDatabase(IAppDataPaths paths)
         INSERT OR IGNORE INTO job_dependencies (job_id, depends_on)
         SELECT jobs.job_id, d.value FROM jobs, json_each(jobs.state, '$.draft.dependsOn') AS d;
         """,
+        // L2-019: sequence ranges replaced by a JobSnapshot, and where that snapshot is stored.
+        """
+        CREATE TABLE ledger_covered (
+            origin      TEXT    NOT NULL,
+            from_seq    INTEGER NOT NULL,
+            to_seq      INTEGER NOT NULL,
+            snap_origin TEXT    NOT NULL,
+            snap_seq    INTEGER NOT NULL,
+            PRIMARY KEY (origin, from_seq)
+        );
+        """,
     ];
 
     public SqliteConnection Open()

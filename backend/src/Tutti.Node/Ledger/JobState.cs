@@ -112,6 +112,7 @@ public static class JobReducer
     /// <summary>Applies one event that sorts after every event already applied.</summary>
     public static JobState? Apply(JobState? state, LedgerEvent e)
     {
+        if (e is JobSnapshot snapshot) return snapshot.State; // L2-019: a compacted job's final state
         if (e is JobCreated created)
         {
             if (state is not null) return state; // a job is created once

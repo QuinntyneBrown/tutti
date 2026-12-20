@@ -118,6 +118,7 @@ public static class NodeApp
         builder.Services.AddSingleton<LedgerReplicator>();
         builder.Services.AddHostedService(sp => sp.GetRequiredService<LedgerReplicator>());
         builder.Services.AddHostedService<AntiEntropy>(); // L2-017
+        builder.Services.AddHostedService<LedgerCompaction>(); // L2-019
         builder.Services.AddHostedService<Tutti.Node.Presence.PresenceService>();
         configure?.Invoke(builder);
 

@@ -28,8 +28,20 @@ public sealed class RemoteEventGate(LedgerStore store, MeshMetrics metrics, ILog
             if (!validation.IsValid)
                 return string.Join("; ", validation.Errors.Select(kv => $"{kv.Key}: {string.Join(" ", kv.Value)}"));
         }
+        if (e is JobSnapshot snapshot)
+        {
+            if (snapshot.State is null) return "state: missing";
+            if (snapshot.State.JobId != e.JobId) return "state: names another job";
+            if (!snapshot.State.Status.IsTerminal()) return "state: the job has not finished";
+            if (snapshot.State.Draft is null || !JobDraftParser.Validate(snapshot.State.Draft).IsValid) return "state: invalid draft";
+            if (snapshot.Covers is null || snapshot.Covers.Count > MaxCoveredRanges) return $"covers: at most {MaxCoveredRanges} ranges";
+            if (snapshot.Covers.Any(r => r is null || r.Origin == Guid.Empty || r.From < 1 || r.To < r.From)) return "covers: invalid range";
+        }
         return null;
     }
+
+    /// <summary>The most ranges one snapshot may replace (L2-019).</summary>
+    public const int MaxCoveredRanges = 10_000;
 
     public AdmitResult Admit(IReadOnlyCollection<LedgerEvent> events)
     {

@@ -1,0 +1,42 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Ledger retention
+
+abstract class LedgerEvent {
+  +JobId: Guid
+  +Origin: Guid
+  +Sequence: long
+  +Timestamp: long
+}
+class JobSnapshot {
+  +State: JobState
+  +Covers: SequenceRange[]
+}
+class SequenceRange <<record>> {
+  +Origin: Guid
+  +From: long
+  +To: long
+}
+class LedgerCompaction {
+  +Interval = 1 h
+  +CompactNow(): int
+}
+class LedgerStore {
+  +CompactionCandidates(cutoff): Guid[]
+  +Compact(jobId): bool
+  +Digest(): DigestEntry[]
+  +Range(origin, from, to, limit): LedgerEvent[]
+}
+LedgerEvent <|-- JobSnapshot
+JobSnapshot *-- SequenceRange
+LedgerCompaction ..> LedgerStore
+@enduml

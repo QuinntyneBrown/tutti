@@ -1,0 +1,12 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Ledger retention
+
+System(node, "Tutti node", "Compacts old finished jobs to one snapshot each")
+System_Ext(peer, "Peer node", "Compacts the same jobs to the same snapshots")
+Person(owner, "Node owner", "Sets retentionDays (1-365)")
+Rel(owner, node, "PUT /api/node/settings")
+Rel(node, peer, "Snapshots in anti-entropy batches")
+Rel(peer, node, "Snapshots in anti-entropy batches")
+@enduml

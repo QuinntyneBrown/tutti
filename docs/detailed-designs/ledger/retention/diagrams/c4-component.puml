@@ -1,0 +1,17 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Ledger retention
+
+Container_Boundary(n, "Tutti node") {
+  Component(compaction, "LedgerCompaction", "Hosted service", "Hourly: finds finished jobs past retention")
+  Component(settings, "NodeSettingsStore", "Service", "retentionDays")
+  Component(ae, "AntiEntropy", "Hosted service", "Digest and EventsRequest")
+  Component(gate, "RemoteEventGate", "Service", "Checks peer events and snapshots")
+  ComponentDb(store, "LedgerStore", "SQLite", "ledger_events, ledger_covered, jobs")
+}
+Rel(compaction, settings, "RetentionDays")
+Rel(compaction, store, "CompactionCandidates(), Compact(job)")
+Rel(ae, store, "Digest() counts covered ranges; Range() adds covering snapshots")
+Rel(gate, store, "AppendAll: a snapshot replaces the job's events")
+@enduml

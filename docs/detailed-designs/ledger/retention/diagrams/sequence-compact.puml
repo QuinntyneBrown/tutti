@@ -1,0 +1,26 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Compacting and converging — Ledger retention
+
+box "Node A" #D1FADF
+  participant "LedgerCompaction" as c
+  database "LedgerStore (A)" as s
+end box
+participant "Node C (was asleep)" as p
+c -> s : CompactionCandidates(now - retentionDays)
+s --> c : [job J, ended 31 days ago]
+c -> s : Compact(J)
+s -> s : snapshot = J's state; Covers = J's other events\ndelete them; snapshot takes JobCreated's (origin, seq)
+p -> s : EventsRequest(origin, 1, 40)
+s --> p : LedgerBatch [held events + snapshots covering the range]
+p -> p : store the snapshot, record the ranges it covers;\ndigest reaches 40, nothing more is requested
+@enduml

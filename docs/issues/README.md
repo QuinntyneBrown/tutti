@@ -147,7 +147,7 @@ Work the epics in this order:
 | 066 | [Interface changes, sleep and wake](066-interface-changes-and-sleep.md) | Slice | Open |
 | 067 | [Mesh banners and the offline state](067-mesh-banners.md) | Slice | Completed |
 | 068 | [Convergence under packet loss](068-packet-loss-convergence.md) | Slice | Open |
-| 069 | [Ledger retention and compaction](069-ledger-retention.md) | Slice | Open |
+| 069 | [Ledger retention and compaction](069-ledger-retention.md) | Slice | Completed |
 | 070 | [Epic: Node service and installation](070-epic-node-service.md) | Epic | Open |
 | 071 | [Service lifecycle: single instance and graceful stop](071-service-lifecycle.md) | Slice | Open |
 | 072 | [macOS LaunchAgent install](072-macos-launch-agent.md) | Slice | Open |

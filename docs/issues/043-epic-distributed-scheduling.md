@@ -21,7 +21,7 @@ Tick a slice when its issue is Completed. Each slice is no more than 4 days.
 - [ ] [050 — Claim protocol](050-claim-protocol.md) — 4 days
 - [ ] [051 — Computers strip](051-computers-strip.md) — 3 days
 - [ ] [052 — Node settings drawer](052-node-settings-drawer.md) — 4 days
-- [ ] [069 — Ledger retention and compaction](069-ledger-retention.md) — 3 days
+- [x] [069 — Ledger retention and compaction](069-ledger-retention.md) — 3 days
 
 ## Done when
 

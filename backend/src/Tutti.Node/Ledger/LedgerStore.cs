@@ -52,7 +52,8 @@ public sealed class LedgerStore(NodeDatabase database)
             // L2-006: after the ledger was cleared on leaving, continue from the floor, never below it.
             var seq = Convert.ToInt64(Scalar(connection, tx, """
                 SELECT MAX(COALESCE((SELECT MAX(seq) FROM ledger_events WHERE origin = $o), 0),
-                           COALESCE((SELECT seq FROM ledger_origin_floor WHERE origin = $o), 0));
+                           COALESCE((SELECT seq FROM ledger_origin_floor WHERE origin = $o), 0),
+                           COALESCE((SELECT MAX(to_seq) FROM ledger_covered WHERE origin = $o), 0));
                 """, ("$o", origin.ToString()))) + 1;
             e = build(seq);
             (_, changed) = Insert(connection, tx, [e]);
@@ -99,9 +100,11 @@ public sealed class LedgerStore(NodeDatabase database)
             using var tx = connection.BeginTransaction();
             NodeDatabase.Execute(connection, """
                 INSERT INTO ledger_origin_floor (origin, seq)
-                SELECT origin, MAX(seq) FROM ledger_events WHERE true GROUP BY origin
+                SELECT origin, MAX(seq) FROM (SELECT origin, seq FROM ledger_events UNION ALL SELECT origin, to_seq FROM ledger_covered)
+                WHERE true GROUP BY origin
                 ON CONFLICT (origin) DO UPDATE SET seq = MAX(seq, excluded.seq);
                 DELETE FROM ledger_events;
+                DELETE FROM ledger_covered;
                 DELETE FROM jobs;
                 DELETE FROM job_dependencies;
                 """, tx);
@@ -113,37 +116,140 @@ public sealed class LedgerStore(NodeDatabase database)
     private long _version;
     private (long Version, IReadOnlyList<Mesh.DigestEntry> Digest)? _digest;
 
+    /// <summary>Finished jobs last changed before <paramref name="cutoff"/> (an HLC timestamp) and not yet compacted (L2-019).</summary>
+    public IReadOnlyList<Guid> CompactionCandidates(long cutoff)
+    {
+        var jobs = new List<Guid>();
+        using var connection = database.Open();
+        using var cmd = Command(connection, null, """
+            SELECT j.job_id FROM jobs j
+            WHERE j.status IN ('Succeeded', 'Failed', 'Cancelled') AND j.updated_hlc < $c
+              AND NOT EXISTS (SELECT 1 FROM ledger_events e WHERE e.job_id = j.job_id AND e.type = 'JobSnapshot')
+            ORDER BY j.updated_hlc;
+            """, ("$c", cutoff));
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read()) jobs.Add(Guid.Parse(reader.GetString(0)));
+        return jobs;
+    }
+
+    /// <summary>
+    /// Replaces a finished job's events with one <see cref="JobSnapshot"/> (L2-019), built only from those events, so
+    /// every node that holds them builds the same snapshot. False when the job is unknown, unfinished or already compacted.
+    /// </summary>
+    public bool Compact(Guid jobId)
+    {
+        lock (_write)
+        {
+            using var connection = database.Open();
+            using var tx = connection.BeginTransaction();
+            var events = ReadEvents(connection, tx, jobId);
+            if (events.Count == 0 || events.Any(e => e is JobSnapshot)) return false;
+            if (events.OfType<JobCreated>().Order(EventOrder.Instance).FirstOrDefault() is not { } created) return false;
+            if (Scalar(connection, tx, "SELECT state FROM jobs WHERE job_id = $j;", ("$j", jobId.ToString())) is not string json) return false;
+            var state = JsonSerializer.Deserialize<JobState>(json, LedgerJson.Options)!;
+            if (!state.Status.IsTerminal()) return false;
+
+            var covers = new List<SequenceRange>();
+            foreach (var origin in events.Where(e => (e.Origin, e.Sequence) != (created.Origin, created.Sequence))
+                         .GroupBy(e => e.Origin).OrderBy(g => g.Key))
+                foreach (var seq in origin.Select(e => e.Sequence).Distinct().Order())
+                    if (covers.Count > 0 && covers[^1].Origin == origin.Key && covers[^1].To == seq - 1) covers[^1] = covers[^1] with { To = seq };
+                    else covers.Add(new SequenceRange(origin.Key, seq, seq));
+
+            var snapshot = new JobSnapshot
+            {
+                JobId = jobId, Origin = created.Origin, Sequence = created.Sequence,
+                Timestamp = events.Max(e => e.Timestamp), State = state, Covers = covers,
+            };
+            Insert(connection, tx, [snapshot]);
+            tx.Commit();
+            Interlocked.Increment(ref _version);
+            return true;
+        }
+    }
+
+    /// <summary>Stores a snapshot in place of the events it replaces. False when its place already holds a snapshot.</summary>
+    private static bool ApplySnapshot(SqliteConnection connection, SqliteTransaction tx, JobSnapshot snapshot)
+    {
+        var (origin, seq, job) = (snapshot.Origin.ToString(), snapshot.Sequence, snapshot.JobId.ToString());
+        if (Scalar(connection, tx, "SELECT type FROM ledger_events WHERE origin = $o AND seq = $s;", ("$o", origin), ("$s", seq)) is "JobSnapshot")
+            return false;
+        using (var delete = Command(connection, tx, "DELETE FROM ledger_events WHERE job_id = $j AND origin = $o AND seq = $s;",
+                   ("$j", job), ("$o", origin), ("$s", seq)))
+            delete.ExecuteNonQuery();
+        foreach (var range in snapshot.Covers)
+        {
+            using var delete = Command(connection, tx, "DELETE FROM ledger_events WHERE job_id = $j AND origin = $o AND seq BETWEEN $f AND $t;",
+                ("$j", job), ("$o", range.Origin.ToString()), ("$f", range.From), ("$t", range.To));
+            delete.ExecuteNonQuery();
+            using var cover = Command(connection, tx, """
+                INSERT OR IGNORE INTO ledger_covered (origin, from_seq, to_seq, snap_origin, snap_seq) VALUES ($o, $f, $t, $so, $ss);
+                """, ("$o", range.Origin.ToString()), ("$f", range.From), ("$t", range.To), ("$so", origin), ("$ss", seq));
+            cover.ExecuteNonQuery();
+        }
+        using var insert = Command(connection, tx,
+            "INSERT OR IGNORE INTO ledger_events (origin, seq, job_id, hlc, type, body) VALUES ($o, $s, $j, $h, $t, $b);",
+            ("$o", origin), ("$s", seq), ("$j", job), ("$h", snapshot.Timestamp), ("$t", snapshot.Type),
+            ("$b", JsonSerializer.Serialize<LedgerEvent>(snapshot, LedgerJson.Options)));
+        insert.ExecuteNonQuery();
+        return true;
+    }
+
+    /// <summary>True when a snapshot has replaced this event (L2-019).</summary>
+    private static bool Covered(SqliteConnection connection, SqliteTransaction tx, Guid origin, long seq) =>
+        Scalar(connection, tx, "SELECT 1 FROM ledger_covered WHERE origin = $o AND from_seq <= $s AND to_seq >= $s LIMIT 1;",
+            ("$o", origin.ToString()), ("$s", seq)) is not null;
+
     /// <summary>For each origin, the highest sequence held with no gap from 1 (L2-017). Cached until the ledger changes.</summary>
     public IReadOnlyList<Mesh.DigestEntry> Digest()
     {
         var version = Interlocked.Read(ref _version);
         if (_digest is { } cached && cached.Version == version) return cached.Digest;
 
+        // L2-019: ranges a snapshot replaced count as held.
         var digest = new List<Mesh.DigestEntry>();
         using (var connection = database.Open())
         using (var cmd = Command(connection, null, """
-            SELECT o.origin,
-                   CASE WHEN MIN(o.seq) = 1 THEN (
-                       SELECT MIN(e.seq) FROM ledger_events e
-                       WHERE e.origin = o.origin
-                         AND NOT EXISTS (SELECT 1 FROM ledger_events n WHERE n.origin = e.origin AND n.seq = e.seq + 1))
-                   ELSE 0 END
-            FROM ledger_events o GROUP BY o.origin;
+            SELECT origin, seq, seq FROM ledger_events
+            UNION ALL SELECT origin, from_seq, to_seq FROM ledger_covered
+            ORDER BY 1, 2;
             """))
         using (var reader = cmd.ExecuteReader())
+        {
+            string? origin = null;
+            long reach = 0;
+            var broken = false;
+            void Close() { if (origin is not null && reach > 0) digest.Add(new Mesh.DigestEntry(Guid.Parse(origin), reach)); }
             while (reader.Read())
-                if (reader.GetInt64(1) > 0) digest.Add(new Mesh.DigestEntry(Guid.Parse(reader.GetString(0)), reader.GetInt64(1)));
+            {
+                var o = reader.GetString(0);
+                if (o != origin) { Close(); (origin, reach, broken) = (o, 0, false); }
+                if (broken) continue;
+                var (from, to) = (reader.GetInt64(1), reader.GetInt64(2));
+                if (from > reach + 1) broken = true;
+                else reach = Math.Max(reach, to);
+            }
+            Close();
+        }
         _digest = (version, digest);
         return digest;
     }
 
-    /// <summary>An origin's events from <paramref name="from"/> to <paramref name="to"/>, in sequence order, at most <paramref name="limit"/>.</summary>
+    /// <summary>An origin's events from <paramref name="from"/> to <paramref name="to"/>, and the snapshots that replaced any of them (L2-019), in sequence order, at most <paramref name="limit"/>.</summary>
     public IReadOnlyList<LedgerEvent> Range(Guid origin, long from, long to, int limit)
     {
         var events = new List<LedgerEvent>();
         using var connection = database.Open();
         using var cmd = Command(connection, null,
-            "SELECT body FROM ledger_events WHERE origin = $o AND seq BETWEEN $f AND $t ORDER BY seq LIMIT $l;",
+            """
+            SELECT body FROM (
+                SELECT seq AS k, body FROM ledger_events WHERE origin = $o AND seq BETWEEN $f AND $t
+                UNION
+                SELECT e.seq, e.body FROM ledger_covered c
+                JOIN ledger_events e ON e.origin = c.snap_origin AND e.seq = c.snap_seq
+                WHERE c.origin = $o AND c.from_seq <= $t AND c.to_seq >= $f)
+            ORDER BY k LIMIT $l;
+            """,
             ("$o", origin.ToString()), ("$f", from), ("$t", to), ("$l", limit));
         using var reader = cmd.ExecuteReader();
         while (reader.Read()) events.Add(JsonSerializer.Deserialize<LedgerEvent>(reader.GetString(0), LedgerJson.Options)!);
@@ -154,7 +260,10 @@ public sealed class LedgerStore(NodeDatabase database)
     public long MaxSequence(Guid origin)
     {
         using var connection = database.Open();
-        return Convert.ToInt64(Scalar(connection, null, "SELECT COALESCE(MAX(seq), 0) FROM ledger_events WHERE origin = $o;", ("$o", origin.ToString())));
+        return Convert.ToInt64(Scalar(connection, null, """
+            SELECT MAX(COALESCE((SELECT MAX(seq) FROM ledger_events WHERE origin = $o), 0),
+                       COALESCE((SELECT MAX(to_seq) FROM ledger_covered WHERE origin = $o), 0));
+            """, ("$o", origin.ToString())));
     }
 
     public int CountEvents()
@@ -195,6 +304,12 @@ public sealed class LedgerStore(NodeDatabase database)
         var touched = new HashSet<Guid>();
         foreach (var e in events)
         {
+            if (e is JobSnapshot snapshot)
+            {
+                if (ApplySnapshot(connection, tx, snapshot)) { added++; touched.Add(e.JobId); }
+                continue;
+            }
+            if (Covered(connection, tx, e.Origin, e.Sequence)) continue; // L2-019: replaced by a snapshot
             using var insert = Command(connection, tx,
                 "INSERT OR IGNORE INTO ledger_events (origin, seq, job_id, hlc, type, body) VALUES ($o, $s, $j, $h, $t, $b);",
                 ("$o", e.Origin.ToString()), ("$s", e.Sequence), ("$j", e.JobId.ToString()), ("$h", e.Timestamp), ("$t", e.Type),
