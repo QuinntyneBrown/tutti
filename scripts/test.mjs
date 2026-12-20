@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Runs every test suite in the repository and fails if any of them fails:
 // the Node tests for the tooling, the .NET unit and acceptance tests in
-// backend/, and the Angular unit tests in frontend/. `npm test` calls this before every push.
+// backend/, the Angular unit tests in frontend/ and its Playwright viewport tests. `npm test` calls this before every push.
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
@@ -15,6 +15,8 @@ const suites = [
   { name: 'tooling (node --test)', cmd: process.execPath, args: ['--test', 'tests/*.test.mjs'], cwd: root },
   { name: '.NET (dotnet test)', cmd: 'dotnet', args: ['test', 'Tutti.slnx', '--nologo', '--verbosity', 'quiet'], cwd: path.join(root, 'backend') },
   { name: 'Angular (ng test)', cmd: npm, args: ['test'], cwd: web, needs: path.join(web, 'node_modules') },
+  // L2-055: the app in Chromium at each breakpoint (Playwright fetches Chromium on first run).
+  { name: 'Responsive (Playwright)', cmd: npm, args: ['run', 'e2e'], cwd: web, needs: path.join(web, 'node_modules', '@playwright', 'test') },
 ];
 
 const only = process.argv.slice(2);

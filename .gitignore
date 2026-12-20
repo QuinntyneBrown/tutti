@@ -7,3 +7,5 @@ frontend/dist/
 backend/src/Tutti.Node/wwwroot/
 *.user
 TestResults/
+frontend/test-results/
+frontend/playwright-report/

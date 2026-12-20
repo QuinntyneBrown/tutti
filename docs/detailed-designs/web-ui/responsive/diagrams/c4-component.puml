@@ -1,0 +1,22 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Responsive layouts
+
+Component(tokens, "Layout tokens", "SCSS custom properties", "breakpoints 576/768/992/1200, columns, gutters, margins")
+Component(layout, "FactoryLayout", "Library component", "stacked; 5:7 with Activity under Jobs from 992 px")
+Component(topbar, "TopBar", "Library component", "New job collapses to an icon button under 576 px")
+Component(tabs, "StatusTabs", "Library component", "one line that scrolls sideways under 576 px")
+Component(list, "JobList", "Library component", "kind, title, time; status track on a 2nd line under 576 px")
+Component(table, "ComputersTable", "Library component", "CPU column from 768 px")
+Component(dialog, "Dialog", "Library component", "fills the screen under 640 px; large one under 768 px")
+Component(drawer, "Drawer", "Library component", "100% wide under 768 px; body scrolls inside")
+Component(detail, "JobDetail", "App component", "details and output side by side from 1200 px")
+Rel(layout, tokens, "uses")
+Rel(topbar, tokens, "uses")
+Rel(list, tokens, "uses")
+Rel(table, tokens, "uses")
+Rel(dialog, tokens, "uses")
+Rel(drawer, tokens, "uses")
+Rel(detail, drawer, "inside")
+@enduml

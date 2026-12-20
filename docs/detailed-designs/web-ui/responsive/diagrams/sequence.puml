@@ -1,0 +1,19 @@
+@startuml
+skinparam defaultFontName Arial
+title Viewport test — Responsive layouts
+participant "scripts/test.mjs" as T
+participant "Playwright" as P
+participant "ng serve" as S
+participant "Chromium" as C
+participant "stubApi (page.route)" as A
+T -> P: npm run e2e
+P -> S: start on the checkout's port
+loop each test (width × URL)
+  P -> C: new page, viewport W × H, reduced motion
+  C -> S: GET /jobs (app bundle)
+  C -> A: /api/* requests
+  A --> C: fixtures (Studio, 5 jobs, 1 peer)
+  P -> C: measure boxes, overflow, visibility
+  P -> P: assert L2-055 AC1-AC6
+end
+@enduml

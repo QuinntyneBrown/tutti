@@ -8,7 +8,8 @@
     "build:components": "ng build components",
     "watch": "ng build tutti --watch --configuration development",
     "test": "node scripts/sync-tokens.mjs --check && ng test tutti --watch=false && ng test components --watch=false",
-    "sync:tokens": "node scripts/sync-tokens.mjs"
+    "sync:tokens": "node scripts/sync-tokens.mjs",
+    "e2e": "playwright install chromium && playwright test"
   },
   "private": true,
   "packageManager": "npm@11.19.1",
@@ -29,6 +30,7 @@
     "@angular/build": "^22.3.2",
     "@angular/cli": "^22.3.2",
     "@angular/compiler-cli": "^22.3.0",
+    "@playwright/test": "^1.66.1",
     "jsdom": "^31.0.0",
     "prettier": "^3.8.1",
     "typescript": "~6.0.2",
