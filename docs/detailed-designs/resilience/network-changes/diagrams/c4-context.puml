@@ -1,0 +1,11 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Interface changes, sleep and wake
+
+System(node, "Tutti node", "Rebinds and announces after a network change")
+System_Ext(os, "Operating system", "Network address changes; sleep and wake")
+System_Ext(peer, "Peer nodes", "Update the node's unicast endpoint from its Announce")
+Rel(os, node, "Address changed / clock jumps after sleep")
+Rel(node, peer, "Announce from the new address, at once")
+@enduml

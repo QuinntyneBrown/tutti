@@ -21,6 +21,20 @@ public interface IMeshTransport
 
     /// <summary>Datagrams from the group and to this node, in arrival order.</summary>
     IAsyncEnumerable<ReceivedDatagram> ReceiveAllAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Closes the sockets and opens them again on <paramref name="interfaces"/>, joining the group on each, after an
+    /// address change or a wake from sleep (L2-044). Datagrams keep arriving through <see cref="ReceiveAllAsync"/>.
+    /// </summary>
+    void Rebind(IReadOnlyList<Mesh.ChosenInterface> interfaces) { }
+}
+
+public enum NetworkEventKind { AddressChanged, Resumed }
+
+/// <summary>Network address changes and wake-from-sleep (L2-044).</summary>
+public interface INetworkEvents
+{
+    event Action<NetworkEventKind>? Occurred;
 }
 
 public enum InterfaceKind { Ethernet, Wireless, Tunnel, Loopback, Other }

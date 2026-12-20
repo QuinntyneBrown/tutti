@@ -1,0 +1,17 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Interface changes, sleep and wake
+
+Container_Boundary(n, "Tutti node") {
+  Component(events, "SystemNetworkEvents", "INetworkEvents", "NetworkChange; wall-clock gap > 10 s")
+  Component(monitor, "NetworkChangeMonitor", "Hosted service", "Settles 500 ms, reselects, rebinds, announces")
+  Component(select, "InterfaceSelector", "Pure function", "Chooses interfaces (L2-010)")
+  Component(transport, "UdpMeshTransport", "IMeshTransport", "Rebind: new sockets, same receive stream")
+  Component(presence, "PresenceService", "Hosted service", "Announce loop wakes on AnnounceSignal")
+}
+Rel(events, monitor, "Occurred")
+Rel(monitor, select, "Select(interfaces)")
+Rel(monitor, transport, "Rebind(interfaces)")
+Rel(monitor, presence, "AnnounceSignal.Now()")
+@enduml

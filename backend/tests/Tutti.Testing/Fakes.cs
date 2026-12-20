@@ -128,6 +128,14 @@ public sealed class FakeProcessRunner : IProcessRunner
 }
 
 /// <summary>Network interfaces that a test sets. Default: one Wi-Fi interface on 192.168.1.20.</summary>
+/// <summary>Network events the test raises (L2-044).</summary>
+public sealed class FakeNetworkEvents : INetworkEvents
+{
+    public event Action<NetworkEventKind>? Occurred;
+
+    public void Raise(NetworkEventKind kind) => Occurred?.Invoke(kind);
+}
+
 public sealed class FakeNetworkInterfaces : INetworkInterfaces
 {
     public static NetworkInterfaceInfo WiFi { get; } = new("Wi-Fi", "Intel(R) Wi-Fi 6E AX211 160MHz", "{wifi}", InterfaceKind.Wireless, true, true, System.Net.IPAddress.Parse("192.168.1.20"), 12);

@@ -88,6 +88,9 @@ public static class NodeApp
         builder.Services.AddSingleton(sp =>
             sp.GetRequiredService<IConfiguration>().GetSection(MeshOptions.Section).Get<MeshOptions>() ?? new MeshOptions());
         builder.Services.AddSingleton<INetworkInterfaces, SystemNetworkInterfaces>();
+        builder.Services.AddSingleton<INetworkEvents, SystemNetworkEvents>(); // L2-044
+        builder.Services.AddSingleton<Tutti.Node.Presence.AnnounceSignal>();
+        builder.Services.AddHostedService<NetworkChangeMonitor>();
         builder.Services.AddSingleton<MeshNetworkStatus>();
         builder.Services.AddHostedService<MeshNetworkStartup>();
         builder.Services.AddSingleton<IMeshTransport>(sp => UdpMeshTransport.Open(

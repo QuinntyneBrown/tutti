@@ -178,8 +178,20 @@ public sealed class LocalAnnouncement(CurrentNode current, Settings.NodeCapabili
     }
 }
 
+/// <summary>Wakes the announce loop so this node announces at once, for example after a network change (L2-044).</summary>
+public sealed class AnnounceSignal
+{
+    private TaskCompletionSource _next = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>Completes when <see cref="Now"/> is next called.</summary>
+    public Task Next => Volatile.Read(ref _next).Task;
+
+    public void Now() => Interlocked.Exchange(ref _next, new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously)).TrySetResult();
+}
+
 /// <summary>Announces this node and tracks its peers while it is a member of a factory (L2-008, L2-009).</summary>
 public sealed class PresenceService(
+    AnnounceSignal announceNow,
     CurrentFactory factory,
     NodeHealth health,
     CurrentNode current,
@@ -322,6 +334,7 @@ public sealed class PresenceService(
         {
             while (!token.IsCancellationRequested)
             {
+                var now = announceNow.Next;
                 try
                 {
                     await transport.SendMulticastAsync(sender.Seal(local.Build(transport.LocalEndpoint)), token);
@@ -331,7 +344,10 @@ public sealed class PresenceService(
                     logger.LogWarning("This node's announcement does not fit in one datagram: {Error}", ex.Message);
                 }
                 var jitter = TimeSpan.FromMilliseconds(random.Next(-(int)Jitter.TotalMilliseconds, (int)Jitter.TotalMilliseconds + 1));
-                await Task.Delay(Interval + jitter, time, token);
+                using var wait = CancellationTokenSource.CreateLinkedTokenSource(token);
+                await Task.WhenAny(Task.Delay(Interval + jitter, time, wait.Token), now); // or at once when asked (L2-044)
+                wait.Cancel();
+                token.ThrowIfCancellationRequested();
             }
         }
         catch (OperationCanceledException) { }

@@ -37,6 +37,27 @@ public class UdpMeshTransportTests
         Assert.Equal(b.LocalEndpoint.Port, directed.From.Port);
     }
 
+    // L2-044: after a rebind the transport rejoins the group and keeps receiving through the same stream.
+    [IntegrationFact]
+    public async Task A_rebound_transport_rejoins_the_group_and_keeps_receiving()
+    {
+        var shared = Options(Random.Shared.Next(10, 19));
+        using var a = UdpMeshTransport.Open(shared, new InterfaceSelection(MeshModes.Isolated, []), NullLogger.Instance);
+        using var b = UdpMeshTransport.Open(new MeshOptions { Group = shared.Group, MulticastPort = shared.MulticastPort, UnicastPort = shared.UnicastPort + 50 }, Loopback, NullLogger.Instance);
+        using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+
+        a.Rebind(Loopback.Interfaces); // isolated, then an interface appears
+        b.Rebind(Loopback.Interfaces); // the same interface again, as after waking from sleep
+
+        var receivedByB = ReadUntil(b, "after rebind"u8.ToArray(), stop.Token);
+        await a.SendMulticastAsync("after rebind"u8.ToArray(), stop.Token);
+        Assert.Equal(a.LocalEndpoint.Port, (await receivedByB).From.Port);
+
+        var receivedByA = ReadUntil(a, "directed again"u8.ToArray(), stop.Token);
+        await b.SendUnicastAsync(a.LocalEndpoint, "directed again"u8.ToArray(), stop.Token);
+        Assert.Equal(b.LocalEndpoint.Port, (await receivedByA).From.Port);
+    }
+
     [IntegrationFact]
     public async Task Isolated_mode_opens_no_socket_and_drops_sends()
     {

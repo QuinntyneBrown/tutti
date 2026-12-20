@@ -15,64 +15,104 @@ namespace Tutti.Node.Adapters;
 public sealed class UdpMeshTransport : IMeshTransport, IDisposable
 {
     private const int SioUdpConnReset = -1744830452;
-    private readonly Socket? _group;
-    private readonly Socket? _unicast;
+    private readonly MeshOptions _options;
     private readonly IPEndPoint _groupEndpoint;
-    private readonly IReadOnlyList<ChosenInterface> _interfaces;
     private readonly ILogger _logger;
     private readonly Channel<ReceivedDatagram> _inbox = Channel.CreateUnbounded<ReceivedDatagram>();
-    private readonly CancellationTokenSource _stop = new();
     private readonly SemaphoreSlim _sendGate = new(1, 1);
+    private readonly Lock _gate = new();
+    private Binding _binding;
+    private bool _disposed;
 
-    private UdpMeshTransport(MeshOptions options, IReadOnlyList<ChosenInterface> interfaces, ILogger logger, bool open)
+    /// <summary>The sockets for one set of interfaces; replaced whole on <see cref="Rebind"/> (L2-044).</summary>
+    private sealed class Binding(Socket? group, Socket? unicast, IReadOnlyList<ChosenInterface> interfaces, IPEndPoint local) : IDisposable
     {
-        _interfaces = interfaces;
+        public Socket? Group { get; } = group;
+        public Socket? Unicast { get; } = unicast;
+        public IReadOnlyList<ChosenInterface> Interfaces { get; } = interfaces;
+        public IPEndPoint Local { get; } = local;
+        public CancellationTokenSource Stop { get; } = new();
+
+        public void Dispose()
+        {
+            Stop.Cancel();
+            Group?.Dispose();
+            Unicast?.Dispose();
+        }
+    }
+
+    private UdpMeshTransport(MeshOptions options, IReadOnlyList<ChosenInterface> interfaces, ILogger logger)
+    {
+        _options = options;
         _logger = logger;
         _groupEndpoint = new IPEndPoint(IPAddress.Parse(options.Group), options.MulticastPort);
-        LocalEndpoint = new IPEndPoint(interfaces.FirstOrDefault()?.Address ?? IPAddress.Loopback, options.UnicastPort);
-        if (!open) return;
-
-        _group = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
-        _group.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
-        _group.Bind(new IPEndPoint(IPAddress.Any, options.MulticastPort));
-        foreach (var nic in interfaces)
-            _group.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.AddMembership, new MulticastOption(_groupEndpoint.Address, nic.Address));
-
-        _unicast = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
-        _unicast.Bind(new IPEndPoint(IPAddress.Any, options.UnicastPort));
-        _unicast.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.MulticastTimeToLive, 1);
-        _unicast.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.MulticastLoopback, true);
-        if (OperatingSystem.IsWindows())
-        {
-            // An ICMP "port unreachable" from a vanished peer must not break the receive loop.
-            _group.IOControl(SioUdpConnReset, [0, 0, 0, 0], null);
-            _unicast.IOControl(SioUdpConnReset, [0, 0, 0, 0], null);
-        }
-
-        _ = ReceiveLoopAsync(_group);
-        _ = ReceiveLoopAsync(_unicast);
+        _binding = Bind(interfaces);
     }
 
     public static UdpMeshTransport Open(MeshOptions options, InterfaceSelection selection, ILogger logger)
     {
-        if (selection.Mode != MeshModes.Connected || selection.Interfaces.Count == 0)
-            return new UdpMeshTransport(options, [], logger, open: false);
-        RealWorldGuard.Check("a UDP socket");
-        return new UdpMeshTransport(options, selection.Interfaces, logger, open: true);
+        var interfaces = selection.Mode == MeshModes.Connected ? selection.Interfaces : [];
+        if (interfaces.Count > 0) RealWorldGuard.Check("a UDP socket");
+        return new UdpMeshTransport(options, interfaces, logger);
     }
 
-    public IPEndPoint LocalEndpoint { get; }
-
-    public async ValueTask SendMulticastAsync(ReadOnlyMemory<byte> datagram, CancellationToken cancellationToken = default)
+    /// <summary>Opens the sockets on <paramref name="interfaces"/>; none when there are none (isolated mode).</summary>
+    private Binding Bind(IReadOnlyList<ChosenInterface> interfaces)
     {
-        if (_unicast is null) return;
-        await _sendGate.WaitAsync(cancellationToken);
+        var local = new IPEndPoint(interfaces.FirstOrDefault()?.Address ?? IPAddress.Loopback, _options.UnicastPort);
+        if (interfaces.Count == 0) return new Binding(null, null, [], local);
+
+        var group = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+        var unicast = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
         try
         {
-            foreach (var nic in _interfaces)
+            group.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
+            group.Bind(new IPEndPoint(IPAddress.Any, _options.MulticastPort));
+            foreach (var nic in interfaces)
+                group.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.AddMembership, new MulticastOption(_groupEndpoint.Address, nic.Address));
+
+            unicast.Bind(new IPEndPoint(IPAddress.Any, _options.UnicastPort));
+            unicast.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.MulticastTimeToLive, 1);
+            unicast.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.MulticastLoopback, true);
+            if (OperatingSystem.IsWindows())
             {
-                _unicast.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.MulticastInterface, nic.Address.GetAddressBytes());
-                await SendAsync(datagram, _groupEndpoint, cancellationToken);
+                // An ICMP "port unreachable" from a vanished peer must not break the receive loop.
+                group.IOControl(SioUdpConnReset, [0, 0, 0, 0], null);
+                unicast.IOControl(SioUdpConnReset, [0, 0, 0, 0], null);
+            }
+        }
+        catch
+        {
+            group.Dispose();
+            unicast.Dispose();
+            throw;
+        }
+
+        var binding = new Binding(group, unicast, interfaces, local);
+        _ = ReceiveLoopAsync(group, binding.Stop.Token);
+        _ = ReceiveLoopAsync(unicast, binding.Stop.Token);
+        return binding;
+    }
+
+    public IPEndPoint LocalEndpoint => Volatile.Read(ref _binding).Local;
+
+    /// <summary>Closes the sockets and opens them on <paramref name="interfaces"/>, joining the group again (L2-044).</summary>
+    public void Rebind(IReadOnlyList<ChosenInterface> interfaces)
+    {
+        if (interfaces.Count > 0) RealWorldGuard.Check("a UDP socket");
+        _sendGate.Wait();
+        try
+        {
+            lock (_gate)
+            {
+                if (_disposed) return;
+                _binding.Dispose(); // the ports must be free before binding them again
+                try { _binding = Bind(interfaces); }
+                catch (SocketException ex)
+                {
+                    _logger.LogWarning(ex, "Could not open the mesh sockets again: {Error}; the node runs in isolated mode", ex.SocketErrorCode);
+                    _binding = Bind([]);
+                }
             }
         }
         finally
@@ -81,10 +121,31 @@ public sealed class UdpMeshTransport : IMeshTransport, IDisposable
         }
     }
 
+    public async ValueTask SendMulticastAsync(ReadOnlyMemory<byte> datagram, CancellationToken cancellationToken = default)
+    {
+        await _sendGate.WaitAsync(cancellationToken);
+        try
+        {
+            var binding = Volatile.Read(ref _binding);
+            if (binding.Unicast is not { } unicast) return;
+            foreach (var nic in binding.Interfaces)
+            {
+                unicast.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.MulticastInterface, nic.Address.GetAddressBytes());
+                await SendAsync(unicast, datagram, _groupEndpoint, cancellationToken);
+            }
+        }
+        catch (ObjectDisposedException) { } // rebound meanwhile: a lost datagram
+        finally
+        {
+            _sendGate.Release();
+        }
+    }
+
     public async ValueTask SendUnicastAsync(IPEndPoint to, ReadOnlyMemory<byte> datagram, CancellationToken cancellationToken = default)
     {
-        if (_unicast is null) return;
-        await SendAsync(datagram, to, cancellationToken);
+        if (Volatile.Read(ref _binding).Unicast is not { } unicast) return;
+        try { await SendAsync(unicast, datagram, to, cancellationToken); }
+        catch (ObjectDisposedException) { } // rebound meanwhile: a lost datagram
     }
 
     public async IAsyncEnumerable<ReceivedDatagram> ReceiveAllAsync([EnumeratorCancellation] CancellationToken cancellationToken)
@@ -94,11 +155,11 @@ public sealed class UdpMeshTransport : IMeshTransport, IDisposable
                 yield return datagram;
     }
 
-    private async ValueTask SendAsync(ReadOnlyMemory<byte> datagram, IPEndPoint to, CancellationToken cancellationToken)
+    private async ValueTask SendAsync(Socket socket, ReadOnlyMemory<byte> datagram, IPEndPoint to, CancellationToken cancellationToken)
     {
         try
         {
-            await _unicast!.SendToAsync(datagram, SocketFlags.None, to, cancellationToken);
+            await socket.SendToAsync(datagram, SocketFlags.None, to, cancellationToken);
         }
         catch (SocketException ex)
         {
@@ -107,21 +168,22 @@ public sealed class UdpMeshTransport : IMeshTransport, IDisposable
         }
     }
 
-    private async Task ReceiveLoopAsync(Socket socket)
+    private async Task ReceiveLoopAsync(Socket socket, CancellationToken stop)
     {
         var buffer = new byte[65_536];
         var any = new IPEndPoint(IPAddress.Any, 0);
-        while (!_stop.IsCancellationRequested)
+        while (!stop.IsCancellationRequested)
         {
             try
             {
-                var result = await socket.ReceiveFromAsync(buffer, SocketFlags.None, any, _stop.Token);
+                var result = await socket.ReceiveFromAsync(buffer, SocketFlags.None, any, stop);
                 _inbox.Writer.TryWrite(new ReceivedDatagram((IPEndPoint)result.RemoteEndPoint, buffer.AsSpan(0, result.ReceivedBytes).ToArray()));
             }
             catch (OperationCanceledException) { break; }
             catch (ObjectDisposedException) { break; }
             catch (SocketException ex)
             {
+                if (stop.IsCancellationRequested) break;
                 _logger.LogDebug(ex, "Mesh receive failed: {Error}", ex.SocketErrorCode);
             }
         }
@@ -129,9 +191,11 @@ public sealed class UdpMeshTransport : IMeshTransport, IDisposable
 
     public void Dispose()
     {
-        _stop.Cancel();
-        _group?.Dispose();
-        _unicast?.Dispose();
+        lock (_gate)
+        {
+            _disposed = true;
+            _binding.Dispose();
+        }
         _inbox.Writer.TryComplete();
     }
 }

@@ -1,0 +1,28 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Rejoining after waking — Interface changes, sleep and wake
+
+participant "SystemNetworkEvents" as ev
+participant "NetworkChangeMonitor" as m
+participant "UdpMeshTransport" as t
+participant "PresenceService" as p
+participant "Peer" as peer
+ev -> m : Resumed (clock jumped 9 h)
+m -> m : wait 500 ms for more events
+m -> m : InterfaceSelector.Select(List())
+m -> t : Rebind(interfaces): close sockets,\nbind again, join the group
+m -> p : AnnounceSignal.Now()
+p -> peer : Announce (new endpoint, digest)
+peer -> peer : PeerTable: online at the new endpoint
+peer -> p : Announce, anti-entropy: requeue of the expired lease
+p -> p : JobWorker stops the run (L2-025 AC4)
+@enduml

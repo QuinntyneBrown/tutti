@@ -1,0 +1,38 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Interface changes, sleep and wake
+
+interface INetworkEvents {
+  +Occurred: event NetworkEventKind
+}
+enum NetworkEventKind {
+  AddressChanged
+  Resumed
+}
+interface IMeshTransport {
+  +LocalEndpoint: IPEndPoint
+  +Rebind(interfaces)
+}
+class SystemNetworkEvents
+class NetworkChangeMonitor {
+  +Settle = 500 ms
+}
+class AnnounceSignal {
+  +Next: Task
+  +Now()
+}
+INetworkEvents <|.. SystemNetworkEvents
+NetworkChangeMonitor ..> INetworkEvents
+NetworkChangeMonitor ..> IMeshTransport
+NetworkChangeMonitor ..> AnnounceSignal
+INetworkEvents ..> NetworkEventKind
+@enduml

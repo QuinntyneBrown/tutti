@@ -44,6 +44,36 @@ public sealed class SimulatedNetwork(TimeProvider time, int seed)
         }
     }
 
+    /// <summary>
+    /// Gives a member a new address, as joining another Wi-Fi network does (L2-044 AC1). Its sockets are bound to the
+    /// old address, so it sends and receives nothing until it rebinds.
+    /// </summary>
+    public void Readdress(string name)
+    {
+        lock (_gate)
+        {
+            var member = _members[name];
+            member.Pending = new IPEndPoint(IPAddress.Parse($"10.77.0.{_nextHost++}"), 47701);
+            member.Stale = true;
+        }
+    }
+
+    /// <summary>The member's computer sleeps: it sends and receives nothing (L2-044 AC2).</summary>
+    public void Sleep(string name)
+    {
+        lock (_gate) _members[name].Asleep = true;
+    }
+
+    /// <summary>The member wakes. Its sockets lost their group membership while asleep, so it hears nothing until it rebinds.</summary>
+    public void Wake(string name)
+    {
+        lock (_gate)
+        {
+            _members[name].Asleep = false;
+            _members[name].Stale = true;
+        }
+    }
+
     public void Leave(string name)
     {
         lock (_gate) _members.Remove(name);
@@ -65,7 +95,9 @@ public sealed class SimulatedNetwork(TimeProvider time, int seed)
         List<SimulatedTransport> receivers;
         lock (_gate)
         {
+            if (from.Stale || from.Asleep) return;
             receivers = _members.Values
+                .Where(m => !m.Stale && !m.Asleep)
                 .Where(m => m != from && (to is null || m.LocalEndpoint.Equals(to)) && CanReach(from.Name, m.Name))
                 .Where(m => DropWhen is null || !DropWhen(from.Name, m.Name))
                 .Where(_ => LossRate <= 0 || _random.NextDouble() >= LossRate)
@@ -100,7 +132,21 @@ public sealed class SimulatedNetwork(TimeProvider time, int seed)
     private sealed class SimulatedTransport(SimulatedNetwork network, string name, IPEndPoint endpoint) : IMeshTransport
     {
         public string Name { get; } = name;
-        public IPEndPoint LocalEndpoint { get; } = endpoint;
+        public IPEndPoint LocalEndpoint { get; private set; } = endpoint;
+        public IPEndPoint? Pending { get; set; }
+        public bool Stale { get; set; }
+        public bool Asleep { get; set; }
+        public int Rebinds;
+
+        public void Rebind(IReadOnlyList<Tutti.Node.Mesh.ChosenInterface> interfaces)
+        {
+            lock (network._gate)
+            {
+                if (Pending is { } next) LocalEndpoint = next;
+                (Pending, Stale) = (null, false);
+                Rebinds++;
+            }
+        }
         public Channel<ReceivedDatagram> Inbox { get; } = Channel.CreateUnbounded<ReceivedDatagram>();
         public int Delivered;
 
