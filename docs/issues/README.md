@@ -129,7 +129,7 @@ Work the epics in this order:
 | 048 | [Owner consent to accept jobs](048-owner-consent.md) | Slice | Open |
 | 049 | [Capability matching and eligibility](049-capability-matching.md) | Slice | Open |
 | 050 | [Claim protocol](050-claim-protocol.md) | Slice | Open |
-| 051 | [Computers strip](051-computers-strip.md) | Slice | Open |
+| 051 | [Computers strip](051-computers-strip.md) | Slice | Completed |
 | 052 | [Node settings drawer](052-node-settings-drawer.md) | Slice | Open |
 | 053 | [Epic: Job control and recovery](053-epic-lifecycle-and-recovery.md) | Epic | Open |
 | 054 | [Cancel jobs across the factory](054-cancel-jobs.md) | Slice | Open |

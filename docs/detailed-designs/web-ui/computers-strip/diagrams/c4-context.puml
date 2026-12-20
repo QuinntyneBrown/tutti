@@ -1,0 +1,13 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Computers panel
+
+Person(user, "Developer")
+System(ui, "Tutti UI", "Computers panel: network ring and table")
+System(node, "Tutti node", "GET /api/peers, GET /api/node, /api/events")
+System_Ext(peers, "Peer nodes", "Announce over multicast")
+Rel(user, ui, "Sees who is online and what runs where")
+Rel(ui, node, "Reads peers and jobs")
+Rel(peers, node, "Announce every 2 s")
+@enduml

@@ -1,6 +1,7 @@
 import type { JobSummary } from '../core/jobs-store';
 import type { NodeInfo } from '../core/node-info';
 import type { JobDetail } from '../core/job-detail-store';
+import type { PeerInfo } from '../core/peers-store';
 
 export const SELF_ID = '11111111-1111-4111-8111-111111111111';
 export const PEER_ID = '22222222-2222-4222-8222-222222222222';
@@ -80,3 +81,23 @@ export function detail(over: Partial<JobDetail> = {}): JobDetail {
 export const FACTORY = { factoryId: '0f0e0d0c0b0a09080706050403020100', name: 'Studio' };
 
 export const JOIN_CODE = 'STUD-IO7K-9XQ2-M4RT-HB8C-WJ3N-PF6Q-YA1E-KQ5V-ZG2S-T8LC-0N4H-X7RD';
+
+/** A peer as GET /api/peers lists it (L2-008). */
+export function peer(over: Partial<PeerInfo> = {}): PeerInfo {
+  return {
+    nodeId: PEER_ID,
+    name: "Kofi's ThinkPad",
+    status: 'online',
+    address: '192.168.1.24',
+    port: 47321,
+    protocolVersion: 1,
+    capabilities: ['agent:claude', 'os:windows'],
+    totalSlots: 2,
+    freeSlots: 2,
+    accepting: true,
+    runningJobs: [],
+    lastSeen: at(14, 19, 58),
+    clockSkew: false,
+    ...over,
+  };
+}

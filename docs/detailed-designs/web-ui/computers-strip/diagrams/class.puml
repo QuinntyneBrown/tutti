@@ -1,0 +1,40 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Classes — Computers panel
+
+class PeersStore {
+  +peers: Signal<PeerInfo[]>
+  +names: Signal<Map<string, string>>
+  +load()
+}
+class PeerInfo {
+  nodeId, name, status
+  protocolVersion, capabilities
+  totalSlots, freeSlots, accepting
+  runningJobs, lastSeen, clockSkew
+}
+class ComputersPanel {
+  #computers: Signal<ComputerRow[]>
+  #ring: Signal<RingComputer[]>
+  #alone: Signal<RingAlone>
+  #meta: Signal<string>
+  #openJob(id)
+}
+class "job-view" as JV {
+  +peerComputerOf(peer, jobs, now): ComputerRow
+  +selfComputerOf(node, jobs): ComputerRow
+  +namesOf(node, peers): Names
+}
+PeersStore --> PeerInfo
+ComputersPanel --> PeersStore
+ComputersPanel ..> JV
+@enduml

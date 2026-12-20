@@ -5,7 +5,7 @@
         [computers]="ring()"
         [running]="running()"
         [factory]="factory()"
-        alone="searching"
+        [alone]="alone()"
         [(selected)]="selected"
       />
     </div>
@@ -22,10 +22,12 @@
         [(selected)]="selected"
         (jobOpen)="openJob($event)"
       />
-      <p class="computers-panel__note">
-        Other computers will appear here once this computer can find peers on the network. Until then, jobs run on
-        this computer.
-      </p>
+      @if (alone() === 'searching') {
+        <p class="computers-panel__note">
+          Other computers will appear here once this computer can find peers on the network. Until then, jobs run on
+          this computer.
+        </p>
+      }
     </div>
   } @else {
     <ul class="computers-panel__skeletons" aria-busy="true" aria-label="Loading computers">

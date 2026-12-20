@@ -6,19 +6,21 @@ import {
   Panel,
   Skeleton,
   type ComputerRow,
+  type RingAlone,
   type RingComputer,
 } from '@tutti/components';
-import { selfComputerOf } from '../../core/job-view';
+import { Clock } from '../../core/clock';
+import { peerComputerOf, selfComputerOf } from '../../core/job-view';
+import { PeersStore } from '../../core/peers-store';
 import { JobsStore } from '../../core/jobs-store';
 import { NodeInfoStore } from '../../core/node-info';
 
 /**
  * The Computers panel (L2-039, MP NetworkRing and ComputerRow): the network ring over the
  * computers table, sharing the selected computer.
- *
- * TODO(issues 032, 051): peers, their slots, CPU, latency and offline times come with presence
- * and the computers strip. Until the node reports peers this panel shows this computer alone,
- * as the MP "alone" state does, and never invents other computers.
+ * This computer comes first, then every peer from GET /api/peers (issue 051), updated live on
+ * the `peers` scope. With no peers the ring is in the MP "alone" (searching) state.
+ * CPU and latency are not reported by peers yet: their cells read as a dash.
  */
 @Component({
   selector: 'app-computers-panel',
@@ -31,21 +33,35 @@ export class ComputersPanel {
   protected readonly node = inject(NodeInfoStore);
   private readonly jobs = inject(JobsStore);
   private readonly router = inject(Router);
+  private readonly peers = inject(PeersStore);
+  private readonly now = inject(Clock).now;
 
   protected readonly selected = signal<string | null>(null);
   protected readonly factory = computed(() => this.node.node()?.name ?? '');
   protected readonly computers = computed<ComputerRow[]>(() => {
     const node = this.node.node();
-    return node ? [selfComputerOf(node, this.jobs.items())] : [];
+    if (!node) return [];
+    const jobs = this.jobs.items();
+    const now = this.now();
+    return [selfComputerOf(node, jobs), ...this.peers.peers().map((p) => peerComputerOf(p, jobs, now))];
   });
+  protected readonly alone = computed<RingAlone>(() => (this.peers.peers().length === 0 ? 'searching' : 'no'));
   protected readonly ring = computed<RingComputer[]>(() =>
-    this.computers().map(({ name, state, self, busy, slots }) => ({ name, state, self, busy, slots })),
+    this.computers().map(({ name, state, self, busy, slots, status }) => ({
+      name,
+      state,
+      self,
+      busy,
+      slots,
+      lastSeen: state === 'offline' ? status.replace('Offline · last seen ', '') : undefined,
+    })),
   );
   protected readonly running = computed(() => this.jobs.items().filter((j) => j.status === 'Running').length);
   protected readonly meta = computed(() => {
     if (this.node.state() === 'loading' || !this.node.node()) return 'Loading…';
-    const online = this.computers().length;
-    return `${online} of ${online} online · ${this.running()} running`;
+    const all = this.computers();
+    const online = all.filter((c) => c.state !== 'offline' && c.state !== 'incompatible').length;
+    return `${online} of ${all.length} online · ${this.running()} running`;
   });
 
   protected openJob(id: string): void {

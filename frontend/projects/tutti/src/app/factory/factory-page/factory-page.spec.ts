@@ -2,7 +2,7 @@
 import { TestBed } from '@angular/core/testing';
 import { buttonNamed, renderApp } from '../../testing/render-app';
 import { FakeEventSource } from '../../testing/fake-event-source';
-import { JOBS, at, detail, job } from '../../testing/fixtures';
+import { JOBS, PEER_ID, at, detail, job, peer } from '../../testing/fixtures';
 import { Clock } from '../../core/clock';
 
 const batch = () => new Promise((r) => setTimeout(r, 60));
@@ -43,7 +43,7 @@ describe('Factory page', () => {
   });
 
   describe('Computers panel', () => {
-    // L2-039 with no peer API yet: this computer alone, from /api/node and the jobs it runs.
+    // L2-039 with no peers: this computer alone, from /api/node and the jobs it runs.
     it('shows this computer on a quiet ring and in the table', async () => {
       const app = await ready();
       expect(app.text('app-computers-panel .panel__meta')).toBe('1 of 1 online · 1 running');
@@ -63,6 +63,74 @@ describe('Factory page', () => {
       expect(app.text('app-computers-panel .computers-panel__note')).toContain('Other computers will appear here');
     });
 
+
+    describe('with peers', () => {
+      const status = (row: Element) => row.querySelector('.computers-table__status')?.textContent?.replace(/\s+/g, ' ').trim();
+      const rows = (app: Awaited<ReturnType<typeof ready>>) => [...app.el.querySelectorAll('.computers-table__row')];
+
+      it('lists this computer and every peer, on the ring and in the table', async () => {
+        const app = await ready();
+        await app.peers([peer(), peer({ nodeId: '33333333-3333-4333-8333-333333333333', name: "Mira's Mac mini", status: 'offline', lastSeen: at(12, 20) })]);
+        expect(app.text('app-computers-panel .panel__meta')).toBe('2 of 3 online · 1 running');
+        expect(rows(app).map((r) => r.querySelector('.computers-table__name')?.textContent?.trim())).toEqual([
+          "Ada's MacBook Pro", "Kofi's ThinkPad", "Mira's Mac mini",
+        ]);
+        expect(status(rows(app)[1])).toBe('Idle');
+        expect(rows(app)[1].querySelector('.slots')?.getAttribute('aria-label')).toBe('0 of 2 slots busy');
+        const ring = app.el.querySelector('svg.network-ring')!;
+        expect(ring.querySelector('.network-ring__readout')?.textContent?.trim()).not.toBe('No peers found yet');
+        expect(ring.querySelectorAll('.network-ring__computer')).toHaveLength(3);
+        expect(app.el.querySelector('app-computers-panel .computers-panel__note')).toBeNull();
+      });
+
+      // L2-039 AC1: a peer that goes offline reads "Offline · last seen …" without a reload.
+      it('shows a peer going offline with when it was last seen', async () => {
+        const app = await ready();
+        await app.peers([peer()]);
+        expect(status(rows(app)[1])).toBe('Idle');
+        FakeEventSource.last.changed('peers');
+        await batch();
+        await app.peers([peer({ status: 'offline', lastSeen: at(14, 19, 30) })]);
+        expect(status(rows(app)[1])).toBe('Offline · last seen 30 s ago');
+        expect(app.text('app-computers-panel .panel__meta')).toBe('1 of 2 online · 1 running');
+      });
+
+      // L2-039 AC2: the job a peer runs opens its detail drawer.
+      it("links a peer's running job to its detail", async () => {
+        const app = await ready();
+        await app.peers([peer({ freeSlots: 1, runningJobs: ['c3'] })]);
+        expect(status(rows(app)[1])).toBe('Running Fix flaky test LedgerSyncTests.Retry');
+        expect(rows(app)[1].querySelector('.slots')?.getAttribute('aria-label')).toBe('1 of 2 slots busy');
+        buttonNamed(rows(app)[1], 'Fix flaky test LedgerSyncTests.Retry').click();
+        await app.stable();
+        expect(app.router.url).toBe('/jobs/c3');
+      });
+
+      // L2-039 AC3: an incompatible peer says which version and what to do.
+      it('explains an incompatible peer', async () => {
+        const app = await ready();
+        await app.peers([peer({ status: 'incompatible', protocolVersion: 2, totalSlots: 0, freeSlots: 0 })]);
+        expect(status(rows(app)[1])).toBe('Incompatible version 2 - update Tutti on this computer');
+      });
+
+      // L2-039 AC4: a paused peer is not taking new jobs.
+      it('shows a paused peer', async () => {
+        const app = await ready();
+        await app.peers([peer({ accepting: false })]);
+        expect(status(rows(app)[1])).toBe('Paused · not taking new jobs');
+      });
+
+      // L2-036 AC6: jobs and activity name the peer that runs them.
+      it('names peers in the jobs list and the activity feed', async () => {
+        const app = await renderApp('/jobs');
+        TestBed.inject(Clock).now.set(new Date(at(14, 20)).getTime());
+        await app.node();
+        await app.peers([peer()]);
+        await app.jobs(JOBS.map((j) => (j.jobId === 'c3' ? job({ ...j, status: 'Running', node: PEER_ID, startedAt: at(14, 18) }) : j)));
+        expect(app.all('app-activity-panel .activity-feed__text').join(' | ')).toContain("Kofi's ThinkPad");
+        expect(app.all('app-jobs-panel .job-list__computer').join(' | ')).toContain("Kofi's ThinkPad");
+      });
+    });
 
     it('shows skeletons while loading', async () => {
       const app = await renderApp('/jobs');

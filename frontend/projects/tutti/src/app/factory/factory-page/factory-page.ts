@@ -4,6 +4,7 @@ import { Button, ErrorPage, FactoryLayout, Icon } from '@tutti/components';
 import { JobDetailStore } from '../../core/job-detail-store';
 import { JobsStore } from '../../core/jobs-store';
 import { NodeInfoStore } from '../../core/node-info';
+import { PeersStore } from '../../core/peers-store';
 import { ActivityPanel } from '../activity-panel/activity-panel';
 import { ComputersPanel } from '../computers-panel/computers-panel';
 import { JobsPanel } from '../jobs-panel/jobs-panel';
@@ -25,13 +26,16 @@ export class FactoryPage {
   protected readonly node = inject(NodeInfoStore);
   protected readonly detail = inject(JobDetailStore);
   private readonly jobs = inject(JobsStore);
+  private readonly peers = inject(PeersStore);
 
   constructor() {
     this.jobs.load();
+    this.peers.load();
   }
 
   protected retry(): void {
     this.node.load();
     this.jobs.load();
+    this.peers.load();
   }
 }

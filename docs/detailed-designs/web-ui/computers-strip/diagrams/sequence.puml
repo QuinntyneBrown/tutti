@@ -1,0 +1,27 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — A peer goes offline — Computers panel
+
+participant "PeerTable (node)" as T
+participant "/api/events" as E
+participant PeersStore as S
+participant "/api/peers" as A
+participant ComputersPanel as P
+actor User
+T -> T: Evaluate(): no Announce for 15 s
+T -> E: publish peers
+E -> S: changed {peers}
+S -> A: GET
+A --> S: [{status: offline, lastSeen}]
+S -> P: peers()
+P -> User: "Offline · last seen 30 s ago", ring seat offline
+@enduml

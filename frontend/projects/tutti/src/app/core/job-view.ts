@@ -1,11 +1,19 @@
 import type { ActivityItem, ComputerRow, JobRow, Priority } from '@tutti/components';
 import type { JobStatus, JobSummary } from './jobs-store';
 import type { NodeInfo } from './node-info';
+import type { PeerInfo } from './peers-store';
 
 /** Who this computer is, to put names on node ids. */
 export interface Names {
   readonly selfId: string | null;
   readonly selfName: string | null;
+  /** Peer names by node id, from GET /api/peers (L2-008). */
+  readonly peers?: ReadonlyMap<string, string>;
+}
+
+/** The names to put on node ids: this computer and the peers it knows. */
+export function namesOf(node: NodeInfo | null, peers?: ReadonlyMap<string, string>): Names {
+  return { selfId: node?.nodeId ?? null, selfName: node?.name ?? null, peers };
 }
 
 /** The Jobs panel's status tabs (L2-036): Done is Succeeded, Failed and Cancelled. */
@@ -58,12 +66,14 @@ export function ago(ms: number): string {
 }
 
 /**
- * A node's name. Only this computer's name is known until the mesh reports peers (issue 032),
- * so a peer reads as "node" and the first 8 characters of its id.
+ * A node's name: this computer's, or a peer's from GET /api/peers. A node the page has no name
+ * for reads as "node" and the first 8 characters of its id.
  */
 export function computerName(node: string | null | undefined, names: Names): string | null {
   if (!node) return null;
   if (node === names.selfId && names.selfName) return names.selfName;
+  const peer = names.peers?.get(node);
+  if (peer) return peer;
   return `node ${node.slice(0, 8)}`;
 }
 
@@ -227,4 +237,29 @@ export function selfComputerOf(node: NodeInfo, jobs: readonly JobSummary[]): Com
     cpu: null,
     latencyMs: null,
   };
+}
+
+/**
+ * A peer as the Computers panel shows it (L2-039, MP ComputerRow): incompatible, offline with
+ * when it was last seen, paused, running a job (its title from the jobs list) or idle. A suspect
+ * peer keeps its row and says it has not been heard from. Peers report no CPU or OS yet.
+ */
+export function peerComputerOf(peer: PeerInfo, jobs: readonly JobSummary[], now: number): ComputerRow {
+  const name = peer.name || `node ${peer.nodeId.slice(0, 8)}`;
+  const seen = `${ago(now - Date.parse(peer.lastSeen))} ago`;
+  const slots = peer.totalSlots > 0 ? peer.totalSlots : null;
+  const busy = Math.max(0, peer.totalSlots - peer.freeSlots);
+  const base = { name, busy, slots, cpu: null, latencyMs: null };
+  if (peer.status === 'incompatible') {
+    return { ...base, busy: 0, slots: null, state: 'incompatible', statusTone: 'warning', status: `Incompatible version ${peer.protocolVersion} - update Tutti on this computer` };
+  }
+  if (peer.status === 'offline') {
+    return { ...base, busy: 0, state: 'offline', status: `Offline · last seen ${seen}` };
+  }
+  const first = peer.runningJobs[0];
+  const job = first ? { id: first, title: jobs.find((j) => j.jobId === first)?.title ?? `job ${first.slice(0, 8)}` } : undefined;
+  const suspect = peer.status === 'suspect' ? ` · not heard from for ${seen.replace(' ago', '')}` : '';
+  if (job) return { ...base, busy: Math.max(busy, peer.runningJobs.length), state: 'running', status: `Running${suspect}`, job, statusTone: suspect ? 'warning' : undefined };
+  if (!peer.accepting) return { ...base, state: 'paused', status: `Paused · not taking new jobs${suspect}`, statusTone: suspect ? 'warning' : undefined };
+  return { ...base, state: 'idle', status: `Idle${suspect}`, statusTone: suspect ? 'warning' : undefined };
 }

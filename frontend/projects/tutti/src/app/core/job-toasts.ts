@@ -3,7 +3,8 @@ import { Router } from '@angular/router';
 import { ToastService, type ToastOptions } from '@tutti/components';
 import { JobsStore, type JobStatus, type JobSummary } from './jobs-store';
 import { NodeInfoStore } from './node-info';
-import { computerName, duration, type Names } from './job-view';
+import { computerName, duration, namesOf } from './job-view';
+import { PeersStore } from './peers-store';
 
 /**
  * Raises a toast when a job on the board starts, succeeds, fails or is cancelled (issue 027,
@@ -16,6 +17,7 @@ export class JobToasts {
   private readonly toasts = inject(ToastService);
   private readonly router = inject(Router);
   private readonly node = inject(NodeInfoStore);
+  private readonly peers = inject(PeersStore);
   private seen: Map<string, JobStatus> | null = null;
 
   constructor() {
@@ -39,7 +41,7 @@ export class JobToasts {
 
   private toastFor(job: JobSummary): ToastOptions | null {
     const here = this.node.node();
-    const names: Names = { selfId: here?.nodeId ?? null, selfName: here?.name ?? null };
+    const names = namesOf(here, this.peers.names());
     const on = computerName(job.node, names);
     switch (job.status) {
       case 'Running':

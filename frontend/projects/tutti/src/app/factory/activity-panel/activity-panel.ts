@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { ActivityFeed, EmptyState, Panel, Skeleton } from '@tutti/components';
 import { Clock } from '../../core/clock';
-import { activityOf, clockTime } from '../../core/job-view';
+import { activityOf, clockTime, namesOf } from '../../core/job-view';
+import { PeersStore } from '../../core/peers-store';
 import { JobsStore } from '../../core/jobs-store';
 import { NodeInfoStore } from '../../core/node-info';
 
@@ -20,11 +21,12 @@ export class ActivityPanel {
   protected readonly jobs = inject(JobsStore);
   private readonly node = inject(NodeInfoStore);
   private readonly clock = inject(Clock);
+  private readonly peers = inject(PeersStore);
 
   protected readonly time = computed(() => clockTime(this.clock.now(), true));
   protected readonly loading = computed(() => this.jobs.state() === 'idle' || this.jobs.state() === 'loading');
   protected readonly items = computed(() => {
     const node = this.node.node();
-    return activityOf(this.jobs.items(), { selfId: node?.nodeId ?? null, selfName: node?.name ?? null });
+    return activityOf(this.jobs.items(), namesOf(node, this.peers.names()));
   });
 }

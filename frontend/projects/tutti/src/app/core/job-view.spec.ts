@@ -1,6 +1,6 @@
 // Traces to: L2-036, L2-039
-import { activityOf, countsOf, jobRowOf, matches, selfComputerOf } from './job-view';
-import { JOBS, NODE, PEER_ID, SELF_ID, at, job } from '../testing/fixtures';
+import { activityOf, computerName, countsOf, jobRowOf, matches, peerComputerOf, selfComputerOf } from './job-view';
+import { JOBS, NODE, PEER_ID, SELF_ID, at, job, peer } from '../testing/fixtures';
 
 const names = { selfId: SELF_ID, selfName: "Ada's MacBook Pro" };
 const now = new Date(at(14, 20)).getTime();
@@ -79,5 +79,20 @@ describe('job view', () => {
     expect(none.status).toBe('Idle · no agent installed');
     expect(none.statusTone).toBe('warning');
     expect(PEER_ID).not.toBe(SELF_ID);
+  });
+
+  // L2-039: a suspect peer keeps its row and says it has gone quiet; a nameless peer reads by its id.
+  it('words a suspect peer and a peer with no name', () => {
+    const quiet = peerComputerOf(peer({ status: 'suspect', lastSeen: at(14, 19, 51) }), JOBS, now);
+    expect(quiet).toMatchObject({ state: 'idle', status: 'Idle · not heard from for 9 s', statusTone: 'warning' });
+    const running = peerComputerOf(peer({ runningJobs: ['zz999999'], freeSlots: 1 }), JOBS, now);
+    expect(running).toMatchObject({ state: 'running', status: 'Running', job: { id: 'zz999999', title: 'job zz999999' }, busy: 1, slots: 2 });
+    expect(peerComputerOf(peer({ name: '' }), JOBS, now).name).toBe('node 22222222');
+  });
+
+  it('names peers from the peer list', () => {
+    const withPeers = { ...names, peers: new Map([[PEER_ID, "Kofi's ThinkPad"]]) };
+    expect(computerName(PEER_ID, withPeers)).toBe("Kofi's ThinkPad");
+    expect(computerName('33333333-x', withPeers)).toBe('node 33333333');
   });
 });

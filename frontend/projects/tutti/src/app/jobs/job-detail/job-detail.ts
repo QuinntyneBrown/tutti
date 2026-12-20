@@ -22,6 +22,7 @@ import { Clock, clockTime, clockTimeSeconds, duration } from '../../core/clock';
 import { JobDetailStore, type JobEvent } from '../../core/job-detail-store';
 import { JobsStore } from '../../core/jobs-store';
 import { NodeInfoStore } from '../../core/node-info';
+import { PeersStore } from '../../core/peers-store';
 
 type HistoryTone = '' | 'succeeded' | 'failed';
 
@@ -62,6 +63,7 @@ export class JobDetail implements OnDestroy {
   protected readonly detail = inject(JobDetailStore);
   private readonly jobs = inject(JobsStore);
   private readonly node = inject(NodeInfoStore);
+  private readonly peers = inject(PeersStore);
   private readonly now = inject(Clock).now;
   private readonly router = inject(Router);
 
@@ -158,7 +160,8 @@ export class JobDetail implements OnDestroy {
   protected computer(id: string | null | undefined): string {
     if (!id) return 'Not claimed yet';
     const here = this.node.node();
-    return here && id === here.nodeId ? here.name : `computer ${id.slice(0, 8)}`;
+    if (here && id === here.nodeId) return here.name;
+    return this.peers.names().get(id) ?? `computer ${id.slice(0, 8)}`;
   }
 
   protected short(commit: string | null | undefined): string {

@@ -82,6 +82,11 @@ export async function renderApp(url: string, options: RenderOptions = {}) {
       }
       await stable();
     },
+    /** Answers every pending GET /api/peers. */
+    async peers(items: object[] = []) {
+      pending('/api/peers').forEach((r) => r.flush(items));
+      await stable();
+    },
     /** Answers GET /api/jobs/{id}, its events and its output. */
     async detail(job: JobDetail, events: object[] = [], output: string[] = []) {
       pending(`/api/jobs/${job.jobId}`).forEach((r) => r.flush(job));

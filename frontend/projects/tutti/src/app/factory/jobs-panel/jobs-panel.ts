@@ -15,7 +15,8 @@ import {
   type StatusTab,
 } from '@tutti/components';
 import { Clock } from '../../core/clock';
-import { JOB_KINDS, countsOf, jobRowOf, matches, statusFilterOf, type StatusFilter } from '../../core/job-view';
+import { JOB_KINDS, countsOf, jobRowOf, matches, namesOf, statusFilterOf, type StatusFilter } from '../../core/job-view';
+import { PeersStore } from '../../core/peers-store';
 import type { JobSummary } from '../../core/jobs-store';
 import { JobsStore } from '../../core/jobs-store';
 import { NewJobDialogState } from '../../core/new-job-dialog-state';
@@ -47,6 +48,7 @@ export class JobsPanel {
   protected readonly jobs = inject(JobsStore);
   private readonly node = inject(NodeInfoStore);
   private readonly clock = inject(Clock);
+  private readonly peers = inject(PeersStore);
   private readonly router = inject(Router);
   private readonly newJob = inject(NewJobDialogState);
   private readonly params = inject(ActivatedRoute).snapshot.queryParamMap;
@@ -76,7 +78,7 @@ export class JobsPanel {
   protected readonly rows = computed<JobRow[]>(() => {
     const items = this.jobs.items();
     const node = this.node.node();
-    const names = { selfId: node?.nodeId ?? null, selfName: node?.name ?? null };
+    const names = namesOf(node, this.peers.names());
     const titles = new Map(items.map((j) => [j.jobId, j.title]));
     const filter = { status: this.status() as StatusFilter, kind: this.kind(), query: this.query() };
     const now = this.clock.now();

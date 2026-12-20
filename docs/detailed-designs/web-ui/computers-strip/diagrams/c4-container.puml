@@ -1,0 +1,13 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Containers — Computers panel
+
+Container(spa, "Angular app", "TypeScript", "FactoryPage, ComputersPanel, PeersStore")
+Container(lib, "@tutti/components", "Angular library", "tutti-network-ring, tutti-computers-table")
+Container(api, "/api/peers", "JSON", "PeerTable snapshot")
+Container(sse, "/api/events", "SSE", "scope peers changed")
+Rel(spa, api, "GET")
+Rel(sse, spa, "changes")
+Rel(spa, lib, "ComputerRow[], RingComputer[]")
+@enduml

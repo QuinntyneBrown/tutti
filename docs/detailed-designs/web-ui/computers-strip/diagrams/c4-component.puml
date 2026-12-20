@@ -1,0 +1,19 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Computers panel
+
+Component(page, "FactoryPage", "Component", "loads jobs and peers")
+Component(panel, "ComputersPanel", "Component", "rows, ring, meta")
+Component(peers, "PeersStore", "Service", "peers, names")
+Component(view, "job-view", "Functions", "selfComputerOf, peerComputerOf, computerName")
+Component(jobs, "JobsStore", "Service", "job titles")
+Component(clock, "Clock", "Service", "now, every second")
+Component(rt, "RealtimeEvents", "Service", "changed scopes")
+Rel(page, peers, "load()")
+Rel(peers, rt, "reload on peers")
+Rel(panel, peers, "peers()")
+Rel(panel, view, "row per computer")
+Rel(panel, jobs, "titles")
+Rel(panel, clock, "last seen")
+@enduml
