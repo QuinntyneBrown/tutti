@@ -18,7 +18,7 @@ public static class WaitCommand
     public const int TimedOut = 7;
     public const int Interrupted = 130;
 
-    private static readonly HashSet<string> Options = ["--timeout", "--url"];
+    private static readonly HashSet<string> Options = ["--timeout", .. Connection.Global];
     public static readonly HashSet<string> Flags = ["--pretty", "--quiet"];
 
     /// <summary>How <c>wait</c> behaves: output style, quiet, and how long to wait at most.</summary>

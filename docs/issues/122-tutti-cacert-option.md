@@ -1,6 +1,6 @@
 # 122 — The tutti certificate file option
 
-**Status:** Open · **Type:** Slice · **Journey:** J22 · **Effort:** 1 day
+**Status:** Completed · **Type:** Slice · **Journey:** J22 · **Effort:** 1 day
 
 Epic: [118 — The tutti command](118-epic-tutti-command.md)
 
@@ -44,15 +44,16 @@ Write each test first and watch it fail for the expected reason. Each test file 
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
+- [x] 1. L1/L2 requirements added or updated — L2-082 Implemented
+- [x] 2. Journeys updated at start — J22 (now 75%)
 - [x] 3. Magic Patterns design confirmed (UI) — N/A: terminal command, with no screens; its messages are specified in L2-082
 - [x] 4. HTML mocks match the design (UI) — N/A: terminal command, with no screens; its messages are specified in L2-082
 - [x] 5. Design system updated (UI) — N/A: terminal command, with no screens; its messages are specified in L2-082
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 6. Detailed design written — [cli/tutti-command](../detailed-designs/cli/tutti-command/README.md), certificates
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green — `TuttiCertificateTests`
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
 - Planned on 2026-12-20 under the client programs epic.
+- Completed on 2026-12-20. The certificate message of 119 now follows L2-082.

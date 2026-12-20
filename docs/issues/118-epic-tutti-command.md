@@ -21,7 +21,7 @@ Tick a slice when its issue is Completed. Each slice ships on its own and can be
 - [x] [119 — tutti submit and tutti jobs](119-tutti-submit-and-jobs.md) — 3 days
 - [x] [120 — tutti wait prints the job's output](120-tutti-wait.md) — 1.5 days
 - [x] [121 — tutti cancel](121-tutti-cancel.md) — 0.5 day
-- [ ] [122 — The tutti certificate file option](122-tutti-cacert-option.md) — 1 day
+- [x] [122 — The tutti certificate file option](122-tutti-cacert-option.md) — 1 day
 - [ ] [123 — tutti follow](123-tutti-follow.md) — 2 days
 
 ## Requirements

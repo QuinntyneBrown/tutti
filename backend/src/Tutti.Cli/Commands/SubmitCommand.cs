@@ -13,7 +13,7 @@ public static class SubmitCommand
     public const int MaxTitle = 200;
 
     private static readonly HashSet<string> Options =
-        ["--kind", "--title", "--format", "--schema", "--time-limit", "--key", "--callback", "--repo", "--url", "--timeout"];
+        ["--kind", "--title", "--format", "--schema", "--time-limit", "--key", "--callback", "--repo", "--timeout", .. Connection.Global];
 
     private static readonly HashSet<string> Flags = ["--wait", .. WaitCommand.Flags];
 

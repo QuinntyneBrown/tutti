@@ -21,11 +21,13 @@ public sealed class TuttiApi : IDisposable
     private readonly Uri _base;
     private readonly TimeSpan _retryDelay;
 
-    public TuttiApi(Uri address, string token, CliContext context)
+    public TuttiApi(Uri address, string token, CliContext context, System.Security.Cryptography.X509Certificates.X509Certificate2? authority = null)
     {
         _base = address;
         _retryDelay = context.RetryDelay ?? TimeSpan.FromSeconds(1);
-        _http = context.Handler is null ? new HttpClient() : new HttpClient(context.Handler, disposeHandler: false);
+        _http = context.Handler is not null ? new HttpClient(context.Handler, disposeHandler: false)
+            : authority is null ? new HttpClient()
+            : new HttpClient(new SocketsHttpHandler { SslOptions = { RemoteCertificateValidationCallback = Authorities.Trusting(authority) } });
         _http.Timeout = TimeSpan.FromSeconds(30);
         _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         _http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("tutti", TuttiCli.Version));
@@ -50,7 +52,7 @@ public sealed class TuttiApi : IDisposable
             catch (HttpRequestException e) when (Untrusted(e))
             {
                 throw new CliFailure(ExitCodes.Unreachable,
-                    $"Tutti's certificate at {Show(_base)} is not trusted. Trust tutti-ca.crt on this computer: see Settings > Network in Tutti.");
+                    $"The certificate of {_base.Host} is not trusted. Pass --cacert <file> with Tutti's certificate authority, which you can download in Tutti, under Clients & network, then Network.");
             }
             catch (Exception e) when (e is HttpRequestException or IOException or TaskCanceledException && !cancel.IsCancellationRequested)
             {

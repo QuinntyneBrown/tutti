@@ -10,7 +10,7 @@ namespace Tutti.Cli.Commands;
 public static class JobsCommand
 {
     private const int Page = 200;
-    private static readonly HashSet<string> Options = ["--status", "--url"];
+    private static readonly HashSet<string> Options = ["--status", .. Connection.Global];
 
     public static async Task<int> RunAsync(IEnumerable<string> args, CliContext context)
     {

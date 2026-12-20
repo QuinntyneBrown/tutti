@@ -34,11 +34,13 @@ public static class TuttiCli
           tutti --version                   The version
           tutti --help                      This help
 
-        Every command takes --url <address>.
+        Every command takes --url <address> and --cacert <file>: Tutti's certificate authority, PEM or DER, trusted as
+        well as the ones this computer trusts. tutti always checks Tutti's certificate and name.
 
         Environment:
           TUTTI_TOKEN   The client token, from Clients & network in Tutti. Never passed as an argument.
           TUTTI_URL     Tutti's address, if --url is not given. Default: https://tutti.local
+          TUTTI_CA_CERT The certificate authority file, if --cacert is not given
 
         Exit codes: 0 done; 1 the job failed; 2 wrong usage; 3 token missing or refused; 4 refused by Tutti; 5 Tutti
         can't be reached, or its certificate is not trusted; 6 the job was cancelled; 7 --timeout reached; 130 stopped
@@ -81,12 +83,27 @@ public static class TuttiCli
         }
     }
 
-    /// <summary><c>--url &lt;address&gt;</c> before the command moves after it, or null.</summary>
+    private static readonly string[] Commands = ["submit", "jobs", "wait", "cancel"];
+
+    /// <summary>Options every command takes (<c>--url</c>, <c>--cacert</c>) before the command move after it; null if none lead.</summary>
     private static string[]? Leading(string[] args)
     {
-        if (args is ["--url", var value, var command, .. var rest] && command is "submit" or "jobs" or "wait" or "cancel") return [command, "--url", value, .. rest];
-        if (args is [var single, var command2, .. var rest2] && single.StartsWith("--url=", StringComparison.Ordinal) && command2 is "submit" or "jobs" or "wait" or "cancel")
-            return [command2, single, .. rest2];
-        return null;
+        var leading = new List<string>();
+        var i = 0;
+        while (i < args.Length)
+        {
+            var name = args[i].Split('=', 2)[0];
+            if (!Connection.Global.Contains(name)) break;
+            if (args[i].Contains('=')) leading.Add(args[i++]);
+            else if (i + 1 < args.Length)
+            {
+                leading.Add(args[i]);
+                leading.Add(args[i + 1]);
+                i += 2;
+            }
+            else break;
+        }
+        if (leading.Count == 0 || i >= args.Length || !Commands.Contains(args[i])) return null;
+        return [args[i], .. leading, .. args[(i + 1)..]];
     }
 }

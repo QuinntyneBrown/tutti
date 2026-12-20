@@ -29,15 +29,47 @@ public sealed class TuttiCliTests : IAsyncDisposable
 
     internal sealed record Run(int Exit, string Out, string Err);
 
-    internal static async Task<Run> TuttiAsync(string[] args, IReadOnlyDictionary<string, string> environment, string folder, string stdin = "",
-        CancellationToken cancel = default)
+    internal static Task<Run> TuttiAsync(string[] args, IReadOnlyDictionary<string, string> environment, string folder, string stdin = "",
+        CancellationToken cancel = default) => StartTutti(args, environment, folder, cancel, stdin).Run;
+
+    /// <summary>Starts <c>tutti</c>; its standard error can be read while it runs.</summary>
+    internal static (Task<Run> Run, LiveWriter Err) StartTutti(string[] args, IReadOnlyDictionary<string, string> environment, string folder,
+        CancellationToken cancel = default, string stdin = "")
     {
-        var output = new StringWriter();
-        var error = new StringWriter();
+        var output = new LiveWriter();
+        var error = new LiveWriter();
         var context = new CliContext(name => environment.GetValueOrDefault(name), new StringReader(stdin), output, error, folder,
             RetryDelay: TimeSpan.FromMilliseconds(10), PollInterval: TimeSpan.FromMilliseconds(25), Cancel: cancel);
-        var exit = await TuttiCli.RunAsync(args, context);
-        return new Run(exit, output.ToString(), error.ToString());
+        var run = Task.Run(async () => new Run(await TuttiCli.RunAsync(args, context), output.ToString(), error.ToString()));
+        return (run, error);
+    }
+
+    /// <summary>A text writer that may be read from another thread while it is written.</summary>
+    internal sealed class LiveWriter : TextWriter
+    {
+        private readonly System.Text.StringBuilder _text = new();
+
+        public override System.Text.Encoding Encoding => System.Text.Encoding.UTF8;
+
+        public override void Write(char value)
+        {
+            lock (_text) _text.Append(value);
+        }
+
+        public override void Write(string? value)
+        {
+            lock (_text) _text.Append(value);
+        }
+
+        public override void Write(char[] buffer, int index, int count)
+        {
+            lock (_text) _text.Append(buffer, index, count);
+        }
+
+        public override string ToString()
+        {
+            lock (_text) return _text.ToString();
+        }
     }
 
     private Task<Run> TuttiAsync(string token, string url, params string[] args) =>

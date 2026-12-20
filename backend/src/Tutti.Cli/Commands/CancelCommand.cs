@@ -9,7 +9,7 @@ namespace Tutti.Cli.Commands;
 /// </summary>
 public static class CancelCommand
 {
-    private static readonly HashSet<string> Options = ["--url"];
+    private static readonly HashSet<string> Options = [.. Connection.Global];
     private static readonly HashSet<string> Flags = ["--wait"];
 
     public const string AlreadyFinished = "The job has already finished";

@@ -182,20 +182,20 @@ public sealed class TuttiWaitTests : IAsyncDisposable
         };
         await using var proxy = new DroppingProxy(url, drop: 0);
         var id = await SendAsync(token, url, "--format", "json", "Count the invoices");
-        var waiting = TuttiAsync(token, proxy.Address, ["wait", id.ToString()]);
-        await TestNode.Eventually(() => Job(id).Status == JobStatus.Running);
+        var (waiting, err) = TuttiCliTests.StartTutti(["wait", id.ToString()],
+            new Dictionary<string, string> { ["TUTTI_TOKEN"] = token, ["TUTTI_URL"] = proxy.Address }, _folder);
+        await TestNode.Eventually(() => Job(id).Status == JobStatus.Running && err.ToString().Contains("Running"), 10_000);
 
-        proxy.Down = true; // every connection is refused, as with the Wi-Fi off
-        await Task.Delay(1500);
+        proxy.Down = true; // every connection is reset, as with the Wi-Fi off
+        await TestNode.Eventually(() => err.ToString().Contains("Lost touch with Tutti. Trying again…"), 10_000);
         _release.SetResult();
-        await TestNode.Eventually(() => Job(id).Status == JobStatus.Succeeded);
-        await Task.Delay(500);
+        await TestNode.Eventually(() => Job(id).Status == JobStatus.Succeeded, 10_000);
         proxy.Down = false;
 
-        var run = await waiting;
+        var run = await waiting.WaitAsync(TimeSpan.FromSeconds(20));
         Assert.Equal(0, run.Exit);
         Assert.Equal("{\"total\":3}\n", run.Out);
-        Assert.Contains("Lost touch with Tutti. Trying again…", run.Err);
+        Assert.Single(run.Err.Split('\n'), l => l == "Lost touch with Tutti. Trying again…");
     }
 
     // L2-080 AC6
