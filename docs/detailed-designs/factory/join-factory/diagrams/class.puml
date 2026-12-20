@@ -1,0 +1,31 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Join a factory
+
+class JoinCode <<static>> {
+  +Version = 1
+  +Alphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+  +Encode(name, secret): string
+  +TryDecode(text, out name, out secret): bool
+}
+class JoinAttemptLimiter {
+  +MaxFailures = 5
+  +Window = 60 s
+  +RetryAfter(): TimeSpan?
+  +Fail()
+}
+class FactoryService {
+  +CreateAsync(name)
+  +JoinAsync(name, secret)
+}
+JoinCode ..> FactoryService : secret derives the factory ID
+@enduml

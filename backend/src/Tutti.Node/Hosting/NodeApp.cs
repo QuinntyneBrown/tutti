@@ -107,6 +107,7 @@ public static class NodeApp
         builder.Services.AddSingleton<ISecretStore>(sp => Adapters.SecretStores.ForCurrentPlatform(
             sp.GetRequiredService<IAppDataPaths>(), sp.GetRequiredService<ILoggerFactory>()));
         builder.Services.AddSingleton<Tutti.Node.Factory.FactoryService>();
+        builder.Services.AddSingleton<Tutti.Node.Factory.JoinAttemptLimiter>();
         builder.Services.AddHostedService<Tutti.Node.Factory.FactoryRestore>(); // L2-004: rejoin after a restart
         builder.Services.AddHostedService<Tutti.Node.Presence.PresenceService>();
         configure?.Invoke(builder);

@@ -52,14 +52,20 @@ public sealed class FactoryService(NodeDatabase database, ISecretStore secrets, 
     }
 
     /// <summary>Creates the factory. Throws <see cref="SecretStoreException"/> when the credential store fails.</summary>
-    public async Task<CreateFactoryResult> CreateAsync(string name, CancellationToken cancellationToken)
+    public Task<CreateFactoryResult> CreateAsync(string name, CancellationToken cancellationToken) =>
+        BecomeMemberAsync(name, RandomNumberGenerator.GetBytes(SecretBytes), "Created", cancellationToken);
+
+    /// <summary>Joins the factory a join code names (L2-005), storing its secret as creating does.</summary>
+    public Task<CreateFactoryResult> JoinAsync(string name, byte[] secret, CancellationToken cancellationToken) =>
+        BecomeMemberAsync(name, secret, "Joined", cancellationToken);
+
+    private async Task<CreateFactoryResult> BecomeMemberAsync(string name, byte[] secret, string verb, CancellationToken cancellationToken)
     {
         await _gate.WaitAsync(cancellationToken);
         try
         {
             if (current.Membership is not null || ReadRow() is not null) return new(null, [], Conflict: true);
 
-            var secret = RandomNumberGenerator.GetBytes(SecretBytes);
             var factoryId = DeriveId(secret);
             var entry = EntryFor(factoryId);
             // The secret is written first, so a stored row never points at a missing secret.
@@ -76,7 +82,7 @@ public sealed class FactoryService(NodeDatabase database, ISecretStore secrets, 
 
             var membership = new FactoryMembership(factoryId, name, secret);
             current.Set(membership);
-            logger.LogInformation("Created factory {FactoryName} ({FactoryId})", name, factoryId);
+            logger.LogInformation("{Verb} factory {FactoryName} ({FactoryId})", verb, name, factoryId);
             return new(membership, [], false);
         }
         finally

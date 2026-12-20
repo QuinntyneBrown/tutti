@@ -1,0 +1,14 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Join a factory
+
+Person(owner, "Owner", "Reads the code on one computer, types it on another")
+System(member, "Member node", "Shows the join code")
+System(joiner, "Joining node", "Decodes the code and joins")
+System_Ext(store, "OS credential store", "Keeps the secret on the joining node")
+Rel(owner, member, "GET /api/factory/join-code")
+Rel(owner, joiner, "POST /api/factory/join {joinCode}")
+Rel(joiner, store, "Writes the secret")
+Rel(joiner, member, "Encrypted Announce, both ways")
+@enduml

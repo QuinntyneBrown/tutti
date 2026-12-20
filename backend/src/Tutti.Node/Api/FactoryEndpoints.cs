@@ -36,6 +36,57 @@ public static class FactoryEndpoints
             }
         });
 
+        // L2-005 AC1: the join code holds the secret, so it is never cached.
+        api.MapGet("/factory/join-code", (HttpContext context, CurrentFactory current) =>
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            return current.Membership is { } m
+                ? Results.Ok(new { joinCode = JoinCode.Encode(m.Name, m.Secret) })
+                : Results.Problem(statusCode: StatusCodes.Status404NotFound, title: "Not in a factory");
+        });
+
+        // L2-005 AC2-AC5: join with a code; failed attempts are limited.
+        api.MapPost("/factory/join", async (HttpContext context, FactoryService factories, JoinAttemptLimiter limiter, NodeHealth health,
+            ILogger<FactoryService> logger) =>
+        {
+            if (health.Storage.Status == HealthState.Unhealthy)
+                return Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: "Storage is unavailable");
+            if (limiter.RetryAfter() is { } wait)
+            {
+                context.Response.Headers.RetryAfter = ((int)wait.TotalSeconds).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                return Results.Problem(statusCode: StatusCodes.Status429TooManyRequests, title: "Too many failed join attempts",
+                    detail: $"Try again in {(int)wait.TotalSeconds} s.");
+            }
+
+            var (document, error) = await JsonBody.ReadAsync(context);
+            if (error is not null) return error;
+            using (document)
+            {
+                var root = document!.RootElement;
+                var text = root.ValueKind == System.Text.Json.JsonValueKind.Object && root.TryGetProperty("joinCode", out var v)
+                    && v.ValueKind == System.Text.Json.JsonValueKind.String ? v.GetString() : null;
+                if (!JoinCode.TryDecode(text, out var name, out var secret))
+                {
+                    limiter.Fail();
+                    return Results.ValidationProblem(new Dictionary<string, string[]> { ["joinCode"] = ["This join code is not valid. Check it and try again."] },
+                        title: "The join code is not valid", extensions: new Dictionary<string, object?> { ["code"] = "join-code-invalid" });
+                }
+
+                CreateFactoryResult result;
+                try { result = await factories.JoinAsync(name, secret, context.RequestAborted); }
+                catch (SecretStoreException ex)
+                {
+                    logger.LogError("The credential store refused the factory secret: {Error}", ex.Message);
+                    return Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: "The credential store is unavailable",
+                        detail: "The factory secret could not be stored, so this computer did not join.");
+                }
+                if (result.Conflict)
+                    return Results.Problem(statusCode: StatusCodes.Status409Conflict, title: "Already in a factory",
+                        detail: "Leave the current factory before joining another.");
+                return Results.Ok(Describe(result.Membership!));
+            }
+        });
+
         // L2-004: the factory this node is in.
         api.MapGet("/factory", (CurrentFactory current) =>
             current.Membership is { } m

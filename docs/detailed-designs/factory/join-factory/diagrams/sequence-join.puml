@@ -1,0 +1,39 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Joining with a code — Join a factory
+
+actor "Owner" as o
+box "Backend — Tutti.Node (joining)" #D1FADF
+  participant "FactoryEndpoints" as api
+  participant "JoinAttemptLimiter" as l
+  participant "JoinCode" as c
+  participant "FactoryService" as s
+end box
+participant "Member node" as m
+o -> api : POST /api/factory/join {joinCode}
+api -> l : RetryAfter()
+alt 5 failures in the last 60 s
+  api --> o : 429, Retry-After
+else
+  api -> c : TryDecode(code)
+  alt invalid
+    api -> l : Fail()
+    api --> o : 400 join-code-invalid
+  else
+    api -> s : JoinAsync(name, secret)
+    s -> s : store secret, insert row, set membership
+    api --> o : 200 {factoryId, name}
+    s -> m : Announce (presence)
+    m -> s : Announce
+  end
+end
+@enduml

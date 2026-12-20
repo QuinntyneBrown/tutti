@@ -1,0 +1,17 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Join a factory
+
+Container_Boundary(n, "Tutti node") {
+  Component(api, "FactoryEndpoints", "Minimal API", "join-code and join")
+  Component(code, "JoinCode", "Static", "Encode, decode, checksum")
+  Component(limit, "JoinAttemptLimiter", "Service", "5 failures per 60 s")
+  Component(service, "FactoryService", "Service", "JoinAsync stores the secret and sets the membership")
+  Component(presence, "PresenceService", "Hosted service", "Announces once a member")
+}
+Rel(api, code, "Encode / TryDecode")
+Rel(api, limit, "RetryAfter / Fail")
+Rel(api, service, "JoinAsync(name, secret)")
+Rel(presence, service, "waits on CurrentFactory")
+@enduml
