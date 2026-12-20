@@ -1,0 +1,32 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — Open the mesh ports — Windows logon task and tray
+
+actor User as user
+participant "install.ps1" as inst
+participant "lib.ps1" as lib
+participant "Elevated PowerShell" as elev
+participant "Windows Firewall" as fw
+inst -> lib : Install-TuttiTask (task registered, node answers)
+inst -> lib : Install-TuttiFirewallRule -NodePath Tutti.Node.exe
+lib -> lib : Get-TuttiFirewallCommand (mesh ports, LocalSubnet, Profile Any) [L2-031 AC4]
+alt already elevated
+  lib -> fw : remove "Tutti mesh"; New-NetFirewallRule
+else not elevated
+  lib -> elev : Start-Process -Verb RunAs -EncodedCommand
+  elev -> user : Windows asks for approval
+  alt approved
+    elev -> fw : remove "Tutti mesh"; New-NetFirewallRule
+    elev --> lib : exit 0
+    lib --> inst : "Windows Firewall lets other computers reach Tutti"
+  else declined
+    elev --> lib : cancelled
+    lib --> inst : warning with the command to run as administrator
+  end
+end
+note over fw : peers' announcements on UDP 47700/47701 now reach the node
+@enduml

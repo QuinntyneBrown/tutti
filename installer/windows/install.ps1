@@ -1,12 +1,13 @@
 <#
 .SYNOPSIS
 Installs the Tutti node as a per-user logon task, so it runs in your session, starts when you sign in and restarts after a
-crash (L2-031, L2-041). No administrator rights are needed.
+crash (L2-031, L2-041). The task needs no administrator rights; adding the Windows Firewall rule that lets other
+computers reach the node asks for approval once when PowerShell is not elevated (L2-031 AC4).
 
 .EXAMPLE
 ./install.ps1                 # publish the node and tray from this checkout (needs dotnet and npm) and install them
 ./install.ps1 -App <folder>   # install an already published folder holding Tutti.Tray.exe and Tutti.Node.exe
-./install.ps1 -Uninstall      # quit Tutti and remove the task; your data is kept
+./install.ps1 -Uninstall      # quit Tutti and remove the task and the firewall rule; your data is kept
 #>
 [CmdletBinding(DefaultParameterSetName = 'Publish')]
 param(
@@ -16,7 +17,7 @@ param(
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib.ps1')
 
-if ($Uninstall) { Uninstall-TuttiTask; return }
+if ($Uninstall) { Uninstall-TuttiTask; Uninstall-TuttiFirewallRule; return }
 
 if (-not $App) {
     $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
@@ -34,3 +35,4 @@ if (-not $App) {
 }
 
 Install-TuttiTask -AppDir $App
+Install-TuttiFirewallRule -NodePath (Join-Path (Resolve-Path $App).Path 'Tutti.Node.exe')

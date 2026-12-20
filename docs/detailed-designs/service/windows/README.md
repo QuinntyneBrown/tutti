@@ -2,10 +2,11 @@
 
 ## Overview
 
-On Windows the node runs while the user is signed in, in their own session, as them, without administrator rights. A per-user Task Scheduler task starts a small tray program at logon. The tray shows the node's address in the notification area, and it keeps the node running. Task Scheduler cannot restart a program sooner than a minute after it fails, which is too slow for L2-041. So the tray supervises the node itself and starts it again 2 s after a crash. The tray's **Quit Tutti** runs the node's graceful stop.
+On Windows the node runs while the user is signed in, in their own session, as them, without administrator rights. The installer also opens the mesh ports in Windows Firewall, the one step that needs administrator approval. A per-user Task Scheduler task starts a small tray program at logon. The tray shows the node's address in the notification area, and it keeps the node running. Task Scheduler cannot restart a program sooner than a minute after it fails, which is too slow for L2-041. So the tray supervises the node itself and starts it again 2 s after a crash. The tray's **Quit Tutti** runs the node's graceful stop.
 
 - **logon task**: the scheduled task `Tutti Node`, registered for the current user with a logon trigger
 - **tray**: `Tutti.Tray.exe`, a Windows Forms notification-area program, published next to `Tutti.Node.exe`
+- **mesh rule**: the inbound Windows Firewall rule `Tutti mesh`. Without it a network with the Public profile drops the other nodes' announcements. Windows never shows its "Allow access?" prompt for a node started by a task, because the node has no window and, under a boot task, runs in session 0.
 - **stop event**: a named Windows event the node waits on. Setting it is the Windows equivalent of SIGTERM, because a process without a window cannot be sent Ctrl+C.
 
 ## Description
@@ -13,13 +14,18 @@ On Windows the node runs while the user is signed in, in their own session, as t
 - **`installer/windows/install.ps1`**:
   - With no arguments it quits any running copy, builds the UI and publishes `Tutti.Node`, then `Tutti.Tray`, self-contained, into `%LOCALAPPDATA%\Programs\Tutti` (`TUTTI_APP_DIR` overrides). The tray goes second because its runtime, which includes Windows Forms, is a superset of the node's.
   - `-App <dir>` installs an already published folder.
-  - `-Uninstall` removes the task and keeps `%LOCALAPPDATA%\Tutti`.
+  - After the task, it calls `Install-TuttiFirewallRule` for the installed `Tutti.Node.exe` (L2-031 AC4).
+  - `-Uninstall` removes the task and the mesh rule, and keeps `%LOCALAPPDATA%\Tutti`.
 - **`installer/windows/lib.ps1`**:
   - `Get-TuttiTaskXml` renders the task:
     - a `LogonTrigger` for the user, with the principal set to `InteractiveToken` and `LeastPrivilege` (L2-031)
     - no time limit, no battery conditions, and `IgnoreNew` for a second start
     - `RestartOnFailure` every minute (`PT1M`, Task Scheduler's minimum), which covers the tray itself failing
   - `Install-TuttiTask` checks that both executables are there, then registers and starts the task. It waits up to 30 s for `/api/health` to answer, or fails and points to `tray.log`.
+  - `Get-TuttiMeshPorts` returns the multicast and unicast ports: 47700 and 47701, or `Tutti__Mesh__MulticastPort` and `Tutti__Mesh__UnicastPort` when set (L2-010).
+  - `Get-TuttiFirewallCommand -NodePath` returns one PowerShell command that removes any rule named `Tutti mesh`, then adds it again: inbound, UDP, the mesh ports, `-Program` the node, `-RemoteAddress LocalSubnet`, `-Profile Any`, `Allow`. Scoping it to the node and the local subnet keeps it as narrow as the mesh needs, since TTL 1 never leaves the subnet anyway.
+  - `Install-TuttiFirewallRule -NodePath` runs that command directly when `Test-TuttiElevated` says the process is an administrator. Otherwise it starts the same PowerShell (`[Environment]::ProcessPath`) with `-Verb RunAs` and the command as `-EncodedCommand`, and waits, so Windows asks once for approval. If the user declines, or the elevated command fails, it writes a warning with the command to run as administrator and returns. The task is already installed, so the install still succeeds.
+  - `Uninstall-TuttiFirewallRule` does the same with `Remove-NetFirewallRule`, and does nothing when no `Tutti mesh` rule exists, so an uninstall without the rule never asks for approval.
   - `Uninstall-TuttiTask` first sets `Local\Tutti.Tray.Quit` and waits up to 70 s for the tray to exit, so the node stops gracefully. Then it stops and unregisters the task.
 - **`Tutti.Tray`** (`backend/src/Tutti.Tray`, `net10.0-windows`; it builds on any platform with `EnableWindowsTargeting`):
   - **`Program`**: a `Local\Tutti.Tray` mutex allows one tray per session.
@@ -46,7 +52,7 @@ On Windows the node runs while the user is signed in, in their own session, as t
 
 | L2 ID | Refines (L1) | Requirement |
 | --- | --- | --- |
-| [`L2-031`](../../../specs/L2.md#l2-031-run-in-the-users-session) | [`L1-008`](../../../specs/L1.md#l1-008-agent-execution-on-a-node) | The node runs as the signed-in user, inside that user's session (Windows: a per-user logon task), so agent CLIs and `git` use the user's credential helpers without prompts. |
+| [`L2-031`](../../../specs/L2.md#l2-031-run-in-the-users-session) | [`L1-008`](../../../specs/L1.md#l1-008-agent-execution-on-a-node) | The node runs as the signed-in user, inside that user's session (Windows: a per-user logon task), so agent CLIs and `git` use the user's credential helpers without prompts. AC4: the installer adds the `Tutti mesh` firewall rule, asking for approval only for that. |
 | [`L2-041`](../../../specs/L2.md#l2-041-background-service-lifecycle) | [`L1-013`](../../../specs/L1.md#l1-013-node-runtime-and-hosting) | AC1: a killed node is restarted within 10 s and announces again. AC2: a stop requested by the tray is the graceful stop. |
 | [`L2-042`](../../../specs/L2.md#l2-042-local-web-host) | [`L1-013`](../../../specs/L1.md#l1-013-node-runtime-and-hosting) | The node shows its URL in its tray entry. |
 
@@ -75,3 +81,9 @@ The supervisor sees the node only through `INodeProcess`, which the tests fake.
 A crash costs the user about 2 s. Quit and uninstall both go through the node's graceful stop.
 
 ![Logon, crash and quit — Windows logon task and tray](diagrams/sequence-crash-and-quit.png)
+
+### Open the mesh ports
+
+The rule is the only part of the install that needs an administrator, so only that command is elevated, and saying no leaves a working node that can see no peers yet, with the command to fix it.
+
+![Open the mesh ports — Windows logon task and tray](diagrams/sequence-firewall-rule.png)

@@ -111,3 +111,76 @@ function Uninstall-TuttiTask {
     }
     Write-Output "Tutti is removed. Your data stays in $env:LOCALAPPDATA\Tutti."
 }
+
+# The inbound Windows Firewall rule for the mesh (L2-031 AC4, L2-010). Without it a Public network drops the other nodes'
+# announcements, and Windows never shows its "Allow access?" prompt for a node started by a task.
+#
+#   Get-TuttiFirewallCommand -NodePath <exe>   -> the command that replaces the rule
+#   Install-TuttiFirewallRule -NodePath <exe>  -> runs it, asking for approval when not elevated; warns if declined
+#   Uninstall-TuttiFirewallRule                -> removes the rule, asking for approval only if there is one
+
+$TuttiFirewallRuleName = 'Tutti mesh'
+
+function Get-TuttiMeshPorts {
+    $ports = @(47700, 47701)
+    $names = 'Tutti__Mesh__MulticastPort', 'Tutti__Mesh__UnicastPort'
+    for ($i = 0; $i -lt 2; $i++) {
+        $configured = 0
+        $value = [Environment]::GetEnvironmentVariable($names[$i])
+        if ([int]::TryParse($value, [ref]$configured) -and $configured -gt 0 -and $configured -lt 65536) { $ports[$i] = $configured }
+    }
+    $ports
+}
+
+function ConvertTo-TuttiPowerShellLiteral([string]$Value) { "'" + $Value.Replace("'", "''") + "'" }
+
+function Get-TuttiFirewallCommand {
+    param([Parameter(Mandatory)][string]$NodePath)
+    $name = ConvertTo-TuttiPowerShellLiteral $TuttiFirewallRuleName
+    $program = ConvertTo-TuttiPowerShellLiteral $NodePath
+    $ports = (Get-TuttiMeshPorts) -join ','
+    "Remove-NetFirewallRule -DisplayName $name -ErrorAction SilentlyContinue; " +
+    "New-NetFirewallRule -DisplayName $name -Description 'Lets other Tutti computers on this network reach the node. Added by installer\windows\install.ps1.' " +
+    "-Direction Inbound -Protocol UDP -LocalPort $ports -RemoteAddress LocalSubnet -Program $program -Action Allow -Profile Any | Out-Null"
+}
+
+function Test-TuttiElevated {
+    ([System.Security.Principal.WindowsPrincipal][System.Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(
+        [System.Security.Principal.WindowsBuiltInRole]::Administrator)
+}
+
+# Runs $Command as an administrator: directly when elevated, otherwise in an elevated copy of this PowerShell, so Windows
+# asks once for approval. Returns $true when it ran without error.
+function Invoke-TuttiElevated([string]$Command) {
+    if (Test-TuttiElevated) {
+        try { Invoke-Expression $Command; return $true } catch { return $false }
+    }
+    $wrapped = "`$ErrorActionPreference = 'Stop'; try { $Command; exit 0 } catch { exit 1 }"
+    $encoded = [Convert]::ToBase64String([System.Text.Encoding]::Unicode.GetBytes($wrapped))
+    try {
+        $process = Start-Process -FilePath ([Environment]::ProcessPath) -Verb RunAs -Wait -PassThru -WindowStyle Hidden `
+            -ArgumentList @('-NoProfile', '-NonInteractive', '-EncodedCommand', $encoded)
+        return $process.ExitCode -eq 0
+    } catch {
+        return $false # the user declined, or elevation is not available
+    }
+}
+
+function Install-TuttiFirewallRule {
+    param([Parameter(Mandatory)][string]$NodePath)
+    $command = Get-TuttiFirewallCommand -NodePath $NodePath
+    if (Invoke-TuttiElevated $command) {
+        Write-Output "Windows Firewall lets other computers on this network reach Tutti (rule '$TuttiFirewallRuleName')."
+    } else {
+        Write-Warning ("Windows Firewall was not changed, so other computers can't reach Tutti yet. " +
+            "Run this in PowerShell as an administrator:`n$command")
+    }
+}
+
+function Uninstall-TuttiFirewallRule {
+    if (-not (Get-NetFirewallRule -DisplayName $TuttiFirewallRuleName -ErrorAction SilentlyContinue)) { return }
+    $command = "Remove-NetFirewallRule -DisplayName $(ConvertTo-TuttiPowerShellLiteral $TuttiFirewallRuleName)"
+    if (-not (Invoke-TuttiElevated $command)) {
+        Write-Warning "The Windows Firewall rule '$TuttiFirewallRuleName' is still there. Run this in PowerShell as an administrator:`n$command"
+    }
+}
