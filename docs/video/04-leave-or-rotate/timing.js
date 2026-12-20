@@ -17,31 +17,31 @@ window.FILM_TIMING = {
    "bars": 5
   },
   {
-   "id": "leave",
+   "id": "where",
    "start": 10.0,
+   "length": 10.0,
+   "bars": 5
+  },
+  {
+   "id": "leave",
+   "start": 20.0,
    "length": 12.0,
    "bars": 6
   },
   {
-   "id": "goodbye",
-   "start": 22.0,
+   "id": "running",
+   "start": 32.0,
    "length": 12.0,
    "bars": 6
   },
   {
    "id": "rotate",
-   "start": 34.0,
+   "start": 44.0,
    "length": 12.0,
    "bars": 6
   },
   {
    "id": "grace",
-   "start": 46.0,
-   "length": 10.0,
-   "bars": 5
-  },
-  {
-   "id": "changed",
    "start": 56.0,
    "length": 12.0,
    "bars": 6
@@ -56,10 +56,10 @@ window.FILM_TIMING = {
  "lines": [
   {
    "scene": "open",
-   "text": "Sometimes a computer needs to leave, or the whole factory needs a fresh secret. Journey four covers both.",
-   "caption": "Sometimes a computer needs to leave, or the whole factory needs a fresh secret. Journey four covers both.",
+   "text": "Are you retiring a laptop, or replacing a join code? Those are two different decisions in Tutti.",
+   "caption": "Are you retiring a laptop, or replacing a join code? Those are two different decisions in Tutti.",
    "start": 2.0,
-   "end": 8.15,
+   "end": 7.702,
    "speed": 1.0,
    "window": [
     2.0,
@@ -67,59 +67,59 @@ window.FILM_TIMING = {
    ]
   },
   {
-   "scene": "leave",
-   "text": "Leaving from Settings stops this computer syncing with the factory. A job running here goes back to the queue for another computer.",
-   "caption": "Leaving from Settings stops this computer syncing with the factory. A job running here goes back to the queue for another computer.",
+   "scene": "where",
+   "text": "Open Settings and scroll down to Factory. Leave factory affects this computer. Rotate secret changes how the whole group connects.",
+   "caption": "Open Settings and scroll down to Factory. Leave factory affects this computer. Rotate secret changes how the whole group connects.",
    "start": 10.0,
-   "end": 17.222,
+   "end": 18.057,
    "speed": 1.0,
    "window": [
     10.0,
-    21.5
+    19.5
    ]
   },
   {
-   "scene": "goodbye",
-   "text": "The computer broadcasts Leave, and peers mark it offline within a second. Its secret is deleted, and its local ledger is cleared.",
-   "caption": "The computer broadcasts Leave, and peers mark it offline within a second. Its secret is deleted, and its local ledger is cleared.",
-   "start": 22.0,
-   "end": 29.764,
+   "scene": "leave",
+   "text": "For a laptop you are retiring, choose Leave factory. Read the confirmation before continuing. The computer will forget its jobs and join code.",
+   "caption": "For a laptop you are retiring, choose Leave factory. Read the confirmation before continuing. The computer will forget its jobs and join code.",
+   "start": 20.0,
+   "end": 29.016,
    "speed": 1.0,
    "window": [
-    22.0,
-    33.5
+    20.0,
+    31.5
+   ]
+  },
+  {
+   "scene": "running",
+   "text": "If a job is running here, Tutti stops the agent and hands the work back to the queue. Another eligible computer can take it.",
+   "caption": "If a job is running here, Tutti stops the agent and hands the work back to the queue. Another eligible computer can take it.",
+   "start": 32.0,
+   "end": 39.306,
+   "speed": 1.0,
+   "window": [
+    32.0,
+    43.5
    ]
   },
   {
    "scene": "rotate",
-   "text": "Any member can rotate the secret. The new one is sent to every online peer, sealed with the old key, and the factory gets a new ID.",
-   "caption": "Any member can rotate the secret. The new one is sent to every online peer, sealed with the old key, and the factory gets a new ID.",
-   "start": 34.0,
-   "end": 42.019,
+   "text": "To replace the code, bring the other computers online first. Choose Rotate secret. The factory keeps its name and gets a new identity.",
+   "caption": "To replace the code, bring the other computers online first. Choose Rotate secret. The factory keeps its name and gets a new identity.",
+   "start": 44.0,
+   "end": 52.344,
    "speed": 1.0,
    "window": [
-    34.0,
-    45.5
-   ]
-  },
-  {
-   "scene": "grace",
-   "text": "For sixty seconds, the old key is still accepted. After that, it's rejected.",
-   "caption": "For sixty seconds, the old key is still accepted. After that, it's rejected.",
-   "start": 46.0,
-   "end": 50.516,
-   "speed": 1.0,
-   "window": [
-    46.0,
+    44.0,
     55.5
    ]
   },
   {
-   "scene": "changed",
-   "text": "A computer that was offline during the rotation can't read the factory anymore. It's asked for a new join code.",
-   "caption": "A computer that was offline during the rotation can't read the factory anymore. It's asked for a new join code.",
+   "scene": "grace",
+   "text": "The old key works for sixty more seconds. A laptop that missed the change needs the new join code when it wakes up.",
+   "caption": "The old key works for sixty more seconds. A laptop that missed the change needs the new join code when it wakes up.",
    "start": 56.0,
-   "end": 62.597,
+   "end": 62.795,
    "speed": 1.0,
    "window": [
     56.0,
@@ -128,10 +128,10 @@ window.FILM_TIMING = {
   },
   {
    "scene": "close",
-   "text": "That's journey four. Leave cleanly, and rotate whenever a code may have leaked.",
-   "caption": "That's journey four. Leave cleanly, and rotate whenever a code may have leaked.",
+   "text": "If you only need a break, pause new jobs instead. Your membership stays intact.",
+   "caption": "If you only need a break, pause new jobs instead. Your membership stays intact.",
    "start": 68.0,
-   "end": 72.108,
+   "end": 72.741,
    "speed": 1.0,
    "window": [
     68.0,
@@ -142,63 +142,68 @@ window.FILM_TIMING = {
  "captions": [
   {
    "start": 2.0,
-   "end": 6.672,
-   "text": "Sometimes a computer needs to leave, or the whole factory needs a fresh secret."
+   "end": 6.562,
+   "text": "Are you retiring a laptop, or replacing a join code? Those are two different"
   },
   {
-   "start": 6.672,
-   "end": 8.45,
-   "text": "Journey four covers both."
+   "start": 6.562,
+   "end": 8.002,
+   "text": "decisions in Tutti."
   },
   {
    "start": 10.0,
-   "end": 14.5,
-   "text": "Leaving from Settings stops this computer syncing with the factory. A job running"
+   "end": 14.872,
+   "text": "Open Settings and scroll down to Factory. Leave factory affects this computer."
   },
   {
-   "start": 14.5,
-   "end": 17.522,
-   "text": "here goes back to the queue for another computer."
+   "start": 14.872,
+   "end": 18.357,
+   "text": "Rotate secret changes how the whole group connects."
   },
   {
-   "start": 22.0,
-   "end": 27.095,
-   "text": "The computer broadcasts Leave, and peers mark it offline within a second. Its secret"
+   "start": 20.0,
+   "end": 25.179,
+   "text": "For a laptop you are retiring, choose Leave factory. Read the confirmation before"
   },
   {
-   "start": 27.095,
-   "end": 30.064,
-   "text": "is deleted, and its local ledger is cleared."
+   "start": 25.179,
+   "end": 29.316,
+   "text": "continuing. The computer will forget its jobs and join code."
   },
   {
-   "start": 34.0,
-   "end": 39.058,
-   "text": "Any member can rotate the secret. The new one is sent to every online peer, sealed"
+   "start": 32.0,
+   "end": 36.633,
+   "text": "If a job is running here, Tutti stops the agent and hands the work back to the"
   },
   {
-   "start": 39.058,
-   "end": 42.319,
-   "text": "with the old key, and the factory gets a new ID."
+   "start": 36.633,
+   "end": 39.606,
+   "text": "queue. Another eligible computer can take it."
   },
   {
-   "start": 46.0,
-   "end": 50.816,
-   "text": "For sixty seconds, the old key is still accepted. After that, it's rejected."
+   "start": 44.0,
+   "end": 49.144,
+   "text": "To replace the code, bring the other computers online first. Choose Rotate secret."
+  },
+  {
+   "start": 49.144,
+   "end": 52.644,
+   "text": "The factory keeps its name and gets a new identity."
   },
   {
    "start": 56.0,
-   "end": 61.038,
-   "text": "A computer that was offline during the rotation can't read the factory anymore. It's"
+   "end": 60.947,
+   "text": "The old key works for sixty more seconds. A laptop that missed the change needs the"
   },
   {
-   "start": 61.038,
-   "end": 62.897,
-   "text": "asked for a new join code."
+   "start": 60.947,
+   "end": 63.095,
+   "text": "new join code when it wakes up."
   },
   {
    "start": 68.0,
-   "end": 72.408,
-   "text": "That's journey four. Leave cleanly, and rotate whenever a code may have leaked."
+   "end": 73.041,
+   "text": "If you only need a break, pause new jobs instead. Your membership stays intact."
   }
  ]
 };

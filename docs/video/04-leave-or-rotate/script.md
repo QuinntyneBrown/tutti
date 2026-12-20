@@ -1,15 +1,15 @@
 # 04 · Leave a factory or rotate its secret
 
-Sometimes a computer needs to leave, or the whole factory needs a fresh secret. Journey four covers both.
+Are you retiring a laptop, or replacing a join code? Those are two different decisions in Tutti.
 
-Leaving from Settings stops this computer syncing with the factory. A job running here goes back to the queue for another computer.
+Open Settings and scroll down to Factory. Leave factory affects this computer. Rotate secret changes how the whole group connects.
 
-The computer broadcasts Leave, and peers mark it offline within a second. Its secret is deleted, and its local ledger is cleared.
+For a laptop you are retiring, choose Leave factory. Read the confirmation before continuing. The computer will forget its jobs and join code.
 
-Any member can rotate the secret. The new one is sent to every online peer, sealed with the old key, and the factory gets a new ID.
+If a job is running here, Tutti stops the agent and hands the work back to the queue. Another eligible computer can take it.
 
-For sixty seconds, the old key is still accepted. After that, it's rejected.
+To replace the code, bring the other computers online first. Choose Rotate secret. The factory keeps its name and gets a new identity.
 
-A computer that was offline during the rotation can't read the factory anymore. It's asked for a new join code.
+The old key works for sixty more seconds. A laptop that missed the change needs the new join code when it wakes up.
 
-That's journey four. Leave cleanly, and rotate whenever a code may have leaked.
+If you only need a break, pause new jobs instead. Your membership stays intact.

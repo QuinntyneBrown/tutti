@@ -228,7 +228,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 135 | [Film J13 · See the factory's computers](135-film-j13.md) | Slice | Completed |
 | 136 | [Film J02 · Create a factory](136-film-j02.md) | Slice | Completed |
 | 137 | [Film J03 · Join a factory](137-film-j03.md) | Slice | Completed |
-| 138 | [Film J04 · Leave a factory or rotate its secret](138-film-j04.md) | Slice | Open |
+| 138 | [Film J04 · Leave a factory or rotate its secret](138-film-j04.md) | Slice | Completed |
 | 139 | [Film J05 · Configure this computer](139-film-j05.md) | Slice | Open |
 | 140 | [Film J06 · Consent to accept jobs](140-film-j06.md) | Slice | Open |
 | 141 | [Film J08 · Run a job on a free computer](141-film-j08.md) | Slice | Open |

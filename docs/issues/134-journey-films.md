@@ -11,7 +11,7 @@ Give every [journey](../journeys.md) a film in the [video library](../video/READ
 - [x] [135 — J13 · See the factory's computers](135-film-j13.md)
 - [x] [136 — J02 · Create a factory](136-film-j02.md)
 - [x] [137 — J03 · Join a factory](137-film-j03.md)
-- [ ] [138 — J04 · Leave a factory or rotate its secret](138-film-j04.md)
+- [x] [138 — J04 · Leave a factory or rotate its secret](138-film-j04.md)
 - [ ] [139 — J05 · Configure this computer](139-film-j05.md)
 - [ ] [140 — J06 · Consent to accept jobs](140-film-j06.md)
 - [ ] [141 — J08 · Run a job on a free computer](141-film-j08.md)
