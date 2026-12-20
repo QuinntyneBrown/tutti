@@ -1,0 +1,31 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Sequence numbers across a restart — Replay protection and hybrid logical clock
+
+participant "MeshSender" as s
+box "Backend — Tutti.Node" #D1FADF
+  participant "SequenceCounter" as q
+end box
+database "tutti.db" as db
+== first start ==
+s -> q : Next()
+q -> db : read reserved_through (0)
+q -> db : write reserved_through = 1000 (committed)
+q --> s : 1
+s -> q : Next() ... 37
+== crash and restart ==
+s -> q : Next()
+q -> db : read reserved_through (1000)
+q -> db : write reserved_through = 2000 (committed)
+q --> s : 1001
+note right of q : 38..1000 are skipped, never reused
+@enduml

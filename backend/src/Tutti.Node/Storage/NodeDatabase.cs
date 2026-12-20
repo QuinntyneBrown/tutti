@@ -57,6 +57,13 @@ public sealed class NodeDatabase(IAppDataPaths paths)
         ALTER TABLE jobs ADD COLUMN dedup_identity TEXT;
         CREATE INDEX ix_jobs_dedup ON jobs (dedup_identity, status);
         """,
+        // L2-012: the end of this node's reserved block of envelope sequence numbers.
+        """
+        CREATE TABLE mesh_sequence (
+            singleton        INTEGER PRIMARY KEY CHECK (singleton = 1),
+            reserved_through INTEGER NOT NULL
+        );
+        """,
     ];
 
     public SqliteConnection Open()

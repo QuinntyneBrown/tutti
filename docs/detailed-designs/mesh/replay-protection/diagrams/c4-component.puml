@@ -1,0 +1,24 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Replay protection and hybrid logical clock
+
+Container_Boundary(m, "Mesh") {
+  Component(inbox, "MeshInbox", "Service", "Open, then replay check, then clock merge")
+  Component(codec, "EnvelopeCodec", "Service", "Authenticates the datagram")
+  Component(guard, "ReplayGuard", "Service", "Per-sender 1024-entry window and 120 s skew check")
+  Component(sender, "MeshSender", "Service", "Stamps factory, node, sequence and timestamp")
+  Component(seq, "SequenceCounter", "Service", "Blocks of 1000, persisted before use")
+}
+Container_Boundary(l, "Ledger") {
+  Component(clock, "LedgerClock", "Service", "Hybrid logical clock: Now() and Receive()")
+}
+ContainerDb(db, "tutti.db", "SQLite", "mesh_sequence")
+Rel(inbox, codec, "Open")
+Rel(inbox, guard, "Check(sender, seq, timestamp)")
+Rel(inbox, clock, "Receive(timestamp)")
+Rel(guard, clock, "reads physical time from TimeProvider")
+Rel(sender, seq, "Next()")
+Rel(sender, clock, "Now()")
+Rel(seq, db, "reserved_through")
+@enduml

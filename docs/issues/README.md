@@ -108,7 +108,7 @@ Work the epics in this order:
 | 027 | [Job toasts](027-job-toasts.md) | Slice | Open |
 | 028 | [Epic: Mesh protocol](028-epic-mesh-protocol.md) | Epic | Open |
 | 029 | [Message envelope and AEAD encryption](029-message-envelope-and-encryption.md) | Slice | Completed |
-| 030 | [Replay protection and hybrid logical clock](030-replay-protection-and-hlc.md) | Slice | Open |
+| 030 | [Replay protection and hybrid logical clock](030-replay-protection-and-hlc.md) | Slice | Completed |
 | 031 | [UDP multicast transport and interface selection](031-udp-transport-and-interfaces.md) | Slice | Open |
 | 032 | [Presence announcements and peer liveness](032-presence-and-liveness.md) | Slice | Open |
 | 033 | [Protocol versioning and incompatible peers](033-protocol-versioning.md) | Slice | Open |

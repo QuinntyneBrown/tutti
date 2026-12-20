@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics.Metrics;
 using System.Net;
 using System.Security.Cryptography;
+using Tutti.Node.Ledger;
 using Tutti.Node.Seams;
 
 namespace Tutti.Node.Mesh;
@@ -27,6 +28,8 @@ public static class RejectionReasons
     public const string AuthFailed = "auth-failed";
     public const string Malformed = "malformed";
     public const string UnknownType = "unknown-type";
+    public const string Replay = "replay";
+    public const string ClockSkew = "clock-skew";
 }
 
 /// <summary>Byte offsets of the header (L2-011).</summary>
@@ -146,7 +149,7 @@ public sealed class EnvelopeCodec
 public sealed record ReceivedMessage(IPEndPoint From, EnvelopeHeader Header, MeshMessage Message);
 
 /// <summary>The only path from the transport to the application: rejected datagrams are counted and dropped.</summary>
-public sealed class MeshInbox(EnvelopeCodec codec, MeshMetrics metrics)
+public sealed class MeshInbox(EnvelopeCodec codec, MeshMetrics metrics, ReplayGuard? replay = null, LedgerClock? clock = null)
 {
     public async Task RunAsync(IMeshTransport transport, Func<ReceivedMessage, ValueTask> handler, CancellationToken cancellationToken)
     {
@@ -155,7 +158,15 @@ public sealed class MeshInbox(EnvelopeCodec codec, MeshMetrics metrics)
             await foreach (var datagram in transport.ReceiveAllAsync(cancellationToken))
             {
                 var opened = codec.Open(datagram.Payload.Span);
-                if (opened.Accepted) await handler(new ReceivedMessage(datagram.From, opened.Header!.Value, opened.Message!));
+                if (opened.Accepted)
+                {
+                    var header = opened.Header!.Value;
+                    // L2-012: only authenticated datagrams reach the replay window, so forgeries cannot move it.
+                    var replayed = replay?.Check(header.Sender, header.Sequence, header.Timestamp);
+                    if (replayed is not null) { metrics.Rejected(replayed); continue; }
+                    clock?.Receive(header.Timestamp);
+                    await handler(new ReceivedMessage(datagram.From, header, opened.Message!));
+                }
                 // L2-013: an unknown type within the same version is ignored, not counted as an attack.
                 else if (opened.Rejection != RejectionReasons.UnknownType) metrics.Rejected(opened.Rejection!);
             }

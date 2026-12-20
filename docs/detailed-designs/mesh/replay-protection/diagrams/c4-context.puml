@@ -1,0 +1,11 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Replay protection and hybrid logical clock
+
+System(node, "Tutti node", "Accepts each authentic datagram once, and keeps causal time")
+System_Ext(peers, "Peer nodes", "Clocks may differ by up to 60 s")
+System_Ext(attacker, "Device on the LAN", "Can capture and resend datagrams")
+Rel(peers, node, "Sealed datagrams with sequence and HLC timestamp")
+Rel(attacker, node, "Replayed copies, rejected")
+@enduml

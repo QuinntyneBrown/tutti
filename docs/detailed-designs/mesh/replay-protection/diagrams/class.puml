@@ -1,0 +1,47 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Replay protection and hybrid logical clock
+
+class ReplayGuard {
+  +WindowSize = 1024
+  +MaxSkew = 120 s
+  +Check(sender, sequence, timestamp): string?
+  +SkewedPeers: IReadOnlyCollection<Guid>
+}
+class "SenderWindow" as W {
+  -highest: ulong
+  -seen: ulong[16]
+  +TryAccept(sequence): bool
+}
+class SequenceCounter {
+  +BlockSize = 1000
+  +Next(): ulong
+}
+class LedgerClock {
+  +Now(): long
+  +Receive(remote): long
+  +Witness(timestamp)
+}
+class MeshSender {
+  +Seal(message): byte[]
+}
+class MeshInbox {
+  +RunAsync(transport, handler, ct)
+}
+ReplayGuard *-- W : per sender
+MeshSender --> SequenceCounter
+MeshSender --> LedgerClock
+MeshSender --> EnvelopeCodec
+MeshInbox --> EnvelopeCodec
+MeshInbox --> ReplayGuard
+MeshInbox --> LedgerClock
+@enduml

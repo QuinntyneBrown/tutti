@@ -1,0 +1,40 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Accept a datagram once — Replay protection and hybrid logical clock
+
+participant "IMeshTransport" as t
+box "Backend — Tutti.Node" #D1FADF
+  participant "MeshInbox" as i
+  participant "EnvelopeCodec" as c
+  participant "ReplayGuard" as g
+  participant "LedgerClock" as k
+  participant "MeshMetrics" as m
+end box
+participant "Handler" as h
+t -> i : datagram
+i -> c : Open
+c --> i : header + message (authentic)
+i -> g : Check(sender, seq, timestamp)
+alt |timestamp - now| > 120 s
+  g -> g : flag sender as clock-skewed
+  g --> i : clock-skew
+  i -> m : Rejected("clock-skew")
+else seq seen, or older than the window
+  g --> i : replay
+  i -> m : Rejected("replay")
+else new
+  g -> g : mark seq seen; clear skew flag
+  g --> i : null
+  i -> k : Receive(timestamp)
+  i -> h : handler(message)
+end
+@enduml

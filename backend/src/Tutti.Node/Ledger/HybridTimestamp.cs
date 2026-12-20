@@ -16,8 +16,8 @@ public static class HybridTimestamp
 }
 
 /// <summary>
-/// Issues strictly increasing timestamps for this node's events, from the injected clock (L2-057).
-/// Merging remote timestamps (causal order across skewed clocks, L2-016 AC3) comes with slice 030.
+/// A hybrid logical clock: issues strictly increasing timestamps from the injected clock (L2-057), and
+/// merges the timestamps of accepted peer datagrams, so causal order holds across skewed clocks (L2-016 AC3).
 /// </summary>
 public sealed class LedgerClock(TimeProvider time)
 {
@@ -30,6 +30,17 @@ public sealed class LedgerClock(TimeProvider time)
         {
             var physical = HybridTimestamp.Pack(time.GetUtcNow().ToUnixTimeMilliseconds(), 0);
             _last = physical > _last ? physical : _last + 1;
+            return _last;
+        }
+    }
+
+    /// <summary>Merges a timestamp received from a peer (L2-016 AC3).</summary>
+    public long Receive(long remote)
+    {
+        lock (_gate)
+        {
+            var physical = HybridTimestamp.Pack(time.GetUtcNow().ToUnixTimeMilliseconds(), 0);
+            _last = Math.Max(physical, Math.Max(_last, remote) + 1);
             return _last;
         }
     }
