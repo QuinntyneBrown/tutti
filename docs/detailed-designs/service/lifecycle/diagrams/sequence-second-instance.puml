@@ -1,0 +1,21 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — A second instance starts — Service lifecycle
+
+participant "First node" as a
+participant "tutti.lock\n(per-user data folder)" as l
+participant "Second node" as b
+a -> l : open, no sharing (exclusive lock)
+l --> a : held
+b -> l : open, no sharing
+l --> b : IOException (locked)
+b -> b : log "Tutti is already running for this user…"
+b -> b : start nothing; exit 0
+note over a : keeps serving and announcing
+a -> a : exits (any way, even a crash)
+a -> l : lock released by the OS
+@enduml

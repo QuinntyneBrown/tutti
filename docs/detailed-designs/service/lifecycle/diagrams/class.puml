@@ -1,0 +1,56 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML class structure — Service lifecycle
+
+package "Tutti.Node.Hosting" {
+  class NodeApp <<static>> {
+    +Build(args) : WebApplication
+    +StartAsync(app) : StartResult
+    +RunAsync(app) : int
+  }
+  enum StartResult {
+    Started
+    AlreadyRunning
+    PortInUse
+  }
+  class InstanceLock {
+    +Path : string
+    +TryAcquire() : bool
+    +Dispose()
+  }
+  class ServiceOptions {
+    +StopGrace : TimeSpan = 30 s
+  }
+  class NodeShutdown <<IHostedService>> {
+    +StoppingReason = "node-stopping"
+    +StopAsync(ct)
+    +Abandon()
+  }
+}
+package "Tutti.Node" {
+  class JobWorker {
+    +Hold() : IDisposable
+    +WaitForIdleAsync(timeout, clock, ct)
+    +StopAllAsync(onStop, timeout)
+  }
+  class LedgerReplicator {
+    +FlushAsync(timeout) : bool
+  }
+  class IAppDataPaths <<interface>>
+}
+NodeApp --> InstanceLock
+NodeApp ..> StartResult
+InstanceLock --> IAppDataPaths : tutti.lock
+NodeShutdown --> JobWorker
+NodeShutdown --> LedgerReplicator
+NodeShutdown --> ServiceOptions
+@enduml

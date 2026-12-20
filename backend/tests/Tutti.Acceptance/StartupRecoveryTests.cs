@@ -16,7 +16,7 @@ public sealed class StartupRecoveryTests
     private static async Task<(string Data, Guid Job, Guid Node)> InterruptedRunAsync(int maxAttempts)
     {
         var data = TestNode.NewDataDirectory();
-        await using var node = TestNode.WithData(data);
+        var node = TestNode.WithData(data);
         node.Services.GetRequiredService<FakeAgentRunner>().Script = async (_, ct) =>
         {
             await Task.Delay(Timeout.Infinite, ct);
@@ -30,7 +30,9 @@ public sealed class StartupRecoveryTests
         var id = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid();
         var store = node.Services.GetRequiredService<LedgerStore>();
         await TestNode.Eventually(() => store.GetJob(id)?.Status == JobStatus.Running && store.GetJob(id)?.StartedAt is not null);
-        return (data, id, node.Services.GetRequiredService<LocalLedger>().NodeId);
+        var self = node.Services.GetRequiredService<LocalLedger>().NodeId;
+        await node.KillAsync(); // no graceful stop (L2-041): the run is left Running, as after a crash
+        return (data, id, self);
     }
 
     // L2-026 AC1: on restart the node requeues its interrupted run, using the attempt, before it claims anything.

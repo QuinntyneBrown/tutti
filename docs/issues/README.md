@@ -149,7 +149,7 @@ Work the epics in this order:
 | 068 | [Convergence under packet loss](068-packet-loss-convergence.md) | Slice | Open |
 | 069 | [Ledger retention and compaction](069-ledger-retention.md) | Slice | Completed |
 | 070 | [Epic: Node service and installation](070-epic-node-service.md) | Epic | Open |
-| 071 | [Service lifecycle: single instance and graceful stop](071-service-lifecycle.md) | Slice | Open |
+| 071 | [Service lifecycle: single instance and graceful stop](071-service-lifecycle.md) | Slice | Completed |
 | 072 | [macOS LaunchAgent install](072-macos-launch-agent.md) | Slice | Open |
 | 073 | [Linux systemd user unit](073-linux-systemd-user-unit.md) | Slice | Open |
 | 074 | [Windows per-user logon task](074-windows-logon-task.md) | Slice | Open |

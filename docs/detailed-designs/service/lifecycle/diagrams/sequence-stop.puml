@@ -1,0 +1,34 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — A graceful stop — Service lifecycle
+
+participant "Service manager\nor Ctrl+C" as sm
+box "Tutti node process" #D1FADF
+  participant "Host" as h
+  participant "NodeShutdown" as n
+  participant "JobWorker" as w
+  participant "LedgerReplicator" as r
+  participant "PresenceService" as p
+  participant "Storage" as s
+end box
+sm -> h : SIGTERM / stop
+h -> n : StopAsync (registered last, so stopped first)
+n -> w : Hold()  (claim nothing new)
+n -> w : WaitForIdleAsync(StopGrace = 30 s)
+alt every run finishes in time
+  w --> n : idle (jobs completed as usual)
+else grace ends
+  n -> w : StopAllAsync(JobRequeued node-stopping, no attempt)
+  w -> w : cancel agents (SIGTERM, then kill after 5 s)
+  w --> n : requeued job IDs
+  n -> r : FlushAsync(2 s)
+end
+h -> p : StopAsync
+p -> p : multicast Leave
+h -> s : dispose (flush SQLite)
+h --> sm : exit code 0
+@enduml

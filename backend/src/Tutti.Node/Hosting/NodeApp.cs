@@ -120,6 +120,13 @@ public static class NodeApp
         builder.Services.AddHostedService<AntiEntropy>(); // L2-017
         builder.Services.AddHostedService<LedgerCompaction>(); // L2-019
         builder.Services.AddHostedService<Tutti.Node.Presence.PresenceService>();
+        // L2-041: one node per user, and a graceful stop. NodeShutdown is registered last so the host stops it first,
+        // while presence, replication and storage are still up; the host's own timeout leaves room for its grace.
+        var service = builder.Configuration.GetSection(ServiceOptions.Section).Get<ServiceOptions>() ?? new ServiceOptions();
+        builder.Services.AddSingleton(service);
+        builder.Services.AddSingleton<InstanceLock>();
+        builder.Services.Configure<HostOptions>(o => o.ShutdownTimeout = service.StopGrace + NodeShutdown.StopTimeout + TimeSpan.FromSeconds(10));
+        builder.Services.AddHostedService<NodeShutdown>();
         configure?.Invoke(builder);
 
         var app = builder.Build();
@@ -145,9 +152,23 @@ public static class NodeApp
         return app;
     }
 
-    /// <summary>Starts the host. Returns false, after logging why, when the port cannot be bound (L2-042 AC3).</summary>
-    public static async Task<bool> TryStartAsync(WebApplication app, CancellationToken cancellationToken = default)
+    /// <summary>Starts the host. Returns false, after logging why, when it cannot start (L2-041 AC3, L2-042 AC3).</summary>
+    public static async Task<bool> TryStartAsync(WebApplication app, CancellationToken cancellationToken = default) =>
+        await StartAsync(app, cancellationToken) == StartResult.Started;
+
+    /// <summary>
+    /// Takes the per-user instance lock (L2-041 AC3), then starts the host. A second instance logs
+    /// "Tutti is already running" and starts nothing; a port in use is logged with the setting to change (L2-042 AC3).
+    /// </summary>
+    public static async Task<StartResult> StartAsync(WebApplication app, CancellationToken cancellationToken = default)
     {
+        var instance = app.Services.GetRequiredService<InstanceLock>();
+        if (!instance.TryAcquire())
+        {
+            app.Logger.LogWarning("Tutti is already running for this user (it holds {Lock}), so this copy exits. Open the running one instead.", instance.Path);
+            return StartResult.AlreadyRunning;
+        }
+
         var port = app.Services.GetRequiredService<WebHostOptions>().Port;
         try
         {
@@ -157,19 +178,29 @@ public static class NodeApp
         {
             app.Logger.LogCritical(
                 "Port {Port} is in use, so Tutti cannot start. Stop the program using it, or set Tutti:Web:Port to a free port.", port);
-            return false;
+            return StartResult.PortInUse;
         }
 
         app.Logger.LogInformation("Tutti is running at http://localhost:{Port}/", port);
-        return true;
+        return StartResult.Started;
     }
 
+    /// <summary>
+    /// Runs until a stop request, which shuts down gracefully (L2-041 AC2), and returns the exit code: 0 after a stop
+    /// and for a second instance, which is not an error since the first one carries on; 1 when the port is in use.
+    /// </summary>
     public static async Task<int> RunAsync(WebApplication app)
     {
-        if (!await TryStartAsync(app)) return 1;
+        switch (await StartAsync(app))
+        {
+            case StartResult.AlreadyRunning: return 0;
+            case StartResult.PortInUse: return 1;
+        }
         await app.WaitForShutdownAsync();
         return 0;
     }
+
+    public enum StartResult { Started, AlreadyRunning, PortInUse }
 
     private static bool IsAddressInUse(Exception ex) =>
         ex is AddressInUseException

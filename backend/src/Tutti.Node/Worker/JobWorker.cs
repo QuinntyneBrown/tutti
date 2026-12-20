@@ -79,6 +79,19 @@ public sealed class JobWorker(
         public void Dispose() { if (Interlocked.Exchange(ref _done, 1) == 0) release(); }
     }
 
+    /// <summary>Waits until no run is left, for at most <paramref name="timeout"/> on <paramref name="clock"/> (L2-041 AC2).</summary>
+    public async Task WaitForIdleAsync(TimeSpan timeout, TimeProvider clock, CancellationToken cancellationToken)
+    {
+        Task[] runs;
+        lock (_gate) runs = _running.Values.ToArray();
+        if (runs.Length == 0) return;
+        using var timer = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var expiry = Task.Delay(timeout, clock, timer.Token);
+        await Task.WhenAny(Task.WhenAll(runs), expiry);
+        timer.Cancel();
+        cancellationToken.ThrowIfCancellationRequested();
+    }
+
     /// <summary>
     /// Stops every run on purpose (L2-006 AC2): each run's agent is cancelled, and the run records the event
     /// <paramref name="onStop"/> builds for its job instead of a completion. Waits up to <paramref name="timeout"/>.
