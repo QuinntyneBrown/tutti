@@ -1,6 +1,6 @@
 # 102 — Choose a job's output format and read its output
 
-**Status:** Open · **Type:** Slice · **Journey:** J19 · **Effort:** 3 days
+**Status:** Completed · **Type:** Slice · **Journey:** J19 · **Effort:** 3 days
 
 Epic: [100 — Client jobs API](100-epic-client-jobs-api.md)
 
@@ -53,15 +53,20 @@ Write each test first and watch it fail for the expected reason. Each test file 
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
+- [x] 1. L1/L2 requirements added or updated — L2-065 Implemented; L2-020 (the draft gains `output`) and L2-030 (the preamble names the output file; the result carries the output)
+- [x] 2. Journeys updated at start — J19 stays 19 days; 55% when this is done
 - [x] 3. Magic Patterns design confirmed (UI) — N/A: no visible change: the client reads the output from the API; the designs don't show it on the job's page
 - [x] 4. HTML mocks match the design (UI) — N/A: no visible change: the client reads the output from the API; the designs don't show it on the job's page
 - [x] 5. Design system updated (UI) — N/A: no visible change: the client reads the output from the API; the designs don't show it on the job's page
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 6. Detailed design written — [jobs/job-output](../detailed-designs/jobs/job-output/README.md)
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green — `JobOutputTests.cs` (14 tests, two nodes for AC1): first the run request had no environment, then every test failed on the missing `output` (unknown property, no `TUTTI_OUTPUT_FILE`, no `result.output`)
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
 - Planned on 2026-12-20 under the client programs epic.
+- Decisions made while building it:
+  - The output file is `.tutti-output` in the workspace; in a git checkout it is added to `.git/info/exclude`, so `pushBranch` never pushes it. It is cleared before each attempt.
+  - A JSON output is redacted before it is parsed, so a credential inside a JSON string becomes `[REDACTED]` and the value still parses.
+  - Every job gets the preamble line and, with the default format, an output (its summary when the agent wrote nothing), so a client reads `result.output` the same way for every job.
+  - The format is not part of the dedup identity: the same prompt asked again with another format is the same work.

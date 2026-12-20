@@ -192,7 +192,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 099 | [The Jobs page and the job's page show each job's client](099-jobs-page-shows-client.md) | Slice | Completed |
 | 100 | [Epic: Client jobs API](100-epic-client-jobs-api.md) | Epic | Open |
 | 101 | [Give a job a time limit](101-job-time-limit.md) | Slice | Completed |
-| 102 | [Choose a job's output format and read its output](102-output-format-and-read-output.md) | Slice | Open |
+| 102 | [Choose a job's output format and read its output](102-output-format-and-read-output.md) | Slice | Completed |
 | 103 | [Check JSON output against a schema before finishing](103-json-output-schema.md) | Slice | Open |
 | 104 | [Clients cancel their own jobs](104-clients-cancel-own-jobs.md) | Slice | Open |
 | 105 | [One idempotency key, one job](105-one-key-one-job.md) | Slice | Open |

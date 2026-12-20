@@ -1,0 +1,18 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Job output
+
+Component(parser, "JobDraftParser", "Static class", "output.format")
+Component(worker, "JobWorker", "Background service", "environment, preamble, Complete")
+Component(reader, "JobOutputReader", "Class", "size, redaction, JSON")
+Component(runner, "AgentRunner", "IAgentRunner", "ProcessSpec.Environment")
+Component(redactor, "Redactor", "Service", "L2-048")
+Component(ledger, "LocalLedger", "Service", "JobCompleted")
+Component(api, "JobEndpoints", "Minimal API", "GET /api/jobs/{id}")
+Rel(worker, runner, "RunAsync(request with TUTTI_OUTPUT_FILE)")
+Rel(worker, reader, "ReadAsync after exit 0")
+Rel(reader, redactor, "Redact")
+Rel(worker, ledger, "Record(JobCompleted { Output })")
+Rel(api, ledger, "JobState.Result.Output")
+@enduml

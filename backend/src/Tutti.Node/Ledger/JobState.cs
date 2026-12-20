@@ -13,7 +13,7 @@ public static class JobStatuses
     public static bool IsActive(this JobStatus status) => status is JobStatus.Blocked or JobStatus.Queued or JobStatus.Running;
 }
 
-public sealed record JobResult(string? Summary, int? ExitCode, string? Branch, string? HeadCommit);
+public sealed record JobResult(string? Summary, int? ExitCode, string? Branch, string? HeadCommit, System.Text.Json.JsonElement? Output = null);
 
 /// <summary>A job's state: a pure function of its ledger events (L2-016).</summary>
 public sealed record JobState
@@ -147,7 +147,7 @@ public static class JobReducer
                 Status = c.Outcome == JobOutcome.Succeeded ? JobStatus.Succeeded : JobStatus.Failed,
                 AttemptCount = c.Outcome == JobOutcome.Failed ? state.AttemptCount + 1 : state.AttemptCount,
                 CompletedAt = at,
-                Result = new JobResult(c.Summary, c.ExitCode, c.Branch, c.HeadCommit),
+                Result = new JobResult(c.Summary, c.ExitCode, c.Branch, c.HeadCommit, c.Output),
             },
             JobCancelRequested when state.Status is JobStatus.Blocked or JobStatus.Queued =>
                 state with { Status = JobStatus.Cancelled, CancelRequested = true, CompletedAt = at, Reason = "cancelled" },

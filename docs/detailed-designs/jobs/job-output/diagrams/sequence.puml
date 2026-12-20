@@ -1,0 +1,27 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — A job writes JSON output — Job output
+
+participant JobWorker as W
+participant AgentRunner as R
+participant "Agent CLI" as A
+participant JobOutputReader as O
+participant LocalLedger as L
+W -> R: RunAsync(TUTTI_OUTPUT_FILE=<workspace>/.tutti-output)
+R -> A: start
+A -> A: write {"total": 3}
+A --> R: exit 0
+R --> W: ExitCode 0
+W -> O: Read(path, json, summary)
+alt larger than 256 KiB, empty, or not JSON
+  O --> W: failure
+  W -> L: JobCompleted(Failed, failure)
+else valid
+  O --> W: output (redacted, parsed)
+  W -> L: JobCompleted(Succeeded, output)
+end
+@enduml

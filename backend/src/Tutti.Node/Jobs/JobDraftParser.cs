@@ -32,7 +32,7 @@ public static partial class JobDraftParser
     private static partial Regex ScpLikeUrl();
 
     private static readonly HashSet<string> Known =
-        ["kind", "title", "prompt", "repository", "requiredCapabilities", "priority", "dependsOn", "dedupKey", "maxAttempts", "pushBranch", "timeLimitSeconds"];
+        ["kind", "title", "prompt", "repository", "requiredCapabilities", "priority", "dependsOn", "dedupKey", "maxAttempts", "pushBranch", "timeLimitSeconds", "output"];
 
     public static DraftValidation Parse(JsonElement root)
     {
@@ -107,6 +107,26 @@ public static partial class JobDraftParser
             else Error("timeLimitSeconds", $"Must be a whole number of seconds from {MinTimeLimitSeconds} to {MaxTimeLimitSeconds:N0}.");
         }
 
+        // L2-065 AC5: output is { format }, text or json; issue 103 adds schema.
+        JobOutputSpec? output = null;
+        if (root.TryGetProperty("output", out var outputJson) && outputJson.ValueKind != JsonValueKind.Null)
+        {
+            if (outputJson.ValueKind != JsonValueKind.Object) Error("output", "Must be an object with format.");
+            else
+            {
+                foreach (var p in outputJson.EnumerateObject())
+                    if (p.Name is not "format") Error($"output.{p.Name}", "Unknown property.");
+                var format = OutputFormat.Text;
+                if (outputJson.TryGetProperty("format", out var f) && f.ValueKind != JsonValueKind.Null)
+                {
+                    if (f.ValueKind == JsonValueKind.String && f.GetString() is "text" or "json")
+                        format = f.GetString() == "json" ? OutputFormat.Json : OutputFormat.Text;
+                    else Error("output.format", "Use text or json.");
+                }
+                output = new JobOutputSpec { Format = format };
+            }
+        }
+
         if (errors.Count > 0) return new DraftValidation(null, errors, code);
         return new DraftValidation(new JobDraft
         {
@@ -121,6 +141,7 @@ public static partial class JobDraftParser
             MaxAttempts = maxAttempts,
             PushBranch = pushBranch,
             TimeLimitSeconds = timeLimit,
+            Output = output,
         }, errors, null);
     }
 

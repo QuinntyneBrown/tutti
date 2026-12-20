@@ -19,7 +19,7 @@ Starts when [094](094-epic-client-tokens.md) is Completed.
 Tick a slice when its issue is Completed. Each slice ships on its own and can be tested by a person; work them in this order unless their dependencies allow otherwise.
 
 - [x] [101 — Give a job a time limit](101-job-time-limit.md) — 1.5 days
-- [ ] [102 — Choose a job's output format and read its output](102-output-format-and-read-output.md) — 3 days
+- [x] [102 — Choose a job's output format and read its output](102-output-format-and-read-output.md) — 3 days
 - [ ] [103 — Check JSON output against a schema before finishing](103-json-output-schema.md) — 2.5 days
 - [ ] [104 — Clients cancel their own jobs](104-clients-cancel-own-jobs.md) — 1 day
 - [ ] [105 — One idempotency key, one job](105-one-key-one-job.md) — 2.5 days

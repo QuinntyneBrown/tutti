@@ -5,6 +5,15 @@ public enum JobKind { Spec, Design, Implement, Test, Review, Custom }
 
 public enum JobPriority { Low, Normal, High }
 
+/// <summary>What the agent's answer is (L2-065): text, the default, or one JSON value.</summary>
+public enum OutputFormat { Text, Json }
+
+/// <summary>The draft's <c>output</c>: the format the agent writes to <c>TUTTI_OUTPUT_FILE</c> (L2-065).</summary>
+public sealed record JobOutputSpec
+{
+    public OutputFormat Format { get; init; } = OutputFormat.Text;
+}
+
 /// <summary>A git repository and ref for the job's workspace (L2-020, L2-029).</summary>
 public sealed record JobRepository(string Url, string? Ref);
 
@@ -24,4 +33,7 @@ public sealed record JobDraft
 
     /// <summary>How long the agent may run, in seconds (60-14,400), when shorter than the profile's timeout (L2-064).</summary>
     public int? TimeLimitSeconds { get; init; }
+
+    /// <summary>The output the agent writes, or none for text (L2-065).</summary>
+    public JobOutputSpec? Output { get; init; }
 }

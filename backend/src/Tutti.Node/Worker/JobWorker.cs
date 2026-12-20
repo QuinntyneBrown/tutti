@@ -411,7 +411,10 @@ public sealed class JobWorker(
             var dependencies = job.Draft.DependsOn.Select(store.GetJob).OfType<JobState>().ToList();
             var prompt = Preamble(job, workspace.Path!, dependencies) + job.Draft.Prompt;
             var timeout = TimeoutFor(job, profile);
-            var request = new AgentRunRequest(executable, AgentArguments.Build(profile, prompt, null, workspace.Path!), workspace.Path!, timeout);
+            JobOutputReader.Prepare(workspace.Path!);
+            var outputFile = JobOutputReader.PathIn(workspace.Path!);
+            var request = new AgentRunRequest(executable, AgentArguments.Build(profile, prompt, null, workspace.Path!), workspace.Path!, timeout,
+                new Dictionary<string, string?> { [JobOutputReader.EnvironmentVariable] = outputFile });
             logger.LogInformation("Job {JobId}: starting agent {Agent} in {Workspace}", job.JobId, profile.Name, workspace.Path);
 
             var result = await runner.RunAsync(request, raw =>
@@ -433,15 +436,22 @@ public sealed class JobWorker(
             if (result.TimedOut) Complete(job, nodeId, JobOutcome.Failed, $"Timed out after {timeout.TotalSeconds:0} s", result.ExitCode);
             else if (result.StartError is not null) Complete(job, nodeId, JobOutcome.Failed, $"The agent could not be started: {result.StartError}", null);
             else if (result.ExitCode != 0) Complete(job, nodeId, JobOutcome.Failed, tail.ToString(), result.ExitCode);
-            else if (job.Draft.PushBranch && workspace.BaseCommit is { } baseCommit)
+            else
             {
-                // L2-030 AC5: push new commits to tutti/<jobId>; a failed push fails the job.
-                var push = await workspaces.PushBranchAsync(job.JobId, workspace.Path!, baseCommit, runToken);
-                if (push.Error is not null) logger.LogWarning("Job {JobId}: {Error}", job.JobId, push.Error);
-                else if (push.Branch is not null) logger.LogInformation("Job {JobId}: pushed {Branch} at {Commit}", job.JobId, push.Branch, push.HeadCommit);
-                Complete(job, nodeId, push.Error is null ? JobOutcome.Succeeded : JobOutcome.Failed, push.Error ?? tail.ToString(), result.ExitCode, push.Branch, push.HeadCommit);
+                // L2-065: an exit with 0 still fails when the output is too large, missing or not JSON; the push is skipped.
+                var read = JobOutputReader.Read(outputFile, job.Draft.Output?.Format ?? OutputFormat.Text, tail.ToString(), redactor);
+                if (read.Failure is not null) Complete(job, nodeId, JobOutcome.Failed, read.Failure, result.ExitCode);
+                else if (job.Draft.PushBranch && workspace.BaseCommit is { } baseCommit)
+                {
+                    // L2-030 AC5: push new commits to tutti/<jobId>; a failed push fails the job.
+                    var push = await workspaces.PushBranchAsync(job.JobId, workspace.Path!, baseCommit, runToken);
+                    if (push.Error is not null) logger.LogWarning("Job {JobId}: {Error}", job.JobId, push.Error);
+                    else if (push.Branch is not null) logger.LogInformation("Job {JobId}: pushed {Branch} at {Commit}", job.JobId, push.Branch, push.HeadCommit);
+                    Complete(job, nodeId, push.Error is null ? JobOutcome.Succeeded : JobOutcome.Failed, push.Error ?? tail.ToString(), result.ExitCode,
+                        push.Branch, push.HeadCommit, push.Error is null ? read.Output : null);
+                }
+                else Complete(job, nodeId, JobOutcome.Succeeded, tail.ToString(), result.ExitCode, output: read.Output);
             }
-            else Complete(job, nodeId, JobOutcome.Succeeded, tail.ToString(), result.ExitCode);
         }
         catch (OperationCanceledException) when (StopEvent(job.JobId) is { } stop)
         {
@@ -493,7 +503,8 @@ public sealed class JobWorker(
         lock (_gate) return _stopping.GetValueOrDefault(jobId);
     }
 
-    private void Complete(JobState job, Guid nodeId, JobOutcome outcome, string? summary, int? exitCode, string? branch = null, string? headCommit = null)
+    private void Complete(JobState job, Guid nodeId, JobOutcome outcome, string? summary, int? exitCode, string? branch = null, string? headCommit = null,
+        System.Text.Json.JsonElement? output = null)
     {
         // L2-025 AC4: a run the ledger handed to the queue meanwhile keeps no result.
         if (store.GetJob(job.JobId) is not { Status: JobStatus.Running } current || current.Node != nodeId)
@@ -505,7 +516,7 @@ public sealed class JobWorker(
         ledger.Record(new JobCompleted
         {
             JobId = job.JobId, Node = nodeId, Outcome = outcome, Summary = redactor.RedactOrNull(summary), ExitCode = exitCode,
-            Branch = branch, HeadCommit = headCommit,
+            Branch = branch, HeadCommit = headCommit, Output = output,
         });
         // L2-054: job_duration_seconds, from JobStarted to now, for runs that started.
         if (store.GetJob(job.JobId) is { StartedAt: { } started }) metrics.JobFinished(time.GetUtcNow() - started);
@@ -524,8 +535,11 @@ public sealed class JobWorker(
             Your working directory is {workspace}. Work only inside it. Nobody is watching, so do not wait for input.
             When you have finished, end your output with a short summary of what you did and what is left to do.
 
-
             """);
+        // L2-065: where the answer goes, and for json that it is one JSON value.
+        text.Append($"Write your final answer to the file named by the environment variable {JobOutputReader.EnvironmentVariable} ({JobOutputReader.PathIn(workspace)}).");
+        if (job.Draft.Output?.Format == OutputFormat.Json) text.Append(" Write exactly one JSON value to it, and nothing else.");
+        text.Append("\n\n");
         if (dependencies is { Count: > 0 })
         {
             text.Append("This job runs after these jobs, which succeeded:\n\n");

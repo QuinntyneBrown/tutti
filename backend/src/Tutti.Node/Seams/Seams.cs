@@ -60,7 +60,8 @@ public interface INetworkInterfaces
 }
 
 /// <summary>What to run for one agent invocation (L1-008).</summary>
-public sealed record AgentRunRequest(string Executable, IReadOnlyList<string> Arguments, string WorkingDirectory, TimeSpan Timeout);
+public sealed record AgentRunRequest(string Executable, IReadOnlyList<string> Arguments, string WorkingDirectory, TimeSpan Timeout,
+    IReadOnlyDictionary<string, string?>? Environment = null);
 
 public sealed record AgentRunResult(int ExitCode, bool TimedOut, string? StartError = null);
 

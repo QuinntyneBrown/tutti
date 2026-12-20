@@ -81,6 +81,9 @@ public sealed record JobCompleted : LedgerEvent
     public int? ExitCode { get; init; }
     public string? Branch { get; init; }
     public string? HeadCommit { get; init; }
+
+    /// <summary>The agent's answer from <c>TUTTI_OUTPUT_FILE</c>, redacted: a string for text, a JSON value for json (L2-065).</summary>
+    public System.Text.Json.JsonElement? Output { get; init; }
 }
 
 public sealed record JobCancelRequested : LedgerEvent;

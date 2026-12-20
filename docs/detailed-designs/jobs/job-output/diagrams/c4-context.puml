@@ -1,0 +1,13 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Job output
+
+Person_Ext(client, "Client program", "Command line or web app")
+System(a, "Tutti node A", "Took the job")
+System(b, "Tutti node B", "Ran the agent")
+System_Ext(agent, "Agent CLI", "Writes its answer to TUTTI_OUTPUT_FILE")
+Rel(client, a, "POST /api/jobs, GET /api/jobs/{id}")
+Rel(b, agent, "Runs with TUTTI_OUTPUT_FILE")
+Rel(b, a, "JobCompleted with output (ledger)")
+@enduml

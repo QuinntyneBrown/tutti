@@ -1,0 +1,66 @@
+using System.Text;
+using System.Text.Json;
+using Tutti.Node.Jobs;
+using Tutti.Node.Security;
+
+namespace Tutti.Node.Worker;
+
+/// <summary>What reading the output file gave: the output, or the failure summary that fails the job.</summary>
+public sealed record OutputRead(JsonElement? Output, string? Failure);
+
+/// <summary>
+/// Reads the agent's answer from <c>TUTTI_OUTPUT_FILE</c> after it exits with 0 (L2-065): at most 256 KiB of
+/// UTF-8, redacted (L2-048) before it is parsed. Text falls back to the result summary; JSON must parse.
+/// </summary>
+public static class JobOutputReader
+{
+    public const string FileName = ".tutti-output";
+    public const string EnvironmentVariable = "TUTTI_OUTPUT_FILE";
+    public const int MaxBytes = 256 * 1024;
+
+    public const string TooLarge = "The output is larger than 256 KiB";
+    public const string Missing = "The agent wrote no output";
+    public const string NotJson = "The output is not valid JSON: ";
+
+    public static string PathIn(string workspace) => Path.Combine(workspace, FileName);
+
+    public static OutputRead Read(string path, OutputFormat format, string? summary, Redactor redactor)
+    {
+        var file = new FileInfo(path);
+        if (file.Exists && file.Length > MaxBytes) return new OutputRead(null, TooLarge);
+        var text = file.Exists ? File.ReadAllText(path, Encoding.UTF8) : "";
+
+        if (format == OutputFormat.Text)
+        {
+            var content = text.Length > 0 ? redactor.Redact(text) : redactor.RedactOrNull(summary) ?? "";
+            return new OutputRead(JsonSerializer.SerializeToElement(content), null);
+        }
+
+        if (string.IsNullOrWhiteSpace(text)) return new OutputRead(null, Missing);
+        try
+        {
+            using var document = JsonDocument.Parse(redactor.Redact(text));
+            return new OutputRead(document.RootElement.Clone(), null);
+        }
+        catch (JsonException ex)
+        {
+            return new OutputRead(null, NotJson + ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Clears what an earlier attempt wrote, and keeps the file out of git when the workspace is a checkout, so a
+    /// pushed branch never carries it.
+    /// </summary>
+    public static void Prepare(string workspace)
+    {
+        var path = PathIn(workspace);
+        if (File.Exists(path)) File.Delete(path);
+        var git = Path.Combine(workspace, ".git");
+        if (!Directory.Exists(git)) return;
+        var info = Directory.CreateDirectory(Path.Combine(git, "info"));
+        var exclude = Path.Combine(info.FullName, "exclude");
+        if (!File.Exists(exclude) || !File.ReadAllLines(exclude).Contains(FileName))
+            File.AppendAllText(exclude, Environment.NewLine + FileName + Environment.NewLine);
+    }
+}

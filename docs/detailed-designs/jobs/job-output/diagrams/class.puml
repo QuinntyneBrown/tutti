@@ -1,0 +1,55 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Job output
+
+class JobDraft {
+  +Output: JobOutputSpec?
+}
+class JobOutputSpec {
+  +Format: OutputFormat
+}
+enum OutputFormat {
+  Text
+  Json
+}
+class AgentRunRequest {
+  +Executable
+  +Arguments
+  +WorkingDirectory
+  +Timeout
+  +Environment: map?
+}
+class JobOutputReader {
+  +MaxBytes = 256 KiB
+  +Read(path, format, summary): OutputRead
+}
+class OutputRead {
+  +Output: JsonElement?
+  +Failure: string?
+}
+class JobCompleted {
+  +Summary
+  +ExitCode
+  +Output: JsonElement?
+}
+class JobResult {
+  +Summary
+  +ExitCode
+  +Branch
+  +HeadCommit
+  +Output: JsonElement?
+}
+JobDraft --> JobOutputSpec
+JobOutputSpec --> OutputFormat
+JobOutputReader ..> OutputRead
+JobCompleted ..> JobResult : reduces to
+@enduml
