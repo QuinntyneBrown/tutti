@@ -94,7 +94,8 @@
 }
 
 .job-list__title {
-  font: var(--text-label);
+  // MP text-sm font-medium: 14px on 20px.
+  font: var(--font-weight-medium) var(--font-size-sm) / var(--space-5) var(--font-family-sans);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -102,7 +103,8 @@
 
 .job-list__sub {
   display: block;
-  font: var(--font-weight-regular) var(--font-size-xs) / var(--line-height-normal) var(--font-family-mono);
+  // MP font-mono text-xs: 12px on 16px, so a row is 57px as in MP.
+  font: var(--font-weight-regular) var(--font-size-xs) / var(--space-4) var(--font-family-mono);
   color: var(--color-fg-subtle);
   overflow: hidden;
   text-overflow: ellipsis;

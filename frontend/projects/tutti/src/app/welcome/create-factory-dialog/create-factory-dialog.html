@@ -1,0 +1,30 @@
+<tutti-dialog
+  heading="Create a factory"
+  description="Start a factory on this computer. You'll get a join code for the others."
+  [busy]="busy()"
+  [(open)]="open"
+>
+  <form tutti-form (submit)="submit()">
+    @if (failed(); as text) {
+      <tutti-inline-message tone="danger" lead="The factory wasn't created."> {{ text }}</tutti-inline-message>
+    }
+    <tutti-form-field
+      label="Factory name"
+      help="Everyone who joins sees this name. You can't rename it later."
+      [error]="error()"
+    >
+      <tutti-text-field autocomplete="off" [maxlength]="64" [readonly]="busy()" [value]="name()" (valueChange)="name.set($event)" />
+    </tutti-form-field>
+    <tutti-dialog-text>
+      <p>
+        Tutti creates a secret key and keeps it in this computer's credential store. The join code shares it with the
+        computers you invite.
+      </p>
+    </tutti-dialog-text>
+  </form>
+
+  <button tutti-button tuttiDialogFooter variant="ghost" [disabled]="busy()" (click)="cancel()">Cancel</button>
+  <button tutti-button tuttiDialogFooter variant="primary" [busy]="busy()" (click)="submit()">
+    {{ busy() ? 'Creating…' : 'Create factory' }}
+  </button>
+</tutti-dialog>

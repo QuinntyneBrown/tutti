@@ -7,6 +7,7 @@ import { JobStatusAnnouncer } from './core/job-status-announcer';
 import { LiveAnnouncer } from './core/live-announcer';
 import { NewJobDialogState } from './core/new-job-dialog-state';
 import { NodeInfoStore } from './core/node-info';
+import { FactoryStore } from './core/factory-store';
 import { RealtimeEvents } from './core/realtime-events';
 import { NewJobDialog } from './jobs/new-job-dialog/new-job-dialog';
 
@@ -24,6 +25,7 @@ import { NewJobDialog } from './jobs/new-job-dialog/new-job-dialog';
 })
 export class App {
   protected readonly node = inject(NodeInfoStore);
+  private readonly factory = inject(FactoryStore);
   protected readonly live = inject(LiveAnnouncer);
   private readonly router = inject(Router);
   protected readonly newJob = inject(NewJobDialogState);
@@ -36,7 +38,10 @@ export class App {
     { initialValue: this.router.url },
   );
   protected readonly onWelcome = computed(() => this.url().startsWith('/welcome'));
-  protected readonly factoryName = computed(() => (this.onWelcome() ? null : (this.node.node()?.name ?? null)));
+  /** The factory's name; this computer's own name while it is its own factory (issue 040). */
+  protected readonly factoryName = computed(() =>
+    this.onWelcome() ? null : (this.factory.factory()?.name ?? this.node.node()?.name ?? null),
+  );
   protected readonly loading = computed(() => !this.onWelcome() && this.node.state() === 'loading');
 
   constructor() {

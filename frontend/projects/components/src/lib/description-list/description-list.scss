@@ -8,8 +8,9 @@
 }
 
 .facts--narrow {
+  // MP SettingsDrawer Factory facts: grid-cols-[6rem_minmax(0,1fr)] gap-y-2, no column gap.
   grid-template-columns: 6rem minmax(0, 1fr);
-  row-gap: var(--space-2);
+  gap: var(--space-2) 0;
 }
 
 .facts__term {

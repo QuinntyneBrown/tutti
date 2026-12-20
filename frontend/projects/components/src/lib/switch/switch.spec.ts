@@ -76,3 +76,17 @@ describe('Switch', () => {
     expect(host.model().accept).toBe(false);
   });
 });
+
+describe('Switch with the label before', () => {
+  // MP New job dialog: "Push commits to a tutti/ branch", then the switch at the row's end.
+  it('puts the visible text first and the switch at the end of the row', async () => {
+    const fixture = TestBed.createComponent(Switch);
+    fixture.componentRef.setInput('label', 'Push commits');
+    fixture.componentRef.setInput('labelBefore', true);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.classList).toContain('switch--label-before');
+    const label = root.querySelector('label.switch')!;
+    expect(Array.from(label.children).map((c) => c.className.split(' ')[0])).toEqual(['switch__label', 'switch__control']);
+  });
+});

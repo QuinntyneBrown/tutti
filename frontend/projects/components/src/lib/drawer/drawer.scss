@@ -70,16 +70,19 @@
 }
 
 .drawer__eyebrow-text {
-  font: var(--font-weight-medium) var(--font-size-xs) / var(--line-height-normal) var(--font-family-sans);
+  // MP text-xs: 12px on 16px.
+  font: var(--font-weight-medium) var(--font-size-xs) / var(--space-4) var(--font-family-sans);
   color: var(--color-fg-muted);
 }
 
 .drawer__title {
-  font: var(--font-weight-semibold) var(--font-size-md) / var(--line-height-snug) var(--font-family-sans);
+  // MP text-base/sm:text-lg: 16px on 24px, then 18px on 28px.
+  font: var(--font-weight-semibold) var(--font-size-md) / var(--space-6) var(--font-family-sans);
   letter-spacing: normal;
 
   @media (min-width: 40rem) {
     font-size: var(--font-size-lg);
+    line-height: calc(var(--space-6) + var(--space-1));
   }
 }
 

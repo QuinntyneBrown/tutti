@@ -12,3 +12,13 @@ describe('Icon', () => {
     expect(svg.querySelectorAll('path, circle').length).toBeGreaterThan(0);
   });
 });
+
+describe('Icon set', () => {
+  // L2-040: Leave factory carries Lucide's log-out icon (MP SettingsDrawer).
+  it('draws log-out for Leave factory', async () => {
+    const fixture = TestBed.createComponent(Icon);
+    fixture.componentRef.setInput('name', 'log-out');
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelectorAll('svg path').length).toBe(3);
+  });
+});

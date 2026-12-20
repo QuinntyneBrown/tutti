@@ -1,0 +1,6 @@
+<tutti-mark class="welcome__mark" />
+<h1 class="welcome__title">{{ heading() }}</h1>
+@if (lead()) {
+  <p class="welcome__lead">{{ lead() }}</p>
+}
+<div class="welcome__content"><ng-content /></div>

@@ -1,0 +1,18 @@
+// The drawer body is the library drawer content (24px between parts); the form adds no box.
+.settings {
+  display: contents;
+}
+
+.settings__factory-note {
+  margin: 0;
+  font: var(--text-body-sm);
+  color: var(--color-fg-muted);
+}
+
+// Rotate secret and Leave factory, 8px apart, 4px below the join code (MP pt-1).
+.settings__factory-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-block-start: var(--space-1);
+}

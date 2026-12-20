@@ -1,4 +1,7 @@
 <label class="switch">
+  @if (labelBefore()) {
+    <span class="switch__label"><ng-container *ngTemplateOutlet="text" /></span>
+  }
   <button
     #control
     class="switch__control"
@@ -11,5 +14,8 @@
     (click)="toggle()"
     (blur)="touch.emit()"
   ></button>
-  <span class="switch__label"><ng-content /></span>
+  @if (!labelBefore()) {
+    <span class="switch__label"><ng-container *ngTemplateOutlet="text" /></span>
+  }
 </label>
+<ng-template #text><ng-content /></ng-template>

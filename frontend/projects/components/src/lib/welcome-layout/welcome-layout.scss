@@ -1,0 +1,48 @@
+// Design system .welcome (MP Welcome screen): max-w-4xl column, py-12/py-20, mark, h1 and lead.
+:host {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 56rem;
+  margin-inline: auto;
+  padding: var(--space-12) var(--space-4);
+  outline: none;
+}
+
+@media (min-width: 40rem) {
+  :host {
+    padding: var(--space-20) var(--space-6);
+  }
+}
+
+.welcome__title {
+  margin: var(--space-8) 0 0;
+  max-width: 42rem;
+  // MP text-3xl/sm:text-4xl: 30px on 36px, then 36px on 40px.
+  font: var(--font-weight-semibold) var(--font-size-3xl) / calc(var(--space-8) + var(--space-1)) var(--font-family-sans);
+  letter-spacing: -0.025em;
+}
+
+@media (min-width: 40rem) {
+  .welcome__title {
+    font-size: var(--font-size-4xl);
+    line-height: var(--space-10);
+  }
+}
+
+.welcome__lead {
+  margin: var(--space-4) 0 0;
+  max-width: 36rem;
+  // MP text-base leading-relaxed: 16px on 26px.
+  font: var(--font-weight-regular) var(--font-size-md) / calc(var(--space-6) + var(--space-1) / 2) var(--font-family-sans);
+  color: var(--color-fg-muted);
+}
+
+// The choices and the nearby list, 40px below the lead and apart (MP mt-10).
+.welcome__content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+  margin-block-start: var(--space-10);
+}

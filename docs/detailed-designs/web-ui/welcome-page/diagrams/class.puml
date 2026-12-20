@@ -1,0 +1,41 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML class structure — Welcome page
+
+class WelcomePage {
+  choices: ChoiceCard[]
+  nearby: NearbyFactory[]
+  creating, joining: signal<boolean>
+}
+class CreateFactoryDialog {
+  open: model<boolean>
+  submit(): POST /api/factory
+}
+class JoinFactoryDialog {
+  open: model<boolean>
+  submit(): POST /api/factory/join
+}
+class FactoryStore {
+  membership: unknown|member|none|local
+  factory: Factory|null
+  ready(), load(), joined(f), left()
+}
+class "memberGuard / welcomeGuard" as G
+class "MEMBERSHIP_404_MEANS_NONE" as T <<InjectionToken>>
+WelcomePage *-- CreateFactoryDialog
+WelcomePage *-- JoinFactoryDialog
+CreateFactoryDialog --> FactoryStore
+JoinFactoryDialog --> FactoryStore
+G --> FactoryStore
+FactoryStore --> T
+note right of WelcomePage: composed from @tutti/components:\nWelcomeLayout, ChoiceCards, NearbyFactories,\nDialog, FormField, TextField, Textarea, InlineMessage
+@enduml

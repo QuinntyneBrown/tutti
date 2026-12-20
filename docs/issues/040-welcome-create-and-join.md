@@ -51,3 +51,5 @@ See [the definition of done](../definition-of-done.md). Mark steps that don't ap
 - [ ] 6. Detailed design written
 - [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
 - [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+
+- 2026-12-19: the UI is built ahead of the backend, to the Magic Patterns design (see `docs/detailed-designs/web-ui/welcome-page/`). It calls the endpoints from the spec and shows the failed state while they answer 404. This slice completes when its backend dependencies land and the 404 fallback is removed.

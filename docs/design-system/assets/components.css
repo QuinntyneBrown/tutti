@@ -374,7 +374,7 @@ legend { font: var(--text-label); padding: 0; margin-bottom: calc(var(--space-1)
 /* Status tabs (MP jobs filter): All · Blocked · Queued · Running · Done, each with a mono count. */
 .status-tabs { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 @media (max-width: 35.99rem) { .status-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; } }
-.status-tabs__tab { display: inline-flex; align-items: center; min-height: var(--control-height-xs); padding: var(--space-1) calc(var(--space-1) * 2.5); border: 0; border-radius: var(--radius-sm-md); background: transparent; color: var(--color-fg-muted); font: var(--font-weight-medium) var(--font-size-xs) / 1 var(--font-family-sans); white-space: nowrap; cursor: pointer; text-decoration: none; transition: color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard); }
+.status-tabs__tab { display: inline-flex; align-items: center; padding: var(--space-1) calc(var(--space-1) * 2.5); border: 0; border-radius: var(--radius-sm-md); background: transparent; color: var(--color-fg-muted); font: var(--font-weight-medium) var(--font-size-xs) / var(--space-4) var(--font-family-sans); white-space: nowrap; cursor: pointer; text-decoration: none; transition: color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard); }
 .status-tabs__tab:hover, .status-tabs__tab[data-state="hover"] { color: var(--color-fg-default); }
 .status-tabs__tab[aria-selected="true"] { background: var(--color-bg-subtle); color: var(--color-fg-default); }
 .status-tabs__count { margin-left: calc(var(--space-1) * 1.5); font-family: var(--font-family-mono); color: var(--color-fg-subtle); font-variant-numeric: tabular-nums; }
@@ -405,7 +405,7 @@ legend { font: var(--text-label); padding: 0; margin-bottom: calc(var(--space-1)
 .list__body { flex: 1; min-width: 0; } .list__title { font: var(--text-label); } .list__meta { font: var(--text-caption); color: var(--color-fg-muted); }
 /* Facts (MP Fact): term in subtle, value beside it. */
 .dl, .facts { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: var(--space-3) var(--space-4); margin: 0; font: var(--text-body-sm); }
-.facts--narrow { grid-template-columns: 6rem minmax(0, 1fr); row-gap: var(--space-2); }
+.facts--narrow { grid-template-columns: 6rem minmax(0, 1fr); gap: var(--space-2) 0; }
 .dl dt, .facts__term { color: var(--color-fg-subtle); }
 .dl dd, .facts__value { margin: 0; min-width: 0; }
 .facts__value--mono { font: var(--font-weight-regular) var(--font-size-xs-plus) / var(--line-height-normal) var(--font-family-mono); overflow-wrap: anywhere; }

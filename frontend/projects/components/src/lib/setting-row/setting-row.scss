@@ -15,11 +15,13 @@
 }
 
 .setting-row__title {
-  font: var(--text-label);
+  // MP text-sm font-medium: 14px on 20px.
+  font: var(--font-weight-medium) var(--font-size-sm) / var(--space-5) var(--font-family-sans);
 }
 
 .setting-row__help {
   margin-block-start: var(--space-0-5);
-  font: var(--text-caption);
+  // MP text-xs: 12px on 16px.
+  font: var(--font-weight-regular) var(--font-size-xs) / var(--space-4) var(--font-family-sans);
   color: var(--color-fg-subtle);
 }

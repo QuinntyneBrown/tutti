@@ -1,0 +1,4 @@
+// The jobs that go back to the queue read in the default text colour (MP text-fg).
+.leave-factory__job {
+  color: var(--color-fg-default);
+}

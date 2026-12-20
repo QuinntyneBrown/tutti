@@ -2,6 +2,7 @@
 export * from './skip-link/skip-link';
 export * from './app-frame/app-frame';
 export * from './layout/layout';
+export * from './welcome-layout/welcome-layout';
 export * from './panel/panel';
 export * from './top-bar/top-bar';
 export * from './sidebar-navigation/sidebar-navigation';

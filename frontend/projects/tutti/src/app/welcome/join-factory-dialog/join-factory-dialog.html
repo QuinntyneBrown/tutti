@@ -1,0 +1,31 @@
+<tutti-dialog
+  heading="Join a factory"
+  description="Paste the join code from a computer that's already in the factory."
+  [busy]="busy()"
+  [(open)]="open"
+>
+  <form tutti-form (submit)="submit()">
+    @if (failed(); as f) {
+      <tutti-inline-message tone="danger" [lead]="f.lead"> {{ f.text }}</tutti-inline-message>
+    }
+    <tutti-form-field
+      label="Join code"
+      help="Find it on any computer in the factory under Settings, Factory. Letters and digits only; dashes are optional."
+      [error]="error()"
+    >
+      <tutti-textarea
+        mono
+        placeholder="XXXX-XXXX-XXXX-…"
+        [rows]="3"
+        [readonly]="busy()"
+        [value]="code()"
+        (valueChange)="code.set($event)"
+      />
+    </tutti-form-field>
+  </form>
+
+  <button tutti-button tuttiDialogFooter variant="ghost" [disabled]="busy()" (click)="cancel()">Cancel</button>
+  <button tutti-button tuttiDialogFooter variant="primary" [busy]="busy()" (click)="submit()">
+    {{ busy() ? 'Joining…' : 'Join' }}
+  </button>
+</tutti-dialog>

@@ -1,0 +1,5 @@
+// The failed message sits 12px above the consent list (MP dialog body gap-3).
+.accept-jobs__failed {
+  display: block;
+  margin-block-end: var(--space-3);
+}

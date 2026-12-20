@@ -20,13 +20,14 @@
 }
 
 .panel__title {
-  font: var(--font-weight-semibold) var(--font-size-sm) / var(--line-height-normal)
-    var(--font-family-sans);
+  // MP text-sm font-semibold: 14px on 20px.
+  font: var(--font-weight-semibold) var(--font-size-sm) / var(--space-5) var(--font-family-sans);
   letter-spacing: normal;
 }
 
 .panel__meta {
-  font: var(--text-caption);
+  // MP text-xs: 12px on 16px.
+  font: var(--font-weight-regular) var(--font-size-xs) / var(--space-4) var(--font-family-sans);
   color: var(--color-fg-muted);
 
   &--mono {

@@ -75,3 +75,8 @@ export function detail(over: Partial<JobDetail> = {}): JobDetail {
     ...over,
   };
 }
+
+/** GET /api/factory for a member of "Studio" (L2-004). */
+export const FACTORY = { factoryId: '0f0e0d0c0b0a09080706050403020100', name: 'Studio' };
+
+export const JOIN_CODE = 'STUD-IO7K-9XQ2-M4RT-HB8C-WJ3N-PF6Q-YA1E-KQ5V-ZG2S-T8LC-0N4H-X7RD';

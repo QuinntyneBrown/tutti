@@ -17,6 +17,8 @@
 }
 
 .textarea--mono {
+  // MP join code: h-auto, so `rows` sets the height (3 rows: 78px).
+  min-block-size: 0;
   font-family: var(--font-family-mono);
   font-size: var(--font-size-xs);
   line-height: var(--space-5);

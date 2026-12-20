@@ -1,6 +1,6 @@
 <tutti-app-frame [fixed]="!onWelcome()">
-  <!-- TODO(issues 032, 038): the factory's own name, its Wi-Fi network and the sync pill come
-       with presence and factory membership; until then the header names this computer. -->
+  <!-- TODO(issue 032): the Wi-Fi network and the sync pill come with presence. Until the node
+       serves factory membership (issue 040) the header names this computer. -->
   <tutti-top-bar
     [factoryName]="factoryName()"
     [loading]="loading()"

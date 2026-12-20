@@ -61,7 +61,7 @@
         <tutti-segmented-control [options]="attempts" [disabled]="busy()" [value]="v().maxAttempts" (valueChange)="setAttempts($event)" />
       </tutti-form-field>
       <div class="form-row__inline">
-        <tutti-switch label="Push commits to a branch" [disabled]="busy()" [checked]="v().pushBranch" (checkedChange)="set('pushBranch', $event)"
+        <tutti-switch labelBefore label="Push commits to a branch" [disabled]="busy()" [checked]="v().pushBranch" (checkedChange)="set('pushBranch', $event)"
           >Push commits to a <span class="new-job__mono">tutti/</span> branch</tutti-switch
         >
         @if (errors().push; as error) {

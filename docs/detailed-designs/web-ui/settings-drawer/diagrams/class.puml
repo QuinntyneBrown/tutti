@@ -1,0 +1,39 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML class structure — Settings drawer
+
+class SettingsDrawer {
+  name, accepting, slots, kinds, labels, agents
+  save(), requestAccepting(on), rotate()
+}
+class AcceptJobsDialog {
+  factoryName
+  accepted: output
+}
+class LeaveFactoryDialog {
+  factoryName, running: string[]
+  confirm(): POST /api/factory/leave
+}
+class NodeInfoStore {
+  node, probing
+  probeAgents()
+}
+class FactoryStore
+class JobsStore
+SettingsDrawer *-- AcceptJobsDialog
+SettingsDrawer *-- LeaveFactoryDialog
+SettingsDrawer --> NodeInfoStore
+SettingsDrawer --> FactoryStore
+SettingsDrawer --> JobsStore : running jobs here
+LeaveFactoryDialog --> FactoryStore : left()
+note right of SettingsDrawer: composed from @tutti/components:\nDrawer, DrawerSection, FormField, TextField, SettingRow,\nSegmentedControl, ToggleTags, TagInput, AgentCheck,\nDescriptionList/Fact, JoinCode, Dialog, ConsentList
+@enduml

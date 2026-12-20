@@ -1,0 +1,108 @@
+<tutti-drawer heading="This computer" eyebrow="Settings" [open]="true" (closed)="close()">
+  <form class="settings" novalidate (submit)="save($event)">
+    @if (failed(); as f) {
+      <tutti-inline-message tone="danger" [lead]="f.lead"> {{ f.text }}</tutti-inline-message>
+    }
+
+    <tutti-form-field label="Computer name" [help]="nameHelp()" [error]="errors().name ?? ''">
+      <tutti-text-field autocomplete="off" [maxlength]="64" [readonly]="busy()" [value]="name()" (valueChange)="name.set($event)" />
+    </tutti-form-field>
+
+    <tutti-setting-row
+      manual
+      [title]="acceptTitle()"
+      help="Pausing never stops a running job."
+      [checked]="accepting()"
+      [disabled]="busy()"
+      (toggleRequest)="requestAccepting($event)"
+    />
+
+    <tutti-form-field label="Jobs at the same time" help="Each running job uses one slot." [error]="errors().slots ?? ''">
+      <tutti-segmented-control
+        ariaLabel="Jobs at the same time"
+        [options]="slotOptions"
+        [disabled]="busy()"
+        [value]="slots()"
+        (valueChange)="setSlots($event)"
+      />
+    </tutti-form-field>
+
+    <tutti-form-field label="Kinds of job this computer takes" [error]="errors().kinds ?? ''">
+      <tutti-toggle-tags
+        ariaLabel="Kinds of job this computer takes"
+        [options]="kindOptions"
+        [disabled]="busy()"
+        [value]="kinds()"
+        (valueChange)="kinds.set($event)"
+      />
+    </tutti-form-field>
+
+    <tutti-form-field label="Labels" optional help="Jobs can require a label, e.g. gpu." [error]="errors().labels ?? ''">
+      <tutti-tag-input [disabled]="busy()" [value]="labels()" (valueChange)="labels.set([...$event])" />
+    </tutti-form-field>
+
+    @if (agents().length) {
+      <tutti-drawer-section [heading]="agents().length === 1 ? 'Agent' : 'Agents'">
+        @for (agent of agents(); track agent.name) {
+          <tutti-agent-check
+            [name]="agent.name"
+            [installed]="probe(agent.name)?.installed ?? false"
+            [status]="agentStatus(probe(agent.name))"
+            [detail]="agentDetail(probe(agent.name))"
+            [checking]="node.probing()"
+            (checkAgain)="node.probeAgents()"
+          />
+          <tutti-form-row>
+            <tutti-form-field label="Default model" [error]="errors().model ?? ''">
+              <tutti-text-field mono autocomplete="off" [readonly]="busy()" [value]="agent.model" (valueChange)="setAgent(agent.name, 'model', $event)" />
+            </tutti-form-field>
+            <tutti-form-field label="Timeout (seconds)" [error]="errors().timeout ?? ''">
+              <tutti-text-field mono autocomplete="off" [readonly]="busy()" [value]="agent.timeout" (valueChange)="setAgent(agent.name, 'timeout', $event)" />
+            </tutti-form-field>
+          </tutti-form-row>
+        }
+      </tutti-drawer-section>
+    }
+
+    <tutti-drawer-section heading="Factory" ruled>
+      @if (member() && factory(); as f) {
+        <dl tutti-description-list narrow>
+          <div tutti-fact term="Name">{{ f.name }}</div>
+          <div tutti-fact term="Members">{{ members() }}</div>
+        </dl>
+        <tutti-form-field
+          #codeField
+          label="Join code"
+          [help]="'Anyone with this code can join ' + f.name + ' and run jobs here. Share it only with people you trust.'"
+        >
+          @if (joinCode(); as code) {
+            <tutti-join-code [code]="code" [labelledBy]="codeField.labelId" (copied)="copied()" />
+          } @else if (joinCodeFailed()) {
+            <p class="settings__factory-note">The join code couldn't be loaded.</p>
+          }
+        </tutti-form-field>
+        <div class="settings__factory-actions">
+          <button tutti-button [busy]="rotating()" (click)="rotate()"><tutti-icon name="key-round" />Rotate secret</button>
+          <button tutti-button variant="danger-quiet" (click)="leaving.set(true)"><tutti-icon name="log-out" />Leave factory</button>
+        </div>
+      } @else {
+        <!-- TODO(issue 040): membership comes with factories (issues 038, 039). -->
+        <p class="settings__factory-note">
+          This computer isn't in a shared factory yet. Creating and joining factories comes with a later version of Tutti.
+        </p>
+      }
+    </tutti-drawer-section>
+  </form>
+
+  <button tutti-button tuttiDrawerFooter variant="ghost" [disabled]="busy()" (click)="close()">Cancel</button>
+  <button tutti-button tuttiDrawerFooter variant="primary" [busy]="busy()" (click)="save()">
+    {{ busy() ? 'Saving…' : 'Save' }}
+  </button>
+</tutti-drawer>
+
+@if (consenting()) {
+  <app-accept-jobs-dialog [factoryName]="factory()?.name ?? null" [(open)]="consenting" (accepted)="accepting.set(true)" />
+}
+@if (leaving() && factory(); as f) {
+  <app-leave-factory-dialog [factoryName]="f.name" [running]="running()" [(open)]="leaving" />
+}

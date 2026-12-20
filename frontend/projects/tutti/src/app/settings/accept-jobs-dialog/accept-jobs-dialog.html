@@ -1,0 +1,9 @@
+<tutti-dialog [heading]="heading()" [description]="description()" [busy]="busy()" [(open)]="open">
+  @if (failed(); as text) {
+    <tutti-inline-message class="accept-jobs__failed" tone="danger" lead="Accepting is still off."> {{ text }}</tutti-inline-message>
+  }
+  <tutti-consent-list [items]="items" />
+
+  <button tutti-button tuttiDialogFooter variant="ghost" data-autofocus [disabled]="busy()" (click)="cancel()">Not now</button>
+  <button tutti-button tuttiDialogFooter variant="primary" [busy]="busy()" (click)="confirm()">I understand, accept jobs</button>
+</tutti-dialog>

@@ -84,12 +84,15 @@
 }
 
 .dialog__title {
-  font: var(--font-weight-semibold) var(--font-size-md) / var(--line-height-snug) var(--font-family-sans);
+  // MP text-base font-semibold: 16px on 24px.
+  font: var(--font-weight-semibold) var(--font-size-md) / var(--space-6) var(--font-family-sans);
   letter-spacing: normal;
 }
 
 .dialog__description {
   margin-block-start: var(--space-1);
+  // MP text-sm: 14px on 20px.
+  font: var(--font-weight-regular) var(--font-size-sm) / var(--space-5) var(--font-family-sans);
   color: var(--color-fg-muted);
 }
 

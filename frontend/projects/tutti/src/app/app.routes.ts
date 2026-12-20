@@ -1,15 +1,24 @@
 import { Routes } from '@angular/router';
+import { memberGuard, welcomeGuard } from './core/factory-guards';
 import { FactoryPage } from './factory/factory-page/factory-page';
 
 /**
- * /jobs is the factory page; /jobs/:id draws the job detail drawer over it (L2-038), loaded
- * lazily (L2-052). TODO (not built yet on this branch): the /settings drawer (L2-040) and
- * /welcome (L2-035, guard waits for issue 040).
+ * /welcome is the onboarding page (L2-035) for a computer in no factory; every other route
+ * redirects there until it is in one. /jobs is the factory page; /jobs/:id draws the job
+ * detail drawer (L2-038) and /settings the settings drawer (L2-040) over it, loaded lazily
+ * (L2-052).
  */
 export const routes: Routes = [
   {
+    path: 'welcome',
+    title: 'Welcome · Tutti',
+    canActivate: [welcomeGuard],
+    loadComponent: () => import('./welcome/welcome-page/welcome-page').then((m) => m.WelcomePage),
+  },
+  {
     path: '',
     component: FactoryPage,
+    canActivate: [memberGuard],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'jobs' },
       {
@@ -22,6 +31,11 @@ export const routes: Routes = [
             loadComponent: () => import('./jobs/job-detail/job-detail').then((m) => m.JobDetail),
           },
         ],
+      },
+      {
+        path: 'settings',
+        title: 'Settings · Tutti',
+        loadComponent: () => import('./settings/settings-drawer/settings-drawer').then((m) => m.SettingsDrawer),
       },
       { path: 'peers', redirectTo: 'jobs' },
     ],

@@ -1,0 +1,21 @@
+<tutti-dialog size="sm" [heading]="'Leave ' + factoryName() + '?'" [busy]="busy()" [(open)]="open">
+  <tutti-dialog-text>
+    @if (failed(); as text) {
+      <tutti-inline-message tone="danger" [lead]="'This computer is still in ' + factoryName() + '.'"> {{ text }}</tutti-inline-message>
+    }
+    <p>This computer stops syncing with {{ factoryName() }} and forgets its jobs and join code.</p>
+    <p>
+      @if (requeue(); as r) {
+        {{ r.lead }}@for (title of r.titles; track $index; let last = $last) {<span class="leave-factory__job">{{ title }}</span>@if (!last) {, }}{{ r.tail }}
+      }
+      To come back you'll need a new join code.
+    </p>
+  </tutti-dialog-text>
+
+  <button tutti-button tuttiDialogFooter variant="ghost" data-autofocus [disabled]="busy()" (click)="cancel()">
+    Stay in {{ factoryName() }}
+  </button>
+  <button tutti-button tuttiDialogFooter variant="danger" [busy]="busy()" (click)="confirm()">
+    {{ busy() ? 'Leaving…' : 'Leave factory' }}
+  </button>
+</tutti-dialog>

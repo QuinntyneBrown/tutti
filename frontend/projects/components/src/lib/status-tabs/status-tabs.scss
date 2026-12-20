@@ -1,4 +1,4 @@
-// Status tabs (MP jobs filter): 28px, 6px radius, 12px medium; selected on the raised ground.
+// Status tabs (MP jobs filter): 24px (py-1 text-xs), 6px radius, 12px medium; selected on the raised ground.
 :host {
   display: block;
   min-inline-size: 0;
@@ -12,13 +12,12 @@
   &__tab {
     display: inline-flex;
     align-items: center;
-    min-block-size: var(--control-height-xs);
     padding: var(--space-1) calc(var(--space-1) * 2.5);
     border: 0;
     border-radius: var(--radius-sm-md);
     background-color: transparent;
     color: var(--color-fg-muted);
-    font: var(--font-weight-medium) var(--font-size-xs) / 1 var(--font-family-sans);
+    font: var(--font-weight-medium) var(--font-size-xs) / var(--space-4) var(--font-family-sans);
     white-space: nowrap;
     cursor: pointer;
     transition:

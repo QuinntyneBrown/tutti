@@ -1,0 +1,39 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Join with a code — Welcome page
+
+actor User
+participant "Router + memberGuard" as R
+participant FactoryStore as S
+participant JoinFactoryDialog as D
+participant "/api/factory" as A
+participant Toasts as T
+User -> R: open /jobs
+R -> S: ready()
+S -> A: GET /api/factory
+A --> S: 404 (served: in no factory)
+R --> User: redirect to /welcome
+User -> D: Join with a code, paste code, Join
+D -> A: POST /api/factory/join {joinCode}
+alt 400 join-code-invalid
+  A --> D: problem {code}
+  D -> D: "That join code isn't valid…", focus field
+else 429 / 404 / no answer
+  A --> D: error
+  D -> D: failed state, honest copy
+else 200
+  A --> D: {factoryId, name}
+  D -> S: joined(factory)
+  D -> T: Joined <name>
+  D -> R: navigate /jobs
+end
+@enduml

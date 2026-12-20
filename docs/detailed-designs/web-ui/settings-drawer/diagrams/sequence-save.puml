@@ -1,0 +1,46 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Save and accept jobs — Settings drawer
+
+actor Owner
+participant SettingsDrawer as D
+participant AcceptJobsDialog as C
+participant "/api/node/settings" as A
+participant Toasts as T
+Owner -> D: open /settings
+D -> A: GET
+alt 200
+  A --> D: NodeSettings
+else 404 (issue 047 not served)
+  D -> D: name and agents from /api/node, spec defaults
+end
+Owner -> D: Accept jobs switch on
+D -> C: open (switch stays off)
+Owner -> C: I understand, accept jobs
+C -> A: PUT {accepting: true}
+alt 2xx
+  C --> D: accepted, switch on
+else error
+  C -> C: "Accepting is still off." + reason
+end
+Owner -> D: Save
+D -> D: name 1-64, timeout whole seconds
+D -> A: PUT {name, slots, kinds, labels, agents}
+alt 2xx
+  D -> T: Settings saved
+  D -> Owner: back to /jobs
+else 400
+  D -> D: field errors, focus first
+else other
+  D -> D: "Settings weren't saved." edits kept
+end
+@enduml

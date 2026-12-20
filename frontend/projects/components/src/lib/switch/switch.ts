@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -22,7 +23,9 @@ import {
   selector: 'tutti-switch',
   templateUrl: './switch.html',
   styleUrl: './switch.scss',
+  imports: [NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.switch--label-before]': 'labelBefore()' },
 })
 export class Switch {
   private readonly controlRef = viewChild.required<ElementRef<HTMLButtonElement>>('control');
@@ -30,6 +33,8 @@ export class Switch {
   readonly checked = model(false);
   readonly label = input.required<string>();
   readonly manual = input(false, { transform: booleanAttribute });
+  /** Visible text first and the switch at the row's end (MP New job "Push commits"). */
+  readonly labelBefore = input(false, { transform: booleanAttribute });
   readonly disabled = input(false, { transform: booleanAttribute });
   readonly name = input('');
   readonly toggleRequest = output<boolean>();
