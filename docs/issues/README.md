@@ -239,7 +239,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 146 | [Film J11 · Cancel or retry a job](146-film-j11.md) | Slice | Completed |
 | 147 | [Film J12 · Run a multi-stage pipeline](147-film-j12.md) | Slice | Completed |
 | 148 | [Film J14 · Recover interrupted jobs](148-film-j14.md) | Slice | Completed |
-| 149 | [Film J15 · Stay in sync through network drops](149-film-j15.md) | Slice | Open |
+| 149 | [Film J15 · Stay in sync through network drops](149-film-j15.md) | Slice | Completed |
 | 150 | [Film J16 · Install the node service](150-film-j16.md) | Slice | Open |
 | 151 | [Film J17 · Diagnose the factory](151-film-j17.md) | Slice | Open |
 | 152 | [Film J18 · Connect a client program](152-film-j18.md) | Slice | Open |

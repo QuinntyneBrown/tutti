@@ -22,7 +22,7 @@ Give every [journey](../journeys.md) a film in the [video library](../video/READ
 - [x] [146 — J11 · Cancel or retry a job](146-film-j11.md)
 - [x] [147 — J12 · Run a multi-stage pipeline](147-film-j12.md)
 - [x] [148 — J14 · Recover interrupted jobs](148-film-j14.md)
-- [ ] [149 — J15 · Stay in sync through network drops](149-film-j15.md)
+- [x] [149 — J15 · Stay in sync through network drops](149-film-j15.md)
 - [ ] [150 — J16 · Install the node service](150-film-j16.md)
 - [ ] [151 — J17 · Diagnose the factory](151-film-j17.md)
 - [ ] [152 — J18 · Connect a client program](152-film-j18.md)

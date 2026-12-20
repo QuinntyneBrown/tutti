@@ -1,0 +1,65 @@
+{
+  "voice": "af_heart",
+  "bpm": 120,
+  "beatsPerBar": 4,
+  "gapBeats": 1,
+  "outroSeconds": 3,
+  "music": {
+    "file": "../assets/music/en-la-playa-soca.mp3",
+    "offset": 0.27,
+    "duckDb": 16,
+    "betweenDb": 5,
+    "fadeSeconds": 2
+  },
+  "scenes": [
+    {
+      "id": "open",
+      "bars": 5,
+      "lines": [
+        "When the network splits, two computers can have different views of the same queue. Follow one missing update."
+      ]
+    },
+    {
+      "id": "presence",
+      "bars": 5,
+      "lines": [
+        "Start on Computers. This factory has just one member. In a larger factory, look for changes in each peer’s status."
+      ]
+    },
+    {
+      "id": "split",
+      "bars": 6,
+      "lines": [
+        "Imagine a desktop loses contact with a laptop. Both can accept local jobs, keep running work and coordinate with peers they can reach."
+      ]
+    },
+    {
+      "id": "wake",
+      "bars": 5,
+      "lines": [
+        "When the laptop wakes or changes networks, Tutti reopens its network connections, rejoins the multicast group and announces itself immediately."
+      ]
+    },
+    {
+      "id": "sync",
+      "bars": 6,
+      "lines": [
+        "Each announcement lists the sequence reached without gaps for each source. The desktop sees it is one behind and asks for event forty two."
+      ]
+    },
+    {
+      "id": "claims",
+      "bars": 6,
+      "lines": [
+        "If both computers claimed the same job, the earlier claim wins. The node identifier breaks a tie. The losing computer stops its run."
+      ]
+    },
+    {
+      "id": "close",
+      "bars": 5,
+      "lines": [
+        "Check the ring for the returning computer. Then open the job history to see how the run ended."
+      ]
+    }
+  ]
+}
