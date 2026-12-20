@@ -1,6 +1,6 @@
 # 032 — Presence announcements and peer liveness
 
-**Status:** Open · **Claimed by:** stream A · **Type:** Slice · **Journey:** J13 · **Effort:** 3 days
+**Status:** Completed · **Type:** Slice · **Journey:** J13 · **Effort:** 3 days
 
 Epic: [028 — Mesh protocol](028-epic-mesh-protocol.md)
 
@@ -43,11 +43,17 @@ Write each test first and watch it fail for the expected reason.
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
 - [x] 3. Magic Patterns design confirmed (UI) — N/A: no visible change
 - [x] 4. HTML mocks match the design (UI) — N/A: no visible change
 - [x] 5. Design system updated (UI) — N/A: no visible change
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+
+## Notes
+
+- `CurrentFactory` (`backend/src/Tutti.Node/Factory`) holds the membership; 038/039 set and persist it, tests call `TestNode.JoinFactory`.
+- `GET /api/peers` returns `nodeId`, `name`, `status`, `address`, `port`, `protocolVersion`, `capabilities`, `totalSlots`, `freeSlots`, `accepting`, `runningJobs`, `lastSeen`, `clockSkew` (camelCase, status lower-case).
+- `JobWorker.RunningJobIds` added for the announcement; `SimulatedNetwork.DeliveredTo(name)` added for tests.

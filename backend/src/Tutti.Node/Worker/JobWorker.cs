@@ -46,6 +46,9 @@ public sealed class JobWorker(
 
     public int RunningCount { get { lock (_gate) return _running.Count; } }
 
+    /// <summary>The jobs running on this node now, for its announcements (L2-008).</summary>
+    public IReadOnlyList<Guid> RunningJobIds { get { lock (_gate) return _running.Keys.ToList(); } }
+
     /// <summary>Asks the loop to look for work now.</summary>
     public void Wake() => _wake.Release();
 

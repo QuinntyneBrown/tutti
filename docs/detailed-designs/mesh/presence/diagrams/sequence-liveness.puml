@@ -1,0 +1,32 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — A peer goes quiet — Presence announcements and peer liveness
+
+participant "TimeProvider" as t
+box "Backend — Tutti.Node" #D1FADF
+  participant "PresenceService" as p
+  participant "PeerTable" as tb
+end box
+participant "IRealtimeNotifier" as rt
+loop every 500 ms
+  t -> p : timer
+  p -> tb : Evaluate()
+  alt last seen 7 s ago or more
+    tb -> tb : Online -> Suspect
+    tb -> rt : Publish(peers)
+  else last seen 15 s ago or more
+    tb -> tb : Suspect -> Offline
+    tb -> rt : Publish(peers)
+  end
+end
+note over p, tb : A Leave sets Offline at once; one valid Announce sets Online at once
+@enduml

@@ -1,0 +1,34 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Two nodes find each other — Presence announcements and peer liveness
+
+box "Node A" #D1FADF
+  participant "PresenceService" as pa
+end box
+participant "Multicast group" as g
+box "Node B" #D1FADF
+  participant "PresenceService" as pb
+  participant "PeerTable" as tb
+end box
+participant "UI" as ui
+pa -> pa : factory joined
+pa -> g : Announce (at once)
+g -> pb : datagram
+pb -> pb : open, replay check, not own ID
+pb -> tb : Seen(A, endpoint, announce)
+tb -> ui : peers scope (A online)
+loop every 2 s +/- 250 ms
+  pa -> g : Announce (current slots, jobs)
+  g -> pb : datagram
+  pb -> tb : Seen(A, ...)
+end
+@enduml

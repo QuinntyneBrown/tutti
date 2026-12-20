@@ -8,10 +8,10 @@ namespace Tutti.Testing;
 public static class TestServices
 {
     /// <summary>Replaces every seam with its in-memory fake (L2-057 AC1).</summary>
-    public static IServiceCollection AddTuttiFakes(this IServiceCollection services, SimulatedNetwork? network = null, string nodeName = "node")
+    public static IServiceCollection AddTuttiFakes(this IServiceCollection services, SimulatedNetwork? network = null, string nodeName = "node", FakeTimeProvider? time = null)
     {
         BlockRealWorld.Touch();
-        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        time ??= new FakeTimeProvider(DateTimeOffset.UtcNow);
         network ??= new SimulatedNetwork(time, seed: 1);
         services.RemoveAll<TimeProvider>().AddSingleton<TimeProvider>(time).AddSingleton(time);
         services.RemoveAll<IAgentRunner>().AddSingleton<FakeAgentRunner>().AddSingleton<IAgentRunner>(sp => sp.GetRequiredService<FakeAgentRunner>());

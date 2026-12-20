@@ -85,6 +85,13 @@ public static class NodeApp
         builder.Services.AddHostedService<MeshNetworkStartup>();
         builder.Services.AddSingleton<IMeshTransport>(sp => UdpMeshTransport.Open(
             sp.GetRequiredService<MeshOptions>(), sp.GetRequiredService<MeshNetworkStatus>().Current, sp.GetRequiredService<ILogger<UdpMeshTransport>>()));
+        // L2-008, L2-009: factory membership, presence and the peer list.
+        builder.Services.AddSingleton<Tutti.Node.Factory.CurrentFactory>();
+        builder.Services.AddSingleton<Tutti.Node.Presence.PeerTable>();
+        builder.Services.AddSingleton<Tutti.Node.Presence.LocalAnnouncement>();
+        builder.Services.AddSingleton<MeshMetrics>();
+        builder.Services.AddSingleton<SequenceCounter>();
+        builder.Services.AddHostedService<Tutti.Node.Presence.PresenceService>();
         configure?.Invoke(builder);
 
         var app = builder.Build();

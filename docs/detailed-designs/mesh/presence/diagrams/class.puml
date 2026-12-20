@@ -1,0 +1,58 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Presence announcements and peer liveness
+
+class FactoryMembership <<record>> {
+  +FactoryId: Guid
+  +Name: string
+  +Secret: byte[]
+}
+class CurrentFactory {
+  +Membership: FactoryMembership?
+  +Set(membership)
+  +Clear()
+  +WaitAsync(ct): FactoryMembership
+}
+enum PeerStatus {
+  Online
+  Suspect
+  Offline
+}
+class Peer <<record>> {
+  +NodeId, Name, Status
+  +Endpoint, ProtocolVersion
+  +Capabilities, TotalSlots, FreeSlots
+  +Accepting, RunningJobs
+  +LastSeen, ClockSkew
+}
+class PeerTable {
+  +OnlineAfter = 7 s
+  +OfflineAfter = 15 s
+  +Seen(sender, from, announce)
+  +Left(sender)
+  +Evaluate()
+  +Snapshot(): list
+}
+class PresenceService {
+  +Interval = 2 s
+  +Jitter = 250 ms
+}
+class LocalAnnouncement {
+  +Build(endpoint): Announce
+}
+CurrentFactory --> FactoryMembership
+PeerTable *-- Peer
+Peer --> PeerStatus
+PresenceService --> CurrentFactory
+PresenceService --> PeerTable
+PresenceService --> LocalAnnouncement
+@enduml

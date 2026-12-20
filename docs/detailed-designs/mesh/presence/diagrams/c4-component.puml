@@ -1,0 +1,23 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Presence announcements and peer liveness
+
+Container_Boundary(n, "Tutti node") {
+  Component(factory, "CurrentFactory", "Service", "Factory ID and secret, or none")
+  Component(presence, "PresenceService", "Hosted service", "Announce loop, receive loop, liveness timer")
+  Component(local, "LocalAnnouncement", "Service", "Builds this node's Announce")
+  Component(table, "PeerTable", "Service", "Peers and their status")
+  Component(api, "GET /api/peers", "Endpoint", "Peer list")
+  Component(rt, "IRealtimeNotifier", "Seam", "peers scope")
+  Component(mesh, "MeshSender + MeshInbox", "Mesh", "Seal, open, replay check")
+}
+System_Ext(net, "IMeshTransport", "Seam")
+Rel(presence, factory, "waits for membership")
+Rel(presence, local, "Build()")
+Rel(presence, mesh, "Seal / RunAsync")
+Rel(mesh, net, "datagrams")
+Rel(presence, table, "Seen, Left, Evaluate")
+Rel(table, rt, "Publish(peers)")
+Rel(api, table, "Snapshot()")
+@enduml

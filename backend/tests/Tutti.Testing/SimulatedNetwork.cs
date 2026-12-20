@@ -24,6 +24,12 @@ public sealed class SimulatedNetwork(TimeProvider time, int seed)
     public TimeSpan Latency { get; set; }
     public int DeliveredCount => Volatile.Read(ref _delivered);
 
+    /// <summary>How many datagrams have been delivered to one member.</summary>
+    public int DeliveredTo(string name)
+    {
+        lock (_gate) return _members.TryGetValue(name, out var m) ? Volatile.Read(ref m.Delivered) : 0;
+    }
+
     public IMeshTransport Join(string name)
     {
         lock (_gate)
@@ -77,7 +83,11 @@ public sealed class SimulatedNetwork(TimeProvider time, int seed)
 
     private void Deliver(SimulatedTransport receiver, ReceivedDatagram datagram)
     {
-        if (receiver.Inbox.Writer.TryWrite(datagram)) Interlocked.Increment(ref _delivered);
+        if (receiver.Inbox.Writer.TryWrite(datagram))
+        {
+            Interlocked.Increment(ref _delivered);
+            Interlocked.Increment(ref receiver.Delivered);
+        }
     }
 
     private bool CanReach(string a, string b) =>
@@ -88,6 +98,7 @@ public sealed class SimulatedNetwork(TimeProvider time, int seed)
         public string Name { get; } = name;
         public IPEndPoint LocalEndpoint { get; } = endpoint;
         public Channel<ReceivedDatagram> Inbox { get; } = Channel.CreateUnbounded<ReceivedDatagram>();
+        public int Delivered;
 
         public ValueTask SendMulticastAsync(ReadOnlyMemory<byte> datagram, CancellationToken cancellationToken = default)
         {

@@ -1,0 +1,251 @@
+using System.Net;
+using Tutti.Node.Factory;
+using Tutti.Node.Mesh;
+using Tutti.Node.Agents;
+using Tutti.Node.Health;
+using Tutti.Node.Ledger;
+using Tutti.Node.Seams;
+using Tutti.Node.Storage;
+using Tutti.Node.Worker;
+
+namespace Tutti.Node.Presence;
+
+public enum PeerStatus { Online, Suspect, Offline }
+
+/// <summary>One peer as the node last saw it (L2-008, L2-009).</summary>
+public sealed record Peer(
+    Guid NodeId,
+    string Name,
+    PeerStatus Status,
+    string Address,
+    int Port,
+    int ProtocolVersion,
+    IReadOnlyList<string> Capabilities,
+    int TotalSlots,
+    int FreeSlots,
+    bool Accepting,
+    IReadOnlyList<Guid> RunningJobs,
+    DateTimeOffset LastSeen,
+    bool ClockSkew);
+
+/// <summary>The peers of the current factory and their liveness (L2-009).</summary>
+public sealed class PeerTable(TimeProvider time, IRealtimeNotifier notifier)
+{
+    public static readonly TimeSpan SuspectAfter = TimeSpan.FromSeconds(7);
+    public static readonly TimeSpan OfflineAfter = TimeSpan.FromSeconds(15);
+    private static readonly string[] Scope = ["peers"];
+
+    private readonly Lock _gate = new();
+    private readonly Dictionary<Guid, Peer> _peers = [];
+
+    /// <summary>Peers whose last datagram was rejected for clock skew; set by presence from its replay guard.</summary>
+    public Func<IReadOnlyCollection<Guid>> Skewed { get; set; } = () => [];
+
+    /// <summary>Records an authenticated Announce: the peer is online at once (L2-009 AC2).</summary>
+    public void Seen(Guid sender, IPEndPoint from, Announce announce)
+    {
+        var endpoint = announce.Endpoint.Address.Equals(IPAddress.Any) ? new IPEndPoint(from.Address, announce.Endpoint.Port) : announce.Endpoint;
+        var peer = new Peer(sender, announce.NodeName, PeerStatus.Online, endpoint.Address.ToString(), endpoint.Port, announce.ProtocolVersion,
+            announce.Capabilities, announce.TotalSlots, announce.FreeSlots, announce.Accepting, announce.RunningJobs, time.GetUtcNow(), false);
+        bool changed;
+        lock (_gate)
+        {
+            changed = !_peers.TryGetValue(sender, out var old) || !SameView(old, peer);
+            _peers[sender] = peer;
+        }
+        if (changed) notifier.Publish(Scope);
+    }
+
+    /// <summary>A Leave: the peer is offline at once.</summary>
+    public void Left(Guid sender)
+    {
+        lock (_gate)
+        {
+            if (!_peers.TryGetValue(sender, out var old) || old.Status == PeerStatus.Offline) return;
+            _peers[sender] = old with { Status = PeerStatus.Offline };
+        }
+        notifier.Publish(Scope);
+    }
+
+    /// <summary>Moves peers to suspect or offline by the age of their last message (L2-009 AC1, AC3).</summary>
+    public void Evaluate()
+    {
+        var now = time.GetUtcNow();
+        var changed = false;
+        lock (_gate)
+        {
+            foreach (var peer in _peers.Values.ToList())
+            {
+                if (peer.Status == PeerStatus.Offline) continue;
+                var age = now - peer.LastSeen;
+                var status = age >= OfflineAfter ? PeerStatus.Offline : age >= SuspectAfter ? PeerStatus.Suspect : PeerStatus.Online;
+                if (status == peer.Status) continue;
+                _peers[peer.NodeId] = peer with { Status = status };
+                changed = true;
+            }
+        }
+        if (changed) notifier.Publish(Scope);
+    }
+
+    /// <summary>Forgets every peer, when the node leaves its factory.</summary>
+    public void Clear()
+    {
+        lock (_gate)
+        {
+            if (_peers.Count == 0) return;
+            _peers.Clear();
+        }
+        notifier.Publish(Scope);
+    }
+
+    public IReadOnlyList<Peer> Snapshot()
+    {
+        var skewed = Skewed();
+        lock (_gate)
+            return _peers.Values
+                .Select(p => p with { ClockSkew = skewed.Contains(p.NodeId) })
+                .OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ThenBy(p => p.NodeId)
+                .ToList();
+    }
+
+    private static bool SameView(Peer a, Peer b) =>
+        a.Status == b.Status && a.Name == b.Name && a.Address == b.Address && a.Port == b.Port
+        && a.ProtocolVersion == b.ProtocolVersion && a.TotalSlots == b.TotalSlots && a.FreeSlots == b.FreeSlots
+        && a.Accepting == b.Accepting && a.Capabilities.SequenceEqual(b.Capabilities) && a.RunningJobs.SequenceEqual(b.RunningJobs);
+}
+
+/// <summary>Builds this node's Announce from its current state (L2-008).</summary>
+public sealed class LocalAnnouncement(CurrentNode current, AgentRegistry agents, JobWorker worker)
+{
+    public Announce Build(IPEndPoint endpoint)
+    {
+        var slots = worker.Slots;
+        var running = worker.RunningJobIds;
+        return new Announce(
+            current.Identity?.Name ?? Environment.MachineName,
+            EnvelopeLayout.ProtocolVersion,
+            endpoint,
+            agents.Capabilities,
+            slots,
+            Math.Max(0, slots - running.Count),
+            Accepting: true, // owner consent comes with 048
+            running,
+            Digest: []);     // the ledger digest comes with 044
+    }
+}
+
+/// <summary>Announces this node and tracks its peers while it is a member of a factory (L2-008, L2-009).</summary>
+public sealed class PresenceService(
+    CurrentFactory factory,
+    NodeHealth health,
+    CurrentNode current,
+    IServiceProvider services,
+    PeerTable peers,
+    LocalAnnouncement local,
+    MeshMetrics metrics,
+    LedgerClock clock,
+    SequenceCounter sequences,
+    TimeProvider time,
+    ILogger<PresenceService> logger) : BackgroundService
+{
+    public static readonly TimeSpan Interval = TimeSpan.FromSeconds(2);
+    public static readonly TimeSpan Jitter = TimeSpan.FromMilliseconds(250);
+    public static readonly TimeSpan LivenessTick = TimeSpan.FromMilliseconds(500);
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            FactoryMembership membership;
+            try
+            {
+                membership = await factory.WaitAsync(stoppingToken);
+                while (!health.CanJoinMesh || current.Identity is null) await Task.Delay(LivenessTick, time, stoppingToken);
+            }
+            catch (OperationCanceledException) { return; }
+
+            await RunMembershipAsync(membership, current.Identity!.NodeId, stoppingToken);
+        }
+    }
+
+    private async Task RunMembershipAsync(FactoryMembership membership, Guid self, CancellationToken stoppingToken)
+    {
+        using var scope = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
+        void OnChanged(FactoryMembership? now) { if (!ReferenceEquals(now, membership)) scope.Cancel(); }
+        factory.Changed += OnChanged;
+        try
+        {
+            if (!ReferenceEquals(factory.Membership, membership)) return;
+
+            var transport = services.GetRequiredService<IMeshTransport>();
+            var codec = new EnvelopeCodec(MeshKey.Derive(membership.Secret));
+            var sender = new MeshSender(codec, sequences, clock, membership.FactoryId, self);
+            var guard = new ReplayGuard(time);
+            peers.Skewed = () => guard.SkewedPeers;
+            var inbox = new MeshInbox(codec, metrics, guard, clock);
+            logger.LogInformation("Presence started in factory {Factory} ({FactoryId})", membership.Name, membership.FactoryId);
+
+            ValueTask Handle(ReceivedMessage m)
+            {
+                if (m.Header.Sender == self || m.Header.FactoryId != membership.FactoryId) return ValueTask.CompletedTask;
+                switch (m.Message)
+                {
+                    case Announce announce: peers.Seen(m.Header.Sender, m.From, announce); break;
+                    case Leave: peers.Left(m.Header.Sender); break;
+                }
+                return ValueTask.CompletedTask;
+            }
+
+            var token = scope.Token;
+            var loops = new[]
+            {
+                AnnounceLoopAsync(transport, sender, new Random(self.GetHashCode()), token),
+                inbox.RunAsync(transport, Handle, token),
+                LivenessLoopAsync(token),
+            };
+            try { await Task.WhenAll(loops); }
+            catch (OperationCanceledException) { }
+
+            // Leaving the factory or stopping the node: tell the peers at once (L2-009).
+            try { await transport.SendMulticastAsync(sender.Seal(new Leave()), CancellationToken.None); }
+            catch (Exception ex) { logger.LogDebug(ex, "Could not send Leave"); }
+        }
+        finally
+        {
+            factory.Changed -= OnChanged;
+            peers.Skewed = () => [];
+            peers.Clear();
+        }
+    }
+
+    private async Task AnnounceLoopAsync(IMeshTransport transport, MeshSender sender, Random random, CancellationToken token)
+    {
+        try
+        {
+            while (!token.IsCancellationRequested)
+            {
+                try
+                {
+                    await transport.SendMulticastAsync(sender.Seal(local.Build(transport.LocalEndpoint)), token);
+                }
+                catch (MessageTooLargeException ex)
+                {
+                    logger.LogWarning("This node's announcement does not fit in one datagram: {Error}", ex.Message);
+                }
+                var jitter = TimeSpan.FromMilliseconds(random.Next(-(int)Jitter.TotalMilliseconds, (int)Jitter.TotalMilliseconds + 1));
+                await Task.Delay(Interval + jitter, time, token);
+            }
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private async Task LivenessLoopAsync(CancellationToken token)
+    {
+        try
+        {
+            using var timer = new PeriodicTimer(LivenessTick, time);
+            while (await timer.WaitForNextTickAsync(token)) peers.Evaluate();
+        }
+        catch (OperationCanceledException) { }
+    }
+}

@@ -1,0 +1,11 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Presence announcements and peer liveness
+
+Person(user, "User", "Sees the factory's computers")
+System(node, "Tutti node", "Announces itself and tracks its peers")
+System_Ext(peers, "Peer nodes", "Same factory, same subnet")
+Rel(user, node, "GET /api/peers, peers scope over SSE")
+BiRel(node, peers, "Announce every 2 s, Leave", "UDP multicast")
+@enduml

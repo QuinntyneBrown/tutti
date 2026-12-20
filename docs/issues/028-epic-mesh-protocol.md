@@ -15,7 +15,7 @@ Tick a slice when its issue is Completed. Each slice is no more than 4 days.
 - [x] [029 — Message envelope and AEAD encryption](029-message-envelope-and-encryption.md) — 3 days
 - [x] [030 — Replay protection and hybrid logical clock](030-replay-protection-and-hlc.md) — 3 days
 - [x] [031 — UDP multicast transport and interface selection](031-udp-transport-and-interfaces.md) — 3 days
-- [ ] [032 — Presence announcements and peer liveness](032-presence-and-liveness.md) — 3 days
+- [x] [032 — Presence announcements and peer liveness](032-presence-and-liveness.md) — 3 days
 - [ ] [033 — Protocol versioning and incompatible peers](033-protocol-versioning.md) — 1.5 days
 - [ ] [034 — Reliable directed messages](034-reliable-directed-messages.md) — 3 days
 - [ ] [035 — Chunked payload transfer](035-chunked-transfers.md) — 3.5 days

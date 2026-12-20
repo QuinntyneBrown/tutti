@@ -43,6 +43,24 @@ public sealed class TestNode : WebApplicationFactory<Program>
 
     private readonly Dictionary<string, string> _settings = [];
     private List<Tutti.Node.Seams.NetworkInterfaceInfo>? _interfaces;
+    private SimulatedNetwork? _network;
+    private Microsoft.Extensions.Time.Testing.FakeTimeProvider? _time;
+    private string _meshName = "node";
+
+    /// <summary>Puts the node on a shared simulated network and clock, under a name; call before first use.</summary>
+    public TestNode OnNetwork(SimulatedNetwork network, Microsoft.Extensions.Time.Testing.FakeTimeProvider time, string name)
+    {
+        (_network, _time, _meshName) = (network, time, name);
+        return this;
+    }
+
+    /// <summary>Makes the node a member of a factory, as creating or joining one will (038, 039).</summary>
+    public TestNode JoinFactory(Tutti.Node.Factory.FactoryMembership membership)
+    {
+        _ = Server;
+        Services.GetRequiredService<Tutti.Node.Factory.CurrentFactory>().Set(membership);
+        return this;
+    }
 
     /// <summary>The network interfaces the node sees; call before the node is first used.</summary>
     public TestNode WithInterfaces(params Tutti.Node.Seams.NetworkInterfaceInfo[] interfaces)
@@ -90,7 +108,7 @@ public sealed class TestNode : WebApplicationFactory<Program>
         builder.ConfigureLogging(l => l.AddProvider(Logs));
         builder.ConfigureTestServices(services =>
         {
-            services.AddTuttiFakes();
+            services.AddTuttiFakes(_network, _meshName, _time);
             if (_interfaces is not null)
                 services.AddSingleton(new FakeNetworkInterfaces { Interfaces = _interfaces });
         });
