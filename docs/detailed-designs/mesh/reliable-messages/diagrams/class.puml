@@ -1,0 +1,49 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Reliable directed messages
+
+abstract class MeshMessage
+abstract class DirectedMessage {
+  +MessageId: ulong
+}
+class EventsRequest {
+  +Origin: Guid
+  +FromSeq: long
+  +ToSeq: long
+}
+class Ack {
+  +AckedSequence: ulong  (message ID)
+}
+MeshMessage <|-- DirectedMessage
+DirectedMessage <|-- EventsRequest
+MeshMessage <|-- Ack
+enum Delivery {
+  Delivered
+  PeerUnreachable
+}
+class ReliableMessenger {
+  +Backoff = 200, 400, 800, 1600 ms
+  +FinalWait = 400 ms
+  +SendAsync(peer, to, message, ct): Delivery
+  +HandleAsync(received): bool
+  +Received: event
+}
+class SequenceWindow {
+  +TryAccept(n): bool
+}
+class MeshSession {
+  +Current: ActiveMesh?
+}
+ReliableMessenger ..> Delivery
+ReliableMessenger *-- SequenceWindow : per sender
+MeshSession --> ReliableMessenger
+@enduml

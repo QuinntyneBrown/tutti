@@ -92,6 +92,7 @@ public static class NodeApp
         builder.Services.AddSingleton<Tutti.Node.Presence.LocalAnnouncement>();
         builder.Services.AddSingleton<MeshMetrics>();
         builder.Services.AddSingleton<SequenceCounter>();
+        builder.Services.AddSingleton<MeshSession>();
         builder.Services.AddHostedService<Tutti.Node.Presence.PresenceService>();
         configure?.Invoke(builder);
 

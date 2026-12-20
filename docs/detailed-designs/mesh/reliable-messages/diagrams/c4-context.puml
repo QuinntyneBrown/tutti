@@ -1,0 +1,10 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Reliable directed messages
+
+System(a, "Tutti node A", "Sends a directed message: claim, cancel, events request")
+System(b, "Tutti node B", "Acknowledges every copy, acts once")
+Rel(a, b, "Directed message, retried", "UDP unicast")
+Rel(b, a, "Ack(messageId)", "UDP unicast")
+@enduml

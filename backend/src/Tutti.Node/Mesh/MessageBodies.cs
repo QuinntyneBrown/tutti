@@ -17,6 +17,7 @@ public static class MessageBodies
     public static byte[] Write(MeshMessage message)
     {
         var w = new BodyWriter();
+        if (message is DirectedMessage directed) w.UInt64(directed.MessageId);
         switch (message)
         {
             case Announce a:
@@ -37,6 +38,11 @@ public static class MessageBodies
                 break;
             case Ack ack:
                 w.UInt64(ack.AckedSequence);
+                break;
+            case EventsRequest e:
+                w.Guid(e.Origin);
+                w.Int64(e.FromSeq);
+                w.Int64(e.ToSeq);
                 break;
             default:
                 throw new ArgumentException($"No body codec for {message.GetType().Name}.", nameof(message));
@@ -70,6 +76,11 @@ public static class MessageBodies
                 return new Leave();
             case MeshMessageType.Ack:
                 return new Ack(r.UInt64());
+            case MeshMessageType.EventsRequest:
+            {
+                var id = r.UInt64();
+                return new EventsRequest(r.Guid(), r.Int64(), r.Int64()) { MessageId = id };
+            }
             default:
                 return null;
         }

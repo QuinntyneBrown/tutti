@@ -8,6 +8,7 @@ public enum MeshMessageType : byte
     Announce = 1,
     Leave = 2,
     Ack = 3,
+    EventsRequest = 10,
 }
 
 /// <summary>A typed message body. Equality is by value, including list contents.</summary>
@@ -58,4 +59,19 @@ public sealed record Leave : MeshMessage
 public sealed record Ack(ulong AckedSequence) : MeshMessage
 {
     public override MeshMessageType Type => MeshMessageType.Ack;
+}
+
+/// <summary>
+/// A message for one peer that must be acknowledged (L2-014). <see cref="MessageId"/> is the same for every
+/// attempt, and the receiver acts on each ID once.
+/// </summary>
+public abstract record DirectedMessage : MeshMessage
+{
+    public ulong MessageId { get; init; }
+}
+
+/// <summary>Asks a peer for the ledger events of one origin, inclusive (L2-017).</summary>
+public sealed record EventsRequest(Guid Origin, long FromSeq, long ToSeq) : DirectedMessage
+{
+    public override MeshMessageType Type => MeshMessageType.EventsRequest;
 }

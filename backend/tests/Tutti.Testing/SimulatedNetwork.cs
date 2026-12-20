@@ -21,6 +21,9 @@ public sealed class SimulatedNetwork(TimeProvider time, int seed)
     private int _delivered;
 
     public double LossRate { get; set; }
+
+    /// <summary>Scripted loss: return true to drop the datagram from one member to another.</summary>
+    public Func<string, string, bool>? DropWhen { get; set; }
     public TimeSpan Latency { get; set; }
     public int DeliveredCount => Volatile.Read(ref _delivered);
 
@@ -64,6 +67,7 @@ public sealed class SimulatedNetwork(TimeProvider time, int seed)
         {
             receivers = _members.Values
                 .Where(m => m != from && (to is null || m.LocalEndpoint.Equals(to)) && CanReach(from.Name, m.Name))
+                .Where(m => DropWhen is null || !DropWhen(from.Name, m.Name))
                 .Where(_ => LossRate <= 0 || _random.NextDouble() >= LossRate)
                 .ToList();
         }

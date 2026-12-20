@@ -1,0 +1,22 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Reliable directed messages
+
+Container_Boundary(n, "Tutti node") {
+  Component(session, "MeshSession", "Service", "The current membership's sender and messenger")
+  Component(messenger, "ReliableMessenger", "Service", "Retries, acks, deduplication")
+  Component(sender, "MeshSender", "Service", "A fresh envelope per attempt")
+  Component(seq, "SequenceCounter", "Service", "Message IDs")
+  Component(table, "PeerTable", "Service", "unreachable flag")
+  Component(app, "Directed handlers", "Later slices", "Claim, cancel, events request")
+}
+System_Ext(net, "IMeshTransport", "Seam")
+Rel(app, session, "SendAsync(peer, message)")
+Rel(session, messenger, "")
+Rel(messenger, seq, "Next() for the message ID")
+Rel(messenger, sender, "Seal")
+Rel(messenger, net, "SendUnicastAsync")
+Rel(messenger, table, "Unreachable(peer)")
+Rel(messenger, app, "Received, once")
+@enduml

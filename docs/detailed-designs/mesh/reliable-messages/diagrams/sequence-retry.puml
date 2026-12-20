@@ -1,0 +1,37 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Lost message and lost Ack — Reliable directed messages
+
+box "Node A" #D1FADF
+  participant "ReliableMessenger" as a
+end box
+participant "Network" as n
+box "Node B" #D1FADF
+  participant "ReliableMessenger" as b
+  participant "Handler" as h
+end box
+a -> n : attempt 1 (seq 41, id 40)
+n -x b : lost
+a -> a : wait 200 ms
+a -> n : attempt 2 (seq 42, id 40)
+n -> b : delivered
+b -> h : Received (id 40 is new)
+b -> n : Ack(40)
+n -x a : lost
+a -> a : wait 400 ms
+a -> n : attempt 3 (seq 43, id 40)
+n -> b : delivered
+b -> b : id 40 already seen: no handler call
+b -> n : Ack(40)
+n -> a : Ack(40)
+a -> a : Delivered
+@enduml

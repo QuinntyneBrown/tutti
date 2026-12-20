@@ -26,7 +26,8 @@ public sealed record Peer(
     bool Accepting,
     IReadOnlyList<Guid> RunningJobs,
     DateTimeOffset LastSeen,
-    bool ClockSkew);
+    bool ClockSkew,
+    bool Unreachable = false);
 
 /// <summary>The peers of the current factory and their liveness (L2-009).</summary>
 public sealed class PeerTable(TimeProvider time, IRealtimeNotifier notifier)
@@ -54,6 +55,17 @@ public sealed class PeerTable(TimeProvider time, IRealtimeNotifier notifier)
             _peers[sender] = peer;
         }
         if (changed) notifier.Publish(Scope);
+    }
+
+    /// <summary>Directed messages to the peer failed (L2-014 AC2); cleared by its next Announce.</summary>
+    public void Unreachable(Guid sender)
+    {
+        lock (_gate)
+        {
+            if (!_peers.TryGetValue(sender, out var old) || old.Unreachable) return;
+            _peers[sender] = old with { Unreachable = true };
+        }
+        notifier.Publish(Scope);
     }
 
     /// <summary>A datagram on another major version from this factory (L2-013).</summary>
@@ -164,6 +176,7 @@ public sealed class PresenceService(
     MeshMetrics metrics,
     LedgerClock clock,
     SequenceCounter sequences,
+    MeshSession session,
     TimeProvider time,
     ILogger<PresenceService> logger) : BackgroundService
 {
@@ -202,17 +215,24 @@ public sealed class PresenceService(
             var guard = new ReplayGuard(time);
             peers.Skewed = () => guard.SkewedPeers;
             var inbox = new MeshInbox(codec, metrics, guard, clock);
+            var messenger = new ReliableMessenger(sender, transport, sequences, time, peers.Unreachable);
+            session.Set(new ActiveMesh(membership.FactoryId, self, sender, messenger, transport));
             logger.LogInformation("Presence started in factory {Factory} ({FactoryId})", membership.Name, membership.FactoryId);
 
-            ValueTask Handle(ReceivedMessage m)
+            async ValueTask Handle(ReceivedMessage m)
             {
-                if (m.Header.Sender == self || m.Header.FactoryId != membership.FactoryId) return ValueTask.CompletedTask;
+                if (m.Header.Sender == self || m.Header.FactoryId != membership.FactoryId) return;
+                if (await messenger.HandleAsync(m)) return; // Acks and directed messages (L2-014)
                 switch (m.Message)
                 {
-                    case Announce announce: peers.Seen(m.Header.Sender, m.From, announce); break;
-                    case Leave: peers.Left(m.Header.Sender); break;
+                    case Announce announce:
+                        messenger.MarkReachable(m.Header.Sender);
+                        peers.Seen(m.Header.Sender, m.From, announce);
+                        break;
+                    case Leave:
+                        peers.Left(m.Header.Sender);
+                        break;
                 }
-                return ValueTask.CompletedTask;
             }
 
             var token = scope.Token;
@@ -237,6 +257,7 @@ public sealed class PresenceService(
         finally
         {
             factory.Changed -= OnChanged;
+            session.Set(null);
             peers.Skewed = () => [];
             peers.Clear();
         }

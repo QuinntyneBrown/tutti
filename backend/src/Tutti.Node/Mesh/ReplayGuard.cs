@@ -10,7 +10,7 @@ public sealed class ReplayGuard(TimeProvider time)
     public static readonly TimeSpan MaxSkew = TimeSpan.FromSeconds(120);
 
     private readonly Lock _gate = new();
-    private readonly Dictionary<Guid, SenderWindow> _windows = [];
+    private readonly Dictionary<Guid, SequenceWindow> _windows = [];
     private readonly HashSet<Guid> _skewed = [];
 
     /// <summary>Senders whose last authenticated datagram was rejected for clock skew.</summary>
@@ -31,41 +31,42 @@ public sealed class ReplayGuard(TimeProvider time)
                 return RejectionReasons.ClockSkew;
             }
 
-            if (!_windows.TryGetValue(sender, out var window)) _windows[sender] = window = new SenderWindow();
+            if (!_windows.TryGetValue(sender, out var window)) _windows[sender] = window = new SequenceWindow();
             if (!window.TryAccept(sequence)) return RejectionReasons.Replay;
             _skewed.Remove(sender);
             return null;
         }
     }
+}
 
-    /// <summary>The highest sequence number accepted and a ring of 1024 bits for the numbers up to it.</summary>
-    private sealed class SenderWindow
+/// <summary>The highest sequence number accepted and a ring of 1024 bits for the numbers up to it.</summary>
+public sealed class SequenceWindow
+{
+    public const int WindowSize = 1024;
+    private readonly ulong[] _seen = new ulong[WindowSize / 64];
+    private ulong _highest;
+
+    public bool TryAccept(ulong sequence)
     {
-        private readonly ulong[] _seen = new ulong[WindowSize / 64];
-        private ulong _highest;
-
-        public bool TryAccept(ulong sequence)
+        if (sequence == 0) return false;
+        if (sequence > _highest)
         {
-            if (sequence == 0) return false;
-            if (sequence > _highest)
-            {
-                if (sequence - _highest >= WindowSize) Array.Clear(_seen);
-                else for (var n = _highest + 1; n < sequence; n++) Clear(n);
-                _highest = sequence;
-                Set(sequence);
-                return true;
-            }
-            if (_highest - sequence >= WindowSize || IsSet(sequence)) return false;
+            if (sequence - _highest >= WindowSize) Array.Clear(_seen);
+            else for (var n = _highest + 1; n < sequence; n++) Clear(n);
+            _highest = sequence;
             Set(sequence);
             return true;
         }
-
-        private bool IsSet(ulong n) => (_seen[(n % WindowSize) / 64] & (1UL << (int)(n % 64))) != 0;
-
-        private void Set(ulong n) => _seen[(n % WindowSize) / 64] |= 1UL << (int)(n % 64);
-
-        private void Clear(ulong n) => _seen[(n % WindowSize) / 64] &= ~(1UL << (int)(n % 64));
+        if (_highest - sequence >= WindowSize || IsSet(sequence)) return false;
+        Set(sequence);
+        return true;
     }
+
+    private bool IsSet(ulong n) => (_seen[(n % WindowSize) / 64] & (1UL << (int)(n % 64))) != 0;
+
+    private void Set(ulong n) => _seen[(n % WindowSize) / 64] |= 1UL << (int)(n % 64);
+
+    private void Clear(ulong n) => _seen[(n % WindowSize) / 64] &= ~(1UL << (int)(n % 64));
 }
 
 /// <summary>This node's envelope sequence numbers, reserved in persisted blocks (L2-012 AC2).</summary>

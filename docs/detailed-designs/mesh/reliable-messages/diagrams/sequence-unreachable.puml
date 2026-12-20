@@ -1,0 +1,29 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Peer never answers — Reliable directed messages
+
+participant "Caller" as c
+box "Backend — Tutti.Node" #D1FADF
+  participant "ReliableMessenger" as m
+  participant "PeerTable" as t
+end box
+participant "TimeProvider" as tp
+c -> m : SendAsync(peer, message)
+loop attempts at 0, 200, 600, 1400, 3000 ms
+  m -> m : seal and send
+  m -> tp : wait for Ack or the next delay
+end
+m -> tp : wait 400 ms after attempt 5
+m -> t : Unreachable(peer)
+m --> c : PeerUnreachable (3.4 s)
+note over t : cleared by the peer's next Announce
+@enduml
