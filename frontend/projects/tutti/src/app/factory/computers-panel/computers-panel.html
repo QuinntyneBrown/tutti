@@ -22,7 +22,12 @@
         [(selected)]="selected"
         (jobOpen)="openJob($event)"
       />
-      @if (alone() === 'searching') {
+      @if (alone() === 'isolated') {
+        <p class="computers-panel__note">
+          This computer has no usable network, so it's working on its own. It keeps running the jobs queued here and
+          shares them when it's back on the network.
+        </p>
+      } @else if (alone() === 'searching') {
         <p class="computers-panel__note">
           Other computers will appear here once this computer can find peers on the network. Until then, jobs run on
           this computer.

@@ -1,0 +1,16 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Mesh banners
+
+Component(banners, "MeshBanners", "Component", "derives the banner list")
+Component(peers, "PeersStore", "Service", "status, clockSkew, protocolVersion")
+Component(factory, "FactoryStore", "Service", "status, rotated")
+Component(mesh, "MeshStore", "Service", "isolated")
+Component(panel, "ComputersPanel", "Component", "ring alone=isolated, note")
+Component(welcome, "WelcomePage", "Component", "?join=1 opens Join")
+Rel(banners, peers, "reads")
+Rel(banners, factory, "reads")
+Rel(panel, mesh, "reads")
+Rel(banners, welcome, "Enter join code")
+@enduml

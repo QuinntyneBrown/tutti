@@ -245,9 +245,11 @@ export class SettingsDrawer {
   protected rotate(): void {
     if (this.rotating()) return;
     this.rotating.set(true);
-    this.http.post('/api/factory/rotate-secret', null).subscribe({
-      next: () => {
+    this.http.post<{ factoryId?: string; name?: string } | null>('/api/factory/rotate-secret', null).subscribe({
+      next: (rotated) => {
         this.rotating.set(false);
+        // This computer rotated it: record the new ID so the "secret was rotated" banner stays for others' rotations.
+        if (rotated?.factoryId && rotated.name) this.store.joined({ factoryId: rotated.factoryId, name: rotated.name, status: 'member' });
         this.toasts.show({
           tone: 'success',
           title: 'Secret rotated',

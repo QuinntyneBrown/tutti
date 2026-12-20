@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { ChoiceCards, NearbyFactories, WelcomeLayout, type ChoiceCard, type NearbyFactory } from '@tutti/components';
 import { CreateFactoryDialog } from '../create-factory-dialog/create-factory-dialog';
 import { JoinFactoryDialog } from '../join-factory-dialog/join-factory-dialog';
@@ -46,7 +47,8 @@ export class WelcomePage {
    */
   protected readonly nearby = signal<readonly NearbyFactory[]>([]);
   protected readonly creating = signal(false);
-  protected readonly joining = signal(false);
+  /** `?join=1` opens the join dialog at once, as the "Enter join code" banner does (L2-007 AC3). */
+  protected readonly joining = signal(inject(ActivatedRoute).snapshot.queryParamMap.has('join'));
 
   protected choose(id: string): void {
     (id === 'create' ? this.creating : this.joining).set(true);

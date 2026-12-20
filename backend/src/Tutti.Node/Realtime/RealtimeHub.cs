@@ -83,3 +83,32 @@ public sealed class LedgerChangeFeed(LedgerStore store, IRealtimeNotifier notifi
         return Task.CompletedTask;
     }
 }
+
+/// <summary>
+/// Publishes the <c>factory</c> scope when this node joins, leaves or creates a factory, when the secret rotates, and
+/// when it learns its secret changed (L2-007 AC3), so the page reloads <c>GET /api/factory</c> (issue 067).
+/// </summary>
+public sealed class FactoryChangeFeed(Factory.CurrentFactory factory, IRealtimeNotifier notifier) : IHostedService
+{
+    private static readonly string[] Scope = ["factory"];
+
+    private void OnChanged(Factory.FactoryMembership? _) => notifier.Publish(Scope);
+
+    private void OnSecretChanged(bool _) => notifier.Publish(Scope);
+
+    public Task StartAsync(CancellationToken cancellationToken)
+    {
+        factory.Changed += OnChanged;
+        factory.Rotated += OnChanged;
+        factory.SecretChangedChanged += OnSecretChanged;
+        return Task.CompletedTask;
+    }
+
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        factory.Changed -= OnChanged;
+        factory.Rotated -= OnChanged;
+        factory.SecretChangedChanged -= OnSecretChanged;
+        return Task.CompletedTask;
+    }
+}

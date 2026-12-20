@@ -5,6 +5,8 @@ import { JobDetailStore } from '../../core/job-detail-store';
 import { JobsStore } from '../../core/jobs-store';
 import { NodeInfoStore } from '../../core/node-info';
 import { PeersStore } from '../../core/peers-store';
+import { MeshStore } from '../../core/mesh-store';
+import { MeshBanners } from '../mesh-banners/mesh-banners';
 import { ActivityPanel } from '../activity-panel/activity-panel';
 import { ComputersPanel } from '../computers-panel/computers-panel';
 import { JobsPanel } from '../jobs-panel/jobs-panel';
@@ -17,7 +19,7 @@ import { JobsPanel } from '../jobs-panel/jobs-panel';
  */
 @Component({
   selector: 'app-factory-page',
-  imports: [FactoryLayout, ErrorPage, Button, Icon, RouterLink, RouterOutlet, ComputersPanel, JobsPanel, ActivityPanel],
+  imports: [FactoryLayout, ErrorPage, Button, Icon, RouterLink, RouterOutlet, MeshBanners, ComputersPanel, JobsPanel, ActivityPanel],
   templateUrl: './factory-page.html',
   styleUrl: './factory-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -27,10 +29,13 @@ export class FactoryPage {
   protected readonly detail = inject(JobDetailStore);
   private readonly jobs = inject(JobsStore);
   private readonly peers = inject(PeersStore);
+  private readonly mesh = inject(MeshStore);
 
   constructor() {
     this.jobs.load();
     this.peers.load();
+    this.mesh.load();
+    this.mesh.load();
   }
 
   protected retry(): void {

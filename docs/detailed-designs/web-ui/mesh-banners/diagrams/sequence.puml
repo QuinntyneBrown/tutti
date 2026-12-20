@@ -1,0 +1,27 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Lost and found — Mesh banners
+
+participant "PeerTable (node)" as T
+participant "/api/events" as E
+participant PeersStore as S
+participant MeshBanners as B
+actor User
+T -> E: peers (every peer offline)
+E -> S: changed {peers}
+S -> B: peers(): none online
+B -> User: warning "Lost contact with the other computers in Studio…"
+T -> E: peers (a peer online again)
+E -> S: changed {peers}
+S -> B: peers(): 1 online
+B -> User: success "Back in sync with 1 computer." (10 s)
+@enduml

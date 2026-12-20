@@ -1,0 +1,39 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Classes — Mesh banners
+
+class MeshBanners {
+  -hadPeers: Signal<boolean>
+  -backInSync: Signal<number | null>
+  -looking: Signal<boolean>
+  #banners: Signal<MeshBanner[]>
+}
+class MeshBanner {
+  id, tone, text
+  action?, act?()
+}
+class FactoryStore {
+  +factory: Signal<Factory | null>
+  +rotated: Signal<boolean>
+}
+class MeshStore {
+  +mesh: Signal<MeshHealth | null>
+  +isolated: Signal<boolean>
+  +load()
+}
+class FactoryChangeFeed <<.NET>> {
+  on Changed, Rotated, SecretChangedChanged
+  publish "factory"
+}
+MeshBanners --> MeshBanner
+MeshBanners --> FactoryStore
+@enduml

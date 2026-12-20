@@ -109,4 +109,34 @@ public class RealtimeEventsTests
         Assert.DoesNotContain(draft["title"]!.GetValue<string>(), data);
         Assert.DoesNotContain("node", data.Replace("\"scopes\"", ""));
     }
+
+    // Issue 067: joining, a secret that changed (L2-007 AC3) and a rotation each publish the factory scope.
+    [Fact]
+    public async Task Factory_changes_are_announced()
+    {
+        using var node = new TestNode();
+        var (_, events) = await ConnectAsync(node);
+        using var __ = events;
+        Assert.Equal("ready", (await events.NextAsync()).Name);
+        var factory = node.Services.GetRequiredService<Tutti.Node.Factory.CurrentFactory>();
+
+        async Task ExpectFactoryScope()
+        {
+            for (var i = 0; i < 5; i++) // other scopes may come first
+            {
+                var (name, data) = await events.NextAsync(timeoutMs: 2000);
+                if (name == "data-changed"
+                    && JsonDocument.Parse(data).RootElement.GetProperty("scopes").EnumerateArray().Any(s => s.GetString() == "factory")) return;
+            }
+            Assert.Fail("No factory scope was published.");
+        }
+
+        var studio = new Tutti.Node.Factory.FactoryMembership(Guid.NewGuid(), "Studio", System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
+        factory.Set(studio);
+        await ExpectFactoryScope();
+        factory.MarkSecretChanged();
+        await ExpectFactoryScope();
+        factory.Rotate(studio with { FactoryId = Guid.NewGuid() });
+        await ExpectFactoryScope();
+    }
 }

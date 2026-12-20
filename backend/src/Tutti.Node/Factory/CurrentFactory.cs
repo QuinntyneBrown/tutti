@@ -44,9 +44,19 @@ public sealed class CurrentFactory
         get { lock (_gate) return _secretChanged; }
     }
 
+    /// <summary>Raised when <see cref="SecretChanged"/> flips.</summary>
+    public event Action<bool>? SecretChangedChanged;
+
     public void MarkSecretChanged(bool changed = true)
     {
-        lock (_gate) _secretChanged = changed && _membership is not null;
+        bool flipped;
+        lock (_gate)
+        {
+            var now = changed && _membership is not null;
+            flipped = now != _secretChanged;
+            _secretChanged = now;
+        }
+        if (flipped) SecretChangedChanged?.Invoke(changed);
     }
 
     /// <summary>Replaces the membership after a rotation, without restarting presence.</summary>

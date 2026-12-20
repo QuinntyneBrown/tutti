@@ -1,0 +1,15 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Containers — Mesh banners
+
+Container(spa, "Angular app", "TypeScript", "MeshBanners, ComputersPanel, stores")
+Container(lib, "@tutti/components", "Angular library", "tutti-banner, tutti-network-ring")
+Container(api, "Node API", "JSON", "/api/peers, /api/factory, /api/health")
+Container(sse, "/api/events", "SSE", "peers and factory scopes")
+Container(feed, "FactoryChangeFeed", ".NET hosted service", "publishes factory")
+Rel(spa, api, "GET")
+Rel(sse, spa, "changes")
+Rel(feed, sse, "factory")
+Rel(spa, lib, "banners")
+@enduml

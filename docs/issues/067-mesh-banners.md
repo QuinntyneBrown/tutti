@@ -1,6 +1,6 @@
 # 067 — Mesh banners and the offline state
 
-**Status:** Open · **Claimed by:** stream C · **Type:** Slice · **Journey:** J15 · **Effort:** 2.5 days
+**Status:** Completed · **Type:** Slice · **Journey:** J15 · **Effort:** 2.5 days
 
 Epic: [064 — Network resilience](064-epic-network-resilience.md)
 
@@ -18,7 +18,8 @@ Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status
 
 ## Design
 
-- Detailed design to write: `docs/detailed-designs/web-ui/mesh-banners/README.md`
+- Detailed design: [`docs/detailed-designs/web-ui/mesh-banners/README.md`](../detailed-designs/web-ui/mesh-banners/README.md)
+- Magic Patterns: Tutti App design, Factory screen, `banner` states and the `isolated` state
 - Mocks: `docs/mocks/notifications/mesh-banner`
 - Mocks: `docs/mocks/pages/factory (offline state)`
 
@@ -42,11 +43,17 @@ Write each test first and watch it fail for the expected reason.
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI)
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI)
+- [x] 4. HTML mocks match the design (UI)
+- [x] 5. Design system updated (UI)
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+
+## Notes
+
+- 2026-12-19: completed. `MeshBanners` shows secret-changed, incompatible, clock-skew, looking, back-in-sync and secret-rotated banners on the library `tutti-banner`; `MeshStore` reads `GET /api/health` for the isolated state. Acceptance tests: `factory/mesh-banners/mesh-banners.spec.ts` (one per trigger plus the offline state), written first and failing with no banners; backend `RealtimeEventsTests.Factory_changes_are_announced` (new `FactoryChangeFeed` publishing the `factory` scope), failing before the feed existed.
+- Intentional differences from Magic Patterns: the node does not serve the Wi-Fi name, so "on the network"; the clock-skew banner names the skewed peer and has no **How to fix** action; "Back in sync" has no count of job updates. The mocks and the design system (`banner`, `network-ring` isolated) already cover every state; no change there.
+- The settings drawer now records its own rotation, so the secret-rotated banner only appears for rotations by other members.

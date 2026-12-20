@@ -30,8 +30,7 @@ describe('Welcome page', () => {
       expect(app.router.url).toBe('/jobs');
     });
 
-    // TODO(issue 040): until the node serves GET /api/factory, its 404 means "this computer's own factory".
-    it('keeps /jobs while the node does not serve membership yet', async () => {
+    it('keeps /jobs for a member, loading membership once', async () => {
       const app = await renderApp('/jobs');
       expect(app.router.url).toBe('/jobs');
       expect(app.pending('/api/factory')).toEqual([]);

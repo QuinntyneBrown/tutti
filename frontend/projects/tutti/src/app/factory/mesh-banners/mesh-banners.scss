@@ -1,0 +1,5 @@
+// The banners stack under the header, full width (MP Factory screen).
+:host {
+  display: flex;
+  flex-direction: column;
+}

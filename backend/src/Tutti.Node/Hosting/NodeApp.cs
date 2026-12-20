@@ -82,6 +82,7 @@ public static class NodeApp
         builder.Services.AddSingleton<RealtimeHub>();
         builder.Services.AddSingleton<IRealtimeNotifier, RealtimeNotifier>();
         builder.Services.AddHostedService<LedgerChangeFeed>();
+        builder.Services.AddHostedService<FactoryChangeFeed>(); // issue 067: the page follows membership
         // L2-010: interface selection at start; the socket opens when the mesh is first used.
         builder.Services.AddSingleton(sp =>
             sp.GetRequiredService<IConfiguration>().GetSection(MeshOptions.Section).Get<MeshOptions>() ?? new MeshOptions());

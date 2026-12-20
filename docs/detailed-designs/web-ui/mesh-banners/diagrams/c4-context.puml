@@ -1,0 +1,11 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Mesh banners
+
+Person(user, "Developer")
+System(ui, "Tutti UI", "Banners under the header, offline state")
+System(node, "Tutti node", "GET /api/peers, /api/factory, /api/health, /api/events")
+Rel(user, ui, "Sees what is wrong with the factory and what to do")
+Rel(ui, node, "Reads peers, membership and mesh mode")
+@enduml

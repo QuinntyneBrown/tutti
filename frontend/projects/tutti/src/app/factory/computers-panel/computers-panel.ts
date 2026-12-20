@@ -13,6 +13,7 @@ import { Clock } from '../../core/clock';
 import { FactoryStore } from '../../core/factory-store';
 import { peerComputerOf, selfComputerOf } from '../../core/job-view';
 import { PeersStore } from '../../core/peers-store';
+import { MeshStore } from '../../core/mesh-store';
 import { JobsStore } from '../../core/jobs-store';
 import { NodeInfoStore } from '../../core/node-info';
 
@@ -37,6 +38,7 @@ export class ComputersPanel {
   private readonly peers = inject(PeersStore);
   private readonly now = inject(Clock).now;
   private readonly membership = inject(FactoryStore);
+  private readonly mesh = inject(MeshStore);
 
   protected readonly selected = signal<string | null>(null);
   /** The factory's name for the ring and the table caption; this computer's name when it isn't known. */
@@ -48,7 +50,9 @@ export class ComputersPanel {
     const now = this.now();
     return [selfComputerOf(node, jobs), ...this.peers.peers().map((p) => peerComputerOf(p, jobs, now))];
   });
-  protected readonly alone = computed<RingAlone>(() => (this.peers.peers().length === 0 ? 'searching' : 'no'));
+  protected readonly alone = computed<RingAlone>(() =>
+    this.mesh.isolated() ? 'isolated' : this.peers.peers().length === 0 ? 'searching' : 'no',
+  );
   protected readonly ring = computed<RingComputer[]>(() =>
     this.computers().map(({ name, state, self, busy, slots, status }) => ({
       name,

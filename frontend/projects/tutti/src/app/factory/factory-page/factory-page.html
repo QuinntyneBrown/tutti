@@ -20,6 +20,7 @@
     </tutti-error-page>
   </main>
 } @else {
+  <app-mesh-banners />
   <main tutti-factory-layout id="main" tabindex="-1" [attr.aria-busy]="node.state() === 'loading'">
     <app-computers-panel tuttiLayoutPrimary />
     <app-jobs-panel />

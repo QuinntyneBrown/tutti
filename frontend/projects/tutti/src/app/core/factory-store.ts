@@ -7,6 +7,8 @@ import { RealtimeEvents } from './realtime-events';
 export interface Factory {
   factoryId: string;
   name: string;
+  /** `secret-changed`: this computer missed a rotation and needs a new join code (L2-007 AC3). */
+  status?: 'member' | 'secret-changed';
 }
 
 /**
@@ -22,6 +24,8 @@ export class FactoryStore {
   private readonly http = inject(HttpClient);
   readonly membership = signal<Membership>('unknown');
   readonly factory = signal<Factory | null>(null);
+  /** Another member rotated the secret: the factory came back under a new ID with the same name (L2-007). */
+  readonly rotated = signal(false);
   private loading: Promise<Membership> | null = null;
 
   constructor() {
@@ -41,7 +45,11 @@ export class FactoryStore {
   load(): Promise<Membership> {
     this.loading = new Promise<Membership>((resolve) => {
       this.http.get<Factory>('/api/factory').subscribe({
-        next: (factory) => resolve(this.joined(factory)),
+        next: (factory) => {
+          const before = this.factory();
+          if (before && before.factoryId !== factory.factoryId && before.name === factory.name) this.rotated.set(true);
+          resolve(this.joined(factory));
+        },
         error: (error: HttpErrorResponse) => {
           if (error.status === 404) {
             resolve(this.left());

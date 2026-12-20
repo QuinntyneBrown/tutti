@@ -1,0 +1,3 @@
+@for (b of banners(); track b.id) {
+  <tutti-banner [tone]="b.tone" [action]="b.action" (acted)="b.act?.()">{{ b.text }}</tutti-banner>
+}
