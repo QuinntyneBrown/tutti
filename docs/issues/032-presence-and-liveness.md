@@ -1,6 +1,6 @@
 # 032 — Presence announcements and peer liveness
 
-**Status:** Open · **Type:** Slice · **Journey:** J13 · **Effort:** 3 days
+**Status:** Open · **Claimed by:** stream A · **Type:** Slice · **Journey:** J13 · **Effort:** 3 days
 
 Epic: [028 — Mesh protocol](028-epic-mesh-protocol.md)
 
