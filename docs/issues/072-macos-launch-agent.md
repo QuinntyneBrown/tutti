@@ -1,6 +1,6 @@
 # 072 — macOS LaunchAgent install
 
-**Status:** Open · **Type:** Slice · **Journey:** J16 · **Effort:** 3 days
+**Status:** Open · **Claimed by:** stream B · **Type:** Slice · **Journey:** J16 · **Effort:** 3 days
 
 Epic: [070 — Node service and installation](070-epic-node-service.md)
 
