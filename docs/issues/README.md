@@ -148,9 +148,9 @@ Work the epics in this order:
 | 067 | [Mesh banners and the offline state](067-mesh-banners.md) | Slice | Completed |
 | 068 | [Convergence under packet loss](068-packet-loss-convergence.md) | Slice | Completed |
 | 069 | [Ledger retention and compaction](069-ledger-retention.md) | Slice | Completed |
-| 070 | [Epic: Node service and installation](070-epic-node-service.md) | Epic | Open |
+| 070 | [Epic: Node service and installation](070-epic-node-service.md) | Epic | Completed |
 | 071 | [Service lifecycle: single instance and graceful stop](071-service-lifecycle.md) | Slice | Completed |
-| 072 | [macOS LaunchAgent install](072-macos-launch-agent.md) | Slice | Open |
+| 072 | [macOS LaunchAgent install](072-macos-launch-agent.md) | Slice | Completed |
 | 073 | [Linux systemd user unit](073-linux-systemd-user-unit.md) | Slice | Completed |
 | 074 | [Windows per-user logon task](074-windows-logon-task.md) | Slice | Completed |
 | 075 | [Epic: Observability, performance and accessibility](075-epic-quality-and-observability.md) | Epic | Open |

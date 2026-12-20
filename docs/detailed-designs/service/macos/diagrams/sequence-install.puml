@@ -1,0 +1,30 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — Installing on macOS — macOS LaunchAgent
+
+actor "User" as u
+box "Signed-in user's session" #D1FADF
+  participant "install.sh" as i
+  participant "launchd (gui/<uid>)" as l
+  participant "Tutti.Node" as n
+  participant "tutti-menu" as m
+end box
+u -> i : installer/macos/install.sh
+i -> i : npm run build (UI into wwwroot)
+i -> i : dotnet publish -r osx-<arch> --self-contained -o bin.new
+i -> i : swiftc TuttiMenu.swift -o bin.new/tutti-menu
+i -> l : bootout old agents (graceful stop), swap bin
+i -> i : write ~/Library/LaunchAgents/to.tutti.node.plist, to.tutti.menu.plist
+i -> l : bootstrap gui/<uid> both plists
+l -> n : start (Aqua, KeepAlive, cwd = bin, login-shell PATH)
+l -> m : start (RunAtLoad)
+i -> l : launchctl print gui/<uid>/to.tutti.node
+l --> i : state = running
+i --> u : Tutti is running at http://localhost:7700/
+n -> n : killed or crashed
+l -> n : restart after ThrottleInterval 5 s (< 10 s)
+@enduml
