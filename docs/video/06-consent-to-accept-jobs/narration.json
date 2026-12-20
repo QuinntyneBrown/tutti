@@ -1,0 +1,17 @@
+{
+  "voice": "af_heart",
+  "bpm": 120,
+  "beatsPerBar": 4,
+  "gapBeats": 1,
+  "outroSeconds": 3,
+  "music": { "file": "../assets/music/en-la-playa-soca.mp3", "offset": 0.27, "duckDb": 16, "betweenDb": 5, "fadeSeconds": 2 },
+  "scenes": [
+    { "id": "open", "bars": 5, "lines": ["Joining a factory doesn't let it run work on your computer. You decide. That's journey six."] },
+    { "id": "off", "bars": 5, "lines": ["A computer that has just joined accepts no jobs. Queued work waits for other computers."] },
+    { "id": "toggle", "bars": 4, "lines": ["When you're ready, turn on Accept jobs in Settings."] },
+    { "id": "dialog", "bars": 6, "lines": ["The first time, Tutti explains the risk. Agents start in your user account, and can use your Git, GitHub and agent sign-ins."] },
+    { "id": "promise", "bars": 6, "lines": ["They work in their own job folder. Your keys never leave this computer, and you can pause at any time."] },
+    { "id": "process", "bars": 6, "lines": ["Under the hood, an agent starts directly as your user. No shell, no elevation, and no other account."] },
+    { "id": "close", "bars": 5, "lines": ["That's journey six. Your computer, your consent."] }
+  ]
+}

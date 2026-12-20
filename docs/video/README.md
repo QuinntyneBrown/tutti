@@ -10,6 +10,7 @@ The text files are the source; the media is generated from them.
 | 03 | J03 · Join a factory | [03-join-a-factory](03-join-a-factory/README.md) | 1:26 |
 | 04 | J04 · Leave a factory or rotate its secret | [04-leave-or-rotate](04-leave-or-rotate/README.md) | 1:20 |
 | 05 | J05 · Configure this computer | [05-configure-this-computer](05-configure-this-computer/README.md) | 1:16 |
+| 06 | J06 · Consent to accept jobs | [06-consent-to-accept-jobs](06-consent-to-accept-jobs/README.md) | 1:14 |
 
 ## What every video is
 

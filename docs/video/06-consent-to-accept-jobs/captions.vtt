@@ -1,0 +1,37 @@
+WEBVTT
+
+00:00:02.000 --> 00:00:06.370
+Joining a factory doesn't let it run work on your computer. You decide. That's
+
+00:00:06.370 --> 00:00:07.342
+journey six.
+
+00:00:10.000 --> 00:00:14.681
+A computer that has just joined accepts no jobs. Queued work waits for other
+
+00:00:14.681 --> 00:00:15.597
+computers.
+
+00:00:20.000 --> 00:00:23.070
+When you're ready, turn on Accept jobs in Settings.
+
+00:00:28.000 --> 00:00:33.169
+The first time, Tutti explains the risk. Agents start in your user account, and can
+
+00:00:33.169 --> 00:00:35.960
+use your Git, GitHub and agent sign-ins.
+
+00:00:40.000 --> 00:00:44.479
+They work in their own job folder. Your keys never leave this computer, and you can
+
+00:00:44.479 --> 00:00:45.750
+pause at any time.
+
+00:00:52.000 --> 00:00:57.194
+Under the hood, an agent starts directly as your user. No shell, no elevation, and
+
+00:00:57.194 --> 00:00:58.571
+no other account.
+
+00:01:04.000 --> 00:01:06.717
+That's journey six. Your computer, your consent.
