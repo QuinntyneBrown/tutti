@@ -16,6 +16,8 @@ using Xunit.Abstractions;
 
 namespace Tutti.Acceptance;
 
+
+[Collection(nameof(Soak))]
 public sealed class PacketLossConvergenceTests(ITestOutputHelper output) : IAsyncDisposable
 {
     private readonly FakeTimeProvider _time = new(DateTimeOffset.UtcNow);

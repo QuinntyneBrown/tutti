@@ -10,7 +10,8 @@ namespace Tutti.Node.Scheduling;
 public static class ClaimStagger
 {
     public static readonly TimeSpan Step = TimeSpan.FromMilliseconds(50); // longer than an intent takes to reach the peers
-    public static readonly TimeSpan MaxDelay = TimeSpan.FromMilliseconds(1000);
+    /// <summary>Half of <c>JobWorker.StaleIntent</c>, so the intent of a node that ranks first never looks stale to one that ranks last.</summary>
+    public static readonly TimeSpan MaxDelay = TimeSpan.FromMilliseconds(500);
 
     /// <summary>How many of <paramref name="rivals"/> rank before <paramref name="me"/> for the job.</summary>
     public static int Rank(Guid job, Guid me, IEnumerable<Guid> rivals)

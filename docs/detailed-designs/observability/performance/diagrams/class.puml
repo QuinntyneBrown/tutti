@@ -13,7 +13,7 @@ title Structure — Performance benchmarks
 
 class ClaimStagger {
   +Step = 50 ms
-  +MaxDelay = 1 s
+  +MaxDelay = 500 ms
   +Rank(job, me, rivals) : int
   +Delay(rank) : TimeSpan
   +Score(job, node) : ulong

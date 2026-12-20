@@ -13,6 +13,7 @@ using Tutti.Testing;
 
 namespace Tutti.Acceptance;
 
+[Collection(nameof(Soak))]
 public sealed class ClaimStaggerTests : IAsyncDisposable
 {
     private static readonly FactoryMembership Studio = new(Guid.NewGuid(), "Studio", RandomNumberGenerator.GetBytes(32));

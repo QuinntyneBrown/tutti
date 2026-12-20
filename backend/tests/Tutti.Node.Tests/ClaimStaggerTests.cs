@@ -34,5 +34,6 @@ public sealed class ClaimStaggerTests
         Assert.Equal(TimeSpan.Zero, ClaimStagger.Delay(0));
         Assert.Equal(ClaimStagger.Step * 3, ClaimStagger.Delay(3));
         Assert.Equal(ClaimStagger.MaxDelay, ClaimStagger.Delay(1000));
+        Assert.True(ClaimStagger.MaxDelay * 2 <= Tutti.Node.Worker.JobWorker.StaleIntent);
     }
 }

@@ -28,7 +28,7 @@ Repeatable benchmarks check the latency and idle targets: propagation and claim-
   - Traffic is node 0's bytes on the simulated wire (`SimulatedNetwork.SentBytes`; a multicast counts once).
 - **Fix 1: claim herd** (`ClaimStagger`, `JobWorker.PickNext` and `DecideAsync`):
   - Before, every free node sent an intent for the same new job. One won, and each loser held its only slot for the 300 ms claim window, so the factory started about one job per window.
-  - Now each job ranks the online peers that accept work, have a free slot and have the job's capabilities. The rank is by a splitmix64-mixed score of (job ID, node ID), the same on every node. A node may try a job only 50 ms × its rank after the job became queued, at most 1 s later. The worker sets a timer for the next such moment.
+  - Now each job ranks the online peers that accept work, have a free slot and have the job's capabilities. The rank is by a splitmix64-mixed score of (job ID, node ID), the same on every node. A node may try a job only 50 ms × its rank after the job became queued, at most 500 ms later, half the 1 s after which an intent counts as stale. The worker sets a timer for the next such moment.
   - A node in its claim window checks every 20 ms and withdraws as soon as a rival intent sorts first. A later intent can never make it win, so this is safe.
   - Busy, paused or not-yet-announced peers only cost the next node a step.
   - Without peers, the worker claims at once as before.
