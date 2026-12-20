@@ -6,7 +6,7 @@
   lead="Every computer on this Wi-Fi that joins your factory can pick up agent jobs. No server, no setup beyond a join code."
 >
   <tutti-choice-cards [choices]="choices" (choose)="choose($event)" />
-  <tutti-nearby-factories [factories]="nearby()" [listen]="listen" (join)="joining.set(true)" />
+  <tutti-nearby-factories [factories]="nearby()" [listen]="listen()" (join)="joining.set(true)" />
 </main>
 @if (creating()) {
   <app-create-factory-dialog [(open)]="creating" />

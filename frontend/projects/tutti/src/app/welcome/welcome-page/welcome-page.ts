@@ -1,14 +1,12 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { ChoiceCards, NearbyFactories, WelcomeLayout, type ChoiceCard, type NearbyFactory } from '@tutti/components';
 import { CreateFactoryDialog } from '../create-factory-dialog/create-factory-dialog';
 import { JoinFactoryDialog } from '../join-factory-dialog/join-factory-dialog';
+import { MeshStore } from '../../core/mesh-store';
 
-/**
- * Default multicast group and port (L2 protocol constants). TODO(issue 032): show the group,
- * port and Wi-Fi the node reports once presence serves them.
- */
-const LISTEN = 'listening on 239.255.77.77:47700';
+/** The default multicast group and port (L2 protocol constants), until GET /api/health answers. */
+const DEFAULT_GROUP = '239.255.77.77:47700';
 
 /**
  * The welcome page (L2-035, MP Welcome screen): the library welcome layout with the two
@@ -39,7 +37,13 @@ export class WelcomePage {
       action: 'Join with a code',
     },
   ];
-  protected readonly listen = LISTEN;
+  private readonly mesh = inject(MeshStore);
+  /** The multicast group this computer listens on, from GET /api/health. The OS does not report the Wi-Fi name yet. */
+  protected readonly listen = computed(() => `listening on ${this.mesh.mesh()?.group ?? DEFAULT_GROUP}`);
+
+  constructor() {
+    this.mesh.load();
+  }
   /**
    * Factories announced on this network, by name and online count only (AC4).
    * No API lists them yet: announcements are encrypted with each factory's key, so a computer in
