@@ -17,6 +17,7 @@ The text files are the source; the media is generated from them.
 | 10 | J09 · Watch the job board live | [10-watch-the-board](10-watch-the-board/README.md) | 1:22 |
 | 11 | J10 · Follow a job's live output | [11-follow-job-output](11-follow-job-output/README.md) | 1:22 |
 | 12 | J11 · Cancel or retry a job | [12-cancel-or-retry](12-cancel-or-retry/README.md) | 1:20 |
+| 13 | J12 · Run a multi-stage pipeline | [13-job-pipeline](13-job-pipeline/README.md) | 1:16 |
 
 ## What every video is
 

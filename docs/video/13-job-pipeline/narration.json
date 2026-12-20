@@ -1,0 +1,65 @@
+{
+  "voice": "af_heart",
+  "bpm": 120,
+  "beatsPerBar": 4,
+  "gapBeats": 1,
+  "outroSeconds": 3,
+  "music": {
+    "file": "../assets/music/en-la-playa-soca.mp3",
+    "offset": 0.27,
+    "duckDb": 16,
+    "betweenDb": 5,
+    "fadeSeconds": 2
+  },
+  "scenes": [
+    {
+      "id": "open",
+      "bars": 5,
+      "lines": [
+        "You want a review after tests pass. Build that order into the jobs, so nobody has to watch the clock."
+      ]
+    },
+    {
+      "id": "first",
+      "bars": 5,
+      "lines": [
+        "Queue a specification first. Give it a distinct title so you can find it when you prepare the design job."
+      ]
+    },
+    {
+      "id": "after",
+      "bars": 6,
+      "lines": [
+        "In the design draft, find Runs after. Search for the specification by title and select it. The earlier job must already exist."
+      ]
+    },
+    {
+      "id": "chain",
+      "bars": 6,
+      "lines": [
+        "Repeat the same step for implementation, tests and review. Each job names the one immediately before it. Priority alone cannot enforce this order."
+      ]
+    },
+    {
+      "id": "watch",
+      "bars": 5,
+      "lines": [
+        "The board shows dependent work as Blocked. When every prerequisite succeeds, that job moves to Queued and can be claimed."
+      ]
+    },
+    {
+      "id": "fail",
+      "bars": 6,
+      "lines": [
+        "If a prerequisite fails or is cancelled, its dependent job is cancelled. A retry has a new identifier. Rebuild the downstream links to point to it."
+      ]
+    },
+    {
+      "id": "close",
+      "bars": 5,
+      "lines": [
+        "Use Runs after for ordering. Check the final review to see what the pipeline delivered."
+      ]
+    }
+  ]
+}

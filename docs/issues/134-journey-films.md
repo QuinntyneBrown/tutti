@@ -20,7 +20,7 @@ Give every [journey](../journeys.md) a film in the [video library](../video/READ
 - [x] [144 — J09 · Watch the job board live](144-film-j09.md)
 - [x] [145 — J10 · Follow a job's live output](145-film-j10.md)
 - [x] [146 — J11 · Cancel or retry a job](146-film-j11.md)
-- [ ] [147 — J12 · Run a multi-stage pipeline](147-film-j12.md)
+- [x] [147 — J12 · Run a multi-stage pipeline](147-film-j12.md)
 - [ ] [148 — J14 · Recover interrupted jobs](148-film-j14.md)
 - [ ] [149 — J15 · Stay in sync through network drops](149-film-j15.md)
 - [ ] [150 — J16 · Install the node service](150-film-j16.md)
