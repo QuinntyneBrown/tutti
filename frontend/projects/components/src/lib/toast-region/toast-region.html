@@ -4,6 +4,7 @@
     [heading]="toast.title"
     [text]="toast.text"
     [action]="toast.action"
+    [announce]="toast.announce"
     (acted)="service.act(toast.id)"
     (dismissed)="service.dismiss(toast.id)"
     (mouseenter)="service.pause(toast.id)"

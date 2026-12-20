@@ -1,0 +1,11 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Job toasts
+
+Person(user, "Developer")
+System(ui, "Tutti UI", "Toasts and the polite live region")
+System(node, "Tutti node", "/api/events, GET /api/jobs")
+Rel(node, ui, "jobs changed")
+Rel(ui, user, "Job started, succeeded, failed, cancelled")
+@enduml

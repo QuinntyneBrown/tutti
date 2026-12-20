@@ -15,6 +15,11 @@ export interface ToastOptions {
   readonly onAction?: () => void;
   /** Milliseconds before it dismisses itself; null keeps it. Danger toasts stay by default. */
   readonly duration?: number | null;
+  /**
+   * False when the page announces the event itself, e.g. through a batched live region
+   * (L2-056 AC3): the toast is then `aria-live="off"` inside the polite region. Default true.
+   */
+  readonly announce?: boolean;
 }
 
 export interface ActiveToast {
@@ -23,6 +28,7 @@ export interface ActiveToast {
   readonly title: string;
   readonly text?: string;
   readonly action?: string;
+  readonly announce: boolean;
 }
 
 export interface ToastRef {
@@ -55,7 +61,7 @@ export class ToastService {
     const tone = options.tone ?? 'info';
     this.items.update((list) => [
       ...list,
-      { id, tone, title: options.title, text: options.text, action: options.action },
+      { id, tone, title: options.title, text: options.text, action: options.action, announce: options.announce ?? true },
     ]);
     if (options.onAction) this.actions.set(id, options.onAction);
     const duration = options.duration !== undefined ? options.duration : tone === 'danger' ? null : TOAST_DURATION_MS;

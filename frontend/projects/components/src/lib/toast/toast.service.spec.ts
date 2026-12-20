@@ -18,6 +18,12 @@ describe('ToastService', () => {
     expect(service.toasts()[0].tone).toBe('info');
   });
 
+  it('announces toasts unless told the page announces them itself', () => {
+    service.show({ title: 'Job queued' });
+    service.show({ title: 'Job started', announce: false });
+    expect(service.toasts().map((t) => t.announce)).toEqual([true, false]);
+  });
+
   it('dismisses success and info after 6 s', () => {
     expect(TOAST_DURATION_MS).toBe(6000);
     service.show({ tone: 'success', title: 'Job succeeded' });

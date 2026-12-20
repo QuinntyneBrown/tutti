@@ -3,7 +3,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Toast, ToastTone } from './toast';
 
-async function render(inputs: { tone?: ToastTone; heading: string; text?: string; action?: string }) {
+async function render(inputs: { tone?: ToastTone; heading: string; text?: string; action?: string; announce?: boolean }) {
   const fixture = TestBed.createComponent(Toast);
   for (const [name, value] of Object.entries(inputs)) fixture.componentRef.setInput(name, value);
   const events: string[] = [];
@@ -50,5 +50,13 @@ describe('Toast', () => {
     close.click();
     close.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     expect(events).toEqual(['dismissed', 'dismissed']);
+  });
+
+  // L2-056 AC3: a toast the page announces in its batched live region is not read out again.
+  it('is silent in the polite region when announce is false', async () => {
+    const loud = await render({ heading: 'Job queued' });
+    expect(loud.el.hasAttribute('aria-live')).toBe(false);
+    const quiet = await render({ heading: 'Job started', announce: false });
+    expect(quiet.el.getAttribute('aria-live')).toBe('off');
   });
 });

@@ -1,0 +1,19 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Job toasts
+
+Component(jobs, "JobsStore", "Service", "items, state")
+Component(toasts, "JobToasts", "Service", "diffs statuses, builds toasts")
+Component(announcer, "JobStatusAnnouncer", "Service", "diffs statuses, announces")
+Component(live, "LiveAnnouncer", "Service", "batches every 2 s")
+Component(svc, "ToastService", "Library service", "stack, timers, actions")
+Component(region, "ToastRegion", "Library component", "aria-live polite")
+Component(router, "Router", "Angular", "/jobs/:id")
+Rel(toasts, jobs, "reads")
+Rel(announcer, jobs, "reads")
+Rel(announcer, live, "announce")
+Rel(toasts, svc, "show(announce: false)")
+Rel(region, svc, "toasts")
+Rel(toasts, router, "View job")
+@enduml

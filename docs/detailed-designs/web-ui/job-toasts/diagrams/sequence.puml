@@ -1,0 +1,33 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — A job finishes — Job toasts
+
+participant "/api/events" as E
+participant JobsStore as J
+participant JobToasts as T
+participant JobStatusAnnouncer as A
+participant LiveAnnouncer as L
+participant ToastService as S
+actor User
+E -> J: changed {jobs}
+J -> J: GET /api/jobs, items
+J -> T: items (effect)
+T -> T: status differs from last load?
+T -> S: show(Job succeeded, announce: false, View result)
+S -> User: toast in the stack (aria-live off)
+J -> A: items (effect)
+A -> L: announce("… succeeded")
+L -> User: polite region, batched at most every 2 s
+User -> S: View result
+S -> T: onAction
+T -> User: navigate /jobs/:id (detail drawer)
+@enduml

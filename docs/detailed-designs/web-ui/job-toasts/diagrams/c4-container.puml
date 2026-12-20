@@ -1,0 +1,13 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Containers — Job toasts
+
+Container(spa, "Angular app", "TypeScript", "App shell, JobsStore, JobToasts")
+Container(lib, "@tutti/components", "Angular library", "ToastService, tutti-toast-region, tutti-toast")
+Container(sse, "/api/events", "SSE", "scope jobs changed")
+Container(api, "/api/jobs", "JSON", "job summaries")
+Rel(sse, spa, "changes")
+Rel(spa, api, "GET")
+Rel(spa, lib, "show(toast)")
+@enduml

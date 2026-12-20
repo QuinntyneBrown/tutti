@@ -1,0 +1,37 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Classes — Job toasts
+
+class JobToasts {
+  -seen: Map<string, JobStatus> | null
+  -toastFor(job): ToastOptions | null
+  -open(id)
+}
+class ToastService {
+  +toasts: Signal<ActiveToast[]>
+  +show(options): ToastRef
+  +act(id)
+  +dismiss(id)
+}
+class ToastOptions {
+  tone, title, text, action
+  onAction, duration
+  announce: boolean
+}
+class Toast {
+  +announce: input<boolean>
+  aria-live = off when !announce
+}
+JobToasts --> ToastService
+ToastService ..> ToastOptions
+ToastService ..> Toast : rendered by ToastRegion
+@enduml

@@ -8,7 +8,8 @@ export type ToastTone = FeedbackTone;
 /**
  * Magic Patterns' Toast: a surface card with a tone icon, a 14px semibold title, an optional muted
  * body and Signal-ink action, and a subtle × labelled Dismiss. Escape dismisses it while focused.
- * Usually rendered by `tutti-toast-region` from the `ToastService`.
+ * Usually rendered by `tutti-toast-region` from the `ToastService`. With `announce` false it is
+ * `aria-live="off"`, for events the page announces in its own batched live region.
  */
 @Component({
   selector: 'tutti-toast',
@@ -18,6 +19,7 @@ export type ToastTone = FeedbackTone;
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[class]': '"toast toast--" + tone()',
+    '[attr.aria-live]': 'announce() ? null : "off"',
     '(keydown.escape)': 'dismissed.emit()',
   },
 })
@@ -28,6 +30,8 @@ export class Toast {
   /** The label of the optional action, e.g. "View job". */
   readonly action = input<string>();
   readonly dismissLabel = input('Dismiss');
+  /** False keeps the polite region from reading it out: the page announces it another way. */
+  readonly announce = input(true);
   readonly acted = output<void>();
   readonly dismissed = output<void>();
   protected readonly icon = computed(() => TONE_ICON[this.tone()]);
