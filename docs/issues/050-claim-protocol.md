@@ -1,6 +1,6 @@
 # 050 — Claim protocol
 
-**Status:** Open · **Claimed by:** stream B · **Type:** Slice · **Journey:** J08 · **Effort:** 4 days
+**Status:** Open · **Type:** Slice · **Journey:** J08 · **Effort:** 4 days
 
 Epic: [043 — Replicated ledger and distributed scheduling](043-epic-distributed-scheduling.md)
 
@@ -24,6 +24,7 @@ Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status
 - [049 — Capability matching and eligibility](049-capability-matching.md)
 - [016 — Run the agent with a local worker](016-local-worker-runs-agent.md)
 - [034 — Reliable directed messages](034-reliable-directed-messages.md)
+- [044 — Replicate ledger events over the mesh](044-replicate-ledger-events.md) — added 2026-12-19: every eligible node must see the queued job and the other nodes' `JobClaimIntent`s, which needs replicated ledger events
 
 ## Scope
 

@@ -49,7 +49,7 @@ The integrator also owns the shared files when they conflict: `docs/specs/L2.md`
 | 2 | [047 — Node settings API and capabilities](047-node-settings-and-capabilities.md) | 014, 032 |
 | 3 | [048 — Owner consent to accept jobs](048-owner-consent.md) | 047, 023 |
 | 4 | [049 — Capability matching and eligibility](049-capability-matching.md) | 047 |
-| 5 | [050 — Claim protocol](050-claim-protocol.md) | 049, 016, 034 |
+| 5 | [050 — Claim protocol](050-claim-protocol.md) | 049, 016, 034, 044 |
 | 6 | [054 — Cancel jobs across the factory](054-cancel-jobs.md) | 050, 026 |
 | 7 | [055 — Retry failed and cancelled jobs](055-retry-jobs.md) | 054 |
 | 8 | [056 — Lease, heartbeat and requeue](056-lease-and-heartbeat.md) | 050 |
