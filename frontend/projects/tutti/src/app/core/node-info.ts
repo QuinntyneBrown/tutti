@@ -23,6 +23,8 @@ export interface NodeInfo {
   slots?: number;
   /** Whether its owner lets it take jobs (L2-049); false shows it paused. */
   accepting?: boolean;
+  /** The installed build, from the repository's VERSION file (L2-058). */
+  version?: string;
 }
 
 export type LoadState = 'loading' | 'ready' | 'error';

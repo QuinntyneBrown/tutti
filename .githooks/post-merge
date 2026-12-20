@@ -3,4 +3,6 @@
 repo_root="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
 [ -x "$repo_root/scripts/sync-issues.sh" ] || exit 0
 "$repo_root/scripts/sync-issues.sh" --quiet || echo "warning: issues sync failed (run scripts/sync-issues.sh)" >&2
+# L2-058: a pull or merge into main redeploys the local install, in the background.
+"$repo_root/scripts/lib/deploy-background.sh" post-merge
 exit 0

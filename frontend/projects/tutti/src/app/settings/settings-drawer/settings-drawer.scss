@@ -16,3 +16,8 @@
   gap: var(--space-2);
   padding-block-start: var(--space-1);
 }
+
+// L2-058: the installed build, in the mono face used for other machine values.
+.settings__version {
+  font-family: var(--font-family-mono);
+}

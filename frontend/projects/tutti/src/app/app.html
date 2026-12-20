@@ -15,7 +15,7 @@
   </tutti-top-bar>
   <router-outlet />
 </tutti-app-frame>
-@defer (when newJob.opened()) {
+@defer (when newJob.opened(); prefetch on idle) {
   <app-new-job-dialog [open]="newJob.opened()" (openChange)="newJob.opened.set($event)" />
 }
 <tutti-toast-region />

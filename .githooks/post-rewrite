@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# L2-058: after a rebase (e.g. git pull --rebase) or an amend on main, redeploy the local install once.
+repo_root="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
+"$repo_root/scripts/lib/deploy-background.sh" "post-rewrite ($1)"
+exit 0

@@ -8,6 +8,11 @@ Track all work as numbered Markdown issues in [`docs/issues/`](docs/issues/READM
 
 There are no pull requests. When an issue meets its definition of done, commit and push directly to `main`. Do not create branches or open pull requests.
 
+## Versioning and local deploy
+
+- `VERSION` holds the version as `major.minor.patch`. The `pre-commit` hook adds 1 to the patch in every commit; don't edit it by hand. The UI shows it in Settings, under About.
+- On a Mac where Tutti is installed (`installer/macos/install.sh`), every commit, merge or rebase on `main` redeploys it to `https://tutti.local` in the background (`.githooks/post-commit`, `post-merge`, `post-rewrite`; log in `~/Library/Logs/Tutti/deploy.log`). Run `scripts/deploy-local` to deploy by hand. The hooks need `git config core.hooksPath .githooks`, which `scripts/deploy` sets.
+
 ## Definition of done
 
 Every issue in `docs/issues/` that changes software must meet the [definition of done](docs/definition-of-done.md) in order. Update the requirements, then the journeys. For UI work, confirm the Magic Patterns designs, then the HTML mocks, then the design system. Then write the detailed design. Implement with ATDD, starting from a failing acceptance test.

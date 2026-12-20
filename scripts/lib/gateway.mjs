@@ -154,10 +154,10 @@ export function createGateway(options = {}) {
       },
     );
     upstream.on('error', (err) => {
-      // While the node restarts (a redeploy), hold page loads and other reads for up to 20 s instead
+      // While the node restarts (a redeploy), hold page loads and other reads for up to 60 s instead
       // of answering 502 at once. Only bodiless GET/HEAD are retried; they are safe to send again.
       const retries = req.gatewayRetries ?? 0;
-      if (err.code === 'ECONNREFUSED' && (req.method === 'GET' || req.method === 'HEAD') && retries < 40 && !res.headersSent) {
+      if (err.code === 'ECONNREFUSED' && (req.method === 'GET' || req.method === 'HEAD') && retries < 120 && !res.headersSent) {
         req.gatewayRetries = retries + 1;
         setTimeout(() => proxyToApi(req, res), 500);
         return;

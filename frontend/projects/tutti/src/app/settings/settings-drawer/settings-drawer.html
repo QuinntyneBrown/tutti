@@ -91,6 +91,12 @@
         </p>
       }
     </tutti-drawer-section>
+
+    <tutti-drawer-section heading="About" ruled>
+      <dl tutti-description-list narrow>
+        <div tutti-fact term="Version"><span class="settings__version">{{ node.node()?.version ?? '—' }}</span></div>
+      </dl>
+    </tutti-drawer-section>
   </form>
 
   <button tutti-button tuttiDrawerFooter variant="ghost" [disabled]="busy()" (click)="close()">Cancel</button>

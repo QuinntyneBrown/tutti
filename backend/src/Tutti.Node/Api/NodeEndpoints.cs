@@ -28,6 +28,7 @@ public static class NodeEndpoints
                 {
                     nodeId = id.NodeId, name = id.Name, agents = agents.Statuses, capabilities = capabilities.All,
                     slots = settings.Current.Slots, accepting = settings.Current.Accepting,
+                    version = HealthReport.Version,
                 })
                 : Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: "Storage is unavailable"));
 

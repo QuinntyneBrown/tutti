@@ -71,7 +71,7 @@ describe('Settings drawer', () => {
     expect(control(drawer, 'Default model').value).toBe('sonnet');
     expect(control(drawer, 'Timeout (seconds)').value).toBe('1800');
     const facts = [...drawer.querySelectorAll('dl > div')].map((d) => `${text(d.querySelector('dt'))} ${text(d.querySelector('dd'))}`);
-    expect(facts).toEqual(['Name Studio', 'Members 1 computer']);
+    expect(facts).toEqual(['Name Studio', 'Members 1 computer', 'Version —']);
     expect(text(drawer.querySelector('.join-code__value'))).toMatch(/^[•-]+$/);
     expect(buttonNamed(drawer, 'Rotate secret')).toBeTruthy();
     expect(buttonNamed(drawer, 'Leave factory')).toBeTruthy();
