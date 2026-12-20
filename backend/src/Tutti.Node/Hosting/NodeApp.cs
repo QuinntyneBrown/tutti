@@ -129,6 +129,7 @@ public static class NodeApp
         builder.Services.AddSingleton(service);
         builder.Services.AddSingleton<InstanceLock>();
         builder.Services.Configure<HostOptions>(o => o.ShutdownTimeout = service.StopGrace + NodeShutdown.StopTimeout + TimeSpan.FromSeconds(10));
+        builder.Services.AddHostedService(sp => new StopEventListener(service.StopEvent, sp.GetRequiredService<IHostApplicationLifetime>(), sp.GetRequiredService<ILogger<StopEventListener>>()));
         builder.Services.AddHostedService<NodeShutdown>();
         configure?.Invoke(builder);
 

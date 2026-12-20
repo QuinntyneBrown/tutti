@@ -1,0 +1,35 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Logon, crash and quit — Windows logon task and tray
+
+participant "Task Scheduler" as ts
+participant "Tutti.Tray" as tray
+participant NodeSupervisor as sup
+participant "Tutti.Node" as node
+ts -> tray : logon trigger
+tray -> sup : RunAsync
+sup -> node : start (no window, in the job, with StopEvent)
+node -> node : StopEventListener waits on the event
+note over node : the node crashes
+node --> sup : exit code
+sup -> tray : Restarting
+sup -> sup : wait 2 s (60 s after 5 starts in a minute)
+sup -> node : start again
+sup -> tray : Running
+== Quit Tutti (or install.ps1 -Uninstall sets Local\\Tutti.Tray.Quit) ==
+tray -> sup : cancel
+sup -> node : set the stop event
+node -> node : graceful stop (071), exit 0
+node --> sup : 0
+sup -> tray : Stopped
+tray -> tray : hide the icon, exit
+@enduml

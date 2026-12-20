@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The Windows notification-area entry that starts and supervises Tutti.Node (issue 074). It builds on any
+       platform (EnableWindowsTargeting) but runs only on Windows; its logic lives in Tutti.Service, which is tested. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationIcon>..\..\..\frontend\projects\tutti\public\favicon.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\..\frontend\projects\tutti\public\favicon.ico" LogicalName="Tutti.Tray.icon.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Tutti.Service\Tutti.Service.csproj" />
+  </ItemGroup>
+
+</Project>

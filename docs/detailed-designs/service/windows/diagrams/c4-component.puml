@@ -1,0 +1,21 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Windows logon task and tray
+
+Container_Boundary(tray, "Tutti.Tray (WinForms)") {
+  Component(ctx, "TrayContext", "NotifyIcon", "Menu, status text, quit event")
+  Component(proc, "NodeProcess", "Process + job object", "Starts the node without a window")
+}
+Container_Boundary(svc, "Tutti.Service (net10.0)") {
+  Component(sup, "NodeSupervisor", "C#", "Restart after 2 s, backoff, graceful stop")
+  Component(addr, "NodeAddress", "C#", "URL from Tutti__Web__Port")
+}
+Container_Boundary(node, "Tutti.Node") {
+  Component(listener, "StopEventListener", "IHostedService", "Named event -> StopApplication")
+}
+Rel(ctx, sup, "RunAsync / cancel")
+Rel(ctx, addr, "From")
+Rel(sup, proc, "start, RequestStop, Kill")
+Rel(proc, listener, "--Tutti:Service:StopEvent; sets the event")
+@enduml

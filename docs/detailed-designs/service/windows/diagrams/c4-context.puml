@@ -1,0 +1,14 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Windows logon task and tray
+
+Person(user, "Computer owner", "Runs install.ps1 once; uses the tray menu")
+System(tutti, "Tutti", "Tutti.Tray and Tutti.Node, in the user's session")
+System_Ext(sched, "Task Scheduler", "Starts the tray at logon; again a minute after it fails")
+System_Ext(browser, "Browser", "Opens the node's URL")
+Rel(user, sched, "install.ps1: Register-ScheduledTask")
+Rel(sched, tutti, "starts Tutti.Tray.exe")
+Rel(user, tutti, "Open Tutti, Copy address, Quit Tutti")
+Rel(tutti, browser, "opens http://localhost:7700")
+@enduml
