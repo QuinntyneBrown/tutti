@@ -1,6 +1,6 @@
 # 027 — Job toasts
 
-**Status:** Open · **Type:** Slice · **Journey:** J09 · **Effort:** 2 days
+**Status:** Open · **Claimed by:** stream C · **Type:** Slice · **Journey:** J09 · **Effort:** 2 days
 
 Epic: [019 — Factory page and real-time UI](019-epic-factory-page.md)
 
