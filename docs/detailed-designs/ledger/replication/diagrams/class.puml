@@ -1,0 +1,42 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Classes — Replicate ledger events
+
+class LedgerEvents <<MeshMessage, type 16>> {
+  +Payload : byte[]
+}
+class LedgerBatch <<static>> {
+  +ToBytes(events) : byte[]
+  +Parse(payload) : LedgerEvent[]?
+}
+class LedgerReplicator <<BackgroundService>> {
+  -outbox : Channel<LedgerEvent>
+  -PublishAsync(e)
+  -Admit(sender, payload)
+}
+class LocalLedger {
+  +Recorded : event Action<LedgerEvent>
+  +Record(e)
+}
+class MeshSession {
+  +Broadcast : event
+  +RaiseBroadcastAsync(m)
+}
+class RemoteEventGate {
+  +Admit(events) : AdmitResult
+}
+LedgerReplicator --> LocalLedger : Recorded
+LedgerReplicator --> MeshSession : Broadcast, Changed
+LedgerReplicator --> LedgerBatch
+LedgerReplicator --> RemoteEventGate
+LedgerReplicator ..> LedgerEvents : multicasts
+@enduml

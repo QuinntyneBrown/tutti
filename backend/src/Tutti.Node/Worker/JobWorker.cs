@@ -104,7 +104,8 @@ public sealed class JobWorker(
             {
                 if (_running.ContainsKey(summary.JobId)) continue;
                 var job = store.GetJob(summary.JobId);
-                if (job is null || job.Status != JobStatus.Queued || !current.AcceptsKind(job.Draft.Kind)
+                // Until the claim protocol (050), a node runs only the jobs it created: replicated jobs (044) stay with their creator.
+                if (job is null || job.Status != JobStatus.Queued || job.CreatedBy != ledger.NodeId || !current.AcceptsKind(job.Draft.Kind)
                     || Scheduling.Eligibility.Missing(job.Draft, mine).Count > 0 || ProfileFor(job) is null) continue;
                 if (best is null || job.Draft.Priority > best.Draft.Priority
                     || job.Draft.Priority == best.Draft.Priority && job.CreatedTimestamp < best.CreatedTimestamp)

@@ -14,6 +14,7 @@ public enum MeshMessageType : byte
     TransferComplete = 13,
     SecretRotation = 14,
     KeyRetired = 15,
+    LedgerEvents = 16,
     SubscribeOutput = 30,
     UnsubscribeOutput = 31,
 }
@@ -81,6 +82,19 @@ public abstract record DirectedMessage : MeshMessage
 public sealed record EventsRequest(Guid Origin, long FromSeq, long ToSeq) : DirectedMessage
 {
     public override MeshMessageType Type => MeshMessageType.EventsRequest;
+}
+
+/// <summary>
+/// New ledger events, multicast as soon as they are written (L2-017). <see cref="Payload"/> is a ledger batch
+/// (<c>LedgerBatch</c>); a batch too large for one datagram goes to each peer as a <see cref="TransferKind.LedgerBatch"/> transfer.
+/// </summary>
+public sealed record LedgerEvents(byte[] Payload) : MeshMessage
+{
+    public override MeshMessageType Type => MeshMessageType.LedgerEvents;
+
+    public bool Equals(LedgerEvents? other) => other is not null && Payload.AsSpan().SequenceEqual(other.Payload);
+
+    public override int GetHashCode() => Payload.Length;
 }
 
 /// <summary>What a transfer carries, so the receiver knows where to hand it (L2-015).</summary>

@@ -1,0 +1,147 @@
+using System.Net;
+using System.Text.Json;
+using System.Threading.Channels;
+using Tutti.Node.Mesh;
+using Tutti.Node.Presence;
+
+namespace Tutti.Node.Ledger;
+
+/// <summary>
+/// Ledger events on the wire (L2-017): a JSON array of events in <see cref="LedgerJson"/> form, the same shape the
+/// ledger stores. It is the payload of a <see cref="LedgerEvents"/> multicast and of a <see cref="TransferKind.LedgerBatch"/> transfer.
+/// </summary>
+public static class LedgerBatch
+{
+    public static byte[] ToBytes(IReadOnlyList<LedgerEvent> events) =>
+        JsonSerializer.SerializeToUtf8Bytes(events, LedgerJson.Options);
+
+    /// <summary>Null when the payload is not a batch of known events: peer input is never trusted (L2-046).</summary>
+    public static IReadOnlyList<LedgerEvent>? Parse(byte[] payload)
+    {
+        try
+        {
+            var events = JsonSerializer.Deserialize<List<LedgerEvent?>>(payload, LedgerJson.Options);
+            return events is null || events.Any(e => e is null) ? null : events.Cast<LedgerEvent>().ToList();
+        }
+        catch (Exception ex) when (ex is JsonException or NotSupportedException or InvalidOperationException or ArgumentException)
+        {
+            return null;
+        }
+    }
+}
+
+/// <summary>
+/// Replicates the ledger over the mesh (L2-017, L2-020 AC1). Each event this node records is multicast as soon as it is
+/// committed (L2-018); one too large for a datagram goes to every online or suspect peer as a chunked transfer (L2-015).
+/// Events from peers, by multicast or transfer, pass <see cref="RemoteEventGate"/> and are stored idempotently, which
+/// raises the usual <c>jobs</c> and <c>job:&lt;id&gt;</c> scopes (L2-033). An event that misses a peer, or that is written
+/// while there is no mesh, is repaired by anti-entropy (045).
+/// </summary>
+public sealed class LedgerReplicator(
+    LocalLedger ledger,
+    MeshSession session,
+    PeerTable peers,
+    RemoteEventGate gate,
+    MeshMetrics metrics,
+    ILogger<LedgerReplicator> logger) : BackgroundService
+{
+    private readonly Channel<LedgerEvent> _outbox = Channel.CreateUnbounded<LedgerEvent>(new UnboundedChannelOptions { SingleReader = true });
+    private readonly Lock _gate = new();
+    private ActiveMesh? _attached;
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        void OnRecorded(LedgerEvent e) => _outbox.Writer.TryWrite(e);
+        ledger.Recorded += OnRecorded;
+        session.Broadcast += OnBroadcastAsync;
+        session.Changed += Attach;
+        Attach(session.Current);
+        try
+        {
+            var reader = _outbox.Reader;
+            while (await reader.WaitToReadAsync(stoppingToken))
+                while (reader.TryRead(out var e))
+                    await PublishAsync(e, stoppingToken);
+        }
+        catch (OperationCanceledException) { }
+        finally
+        {
+            ledger.Recorded -= OnRecorded;
+            session.Broadcast -= OnBroadcastAsync;
+            session.Changed -= Attach;
+        }
+    }
+
+    private async Task PublishAsync(LedgerEvent e, CancellationToken ct)
+    {
+        if (session.Current is not { } mesh) return; // not a member: anti-entropy brings peers up to date later
+        var payload = LedgerBatch.ToBytes([e]);
+        try
+        {
+            await mesh.Transport.SendMulticastAsync(mesh.Sender.Seal(new LedgerEvents(payload)), ct);
+            return;
+        }
+        catch (MessageTooLargeException) { }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Could not multicast ledger event {Origin}/{Sequence}", e.Origin, e.Sequence);
+            return;
+        }
+
+        // Too large for one datagram (a long prompt): a transfer to each peer, not awaited, so the outbox keeps moving.
+        foreach (var peer in peers.Snapshot().Where(p => p.Status is PeerStatus.Online or PeerStatus.Suspect))
+        {
+            if (!IPAddress.TryParse(peer.Address, out var address)) continue;
+            _ = SendAsync(mesh, peer.NodeId, new IPEndPoint(address, peer.Port), payload, e);
+        }
+    }
+
+    private async Task SendAsync(ActiveMesh mesh, Guid peer, IPEndPoint to, byte[] payload, LedgerEvent e)
+    {
+        try
+        {
+            var outcome = await mesh.Transfers.SendAsync(peer, to, TransferKind.LedgerBatch, payload, CancellationToken.None);
+            if (outcome != TransferOutcome.Completed)
+                logger.LogInformation("Ledger event {Origin}/{Sequence} did not reach {Peer}: {Outcome}", e.Origin, e.Sequence, peer, outcome);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Could not send ledger event {Origin}/{Sequence} to {Peer}", e.Origin, e.Sequence, peer);
+        }
+    }
+
+    private void Attach(ActiveMesh? mesh)
+    {
+        lock (_gate)
+        {
+            if (mesh is null || ReferenceEquals(mesh, _attached)) return;
+            _attached = mesh;
+        }
+        mesh.Transfers.Completed += OnTransferAsync;
+    }
+
+    private ValueTask OnBroadcastAsync(ReceivedMessage received)
+    {
+        if (received.Message is LedgerEvents events) Admit(received.Header.Sender, events.Payload);
+        return ValueTask.CompletedTask;
+    }
+
+    private ValueTask OnTransferAsync(CompletedTransfer transfer)
+    {
+        if (transfer.Kind == TransferKind.LedgerBatch) Admit(transfer.Sender, transfer.Payload);
+        return ValueTask.CompletedTask;
+    }
+
+    private void Admit(Guid sender, byte[] payload)
+    {
+        if (LedgerBatch.Parse(payload) is not { } events)
+        {
+            metrics.Rejected(RemoteEventGate.InvalidEvent);
+            logger.LogWarning("Rejected a ledger batch from {Peer}: not a list of known events", sender);
+            return;
+        }
+        try { gate.Admit(events); }
+        catch (Exception ex) { logger.LogError(ex, "Could not store ledger events from {Peer}", sender); }
+    }
+}

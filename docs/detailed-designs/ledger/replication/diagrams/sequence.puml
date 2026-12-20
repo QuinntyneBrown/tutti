@@ -1,0 +1,31 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — A job reaches the peers — Replicate ledger events
+
+actor Developer
+participant "JobSubmission (A)" as S
+participant "LocalLedger (A)" as L
+participant "LedgerReplicator (A)" as RA
+participant "LedgerReplicator (B)" as RB
+participant "RemoteEventGate (B)" as G
+participant "LedgerStore (B)" as B
+participant "Browser (B)" as UI
+Developer -> S: POST /api/jobs
+S -> L: Record(JobCreated)
+L -> L: AppendNext, commit
+L -> RA: Recorded(event)
+S --> Developer: 202 Accepted
+alt fits in one datagram
+  RA -> RB: LedgerEvents [multicast]
+else too large
+  RA -> RB: LedgerBatch [chunked transfer to each online peer]
+end
+RB -> RB: LedgerBatch.Parse
+RB -> G: Admit(events)
+G -> B: AppendAll (INSERT OR IGNORE)
+B -> UI: data-changed jobs, job:<id>
+@enduml

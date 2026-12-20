@@ -1,0 +1,23 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Replicate ledger events
+
+Component(local, "LocalLedger", "Service", "Recorded event after commit")
+Component(repl, "LedgerReplicator", "Hosted service", "outbox loop")
+Component(batch, "LedgerBatch", "Codec", "JSON array of events")
+Component(session, "MeshSession", "Service", "Current, Changed, Broadcast")
+Component(presence, "PresenceService", "Hosted service", "receive loop")
+Component(transfers, "TransferService", "Service", "chunked, unicast")
+Component(peers, "PeerTable", "Service", "online and suspect peers")
+Component(gate, "RemoteEventGate", "Service", "checks, then AppendAll")
+Component(store, "LedgerStore", "Service", "INSERT OR IGNORE, JobChanged")
+Rel(local, repl, "Recorded")
+Rel(repl, batch, "ToBytes / Parse")
+Rel(repl, session, "Seal + multicast")
+Rel(presence, session, "RaiseBroadcastAsync")
+Rel(repl, peers, "Snapshot")
+Rel(repl, transfers, "SendAsync, Completed")
+Rel(repl, gate, "Admit")
+Rel(gate, store, "AppendAll")
+@enduml

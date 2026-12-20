@@ -1,0 +1,13 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Replicate ledger events
+
+Person(user, "Developer")
+System(a, "Tutti node (this computer)", "writes the event, then multicasts it")
+System(b, "Tutti node (peer)", "stores events it has not seen")
+System(c, "Tutti node (peer)", "stores events it has not seen")
+Rel(user, a, "Submits a job")
+Rel(a, b, "LedgerEvents multicast, or LedgerBatch transfer")
+Rel(a, c, "LedgerEvents multicast, or LedgerBatch transfer")
+@enduml

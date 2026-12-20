@@ -70,6 +70,9 @@ public static class MessageBodies
                 break;
             case KeyRetired:
                 break;
+            case LedgerEvents l:
+                w.Bytes(l.Payload);
+                break;
             case SubscribeOutput s:
                 w.Guid(s.Subscription);
                 w.Guid(s.JobId);
@@ -133,6 +136,8 @@ public static class MessageBodies
             }
             case MeshMessageType.KeyRetired:
                 return new KeyRetired();
+            case MeshMessageType.LedgerEvents:
+                return new LedgerEvents(r.Bytes());
             case MeshMessageType.SubscribeOutput:
             {
                 var id = r.UInt64();

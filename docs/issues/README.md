@@ -122,7 +122,7 @@ Work the epics in this order:
 | 041 | [Leave a factory](041-leave-factory.md) | Slice | Open |
 | 042 | [Rotate the factory secret](042-rotate-factory-secret.md) | Slice | Completed |
 | 043 | [Epic: Replicated ledger and distributed scheduling](043-epic-distributed-scheduling.md) | Epic | Open |
-| 044 | [Replicate ledger events over the mesh](044-replicate-ledger-events.md) | Slice | Open |
+| 044 | [Replicate ledger events over the mesh](044-replicate-ledger-events.md) | Slice | Completed |
 | 045 | [Anti-entropy reconciliation](045-anti-entropy.md) | Slice | Open |
 | 046 | [Supersede concurrent duplicate jobs](046-supersede-concurrent-duplicates.md) | Slice | Open |
 | 047 | [Node settings API and capabilities](047-node-settings-and-capabilities.md) | Slice | Completed |

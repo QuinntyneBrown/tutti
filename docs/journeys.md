@@ -8,7 +8,7 @@
 | J04 | Leave a factory or rotate its secret | Remove this computer, or issue a new secret to members | 6.5 | 54% |
 | J05 | Configure this computer | Set name, slots, job kinds, labels and agent CLI | 13 | 69% |
 | J06 | Consent to accept jobs | Owner allows or pauses agent work on their computer | 2.5 | 100% |
-| J07 | Submit a job | Queue an agent job; duplicates return the existing active job | 18 | 72% |
+| J07 | Submit a job | Queue an agent job; duplicates return the existing active job | 18 | 89% |
 | J08 | Run a job on a free computer | Capable peer claims job and runs agent in isolated workspace | 18 | 78% |
 | J09 | Watch the job board live | See jobs move through Blocked, Queued, Running and Done in real time, search, filter | 26.5 | 77% |
 | J10 | Follow a job's live output | Open job detail to stream agent output and read result | 9.5 | 100% |

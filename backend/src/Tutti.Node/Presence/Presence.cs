@@ -161,7 +161,7 @@ public sealed class LocalAnnouncement(CurrentNode current, Settings.NodeCapabili
             Math.Max(0, slots - running.Count),
             settings.Current.Accepting, // L2-024 AC1
             running,
-            Digest: []);     // the ledger digest comes with 044
+            Digest: []);     // the ledger digest comes with 045 (anti-entropy)
     }
 }
 
@@ -253,6 +253,9 @@ public sealed class PresenceService(
                             logger.LogWarning("The factory secret has changed: a peer says this computer's key is retired. Enter a new join code.");
                             services.GetRequiredService<FactoryService>().MarkSecretChanged();
                         }
+                            break;
+                    default:
+                        await session.RaiseBroadcastAsync(m); // e.g. ledger events (L2-017)
                         break;
                 }
             }

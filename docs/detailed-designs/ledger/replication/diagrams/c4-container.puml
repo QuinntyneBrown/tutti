@@ -1,0 +1,17 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Containers — Replicate ledger events
+
+Container(api, "Node API", "ASP.NET Core", "POST /api/jobs, /api/events")
+Container(ledger, "Ledger", ".NET, SQLite", "LocalLedger, LedgerStore")
+Container(repl, "LedgerReplicator", ".NET hosted service", "outbox, multicast, transfers, admit")
+Container(mesh, "Mesh", ".NET, UDP", "MeshSession, TransferService")
+Container(spa, "Angular app (peer)", "TypeScript", "job board")
+Rel(api, ledger, "Record")
+Rel(ledger, repl, "Recorded")
+Rel(repl, mesh, "LedgerEvents / LedgerBatch")
+Rel(mesh, repl, "Broadcast / Completed")
+Rel(repl, ledger, "RemoteEventGate.Admit")
+Rel(ledger, spa, "data-changed jobs, job:<id>")
+@enduml

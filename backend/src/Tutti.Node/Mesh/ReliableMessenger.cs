@@ -114,6 +114,15 @@ public sealed class MeshSession
     /// <summary>A membership's mesh started (or stopped, with null): services attach their handlers to it.</summary>
     public event Action<ActiveMesh?>? Changed;
 
+    /// <summary>A multicast message that presence does not handle itself, such as <see cref="LedgerEvents"/>.</summary>
+    public event Func<ReceivedMessage, ValueTask>? Broadcast;
+
+    public async ValueTask RaiseBroadcastAsync(ReceivedMessage received)
+    {
+        if (Broadcast is not { } handlers) return;
+        foreach (var handler in handlers.GetInvocationList().Cast<Func<ReceivedMessage, ValueTask>>()) await handler(received);
+    }
+
     public void Set(ActiveMesh? mesh)
     {
         _current = mesh;

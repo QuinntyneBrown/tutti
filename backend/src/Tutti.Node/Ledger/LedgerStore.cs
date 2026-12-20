@@ -187,6 +187,9 @@ public sealed class LocalLedger(LedgerStore store, LedgerClock clock, CurrentNod
 {
     private bool _clockSynced;
 
+    /// <summary>Raised after one of this node's events is committed, so it can be multicast (L2-018: written before sent).</summary>
+    public event Action<LedgerEvent>? Recorded;
+
     public Guid NodeId => current.Identity?.NodeId ?? throw new InvalidOperationException("Storage is unavailable.");
 
     public T Record<T>(T e) where T : LedgerEvent
@@ -197,6 +200,8 @@ public sealed class LocalLedger(LedgerStore store, LedgerClock clock, CurrentNod
             clock.Witness(store.MaxTimestamp());
             _clockSynced = true;
         }
-        return (T)store.AppendNext(origin, seq => e with { Origin = origin, Sequence = seq, Timestamp = clock.Now() });
+        var recorded = (T)store.AppendNext(origin, seq => e with { Origin = origin, Sequence = seq, Timestamp = clock.Now() });
+        Recorded?.Invoke(recorded);
+        return recorded;
     }
 }
