@@ -22,6 +22,8 @@ class ClientTokenStore {
   +List(): ClientToken[]
   +Get(id): ClientToken?
   +Create(name): CreatedClientToken
+  +Rename(id, name): RenamedClientToken
+  +Revoke(id): ClientToken?
 }
 class ClientToken <<record>> {
   +Id: Guid
@@ -38,9 +40,15 @@ class CreatedClientToken <<record>> {
   +Secret: string?
   +Refusal: ClientTokenRefusal?
 }
+class RenamedClientToken <<record>> {
+  +Token: ClientToken?
+  +Refusal: ClientTokenRefusal?
+}
 enum ClientTokenRefusal {
   NameTaken
   Limit
+  NotFound
+  Revoked
 }
 class ClientTokenEndpoints {
   +MapClientTokenEndpoints(api)
@@ -52,6 +60,8 @@ class OwnerRoutes {
 ClientTokenStore ..> ClientToken : reads
 ClientTokenStore ..> CreatedClientToken : returns
 CreatedClientToken --> ClientTokenRefusal
+ClientTokenStore ..> RenamedClientToken : returns
+RenamedClientToken --> ClientTokenRefusal
 ClientTokenEndpoints --> ClientTokenStore
 ClientTokenEndpoints ..> OwnerRoutes : group filter
 @enduml

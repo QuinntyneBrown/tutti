@@ -1,4 +1,4 @@
-// Traces to: L2-059, L2-060
+// Traces to: L2-059, L2-060, L2-061
 import { buttonNamed, renderApp, type RenderedApp } from '../../testing/render-app';
 import { control, dialogTitled, text, type } from '../../testing/dom';
 import { FakeEventSource } from '../../testing/fake-event-source';
@@ -27,6 +27,9 @@ async function clients(list: object[] | null = []) {
 function answerList(app: RenderedApp, list: object[] | null) {
   app.pending('/api/client-tokens').forEach((r) => (list ? r.flush(list) : r.flush(null, unavailable)));
 }
+
+/** A description list as "Term value" lines. */
+const facts = (root: Element) => [...root.querySelectorAll('dt')].map((dt) => `${text(dt)} ${text(dt.nextElementSibling)}`);
 
 const rows = (app: RenderedApp) => [...app.el.querySelectorAll<HTMLTableRowElement>('tbody tr')];
 
@@ -232,6 +235,161 @@ describe('Clients settings page', () => {
     expect(text(row.querySelector('.clients__col-used'))).toBe('just now');
     expect(text(row.querySelector('.clients__used-short'))).toBe('Used just now');
     expect(text(row.querySelector('tutti-token-status'))).toBe('Active');
+  });
+
+  describe('managing a client (L2-061)', () => {
+    const ID = '0f8c1c1e-0000-4000-8000-000000000001';
+    const invoice = (over: object = {}) => token({ name: 'Invoice bot', lastUsedAt: new Date().toISOString(), ...over });
+
+    async function drawerFor(list: object[] = [invoice()]) {
+      const app = await clients(list);
+      const opener = buttonNamed(app.el, 'Invoice bot');
+      opener.focus();
+      opener.click();
+      await app.stable();
+      return { app, opener, drawer: dialogTitled('Invoice bot')! };
+    }
+
+    it('opens a drawer from the name or Manage with the token prefix, dates and Name field', async () => {
+      const { app, drawer } = await drawerFor();
+      expect(text(drawer.querySelector('tutti-token-status'))).toBe('Active');
+      expect(facts(drawer)).toEqual(['Token tutti_9f2c…', 'Created 12 Mar 2025', 'Last used just now']);
+      expect(control(drawer, 'Name').value).toBe('Invoice bot');
+      expect([...drawer.querySelectorAll('.drawer__footer button')].map(text)).toEqual(['Revoke token', 'Cancel', 'Save changes']);
+      buttonNamed(drawer, 'Cancel').click();
+      await app.stable();
+      expect(dialogTitled('Invoice bot')).toBeNull();
+
+      buttonNamed(app.el, 'Manage Invoice bot').click();
+      await app.stable();
+      expect(dialogTitled('Invoice bot')).not.toBeNull();
+    });
+
+    // L2-061 AC1
+    it('renames a client: the row shows the new name and "Changes saved" appears', async () => {
+      const { app, drawer } = await drawerFor();
+      type(control(drawer, 'Name'), '  Billing bot ');
+      buttonNamed(drawer, 'Save changes').click();
+      await app.stable();
+      expect(text(buttonNamed(drawer, 'Saving…'))).toBe('Saving…');
+      const [req] = app.pending(`/api/client-tokens/${ID}`, 'PATCH');
+      expect(req.request.body).toEqual({ name: 'Billing bot' });
+      req.flush(invoice({ name: 'Billing bot' }));
+      await app.stable();
+
+      expect(dialogTitled('Invoice bot')).toBeNull();
+      expect(text(rows(app)[0].querySelector('.clients__name'))).toBe('Billing bot');
+      expect(app.text('tutti-toast-region .toast__title')).toBe('Changes saved');
+      expect(app.text('tutti-toast-region .toast__text')).toBe('Billing bot');
+    });
+
+    it('keeps the drawer open with the reason when a rename is refused', async () => {
+      const { app, drawer } = await drawerFor();
+      type(control(drawer, 'Name'), ' ');
+      buttonNamed(drawer, 'Save changes').click();
+      await app.stable();
+      expect(app.pending(`/api/client-tokens/${ID}`, 'PATCH')).toEqual([]);
+      expect(text(drawer.querySelector('.field__error'))).toBe('Give the client a name.');
+
+      type(control(drawer, 'Name'), 'Release bot');
+      buttonNamed(drawer, 'Save changes').click();
+      await app.stable();
+      app.pending(`/api/client-tokens/${ID}`, 'PATCH')[0].flush(
+        { errors: { name: ['A client with this name already exists'] } },
+        { status: 409, statusText: 'Conflict' },
+      );
+      await app.stable();
+      expect(text(drawer.querySelector('.field__error'))).toBe('A client with this name already exists');
+
+      buttonNamed(drawer, 'Save changes').click();
+      await app.stable();
+      app.pending(`/api/client-tokens/${ID}`, 'PATCH')[0].flush(null, unavailable);
+      await app.stable();
+      expect(text(drawer.querySelector('tutti-inline-message'))).toContain("Couldn't save.");
+      expect(control(drawer, 'Name').value).toBe('Release bot');
+      expect(dialogTitled('Invoice bot')).not.toBeNull();
+    });
+
+    // L2-061 AC2
+    it('asks before revoking, and Keep token goes back to the drawer', async () => {
+      const { app, drawer } = await drawerFor();
+      const revokeButton = buttonNamed(drawer, 'Revoke token');
+      revokeButton.focus();
+      revokeButton.click();
+      await app.stable();
+      const dialog = dialogTitled('Revoke “Invoice bot”?')!;
+      expect(text(dialog.querySelector('tutti-dialog-text'))).toContain(
+        'Invoice bot stops working at once: every request it sends with this token is refused. Jobs it already sent keep running.',
+      );
+      expect(document.activeElement).toBe(buttonNamed(dialog, 'Keep token'));
+
+      buttonNamed(dialog, 'Keep token').click();
+      await app.stable();
+      await new Promise((r) => setTimeout(r));
+      expect(dialogTitled('Revoke “Invoice bot”?')).toBeNull();
+      expect(dialogTitled('Invoice bot')).not.toBeNull();
+      expect(app.pending(`/api/client-tokens/${ID}`, 'DELETE')).toEqual([]);
+      expect(document.activeElement).toBe(revokeButton); // AC6: the dialog returns focus to the drawer
+    });
+
+    // L2-061 AC3, AC6
+    it('revokes after confirming: the row shows Revoked with today, "Token revoked" appears, and focus returns to the row', async () => {
+      const { app, opener, drawer } = await drawerFor();
+      buttonNamed(drawer, 'Revoke token').click();
+      await app.stable();
+      const dialog = dialogTitled('Revoke “Invoice bot”?')!;
+      buttonNamed(dialog, 'Revoke token').click();
+      await app.stable();
+      expect(text(buttonNamed(dialog, 'Revoking…'))).toBe('Revoking…');
+      const now = new Date().toISOString();
+      app.pending(`/api/client-tokens/${ID}`, 'DELETE')[0].flush(invoice({ revokedAt: now }));
+      await app.stable();
+      await new Promise((r) => setTimeout(r));
+
+      expect(dialogTitled('Revoke “Invoice bot”?')).toBeNull();
+      expect(dialogTitled('Invoice bot')).toBeNull();
+      const [row] = rows(app);
+      expect(row.classList).toContain('clients__row--revoked');
+      const today = new Date(now).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+      expect(text(row.querySelector('tutti-token-status'))).toBe(`Revoked ${today}`);
+      expect(app.text('.clients__count')).toBe('0 active tokens · 1 revoked');
+      expect(app.text('tutti-toast-region .toast__title')).toBe('Token revoked');
+      expect(app.text('tutti-toast-region .toast__text')).toBe('Invoice bot can no longer send jobs.');
+      expect(document.activeElement).toBe(opener);
+    });
+
+    it('keeps the token when revoking fails', async () => {
+      const { app, drawer } = await drawerFor();
+      buttonNamed(drawer, 'Revoke token').click();
+      await app.stable();
+      const dialog = dialogTitled('Revoke “Invoice bot”?')!;
+      buttonNamed(dialog, 'Revoke token').click();
+      await app.stable();
+      app.pending(`/api/client-tokens/${ID}`, 'DELETE')[0].flush(null, unavailable);
+      await app.stable();
+      expect(text(dialog.querySelector('tutti-inline-message'))).toContain("Couldn't save.");
+      expect(text(rows(app)[0].querySelector('tutti-token-status'))).toBe('Active');
+    });
+
+    it('shows a revoked client read-only, with its revoked date, the note and Close', async () => {
+      const { app, drawer } = await drawerFor([invoice({ revokedAt: '2025-04-21T09:00:00Z' })]);
+      expect(facts(drawer)).toContain('Revoked 21 Apr 2025');
+      expect(text(drawer.querySelector('tutti-inline-message'))).toBe(
+        'This token was revoked. Requests that use it are refused. It stays listed so you can see what stopped working.',
+      );
+      expect(drawer.querySelector('input')).toBeNull();
+      expect([...drawer.querySelectorAll('.drawer__footer button')].map(text)).toEqual(['Close']);
+      buttonNamed(drawer, 'Close').click();
+      await app.stable();
+      expect(dialogTitled('Invoice bot')).toBeNull();
+    });
+
+    it('says that revoked tokens stay listed', async () => {
+      const app = await clients([invoice()]);
+      expect(app.text('.clients__note')).toBe(
+        'Revoked tokens stay listed so you can see what stopped working and when. Requests that use them are refused.',
+      );
+    });
   });
 });
 

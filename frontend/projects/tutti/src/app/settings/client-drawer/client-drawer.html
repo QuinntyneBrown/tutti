@@ -1,0 +1,51 @@
+<tutti-drawer [heading]="token()?.name ?? ''" [(open)]="open">
+  @let v = view();
+  <!-- Each projected part is the single root of its block, so it reaches its slot. -->
+  @if (v) {
+    <tutti-token-status tuttiDrawerEyebrow [state]="v.state" [revokedOn]="v.revoked" />
+  }
+  @if (v) {
+    <div class="client-drawer">
+      <dl tutti-description-list>
+        <div tutti-fact term="Token" mono>{{ v.prefix }}</div>
+        <div tutti-fact term="Created">{{ v.created }}</div>
+        <div tutti-fact term="Last used">{{ v.lastUsed }}</div>
+        @if (v.revoked) {
+          <div tutti-fact term="Revoked">{{ v.revoked }}</div>
+        }
+      </dl>
+
+      @if (v.state === 'revoked') {
+        <tutti-inline-message tone="info">
+          This token was revoked. Requests that use it are refused. It stays listed so you can see what stopped working.
+        </tutti-inline-message>
+      } @else {
+        <form id="client-drawer-form" class="client-drawer__form" novalidate (submit)="save($event)">
+          <tutti-form-field label="Name" [error]="error()">
+            <tutti-text-field [(value)]="name" [maxlength]="64" autocomplete="off" />
+          </tutti-form-field>
+          @if (failure(); as failure) {
+            <tutti-inline-message tone="danger">{{ failure }}</tutti-inline-message>
+          }
+        </form>
+      }
+    </div>
+  }
+
+  @if (v?.state === 'revoked') {
+    <button tutti-button tuttiDrawerFooter variant="secondary" (click)="open.set(false)">Close</button>
+  }
+  @if (v && v.state !== 'revoked') {
+    <button tutti-button tuttiDrawerFooter variant="danger-quiet" class="client-drawer__revoke" [disabled]="busy()" (click)="revoke.emit()">
+      Revoke token
+    </button>
+  }
+  @if (v && v.state !== 'revoked') {
+    <button tutti-button tuttiDrawerFooter variant="ghost" [disabled]="busy()" (click)="open.set(false)">Cancel</button>
+  }
+  @if (v && v.state !== 'revoked') {
+    <button tutti-button tuttiDrawerFooter variant="primary" type="submit" form="client-drawer-form" [busy]="busy()">
+      {{ busy() ? 'Saving…' : 'Save changes' }}
+    </button>
+  }
+</tutti-drawer>

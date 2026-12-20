@@ -79,28 +79,31 @@ Legend: ✅ mock exists · ➖ not applicable (reason in manifest) · ❌ missin
 |---|---|---|---|---|---|---|---|---|---|---|
 | Factory (`factory`) | [✅](pages/factory/default.html) | [✅](pages/factory/loading.html) | [✅](pages/factory/empty.html) | [✅](pages/factory/error.html) | [✅](pages/factory/no-results.html) | [✅](pages/factory/alone.html) | [✅](pages/factory/isolated.html) | [✅](pages/factory/long.html) | [✅](pages/factory/edge.html) | `L2-008`, `L2-009`, `L2-010`, `L2-022`, `L2-033`, `L2-034`, `L2-036`, `L2-039`, `L2-055`, `L2-056` |
 | Welcome (`welcome`) | [✅](pages/welcome/default.html) | ➖ | [✅](pages/welcome/empty.html) | ➖ |  |  |  |  |  | `L2-035`, `L2-055`, `L2-056` |
-| Settings · Clients (`settings-clients`) | [✅](pages/settings-clients/default.html) | [✅](pages/settings-clients/loading.html) | [✅](pages/settings-clients/empty.html) | [✅](pages/settings-clients/error.html) |  |  |  |  |  | `L2-059`, `L2-055`, `L2-056` |
+| Settings · Clients (`settings-clients`) | [✅](pages/settings-clients/default.html) | [✅](pages/settings-clients/loading.html) | [✅](pages/settings-clients/empty.html) | [✅](pages/settings-clients/error.html) |  |  |  |  |  | `L2-059`, `L2-061`, `L2-055`, `L2-056` |
 
 ### Dialogs
 
-| Screen | default | busy | invalid | failed | succeeded | job-failed | cancelling | unrunnable | not-found | copied | Requirements |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| Create a factory (`create-factory`) | [✅](dialogs/create-factory/default.html) | [✅](dialogs/create-factory/busy.html) | [✅](dialogs/create-factory/invalid.html) | [✅](dialogs/create-factory/failed.html) |  |  |  |  |  |  | `L2-004`, `L2-035` |
-| Join a factory (`join-factory`) | [✅](dialogs/join-factory/default.html) | [✅](dialogs/join-factory/busy.html) | [✅](dialogs/join-factory/invalid.html) | [✅](dialogs/join-factory/failed.html) |  |  |  |  |  |  | `L2-005`, `L2-035` |
-| New job (`new-job`) | [✅](dialogs/new-job/default.html) | [✅](dialogs/new-job/busy.html) | [✅](dialogs/new-job/invalid.html) | [✅](dialogs/new-job/failed.html) |  |  |  |  |  |  | `L2-020`, `L2-021`, `L2-022`, `L2-032`, `L2-037` |
-| Job detail (`job-detail`) | [✅](dialogs/job-detail/default.html) | [✅](dialogs/job-detail/busy.html) | ➖ | [✅](dialogs/job-detail/failed.html) | [✅](dialogs/job-detail/succeeded.html) | [✅](dialogs/job-detail/job-failed.html) | [✅](dialogs/job-detail/cancelling.html) | [✅](dialogs/job-detail/unrunnable.html) | [✅](dialogs/job-detail/not-found.html) |  | `L2-027`, `L2-030`, `L2-038`, `L2-053`, `L2-055` |
-| Settings (`node-settings`) | [✅](dialogs/node-settings/default.html) | [✅](dialogs/node-settings/busy.html) | [✅](dialogs/node-settings/invalid.html) | [✅](dialogs/node-settings/failed.html) |  |  |  |  |  |  | `L2-024`, `L2-028`, `L2-040` |
-| Cancel job (`cancel-job`) | [✅](dialogs/cancel-job/default.html) | [✅](dialogs/cancel-job/busy.html) | ➖ | [✅](dialogs/cancel-job/failed.html) |  |  |  |  |  |  | `L2-027`, `L2-038` |
-| Leave factory (`leave-factory`) | [✅](dialogs/leave-factory/default.html) | [✅](dialogs/leave-factory/busy.html) | ➖ | [✅](dialogs/leave-factory/failed.html) |  |  |  |  |  |  | `L2-006`, `L2-040` |
-| Accept jobs (`accept-jobs`) | [✅](dialogs/accept-jobs/default.html) | [✅](dialogs/accept-jobs/busy.html) | ➖ |  |  |  |  |  |  |  | `L2-049` |
-| New client (`new-client`) | [✅](dialogs/new-client/default.html) | [✅](dialogs/new-client/busy.html) | [✅](dialogs/new-client/invalid.html) | [✅](dialogs/new-client/failed.html) |  |  |  |  |  |  | `L2-059`, `L2-055`, `L2-056` |
-| Client token (`client-token`) | [✅](dialogs/client-token/default.html) | ➖ | ➖ |  |  |  |  |  |  | [✅](dialogs/client-token/copied.html) | `L2-059`, `L2-055`, `L2-056` |
+| Screen | default | busy | invalid | failed | succeeded | job-failed | cancelling | unrunnable | not-found | copied | revoked | Requirements |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Create a factory (`create-factory`) | [✅](dialogs/create-factory/default.html) | [✅](dialogs/create-factory/busy.html) | [✅](dialogs/create-factory/invalid.html) | [✅](dialogs/create-factory/failed.html) |  |  |  |  |  |  |  | `L2-004`, `L2-035` |
+| Join a factory (`join-factory`) | [✅](dialogs/join-factory/default.html) | [✅](dialogs/join-factory/busy.html) | [✅](dialogs/join-factory/invalid.html) | [✅](dialogs/join-factory/failed.html) |  |  |  |  |  |  |  | `L2-005`, `L2-035` |
+| New job (`new-job`) | [✅](dialogs/new-job/default.html) | [✅](dialogs/new-job/busy.html) | [✅](dialogs/new-job/invalid.html) | [✅](dialogs/new-job/failed.html) |  |  |  |  |  |  |  | `L2-020`, `L2-021`, `L2-022`, `L2-032`, `L2-037` |
+| Job detail (`job-detail`) | [✅](dialogs/job-detail/default.html) | [✅](dialogs/job-detail/busy.html) | ➖ | [✅](dialogs/job-detail/failed.html) | [✅](dialogs/job-detail/succeeded.html) | [✅](dialogs/job-detail/job-failed.html) | [✅](dialogs/job-detail/cancelling.html) | [✅](dialogs/job-detail/unrunnable.html) | [✅](dialogs/job-detail/not-found.html) |  |  | `L2-027`, `L2-030`, `L2-038`, `L2-053`, `L2-055` |
+| Settings (`node-settings`) | [✅](dialogs/node-settings/default.html) | [✅](dialogs/node-settings/busy.html) | [✅](dialogs/node-settings/invalid.html) | [✅](dialogs/node-settings/failed.html) |  |  |  |  |  |  |  | `L2-024`, `L2-028`, `L2-040` |
+| Cancel job (`cancel-job`) | [✅](dialogs/cancel-job/default.html) | [✅](dialogs/cancel-job/busy.html) | ➖ | [✅](dialogs/cancel-job/failed.html) |  |  |  |  |  |  |  | `L2-027`, `L2-038` |
+| Leave factory (`leave-factory`) | [✅](dialogs/leave-factory/default.html) | [✅](dialogs/leave-factory/busy.html) | ➖ | [✅](dialogs/leave-factory/failed.html) |  |  |  |  |  |  |  | `L2-006`, `L2-040` |
+| Accept jobs (`accept-jobs`) | [✅](dialogs/accept-jobs/default.html) | [✅](dialogs/accept-jobs/busy.html) | ➖ |  |  |  |  |  |  |  |  | `L2-049` |
+| New client (`new-client`) | [✅](dialogs/new-client/default.html) | [✅](dialogs/new-client/busy.html) | [✅](dialogs/new-client/invalid.html) | [✅](dialogs/new-client/failed.html) |  |  |  |  |  |  |  | `L2-059`, `L2-055`, `L2-056` |
+| Client token (`client-token`) | [✅](dialogs/client-token/default.html) | ➖ | ➖ |  |  |  |  |  |  | [✅](dialogs/client-token/copied.html) |  | `L2-059`, `L2-055`, `L2-056` |
+| Client (`client`) | [✅](dialogs/client/default.html) | [✅](dialogs/client/busy.html) | [✅](dialogs/client/invalid.html) | [✅](dialogs/client/failed.html) |  |  |  |  |  |  | [✅](dialogs/client/revoked.html) | `L2-061`, `L2-059`, `L2-055`, `L2-056` |
+| Revoke client (`revoke-client`) | [✅](dialogs/revoke-client/default.html) | [✅](dialogs/revoke-client/busy.html) | ➖ | [✅](dialogs/revoke-client/failed.html) |  |  |  |  |  |  |  | `L2-061`, `L2-059`, `L2-055`, `L2-056` |
 
 ### Notifications
 
-| Screen | started | succeeded | deduplicated | failed | cancelled | with-action | stacked | retried | looking | back-in-sync | clock-skew | secret-rotated | secret-changed | incompatible | Requirements |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Job toast (`job-toast`) | [✅](notifications/job-toast/started.html) | [✅](notifications/job-toast/succeeded.html) | [✅](notifications/job-toast/deduplicated.html) | [✅](notifications/job-toast/failed.html) | [✅](notifications/job-toast/cancelled.html) | [✅](notifications/job-toast/with-action.html) | [✅](notifications/job-toast/stacked.html) | [✅](notifications/job-toast/retried.html) |  |  |  |  |  |  | `L2-021`, `L2-027`, `L2-030`, `L2-034`, `L2-037` |
-| Network banner (`mesh-banner`) |  |  |  |  |  |  |  |  | [✅](notifications/mesh-banner/looking.html) | [✅](notifications/mesh-banner/back-in-sync.html) | [✅](notifications/mesh-banner/clock-skew.html) | [✅](notifications/mesh-banner/secret-rotated.html) | [✅](notifications/mesh-banner/secret-changed.html) | [✅](notifications/mesh-banner/incompatible.html) | `L2-007`, `L2-009`, `L2-012`, `L2-013`, `L2-043`, `L2-044` |
+| Screen | started | succeeded | deduplicated | failed | cancelled | with-action | stacked | retried | looking | back-in-sync | clock-skew | secret-rotated | secret-changed | incompatible | saved | revoked | Requirements |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Job toast (`job-toast`) | [✅](notifications/job-toast/started.html) | [✅](notifications/job-toast/succeeded.html) | [✅](notifications/job-toast/deduplicated.html) | [✅](notifications/job-toast/failed.html) | [✅](notifications/job-toast/cancelled.html) | [✅](notifications/job-toast/with-action.html) | [✅](notifications/job-toast/stacked.html) | [✅](notifications/job-toast/retried.html) |  |  |  |  |  |  |  |  | `L2-021`, `L2-027`, `L2-030`, `L2-034`, `L2-037` |
+| Network banner (`mesh-banner`) |  |  |  |  |  |  |  |  | [✅](notifications/mesh-banner/looking.html) | [✅](notifications/mesh-banner/back-in-sync.html) | [✅](notifications/mesh-banner/clock-skew.html) | [✅](notifications/mesh-banner/secret-rotated.html) | [✅](notifications/mesh-banner/secret-changed.html) | [✅](notifications/mesh-banner/incompatible.html) |  |  | `L2-007`, `L2-009`, `L2-012`, `L2-013`, `L2-043`, `L2-044` |
+| Client toast (`client-toast`) |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [✅](notifications/client-toast/saved.html) | [✅](notifications/client-toast/revoked.html) | `L2-061`, `L2-059`, `L2-055`, `L2-056` |
 
 <!-- coverage:end -->

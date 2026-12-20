@@ -46,7 +46,7 @@ public sealed class ClientAuthentication(RequestDelegate next, ClientTokenStore 
         }
 
         context.SetClient(client);
-        if (tokens.Touch(client.Id)) notifier.Publish(["client-tokens"]);
+        if (tokens.Touch(client.Id)) notifier.Publish([Api.ClientTokenEndpoints.Scope]);
 
         if (!ClientRoutes.Allows(request.Method, request.Path))
         {

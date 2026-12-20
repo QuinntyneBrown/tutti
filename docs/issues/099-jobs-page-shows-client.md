@@ -15,6 +15,7 @@ Update these in [L2](../specs/L2.md) at definition of done step 1: set the **Sta
 - [L2-063](../specs/L2.md#l2-063-show-which-client-sent-each-job) — Show which client sent each job (AC1-AC7)
 - [L2-036](../specs/L2.md#l2-036-factory-page-and-jobs-list) — Factory page and jobs list: the row shows the client, and the list gains the **Sent by** filter
 - [L2-038](../specs/L2.md#l2-038-job-detail-drawer) — Job detail drawer: it becomes the job's own page, at `/jobs/<id>`, with a **Jobs** link back, as the Job Detail design shows; its facts gain **Sent by**
+- [L2-061](../specs/L2.md#l2-061-rename-and-revoke-client-tokens) — Rename and revoke client tokens (AC4, moved here from [097](097-rename-and-revoke-client-tokens.md): it needs jobs that carry their client)
 
 ## Design
 
@@ -50,6 +51,7 @@ Write each test first and watch it fail for the expected reason. Each test file 
 - **L2-063 AC4**: Given the **Sent by** filter is set to "Invoice bot", then only its jobs are listed; set to "Tutti app", only jobs queued in the UI; and given no listed job matches, then the list reads "Nothing from Invoice bot right now." with **Clear filters**.
 - **L2-063 AC5**: Given no listed job came from a client, when the Jobs page is shown, then it has no **Sent by** filter.
 - **L2-063 AC6**: Given a viewport under 576 px, when a client's job is shown in either theme, then the client name is cut with an ellipsis instead of wrapping the row, and axe reports no serious or critical violations.
+- **L2-061 AC4**: Given the revoked client had a `Running` job, when its token is revoked, then the job runs to its end, and the Jobs page still shows the client's name on it.
 - **L2-063 AC7**: Given the Jobs page filtered to `Running`, when the owner selects a job, then its page opens at `/jobs/<id>` with its title, status, actions, facts, live output and result; when they select **Jobs**, then the list shows again, still filtered to `Running`; and given the job does not exist, then the page reads "Job not found", as today.
 
 ## Definition of done

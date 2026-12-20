@@ -36,6 +36,28 @@ const STATES: State[] = [
       await p.getByRole('button', { name: 'Create token' }).click();
     },
   },
+  // L2-061
+  {
+    name: 'the client drawer',
+    url: '/settings/clients',
+    ready: (p) => p.getByRole('dialog', { name: 'Release bot' }),
+    open: (p) => p.getByRole('button', { name: 'Manage Release bot' }).click(),
+  },
+  {
+    name: 'the revoked client drawer',
+    url: '/settings/clients',
+    ready: (p) => p.getByRole('dialog', { name: 'Old laptop CLI' }),
+    open: (p) => p.getByRole('button', { name: 'Manage Old laptop CLI' }).click(),
+  },
+  {
+    name: 'the Revoke client dialog',
+    url: '/settings/clients',
+    ready: (p) => p.getByRole('dialog', { name: 'Revoke “Release bot”?' }),
+    open: async (p) => {
+      await p.getByRole('button', { name: 'Manage Release bot' }).click();
+      await p.getByRole('button', { name: 'Revoke token' }).click();
+    },
+  },
 ];
 
 /** Violations axe rates serious or critical: the ones L2-056 AC1 rules out. */
@@ -108,6 +130,49 @@ test.describe('Accessibility (L2-056)', () => {
       await expectVisibleFocus(page);
       await page.keyboard.press('Enter');
       await expect(page.locator('main#main')).toBeFocused();
+    });
+
+    // L2-061 AC6: rename and revoke by keyboard; the dialog gives focus back to the drawer, the drawer to the row.
+    test('a client can be renamed and revoked by keyboard alone', async ({ page }) => {
+      await page.goto('/settings/clients');
+      await expect(page.locator('tbody tr').first()).toBeVisible();
+      await tabTo(page, (el) => el.getAttribute('aria-label') === 'Manage Release bot');
+      await expectVisibleFocus(page);
+      await page.keyboard.press('Enter');
+      const drawer = page.getByRole('dialog', { name: 'Release bot' });
+      await expect(drawer).toBeVisible();
+
+      await tabTo(page, (el) => el.tagName === 'INPUT');
+      await page.keyboard.press('ControlOrMeta+a');
+      await page.keyboard.type('Release robot');
+      await page.keyboard.press('Enter');
+      await expect(page.locator('tutti-toast-region').getByText('Changes saved')).toBeVisible();
+      await expect(drawer).toBeHidden();
+      const manage = page.getByRole('button', { name: 'Manage Release bot' });
+      await expect(page.getByRole('button', { name: 'Manage Release robot' }).or(manage)).toBeFocused();
+
+      await page.keyboard.press('Enter');
+      const renamed = page.getByRole('dialog', { name: /^Release (ro)?bot$/ });
+      await expect(renamed).toBeVisible();
+      await tabTo(page, (el) => el.textContent?.trim() === 'Revoke token');
+      await expectVisibleFocus(page);
+      await page.keyboard.press('Enter');
+      const confirm = page.getByRole('dialog', { name: /^Revoke “Release (ro)?bot”\?$/ });
+      await expect(confirm).toBeVisible();
+      await expect(confirm.getByRole('button', { name: 'Keep token' })).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(confirm).toBeHidden();
+      await expect(renamed.getByRole('button', { name: 'Revoke token' })).toBeFocused();
+
+      await page.keyboard.press('Enter');
+      await expect(confirm).toBeVisible();
+      await page.keyboard.press('Tab');
+      await expect(confirm.getByRole('button', { name: 'Revoke token' })).toBeFocused();
+      await expectVisibleFocus(page);
+      await page.keyboard.press('Enter');
+      await expect(page.locator('tutti-toast-region').getByText('Token revoked')).toBeVisible();
+      await expect(renamed).toBeHidden();
+      await expect(page.locator(':focus')).toHaveAttribute('aria-label', /^Manage Release (ro)?bot$/);
     });
 
     test('New job opens a dialog that traps focus and gives it back on close', async ({ page }) => {

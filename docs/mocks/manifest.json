@@ -222,6 +222,7 @@
       ],
       "requirements": [
         "L2-059",
+        "L2-061",
         "L2-055",
         "L2-056"
       ]
@@ -257,6 +258,45 @@
         "invalid": "No inputs: the dialog only shows the token."
       },
       "requirements": [
+        "L2-059",
+        "L2-055",
+        "L2-056"
+      ]
+    },
+    {
+      "id": "client",
+      "kind": "dialog",
+      "title": "Client",
+      "opens_from": "settings-clients",
+      "states": [
+        "default",
+        "busy",
+        "invalid",
+        "failed",
+        "revoked"
+      ],
+      "requirements": [
+        "L2-061",
+        "L2-059",
+        "L2-055",
+        "L2-056"
+      ]
+    },
+    {
+      "id": "revoke-client",
+      "kind": "dialog",
+      "title": "Revoke client",
+      "opens_from": "client",
+      "states": [
+        "default",
+        "busy",
+        "failed"
+      ],
+      "not_applicable": {
+        "invalid": "No inputs: the dialog only asks to confirm."
+      },
+      "requirements": [
+        "L2-061",
         "L2-059",
         "L2-055",
         "L2-056"
@@ -305,6 +345,22 @@
         "L2-013",
         "L2-043",
         "L2-044"
+      ]
+    },
+    {
+      "id": "client-toast",
+      "kind": "notification",
+      "title": "Client toast",
+      "opens_from": "settings-clients",
+      "states": [
+        "saved",
+        "revoked"
+      ],
+      "requirements": [
+        "L2-061",
+        "L2-059",
+        "L2-055",
+        "L2-056"
       ]
     }
   ]

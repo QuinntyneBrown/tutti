@@ -996,3 +996,18 @@ legend { font: var(--text-label); padding: 0; margin-bottom: calc(var(--space-1)
 .client-token__row { display: flex; align-items: stretch; gap: var(--space-2); }
 .client-token__value { flex: 1; min-width: 0; padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border-default); border-radius: var(--radius-md); background: var(--color-bg-canvas); color: var(--color-fg-default); font: var(--font-weight-regular) 0.8125rem / 1.25rem var(--font-family-mono); overflow-wrap: anywhere; user-select: all; }
 .new-client { display: flex; flex-direction: column; gap: var(--space-4); }
+
+/* Clients: manage a client (097, L2-061) — the name button, Manage column, revoked rows, the drawer and the Revoke dialog */
+a.clients__name, button.clients__name { max-width: 100%; margin: calc(var(--space-0-5) * -1) calc(var(--space-1) * -1); padding: var(--space-0-5) var(--space-1); border: 0; border-radius: var(--radius-sm); background: none; color: var(--color-fg-default); font: inherit; font-weight: var(--font-weight-medium); text-align: start; text-decoration: none; cursor: pointer; }
+a.clients__name:hover, button.clients__name:hover { text-decoration: underline; }
+.clients__row--revoked .clients__name { color: var(--color-fg-muted); }
+.clients__row--revoked .clients__name:hover { text-decoration: none; }
+.clients__row--revoked > td { color: var(--color-fg-subtle); }
+.clients__col-manage { width: 3rem; padding-inline-end: 0; text-align: end; }
+.clients__row > td.clients__col-manage { padding-block: var(--space-2); }
+.clients__manage { color: var(--color-fg-subtle); }
+.clients__note { max-width: 42rem; margin: var(--space-4) 0 0; color: var(--color-fg-subtle); font: var(--text-caption); }
+.client-drawer { display: flex; flex-direction: column; gap: var(--space-6); }
+.client-drawer__revoke { margin-inline-end: auto; }
+.revoke-client__name { color: var(--color-fg-default); font-weight: var(--font-weight-semibold); }
+@media (min-width: 62rem) { .clients__col-status { width: 10rem; } }

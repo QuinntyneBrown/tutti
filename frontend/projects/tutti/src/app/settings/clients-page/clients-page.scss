@@ -62,9 +62,23 @@
     white-space: nowrap;
   }
 
+  // The name opens the client's drawer (L2-061): a text button that keeps the cell's ellipsis.
   &__name {
+    max-inline-size: 100%;
+    margin: calc(var(--space-0-5) * -1) calc(var(--space-1) * -1);
+    padding: var(--space-0-5) var(--space-1);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
     color: var(--color-fg-default);
+    font: inherit;
     font-weight: var(--font-weight-medium);
+    text-align: start;
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+    }
   }
 
   &__meta,
@@ -80,6 +94,10 @@
 
   &__row--revoked &__name {
     color: var(--color-fg-muted);
+
+    &:hover {
+      text-decoration: none;
+    }
   }
 
   &__row--revoked {
@@ -102,16 +120,41 @@
 
   &__col-status {
     inline-size: 7rem;
+
+    @media (min-width: 62rem) {
+      inline-size: 10rem; // room for "Revoked 21 Apr 2025"
+    }
   }
 
   &__never {
     color: var(--color-fg-subtle);
   }
+
+  &__col-manage {
+    inline-size: 3rem; // the cell's start padding and the 32 px button, so the table never scrolls sideways
+    padding-inline-end: 0;
+    text-align: end;
+  }
+
+  &__manage {
+    color: var(--color-fg-subtle);
+  }
+
+  &__note {
+    max-inline-size: 42rem;
+    margin: var(--space-4) 0 0;
+    color: var(--color-fg-subtle);
+    font: var(--text-caption);
+  }
 }
 
-// Cells sit at the top of their row, as in the design.
+// Cells sit at the top of their row, as in the design; the Manage button sits a little higher.
 .clients__row > td {
   vertical-align: top;
+}
+
+.clients__row > td.clients__col-manage {
+  padding-block: var(--space-2);
 }
 
 // From 576 px: the Last used column; the short "Used …" line under the name goes.

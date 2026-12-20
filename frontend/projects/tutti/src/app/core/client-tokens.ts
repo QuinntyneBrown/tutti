@@ -60,6 +60,20 @@ export class ClientTokensStore {
     });
   }
 
+  /** Renames a token (L2-061); the list shows the new name at once. */
+  rename(id: string, name: string): Observable<ClientTokenInfo> {
+    return this.http.patch<ClientTokenInfo>(`/api/client-tokens/${encodeURIComponent(id)}`, { name }).pipe(tap((t) => this.replace(t)));
+  }
+
+  /** Revokes a token (L2-061); it stays listed as revoked. */
+  revoke(id: string): Observable<ClientTokenInfo> {
+    return this.http.delete<ClientTokenInfo>(`/api/client-tokens/${encodeURIComponent(id)}`).pipe(tap((t) => this.replace(t)));
+  }
+
+  private replace(token: ClientTokenInfo): void {
+    this.tokens.update((list) => list.map((t) => (t.id === token.id ? token : t)));
+  }
+
   create(name: string): Observable<CreatedClientToken> {
     return this.http.post<CreatedClientToken>('/api/client-tokens', { name }).pipe(
       tap(({ id, name, prefix, createdAt }) =>

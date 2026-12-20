@@ -57,13 +57,14 @@
               <th scope="col" class="clients__col-created">Created</th>
               <th scope="col" class="clients__col-used">Last used</th>
               <th scope="col" class="clients__col-status">Status</th>
+              <th scope="col" class="clients__col-manage"><span class="visually-hidden">Manage</span></th>
             </tr>
           </thead>
           <tbody>
             @for (row of rows(); track row.token.id) {
               <tr class="clients__row" [class.clients__row--revoked]="row.state === 'revoked'">
                 <td class="clients__name-cell">
-                  <span class="clients__name">{{ row.token.name }}</span>
+                  <button type="button" class="clients__name" (click)="openClient(row.token)">{{ row.token.name }}</button>
                   <span class="clients__meta"><span class="clients__prefix">{{ row.prefix }}</span> · {{ row.origins }}</span>
                   <span class="clients__used-short">{{ row.lastUsed ? 'Used ' + row.lastUsed : 'Never used' }}</span>
                 </td>
@@ -76,10 +77,16 @@
                   }
                 </td>
                 <td class="clients__col-status"><tutti-token-status [state]="row.state" [revokedOn]="row.revoked" /></td>
+                <td class="clients__col-manage">
+                  <button tutti-icon-button class="clients__manage" [label]="'Manage ' + row.token.name" (click)="openClient(row.token)">
+                    <tutti-icon name="chevron-right" />
+                  </button>
+                </td>
               </tr>
             }
           </tbody>
         </tutti-table>
+        <p class="clients__note">Revoked tokens stay listed so you can see what stopped working and when. Requests that use them are refused.</p>
       }
     }
   }
@@ -87,3 +94,5 @@
 
 <app-new-client-dialog [(open)]="newClientOpen" (created)="showToken($event)" />
 <app-client-token-dialog [open]="tokenOpen()" (openChange)="tokenOpenChange($event)" [token]="created()" />
+<app-client-drawer [token]="openToken()" [(open)]="drawerOpen" (revoke)="askRevoke()" (saved)="onSaved($event)" />
+<app-revoke-client-dialog [token]="openToken()" [(open)]="revokeOpen" (revoked)="onRevoked($event)" />

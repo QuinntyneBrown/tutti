@@ -1,0 +1,17 @@
+<tutti-dialog size="sm" [heading]="'Revoke “' + (token()?.name ?? '') + '”?'" [busy]="busy()" [(open)]="open">
+  <tutti-dialog-text>
+    @if (failure(); as text) {
+      <tutti-inline-message tone="danger">{{ text }}</tutti-inline-message>
+    }
+    <p>
+      <strong class="revoke-client__name">{{ token()?.name }}</strong> stops working at once: every request it sends with this token is
+      refused. Jobs it already sent keep running.
+    </p>
+    <p>The token stays in the list as revoked. You can't undo this — to reconnect the program, create a new client.</p>
+  </tutti-dialog-text>
+
+  <button tutti-button tuttiDialogFooter variant="ghost" data-autofocus [disabled]="busy()" (click)="open.set(false)">Keep token</button>
+  <button tutti-button tuttiDialogFooter variant="danger" [busy]="busy()" (click)="confirm()">
+    {{ busy() ? 'Revoking…' : 'Revoke token' }}
+  </button>
+</tutti-dialog>

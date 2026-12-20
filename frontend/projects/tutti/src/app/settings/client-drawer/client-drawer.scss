@@ -1,0 +1,16 @@
+// The client drawer (L2-061): facts, then the Name field, 24 px apart; Revoke token sits apart, at the footer's start.
+.client-drawer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+
+  &__form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+}
+
+.client-drawer__revoke {
+  margin-inline-end: auto;
+}

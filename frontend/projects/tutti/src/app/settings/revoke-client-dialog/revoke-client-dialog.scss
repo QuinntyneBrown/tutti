@@ -1,0 +1,5 @@
+// Revoke “<name>”? (L2-061): the client's name stands out in the first sentence.
+.revoke-client__name {
+  color: var(--color-fg-default);
+  font-weight: var(--font-weight-semibold);
+}

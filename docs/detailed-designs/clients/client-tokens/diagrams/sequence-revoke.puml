@@ -1,0 +1,40 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Revoking a client — Client tokens
+
+actor Owner as o
+box "Frontend" #EEF4FF
+  participant "ClientDrawer" as d
+  participant "RevokeClientDialog" as r
+  participant "ClientTokensStore" as fs
+end box
+box "Backend" #D1FADF
+  participant "ClientTokenEndpoints" as e
+  participant "ClientTokenStore" as s
+  participant "IRealtimeNotifier" as n
+end box
+participant "Client program" as c
+
+o -> d : Revoke token
+d -> r : open (focus on Keep token)
+o -> r : Revoke token
+r -> fs : revoke(id)
+fs -> e : DELETE /api/client-tokens/{id} (session, CSRF)
+e -> s : Revoke(id)
+s -> s : UPDATE … SET revoked_at = now\nWHERE revoked_at IS NULL
+e -> n : Publish(client-tokens)
+e --> fs : 200 {…, revokedAt}
+fs -> fs : replace the row
+r --> o : dialog and drawer close;\ntoast "Token revoked"
+c -> e : next request, Bearer token
+note right of c : ClientAuthentication finds no active row\n→ 401 invalid_token
+@enduml

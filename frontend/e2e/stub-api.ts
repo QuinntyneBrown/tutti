@@ -12,7 +12,7 @@ const SETTINGS = {
 
 const DONE = new Set(['Succeeded', 'Failed', 'Cancelled']);
 
-/** Client tokens of this computer (L2-059): one used, one never used. */
+/** Client tokens of this computer (L2-059, L2-061): one used, one never used, one revoked. */
 export const CLIENT_TOKENS = [
   {
     id: '0f8c1c1e-0000-4000-8000-000000000001',
@@ -23,6 +23,15 @@ export const CLIENT_TOKENS = [
     allowedOrigins: ['https://kitchen.local:5173', 'http://192.168.1.40:3000'],
   },
   { id: '0f8c1c1e-0000-4000-8000-000000000002', name: 'Release bot', prefix: '0c5a', createdAt: '2025-04-28T12:00:00Z', allowedOrigins: [] },
+  {
+    id: '0f8c1c1e-0000-4000-8000-000000000003',
+    name: 'Old laptop CLI',
+    prefix: 'e41f',
+    createdAt: '2025-01-09T12:00:00Z',
+    lastUsedAt: '2025-04-19T08:00:00Z',
+    revokedAt: '2025-04-21T09:00:00Z',
+    allowedOrigins: [],
+  },
 ];
 
 /** The token POST /api/client-tokens hands out, once. */
@@ -52,6 +61,13 @@ export async function stubApi(page: Page, options: { jobs?: typeof JOBS; factory
       return route.fulfill({ status: 201, json: { id: '0f8c1c1e-0000-4000-8000-000000000009', name, prefix: '4b7e', token: NEW_TOKEN, createdAt: new Date().toISOString() } });
     }
     if (path === '/api/client-tokens') return json(options.clientTokens ?? CLIENT_TOKENS);
+    const client = /^\/api\/client-tokens\/([^/]+)$/.exec(path);
+    if (client) {
+      const token = (options.clientTokens ?? CLIENT_TOKENS).find((t) => (t as { id: string }).id === client[1]);
+      if (!token) return route.fulfill({ status: 404, json: { status: 404, title: 'No such client' } });
+      if (route.request().method() === 'PATCH') return json({ ...token, ...route.request().postDataJSON() });
+      if (route.request().method() === 'DELETE') return json({ ...token, revokedAt: new Date().toISOString() });
+    }
     if (path === '/api/jobs') {
       const done = url.searchParams.get('status') === 'done';
       const items = jobs.filter((j) => DONE.has(j.status) === done);

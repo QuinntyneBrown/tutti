@@ -26,7 +26,10 @@ public sealed record ClientToken(
 /// <summary>The outcome of creating a token: the token and its secret, shown once, or why it was refused.</summary>
 public sealed record CreatedClientToken(ClientToken? Token, string? Secret, ClientTokenRefusal? Refusal);
 
-public enum ClientTokenRefusal { NameTaken, Limit }
+public enum ClientTokenRefusal { NameTaken, Limit, NotFound, Revoked }
+
+/// <summary>The outcome of a rename (L2-061): the renamed token, or why it was refused.</summary>
+public sealed record RenamedClientToken(ClientToken? Token, ClientTokenRefusal? Refusal);
 
 /// <summary>
 /// This computer's client tokens (L2-059), in the node database. A token is <c>tutti_</c> and 43 base64url
@@ -101,6 +104,48 @@ public sealed class ClientTokenStore(NodeDatabase database, TimeProvider time)
             command.Parameters.AddWithValue("$created", token.CreatedAt.ToUnixTimeMilliseconds());
             command.ExecuteNonQuery();
             return new(token, secret, null);
+        }
+    }
+
+    /// <summary>
+    /// Renames a token (L2-061). The token itself does not change. Refused for an unknown or revoked token, and when another
+    /// active token has the name, ignoring case; a token may change the case of its own name.
+    /// </summary>
+    public RenamedClientToken Rename(Guid id, string name)
+    {
+        lock (_gate)
+        {
+            var all = List();
+            var token = all.FirstOrDefault(t => t.Id == id);
+            if (token is null) return new(null, ClientTokenRefusal.NotFound);
+            if (token.Revoked) return new(null, ClientTokenRefusal.Revoked);
+            if (all.Any(t => t.Id != id && !t.Revoked && string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase)))
+                return new(null, ClientTokenRefusal.NameTaken);
+            using var connection = database.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "UPDATE client_tokens SET name = $name WHERE id = $id";
+            command.Parameters.AddWithValue("$id", id.ToString());
+            command.Parameters.AddWithValue("$name", name);
+            command.ExecuteNonQuery();
+            return new(token with { Name = name }, null);
+        }
+    }
+
+    /// <summary>
+    /// Revokes a token (L2-061): the next request that carries it is refused, since nothing caches tokens. The token stays
+    /// listed with the date it was revoked; revoking it again keeps that date. Null for an unknown token.
+    /// </summary>
+    public ClientToken? Revoke(Guid id)
+    {
+        lock (_gate)
+        {
+            using var connection = database.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "UPDATE client_tokens SET revoked_at = $now WHERE id = $id AND revoked_at IS NULL";
+            command.Parameters.AddWithValue("$id", id.ToString());
+            command.Parameters.AddWithValue("$now", time.GetUtcNow().ToUnixTimeMilliseconds());
+            command.ExecuteNonQuery();
+            return Get(id);
         }
     }
 
