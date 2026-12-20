@@ -104,7 +104,9 @@ public static class JobEndpoints
             using var stop = lease is null
                 ? CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted)
                 : CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted, lease.Closed);
-            await stream.RunAsync(context, id, stop.Token);
+            // L2-071 AC3: ?include=status leaves the output out.
+            var withOutput = !string.Equals(context.Request.Query["include"], "status", StringComparison.OrdinalIgnoreCase);
+            await stream.RunAsync(context, id, withOutput, stop.Token);
             return Results.Empty;
         });
 

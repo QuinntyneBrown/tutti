@@ -76,13 +76,13 @@ public sealed class JobEventStreamTests : IAsyncDisposable
 
     private static JsonElement Data(string data) => JsonDocument.Parse(data).RootElement;
 
-    /// <summary>The next event that is not a keep-alive comment.</summary>
+    /// <summary>The next event that is not a keep-alive comment or an output line (L2-071 has its own tests).</summary>
     private static async Task<(string Name, JsonElement Data)> NextEventAsync(SseReader reader)
     {
         while (true)
         {
             var (name, data) = await reader.NextAsync();
-            if (!name.StartsWith(':')) return (name, data.Length == 0 ? default : Data(data));
+            if (!name.StartsWith(':') && name != "output") return (name, data.Length == 0 ? default : Data(data));
         }
     }
 
@@ -373,7 +373,7 @@ public sealed class JobEventStreamReplicationTests : IAsyncDisposable
         while (true)
         {
             var (name, data) = await reader.NextAsync(timeoutMs: 30_000);
-            if (!name.StartsWith(':')) return (name, data.Length == 0 ? default : JsonDocument.Parse(data).RootElement);
+            if (!name.StartsWith(':') && name != "output") return (name, data.Length == 0 ? default : JsonDocument.Parse(data).RootElement);
         }
     }
 

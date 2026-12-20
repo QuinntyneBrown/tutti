@@ -1,0 +1,41 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — Live output from the computer that runs the job — Job event stream for clients
+
+actor "Client program" as c
+box "Tutti node A" #D1FADF
+  participant "JobEventStream" as s
+  participant "OutputPump" as p
+  participant "RemoteOutputClient" as rc
+end box
+box "Tutti node B" #FEF0C7
+  participant "RemoteOutputPublisher" as pub
+  participant "Agent" as ag
+end box
+
+c -> s : GET /api/jobs/{id}/events (job Running on B)
+s --> c : status Running on B
+s -> p : start (skip lines already sent)
+p -> rc : OpenAsync(B, job)
+rc -> pub : OutputSubscribe
+pub --> rc : snapshot: lines written so far
+rc --> p : lines
+p --> s : lines
+s --> c : output (one event per line), id t-n-0
+ag -> pub : new line
+pub --> rc : output frame
+rc --> p : line
+p --> s : line
+s --> c : output, within 2 s
+ag -> pub : exits
+pub --> rc : end
+rc --> p : end
+p --> s : channel complete
+note over s : JobCompleted arrives by the ledger:\nthe stream drains the pump first
+s --> c : status Succeeded, result
+s --> c : end
+@enduml

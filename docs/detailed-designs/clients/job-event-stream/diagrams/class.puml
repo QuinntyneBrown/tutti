@@ -20,7 +20,7 @@ class JobEndpoints {
   +IsStreamRequest(request): bool
 }
 class JobEventStream {
-  +RunAsync(context, jobId, ct)
+  +RunAsync(context, jobId, withOutput, ct)
   +Id(at, lines, waitingReason): string
   +LoggedAddress(request): string
 }
@@ -33,6 +33,20 @@ class JobStatusEvent <<record>> {
   +Waiting: JobWaiting?
   +Result: JobResult?
   +Reason: string?
+}
+class JobOutputEvent <<record>> {
+  +Line: string
+  +At: DateTimeOffset
+}
+class OutputPump {
+  +Lines: ChannelReader<OutputLine>
+}
+class OutputLog {
+  +Subscribe(jobId): OutputSubscription
+  +IsActive(jobId): bool
+}
+class RemoteOutputClient {
+  +OpenAsync(peer, endpoint, jobId): RemoteOutputStream?
 }
 class ClientStreams {
   +MaxPerToken = 20
@@ -64,5 +78,9 @@ JobEventStream --> RealtimeHub : job:<id>, peers, node
 JobEventStream --> LedgerStore : fold events
 JobEventStream --> UnrunnableJobs : waiting
 JobEventStream ..> JobStatusEvent
+JobEventStream ..> JobOutputEvent
+JobEventStream *-- OutputPump : unless include=status
+OutputPump --> OutputLog : run here, or recorded lines
+OutputPump --> RemoteOutputClient : run on a peer
 ClientTokenEndpoints --> ClientStreams : CloseAll
 @enduml

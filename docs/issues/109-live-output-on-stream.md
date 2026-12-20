@@ -1,6 +1,6 @@
 # 109 — Live output on the job's event stream
 
-**Status:** Open · **Type:** Slice · **Journey:** J20 · **Effort:** 2 days
+**Status:** Completed · **Type:** Slice · **Journey:** J20 · **Effort:** 2 days
 
 Epic: [107 — Live updates for clients](107-epic-live-updates.md)
 
@@ -46,15 +46,19 @@ Write each test first and watch it fail for the expected reason. Each test file 
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
+- [x] 1. L1/L2 requirements added or updated — L2-071 Implemented; its status notes the final status follows the last line
+- [x] 2. Journeys updated at start — J20 stays 13 days; 35% when this is done
 - [x] 3. Magic Patterns design confirmed (UI) — N/A: no visible change
 - [x] 4. HTML mocks match the design (UI) — N/A: no visible change
 - [x] 5. Design system updated (UI) — N/A: no visible change
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 6. Detailed design written — [clients/job-event-stream](../detailed-designs/clients/job-event-stream/README.md), with the output pump and its sequence
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green — `JobEventStreamOutputTests.cs` (5 on one computer, 1 with the run on a peer) failed first for want of `output` events; the 108 tests now skip output lines
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
 - Planned on 2026-12-20 under the client programs epic.
+- Decisions made while building it:
+  - A per-stream output pump reads this computer's output log, or relays the run from its peer as the app's output stream does, and skips the lines already sent.
+  - While the job is `Running` but its output has not started yet, the pump looks again every 50 ms; without this a stream that saw `Running` before the worker opened the log missed the run (seen once in seven runs).
+  - The final status waits up to 3 s of real time for the run's last lines.
