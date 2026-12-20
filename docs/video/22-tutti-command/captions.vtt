@@ -1,0 +1,49 @@
+WEBVTT
+
+00:00:02.000 --> 00:00:06.408
+Use the Tutti command to send a prompt from your terminal and save just the answer
+
+00:00:06.408 --> 00:00:07.246
+to a file.
+
+00:00:10.000 --> 00:00:14.787
+Create a client for your script and load its token into the environment. The command
+
+00:00:14.787 --> 00:00:16.626
+reads the token from there.
+
+00:00:20.000 --> 00:00:24.924
+Open a new terminal and check the installed command. It targets the local Mac by
+
+00:00:24.924 --> 00:00:28.671
+default. Override the address to reach another computer.
+
+00:00:32.000 --> 00:00:37.319
+Capture the identifier printed by submit. List your active jobs to check the queue.
+
+00:00:37.319 --> 00:00:40.567
+Use that same identifier in the next commands.
+
+00:00:44.000 --> 00:00:48.816
+Follow prints the agent’s lines as they arrive, like this output panel. Pressing
+
+00:00:48.816 --> 00:00:52.427
+Control C stops the viewer while the job keeps running.
+
+00:00:56.000 --> 00:01:01.349
+Wait sends status updates to standard error. Redirect standard output to save only
+
+00:01:01.349 --> 00:01:04.715
+the final answer. A timeout just stops waiting.
+
+00:01:06.000 --> 00:01:11.464
+To stop an active job instead, run cancel with the wait option. Check the job list
+
+00:01:11.464 --> 00:01:13.563
+to confirm its final state.
+
+00:01:16.000 --> 00:01:21.610
+Keep the job identifier. Follow for progress, wait for output, or cancel to stop the
+
+00:01:21.610 --> 00:01:22.177
+run.

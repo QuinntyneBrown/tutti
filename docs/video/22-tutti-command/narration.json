@@ -1,0 +1,72 @@
+{
+  "voice": "af_heart",
+  "bpm": 120,
+  "beatsPerBar": 4,
+  "gapBeats": 1,
+  "outroSeconds": 3,
+  "music": {
+    "file": "../assets/music/en-la-playa-soca.mp3",
+    "offset": 0.27,
+    "duckDb": 16,
+    "betweenDb": 5,
+    "fadeSeconds": 2
+  },
+  "scenes": [
+    {
+      "id": "open",
+      "bars": 5,
+      "lines": [
+        "Use the Tutti command to send a prompt from your terminal and save just the answer to a file."
+      ]
+    },
+    {
+      "id": "auth",
+      "bars": 5,
+      "lines": [
+        "Create a client for your script and load its token into the environment. The command reads the token from there."
+      ]
+    },
+    {
+      "id": "setup",
+      "bars": 6,
+      "lines": [
+        "Open a new terminal and check the installed command. It targets the local Mac by default. Override the address to reach another computer."
+      ]
+    },
+    {
+      "id": "submit",
+      "bars": 6,
+      "lines": [
+        "Capture the identifier printed by submit. List your active jobs to check the queue. Use that same identifier in the next commands."
+      ]
+    },
+    {
+      "id": "follow",
+      "bars": 6,
+      "lines": [
+        "Follow prints the agent’s lines as they arrive, like this output panel. Pressing Control C stops the viewer while the job keeps running."
+      ]
+    },
+    {
+      "id": "wait",
+      "bars": 5,
+      "lines": [
+        "Wait sends status updates to standard error. Redirect standard output to save only the final answer. A timeout just stops waiting."
+      ]
+    },
+    {
+      "id": "cancel",
+      "bars": 5,
+      "lines": [
+        "To stop an active job instead, run cancel with the wait option. Check the job list to confirm its final state."
+      ]
+    },
+    {
+      "id": "close",
+      "bars": 5,
+      "lines": [
+        "Keep the job identifier. Follow for progress, wait for output, or cancel to stop the run."
+      ]
+    }
+  ]
+}
