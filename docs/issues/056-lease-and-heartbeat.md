@@ -1,6 +1,6 @@
 # 056 — Lease, heartbeat and requeue
 
-**Status:** Open · **Type:** Slice · **Journey:** J14 · **Effort:** 4 days
+**Status:** Open · **Claimed by:** stream B · **Type:** Slice · **Journey:** J14 · **Effort:** 4 days
 
 Epic: [053 — Job control and recovery](053-epic-lifecycle-and-recovery.md)
 
