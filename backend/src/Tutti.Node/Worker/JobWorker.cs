@@ -3,18 +3,10 @@ using Tutti.Node.Agents;
 using Tutti.Node.Jobs;
 using Tutti.Node.Ledger;
 using Tutti.Node.Seams;
+using Tutti.Node.Settings;
 using Tutti.Node.Workspaces;
 
 namespace Tutti.Node.Worker;
-
-/// <summary>Settings under <c>Tutti:Worker</c>.</summary>
-public sealed class WorkerOptions
-{
-    public const string Section = "Tutti:Worker";
-
-    /// <summary>Concurrent job slots (1-8, default 1). Node settings take this over in slice 047.</summary>
-    public int Slots { get; set; } = 1;
-}
 
 /// <summary>
 /// Runs queued jobs on this node (L2-030). While the node has a free slot and an installed agent, it takes
@@ -31,7 +23,7 @@ public sealed class JobWorker(
     IAgentRunner runner,
     OutputLog output,
     Security.Redactor redactor,
-    IConfiguration configuration,
+    NodeSettingsStore settings,
     TimeProvider time,
     ILogger<JobWorker> logger) : BackgroundService
 {
@@ -42,7 +34,8 @@ public sealed class JobWorker(
     private readonly Dictionary<Guid, Task> _running = [];
     private readonly Lock _gate = new();
 
-    public int Slots => Math.Clamp(configuration.GetSection(WorkerOptions.Section).Get<WorkerOptions>()?.Slots ?? 1, 1, 8);
+    /// <summary>Concurrent job slots, from the node settings (L2-024).</summary>
+    public int Slots => settings.Current.Slots;
 
     public int RunningCount { get { lock (_gate) return _running.Count; } }
 
@@ -55,6 +48,7 @@ public sealed class JobWorker(
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         store.JobChanged += OnJobChanged;
+        settings.Changed += OnSettingsChanged;
         try
         {
             while (!stoppingToken.IsCancellationRequested)
@@ -70,6 +64,7 @@ public sealed class JobWorker(
         finally
         {
             store.JobChanged -= OnJobChanged;
+            settings.Changed -= OnSettingsChanged;
         }
     }
 
@@ -78,11 +73,15 @@ public sealed class JobWorker(
         if (job.Status == JobStatus.Queued) Wake();
     }
 
+    private void OnSettingsChanged(NodeSettings _) => Wake();
+
     private void FillSlots(CancellationToken stoppingToken)
     {
-        while (RunningCount < Slots && agents.AnyInstalled)
+        // L2-024: a paused node claims nothing new, never more than its slots, and only the kinds it accepts.
+        var current = settings.Current;
+        while (current.Accepting && RunningCount < current.Slots && agents.AnyInstalled)
         {
-            var next = PickNext();
+            var next = PickNext(current);
             if (next is null) return;
             if (!agents.Statuses.Any(s => s.Installed && Eligible(next, s.Name))) return;
             var claimed = ledger.Record(new JobClaimed { JobId = next.JobId, Node = ledger.NodeId });
@@ -92,7 +91,7 @@ public sealed class JobWorker(
     }
 
     /// <summary>The best queued job this node can run: highest priority, then oldest.</summary>
-    private JobState? PickNext()
+    private JobState? PickNext(NodeSettings current)
     {
         string? cursor = null;
         var best = default(JobState);
@@ -103,7 +102,7 @@ public sealed class JobWorker(
             {
                 if (_running.ContainsKey(summary.JobId)) continue;
                 var job = store.GetJob(summary.JobId);
-                if (job is null || job.Status != JobStatus.Queued || ProfileFor(job) is null) continue;
+                if (job is null || job.Status != JobStatus.Queued || !current.AcceptsKind(job.Draft.Kind) || ProfileFor(job) is null) continue;
                 if (best is null || job.Draft.Priority > best.Draft.Priority
                     || job.Draft.Priority == best.Draft.Priority && job.CreatedTimestamp < best.CreatedTimestamp)
                     best = job;
@@ -130,7 +129,7 @@ public sealed class JobWorker(
         output.Begin(job.JobId); // L2-038: live subscribers get lines until End
         try
         {
-            var profile = ProfileFor(job) ?? throw new InvalidOperationException("No installed agent for the job.");
+            var profile = settings.Apply(ProfileFor(job) ?? throw new InvalidOperationException("No installed agent for the job."));
             var executable = agents.StatusOf(profile.Name)?.Path ?? throw new InvalidOperationException($"Agent {profile.Name} has no path.");
 
             var workspace = await workspaces.PrepareAsync(job, stoppingToken);

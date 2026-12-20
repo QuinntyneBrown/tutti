@@ -4,7 +4,7 @@
 
 Queued jobs are only useful once something runs them. The job worker is the part of each node that takes queued jobs while it has free slots, prepares a workspace, starts the agent CLI with a standard preamble, records its output and turns its exit into a result. It must survive anything a single job does, so one bad job never stops the node from running the next. On its own, without a mesh, this is how a node runs the jobs submitted to it (isolated mode).
 
-- **slot** — capacity for one concurrent job; `Tutti:Worker:Slots`, 1-8, default 1 (node settings take this over in slice 047)
+- **slot** — capacity for one concurrent job; the node settings' `slots`, 1-8, starting from `Tutti:Worker:Slots` (default 1); see [Node settings API and capabilities](../../scheduling/node-settings/README.md)
 - **preamble** — text put before the user's prompt telling the agent its job ID, its workspace, that nobody is watching, and that it must end with a summary
 - **result summary** — the last 4000 characters of the agent's output, or the failure reason
 

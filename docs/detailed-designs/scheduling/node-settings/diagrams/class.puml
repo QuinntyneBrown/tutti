@@ -1,0 +1,49 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Node settings API and capabilities
+
+class NodeSettings <<record>> {
+  +Name: string
+  +Accepting: bool
+  +Slots: int
+  +Kinds: JobKind[]
+  +Labels: string[]
+  +Agents: AgentSettings[]
+  +AcceptsKind(kind): bool
+}
+class AgentSettings <<record>> {
+  +Name: string
+  +DefaultModel: string?
+  +TimeoutSeconds: int?
+}
+class NodeSettingsParser <<static>> {
+  +Parse(json, current, agentNames): (NodeSettings?, errors)
+}
+class NodeSettingsStore {
+  +Current: NodeSettings
+  +Save(settings): NodeSettings
+  +Apply(profile): AgentProfile
+  +Changed: event
+}
+class NodeCapabilities {
+  +All: string[]
+}
+class JobWorker
+class LocalAnnouncement
+NodeSettings *-- AgentSettings
+NodeSettingsParser ..> NodeSettings
+NodeSettingsStore ..> NodeSettings
+NodeCapabilities --> NodeSettingsStore : labels
+JobWorker --> NodeSettingsStore
+LocalAnnouncement --> NodeSettingsStore
+LocalAnnouncement --> NodeCapabilities
+@enduml

@@ -1,6 +1,6 @@
 # 047 — Node settings API and capabilities
 
-**Status:** Open · **Claimed by:** stream B · **Type:** Slice · **Journey:** J05 · **Effort:** 3 days
+**Status:** Completed · **Type:** Slice · **Journey:** J05 · **Effort:** 3 days
 
 Epic: [043 — Replicated ledger and distributed scheduling](043-epic-distributed-scheduling.md)
 
@@ -17,7 +17,7 @@ Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status
 
 ## Design
 
-- Detailed design to write: `docs/detailed-designs/scheduling/node-settings/README.md`
+- Detailed design: [`docs/detailed-designs/scheduling/node-settings/README.md`](../detailed-designs/scheduling/node-settings/README.md)
 
 ## Depends on
 
@@ -44,11 +44,17 @@ Write each test first and watch it fail for the expected reason.
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
 - [x] 3. Magic Patterns design confirmed (UI) — N/A: no visible change
 - [x] 4. HTML mocks match the design (UI) — N/A: no visible change
 - [x] 5. Design system updated (UI) — N/A: no visible change
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+
+## Notes
+
+- 2026-12-19: completed. Acceptance tests: `backend/tests/Tutti.Acceptance/NodeSettingsTests.cs` — defaults; L2-024 AC4 and the other validation rules (400 keyed by JSON path, nothing saved); saving and restart; L2-024 AC1 across two nodes (peer sees `accepting: false`, running job finishes, next job stays `Queued` until accepting is back on); AC2 and AC3 on this node's worker; L2-022 AC3 (`label:gpu` with `os:*`, `agent:claude` and `tool:git` in the peer's view of the `Announce`).
+- A new node still starts accepting; slice 048 makes it off until the owner consents.
+- The settings drawer already sends this shape, so it now saves for real; its UI work stays with slice 052.

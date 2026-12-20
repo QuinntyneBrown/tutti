@@ -146,7 +146,7 @@ public sealed class PeerTable(TimeProvider time, IRealtimeNotifier notifier)
 }
 
 /// <summary>Builds this node's Announce from its current state (L2-008).</summary>
-public sealed class LocalAnnouncement(CurrentNode current, AgentRegistry agents, JobWorker worker)
+public sealed class LocalAnnouncement(CurrentNode current, Settings.NodeCapabilities capabilities, Settings.NodeSettingsStore settings, JobWorker worker)
 {
     public Announce Build(IPEndPoint endpoint)
     {
@@ -156,10 +156,10 @@ public sealed class LocalAnnouncement(CurrentNode current, AgentRegistry agents,
             current.Identity?.Name ?? Environment.MachineName,
             EnvelopeLayout.ProtocolVersion,
             endpoint,
-            agents.Capabilities,
+            capabilities.All,  // L2-022
             slots,
             Math.Max(0, slots - running.Count),
-            Accepting: true, // owner consent comes with 048
+            settings.Current.Accepting, // L2-024 AC1
             running,
             Digest: []);     // the ledger digest comes with 044
     }

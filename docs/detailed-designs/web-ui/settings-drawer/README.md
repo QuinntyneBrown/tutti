@@ -10,7 +10,7 @@
 ## Description
 
 - **`SettingsDrawer`** (`frontend/projects/tutti/src/app/settings/settings-drawer/`) — the library `Drawer` with `FormField`, `TextField`, `SettingRow` (manual switch), `SegmentedControl` (1-8 slots), `ToggleTags` (job kinds), `TagInput` (labels), `AgentCheck` with Default model and Timeout fields per agent, and a ruled Factory `DrawerSection` with `DescriptionList`, `JoinCode`, Rotate secret and Leave factory.
-  - Loads `GET /api/node/settings`. While the node does not serve it (issue 047), it starts from `GET /api/node` (name, agents) and the spec's defaults: not accepting, 1 slot, every kind, no labels.
+  - Loads `GET /api/node/settings` (served since issue 047; see [Node settings API and capabilities](../../scheduling/node-settings/README.md)). If that fails, it starts from `GET /api/node` (name, agents) and the spec's defaults: not accepting, 1 slot, every kind, no labels.
   - **Save** checks the name (1-64 characters) and timeouts (whole seconds), then sends `PUT /api/node/settings { name, slots, kinds, labels, agents: [{ name, defaultModel, timeoutSeconds }] }`. `2xx` toasts "Settings saved", reloads the node and returns to `/jobs`; `400` shows field errors; anything else keeps the edits and says "Settings weren't saved." (for `404`: "This version of Tutti can't change these settings yet.").
   - **Accept jobs** applies at once: turning it on opens `AcceptJobsDialog`; turning it off sends `PUT { accepting: false }`.
   - **Check again** calls `POST /api/node/agents/probe` through `NodeInfoStore.probeAgents()` (L2-040 AC4).
@@ -44,6 +44,6 @@ Accepting applies at once after consent; the rest waits for Save, and a failed s
 
 ## Open items
 
-- Not served yet: `GET/PUT /api/node/settings` (issue 047), `GET /api/factory/join-code` (039), `POST /api/factory/rotate-secret` (042), `POST /api/factory/leave` (041). The drawer calls them and shows honest failures until they land.
+- Not served yet: `GET /api/factory/join-code` (039), `POST /api/factory/rotate-secret` (042), `POST /api/factory/leave` (041). The drawer calls them and shows honest failures until they land.
 - Members shows the computers this node knows (only itself until presence, issues 032 and 051).
 - Consent is asked every time accepting is turned on; recording first-time consent waits for issue 048.

@@ -1,0 +1,41 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Pause this computer — Node settings API and capabilities
+
+actor Owner as o
+box "Backend — Tutti.Node" #D1FADF
+  participant "NodeEndpoints" as e
+  participant "NodeSettingsParser" as p
+  participant "NodeSettingsStore" as s
+  participant "JobWorker" as w
+  participant "LocalAnnouncement" as a
+end box
+database "SQLite" as db
+participant "Peers" as peers
+o -> e : PUT /api/node/settings { accepting: false }
+e -> p : Parse(body, Current)
+alt invalid (e.g. slots 9)
+  p --> e : errors by JSON path
+  e --> o : 400 problem details
+else valid
+  p --> e : merged settings
+  e -> s : Save(settings)
+  s -> db : node_settings (and node_identity name)
+  s -> s : publish "node"; Changed
+  s -> w : Wake()
+  e --> o : 200 settings + capabilities
+  w -> s : Current.Accepting = false
+  w -> w : claim nothing; running jobs go on
+  a -> s : Current
+  a -> peers : Announce(accepting: false, capabilities)
+end
+@enduml

@@ -46,9 +46,41 @@ public static class NodeEndpoints
         // L2-008: the peers of the current factory, with their liveness (L2-009).
         api.MapGet("/peers", (Tutti.Node.Presence.PeerTable peers) => Results.Ok(peers.Snapshot()));
 
+        // L2-024, L2-040: the owner's settings, with the capabilities they produce (L2-022).
+        api.MapGet("/node/settings", (CurrentNode current, Settings.NodeSettingsStore settings, Settings.NodeCapabilities capabilities) =>
+            current.Identity is null ? StorageUnavailable() : Results.Ok(SettingsBody(settings.Current, capabilities)));
+
+        api.MapPut("/node/settings", async (HttpContext context, CurrentNode current, AgentRegistry agents,
+            Settings.NodeSettingsStore settings, Settings.NodeCapabilities capabilities) =>
+        {
+            if (current.Identity is null) return StorageUnavailable();
+            var (document, error) = await JsonBody.ReadAsync(context);
+            if (error is not null) return error;
+            using (document)
+            {
+                var (parsed, errors) = Settings.NodeSettingsParser.Parse(document!.RootElement, settings.Current, agents.Profiles.Select(p => p.Name).ToList());
+                if (parsed is null) return Results.ValidationProblem(errors, title: "The settings are not valid");
+                return Results.Ok(SettingsBody(settings.Save(parsed), capabilities));
+            }
+        });
+
         // L2-040 AC4: "Check again" re-runs the agent probe.
         api.MapPost("/node/agents/probe", async (AgentRegistry agents, CancellationToken ct) => Results.Ok(await agents.ProbeAllAsync(ct)));
 
         return api;
     }
+
+    private static IResult StorageUnavailable() =>
+        Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: "Storage is unavailable");
+
+    private static object SettingsBody(Settings.NodeSettings s, Settings.NodeCapabilities capabilities) => new
+    {
+        name = s.Name,
+        accepting = s.Accepting,
+        slots = s.Slots,
+        kinds = s.Kinds.Select(k => k.ToString().ToLowerInvariant()),
+        labels = s.Labels,
+        agents = s.Agents.Select(a => new { name = a.Name, defaultModel = a.DefaultModel, timeoutSeconds = a.TimeoutSeconds }),
+        capabilities = capabilities.All,
+    };
 }

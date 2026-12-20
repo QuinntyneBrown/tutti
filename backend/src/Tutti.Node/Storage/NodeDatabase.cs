@@ -64,6 +64,13 @@ public sealed class NodeDatabase(IAppDataPaths paths)
             reserved_through INTEGER NOT NULL
         );
         """,
+        // L2-024, L2-040: the owner's settings for this node (the name stays in node_identity).
+        """
+        CREATE TABLE node_settings (
+            singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
+            body      TEXT NOT NULL
+        );
+        """,
     ];
 
     public SqliteConnection Open()

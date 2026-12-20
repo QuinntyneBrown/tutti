@@ -1,0 +1,27 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Node settings API and capabilities
+
+Person(owner, "Owner", "Sets up this computer")
+Container_Boundary(node, "Tutti.Node") {
+  Component(api, "NodeEndpoints", "Minimal API", "GET/PUT /api/node/settings")
+  Component(parser, "NodeSettingsParser", "Static", "Strict validation, partial update")
+  Component(store, "NodeSettingsStore", "Service", "Current settings, Save, Changed")
+  Component(caps, "NodeCapabilities", "Service", "os, agent, tool, label")
+  Component(worker, "JobWorker", "BackgroundService", "Accepting, slots, kinds")
+  Component(announce, "LocalAnnouncement", "Service", "Builds Announce")
+  Component(reg, "AgentRegistry", "Service", "Installed agents")
+}
+ComponentDb(db, "Node database", "SQLite", "node_settings, node_identity")
+System_Ext(peers, "Peers", "Receive Announce")
+Rel(owner, api, "Settings drawer", "HTTPS loopback")
+Rel(api, parser, "Parse")
+Rel(api, store, "Current, Save")
+Rel(store, db, "Read, write")
+Rel(worker, store, "Current, Changed")
+Rel(announce, store, "Name, accepting")
+Rel(announce, caps, "All")
+Rel(caps, reg, "Capabilities")
+Rel(announce, peers, "Announce every 2 s", "UDP multicast")
+@enduml

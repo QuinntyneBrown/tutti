@@ -1,0 +1,291 @@
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Tutti.Node.Agents;
+using Tutti.Node.Jobs;
+using Tutti.Node.Seams;
+using Tutti.Node.Storage;
+
+namespace Tutti.Node.Settings;
+
+/// <summary>An owner's overrides for one agent profile (L2-040); null keeps the profile's own value.</summary>
+public sealed record AgentSettings(string Name, string? DefaultModel = null, int? TimeoutSeconds = null);
+
+/// <summary>What the owner controls on this computer (L2-024, L2-040).</summary>
+public sealed record NodeSettings(
+    string Name,
+    bool Accepting,
+    int Slots,
+    IReadOnlyList<JobKind> Kinds,
+    IReadOnlyList<string> Labels,
+    IReadOnlyList<AgentSettings> Agents)
+{
+    public const int MinSlots = 1;
+    public const int MaxSlots = 8;
+    public const int MaxName = 64;
+    public const int MaxLabels = 16;
+    public const int MaxModel = 128;
+
+    public bool AcceptsKind(JobKind kind) => Kinds.Contains(kind);
+
+    public AgentSettings? AgentOf(string name) => Agents.FirstOrDefault(a => a.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+}
+
+/// <summary>Settings under <c>Tutti:Worker</c>: the slot count a new node starts with.</summary>
+public sealed class WorkerOptions
+{
+    public const string Section = "Tutti:Worker";
+
+    public int Slots { get; set; } = 1;
+}
+
+/// <summary>
+/// Strict validation of <c>PUT /api/node/settings</c> (L2-024 AC4, L2-040): every field is optional and
+/// replaces the current value; every invalid field is listed, keyed by JSON path; unknown properties are errors.
+/// </summary>
+public static partial class NodeSettingsParser
+{
+    /// <summary>A label becomes the capability <c>label:&lt;label&gt;</c>, so it keeps to the capability pattern.</summary>
+    [GeneratedRegex("^[a-z0-9][a-z0-9._-]{0,57}$")]
+    public static partial Regex LabelPattern();
+
+    private static readonly HashSet<string> Known = ["name", "accepting", "slots", "kinds", "labels", "agents"];
+
+    public static (NodeSettings? Settings, Dictionary<string, string[]> Errors) Parse(JsonElement root, NodeSettings current, IReadOnlyList<string> agentNames)
+    {
+        var errors = new Dictionary<string, string[]>();
+        void Error(string field, string message) => errors[field] = [.. errors.GetValueOrDefault(field, []), message];
+
+        if (root.ValueKind != JsonValueKind.Object) return (null, new() { [""] = ["The body must be a JSON object."] });
+        foreach (var p in root.EnumerateObject())
+            if (!Known.Contains(p.Name)) Error(p.Name, "Unknown property.");
+
+        var name = current.Name;
+        if (Present(root, "name", out var n))
+        {
+            var text = n.ValueKind == JsonValueKind.String ? n.GetString()!.Trim() : null;
+            if (string.IsNullOrEmpty(text) || text.Length > NodeSettings.MaxName) Error("name", $"Must be 1 to {NodeSettings.MaxName} characters.");
+            else name = text;
+        }
+
+        var accepting = current.Accepting;
+        if (Present(root, "accepting", out var a))
+        {
+            if (a.ValueKind is JsonValueKind.True or JsonValueKind.False) accepting = a.GetBoolean();
+            else Error("accepting", "Must be true or false.");
+        }
+
+        var slots = current.Slots;
+        if (Present(root, "slots", out var s))
+        {
+            if (s.ValueKind != JsonValueKind.Number || !s.TryGetInt32(out var value) || value is < NodeSettings.MinSlots or > NodeSettings.MaxSlots)
+                Error("slots", $"Must be a whole number from {NodeSettings.MinSlots} to {NodeSettings.MaxSlots}.");
+            else slots = value;
+        }
+
+        var kinds = current.Kinds;
+        if (Present(root, "kinds", out var k))
+        {
+            var parsed = Items(k, "kinds", Enum.GetValues<JobKind>().Length, Error, (e, field) =>
+            {
+                if (e.ValueKind == JsonValueKind.String && Enum.TryParse<JobKind>(e.GetString(), ignoreCase: true, out var kind)
+                    && !int.TryParse(e.GetString(), out _)) return (JobKind?)kind;
+                Error(field, "Unknown job kind.");
+                return null;
+            });
+            if (parsed is not null) kinds = Enum.GetValues<JobKind>().Where(v => parsed.Contains(v)).ToList();
+        }
+
+        var labels = current.Labels;
+        if (Present(root, "labels", out var l))
+        {
+            var parsed = Items(l, "labels", NodeSettings.MaxLabels, Error, (e, field) =>
+            {
+                if (e.ValueKind == JsonValueKind.String && LabelPattern().IsMatch(e.GetString()!)) return e.GetString();
+                Error(field, "Use lower-case letters, digits and . _ - (at most 58 characters).");
+                return null;
+            });
+            if (parsed is not null) labels = parsed.Select(x => x!).Distinct().ToList();
+        }
+
+        var agents = current.Agents.ToList();
+        if (Present(root, "agents", out var ag))
+        {
+            var parsed = Items(ag, "agents", agentNames.Count + 8, Error, (e, field) => ParseAgent(e, field, agentNames, Error));
+            if (parsed is not null)
+                foreach (var agent in parsed)
+                {
+                    agents.RemoveAll(x => x.Name.Equals(agent!.Name, StringComparison.OrdinalIgnoreCase));
+                    agents.Add(agent!);
+                }
+        }
+
+        if (errors.Count > 0) return (null, errors);
+        return (new NodeSettings(name, accepting, slots, kinds, labels, agents.OrderBy(x => x.Name, StringComparer.Ordinal).ToList()), errors);
+    }
+
+    private static AgentSettings? ParseAgent(JsonElement e, string field, IReadOnlyList<string> agentNames, Action<string, string> error)
+    {
+        if (e.ValueKind != JsonValueKind.Object) { error(field, "Must be an object with name, defaultModel and timeoutSeconds."); return null; }
+        var ok = true;
+        foreach (var p in e.EnumerateObject())
+            if (p.Name is not ("name" or "defaultModel" or "timeoutSeconds")) { error($"{field}.{p.Name}", "Unknown property."); ok = false; }
+
+        string? name = null;
+        if (e.TryGetProperty("name", out var n) && n.ValueKind == JsonValueKind.String)
+            name = agentNames.FirstOrDefault(x => x.Equals(n.GetString(), StringComparison.OrdinalIgnoreCase));
+        if (name is null) { error($"{field}.name", "Unknown agent profile."); ok = false; }
+
+        string? model = null;
+        if (Present(e, "defaultModel", out var m))
+        {
+            var text = m.ValueKind == JsonValueKind.String ? m.GetString()!.Trim() : null;
+            if (text is null || text.Length > NodeSettings.MaxModel) { error($"{field}.defaultModel", $"Must be text of at most {NodeSettings.MaxModel} characters."); ok = false; }
+            else model = text.Length == 0 ? null : text;
+        }
+
+        int? timeout = null;
+        if (Present(e, "timeoutSeconds", out var t))
+        {
+            if (t.ValueKind != JsonValueKind.Number || !t.TryGetInt32(out var value) || value is < AgentProfile.MinTimeoutSeconds or > AgentProfile.MaxTimeoutSeconds)
+            {
+                error($"{field}.timeoutSeconds", $"Must be a whole number of seconds from {AgentProfile.MinTimeoutSeconds} to {AgentProfile.MaxTimeoutSeconds:N0}.");
+                ok = false;
+            }
+            else timeout = value;
+        }
+        return ok ? new AgentSettings(name!, model, timeout) : null;
+    }
+
+    private static bool Present(JsonElement obj, string name, out JsonElement value) =>
+        obj.TryGetProperty(name, out value) && value.ValueKind != JsonValueKind.Null;
+
+    private static List<T?>? Items<T>(JsonElement array, string name, int max, Action<string, string> error, Func<JsonElement, string, T?> item)
+    {
+        if (array.ValueKind != JsonValueKind.Array) { error(name, "Must be a list."); return null; }
+        if (array.GetArrayLength() > max) { error(name, $"Must have at most {max} items."); return null; }
+        var items = new List<T?>();
+        var ok = true;
+        var i = 0;
+        foreach (var e in array.EnumerateArray())
+        {
+            var value = item(e, $"{name}[{i++}]");
+            if (value is null) ok = false;
+            items.Add(value);
+        }
+        return ok ? items : null;
+    }
+}
+
+/// <summary>
+/// This node's settings (L2-024, L2-040), kept in the node database; the name is the node identity's name.
+/// A node starts accepting, with <c>Tutti:Worker:Slots</c> slots (default 1), every kind, no labels and no
+/// agent overrides. Owner consent (accepting off until confirmed, L2-049) comes with slice 048.
+/// </summary>
+public sealed class NodeSettingsStore(NodeDatabase database, CurrentNode current, AgentRegistry agents, IConfiguration configuration, IRealtimeNotifier realtime)
+{
+    private static readonly JsonSerializerOptions Json = Ledger.LedgerJson.Options;
+    private readonly Lock _gate = new();
+    private Stored? _stored;
+
+    /// <summary>Raised after the settings change.</summary>
+    public event Action<NodeSettings>? Changed;
+
+    public NodeSettings Current
+    {
+        get
+        {
+            var stored = Load();
+            return new NodeSettings(current.Identity?.Name ?? Environment.MachineName, stored.Accepting, stored.Slots, stored.Kinds, stored.Labels,
+                agents.Profiles.Select(p => stored.Agents.FirstOrDefault(a => a.Name == p.Name) ?? new AgentSettings(p.Name)).ToList());
+        }
+    }
+
+    /// <summary>The profile with the owner's default model and timeout applied.</summary>
+    public AgentProfile Apply(AgentProfile profile) =>
+        Current.AgentOf(profile.Name) is { } o
+            ? profile with
+            {
+                DefaultModel = o.DefaultModel ?? profile.DefaultModel,
+                Timeout = o.TimeoutSeconds is { } t ? TimeSpan.FromSeconds(t) : profile.Timeout,
+            }
+            : profile;
+
+    /// <summary>Saves the settings, renames the node when the name changed, and tells the UI and the worker.</summary>
+    public NodeSettings Save(NodeSettings settings)
+    {
+        lock (_gate)
+        {
+            var stored = new Stored(settings.Accepting, settings.Slots, settings.Kinds, settings.Labels,
+                settings.Agents.Where(a => a.DefaultModel is not null || a.TimeoutSeconds is not null).ToList());
+            using var connection = database.Open();
+            using var tx = connection.BeginTransaction();
+            using (var write = connection.CreateCommand())
+            {
+                write.Transaction = tx;
+                write.CommandText = "INSERT INTO node_settings (singleton, body) VALUES (1, $body) ON CONFLICT (singleton) DO UPDATE SET body = excluded.body;";
+                write.Parameters.AddWithValue("$body", JsonSerializer.Serialize(stored, Json));
+                write.ExecuteNonQuery();
+            }
+            if (current.Identity is { } identity && identity.Name != settings.Name)
+            {
+                using var rename = connection.CreateCommand();
+                rename.Transaction = tx;
+                rename.CommandText = "UPDATE node_identity SET name = $name WHERE singleton = 1;";
+                rename.Parameters.AddWithValue("$name", settings.Name);
+                rename.ExecuteNonQuery();
+            }
+            tx.Commit();
+            _stored = stored;
+            if (current.Identity is { } id && id.Name != settings.Name) current.Identity = id with { Name = settings.Name };
+        }
+        var saved = Current;
+        realtime.Publish(["node"]);
+        Changed?.Invoke(saved);
+        return saved;
+    }
+
+    private Stored Load()
+    {
+        lock (_gate)
+        {
+            if (_stored is not null) return _stored;
+            var defaults = new Stored(true, Math.Clamp(configuration.GetSection(WorkerOptions.Section).Get<WorkerOptions>()?.Slots ?? 1, NodeSettings.MinSlots, NodeSettings.MaxSlots),
+                Enum.GetValues<JobKind>(), [], []);
+            if (current.Identity is null) return defaults; // storage is not ready (or unavailable): defaults, not cached
+            using var connection = database.Open();
+            var body = NodeDatabase.Scalar(connection, "SELECT body FROM node_settings WHERE singleton = 1;") as string;
+            _stored = body is null ? defaults : JsonSerializer.Deserialize<Stored>(body, Json) ?? defaults;
+            return _stored;
+        }
+    }
+
+    private sealed record Stored(bool Accepting, int Slots, IReadOnlyList<JobKind> Kinds, IReadOnlyList<string> Labels, IReadOnlyList<AgentSettings> Agents);
+}
+
+/// <summary>
+/// The capabilities this node advertises (L2-022): <c>os:windows|macos|linux</c>, <c>agent:&lt;profile&gt;</c> for each
+/// installed agent, <c>tool:git</c>, <c>tool:dotnet</c> and <c>tool:node</c> when found on <c>PATH</c>, and
+/// <c>label:&lt;label&gt;</c> for each label the owner added.
+/// </summary>
+public sealed class NodeCapabilities(AgentRegistry agents, NodeSettingsStore settings, IProcessEnvironment env)
+{
+    public static readonly string[] Tools = ["git", "dotnet", "node"];
+
+    public static string OperatingSystemCapability =>
+        OperatingSystem.IsWindows() ? "os:windows" : OperatingSystem.IsMacOS() ? "os:macos" : "os:linux";
+
+    public IReadOnlyList<string> All =>
+    [
+        OperatingSystemCapability,
+        .. agents.Capabilities,
+        .. Tools.Where(OnPath).Select(t => $"tool:{t}"),
+        .. settings.Current.Labels.Select(l => $"label:{l}"),
+    ];
+
+    private bool OnPath(string tool)
+    {
+        var names = OperatingSystem.IsWindows() ? new[] { tool + ".exe", tool + ".cmd" } : [tool];
+        return (env.Get("PATH") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Any(dir => names.Any(n => File.Exists(Path.Combine(dir, n))));
+    }
+}
