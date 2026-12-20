@@ -12,8 +12,17 @@
 //   matches issuesHostname are answered by the Issues Viewer handler with HSTS.
 //   They never reach Tutti.Api and never receive __Host-Tutti cookies.
 //
-// Every listener binds 127.0.0.1 only. TLS material comes from TUTTI_TLS_CERT
-// and TUTTI_TLS_KEY (see docs/hosting-macos.md).
+// - App-host mode (L2-058), when TUTTI_PUBLIC_HOSTNAME (e.g. tutti.local) and
+//   TUTTI_UPSTREAM_HOST (the node's 127.0.0.1:<port>) are set: only that Host
+//   is answered (421 otherwise), a foreign Origin is refused (403), and Host and
+//   Origin are rewritten to the node's own loopback authority so the node's
+//   DNS-rebinding and CSRF checks (L2-047) hold unchanged. The node issues its
+//   own __Host- cookies, so cookies pass through unchanged.
+//
+// Every listener binds TUTTI_GATEWAY_BIND (default 127.0.0.1). macOS lets a
+// user bind port 443 only on the wildcard address, so with "::" or "0.0.0.0"
+// every connection whose peer is not loopback is dropped before it is read.
+// TLS material comes from TUTTI_TLS_CERT and TUTTI_TLS_KEY (see docs/hosting-macos.md).
 
 import http from 'node:http';
 import https from 'node:https';
@@ -34,6 +43,13 @@ const HOP_BY_HOP = new Set([
   'transfer-encoding',
   'upgrade',
 ]);
+
+/** True when a socket's remote address is this computer (IPv4, IPv6 or IPv4-mapped loopback). */
+export function isLoopbackPeer(address) {
+  if (!address) return false;
+  const a = String(address).replace(/^::ffff:/i, '');
+  return a === '::1' || /^127\./.test(a);
+}
 
 /** Lower-cased Host header without port, or '' when absent or malformed. */
 export function requestHostname(req) {
@@ -80,6 +96,8 @@ export function fromHostCookies(cookieHeader) {
  *   issuesHostname?: string,
  *   issuesRoot?: string,
  *   httpsPort?: number,
+ *   publicHostname?: string,
+ *   upstreamHost?: string,
  * }} options
  */
 export function createGateway(options = {}) {
@@ -88,6 +106,10 @@ export function createGateway(options = {}) {
   const issuesRoot = options.issuesRoot || '';
   const httpsPort = options.httpsPort ?? 443;
   const issuesHandler = issuesHostname && issuesRoot ? createIssuesViewerHandler(issuesRoot) : null;
+  const publicHostname = (options.publicHostname || '').trim().toLowerCase().replace(/\.$/, '');
+  const upstreamHost = (options.upstreamHost || '').trim();
+  const appHost = Boolean(publicHostname && upstreamHost);
+  const publicOrigin = `https://${publicHostname}${httpsPort === 443 ? '' : `:${httpsPort}`}`;
 
   const isIssuesRequest = (req) => issuesHandler !== null && requestHostname(req) === issuesHostname;
 
@@ -96,7 +118,13 @@ export function createGateway(options = {}) {
     for (const [k, v] of Object.entries(req.headers)) {
       if (!HOP_BY_HOP.has(k.toLowerCase())) headers[k] = v;
     }
-    if (headers.cookie) headers.cookie = fromHostCookies(headers.cookie);
+    if (appHost) {
+      headers.host = upstreamHost;
+      if (headers.origin) headers.origin = `http://${upstreamHost}`;
+      if (headers.referer) headers.referer = String(headers.referer).replace(publicOrigin, `http://${upstreamHost}`);
+    } else if (headers.cookie) {
+      headers.cookie = fromHostCookies(headers.cookie);
+    }
     headers['x-forwarded-proto'] = 'https';
     headers['x-forwarded-host'] = req.headers.host || '';
     headers['x-forwarded-for'] = req.socket.remoteAddress || LOOPBACK;
@@ -115,7 +143,10 @@ export function createGateway(options = {}) {
         const out = {};
         for (const [k, v] of Object.entries(up.headers)) {
           if (HOP_BY_HOP.has(k.toLowerCase())) continue;
-          out[k] = k.toLowerCase() === 'set-cookie' ? [].concat(v).map(toHostCookie) : v;
+          const name = k.toLowerCase();
+          if (name === 'set-cookie') out[k] = appHost ? v : [].concat(v).map(toHostCookie);
+          else if (appHost && name === 'location') out[k] = String(v).replace(`http://${upstreamHost}`, publicOrigin);
+          else out[k] = v;
         }
         out['strict-transport-security'] = 'max-age=31536000';
         res.writeHead(up.statusCode || 502, out);
@@ -133,11 +164,21 @@ export function createGateway(options = {}) {
     req.pipe(upstream);
   }
 
+  function refuse(res, status, text) {
+    res.writeHead(status, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(text);
+  }
+
   /** HTTPS listener handler. */
   function handleRequest(req, res) {
     if (isIssuesRequest(req)) {
       issuesHandler(req, res, { addHsts: true });
       return;
+    }
+    if (appHost) {
+      if (requestHostname(req) !== publicHostname) return refuse(res, 421, 'Misdirected Request');
+      const origin = req.headers.origin;
+      if (origin && origin !== publicOrigin) return refuse(res, 403, 'Forbidden');
     }
     proxyToApi(req, res);
   }
@@ -169,10 +210,13 @@ export function configFromEnv(env = process.env) {
     httpPort: Number(env.TUTTI_HTTP_PORT || 80),
     tlsCert: env.TUTTI_TLS_CERT || '',
     tlsKey: env.TUTTI_TLS_KEY || '',
+    publicHostname: env.TUTTI_PUBLIC_HOSTNAME || '',
+    upstreamHost: env.TUTTI_UPSTREAM_HOST || '',
+    bindAddress: env.TUTTI_GATEWAY_BIND || LOOPBACK,
   };
 }
 
-/** Start the HTTPS and HTTP listeners on 127.0.0.1. */
+/** Start the HTTPS and HTTP listeners on the bind address, accepting loopback peers only. */
 export function startGateway(config = configFromEnv()) {
   if (!config.tlsCert || !config.tlsKey) {
     throw new Error('TUTTI_TLS_CERT and TUTTI_TLS_KEY must name the loopback certificate and key');
@@ -181,8 +225,14 @@ export function startGateway(config = configFromEnv()) {
   const tls = { cert: readFileSync(config.tlsCert), key: readFileSync(config.tlsKey) };
   const httpsServer = https.createServer(tls, gateway.handleRequest);
   const httpServer = http.createServer(gateway.handleHttpRedirect);
-  httpsServer.listen(config.httpsPort, LOOPBACK);
-  httpServer.listen(config.httpPort, LOOPBACK);
+  const bind = config.bindAddress || LOOPBACK;
+  for (const server of [httpsServer, httpServer]) {
+    server.on('connection', (socket) => {
+      if (!isLoopbackPeer(socket.remoteAddress)) socket.destroy();
+    });
+  }
+  httpsServer.listen(config.httpsPort, bind);
+  httpServer.listen(config.httpPort, bind);
   return { gateway, httpsServer, httpServer };
 }
 
@@ -191,13 +241,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const { gateway, httpsServer, httpServer } = startGateway(config);
   httpsServer.on('listening', () =>
     console.log(
-      `gateway: https://${LOOPBACK}:${config.httpsPort} -> ${config.apiUrl}` +
+      `gateway: https://${config.publicHostname || LOOPBACK}:${config.httpsPort} (bind ${config.bindAddress}) -> ${config.apiUrl}` +
         (gateway.issuesHostname && gateway.issuesRoot
           ? `; ${gateway.issuesHostname} -> ${gateway.issuesRoot}`
           : '; issues virtual host disabled'),
     ),
   );
-  httpServer.on('listening', () => console.log(`gateway: http://${LOOPBACK}:${config.httpPort} -> 308 https`));
+  httpServer.on('listening', () => console.log(`gateway: http://${config.bindAddress}:${config.httpPort} -> 308 https`));
   for (const signal of ['SIGINT', 'SIGTERM']) {
     process.on(signal, () => {
       httpsServer.close();

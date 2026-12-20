@@ -1,25 +1,32 @@
 #!/usr/bin/env bash
 # Installs the Tutti node for the signed-in user as a LaunchAgent (L2-031, L2-041), with a menu-bar entry (L2-042).
 #
-#   installer/macos/install.sh [--skip-build] [--port <port>]
+#   installer/macos/install.sh [--skip-build] [--port <port>] [--host <name> | --no-https]
 #
 # Builds the UI, publishes a self-contained node into ~/Library/Application Support/Tutti/bin, writes
 # ~/Library/LaunchAgents/to.tutti.node.plist and to.tutti.menu.plist, and starts both in gui/<uid>, the user's
 # Aqua session, so agents and git use the user's keychain and credential helpers. Running it again upgrades.
+# Unless --no-https, it also serves the UI at https://<name> (default tutti.local, L2-058): a local certificate,
+# the gateway (to.tutti.gateway) and the Bonjour name (to.tutti.mdns).
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo="$(cd "$here/../.." && pwd)"
 # shellcheck source=launchd.sh
 source "$here/launchd.sh"
+# shellcheck source=local-ca.sh
+source "$here/local-ca.sh"
 
 build=1
 port=7700
+host=tutti.local
 while [ $# -gt 0 ]; do
   case "$1" in
     --skip-build) build=0 ;;
     --port) port="$2"; shift ;;
-    -h|--help) sed -n '2,9p' "$0"; exit 0 ;;
+    --host) host="$2"; shift ;;
+    --no-https) host="" ;;
+    -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
     *) echo "Unknown option $1" >&2; exit 2 ;;
   esac
   shift
@@ -56,6 +63,8 @@ fi
 path="$(/bin/bash -lc 'printf %s "$PATH"' 2>/dev/null || true)"
 path="${path:-/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin}"
 
+cp "$repo/VERSION" "$app/VERSION" 2>/dev/null || true
+
 render_node_plist "$bin" "$logs" "$path" > "$agents/$TUTTI_NODE_LABEL.plist"
 bootstrap_agent "$TUTTI_NODE_LABEL" "$agents/$TUTTI_NODE_LABEL.plist"
 if [ -x "$bin/tutti-menu" ] || [ -f "$bin/tutti-menu" ]; then
@@ -63,11 +72,25 @@ if [ -x "$bin/tutti-menu" ] || [ -f "$bin/tutti-menu" ]; then
   bootstrap_agent "$TUTTI_MENU_LABEL" "$agents/$TUTTI_MENU_LABEL.plist"
 fi
 
+# L2-058: https://<host> through the gateway, with a certificate from a local CA and a Bonjour name.
+if [ -n "$host" ]; then
+  ensure_local_cert "$app/tls" "$host"
+  trust_local_ca "$app/tls" "$host"
+  mkdir -p "$app/gateway"
+  cp "$repo/scripts/lib/gateway.mjs" "$repo/scripts/lib/issues-viewer-handler.mjs" "$app/gateway/"
+  node_bin="$(PATH="$path" command -v node || echo /opt/homebrew/bin/node)"
+  render_gateway_plist "$app" "$logs" "$host" "$port" "$node_bin" > "$agents/$TUTTI_GATEWAY_LABEL.plist"
+  bootstrap_agent "$TUTTI_GATEWAY_LABEL" "$agents/$TUTTI_GATEWAY_LABEL.plist"
+  render_mdns_plist "$host" > "$agents/$TUTTI_MDNS_LABEL.plist"
+  bootstrap_agent "$TUTTI_MDNS_LABEL" "$agents/$TUTTI_MDNS_LABEL.plist"
+fi
+
 # L2-031 AC1: wait for launchd to report the node running.
 wait="${TUTTI_INSTALL_WAIT:-20}"
 for _ in $(seq 1 "$wait"); do
   if launchctl print "gui/$uid/$TUTTI_NODE_LABEL" 2>/dev/null | grep -q "state = running"; then
-    echo "Tutti is running at http://localhost:$port/"
+    echo "Tutti is running at http://localhost:$port/ (version $(cat "$app/VERSION" 2>/dev/null))"
+    [ -n "$host" ] && echo "Open https://$host/"
     echo "It starts when you sign in and restarts if it stops. Logs: $logs/node.log"
     exit 0
   fi

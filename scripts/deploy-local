@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Build and reinstall Tutti on this Mac from the current checkout (L2-058), then check https://tutti.local.
+# Run by .githooks/post-commit when a commit marks an issue Completed; safe to run by hand.
+set -euo pipefail
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+# Run from the repository root: backend/global.json is not on the lookup path from here, so the
+# installed .NET 10 SDK builds the node even when the pinned patch is not installed.
+cd "$repo"
+"$repo/installer/macos/install.sh" "$@"
+for _ in $(seq 1 30); do
+  v="$(curl -fsS https://tutti.local/api/health 2>/dev/null | /usr/bin/python3 -c 'import sys,json; print(json.load(sys.stdin).get("version",""))' 2>/dev/null || true)"
+  [ -n "$v" ] && { echo "deploy-local: https://tutti.local is up, version $v"; exit 0; }
+  sleep 1
+done
+echo "deploy-local: https://tutti.local did not answer" >&2
+exit 1

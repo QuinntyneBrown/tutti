@@ -1,3 +1,4 @@
+using System.Reflection;
 using Tutti.Node.Agents;
 using Tutti.Node.Mesh;
 using Tutti.Node.Presence;
@@ -18,8 +19,12 @@ public sealed class HealthReport(NodeHealth health, MeshNetworkStatus network, F
         var overall = health.Storage.Status == HealthState.Unhealthy
             ? HealthState.Unhealthy
             : (HealthState)Math.Max((int)health.Storage.Status, Math.Min((int)HealthState.Degraded, Math.Max((int)mesh.Status, (int)agentsHealth.Status)));
-        return (overall, new { status = overall, storage = health.Storage, mesh, agents = agentsHealth });
+        return (overall, new { status = overall, version = Version, storage = health.Storage, mesh, agents = agentsHealth });
     }
+
+    /// <summary>The node's version, from the repository's <c>VERSION</c> file at build time (L2-054 AC3).</summary>
+    public static readonly string Version =
+        typeof(HealthReport).Assembly.GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "0.0.0";
 
     /// <summary>Joined interfaces and online peers: degraded when isolated, interface missing, or alone in a factory.</summary>
     private MeshHealth Mesh()

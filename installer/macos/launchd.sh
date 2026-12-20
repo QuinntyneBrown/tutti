@@ -99,3 +99,99 @@ bootstrap_agent() {
 bootout_agent() {
   launchctl bootout "gui/$(id -u)/$1" >/dev/null 2>&1 || true
 }
+
+# L2-058: the HTTPS gateway for https://<hostname>, kept alive in the Aqua session.
+#   render_gateway_plist <app-dir> <log-dir> <hostname> <node-port> <node-binary>
+TUTTI_GATEWAY_LABEL="to.tutti.gateway"
+TUTTI_MDNS_LABEL="to.tutti.mdns"
+
+render_gateway_plist() {
+  local app log host port node
+  app="$(_xml_escape "$1")"
+  log="$(_xml_escape "$2")"
+  host="$(_xml_escape "$3")"
+  port="$(_xml_escape "${4:-7700}")"
+  node="$(_xml_escape "${5:-/opt/homebrew/bin/node}")"
+  cat <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>${TUTTI_GATEWAY_LABEL}</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>${node}</string>
+    <string>${app}/gateway/gateway.mjs</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>TUTTI_PUBLIC_HOSTNAME</key>
+    <string>${host}</string>
+    <key>TUTTI_UPSTREAM_HOST</key>
+    <string>127.0.0.1:${port}</string>
+    <key>TUTTI_API_URL</key>
+    <string>http://127.0.0.1:${port}</string>
+    <key>TUTTI_GATEWAY_BIND</key>
+    <string>::</string>
+    <key>TUTTI_HTTPS_PORT</key>
+    <string>443</string>
+    <key>TUTTI_HTTP_PORT</key>
+    <string>80</string>
+    <key>TUTTI_TLS_CERT</key>
+    <string>${app}/tls/${host}.pem</string>
+    <key>TUTTI_TLS_KEY</key>
+    <string>${app}/tls/${host}-key.pem</string>
+  </dict>
+  <key>LimitLoadToSessionType</key>
+  <string>Aqua</string>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>ThrottleInterval</key>
+  <integer>5</integer>
+  <key>StandardOutPath</key>
+  <string>${log}/gateway.log</string>
+  <key>StandardErrorPath</key>
+  <string>${log}/gateway.log</string>
+</dict>
+</plist>
+PLIST
+}
+
+# L2-058: publish <hostname> as 127.0.0.1 over Bonjour, so it resolves without editing /etc/hosts.
+#   render_mdns_plist <hostname>
+render_mdns_plist() {
+  local host
+  host="$(_xml_escape "$1")"
+  cat <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>${TUTTI_MDNS_LABEL}</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/dns-sd</string>
+    <string>-P</string>
+    <string>Tutti</string>
+    <string>_https._tcp</string>
+    <string>local</string>
+    <string>443</string>
+    <string>${host}</string>
+    <string>127.0.0.1</string>
+  </array>
+  <key>LimitLoadToSessionType</key>
+  <string>Aqua</string>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>ThrottleInterval</key>
+  <integer>5</integer>
+</dict>
+</plist>
+PLIST
+}

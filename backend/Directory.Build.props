@@ -1,0 +1,7 @@
+<Project>
+  <!-- L2-054 AC3, L2-058: every assembly takes its version from the repository's VERSION file. -->
+  <PropertyGroup Condition="Exists('$(MSBuildThisFileDirectory)../VERSION')">
+    <Version>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../VERSION').Trim())</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+</Project>

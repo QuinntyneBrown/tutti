@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# L2-058: every commit adds 1 to the patch number in VERSION. Set TUTTI_NO_VERSION_BUMP=1 to skip.
+[ "${TUTTI_NO_VERSION_BUMP:-}" = 1 ] && exit 0
+repo_root="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
+file="$repo_root/VERSION"
+[ -f "$file" ] || exit 0
+v="$(tr -d '[:space:]' < "$file")"
+case "$v" in
+  *.*.*) ;;
+  *) echo "pre-commit: VERSION '$v' is not major.minor.patch" >&2; exit 1 ;;
+esac
+printf '%s.%s\n' "${v%.*}" "$(( ${v##*.} + 1 ))" > "$file"
+git add "$file"

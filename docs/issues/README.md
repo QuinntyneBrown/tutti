@@ -166,3 +166,4 @@ Work the epics in this order:
 | 085 | [Final visual parity pass against Magic Patterns](085-ui-parity-pass.md) | Slice | Completed |
 | 086 | [Remaining visual differences from Magic Patterns](086-remaining-ui-parity-differences.md) | Slice | Open |
 | 087 | [Remaining to-dos at wrap-up](087-wrap-up-todos.md) | Slice | Open |
+| 088 | [Install Tutti on this Mac at https://tutti.local](088-local-install-tutti-local.md) | Slice | Completed |
