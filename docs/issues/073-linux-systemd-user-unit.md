@@ -1,6 +1,6 @@
 # 073 — Linux systemd user unit
 
-**Status:** Open · **Type:** Slice · **Journey:** J16 · **Effort:** 2 days
+**Status:** Open · **Claimed by:** stream A · **Type:** Slice · **Journey:** J16 · **Effort:** 2 days
 
 Epic: [070 — Node service and installation](070-epic-node-service.md)
 
