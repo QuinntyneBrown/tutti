@@ -1,6 +1,6 @@
 # 042 — Rotate the factory secret
 
-**Status:** Open · **Type:** Slice · **Journey:** J04 · **Effort:** 3.5 days
+**Status:** Open · **Claimed by:** stream A · **Type:** Slice · **Journey:** J04 · **Effort:** 3.5 days
 
 Epic: [037 — Factory membership](037-epic-factory-membership.md)
 
