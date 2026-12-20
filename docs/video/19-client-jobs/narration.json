@@ -1,0 +1,72 @@
+{
+  "voice": "af_heart",
+  "bpm": 120,
+  "beatsPerBar": 4,
+  "gapBeats": 1,
+  "outroSeconds": 3,
+  "music": {
+    "file": "../assets/music/en-la-playa-soca.mp3",
+    "offset": 0.27,
+    "duckDb": 16,
+    "betweenDb": 5,
+    "fadeSeconds": 2
+  },
+  "scenes": [
+    {
+      "id": "open",
+      "bars": 5,
+      "lines": [
+        "A script needs a number it can use, even when the agent prints several lines of progress."
+      ]
+    },
+    {
+      "id": "draft",
+      "bars": 6,
+      "lines": [
+        "Send a custom job with a prompt and a ten minute limit. The timer covers agent execution, so waiting in the queue does not count."
+      ]
+    },
+    {
+      "id": "key",
+      "bars": 6,
+      "lines": [
+        "Send an idempotency key with the request. If the reply disappears, repeat the same key and body within a day to avoid duplicate work."
+      ]
+    },
+    {
+      "id": "wait",
+      "bars": 6,
+      "lines": [
+        "Look for the client and its key on the job page. If the job stays queued, read the waiting message before submitting anything else."
+      ]
+    },
+    {
+      "id": "schema",
+      "bars": 5,
+      "lines": [
+        "Check the schema section. This existing job requested none. Our example requires an integer, so a string would fail validation."
+      ]
+    },
+    {
+      "id": "read",
+      "bars": 6,
+      "lines": [
+        "Read the final value from the result. If validation fails, inspect the output errors. The output endpoint separately returns what the agent printed."
+      ]
+    },
+    {
+      "id": "stop",
+      "bars": 6,
+      "lines": [
+        "A client can cancel only its own jobs. For a running job, wait for the agent to stop and confirm the final status."
+      ]
+    },
+    {
+      "id": "close",
+      "bars": 5,
+      "lines": [
+        "Save the identifier, check the final status, then pass the validated value to your script."
+      ]
+    }
+  ]
+}

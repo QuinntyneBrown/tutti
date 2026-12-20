@@ -1,0 +1,49 @@
+WEBVTT
+
+00:00:02.000 --> 00:00:06.450
+A script needs a number it can use, even when the agent prints several lines of
+
+00:00:06.450 --> 00:00:07.257
+progress.
+
+00:00:10.000 --> 00:00:14.953
+Send a custom job with a prompt and a ten minute limit. The timer covers agent
+
+00:00:14.953 --> 00:00:18.428
+execution, so waiting in the queue does not count.
+
+00:00:22.000 --> 00:00:27.365
+Send an idempotency key with the request. If the reply disappears, repeat the same
+
+00:00:27.365 --> 00:00:30.936
+key and body within a day to avoid duplicate work.
+
+00:00:34.000 --> 00:00:38.840
+Look for the client and its key on the job page. If the job stays queued, read the
+
+00:00:38.840 --> 00:00:41.973
+waiting message before submitting anything else.
+
+00:00:46.000 --> 00:00:51.328
+Check the schema section. This existing job requested none. Our example requires an
+
+00:00:51.328 --> 00:00:54.388
+integer, so a string would fail validation.
+
+00:00:56.000 --> 00:01:00.975
+Read the final value from the result. If validation fails, inspect the output
+
+00:01:00.975 --> 00:01:05.797
+errors. The output endpoint separately returns what the agent printed.
+
+00:01:08.000 --> 00:01:13.622
+A client can cancel only its own jobs. For a running job, wait for the agent to stop
+
+00:01:13.622 --> 00:01:15.863
+and confirm the final status.
+
+00:01:20.000 --> 00:01:24.950
+Save the identifier, check the final status, then pass the validated value to your
+
+00:01:24.950 --> 00:01:25.673
+script.

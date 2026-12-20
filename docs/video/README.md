@@ -23,6 +23,7 @@ The text files are the source; the media is generated from them.
 | 16 | J16 · Install the node service | [16-install-the-service](16-install-the-service/README.md) | 1:18 |
 | 17 | J17 · Diagnose the factory | [17-diagnose-the-factory](17-diagnose-the-factory/README.md) | 1:28 |
 | 18 | J18 · Connect a client program | [18-connect-a-client](18-connect-a-client/README.md) | 1:14 |
+| 19 | J19 · Run jobs from a client program | [19-client-jobs](19-client-jobs/README.md) | 1:30 |
 
 ## What every video is
 
