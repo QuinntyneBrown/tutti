@@ -1,6 +1,6 @@
 # 084 — Steady the ledger replication acceptance tests
 
-**Status:** Open · **Type:** Slice · **Journey:** N/A · **Effort:** 0.5 day
+**Status:** Open · **Claimed by:** stream B · **Type:** Slice · **Journey:** N/A · **Effort:** 0.5 day
 
 ## Goal
 
