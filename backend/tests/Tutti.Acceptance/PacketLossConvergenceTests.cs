@@ -38,7 +38,9 @@ public sealed class PacketLossConvergenceTests(ITestOutputHelper output) : IAsyn
         for (var moved = 0; !condition(); moved += stepMs)
         {
             if (moved > maxMs) throw new TimeoutException($"Nothing happened in {maxMs / 1000} s of node time.");
-            await Task.Delay(2);
+            // 5 ms of real time per step: with 8 nodes, a busy machine (other test suites running) needs it
+            // for the nodes to keep up with node time, or timers outrun the messages they wait for.
+            await Task.Delay(5);
             _time.Advance(TimeSpan.FromMilliseconds(stepMs));
         }
     }
