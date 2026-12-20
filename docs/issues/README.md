@@ -164,3 +164,4 @@ Work the epics in this order:
 | 083 | [Align specs, mocks, design system and UI code with the Magic Patterns design](083-align-with-magic-patterns.md) | Slice | Completed |
 | 084 | [Steady the ledger replication acceptance tests](084-flaky-ledger-replication-tests.md) | Slice | Open |
 | 085 | [Final visual parity pass against Magic Patterns](085-ui-parity-pass.md) | Slice | Completed |
+| 086 | [Remaining visual differences from Magic Patterns](086-remaining-ui-parity-differences.md) | Slice | Open |
