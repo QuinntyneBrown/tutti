@@ -1,6 +1,6 @@
 # 048 — Owner consent to accept jobs
 
-**Status:** Open · **Type:** Slice · **Journey:** J06 · **Effort:** 2.5 days
+**Status:** Open · **Claimed by:** stream B · **Type:** Slice · **Journey:** J06 · **Effort:** 2.5 days
 
 Epic: [043 — Replicated ledger and distributed scheduling](043-epic-distributed-scheduling.md)
 
