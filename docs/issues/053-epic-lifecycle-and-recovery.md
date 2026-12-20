@@ -12,10 +12,10 @@ Journeys served: J11, J14.
 
 Tick a slice when its issue is Completed. Each slice is no more than 4 days.
 
-- [ ] [054 — Cancel jobs across the factory](054-cancel-jobs.md) — 3.5 days
-- [ ] [055 — Retry failed and cancelled jobs](055-retry-jobs.md) — 1.5 days
-- [ ] [056 — Lease, heartbeat and requeue](056-lease-and-heartbeat.md) — 4 days
-- [ ] [057 — Recover interrupted jobs at start-up](057-startup-recovery.md) — 1.5 days
+- [x] [054 — Cancel jobs across the factory](054-cancel-jobs.md) — 3.5 days
+- [x] [055 — Retry failed and cancelled jobs](055-retry-jobs.md) — 1.5 days
+- [x] [056 — Lease, heartbeat and requeue](056-lease-and-heartbeat.md) — 4 days
+- [x] [057 — Recover interrupted jobs at start-up](057-startup-recovery.md) — 1.5 days
 
 ## Done when
 

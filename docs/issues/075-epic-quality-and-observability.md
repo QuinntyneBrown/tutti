@@ -13,10 +13,10 @@ Journeys served: J17, J09.
 Tick a slice when its issue is Completed. Each slice is no more than 4 days.
 
 - [x] [076 — Structured logs and job audit](076-structured-logs-and-audit.md) — 2.5 days
-- [ ] [077 — Health and metrics](077-health-and-metrics.md) — 2.5 days
+- [x] [077 — Health and metrics](077-health-and-metrics.md) — 2.5 days
 - [x] [078 — Latency and idle resource benchmarks](078-latency-and-idle-benchmarks.md) — 4 days
-- [ ] [079 — Responsive layouts](079-responsive-layouts.md) — 3 days
-- [ ] [080 — Accessibility audit](080-accessibility-audit.md) — 3 days
+- [x] [079 — Responsive layouts](079-responsive-layouts.md) — 3 days
+- [x] [080 — Accessibility audit](080-accessibility-audit.md) — 3 days
 
 ## Done when
 
