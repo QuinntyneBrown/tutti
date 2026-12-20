@@ -1,32 +1,32 @@
 # 07 · Run a job on a free computer (J08)
 
-> **Runtime:** 1:20 · **Audience:** Tutti users and contributors · **Journey:** J08, 100% complete
+> **Runtime** 1:18 · **Audience** Tutti users and contributors · [J08](../../journeys.md) · [Issue 141](../../issues/141-film-j08.md)
 
-**Video:** [07-run-a-job.mp4](07-run-a-job.mp4) · [Film page](slides.html) · **Audio:** [MP3](07-run-a-job.mp3) · [Transcript](script.md) · [Captions](captions.vtt)
+[Watch the video](07-run-a-job.mp4) · [Film page](slides.html) · [Audio](07-run-a-job.mp3) · [Transcript](script.md) · [Captions](captions.vtt)
 
 ## What it shows
 
-Queuing a job, the claim protocol ([L2-023](../../specs/L2.md#l2-023-claim-protocol), issue
-[050](../../issues/050-claim-protocol.md)), the isolated workspace ([L2-029](../../specs/L2.md#l2-029-isolated-job-workspace),
-issue [015](../../issues/015-isolated-job-workspace.md)) and running the agent
-([L2-030](../../specs/L2.md#l2-030-run-the-agent), issues [016](../../issues/016-local-worker-runs-agent.md) and
-[018](../../issues/018-push-job-branch.md)).
+Follow an unsent draft through scheduling, execution and result checks. The claim contest is illustrated. The status strip comes from a completed job on the live node.
 
 ## Run sheet
 
 | Time | Scene | On screen |
-|------|-------|-----------|
-| 0:00–0:10 | open | A 3D job drops into the ring |
-| 0:10–0:22 | queue | The New job dialog; cursor on Queue job |
-| 0:22–0:34 | claim | Three free computers pulse their claim intents |
-| 0:34–0:46 | winner | `JobWorker.Winner`: lowest (HLC, node ID) |
-| 0:46–0:58 | workspace | Workspace folder, git clone, agent start |
-| 0:58–1:10 | result | The succeeded job: output, exit code 0, `tutti/` branch |
-| 1:10–1:20 | close | The ring |
+| --- | --- | --- |
+| 0:00–0:10 | Journey 08 | Run a job on a free computer |
+| 0:10–0:20 | New job · unsent draft | Start with the request |
+| 0:20–0:30 | Eligibility | Find a computer with room |
+| 0:30–0:42 | Claim window · example | One winning claim |
+| 0:42–0:54 | Execution | Inside the job workspace |
+| 0:54–1:06 | Completed job · identifying details hidden | Check the final outcome |
+| 1:06–1:18 | Journey 08 · remember | One agent per run |
 
-## Sources on screen
+## Sources
 
-| File | What |
-|------|------|
-| `docs/mocks/dialogs/new-job/default.html`, `docs/mocks/pages/job/succeeded.html` | Screens (dark theme) |
-| `backend/src/Tutti.Node/Worker/JobWorker.cs` | `Winner` |
+[Live installation](https://tutti.local) · [Capture instructions](shots.mjs) · [Series build](../README.md#making-one)
+
+[draft](shots/draft.png) · [status](shots/status.png)
+
+- [L2-023 · Claim protocol](../../specs/L2.md#l2-023-claim-protocol)
+- [L2-028 · Agent profiles and CLI resolution](../../specs/L2.md#l2-028-agent-profiles-and-cli-resolution)
+- [L2-030 · Run the agent](../../specs/L2.md#l2-030-run-the-agent)
+- [L2-065 · Output format and job output](../../specs/L2.md#l2-065-output-format-and-job-output)

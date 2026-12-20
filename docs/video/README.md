@@ -11,7 +11,7 @@ The text files are the source; the media is generated from them.
 | 04 | J04 · Leave a factory or rotate its secret | [04-leave-or-rotate](04-leave-or-rotate/README.md) | 1:18 |
 | 05 | J05 · Configure this computer | [05-configure-this-computer](05-configure-this-computer/README.md) | 1:16 |
 | 06 | J06 · Consent to accept jobs | [06-consent-to-accept-jobs](06-consent-to-accept-jobs/README.md) | 1:14 |
-| 07 | J08 · Run a job on a free computer | [07-run-a-job](07-run-a-job/README.md) | 1:20 |
+| 07 | J08 · Run a job on a free computer | [07-run-a-job](07-run-a-job/README.md) | 1:18 |
 
 ## What every video is
 

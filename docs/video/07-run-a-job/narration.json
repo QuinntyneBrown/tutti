@@ -4,14 +4,62 @@
   "beatsPerBar": 4,
   "gapBeats": 1,
   "outroSeconds": 3,
-  "music": { "file": "../assets/music/en-la-playa-soca.mp3", "offset": 0.27, "duckDb": 16, "betweenDb": 5, "fadeSeconds": 2 },
+  "music": {
+    "file": "../assets/music/en-la-playa-soca.mp3",
+    "offset": 0.27,
+    "duckDb": 16,
+    "betweenDb": 5,
+    "fadeSeconds": 2
+  },
   "scenes": [
-    { "id": "open", "bars": 5, "lines": ["Journey eight is the heart of Tutti: a job runs on the first free computer that can take it."] },
-    { "id": "queue", "bars": 6, "lines": ["Pick a kind and a priority, write a prompt, name a repository if you like, and queue the job."] },
-    { "id": "claim", "bars": 6, "lines": ["Every free, capable computer announces an intent to claim it, then waits three hundred milliseconds."] },
-    { "id": "winner", "bars": 6, "lines": ["The earliest intent wins, with the node ID breaking ties. The winner writes Job Claimed; the others move on."] },
-    { "id": "workspace", "bars": 6, "lines": ["The job gets its own folder. The repository is cloned with your own git credentials, and the agent starts."] },
-    { "id": "result", "bars": 6, "lines": ["Exit code zero means success. The last lines of output become the summary, and new commits are pushed to a tutti branch."] },
-    { "id": "close", "bars": 5, "lines": ["That's journey eight. Queue it anywhere, and it runs where there's room."] }
+    {
+      "id": "open",
+      "bars": 5,
+      "lines": [
+        "You queue a job on one computer. How does Tutti decide which computer will actually run it?"
+      ]
+    },
+    {
+      "id": "queue",
+      "bars": 5,
+      "lines": [
+        "Here is a draft for a review. It asks for Codex. Only computers advertising that capability can take the job."
+      ]
+    },
+    {
+      "id": "filter",
+      "bars": 5,
+      "lines": [
+        "A computer must be accepting jobs, have a free slot, and support this kind of work. Every required capability must match."
+      ]
+    },
+    {
+      "id": "claim",
+      "bars": 6,
+      "lines": [
+        "Eligible computers announce their intent to take the job. They wait three hundred milliseconds. The earliest timestamp wins, with the computer identifier breaking a tie."
+      ]
+    },
+    {
+      "id": "workspace",
+      "bars": 6,
+      "lines": [
+        "The winner prepares a separate folder. If you supplied a repository, it clones the requested revision. Then the selected agent receives the prompt."
+      ]
+    },
+    {
+      "id": "result",
+      "bars": 6,
+      "lines": [
+        "Exit code zero is only the first check. Invalid required output or a failed branch push can still fail the job. Check the final status."
+      ]
+    },
+    {
+      "id": "close",
+      "bars": 6,
+      "lines": [
+        "The worker selects an agent before starting. If that agent hits a usage limit, the job cannot switch providers mid-run."
+      ]
+    }
   ]
 }

@@ -1,40 +1,46 @@
 WEBVTT
 
-00:00:02.000 --> 00:00:06.928
-Journey eight is the heart of Tutti: a job runs on the first free computer that can
+00:00:02.000 --> 00:00:06.705
+You queue a job on one computer. How does Tutti decide which computer will actually
 
-00:00:06.928 --> 00:00:07.703
-take it.
+00:00:06.705 --> 00:00:07.402
+run it?
 
-00:00:10.000 --> 00:00:15.024
-Pick a kind and a priority, write a prompt, name a repository if you like, and queue
+00:00:10.000 --> 00:00:15.236
+Here is a draft for a review. It asks for Codex. Only computers advertising that
 
-00:00:15.024 --> 00:00:15.802
-the job.
+00:00:15.236 --> 00:00:17.369
+capability can take the job.
 
-00:00:22.000 --> 00:00:26.522
-Every free, capable computer announces an intent to claim it, then waits three
+00:00:20.000 --> 00:00:25.273
+A computer must be accepting jobs, have a free slot, and support this kind of work.
 
-00:00:26.522 --> 00:00:28.039
-hundred milliseconds.
+00:00:25.273 --> 00:00:27.923
+Every required capability must match.
 
-00:00:34.000 --> 00:00:39.113
-The earliest intent wins, with the node ID breaking ties. The winner writes Job
+00:00:30.000 --> 00:00:34.998
+Eligible computers announce their intent to take the job. They wait three hundred
 
-00:00:39.113 --> 00:00:41.225
-Claimed; the others move on.
+00:00:34.998 --> 00:00:40.057
+milliseconds. The earliest timestamp wins, with the computer identifier breaking a
 
-00:00:46.000 --> 00:00:51.279
-The job gets its own folder. The repository is cloned with your own git credentials,
+00:00:40.057 --> 00:00:40.604
+tie.
 
-00:00:51.279 --> 00:00:52.899
-and the agent starts.
+00:00:42.000 --> 00:00:47.053
+The winner prepares a separate folder. If you supplied a repository, it clones the
 
-00:00:58.000 --> 00:01:03.032
-Exit code zero means success. The last lines of output become the summary, and new
+00:00:47.053 --> 00:00:51.296
+requested revision. Then the selected agent receives the prompt.
 
-00:01:03.032 --> 00:01:05.602
-commits are pushed to a tutti branch.
+00:00:54.000 --> 00:00:59.578
+Exit code zero is only the first check. Invalid required output or a failed branch
 
-00:01:10.000 --> 00:01:13.550
-That's journey eight. Queue it anywhere, and it runs where there's room.
+00:00:59.578 --> 00:01:03.415
+push can still fail the job. Check the final status.
+
+00:01:06.000 --> 00:01:11.037
+The worker selects an agent before starting. If that agent hits a usage limit, the
+
+00:01:11.037 --> 00:01:13.549
+job cannot switch providers mid-run.

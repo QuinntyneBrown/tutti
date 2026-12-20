@@ -1,15 +1,15 @@
 # 07 · Run a job on a free computer
 
-Journey eight is the heart of Tutti: a job runs on the first free computer that can take it.
+You queue a job on one computer. How does Tutti decide which computer will actually run it?
 
-Pick a kind and a priority, write a prompt, name a repository if you like, and queue the job.
+Here is a draft for a review. It asks for Codex. Only computers advertising that capability can take the job.
 
-Every free, capable computer announces an intent to claim it, then waits three hundred milliseconds.
+A computer must be accepting jobs, have a free slot, and support this kind of work. Every required capability must match.
 
-The earliest intent wins, with the node ID breaking ties. The winner writes Job Claimed; the others move on.
+Eligible computers announce their intent to take the job. They wait three hundred milliseconds. The earliest timestamp wins, with the computer identifier breaking a tie.
 
-The job gets its own folder. The repository is cloned with your own git credentials, and the agent starts.
+The winner prepares a separate folder. If you supplied a repository, it clones the requested revision. Then the selected agent receives the prompt.
 
-Exit code zero means success. The last lines of output become the summary, and new commits are pushed to a tutti branch.
+Exit code zero is only the first check. Invalid required output or a failed branch push can still fail the job. Check the final status.
 
-That's journey eight. Queue it anywhere, and it runs where there's room.
+The worker selects an agent before starting. If that agent hits a usage limit, the job cannot switch providers mid-run.

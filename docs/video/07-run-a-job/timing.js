@@ -7,7 +7,7 @@ window.FILM_TIMING = {
  "beatsPerBar": 4,
  "beat": 0.5,
  "bar": 2.0,
- "duration": 80.0,
+ "duration": 78.0,
  "music": "en-la-playa-soca.mp3",
  "scenes": [
   {
@@ -19,47 +19,47 @@ window.FILM_TIMING = {
   {
    "id": "queue",
    "start": 10.0,
-   "length": 12.0,
-   "bars": 6
+   "length": 10.0,
+   "bars": 5
+  },
+  {
+   "id": "filter",
+   "start": 20.0,
+   "length": 10.0,
+   "bars": 5
   },
   {
    "id": "claim",
-   "start": 22.0,
-   "length": 12.0,
-   "bars": 6
-  },
-  {
-   "id": "winner",
-   "start": 34.0,
+   "start": 30.0,
    "length": 12.0,
    "bars": 6
   },
   {
    "id": "workspace",
-   "start": 46.0,
+   "start": 42.0,
    "length": 12.0,
    "bars": 6
   },
   {
    "id": "result",
-   "start": 58.0,
+   "start": 54.0,
    "length": 12.0,
    "bars": 6
   },
   {
    "id": "close",
-   "start": 70.0,
-   "length": 10.0,
-   "bars": 5
+   "start": 66.0,
+   "length": 12.0,
+   "bars": 6
   }
  ],
  "lines": [
   {
    "scene": "open",
-   "text": "Journey eight is the heart of Tutti: a job runs on the first free computer that can take it.",
-   "caption": "Journey eight is the heart of Tutti: a job runs on the first free computer that can take it.",
+   "text": "You queue a job on one computer. How does Tutti decide which computer will actually run it?",
+   "caption": "You queue a job on one computer. How does Tutti decide which computer will actually run it?",
    "start": 2.0,
-   "end": 7.403,
+   "end": 7.102,
    "speed": 1.0,
    "window": [
     2.0,
@@ -68,142 +68,152 @@ window.FILM_TIMING = {
   },
   {
    "scene": "queue",
-   "text": "Pick a kind and a priority, write a prompt, name a repository if you like, and queue the job.",
-   "caption": "Pick a kind and a priority, write a prompt, name a repository if you like, and queue the job.",
+   "text": "Here is a draft for a review. It asks for Codex. Only computers advertising that capability can take the job.",
+   "caption": "Here is a draft for a review. It asks for Codex. Only computers advertising that capability can take the job.",
    "start": 10.0,
-   "end": 15.502,
+   "end": 17.069,
    "speed": 1.0,
    "window": [
     10.0,
-    21.5
+    19.5
+   ]
+  },
+  {
+   "scene": "filter",
+   "text": "A computer must be accepting jobs, have a free slot, and support this kind of work. Every required capability must match.",
+   "caption": "A computer must be accepting jobs, have a free slot, and support this kind of work. Every required capability must match.",
+   "start": 20.0,
+   "end": 27.623,
+   "speed": 1.0,
+   "window": [
+    20.0,
+    29.5
    ]
   },
   {
    "scene": "claim",
-   "text": "Every free, capable computer announces an intent to claim it, then waits three hundred milliseconds.",
-   "caption": "Every free, capable computer announces an intent to claim it, then waits three hundred milliseconds.",
-   "start": 22.0,
-   "end": 27.739,
+   "text": "Eligible computers announce their intent to take the job. They wait three hundred milliseconds. The earliest timestamp wins, with the computer identifier breaking a tie.",
+   "caption": "Eligible computers announce their intent to take the job. They wait three hundred milliseconds. The earliest timestamp wins, with the computer identifier breaking a tie.",
+   "start": 30.0,
+   "end": 40.304,
    "speed": 1.0,
    "window": [
-    22.0,
-    33.5
-   ]
-  },
-  {
-   "scene": "winner",
-   "text": "The earliest intent wins, with the node ID breaking ties. The winner writes Job Claimed; the others move on.",
-   "caption": "The earliest intent wins, with the node ID breaking ties. The winner writes Job Claimed; the others move on.",
-   "start": 34.0,
-   "end": 40.925,
-   "speed": 1.0,
-   "window": [
-    34.0,
-    45.5
+    30.0,
+    41.5
    ]
   },
   {
    "scene": "workspace",
-   "text": "The job gets its own folder. The repository is cloned with your own git credentials, and the agent starts.",
-   "caption": "The job gets its own folder. The repository is cloned with your own git credentials, and the agent starts.",
-   "start": 46.0,
-   "end": 52.599,
+   "text": "The winner prepares a separate folder. If you supplied a repository, it clones the requested revision. Then the selected agent receives the prompt.",
+   "caption": "The winner prepares a separate folder. If you supplied a repository, it clones the requested revision. Then the selected agent receives the prompt.",
+   "start": 42.0,
+   "end": 50.996,
    "speed": 1.0,
    "window": [
-    46.0,
-    57.5
+    42.0,
+    53.5
    ]
   },
   {
    "scene": "result",
-   "text": "Exit code zero means success. The last lines of output become the summary, and new commits are pushed to a tutti branch.",
-   "caption": "Exit code zero means success. The last lines of output become the summary, and new commits are pushed to a tutti branch.",
-   "start": 58.0,
-   "end": 65.302,
+   "text": "Exit code zero is only the first check. Invalid required output or a failed branch push can still fail the job. Check the final status.",
+   "caption": "Exit code zero is only the first check. Invalid required output or a failed branch push can still fail the job. Check the final status.",
+   "start": 54.0,
+   "end": 63.115,
    "speed": 1.0,
    "window": [
-    58.0,
-    69.5
+    54.0,
+    65.5
    ]
   },
   {
    "scene": "close",
-   "text": "That's journey eight. Queue it anywhere, and it runs where there's room.",
-   "caption": "That's journey eight. Queue it anywhere, and it runs where there's room.",
-   "start": 70.0,
-   "end": 73.25,
+   "text": "The worker selects an agent before starting. If that agent hits a usage limit, the job cannot switch providers mid-run.",
+   "caption": "The worker selects an agent before starting. If that agent hits a usage limit, the job cannot switch providers mid-run.",
+   "start": 66.0,
+   "end": 73.249,
    "speed": 1.0,
    "window": [
-    70.0,
-    77.0
+    66.0,
+    75.0
    ]
   }
  ],
  "captions": [
   {
    "start": 2.0,
-   "end": 6.928,
-   "text": "Journey eight is the heart of Tutti: a job runs on the first free computer that can"
+   "end": 6.705,
+   "text": "You queue a job on one computer. How does Tutti decide which computer will actually"
   },
   {
-   "start": 6.928,
-   "end": 7.703,
-   "text": "take it."
+   "start": 6.705,
+   "end": 7.402,
+   "text": "run it?"
   },
   {
    "start": 10.0,
-   "end": 15.024,
-   "text": "Pick a kind and a priority, write a prompt, name a repository if you like, and queue"
+   "end": 15.236,
+   "text": "Here is a draft for a review. It asks for Codex. Only computers advertising that"
   },
   {
-   "start": 15.024,
-   "end": 15.802,
-   "text": "the job."
+   "start": 15.236,
+   "end": 17.369,
+   "text": "capability can take the job."
   },
   {
-   "start": 22.0,
-   "end": 26.522,
-   "text": "Every free, capable computer announces an intent to claim it, then waits three"
+   "start": 20.0,
+   "end": 25.273,
+   "text": "A computer must be accepting jobs, have a free slot, and support this kind of work."
   },
   {
-   "start": 26.522,
-   "end": 28.039,
-   "text": "hundred milliseconds."
+   "start": 25.273,
+   "end": 27.923,
+   "text": "Every required capability must match."
   },
   {
-   "start": 34.0,
-   "end": 39.113,
-   "text": "The earliest intent wins, with the node ID breaking ties. The winner writes Job"
+   "start": 30.0,
+   "end": 34.998,
+   "text": "Eligible computers announce their intent to take the job. They wait three hundred"
   },
   {
-   "start": 39.113,
-   "end": 41.225,
-   "text": "Claimed; the others move on."
+   "start": 34.998,
+   "end": 40.057,
+   "text": "milliseconds. The earliest timestamp wins, with the computer identifier breaking a"
   },
   {
-   "start": 46.0,
-   "end": 51.279,
-   "text": "The job gets its own folder. The repository is cloned with your own git credentials,"
+   "start": 40.057,
+   "end": 40.604,
+   "text": "tie."
   },
   {
-   "start": 51.279,
-   "end": 52.899,
-   "text": "and the agent starts."
+   "start": 42.0,
+   "end": 47.053,
+   "text": "The winner prepares a separate folder. If you supplied a repository, it clones the"
   },
   {
-   "start": 58.0,
-   "end": 63.032,
-   "text": "Exit code zero means success. The last lines of output become the summary, and new"
+   "start": 47.053,
+   "end": 51.296,
+   "text": "requested revision. Then the selected agent receives the prompt."
   },
   {
-   "start": 63.032,
-   "end": 65.602,
-   "text": "commits are pushed to a tutti branch."
+   "start": 54.0,
+   "end": 59.578,
+   "text": "Exit code zero is only the first check. Invalid required output or a failed branch"
   },
   {
-   "start": 70.0,
-   "end": 73.55,
-   "text": "That's journey eight. Queue it anywhere, and it runs where there's room."
+   "start": 59.578,
+   "end": 63.415,
+   "text": "push can still fail the job. Check the final status."
+  },
+  {
+   "start": 66.0,
+   "end": 71.037,
+   "text": "The worker selects an agent before starting. If that agent hits a usage limit, the"
+  },
+  {
+   "start": 71.037,
+   "end": 73.549,
+   "text": "job cannot switch providers mid-run."
   }
  ]
 };
