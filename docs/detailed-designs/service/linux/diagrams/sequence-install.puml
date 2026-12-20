@@ -1,0 +1,29 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Install, crash and restart — Linux systemd user unit
+
+actor Owner
+participant "install.sh" as i
+participant "systemd --user" as s
+participant "Tutti.Node" as n
+Owner -> i : install.sh
+i -> i : npm run build; dotnet publish -r linux-<arch> --self-contained
+i -> s : write unit; daemon-reload; enable; restart
+s -> n : start
+i -> s : is-active? (up to 15 s)
+s --> i : active
+note over n : the process crashes
+s -> s : Restart=always, after RestartSec=2
+s -> n : start again; it announces again
+Owner -> s : systemctl --user stop
+s -> n : SIGTERM: graceful stop (071), exit 0
+@enduml

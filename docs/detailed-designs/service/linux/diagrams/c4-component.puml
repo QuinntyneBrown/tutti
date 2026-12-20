@@ -1,0 +1,15 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Linux systemd user unit
+
+Container_Boundary(i, "installer/linux") {
+  Component(install, "install.sh", "bash", "Publishes or takes --app; --uninstall")
+  Component(lib, "lib.sh", "bash", "render_tutti_unit, install_tutti_unit, uninstall_tutti_unit")
+}
+ComponentDb(unit, "tutti-node.service", "~/.config/systemd/user", "Restart=always, KillMode=mixed")
+Component(app, "Tutti.Node", "Self-contained .NET", "~/.local/lib/tutti-node")
+Rel(install, lib, "source")
+Rel(lib, unit, "writes")
+Rel(unit, app, "ExecStart")
+@enduml

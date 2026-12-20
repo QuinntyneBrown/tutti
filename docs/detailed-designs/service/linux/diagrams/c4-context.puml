@@ -1,0 +1,11 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Linux systemd user unit
+
+Person(user, "Computer owner", "Runs install.sh once")
+System(node, "Tutti node", "Runs in the user's session")
+System_Ext(systemd, "systemd --user", "Starts the node at sign-in; restarts it after a crash")
+Rel(user, systemd, "install.sh: daemon-reload, enable, restart")
+Rel(systemd, node, "ExecStart; SIGTERM on stop; restart within 2 s")
+@enduml

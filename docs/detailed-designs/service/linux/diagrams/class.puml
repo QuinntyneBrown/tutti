@@ -1,0 +1,29 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Structure — Linux systemd user unit
+
+class "lib.sh" as lib <<script>> {
+  +tutti_unit_path()
+  +render_tutti_unit(app, path)
+  +install_tutti_unit(app)
+  +uninstall_tutti_unit()
+}
+class "tutti-node.service" as unit <<unit file>> {
+  ExecStart="<app>/Tutti.Node"
+  WorkingDirectory=<app>
+  Environment="PATH=<installer PATH>"
+  Restart=always / RestartSec=2
+  KillMode=mixed / TimeoutStopSec=60
+  WantedBy=default.target
+}
+lib ..> unit : renders
+@enduml

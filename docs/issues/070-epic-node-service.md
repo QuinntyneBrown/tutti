@@ -14,7 +14,7 @@ Tick a slice when its issue is Completed. Each slice is no more than 4 days.
 
 - [x] [071 — Service lifecycle: single instance and graceful stop](071-service-lifecycle.md) — 3 days
 - [ ] [072 — macOS LaunchAgent install](072-macos-launch-agent.md) — 3 days
-- [ ] [073 — Linux systemd user unit](073-linux-systemd-user-unit.md) — 2 days
+- [x] [073 — Linux systemd user unit](073-linux-systemd-user-unit.md) — 2 days
 - [ ] [074 — Windows per-user logon task](074-windows-logon-task.md) — 3 days
 
 ## Done when
