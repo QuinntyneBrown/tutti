@@ -1,0 +1,40 @@
+WEBVTT
+
+00:00:02.000 --> 00:00:06.340
+Run Tutti in your own session so your jobs can use the same credentials as your
+
+00:00:06.340 --> 00:00:07.134
+terminal.
+
+00:00:10.000 --> 00:00:16.096
+From the checkout, check that the dot net SDK and npm are available. Sign in to your
+
+00:00:16.096 --> 00:00:19.807
+chosen agent before relying on unattended jobs.
+
+00:00:22.000 --> 00:00:26.714
+On a Mac, run the installation script as the signed in user. Review the prompt to
+
+00:00:26.714 --> 00:00:30.564
+trust the local certificate authority for the secure address.
+
+00:00:34.000 --> 00:00:39.365
+On Linux, the installer creates a system d user service. On Windows, a logon task
+
+00:00:39.365 --> 00:00:42.778
+starts the tray app, which supervises the node.
+
+00:00:46.000 --> 00:00:51.188
+Open Settings and find About. This version comes from the installed node. Compare it
+
+00:00:51.188 --> 00:00:54.020
+with the release you expected to install.
+
+00:00:56.000 --> 00:01:00.499
+Now check which agents the service can find. If a tool is missing, check its
+
+00:01:00.499 --> 00:01:03.937
+installation and the search path used by the service.
+
+00:01:08.000 --> 00:01:12.897
+Sign in again and check that Tutti starts on its own. One node runs per user.
