@@ -25,6 +25,7 @@ public sealed class JobWorker(
     Security.Redactor redactor,
     NodeSettingsStore settings,
     NodeCapabilities capabilities,
+    Observability.NodeMetrics metrics,
     TimeProvider time,
     ILogger<JobWorker> logger) : BackgroundService
 {
@@ -186,12 +187,16 @@ public sealed class JobWorker(
         }
     }
 
-    private void Complete(JobState job, Guid nodeId, JobOutcome outcome, string? summary, int? exitCode, string? branch = null, string? headCommit = null) =>
+    private void Complete(JobState job, Guid nodeId, JobOutcome outcome, string? summary, int? exitCode, string? branch = null, string? headCommit = null)
+    {
         ledger.Record(new JobCompleted
         {
             JobId = job.JobId, Node = nodeId, Outcome = outcome, Summary = redactor.RedactOrNull(summary), ExitCode = exitCode,
             Branch = branch, HeadCommit = headCommit,
         });
+        // L2-054: job_duration_seconds, from JobStarted to now, for runs that started.
+        if (store.GetJob(job.JobId) is { StartedAt: { } started }) metrics.JobFinished(time.GetUtcNow() - started);
+    }
 
     /// <summary>The standard preamble (L2-030): job ID, workspace and the closing-summary instruction.</summary>
     public static string Preamble(JobState job, string workspace) =>

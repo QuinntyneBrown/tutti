@@ -95,6 +95,10 @@ public static class NodeApp
         builder.Services.AddSingleton<Tutti.Node.Presence.PeerTable>();
         builder.Services.AddSingleton<Tutti.Node.Presence.LocalAnnouncement>();
         builder.Services.AddSingleton<MeshMetrics>();
+        // L2-054: health roll-up and Prometheus metrics.
+        builder.Services.AddSingleton<HealthReport>();
+        builder.Services.AddSingleton<Tutti.Node.Observability.NodeMetrics>();
+        builder.Services.AddSingleton<Tutti.Node.Observability.PrometheusMetrics>();
         builder.Services.AddSingleton<SequenceCounter>();
         builder.Services.AddSingleton<MeshSession>();
         builder.Services.AddSingleton<Tutti.Node.Output.RemoteOutputPublisher>();

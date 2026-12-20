@@ -1,0 +1,54 @@
+using Tutti.Node.Agents;
+using Tutti.Node.Mesh;
+using Tutti.Node.Presence;
+
+namespace Tutti.Node.Health;
+
+/// <summary>
+/// <c>GET /api/health</c> (L2-054): <c>storage</c>, <c>mesh</c> and <c>agents</c>, each healthy, degraded or unhealthy,
+/// and an overall status. Only storage can make the node unhealthy (503); the mesh and the agents can at worst make it
+/// degraded, because the node still serves its UI and its own jobs without them (L2-054 AC1).
+/// </summary>
+public sealed class HealthReport(NodeHealth health, MeshNetworkStatus network, Factory.CurrentFactory factory, PeerTable peers, AgentRegistry agents)
+{
+    public (HealthState Overall, object Body) Build()
+    {
+        var mesh = Mesh();
+        var agentsHealth = Agents();
+        var overall = health.Storage.Status == HealthState.Unhealthy
+            ? HealthState.Unhealthy
+            : (HealthState)Math.Max((int)health.Storage.Status, Math.Min((int)HealthState.Degraded, Math.Max((int)mesh.Status, (int)agentsHealth.Status)));
+        return (overall, new { status = overall, storage = health.Storage, mesh, agents = agentsHealth });
+    }
+
+    /// <summary>Joined interfaces and online peers: degraded when isolated, interface missing, or alone in a factory.</summary>
+    private MeshHealth Mesh()
+    {
+        var current = network.Current;
+        var online = peers.Snapshot().Count(p => p.Status == PeerStatus.Online);
+        var status = current.Mode switch
+        {
+            MeshModes.Isolated or MeshModes.InterfaceNotFound => HealthState.Degraded,
+            _ when factory.Membership is not null && online == 0 => HealthState.Degraded,
+            _ => HealthState.Healthy,
+        };
+        return new MeshHealth(status, current.Mode, current.Interfaces.Select(i => new MeshInterface(i.Name, i.Address.ToString())).ToList(), online, current.Error);
+    }
+
+    /// <summary>Each profile's probe: healthy when all are installed, degraded when some are, unhealthy when none is.</summary>
+    private AgentsHealth Agents()
+    {
+        var statuses = agents.Statuses;
+        var installed = statuses.Count(s => s.Installed);
+        var status = installed == 0 ? HealthState.Unhealthy : installed < statuses.Count ? HealthState.Degraded : HealthState.Healthy;
+        return new AgentsHealth(status, statuses.Select(s => new AgentHealth(s.Name, s.Installed, s.Version, s.Reason)).ToList());
+    }
+
+    public sealed record MeshInterface(string Name, string Address);
+
+    public sealed record MeshHealth(HealthState Status, string Mode, IReadOnlyList<MeshInterface> Interfaces, int OnlinePeers, string? Error);
+
+    public sealed record AgentHealth(string Name, bool Installed, string? Version, string? Reason);
+
+    public sealed record AgentsHealth(HealthState Status, IReadOnlyList<AgentHealth> Profiles);
+}

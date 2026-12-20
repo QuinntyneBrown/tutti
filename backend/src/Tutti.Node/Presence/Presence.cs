@@ -211,7 +211,7 @@ public sealed class PresenceService(
 
             var transport = services.GetRequiredService<IMeshTransport>();
             var codec = new EnvelopeCodec(MeshKey.Derive(membership.Secret));
-            var sender = new MeshSender(codec, sequences, clock, membership.FactoryId, self);
+            var sender = new MeshSender(codec, sequences, clock, membership.FactoryId, self, metrics);
             var guard = new ReplayGuard(time);
             peers.Skewed = () => guard.SkewedPeers;
             var inbox = new MeshInbox(codec, metrics, guard, clock);

@@ -1,0 +1,48 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Health and metrics
+
+class HealthReport {
+  +Build(): (HealthState, body)
+  -Mesh(): MeshHealth
+  -Agents(): AgentsHealth
+}
+class NodeHealth {
+  +Storage: ComponentHealth
+}
+class MeshMetrics <<Meter Tutti.Mesh>> {
+  +Sent()
+  +Received()
+  +Rejected(reason)
+}
+class NodeMetrics <<Meter Tutti.Node>> {
+  +JobFinished(duration)
+  +ClaimConflict()
+}
+class PrometheusMetrics {
+  +Render(): string
+}
+class MeshSender
+class MeshInbox
+class JobWorker
+HealthReport --> NodeHealth
+HealthReport --> PeerTable
+HealthReport --> AgentRegistry
+HealthReport --> MeshNetworkStatus
+MeshSender --> MeshMetrics : Sent
+MeshInbox --> MeshMetrics : Received, Rejected
+JobWorker --> NodeMetrics : JobFinished
+PrometheusMetrics --> MeshMetrics
+PrometheusMetrics --> NodeMetrics
+PrometheusMetrics --> PeerTable : mesh_peers
+PrometheusMetrics --> NodeDatabase : jobs by status
+@enduml

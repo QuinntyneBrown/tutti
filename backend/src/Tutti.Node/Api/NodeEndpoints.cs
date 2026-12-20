@@ -26,23 +26,18 @@ public static class NodeEndpoints
                 ? Results.Ok(new { nodeId = id.NodeId, name = id.Name, agents = agents.Statuses, capabilities = capabilities.All })
                 : Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: "Storage is unavailable"));
 
-        // L2-018 AC3 (storage); mesh and agents join in later slices (L2-054).
-        api.MapGet("/health", (NodeHealth health, Tutti.Node.Mesh.MeshNetworkStatus mesh) =>
+        // L2-018 AC3, L2-054: storage, mesh and agents, and the roll-up; 503 only when storage is unhealthy.
+        api.MapGet("/health", (HealthReport report) =>
         {
-            var network = mesh.Current;
-            var overall = health.Overall == HealthState.Healthy && network.Mode is Tutti.Node.Mesh.MeshModes.Isolated or Tutti.Node.Mesh.MeshModes.InterfaceNotFound
-                ? HealthState.Degraded
-                : health.Overall;
-            var body = new
-            {
-                status = overall,
-                storage = health.Storage,
-                mesh = new { mode = network.Mode, interfaces = network.Interfaces.Select(i => new { name = i.Name, address = i.Address.ToString() }), error = network.Error },
-            };
-            return health.Overall == HealthState.Unhealthy
+            var (overall, body) = report.Build();
+            return overall == HealthState.Unhealthy
                 ? Results.Json(body, statusCode: StatusCodes.Status503ServiceUnavailable)
                 : Results.Ok(body);
         });
+
+        // L2-054: Prometheus counters for the mesh, the jobs and the claims.
+        api.MapGet("/metrics", (Observability.PrometheusMetrics metrics) =>
+            Results.Text(metrics.Render(), Observability.PrometheusMetrics.ContentType));
 
         // L2-008: the peers of the current factory, with their liveness (L2-009).
         api.MapGet("/peers", (Tutti.Node.Presence.PeerTable peers) => Results.Ok(peers.Snapshot()));

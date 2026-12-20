@@ -1,0 +1,40 @@
+# Health and metrics
+
+## Overview
+
+Someone diagnosing a factory needs to ask each computer two things: is it all right, and what has it been doing. `/api/health` answers the first in words a person or a script can act on; `/api/metrics` answers the second as Prometheus counters, so a scraper can chart the mesh, the jobs and the claims over time.
+
+- **component** — one part of the node with its own health: `storage`, `mesh`, `agents`
+- **degraded** — the node works, but not fully: alone, isolated, or without an agent
+- **series** — one Prometheus metric with its labels, e.g. `jobs{status="queued"}`
+
+## Description
+
+- **`HealthReport`** (`backend/src/Tutti.Node/Health/HealthReport.cs`) — builds `GET /api/health`:
+  - `storage` — from `NodeHealth` (L2-018).
+  - `mesh` — `status`, `mode`, joined `interfaces`, `onlinePeers` and `error`. Degraded when the node is isolated or its configured interface is missing, or when it is in a factory with no peer online; otherwise healthy.
+  - `agents` — `status` and each profile's `name`, `installed`, `version` and `reason`. Healthy when every profile is installed, degraded when some are, unhealthy when none is.
+  - `status` — unhealthy (and HTTP `503`) only when storage is unhealthy; otherwise the worst of storage, mesh and agents, capped at degraded, so a node without an agent is degraded, not unhealthy (L2-054 AC1).
+- **`MeshMetrics`** (meter `Tutti.Mesh`) — `mesh_datagrams_sent_total` (counted as `MeshSender` seals each datagram), `mesh_datagrams_received_total` (each datagram `MeshInbox` reads, valid or not) and `mesh_rejected_total{reason}` (L2-011 reasons such as `auth-failed`, `replay`).
+- **`NodeMetrics`** (meter `Tutti.Node`) — `job_duration_seconds`, a histogram of runs this node finished (from `JobStarted`, buckets 1 s to 4 h), recorded by `JobWorker` when it writes `JobCompleted`; `job_claim_conflicts_total`, which the claim protocol (050) and partition handling (065) increment.
+- **`PrometheusMetrics`** — `GET /api/metrics` in the text exposition format 0.0.4 with `# HELP` and `# TYPE`: the counters above, the gauges `mesh_peers{status}` (from `PeerTable`, every status listed) and `jobs{status}` (one `GROUP BY` over the jobs table, every status listed), and the histogram's `_bucket`, `_sum` and `_count`. Both meters are standard `System.Diagnostics.Metrics`, so an OpenTelemetry exporter can be added later without changing the call sites.
+
+## Requirements
+
+| L2 ID | Refines (L1) | Requirement |
+| --- | --- | --- |
+| [`L2-054`](../../../../docs/specs/L2.md#l2-054-health-and-metrics) | [`L1-017`](../../../../docs/specs/L1.md#l1-017-observability) | `GET /api/health` reports `storage`, `mesh` (joined interfaces and online peer count) and `agents`, each healthy, degraded or unhealthy. `GET /api/metrics` exposes Prometheus text with the mesh, job and claim series. AC1: no agent installed makes `agents` unhealthy and the node degraded. AC2: 3 datagrams with bad tags give `mesh_rejected_total{reason="auth-failed"} 3`. |
+
+## Diagrams
+
+### Class structure
+
+The counters live where the events happen; the report and the renderer only read.
+
+![Class structure — Health and metrics](diagrams/class.png)
+
+### Scrape and check
+
+Both endpoints compute their answer on request.
+
+![Scrape and check — Health and metrics](diagrams/sequence-scrape.png)

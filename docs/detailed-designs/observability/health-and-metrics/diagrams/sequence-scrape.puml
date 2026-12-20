@@ -1,0 +1,29 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Scrape and check — Health and metrics
+
+actor "Operator / Prometheus" as o
+box "Backend — Tutti.Node" #D1FADF
+  participant "NodeEndpoints" as e
+  participant "HealthReport" as h
+  participant "PrometheusMetrics" as p
+end box
+o -> e : GET /api/health
+e -> h : Build()
+h -> h : storage, mesh (mode, interfaces, online peers), agents (profiles)
+h --> e : overall = unhealthy if storage is, else worst of mesh/agents capped at degraded
+e --> o : 200 (or 503 when storage is unhealthy)
+o -> e : GET /api/metrics
+e -> p : Render()
+p -> p : counters, peers by status, jobs by status, duration histogram
+e --> o : text/plain; version=0.0.4
+@enduml

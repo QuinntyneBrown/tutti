@@ -167,6 +167,7 @@ public sealed class MeshInbox(EnvelopeCodec codec, MeshMetrics metrics, ReplayGu
         {
             await foreach (var datagram in transport.ReceiveAllAsync(cancellationToken))
             {
+                metrics.Received();
                 var opened = codec.Open(datagram.Payload.Span);
                 if (opened.Accepted)
                 {
@@ -192,21 +193,50 @@ public sealed class MeshInbox(EnvelopeCodec codec, MeshMetrics metrics, ReplayGu
     }
 }
 
-/// <summary><c>mesh_rejected_total{reason}</c> (L2-011, L2-054).</summary>
+/// <summary>
+/// The mesh's counters (L2-011, L2-054) on the <c>Tutti.Mesh</c> meter: <c>mesh_datagrams_sent_total</c>,
+/// <c>mesh_datagrams_received_total</c> and <c>mesh_rejected_total{reason}</c>. Totals are also kept here for
+/// <c>/api/metrics</c>.
+/// </summary>
 public sealed class MeshMetrics : IDisposable
 {
     public const string MeterName = "Tutti.Mesh";
     private readonly Meter _meter = new(MeterName);
     private readonly Counter<long> _rejected;
+    private readonly Counter<long> _sent;
+    private readonly Counter<long> _received;
     private readonly ConcurrentDictionary<string, long> _totals = new();
+    private long _sentTotal;
+    private long _receivedTotal;
 
-    public MeshMetrics() => _rejected = _meter.CreateCounter<long>("mesh_rejected_total", description: "Mesh datagrams rejected before the application saw them.");
+    public MeshMetrics()
+    {
+        _rejected = _meter.CreateCounter<long>("mesh_rejected_total", description: "Mesh datagrams rejected before the application saw them.");
+        _sent = _meter.CreateCounter<long>("mesh_datagrams_sent_total", description: "Mesh datagrams this node sent.");
+        _received = _meter.CreateCounter<long>("mesh_datagrams_received_total", description: "Mesh datagrams this node received, valid or not.");
+    }
 
     public void Rejected(string reason)
     {
         _totals.AddOrUpdate(reason, 1, (_, n) => n + 1);
         _rejected.Add(1, new KeyValuePair<string, object?>("reason", reason));
     }
+
+    public void Sent()
+    {
+        Interlocked.Increment(ref _sentTotal);
+        _sent.Add(1);
+    }
+
+    public void Received()
+    {
+        Interlocked.Increment(ref _receivedTotal);
+        _received.Add(1);
+    }
+
+    public long SentCount => Interlocked.Read(ref _sentTotal);
+
+    public long ReceivedCount => Interlocked.Read(ref _receivedTotal);
 
     public long RejectedCount(string reason) => _totals.GetValueOrDefault(reason);
 
