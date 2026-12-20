@@ -1,0 +1,40 @@
+WEBVTT
+
+00:00:02.000 --> 00:00:06.476
+Your job disappeared from Running. Did it finish, fail, or just drop out of a
+
+00:00:06.476 --> 00:00:08.810
+filter? Start with the status tabs.
+
+00:00:12.000 --> 00:00:16.954
+On this live board, all three jobs are done. Done groups successful, failed and
+
+00:00:16.954 --> 00:00:20.765
+cancelled jobs. Open the individual job for its outcome.
+
+00:00:24.000 --> 00:00:28.796
+Blocked means a prerequisite is unfinished. Queued means the job is waiting for a
+
+00:00:28.796 --> 00:00:32.412
+computer. Running means a computer has claimed the work.
+
+00:00:36.000 --> 00:00:40.799
+Start with a few words from the title. Narrow the kind if several jobs match. A
+
+00:00:40.799 --> 00:00:44.743
+sender filter also appears when clients have submitted work.
+
+00:00:48.000 --> 00:00:52.900
+A search with no matches leaves the panel empty. Use Clear filters to find your way
+
+00:00:52.900 --> 00:00:55.384
+back before submitting the job again.
+
+00:01:00.000 --> 00:01:04.895
+Select a row to inspect the result. The Jobs link returns to the list with your
+
+00:01:04.895 --> 00:01:08.789
+filters preserved. New activity appears without reloading.
+
+00:01:12.000 --> 00:01:15.708
+Use the tabs for progress and the job page for the verdict.
