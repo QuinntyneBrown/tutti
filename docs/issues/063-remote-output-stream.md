@@ -1,6 +1,6 @@
 # 063 — Stream output from remote computers
 
-**Status:** Open · **Type:** Slice · **Journey:** J10 · **Effort:** 3.5 days
+**Status:** Open · **Claimed by:** stream C · **Type:** Slice · **Journey:** J10 · **Effort:** 3.5 days
 
 Epic: [061 — Live job output](061-epic-live-output.md)
 
