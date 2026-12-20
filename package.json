@@ -9,5 +9,9 @@
     "issues": "node tools/issues-viewer/server.mjs",
     "sync-issues": "scripts/sync-issues.sh",
     "test": "node scripts/test.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1",
+    "three": "^0.187.0"
   }
 }

@@ -1,0 +1,82 @@
+/* The stage every Tutti film plays on: 1920×1080, the dark theme of the design system. */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap");
+
+:root {
+  --film-ground: #0e0d12;
+  --film-ink: #f6f3ee;
+  --film-muted: #a7a2b3;
+  --film-signal: #e8432a;
+  --film-signal-soft: #f08a75;
+  --film-panel: rgba(28, 26, 36, 0.86);
+  --film-line: rgba(246, 243, 238, 0.12);
+  --film-sans: "Inter", "Segoe UI", system-ui, sans-serif;
+  --film-mono: "JetBrains Mono", Consolas, monospace;
+}
+
+html, body { margin: 0; background: #000; overflow: hidden; }
+
+.stage {
+  position: relative; width: 1920px; height: 1080px; overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 40%, #1b1824 0%, var(--film-ground) 70%);
+  font-family: var(--film-sans); color: var(--film-ink);
+}
+.stage__canvas { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+.stage__mark { position: absolute; left: 64px; bottom: 48px; height: 36px; opacity: 0.9; z-index: 5; }
+.stage__progress { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--film-signal); z-index: 5; }
+.stage__play {
+  position: absolute; inset: 0; display: grid; place-items: center; z-index: 9; cursor: pointer;
+  font-size: 40px; background: rgba(0, 0, 0, 0.5);
+}
+
+.scene { position: absolute; inset: 0; will-change: transform, clip-path; z-index: 2; }
+.scene--hidden { display: none; }
+
+.kicker { font-size: 26px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--film-signal-soft); }
+.headline { font-size: 92px; line-height: 1.04; font-weight: 700; letter-spacing: -0.02em; margin: 18px 0 0; }
+.headline--md { font-size: 68px; }
+.accent { color: var(--film-signal); }
+.lead { font-size: 34px; color: var(--film-muted); margin-top: 24px; max-width: 900px; line-height: 1.35; }
+
+.block { position: absolute; }
+.rise { opacity: 0; }
+
+.window {
+  position: absolute; border-radius: 18px; overflow: hidden; background: var(--film-panel);
+  box-shadow: 0 40px 120px rgba(0, 0, 0, 0.6), 0 0 0 1px var(--film-line);
+}
+.window__bar { height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 18px; background: rgba(255, 255, 255, 0.05); }
+.window__dot { width: 13px; height: 13px; border-radius: 50%; background: rgba(255, 255, 255, 0.2); }
+.window__title { margin-left: 14px; font-size: 18px; color: var(--film-muted); font-family: var(--film-mono); }
+.window__view { position: relative; overflow: hidden; }
+.window__shot { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+
+.label {
+  position: absolute; padding: 10px 18px; border-radius: 999px; font-size: 24px; font-weight: 600;
+  background: var(--film-signal); color: #fff; white-space: nowrap; box-shadow: 0 10px 30px rgba(232, 67, 42, 0.4);
+}
+
+.cursor { position: absolute; width: 44px; height: 44px; z-index: 6; pointer-events: none; }
+.cursor__ripple { position: absolute; left: -26px; top: -26px; width: 52px; height: 52px; border-radius: 50%; border: 4px solid var(--film-signal); opacity: 0; }
+
+.code {
+  margin: 0; padding: 34px 40px; font-family: var(--film-mono); font-size: 25px; line-height: 1.55;
+  color: #e6e1ef; white-space: pre; background: transparent;
+}
+.code__k { color: #f08a75; }
+.code__s { color: #b6e3a8; }
+.code__c { color: #8a8499; }
+.code__n { color: #f5c26b; }
+.code__mark { background: rgba(232, 67, 42, 0.22); box-shadow: -40px 0 0 rgba(232, 67, 42, 0.22), 40px 0 0 rgba(232, 67, 42, 0.22); }
+.code__caret { display: inline-block; width: 12px; height: 28px; background: var(--film-signal); vertical-align: -5px; }
+
+.card {
+  position: absolute; width: 460px; padding: 30px 34px; border-radius: 22px; background: var(--film-panel);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5), 0 0 0 1px var(--film-line);
+}
+.card__title { font-size: 34px; font-weight: 700; }
+.card__text { font-size: 25px; color: var(--film-muted); margin-top: 12px; line-height: 1.4; }
+.card__dot { display: inline-block; width: 18px; height: 18px; border-radius: 50%; margin-right: 14px; vertical-align: 2px; }
+
+.stat { font-size: 150px; font-weight: 700; line-height: 1; color: var(--film-signal); }
+.stat__unit { font-size: 40px; color: var(--film-muted); font-weight: 500; margin-left: 10px; }
+.caption-chip { font-family: var(--film-mono); font-size: 22px; color: var(--film-muted); }

@@ -9,3 +9,4 @@ backend/src/Tutti.Node/wwwroot/
 TestResults/
 frontend/test-results/
 frontend/playwright-report/
+.cache/

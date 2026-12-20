@@ -1,0 +1,46 @@
+WEBVTT
+
+00:00:02.000 --> 00:00:07.169
+Every computer in a Tutti factory, in one place. This is the Computers panel, on the
+
+00:00:07.169 --> 00:00:08.269
+factory page.
+
+00:00:10.000 --> 00:00:14.935
+A network ring draws each computer as a node around the count of running jobs, with
+
+00:00:14.935 --> 00:00:18.268
+lines from this computer to the peers running work.
+
+00:00:22.000 --> 00:00:26.503
+Under the ring, a table lists each computer: its name, its status, what it's
+
+00:00:26.503 --> 00:00:28.580
+running, and the slots in use.
+
+00:00:34.000 --> 00:00:39.035
+Every two seconds, each node announces itself over encrypted multicast. Seven
+
+00:00:39.035 --> 00:00:43.651
+seconds of silence makes a peer suspect. Fifteen makes it offline.
+
+00:00:46.000 --> 00:00:51.074
+An offline peer shows when it was last seen. A paused peer isn't taking new jobs,
+
+00:00:51.074 --> 00:00:54.443
+and an incompatible one is asked to update Tutti.
+
+00:00:58.000 --> 00:01:02.707
+In the browser, the peers store reloads whenever the peers scope changes, so the
+
+00:01:02.707 --> 00:01:05.832
+panel follows every peer live, without a reload.
+
+00:01:10.000 --> 00:01:13.375
+Click a running job's title, and its detail opens.
+
+00:01:20.000 --> 00:01:24.519
+That's journey thirteen. Tutti: a software factory of computers on your local
+
+00:01:24.519 --> 00:01:25.289
+network.
