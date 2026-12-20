@@ -135,7 +135,7 @@ Work the epics in this order:
 | 054 | [Cancel jobs across the factory](054-cancel-jobs.md) | Slice | Completed |
 | 055 | [Retry failed and cancelled jobs](055-retry-jobs.md) | Slice | Completed |
 | 056 | [Lease, heartbeat and requeue](056-lease-and-heartbeat.md) | Slice | Completed |
-| 057 | [Recover interrupted jobs at start-up](057-startup-recovery.md) | Slice | Open |
+| 057 | [Recover interrupted jobs at start-up](057-startup-recovery.md) | Slice | Completed |
 | 058 | [Epic: Pipelines](058-epic-pipelines.md) | Epic | Open |
 | 059 | [Job dependencies](059-job-dependencies.md) | Slice | Open |
 | 060 | [Dependency results downstream and the dependency picker](060-pipeline-context-and-picker.md) | Slice | Open |

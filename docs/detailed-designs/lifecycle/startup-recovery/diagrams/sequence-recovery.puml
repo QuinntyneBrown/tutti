@@ -1,0 +1,26 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — Restart after a crash — Recover interrupted jobs at start-up
+
+box "Backend — Tutti.Node" #D1FADF
+  participant "StorageStartup" as st
+  participant "JobWorker" as w
+  participant "LedgerStore" as s
+  participant "LocalLedger" as l
+end box
+st -> st : open the database, load the node identity
+w -> s : running jobs whose node is this node
+s --> w : jobs left by the previous process
+loop each interrupted job
+  alt attempts remain
+    w -> l : JobRequeued(this node, interrupted, uses an attempt)
+  else last attempt
+    w -> l : JobCompleted(Failed, "Interrupted by node restart")
+  end
+end
+w -> w : subscribe to changes, then FillSlots (claims)
+@enduml

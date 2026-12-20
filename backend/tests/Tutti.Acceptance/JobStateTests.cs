@@ -125,7 +125,8 @@ public class JobStateTests
             _ = node.Server;
             var ledger = node.Services.GetRequiredService<LocalLedger>();
             var created = ledger.Record(new JobCreated { JobId = Guid.NewGuid(), Draft = Draft() });
-            var claimed = ledger.Record(new JobClaimed { JobId = created.JobId, Node = created.Origin });
+            // Claimed for another node, so start-up recovery (L2-026) leaves it alone.
+            var claimed = ledger.Record(new JobClaimed { JobId = created.JobId, Node = Guid.NewGuid() });
             job = created.JobId;
             Assert.Equal(created.Sequence + 1, claimed.Sequence);
             Assert.True(claimed.Timestamp > created.Timestamp);

@@ -15,7 +15,7 @@
 | J11 | Cancel or retry a job | Stop a queued or running job, or rerun a failed one | 5 | 100% |
 | J12 | Run a multi-stage pipeline | Spec, design, implement, test, review run in order unattended | 6 | 0% |
 | J13 | See the factory's computers | View computers on the network ring and table: capabilities, load, latency, online status | 7.5 | 100% |
-| J14 | Recover interrupted jobs | Jobs on crashed or vanished computers retry within attempt limit | 5.5 | 73% |
+| J14 | Recover interrupted jobs | Jobs on crashed or vanished computers retry within attempt limit | 5.5 | 100% |
 | J15 | Stay in sync through network drops | Keep working offline, sleep or partitioned; reconcile on reconnect | 19 | 34% |
 | J16 | Install the node service | Run Tutti as a background service on Windows, macOS, Linux | 16 | 31% |
 | J17 | Diagnose the factory | Read structured logs, job audit, health and metrics | 9 | 28% |

@@ -108,6 +108,10 @@ public sealed class JobWorker(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        // L2-026: hand back the runs a previous process left Running here before claiming anything new.
+        try { RecoverInterrupted(); }
+        catch (Exception ex) { logger.LogError(ex, "Start-up recovery failed"); }
+
         store.JobChanged += OnJobChanged;
         settings.Changed += OnSettingsChanged;
         try
@@ -126,6 +130,37 @@ public sealed class JobWorker(
         {
             store.JobChanged -= OnJobChanged;
             settings.Changed -= OnSettingsChanged;
+        }
+    }
+
+    /// <summary>Summary of a run that was on its last attempt when the node stopped (L2-026 AC2).</summary>
+    public const string InterruptedSummary = "Interrupted by node restart";
+
+    /// <summary>
+    /// L2-026: every job the ledger shows Running on this node is from an earlier process, because this one has run nothing yet.
+    /// Each is requeued (reason <c>interrupted</c>, using the attempt) or, on its last attempt, failed.
+    /// </summary>
+    private void RecoverInterrupted()
+    {
+        if (SelfOrNull() is not { } me) return; // storage unavailable: nothing to recover from
+        var interrupted = new List<JobState>();
+        string? cursor = null;
+        do
+        {
+            var page = queries.List(new JobQuery("running", Limit: JobQueries.MaxLimit, Cursor: cursor));
+            foreach (var summary in page.Items)
+                if (store.GetJob(summary.JobId) is { Status: JobStatus.Running } job && job.Node == me) interrupted.Add(job);
+            cursor = page.NextCursor;
+        } while (cursor is not null);
+
+        foreach (var job in interrupted)
+        {
+            if (job.AttemptCount + 1 >= job.Draft.MaxAttempts)
+                ledger.Record(new JobCompleted { JobId = job.JobId, Node = me, Outcome = JobOutcome.Failed, Summary = InterruptedSummary });
+            else
+                ledger.Record(new JobRequeued { JobId = job.JobId, Node = me, Reason = "interrupted", ConsumesAttempt = true });
+            logger.LogWarning("Job {JobId} was interrupted by a restart of this node; {Action}", job.JobId,
+                job.AttemptCount + 1 >= job.Draft.MaxAttempts ? "failed" : "requeued");
         }
     }
 
