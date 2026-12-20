@@ -1,6 +1,6 @@
 # 066 — Interface changes, sleep and wake
 
-**Status:** Open · **Type:** Slice · **Journey:** J15 · **Effort:** 3 days
+**Status:** Open · **Claimed by:** stream A · **Type:** Slice · **Journey:** J15 · **Effort:** 3 days
 
 Epic: [064 — Network resilience](064-epic-network-resilience.md)
 
