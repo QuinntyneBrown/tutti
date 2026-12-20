@@ -1,0 +1,41 @@
+# Lease, heartbeat and requeue
+
+## Overview
+
+A computer can be unplugged, put to sleep or cut off in the middle of a job. Its job must not stay `Running` for ever. The node running a job proves it is alive by writing a heartbeat every 5 s; when the heartbeats stop for 20 s, one other member hands the job back to the queue, or fails it on its last attempt. If the lost computer comes back, it stops the run it no longer owns and keeps no result.
+
+- **heartbeat** — a `JobHeartbeat { node }` ledger event, written every 5 s by the node running the job
+- **lease** — 20 s from the last heartbeat (or the claim); after that the lease has expired
+- **requeuer** — the online member with the lowest node ID, the only one that acts on an expired lease
+- **superseded run** — a run still going on a node whose ledger no longer gives the job to it
+
+## Description
+
+- **Heartbeats** — `JobWorker.RunAsync` starts `HeartbeatAsync` at once, so a long clone keeps the lease too. Every `HeartbeatEvery` (5 s, on the node's `TimeProvider`) it writes `JobHeartbeat` while the job is `Running` on this node. The reducer sets `lastHeartbeatAt`; `JobClaimed` and `JobStarted` set it too. Heartbeats replicate like every event and are hidden from the drawer's history.
+- **`LeaseMonitor`** (`backend/src/Tutti.Node/Scheduling/LeaseMonitor.cs`) — a hosted service that checks every second. It does nothing outside a factory (start-up recovery, [057](../../../issues/057-startup-recovery.md), covers a single node's own runs) or when an online peer in `PeerTable` has a lower node ID (L2-025 AC3). Otherwise, for each `Running` job on another node whose `lastHeartbeatAt` is more than 20 s old:
+  - attempts remain (`attemptCount + 1 < maxAttempts`) — `JobRequeued { node, reason: "lease-expired", consumesAttempt: true }`: the job is `Queued` with `attemptCount` incremented, and the [claim protocol](../../scheduling/claim-protocol/README.md) gives it to another eligible node (AC1);
+  - last attempt — `JobCompleted { node, outcome: Failed, summary: "Lease expired - node <name> stopped responding" }`, the name from `PeerTable`, or `computer <8 chars>` (AC2).
+- **Exactly once** — both events name the stale node and apply only while the job is `Running` on it, so the job changes state once. Only the lowest-ID member writes, so one `JobRequeued` is written factory-wide; if two members ever disagree about who is lowest, the reducer applies the first event in HLC order and ignores the other.
+- **Superseded run** (AC4) — when the stale node reconnects, anti-entropy ([045](../../../issues/045-anti-entropy.md)) brings it the requeue, and `LedgerStore.JobChanged` fires. `JobWorker.OnJobChanged` sees a job it is running that the ledger no longer gives to it (not `Running`, or `Running` on another node) and calls `StopSuperseded`: the run is marked stopping with no event to record and its token is cancelled, so `ProcessRunner` stops the agent's process tree (graceful, then forced after 5 s). `Complete` also checks that the run is still this node's before it writes `JobCompleted`, so a result that races the requeue is dropped, not written.
+- **Own completion** — a run that writes its own `JobCompleted`, `JobCancelled` or `JobRequeued` is marked completing or stopping first, so its own state change never looks like a superseded run.
+- **Out of scope** — a run kept by both sides of a partition (`JobSuperseded`, L2-023 AC4) is slice [065](../../../issues/065-partition-tolerance.md).
+
+## Requirements
+
+| L2 ID | Refines (L1) | Requirement |
+| --- | --- | --- |
+| [`L2-025`](../../../specs/L2.md#l2-025-lease-and-job-heartbeat) | [`L1-009`](../../../specs/L1.md#l1-009-job-lifecycle-control-and-recovery) | AC1: an unplugged node's job returns to `Queued` with `attemptCount` incremented after 20 s and another node claims it. AC2: on the last attempt it fails with "Lease expired - node <name> stopped responding". AC3: exactly one `JobRequeued` factory-wide. AC4: the returning node stops its agent within 5 s and throws away its result. |
+
+## Diagrams
+
+### Class structure
+
+The worker heartbeats and drops superseded runs; the monitor expires leases.
+
+![Class structure — Lease, heartbeat and requeue](diagrams/class.png)
+
+### A node vanishes mid-run
+
+One member hands the job back; the lost node stops when it hears.
+
+![A node vanishes mid-run — Lease, heartbeat and requeue](diagrams/sequence-expiry.png)

@@ -1,0 +1,80 @@
+using Tutti.Node.Factory;
+using Tutti.Node.Jobs;
+using Tutti.Node.Ledger;
+using Tutti.Node.Presence;
+
+namespace Tutti.Node.Scheduling;
+
+/// <summary>
+/// Hands back the runs of nodes that stopped heartbeating (L2-025). Every second, the online member with the lowest
+/// node ID looks for <c>Running</c> jobs on other nodes whose last heartbeat is more than <see cref="Lease"/> old, and
+/// writes <c>JobRequeued(lease-expired)</c>, which uses an attempt, or, on the last attempt,
+/// <c>JobCompleted(Failed, "Lease expired - node &lt;name&gt; stopped responding")</c>. Only one member acts, so a lease
+/// expires once factory-wide; the reducer applies only the first, should two members ever disagree about who is lowest.
+/// </summary>
+public sealed class LeaseMonitor(
+    LedgerStore store,
+    LocalLedger ledger,
+    JobQueries queries,
+    PeerTable peers,
+    CurrentFactory factory,
+    TimeProvider time,
+    ILogger<LeaseMonitor> logger) : BackgroundService
+{
+    /// <summary>A run whose last heartbeat is older than this has an expired lease.</summary>
+    public static readonly TimeSpan Lease = TimeSpan.FromSeconds(20);
+
+    public static readonly TimeSpan CheckEvery = TimeSpan.FromSeconds(1);
+
+    public const string Reason = "lease-expired";
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            try { await Task.Delay(CheckEvery, time, stoppingToken); }
+            catch (OperationCanceledException) { break; }
+            try { Check(); }
+            catch (Exception ex) { logger.LogError(ex, "Lease check failed"); }
+        }
+    }
+
+    /// <summary>Expires the leases this node is responsible for; public for tests.</summary>
+    public void Check()
+    {
+        if (factory.Membership is null) return; // isolated: only this node's own runs, which start-up recovery handles (057)
+        var me = ledger.NodeId;
+        var known = peers.Snapshot();
+        // L2-025 AC3: only the online member with the lowest node ID writes the requeue.
+        if (known.Any(p => p.Status == PeerStatus.Online && p.NodeId.CompareTo(me) < 0)) return;
+
+        var now = time.GetUtcNow();
+        string? cursor = null;
+        do
+        {
+            var page = queries.List(new JobQuery("running", Limit: JobQueries.MaxLimit, Cursor: cursor));
+            foreach (var summary in page.Items)
+            {
+                if (store.GetJob(summary.JobId) is not { Status: JobStatus.Running, Node: { } node } job || node == me) continue;
+                if (job.LastHeartbeatAt is not { } beat || now - beat <= Lease) continue;
+                Expire(job, node, known.FirstOrDefault(p => p.NodeId == node)?.Name);
+            }
+            cursor = page.NextCursor;
+        } while (cursor is not null);
+    }
+
+    private void Expire(JobState job, Guid node, string? name)
+    {
+        var lastAttempt = job.AttemptCount + 1 >= job.Draft.MaxAttempts;
+        if (lastAttempt)
+        {
+            var who = string.IsNullOrWhiteSpace(name) ? $"computer {node.ToString()[..8]}" : name;
+            ledger.Record(new JobCompleted
+            {
+                JobId = job.JobId, Node = node, Outcome = JobOutcome.Failed, Summary = $"Lease expired - node {who} stopped responding",
+            });
+        }
+        else ledger.Record(new JobRequeued { JobId = job.JobId, Node = node, Reason = Reason, ConsumesAttempt = true });
+        logger.LogWarning("Job {JobId}: lease of {Node} expired; {Action}", job.JobId, node, lastAttempt ? "failed" : "requeued");
+    }
+}

@@ -34,6 +34,9 @@ public sealed class JobWorker(
     public const int SummaryLength = 4000;
     public static readonly TimeSpan IdlePoll = TimeSpan.FromSeconds(1);
 
+    /// <summary>How often a run writes <c>JobHeartbeat</c> (L2-025).</summary>
+    public static readonly TimeSpan HeartbeatEvery = TimeSpan.FromSeconds(5);
+
     /// <summary>How long a node waits after its intent for other intents on the same job (L2-023).</summary>
     public static readonly TimeSpan ClaimWindow = TimeSpan.FromMilliseconds(300);
 
@@ -43,7 +46,8 @@ public sealed class JobWorker(
     private readonly SemaphoreSlim _wake = new(0, int.MaxValue);
     private readonly Dictionary<Guid, Task> _running = [];
     private readonly Dictionary<Guid, CancellationTokenSource> _runTokens = [];
-    private readonly Dictionary<Guid, Func<Guid, LedgerEvent>> _stopping = [];
+    private readonly Dictionary<Guid, Func<Guid, LedgerEvent?>> _stopping = [];
+    private readonly HashSet<Guid> _completing = [];
     private readonly Dictionary<Guid, Task> _claiming = [];
     private readonly Lock _gate = new();
     private int _holds;
@@ -130,6 +134,26 @@ public sealed class JobWorker(
         if (job.Status == JobStatus.Queued) Wake();
         // L2-027 AC1: a cancel for a run on this node, from any node, stops the agent and records JobCancelled.
         if (job is { Status: JobStatus.Running, CancelRequested: true }) StopForCancel(job.JobId);
+        // L2-025 AC4: the ledger no longer gives this run to this node (its lease expired while it was cut off):
+        // stop the agent and throw the result away.
+        else if (job.Status != JobStatus.Running || job.Node != SelfOrNull()) StopSuperseded(job.JobId);
+    }
+
+    private Guid? SelfOrNull()
+    {
+        try { return ledger.NodeId; }
+        catch (InvalidOperationException) { return null; }
+    }
+
+    private void StopSuperseded(Guid jobId)
+    {
+        lock (_gate)
+        {
+            if (!_runTokens.TryGetValue(jobId, out var run) || _stopping.ContainsKey(jobId) || _completing.Contains(jobId)) return;
+            _stopping[jobId] = _ => null;
+            run.Cancel();
+        }
+        logger.LogWarning("Job {JobId}: the run was handed to the queue while this node was away; stopping the agent and dropping its result", jobId);
     }
 
     /// <summary>Stops the run of the job if it runs here and a cancel was requested; its agent's process tree is stopped (graceful, then forced).</summary>
@@ -264,6 +288,8 @@ public sealed class JobWorker(
     {
         var nodeId = ledger.NodeId;
         output.Begin(job.JobId); // L2-038: live subscribers get lines until End
+        using var beating = CancellationTokenSource.CreateLinkedTokenSource(runToken);
+        var heartbeat = HeartbeatAsync(job.JobId, nodeId, beating.Token); // L2-025: from the claim, so a long clone keeps the lease
         try
         {
             var profile = settings.Apply(ProfileFor(job) ?? throw new InvalidOperationException("No installed agent for the job."));
@@ -295,7 +321,7 @@ public sealed class JobWorker(
             // A runner may return, rather than throw, when its process is killed for a stop (L2-006).
             if (StopEvent(job.JobId) is { } stopped)
             {
-                ledger.Record(stopped(job.JobId));
+                if (stopped(job.JobId) is { } stopEvent) ledger.Record(stopEvent);
                 logger.LogInformation("Job {JobId}: stopped", job.JobId);
                 return;
             }
@@ -316,7 +342,7 @@ public sealed class JobWorker(
         catch (OperationCanceledException) when (StopEvent(job.JobId) is { } stop)
         {
             // Stopped on purpose, for example by leaving the factory (L2-006): record the requeue or cancel.
-            try { ledger.Record(stop(job.JobId)); }
+            try { if (stop(job.JobId) is { } stopEvent) ledger.Record(stopEvent); }
             catch (Exception ex) { logger.LogError(ex, "Could not record the stop of job {JobId}", job.JobId); }
             logger.LogInformation("Job {JobId}: stopped", job.JobId);
         }
@@ -332,24 +358,46 @@ public sealed class JobWorker(
         }
         finally
         {
+            beating.Cancel();
+            try { await heartbeat; } catch (OperationCanceledException) { }
             output.End(job.JobId);
             lock (_gate)
             {
                 _running.Remove(job.JobId);
                 _stopping.Remove(job.JobId);
+                _completing.Remove(job.JobId);
                 if (_runTokens.Remove(job.JobId, out var cts)) cts.Dispose();
             }
             Wake();
         }
     }
 
-    private Func<Guid, LedgerEvent>? StopEvent(Guid jobId)
+    /// <summary>Writes <c>JobHeartbeat</c> every <see cref="HeartbeatEvery"/> while the ledger still gives the run to this node.</summary>
+    private async Task HeartbeatAsync(Guid jobId, Guid nodeId, CancellationToken ct)
+    {
+        while (!ct.IsCancellationRequested)
+        {
+            await Task.Delay(HeartbeatEvery, time, ct);
+            if (store.GetJob(jobId) is not { Status: JobStatus.Running } job || job.Node != nodeId) continue;
+            try { ledger.Record(new JobHeartbeat { JobId = jobId, Node = nodeId }); }
+            catch (Exception ex) { logger.LogError(ex, "Could not record a heartbeat for job {JobId}", jobId); }
+        }
+    }
+
+    private Func<Guid, LedgerEvent?>? StopEvent(Guid jobId)
     {
         lock (_gate) return _stopping.GetValueOrDefault(jobId);
     }
 
     private void Complete(JobState job, Guid nodeId, JobOutcome outcome, string? summary, int? exitCode, string? branch = null, string? headCommit = null)
     {
+        // L2-025 AC4: a run the ledger handed to the queue meanwhile keeps no result.
+        if (store.GetJob(job.JobId) is not { Status: JobStatus.Running } current || current.Node != nodeId)
+        {
+            logger.LogWarning("Job {JobId}: the run was handed back while it ran here; its result is dropped", job.JobId);
+            return;
+        }
+        lock (_gate) _completing.Add(job.JobId);
         ledger.Record(new JobCompleted
         {
             JobId = job.JobId, Node = nodeId, Outcome = outcome, Summary = redactor.RedactOrNull(summary), ExitCode = exitCode,

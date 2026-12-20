@@ -1,0 +1,44 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Lease, heartbeat and requeue
+
+class JobWorker {
+  +HeartbeatEvery = 5 s
+  -HeartbeatAsync(jobId, node)
+  -OnJobChanged(job)
+  -StopSuperseded(jobId)
+  -Complete(...)
+}
+class LeaseMonitor {
+  +Lease = 20 s
+  +CheckEvery = 1 s
+  +Check()
+  -Expire(job, node, name)
+}
+class PeerTable {
+  +Snapshot(): Peer[]
+}
+class LocalLedger {
+  +Record(event)
+}
+class JobState {
+  +Status
+  +Node
+  +LastHeartbeatAt
+  +AttemptCount
+}
+JobWorker --> LocalLedger : JobHeartbeat
+LeaseMonitor --> PeerTable : lowest online node ID?
+LeaseMonitor --> LocalLedger : JobRequeued / JobCompleted(Failed)
+LeaseMonitor ..> JobState : reads LastHeartbeatAt
+JobWorker ..> JobState : still my run?
+@enduml

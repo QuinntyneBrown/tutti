@@ -78,6 +78,7 @@ public static class NodeApp
         builder.Services.AddSingleton<Tutti.Node.Scheduling.UnrunnableJobs>();
         builder.Services.AddSingleton<JobWorker>();
         builder.Services.AddHostedService(sp => sp.GetRequiredService<JobWorker>());
+        builder.Services.AddHostedService<Tutti.Node.Scheduling.LeaseMonitor>(); // L2-025: requeue the runs of silent nodes
         // L2-033: changed scopes fan out to /api/events subscribers.
         builder.Services.AddSingleton<RealtimeHub>();
         builder.Services.AddSingleton<IRealtimeNotifier, RealtimeNotifier>();
