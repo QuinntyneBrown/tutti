@@ -1,0 +1,22 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — Two nodes accept the same draft at once — Deduplicate active jobs
+
+actor "User on A" as ua
+actor "User on B" as ub
+participant "Node A" as a
+participant "Node B" as b
+ua -> a : POST /api/jobs (draft D)
+ub -> b : POST /api/jobs (draft D)
+a -> a : JobCreated X (HLC 100)
+b -> b : JobCreated Y (HLC 130)
+a -> b : LedgerEvents [X]
+b -> a : LedgerEvents [Y]
+a -> a : project Y: X is earlier, same identity,\nwithin 2 s → Y Cancelled, supersededBy X
+b -> b : project X, then re-project Y → same result
+note over a, b : only X can be claimed and run
+@enduml

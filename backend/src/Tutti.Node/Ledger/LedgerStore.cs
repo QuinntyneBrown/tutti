@@ -182,6 +182,7 @@ public sealed class LedgerStore(NodeDatabase database)
             using (var reader = cmd.ExecuteReader())
                 while (reader.Read()) jobs.Add(Guid.Parse(reader.GetString(0)));
             foreach (var job in jobs) Project(connection, tx, job);
+            foreach (var job in jobs) Project(connection, tx, job); // superseding needs every sibling projected (L2-021 AC3)
             tx.Commit();
         }
     }
@@ -203,10 +204,32 @@ public sealed class LedgerStore(NodeDatabase database)
             }
         }
 
-        var changed = new List<JobState>();
-        foreach (var job in touched)
-            if (Project(connection, tx, job) is { } state) changed.Add(state);
-        return (added, changed);
+        // Earliest first, so a job's earlier duplicates are usually projected before it (L2-021 AC3).
+        var first = events.GroupBy(e => e.JobId).ToDictionary(g => g.Key, g => g.Min(e => e.Timestamp));
+        var changed = new Dictionary<Guid, JobState>();
+        var dirty = new Dictionary<string, long>(); // identity → earliest created HLC whose superseding may have moved
+        foreach (var job in touched.OrderBy(j => first[j]))
+        {
+            var before = Supersession(connection, tx, job);
+            if (Project(connection, tx, job) is not { } state) continue;
+            changed[job] = state;
+            if (before != (state.Status, state.SupersededBy))
+            {
+                var identity = Jobs.DedupIdentity.Of(state.Draft);
+                dirty[identity] = Math.Min(dirty.GetValueOrDefault(identity, long.MaxValue), state.CreatedTimestamp);
+            }
+        }
+        // Re-derive each such identity once, in creation order, so chains of superseding settle in one pass.
+        // Jobs created at the same HLC sort by job ID, so a pass repeats until nothing moves.
+        foreach (var (identity, from) in dirty)
+            for (var pass = 0; pass < 3; pass++)
+            {
+                var moved = false;
+                foreach (var job in Duplicates(connection, tx, identity, from))
+                    if (Project(connection, tx, job) is { } state) (changed[job], moved) = (state, true);
+                if (!moved) break;
+            }
+        return (added, changed.Values.ToList());
     }
 
     /// <summary>Recomputes one job's row. Returns the new state when it differs from the stored one.</summary>
@@ -214,6 +237,7 @@ public sealed class LedgerStore(NodeDatabase database)
     {
         var state = JobReducer.Reduce(ReadEvents(connection, tx, jobId));
         if (state is null) return null;
+        state = Supersede(connection, tx, state);
         var json = JsonSerializer.Serialize(state, LedgerJson.Options);
         var old = Scalar(connection, tx, "SELECT state FROM jobs WHERE job_id = $j;", ("$j", jobId.ToString())) as string;
         if (old == json) return null;
@@ -229,6 +253,78 @@ public sealed class LedgerStore(NodeDatabase database)
             ("$c", state.CreatedTimestamp), ("$u", state.UpdatedTimestamp), ("$s", json), ("$d", DedupIdentity.Of(state.Draft)));
         upsert.ExecuteNonQuery();
         return state;
+    }
+
+    /// <summary>How long after an earlier job with the same identity a job counts as its concurrent duplicate (L2-021 AC3).</summary>
+    public static readonly TimeSpan SupersedeWindow = TimeSpan.FromSeconds(2);
+
+    /// <summary>
+    /// Derives superseding (L2-021 AC3), the same on every node: a Blocked or Queued job is superseded by the earliest
+    /// job with its identity that sorts before it, was created at most 2 s earlier, is not itself superseded, and had
+    /// not finished before this job was created.
+    /// </summary>
+    private static JobState Supersede(SqliteConnection connection, SqliteTransaction? tx, JobState state)
+    {
+        if (state.Status is not (JobStatus.Blocked or JobStatus.Queued) || state.SupersededBy is not null || state.CreatedTimestamp == 0) return state;
+        var created = HybridTimestamp.Milliseconds(state.CreatedTimestamp);
+        JobState? earliest = null;
+        foreach (var other in Siblings(connection, tx, state))
+        {
+            if (earliest is not null && other.CreatedTimestamp > earliest.CreatedTimestamp) break; // oldest first
+            var before = other.CreatedTimestamp < state.CreatedTimestamp
+                || other.CreatedTimestamp == state.CreatedTimestamp && other.JobId.CompareTo(state.JobId) < 0;
+            if (!before || other.SupersededBy is not null) continue;
+            if (created - HybridTimestamp.Milliseconds(other.CreatedTimestamp) > SupersedeWindow.TotalMilliseconds) continue;
+            if (other.Status.IsTerminal() && other.UpdatedTimestamp <= state.CreatedTimestamp) continue; // it had finished: a fresh run
+            if (earliest is null || other.JobId.CompareTo(earliest.JobId) < 0) earliest = other;
+        }
+        return earliest is null ? state : state with
+        {
+            Status = JobStatus.Cancelled,
+            SupersededBy = earliest.JobId,
+            Reason = $"superseded: {earliest.JobId}",
+            CompletedAt = state.CreatedAt,
+        };
+    }
+
+    private static readonly long WindowHlc = HybridTimestamp.Pack((long)SupersedeWindow.TotalMilliseconds, 0);
+
+    /// <summary>The other jobs with the same identity created in the window before this one, oldest first, read lazily.</summary>
+    private static IEnumerable<JobState> Siblings(SqliteConnection connection, SqliteTransaction? tx, JobState state)
+    {
+        using var cmd = Command(connection, tx, """
+            SELECT state FROM jobs
+            WHERE dedup_identity = $d AND job_id <> $j AND created_hlc BETWEEN $lo AND $hi
+            ORDER BY created_hlc;
+            """,
+            ("$d", Jobs.DedupIdentity.Of(state.Draft)), ("$j", state.JobId.ToString()),
+            ("$lo", state.CreatedTimestamp - WindowHlc - 1), ("$hi", state.CreatedTimestamp));
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read()) yield return JsonSerializer.Deserialize<JobState>(reader.GetString(0), LedgerJson.Options)!;
+    }
+
+    /// <summary>A job's stored status and superseding job, or nulls when it has no row yet.</summary>
+    private static (JobStatus?, Guid?) Supersession(SqliteConnection connection, SqliteTransaction tx, Guid jobId)
+    {
+        using var cmd = Command(connection, tx,
+            "SELECT status, json_extract(state, '$.supersededBy') FROM jobs WHERE job_id = $j;", ("$j", jobId.ToString()));
+        using var reader = cmd.ExecuteReader();
+        if (!reader.Read()) return (null, null);
+        return (Enum.Parse<JobStatus>(reader.GetString(0)), reader.IsDBNull(1) ? null : Guid.Parse(reader.GetString(1)));
+    }
+
+    /// <summary>Jobs with an identity created at or after <paramref name="from"/> that superseding can change, oldest first.</summary>
+    private static List<Guid> Duplicates(SqliteConnection connection, SqliteTransaction tx, string identity, long from)
+    {
+        var ids = new List<Guid>();
+        using var cmd = Command(connection, tx, """
+            SELECT job_id FROM jobs
+            WHERE dedup_identity = $d AND created_hlc >= $f AND status IN ('Blocked', 'Queued', 'Cancelled')
+            ORDER BY created_hlc;
+            """, ("$d", identity), ("$f", from));
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read()) ids.Add(Guid.Parse(reader.GetString(0)));
+        return ids;
     }
 
     private static List<LedgerEvent> ReadEvents(SqliteConnection connection, SqliteTransaction? tx, Guid jobId)

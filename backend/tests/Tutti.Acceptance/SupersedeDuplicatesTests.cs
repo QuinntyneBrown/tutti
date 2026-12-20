@@ -1,0 +1,129 @@
+// Traces to: L2-021 AC3
+using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
+using Tutti.Acceptance.Support;
+using Tutti.Node.Factory;
+using Tutti.Node.Jobs;
+using Tutti.Node.Ledger;
+using Tutti.Node.Presence;
+using Tutti.Testing;
+
+namespace Tutti.Acceptance;
+
+public sealed class SupersedeDuplicatesTests : IAsyncDisposable
+{
+    private readonly FakeTimeProvider _time = new(DateTimeOffset.UtcNow);
+    private readonly SimulatedNetwork _network;
+    private readonly List<TestNode> _nodes = [];
+    private static readonly FactoryMembership Studio = new(Guid.NewGuid(), "Studio", RandomNumberGenerator.GetBytes(32));
+
+    public SupersedeDuplicatesTests() => _network = new SimulatedNetwork(_time, seed: 46);
+
+    public async ValueTask DisposeAsync()
+    {
+        foreach (var node in _nodes) await node.DisposeAsync();
+    }
+
+    private TestNode Node(string name)
+    {
+        var node = new TestNode().OnNetwork(_network, _time, name).JoinFactory(Studio);
+        _nodes.Add(node);
+        return node;
+    }
+
+    private async Task Drive(Func<bool> condition, int stepMs = 20, int maxMs = 30_000)
+    {
+        for (var moved = 0; !condition(); moved += stepMs)
+        {
+            if (moved > maxMs) throw new TimeoutException("Nothing happened in 30 s of node time.");
+            await Task.Delay(2);
+            _time.Advance(TimeSpan.FromMilliseconds(stepMs));
+        }
+    }
+
+    private static LedgerStore Store(TestNode node) => node.Services.GetRequiredService<LedgerStore>();
+
+    private static async Task<HttpClient> AcceptingClientAsync(TestNode node)
+    {
+        await node.InstallFakeAgentAsync();
+        var client = await node.CreateSessionClientAsync();
+        (await client.PutAsJsonAsync("/api/node/settings", new JsonObject { ["accepting"] = true })).EnsureSuccessStatusCode();
+        return client;
+    }
+
+    // L2-021 AC3: the same draft on two nodes at once: the later job is superseded by the first, and only one runs.
+    [Fact]
+    public async Task The_later_of_two_concurrent_duplicates_is_superseded_and_only_one_runs()
+    {
+        var (a, b) = (Node("a"), Node("b"));
+        await Drive(() => a.Services.GetRequiredService<PeerTable>().Snapshot().Any(p => p.Status == PeerStatus.Online)
+                        && b.Services.GetRequiredService<PeerTable>().Snapshot().Any(p => p.Status == PeerStatus.Online));
+        var (ca, cb) = (await AcceptingClientAsync(a), await AcceptingClientAsync(b));
+        var draft = new JsonObject { ["kind"] = "implement", ["title"] = "Fix the login bug", ["prompt"] = "Fix the login bug in auth.ts" };
+
+        // Both nodes accept the draft before either hears of the other's job (no clock moves between them).
+        var posts = await Task.WhenAll(ca.PostAsJsonAsync("/api/jobs", draft), cb.PostAsJsonAsync("/api/jobs", draft.DeepClone()));
+        var ids = new List<Guid>();
+        foreach (var p in posts) ids.Add((await p.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid());
+        Assert.NotEqual(ids[0], ids[1]);
+
+        await Drive(() => ids.All(id => Store(a).GetJob(id) is not null && Store(b).GetJob(id) is not null));
+        var first = ids.Select(id => Store(a).GetJob(id)!).OrderBy(j => j.CreatedTimestamp).ThenBy(j => j.JobId).First().JobId;
+        var later = ids.Single(id => id != first);
+
+        foreach (var node in new[] { a, b })
+        {
+            var superseded = Store(node).GetJob(later)!;
+            Assert.Equal(JobStatus.Cancelled, superseded.Status);
+            Assert.Equal(first, superseded.SupersededBy);
+            Assert.Equal($"superseded: {first}", superseded.Reason);
+        }
+
+        await Drive(() => Store(a).GetJob(first)!.Status.IsTerminal() && Store(b).GetJob(first)!.Status.IsTerminal());
+        Assert.Equal(JobStatus.Succeeded, Store(a).GetJob(first)!.Status);
+        Assert.DoesNotContain(Store(a).EventsFor(later), e => e is JobStarted or JobClaimed);
+        Assert.DoesNotContain(Store(b).EventsFor(later), e => e is JobStarted or JobClaimed);
+        var runs = a.Services.GetRequiredService<FakeAgentRunner>().Runs.Count + b.Services.GetRequiredService<FakeAgentRunner>().Runs.Count;
+        Assert.Equal(1, runs);
+    }
+
+    // L2-021: superseding is the same whichever job a node hears of first.
+    [Fact]
+    public void Superseding_does_not_depend_on_arrival_order()
+    {
+        var draft = new JobDraft { Kind = JobKind.Implement, Title = "Same", Prompt = "Same work" };
+        var t0 = HybridTimestamp.Pack(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), 0);
+        JobCreated Created(long ts) => new() { JobId = Guid.NewGuid(), Origin = Guid.NewGuid(), Sequence = 1, Timestamp = ts, Draft = draft };
+        var x = Created(t0);
+        var y = Created(t0 + HybridTimestamp.Pack(40, 0)); // 40 ms later
+        var far = Created(t0 + HybridTimestamp.Pack(10_000, 0)); // 10 s later: a fresh job
+
+        foreach (var order in new[] { new LedgerEvent[] { x, y, far }, [far, y, x], [y, x, far] })
+        {
+            var store = new LedgerStore(NewDatabase());
+            foreach (var e in order) store.Append(e);
+            Assert.Equal(JobStatus.Queued, store.GetJob(x.JobId)!.Status);
+            Assert.Equal(x.JobId, store.GetJob(y.JobId)!.SupersededBy);
+            Assert.Equal(JobStatus.Cancelled, store.GetJob(y.JobId)!.Status);
+            Assert.Null(store.GetJob(far.JobId)!.SupersededBy);
+        }
+
+        // A duplicate created after the earlier job had finished is a new run, not a duplicate.
+        var done = new LedgerStore(NewDatabase());
+        done.Append(x);
+        done.Append(new JobCancelled { JobId = x.JobId, Origin = x.Origin, Sequence = 2, Timestamp = t0 + HybridTimestamp.Pack(10, 0) });
+        done.Append(y);
+        Assert.Null(done.GetJob(y.JobId)!.SupersededBy);
+    }
+
+    private static Tutti.Node.Storage.NodeDatabase NewDatabase()
+    {
+        var database = new Tutti.Node.Storage.NodeDatabase(new Tutti.Node.Storage.AppDataPaths(Directory.CreateTempSubdirectory("tutti-dedup-").FullName));
+        database.Initialize();
+        return database;
+    }
+}

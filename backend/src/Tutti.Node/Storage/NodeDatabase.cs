@@ -95,6 +95,10 @@ public sealed class NodeDatabase(IAppDataPaths paths)
             seq    INTEGER NOT NULL
         );
         """,
+        // L2-021 AC3: duplicates of a job in creation order, for superseding.
+        """
+        CREATE INDEX ix_jobs_dedup_created ON jobs (dedup_identity, created_hlc);
+        """,
     ];
 
     public SqliteConnection Open()

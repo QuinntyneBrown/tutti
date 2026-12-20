@@ -1,6 +1,6 @@
 # 046 — Supersede concurrent duplicate jobs
 
-**Status:** Open · **Claimed by:** stream A · **Type:** Slice · **Journey:** J07 · **Effort:** 2 days
+**Status:** Completed · **Type:** Slice · **Journey:** J07 · **Effort:** 2 days
 
 Epic: [043 — Replicated ledger and distributed scheduling](043-epic-distributed-scheduling.md)
 
@@ -37,11 +37,16 @@ Write each test first and watch it fail for the expected reason.
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
 - [x] 3. Magic Patterns design confirmed (UI) — N/A: no visible change
 - [x] 4. HTML mocks match the design (UI) — N/A: no visible change
 - [x] 5. Design system updated (UI) — N/A: no visible change
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+
+## Notes
+
+- Superseding is derived, not recorded: `LedgerStore.Project` cancels a `Blocked` or `Queued` job when an earlier job with the same identity (smaller created HLC, then job ID) was created at most 2 s before it, is not itself superseded, and had not finished before it. Each identity whose job is new or changes status or `supersededBy` gets one ordered pass per batch (index `ix_jobs_dedup_created`), so the result does not depend on arrival order and 2500 identical drafts still replicate quickly. `RebuildReadModel` projects twice for the same reason.
+- A job already `Running` is never superseded.

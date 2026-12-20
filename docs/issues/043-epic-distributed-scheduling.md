@@ -14,7 +14,7 @@ Tick a slice when its issue is Completed. Each slice is no more than 4 days.
 
 - [ ] [044 — Replicate ledger events over the mesh](044-replicate-ledger-events.md) — 3 days
 - [x] [045 — Anti-entropy reconciliation](045-anti-entropy.md) — 4 days
-- [ ] [046 — Supersede concurrent duplicate jobs](046-supersede-concurrent-duplicates.md) — 2 days
+- [x] [046 — Supersede concurrent duplicate jobs](046-supersede-concurrent-duplicates.md) — 2 days
 - [ ] [047 — Node settings API and capabilities](047-node-settings-and-capabilities.md) — 3 days
 - [ ] [048 — Owner consent to accept jobs](048-owner-consent.md) — 2.5 days
 - [ ] [049 — Capability matching and eligibility](049-capability-matching.md) — 2.5 days

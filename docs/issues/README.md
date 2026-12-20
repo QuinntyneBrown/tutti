@@ -124,7 +124,7 @@ Work the epics in this order:
 | 043 | [Epic: Replicated ledger and distributed scheduling](043-epic-distributed-scheduling.md) | Epic | Open |
 | 044 | [Replicate ledger events over the mesh](044-replicate-ledger-events.md) | Slice | Completed |
 | 045 | [Anti-entropy reconciliation](045-anti-entropy.md) | Slice | Completed |
-| 046 | [Supersede concurrent duplicate jobs](046-supersede-concurrent-duplicates.md) | Slice | Open |
+| 046 | [Supersede concurrent duplicate jobs](046-supersede-concurrent-duplicates.md) | Slice | Completed |
 | 047 | [Node settings API and capabilities](047-node-settings-and-capabilities.md) | Slice | Completed |
 | 048 | [Owner consent to accept jobs](048-owner-consent.md) | Slice | Completed |
 | 049 | [Capability matching and eligibility](049-capability-matching.md) | Slice | Completed |
