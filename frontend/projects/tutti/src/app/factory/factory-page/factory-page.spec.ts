@@ -51,7 +51,7 @@ describe('Factory page', () => {
       expect(ring.getAttribute('aria-label')).toBe('Computers in Studio');
       expect(ring.querySelector('.network-ring__readout')?.textContent?.trim()).toBe('No peers found yet');
       expect(ring.querySelector('.network-ring__computer')?.getAttribute('aria-label')).toBe(
-        "Ada's MacBook Pro, this computer, running 1",
+        "Ada's MacBook Pro, this computer · running 1",
       );
       const row = app.el.querySelector('.computers-table__row')!;
       expect(row.querySelector('.computers-table__self')?.textContent).toBe('this computer');

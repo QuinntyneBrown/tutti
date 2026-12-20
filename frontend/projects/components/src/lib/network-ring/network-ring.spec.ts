@@ -50,7 +50,7 @@ describe('NetworkRing', () => {
     expect(node.getAttribute('cy')).toBe('50');
     expect(node.classList).toContain('network-ring__node--running');
     expect(self.querySelector('.network-ring__self')).not.toBeNull();
-    expect(self.getAttribute('aria-label')).toBe("Ada's MacBook Pro, this computer, running 1 of 2");
+    expect(self.getAttribute('aria-label')).toBe("Ada's MacBook Pro, this computer · running 1 of 2");
     expect(self.querySelector('.network-ring__sub')?.textContent).toBe('this computer · running 1 of 2');
     expect(self.querySelector('.network-ring__sub')?.classList).toContain('network-ring__sub--running');
     expect(nodes[2].getAttribute('aria-label')).toBe("Mira's Mac mini, idle");
@@ -122,6 +122,6 @@ describe('NetworkRing', () => {
     const { nodes } = await render({
       computers: [{ name: "Ada's MacBook Pro", state: 'running', self: true, busy: 1, slots: null }],
     });
-    expect(nodes[0].getAttribute('aria-label')).toBe("Ada's MacBook Pro, this computer, running 1");
+    expect(nodes[0].getAttribute('aria-label')).toBe("Ada's MacBook Pro, this computer · running 1");
   });
 });

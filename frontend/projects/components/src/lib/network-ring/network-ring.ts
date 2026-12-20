@@ -96,7 +96,8 @@ export class NetworkRing {
           label: labelAt(i),
           online: c.state !== 'offline',
           sub: c.self ? `this computer · ${sub}` : sub,
-          name: `${c.name}${c.self ? ', this computer' : ''}, ${sub}`,
+          // The visible name and status, in order, so the accessible name contains the label (WCAG 2.5.3).
+          name: `${c.name}, ${c.self ? `this computer · ${sub}` : sub}`,
         };
       }),
   );

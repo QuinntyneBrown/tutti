@@ -83,8 +83,7 @@
         [attr.y]="node.label.y"
         [attr.text-anchor]="node.label.anchor"
         >{{ c.name }}</svg:text
-      >
-      <svg:text
+      >{{ ' ' }}<svg:text
         class="network-ring__sub"
         [class.network-ring__sub--running]="c.state === 'running'"
         [class.network-ring__sub--paused]="c.state === 'paused'"
