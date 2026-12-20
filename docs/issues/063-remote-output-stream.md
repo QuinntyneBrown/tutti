@@ -51,4 +51,4 @@ See [the definition of done](../definition-of-done.md). Mark steps that don't ap
 - 2026-12-19: completed. Acceptance tests: `backend/tests/Tutti.Acceptance/RemoteOutputTests.cs` across two simulated nodes (L2-038 AC1: snapshot, a new line within 2 s of node time, end; closing the stream unsubscribes; a subscription lapses within its 15 s lease when renewals stop). The first test failed with `404` before the remote branch existed. Unit tests: `backend/tests/Tutti.Node.Tests/RemoteOutputCodecTests.cs`.
 - New directed message types 30 (`SubscribeOutput`) and 31 (`UnsubscribeOutput`); output frames are JSON in `TransferKind.Output` transfers.
 - `MeshSession` gained a `Changed` event so services can attach to each membership's messenger and transfers without touching `PresenceService`.
-- Until ledger replication (044) a job created on a peer is not in this node's ledger, so the drawer cannot open it yet; the API already streams it.
+- Ledger replication (044) has since landed, so a job created on a peer reaches this node's ledger and the drawer opens it.

@@ -59,5 +59,5 @@ Subscribe, snapshot, live frames with renewals, end, unsubscribe.
 
 ## Notes
 
-- Until ledger replication ([044](../../../issues/044-replicate-ledger-events.md)), a job created on a peer is not in this node's ledger, so the drawer shows "Job not found" for it even though its output can be streamed; jobs claimed by peers (050) are in the ledger with the peer as their node.
+- With ledger replication ([044](../../../issues/044-replicate-ledger-events.md)) a job created on a peer reaches this node's ledger, so the drawer opens it and streams its output from the peer that runs it.
 - Plain-text `GET /api/jobs/{id}/output` (no `Accept: text/event-stream`) still returns only what this node recorded.
