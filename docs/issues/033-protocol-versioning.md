@@ -1,6 +1,6 @@
 # 033 — Protocol versioning and incompatible peers
 
-**Status:** Open · **Type:** Slice · **Journey:** J13 · **Effort:** 1.5 days
+**Status:** Open · **Claimed by:** stream A · **Type:** Slice · **Journey:** J13 · **Effort:** 1.5 days
 
 Epic: [028 — Mesh protocol](028-epic-mesh-protocol.md)
 
