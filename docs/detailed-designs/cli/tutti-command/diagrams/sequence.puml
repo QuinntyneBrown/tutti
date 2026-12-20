@@ -1,0 +1,33 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — Submit, with a lost answer — The tutti command
+
+actor "Person" as p
+participant "tutti" as cli
+participant "TuttiApi" as api
+participant "Gateway" as g
+participant "Node" as n
+
+p -> cli : TUTTI_TOKEN=… tutti submit "Summarise the README"
+cli -> cli : draft { kind: custom, title, prompt }\nIdempotency-Key: tutti-<32 hex>
+cli -> api : SendAsync(POST /api/jobs)
+api -> g : attempt 1
+g -> n : POST /api/jobs
+n -> n : create the job for the key
+n --> g : 202 { jobId, status, waiting? }
+g -x api : the connection ends (answer lost)
+api -> api : wait 1 s
+api -> g : attempt 2, same body and key
+g -> n : POST /api/jobs
+n --> g : 202, Idempotency-Replayed: true, the same jobId
+g --> api : 202
+api --> cli : { jobId, waiting }
+cli --> p : stdout: <job ID>\nstderr: waiting message, if any\nexit 0
+== No token ==
+p -> cli : tutti jobs
+cli --> p : "TUTTI_TOKEN is not set. …", exit 3
+@enduml

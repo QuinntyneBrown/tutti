@@ -6,6 +6,7 @@
 # Builds the UI, publishes a self-contained node into ~/Library/Application Support/Tutti/bin, writes
 # ~/Library/LaunchAgents/to.tutti.node.plist and to.tutti.menu.plist, and starts both in gui/<uid>, the user's
 # Aqua session, so agents and git use the user's keychain and credential helpers. Running it again upgrades.
+# The tutti command is published beside the node and linked into ~/.local/bin, which new terminals find (L2-079).
 # Unless --no-https, it also serves the UI at https://<name> (default tutti.local, L2-058): a local certificate,
 # the gateway (to.tutti.gateway) and the Bonjour name (to.tutti.mdns).
 set -euo pipefail
@@ -16,6 +17,8 @@ repo="$(cd "$here/../.." && pwd)"
 source "$here/launchd.sh"
 # shellcheck source=local-ca.sh
 source "$here/local-ca.sh"
+# shellcheck source=../tutti-command.sh
+source "$here/../tutti-command.sh"
 
 build=1
 port=7700
@@ -47,6 +50,8 @@ if [ "$build" = 1 ]; then
   (cd "$repo/frontend" && npm ci --no-audit --no-fund && npm run build)
   echo "Publishing the node ($rid, self-contained)…"
   dotnet publish "$repo/backend/src/Tutti.Node/Tutti.Node.csproj" -c Release -r "$rid" --self-contained -p:PublishSingleFile=false -o "$bin.new"
+  echo "Publishing the tutti command…"
+  dotnet publish "$repo/backend/src/Tutti.Cli/Tutti.Cli.csproj" -c Release -r "$rid" --self-contained -p:PublishSingleFile=false -o "$bin.new"
   # The menu-bar entry needs the Swift compiler from the Xcode command line tools; the node runs without it.
   if command -v swiftc >/dev/null 2>&1; then
     swiftc -O "$here/TuttiMenu.swift" -o "$bin.new/tutti-menu"
@@ -68,6 +73,9 @@ path="$(/bin/bash -lc 'printf %s "$PATH"' 2>/dev/null || true)"
 path="${path:-/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin}"
 
 cp "$repo/VERSION" "$app/VERSION" 2>/dev/null || true
+
+# L2-079: tutti on the PATH of new terminals (zsh, and bash if the user has a .bash_profile).
+link_tutti_command "$bin" "$HOME" .zprofile .bash_profile
 
 render_node_plist "$bin" "$logs" "$path" > "$agents/$TUTTI_NODE_LABEL.plist"
 bootstrap_agent "$TUTTI_NODE_LABEL" "$agents/$TUTTI_NODE_LABEL.plist"
@@ -109,6 +117,7 @@ for _ in $(seq 1 "$wait"); do
       fi
     fi
     echo "It starts when you sign in and restarts if it stops. Logs: $logs/node.log"
+    echo "In a new terminal, tutti --version checks the tutti command; tutti --help shows how to send jobs."
     exit 0
   fi
   sleep 1

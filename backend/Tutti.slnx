@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Tutti.Cli/Tutti.Cli.csproj" />
     <Project Path="src/Tutti.Node/Tutti.Node.csproj" />
     <Project Path="src/Tutti.Service/Tutti.Service.csproj" />
     <Project Path="src/Tutti.Tray/Tutti.Tray.csproj" />

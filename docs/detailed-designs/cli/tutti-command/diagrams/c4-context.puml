@@ -1,0 +1,15 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — The tutti command
+
+Person(dev, "Person at a terminal", "or a script, with TUTTI_TOKEN exported")
+System(cli, "tutti", "Self-contained program beside the node, on PATH via ~/.local/bin or the user Path")
+System(gw, "Tutti gateway", "https://tutti.local, or https://<name>.local:7443 from another device")
+System(node, "Tutti node", "Client API: POST and GET /api/jobs")
+System_Ext(installer, "Installer", "install.sh / install.ps1: publishes tutti, puts it on PATH")
+Rel(dev, cli, "tutti submit \"…\", tutti jobs", "exit codes 0, 2, 3, 4, 5")
+Rel(cli, gw, "Bearer token, Idempotency-Key", "HTTPS")
+Rel(gw, node, "proxies")
+Rel(installer, cli, "publishes and links")
+@enduml

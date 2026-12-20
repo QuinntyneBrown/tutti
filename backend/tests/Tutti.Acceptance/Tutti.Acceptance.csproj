@@ -20,6 +20,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\Tutti.Cli\Tutti.Cli.csproj" />
     <ProjectReference Include="..\..\src\Tutti.Node\Tutti.Node.csproj" />
     <ProjectReference Include="..\Tutti.Testing\Tutti.Testing.csproj" />
   </ItemGroup>

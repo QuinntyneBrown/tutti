@@ -209,7 +209,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 116 | [Show the owner how to trust the certificate on each device](116-trust-certificate-on-devices.md) | Slice | Completed |
 | 117 | [Allow each web app's origin, set per client token (CORS)](117-cors-per-client-token.md) | Slice | Completed |
 | 118 | [Epic: The tutti command](118-epic-tutti-command.md) | Epic | Open |
-| 119 | [tutti submit and tutti jobs](119-tutti-submit-and-jobs.md) | Slice | Open |
+| 119 | [tutti submit and tutti jobs](119-tutti-submit-and-jobs.md) | Slice | Completed |
 | 120 | [tutti wait prints the job's output](120-tutti-wait.md) | Slice | Open |
 | 121 | [tutti cancel](121-tutti-cancel.md) | Slice | Open |
 | 122 | [The tutti certificate file option](122-tutti-cacert-option.md) | Slice | Open |

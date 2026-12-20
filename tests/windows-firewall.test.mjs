@@ -37,6 +37,8 @@ function Stop-ScheduledTask { param($TaskName) Add-Content $global:TuttiLog "sto
 function Get-ScheduledTask { param($TaskName, $ErrorAction) [pscustomobject]@{ TaskName = $TaskName } }
 function Unregister-ScheduledTask { param($TaskName, [switch]$Confirm) Add-Content $global:TuttiLog "unregister $TaskName" }
 function Invoke-WebRequest { param($Uri, $TimeoutSec, [switch]$UseBasicParsing) [pscustomobject]@{ StatusCode = 200 } }
+function global:Get-TuttiUserPath { 'C:\\Tools' }
+function global:Set-TuttiUserPath([string]$Value) { Add-Content $global:TuttiLog "user path $Value" }
 `;
 // Defined after lib.ps1 is dot-sourced, so it replaces the real check.
 const elevated = (yes) => `function Test-TuttiElevated { $${yes} }`;

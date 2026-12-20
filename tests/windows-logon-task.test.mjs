@@ -23,6 +23,8 @@ function Stop-ScheduledTask { param($TaskName) Add-Content $global:TuttiLog "sto
 function Get-ScheduledTask { param($TaskName, $ErrorAction) Add-Content $global:TuttiLog "get $TaskName"; [pscustomobject]@{ TaskName = $TaskName } }
 function Unregister-ScheduledTask { param($TaskName, [switch]$Confirm) Add-Content $global:TuttiLog "unregister $TaskName" }
 function Invoke-WebRequest { param($Uri, $TimeoutSec, [switch]$UseBasicParsing) Add-Content $global:TuttiLog "health $Uri"; if ($env:TUTTI_TEST_HEALTH -eq 'down') { throw 'refused' }; [pscustomobject]@{ StatusCode = 200 } }
+function global:Get-TuttiUserPath { 'C:\\Tools' }
+function global:Set-TuttiUserPath([string]$Value) { Add-Content $global:TuttiLog "user path $Value" }
 # install.ps1 also adds the mesh firewall rule (L2-031 AC4, windows-firewall.test.mjs): keep it off the real firewall and UAC.
 function New-NetFirewallRule { }
 function Remove-NetFirewallRule { }

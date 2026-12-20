@@ -1,0 +1,81 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title Class structure — The tutti command
+
+package "Tutti.Cli (assembly tutti)" {
+  class Program <<entry>>
+  class TuttiCli <<static>> {
+    +Version : string
+    +Help : string
+    +RunAsync(args, context) : Task<int>
+  }
+  class CliContext <<record>> {
+    +Environment : Func<string, string?>
+    +In : TextReader
+    +Out : TextWriter
+    +Error : TextWriter
+    +WorkingDirectory : string
+    +Handler : HttpMessageHandler?
+    +RetryDelay : TimeSpan?
+    +{static} System() : CliContext
+  }
+  class Arguments {
+    +Words : IReadOnlyList<string>
+    +this[option] : string?
+    +{static} Parse(args, command, options) : Arguments
+  }
+  class SubmitCommand <<static>> {
+    +RunAsync(args, context) : Task<int>
+    +FirstLine(prompt) : string
+    +SplitRepository(repo) : (Url, Ref)
+  }
+  class JobsCommand <<static>> {
+    +RunAsync(args, context) : Task<int>
+  }
+  class Connection <<static>> {
+    +DefaultAddress = "https://tutti.local"
+    +Open(arguments, context) : (TuttiApi, Uri)
+  }
+  class TuttiApi {
+    +Attempts = 3
+    +SendAsync(method, path, body?, headers?) : (JsonNode, HttpResponseMessage)
+  }
+  class Durations <<static>> {
+    +ToSeconds(text) : int?
+  }
+  class CliFailure <<exception>> {
+    +ExitCode : int
+  }
+  class ExitCodes <<static>> {
+    Ok 0, Usage 2, Token 3, Refused 4, Unreachable 5
+  }
+}
+
+package "Installers" {
+  class "tutti-command.sh" as sh <<module>> {
+    +link_tutti_command(bin, home, profiles...)
+    +unlink_tutti_command(bin, home, profiles...)
+  }
+  class "lib.ps1" as ps <<module>> {
+    +Add-TuttiCommandPath(AppDir)
+    +Remove-TuttiCommandPath(AppDir)
+  }
+}
+
+Program --> TuttiCli
+TuttiCli --> SubmitCommand
+TuttiCli --> JobsCommand
+SubmitCommand --> Arguments
+SubmitCommand --> Durations
+SubmitCommand --> Connection
+JobsCommand --> Arguments
+JobsCommand --> Connection
+Connection --> TuttiApi
+TuttiApi ..> CliFailure : throws
+TuttiCli ..> CliFailure : catches
+TuttiCli --> CliContext
+@enduml

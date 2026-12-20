@@ -184,3 +184,38 @@ function Uninstall-TuttiFirewallRule {
         Write-Warning "The Windows Firewall rule '$TuttiFirewallRuleName' is still there. Run this in PowerShell as an administrator:`n$command"
     }
 }
+
+# The tutti command (L2-079): the installer's folder holds tutti.exe, so the folder goes on the user's PATH.
+#
+#   Add-TuttiCommandPath -AppDir <dir>      -> adds <dir> to the user's PATH once; new terminals find tutti
+#   Remove-TuttiCommandPath -AppDir <dir>   -> takes it out again, leaving every other entry as it was
+
+# Defined only when no one has defined them yet, so the installer's tests can stand in for the real user PATH.
+if (-not (Get-Command Get-TuttiUserPath -CommandType Function -ErrorAction SilentlyContinue)) {
+    function global:Get-TuttiUserPath { [Environment]::GetEnvironmentVariable('Path', 'User') }
+}
+# Setting a user variable this way also tells Windows (WM_SETTINGCHANGE), so terminals opened afterwards see it.
+if (-not (Get-Command Set-TuttiUserPath -CommandType Function -ErrorAction SilentlyContinue)) {
+    function global:Set-TuttiUserPath([string]$Value) { [Environment]::SetEnvironmentVariable('Path', $Value, 'User') }
+}
+
+function Get-TuttiPathEntries([string]$Path) { @(($Path -split ';') | Where-Object { $_ -ne '' }) }
+
+function Test-TuttiSamePath([string]$A, [string]$B) {
+    [string]::Equals($A.TrimEnd('\'), $B.TrimEnd('\'), [StringComparison]::OrdinalIgnoreCase)
+}
+
+function Add-TuttiCommandPath {
+    param([Parameter(Mandatory)][string]$AppDir)
+    $entries = Get-TuttiPathEntries (Get-TuttiUserPath)
+    if (@($entries | Where-Object { Test-TuttiSamePath $_ $AppDir }).Count -gt 0) { return }
+    Set-TuttiUserPath ((@($entries) + $AppDir) -join ';')
+    Write-Output "Open a new terminal and run tutti --version to check the tutti command."
+}
+
+function Remove-TuttiCommandPath {
+    param([Parameter(Mandatory)][string]$AppDir)
+    $entries = Get-TuttiPathEntries (Get-TuttiUserPath)
+    $kept = @($entries | Where-Object { -not (Test-TuttiSamePath $_ $AppDir) })
+    if ($kept.Count -ne $entries.Count) { Set-TuttiUserPath ($kept -join ';') }
+}
