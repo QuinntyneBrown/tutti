@@ -1,0 +1,37 @@
+WEBVTT
+
+00:00:02.000 --> 00:00:06.672
+Sometimes a computer needs to leave, or the whole factory needs a fresh secret.
+
+00:00:06.672 --> 00:00:08.450
+Journey four covers both.
+
+00:00:10.000 --> 00:00:14.500
+Leaving from Settings stops this computer syncing with the factory. A job running
+
+00:00:14.500 --> 00:00:17.522
+here goes back to the queue for another computer.
+
+00:00:22.000 --> 00:00:27.095
+The computer broadcasts Leave, and peers mark it offline within a second. Its secret
+
+00:00:27.095 --> 00:00:30.064
+is deleted, and its local ledger is cleared.
+
+00:00:34.000 --> 00:00:39.058
+Any member can rotate the secret. The new one is sent to every online peer, sealed
+
+00:00:39.058 --> 00:00:42.319
+with the old key, and the factory gets a new ID.
+
+00:00:46.000 --> 00:00:50.816
+For sixty seconds, the old key is still accepted. After that, it's rejected.
+
+00:00:56.000 --> 00:01:01.038
+A computer that was offline during the rotation can't read the factory anymore. It's
+
+00:01:01.038 --> 00:01:02.897
+asked for a new join code.
+
+00:01:08.000 --> 00:01:12.408
+That's journey four. Leave cleanly, and rotate whenever a code may have leaked.
