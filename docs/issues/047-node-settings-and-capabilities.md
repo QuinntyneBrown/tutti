@@ -1,6 +1,6 @@
 # 047 — Node settings API and capabilities
 
-**Status:** Open · **Type:** Slice · **Journey:** J05 · **Effort:** 3 days
+**Status:** Open · **Claimed by:** stream B · **Type:** Slice · **Journey:** J05 · **Effort:** 3 days
 
 Epic: [043 — Replicated ledger and distributed scheduling](043-epic-distributed-scheduling.md)
 
