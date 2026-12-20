@@ -1,0 +1,65 @@
+{
+  "voice": "af_heart",
+  "bpm": 120,
+  "beatsPerBar": 4,
+  "gapBeats": 1,
+  "outroSeconds": 3,
+  "music": {
+    "file": "../assets/music/en-la-playa-soca.mp3",
+    "offset": 0.27,
+    "duckDb": 16,
+    "betweenDb": 5,
+    "fadeSeconds": 2
+  },
+  "scenes": [
+    {
+      "id": "open",
+      "bars": 5,
+      "lines": [
+        "You want a second opinion on some export tests. Give the agent a clear task and decide where it should run."
+      ]
+    },
+    {
+      "id": "form",
+      "bars": 6,
+      "lines": [
+        "Choose New job. Pick the kind of work and a priority. Give the job a short title that you will recognize in the list."
+      ]
+    },
+    {
+      "id": "prompt",
+      "bars": 5,
+      "lines": [
+        "Put the actual instructions in Prompt. Here we ask which export cases are missing, and why each one matters."
+      ]
+    },
+    {
+      "id": "cap",
+      "bars": 5,
+      "lines": [
+        "To run with Codex, type its agent capability and press Enter. Only computers that meet every requirement can take this job."
+      ]
+    },
+    {
+      "id": "options",
+      "bars": 5,
+      "lines": [
+        "Choose the number of attempts. For a read-only review, turn off the branch push. Check the draft before selecting Queue job."
+      ]
+    },
+    {
+      "id": "duplicate",
+      "bars": 7,
+      "lines": [
+        "If you send the same kind, prompt, repository and revision again while the job is active, Tutti can return the existing job. Changing the title alone will not separate them."
+      ]
+    },
+    {
+      "id": "close",
+      "bars": 5,
+      "lines": [
+        "Follow the link in the confirmation to see whether your job is waiting or already running."
+      ]
+    }
+  ]
+}
