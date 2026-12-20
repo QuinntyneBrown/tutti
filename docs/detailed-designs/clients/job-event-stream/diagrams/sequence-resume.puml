@@ -1,0 +1,38 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — Resume after a dropped connection — Job event stream for clients
+
+actor "Browser EventSource" as b
+box "Tutti node" #D1FADF
+  participant "JobEndpoints" as e
+  participant "JobEventStream" as s
+  participant "LedgerStore" as l
+  participant "OutputPump" as p
+end box
+
+b -> e : GET /api/jobs/{id}/events?access_token=…
+e -> s : RunAsync
+s --> b : retry: 2000
+s --> b : status Running, output line 1…5 (last id t-5-0)
+note over s : The connection drops
+b -> b : waits 2 s (retry)
+b -> e : GET … with Last-Event-ID: t-5-0
+e -> s : RunAsync
+s -> s : Parse(t-5-0)
+s -> l : events up to t
+l --> s : the client's last status
+alt place found
+  s -> l : events after t
+  s --> b : each missed status change
+  s -> p : start (skip 5 lines)
+  p --> s : lines 6…
+  s --> b : output line 6… then live events
+else malformed or gone
+  s --> b : reset
+  s --> b : the whole stream from the start
+end
+@enduml

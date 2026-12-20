@@ -23,6 +23,8 @@ class JobEventStream {
   +RunAsync(context, jobId, withOutput, ct)
   +Id(at, lines, waitingReason): string
   +LoggedAddress(request): string
+  +Parse(id): Place?
+  +ResumeFrom(request): string?
 }
 class JobStatusEvent <<record>> {
   +JobId: Guid

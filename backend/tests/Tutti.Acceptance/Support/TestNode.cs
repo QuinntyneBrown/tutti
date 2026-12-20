@@ -83,6 +83,23 @@ public sealed class TestNode : WebApplicationFactory<Program>
     }
 
     /// <summary>Adds a configuration setting; call before the node is first used.</summary>
+    /// <summary>
+    /// Serves the node on a free loopback port over real HTTP, for a browser (L2-072 AC4), and returns its origin.
+    /// The node only answers its own port (L2-047), so the port is its setting too.
+    /// </summary>
+    public string OnRealPort()
+    {
+        var probe = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        probe.Start();
+        var port = ((System.Net.IPEndPoint)probe.LocalEndpoint).Port;
+        probe.Stop();
+        WithSetting("Tutti:Web:Port", port.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        UseKestrel();
+        var origin = $"http://localhost:{port}";
+        ClientOptions.BaseAddress = new Uri(origin);
+        return origin;
+    }
+
     public TestNode WithSetting(string key, string value)
     {
         _settings[key] = value;

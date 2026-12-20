@@ -1,6 +1,6 @@
 # 110 — Resume a dropped stream without missing events
 
-**Status:** Open · **Type:** Slice · **Journey:** J20 · **Effort:** 2.5 days
+**Status:** Completed · **Type:** Slice · **Journey:** J20 · **Effort:** 2.5 days
 
 Epic: [107 — Live updates for clients](107-epic-live-updates.md)
 
@@ -45,15 +45,21 @@ Write each test first and watch it fail for the expected reason. Each test file 
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
+- [x] 1. L1/L2 requirements added or updated — L2-072 Implemented; its status notes that an id outside the job's ledger resets and that a final place gets `end` alone
+- [x] 2. Journeys updated at start — J20 stays 13 days; 54% when this is done
 - [x] 3. Magic Patterns design confirmed (UI) — N/A: no visible change
 - [x] 4. HTML mocks match the design (UI) — N/A: no visible change
 - [x] 5. Design system updated (UI) — N/A: no visible change
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 6. Detailed design written — [clients/job-event-stream](../detailed-designs/clients/job-event-stream/README.md), with resume and its sequence
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green — `JobEventStreamResumeTests.cs` (AC1–AC3) failed first for want of `retry`, resume and `reset`; `JobEventStreamBrowserTests.cs` (AC4) drives headless Chromium and fails with resume turned off (lines 1–5 arrive twice)
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
 - Planned on 2026-12-20 under the client programs epic.
+- Decisions made while building it:
+  - The stream folds the ledger up to the place's time to learn what the client last saw, then takes the usual path for every change after it.
+  - A place is found only when its time lies within the job's ledger and its line count is no more than the lines recorded here. Lines on a peer cannot be counted here, so that count is trusted.
+  - The pump now reads a finished job's lines from the peer that ran it, so a resumed or late stream still gets them.
+  - Fixed a race from 109: a queued job's stream no longer starts a pump that ends at once and could hide the run's output.
+  - The browser test serves the node on a free loopback port and drives Chromium through the frontend's Playwright, at the node's own origin, so it needs no CORS.
