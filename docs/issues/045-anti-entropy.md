@@ -1,6 +1,6 @@
 # 045 — Anti-entropy reconciliation
 
-**Status:** Open · **Claimed by:** stream A · **Type:** Slice · **Journey:** J15 · **Effort:** 4 days
+**Status:** Completed · **Type:** Slice · **Journey:** J15 · **Effort:** 4 days
 
 Epic: [043 — Replicated ledger and distributed scheduling](043-epic-distributed-scheduling.md)
 
@@ -37,11 +37,16 @@ Write each test first and watch it fail for the expected reason.
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
 - [x] 3. Magic Patterns design confirmed (UI) — N/A: no visible change
 - [x] 4. HTML mocks match the design (UI) — N/A: no visible change
 - [x] 5. Design system updated (UI) — N/A: no visible change
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+
+## Notes
+
+- `AntiEntropy` hosted service: `Gaps` (digest comparison), `Split` (at most 1000 events and 1 MiB per batch), one open request per origin for 5 s, serving at most 10,000 events per request as `LedgerBatch` transfers. `LedgerStore.Digest()` (cached until the next write) and `Range()`. `Announce` carries up to 20 digest entries, rotating when there are more. Presence now also passes `Announce` to the session's broadcast listeners.
+- Received batches go through the existing `LedgerReplicator` path, so they pass `RemoteEventGate` (L2-046).

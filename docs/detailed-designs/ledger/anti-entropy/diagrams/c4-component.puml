@@ -1,0 +1,18 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Anti-entropy reconciliation
+
+Container_Boundary(n, "Tutti node") {
+  Component(presence, "PresenceService", "Hosted service", "Announces with the digest; passes Announce on")
+  Component(ae, "AntiEntropy", "Hosted service", "Compares digests, requests gaps, serves requests")
+  Component(rep, "LedgerReplicator", "Hosted service", "Admits LedgerBatch transfers")
+  Component(gate, "RemoteEventGate", "Service", "Checks peer events")
+  ComponentDb(store, "LedgerStore", "SQLite", "Digest(), Range()")
+}
+Rel(presence, store, "Digest()")
+Rel(presence, ae, "Announce (session broadcast)")
+Rel(ae, store, "Digest(), Range()")
+Rel(rep, gate, "Admit")
+Rel(gate, store, "AppendAll")
+@enduml

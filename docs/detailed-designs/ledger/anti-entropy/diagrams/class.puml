@@ -1,0 +1,37 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Anti-entropy reconciliation
+
+class AntiEntropy {
+  +MaxBatchEvents = 1000
+  +MaxBatchBytes = 1 MiB
+  +MaxServe = 10000
+  +RequestTimeout = 5 s
+  +{static} Gaps(mine, theirs): Gap[]
+  +{static} Split(events): byte[][]
+}
+class Gap <<record>> {
+  +Origin: Guid
+  +From: long
+  +To: long
+}
+class LedgerStore {
+  +Digest(): DigestEntry[]
+  +Range(origin, from, to, limit): LedgerEvent[]
+}
+class LocalAnnouncement {
+  +Build(endpoint): Announce
+}
+AntiEntropy ..> Gap
+AntiEntropy ..> LedgerStore
+LocalAnnouncement ..> LedgerStore
+@enduml

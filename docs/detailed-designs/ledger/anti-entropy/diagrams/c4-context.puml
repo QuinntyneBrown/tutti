@@ -1,0 +1,11 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Anti-entropy reconciliation
+
+System(node, "Tutti node", "Notices what it lacks and asks for it")
+System_Ext(peer, "Peer node", "Announces its digest and serves events")
+Rel(peer, node, "Announce with digest (every 2 s)")
+Rel(node, peer, "EventsRequest(origin, from, to)")
+Rel(peer, node, "LedgerBatch transfers, at most 1000 events each")
+@enduml

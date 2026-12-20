@@ -1,0 +1,27 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Filling a gap — Anti-entropy reconciliation
+
+participant "Peer A" as a
+box "Backend — node C" #D1FADF
+  participant "AntiEntropy" as ae
+  participant "LedgerReplicator" as r
+end box
+database "LedgerStore (C)" as s
+a -> ae : Announce digest {A: 12}
+ae -> s : Digest() → {A: 9}
+ae -> a : EventsRequest(A, 10, 12)
+a -> a : Range(A, 10, 12), split into batches
+a -> r : LedgerBatch transfer [10, 11, 12]
+r -> s : Admit through RemoteEventGate
+note over ae : next Announce: digests match
+@enduml

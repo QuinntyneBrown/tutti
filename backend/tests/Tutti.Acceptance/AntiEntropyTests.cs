@@ -1,0 +1,156 @@
+// Traces to: L2-017
+using System.Security.Cryptography;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
+using Tutti.Acceptance.Support;
+using Tutti.Node.Factory;
+using Tutti.Node.Jobs;
+using Tutti.Node.Ledger;
+using Tutti.Node.Mesh;
+using Tutti.Node.Presence;
+using Tutti.Testing;
+
+namespace Tutti.Acceptance;
+
+public sealed class AntiEntropyTests : IAsyncDisposable
+{
+    private readonly FakeTimeProvider _time = new(DateTimeOffset.UtcNow);
+    private readonly SimulatedNetwork _network;
+    private readonly List<TestNode> _nodes = [];
+    private static readonly FactoryMembership Studio = new(Guid.NewGuid(), "Studio", RandomNumberGenerator.GetBytes(32));
+
+    public AntiEntropyTests() => _network = new SimulatedNetwork(_time, seed: 45);
+
+    public async ValueTask DisposeAsync()
+    {
+        foreach (var node in _nodes) await node.DisposeAsync();
+    }
+
+    private TestNode Node(string name)
+    {
+        var node = new TestNode().OnNetwork(_network, _time, name).JoinFactory(Studio);
+        _nodes.Add(node);
+        return node;
+    }
+
+    private async Task<T> Drive<T>(Task<T> task, int stepMs = 20, int maxMs = 30_000)
+    {
+        var moved = 0;
+        while (!task.IsCompleted)
+        {
+            await Task.Delay(2);
+            if (task.IsCompleted) break;
+            _time.Advance(TimeSpan.FromMilliseconds(stepMs));
+            moved += stepMs;
+            if (moved > maxMs) throw new TimeoutException("Nothing happened in 30 s of node time.");
+        }
+        return await task;
+    }
+
+    private Task Drive(Func<bool> condition, int stepMs = 20) => Drive(Task.Run(async () =>
+    {
+        while (!condition()) await Task.Delay(5);
+        return true;
+    }), stepMs);
+
+    private async Task<TestNode[]> MembersAsync(params string[] names)
+    {
+        var nodes = names.Select(Node).ToArray();
+        await Drive(() => nodes.All(n => n.Services.GetRequiredService<PeerTable>().Snapshot().Count(p => p.Status == PeerStatus.Online) == nodes.Length - 1));
+        return nodes;
+    }
+
+    private static LedgerStore Store(TestNode node) => node.Services.GetRequiredService<LedgerStore>();
+
+    private static Guid Create(TestNode node, string title) =>
+        node.Services.GetRequiredService<LocalLedger>().Record(new JobCreated
+        {
+            JobId = Guid.NewGuid(),
+            Draft = new JobDraft { Kind = JobKind.Implement, Title = title, Prompt = "Reconcile me" },
+        }).JobId;
+
+    // L2-017 AC1: a node offline while 500 events were created matches every other node within 10 s of coming back.
+    [Fact]
+    public async Task A_node_back_from_offline_catches_up_on_500_events_within_ten_seconds()
+    {
+        var (a, b, c) = await MembersAsync("a", "b", "c") is var n ? (n[0], n[1], n[2]) : default;
+        _network.DropWhen = (from, to) => from == "b" || to == "b"; // b is asleep
+        var ids = new List<Guid>();
+        for (var i = 0; i < 250; i++) ids.Add(Create(i % 2 == 0 ? a : c, $"Job {i}"));
+        for (var i = 0; i < 250; i++) ids.Add(Create(a, $"More {i}"));
+        await Drive(() => Store(c).CountEvents() == 500 && Store(a).CountEvents() == 500);
+        Assert.Equal(0, Store(b).CountEvents());
+
+        _network.DropWhen = null; // b wakes
+        var back = _time.GetUtcNow();
+        await Drive(() => Store(b).CountEvents() == 500);
+
+        Assert.True(_time.GetUtcNow() - back <= TimeSpan.FromSeconds(10), $"took {(_time.GetUtcNow() - back).TotalSeconds} s");
+        Assert.Equal(Store(a).Digest().OrderBy(d => d.Origin), Store(b).Digest().OrderBy(d => d.Origin));
+        foreach (var id in ids)
+            Assert.Equal((Store(a).GetJob(id)!.Status, Store(a).GetJob(id)!.UpdatedTimestamp), (Store(b).GetJob(id)!.Status, Store(b).GetJob(id)!.UpdatedTimestamp));
+    }
+
+    // L2-017 AC2: a lost multicast JobCreated is requested after the next announcement and held within 5 s of its creation.
+    [Fact]
+    public async Task A_lost_multicast_is_repaired_within_five_seconds()
+    {
+        var (a, b, c) = await MembersAsync("a", "b", "c") is var n ? (n[0], n[1], n[2]) : default;
+        _network.DropWhen = (from, to) => from == "a" && to == "c";
+        var created = _time.GetUtcNow();
+        var id = Create(a, "Lost on the way to c");
+        await Drive(() => Store(b).GetJob(id) is not null); // the multicast went out; c missed it
+        Assert.Null(Store(c).GetJob(id));
+        _network.DropWhen = null;
+
+        await Drive(() => Store(c).GetJob(id) is not null);
+
+        Assert.True(_time.GetUtcNow() - created <= TimeSpan.FromSeconds(5), $"took {(_time.GetUtcNow() - created).TotalSeconds} s");
+    }
+
+    // L2-017 AC3: a request for more than 1000 events is served in batches of at most 1000.
+    [Fact]
+    public async Task A_large_request_is_served_in_batches_of_at_most_1000_events()
+    {
+        var (a, b) = await MembersAsync("a", "b") is var n ? (n[0], n[1]) : default;
+        _network.DropWhen = (from, to) => to == "b";
+        for (var i = 0; i < 2500; i++) Create(a, $"Bulk {i}");
+        _network.DropWhen = null;
+
+        await Drive(() => Store(b).CountEvents() == 2500, stepMs: 50);
+
+        var served = a.Logs.Messages.Where(m => m.Contains("Served ")).ToList();
+        Assert.True(served.Any(m => m.Contains("2500 events") && m.Contains("in 3 batches")), string.Join(" | ", served));
+    }
+
+    // L2-017 AC3: batches also stay under 1 MiB, however large the events.
+    [Fact]
+    public void Batches_hold_at_most_1000_events_and_1_MiB()
+    {
+        LedgerEvent Event(long seq, int promptChars) => new JobCreated
+        {
+            JobId = Guid.NewGuid(), Origin = Guid.Empty, Sequence = seq, Timestamp = seq,
+            Draft = new JobDraft { Kind = JobKind.Test, Title = "t", Prompt = new string('p', promptChars) },
+        };
+
+        var small = Enumerable.Range(1, 2500).Select(i => Event(i, 10)).ToList();
+        var smallBatches = AntiEntropy.Split(small);
+        Assert.Equal([1000, 1000, 500], smallBatches.Select(b => LedgerBatch.Parse(b)!.Count));
+
+        var large = Enumerable.Range(1, 40).Select(i => Event(i, 60_000)).ToList();
+        var largeBatches = AntiEntropy.Split(large);
+        Assert.True(largeBatches.Count > 1);
+        Assert.All(largeBatches, b => Assert.True(b.Length <= AntiEntropy.MaxBatchBytes));
+        Assert.Equal(40, largeBatches.Sum(b => LedgerBatch.Parse(b)!.Count));
+    }
+
+    // L2-017: the digest is the highest sequence held with no gap from 1.
+    [Fact]
+    public void Gaps_compare_digests_per_origin()
+    {
+        var (x, y, z) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var gaps = AntiEntropy.Gaps(mine: [new(x, 9), new(y, 4)], theirs: [new(x, 12), new(y, 4), new(z, 3)]);
+
+        Assert.Equal([new Gap(x, 10, 12), new Gap(z, 1, 3)], gaps.OrderBy(g => g.From).Reverse().ToList());
+    }
+}

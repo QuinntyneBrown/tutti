@@ -31,6 +31,7 @@ public sealed class LedgerStore(NodeDatabase database)
             using var tx = connection.BeginTransaction();
             (added, changed) = Insert(connection, tx, events);
             tx.Commit();
+            if (added > 0) Interlocked.Increment(ref _version);
         }
         foreach (var job in changed) JobChanged?.Invoke(job);
         return added;
@@ -56,6 +57,7 @@ public sealed class LedgerStore(NodeDatabase database)
             e = build(seq);
             (_, changed) = Insert(connection, tx, [e]);
             tx.Commit();
+            Interlocked.Increment(ref _version);
         }
         foreach (var job in changed) JobChanged?.Invoke(job);
         return e;
@@ -103,7 +105,48 @@ public sealed class LedgerStore(NodeDatabase database)
                 DELETE FROM jobs;
                 """, tx);
             tx.Commit();
+            Interlocked.Increment(ref _version);
         }
+    }
+
+    private long _version;
+    private (long Version, IReadOnlyList<Mesh.DigestEntry> Digest)? _digest;
+
+    /// <summary>For each origin, the highest sequence held with no gap from 1 (L2-017). Cached until the ledger changes.</summary>
+    public IReadOnlyList<Mesh.DigestEntry> Digest()
+    {
+        var version = Interlocked.Read(ref _version);
+        if (_digest is { } cached && cached.Version == version) return cached.Digest;
+
+        var digest = new List<Mesh.DigestEntry>();
+        using (var connection = database.Open())
+        using (var cmd = Command(connection, null, """
+            SELECT o.origin,
+                   CASE WHEN MIN(o.seq) = 1 THEN (
+                       SELECT MIN(e.seq) FROM ledger_events e
+                       WHERE e.origin = o.origin
+                         AND NOT EXISTS (SELECT 1 FROM ledger_events n WHERE n.origin = e.origin AND n.seq = e.seq + 1))
+                   ELSE 0 END
+            FROM ledger_events o GROUP BY o.origin;
+            """))
+        using (var reader = cmd.ExecuteReader())
+            while (reader.Read())
+                if (reader.GetInt64(1) > 0) digest.Add(new Mesh.DigestEntry(Guid.Parse(reader.GetString(0)), reader.GetInt64(1)));
+        _digest = (version, digest);
+        return digest;
+    }
+
+    /// <summary>An origin's events from <paramref name="from"/> to <paramref name="to"/>, in sequence order, at most <paramref name="limit"/>.</summary>
+    public IReadOnlyList<LedgerEvent> Range(Guid origin, long from, long to, int limit)
+    {
+        var events = new List<LedgerEvent>();
+        using var connection = database.Open();
+        using var cmd = Command(connection, null,
+            "SELECT body FROM ledger_events WHERE origin = $o AND seq BETWEEN $f AND $t ORDER BY seq LIMIT $l;",
+            ("$o", origin.ToString()), ("$f", from), ("$t", to), ("$l", limit));
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read()) events.Add(JsonSerializer.Deserialize<LedgerEvent>(reader.GetString(0), LedgerJson.Options)!);
+        return events;
     }
 
     /// <summary>The highest sequence number stored for an origin, or 0.</summary>

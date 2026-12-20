@@ -146,8 +146,13 @@ public sealed class PeerTable(TimeProvider time, IRealtimeNotifier notifier)
 }
 
 /// <summary>Builds this node's Announce from its current state (L2-008).</summary>
-public sealed class LocalAnnouncement(CurrentNode current, Settings.NodeCapabilities capabilities, Settings.NodeSettingsStore settings, JobWorker worker)
+public sealed class LocalAnnouncement(CurrentNode current, Settings.NodeCapabilities capabilities, Settings.NodeSettingsStore settings, JobWorker worker,
+    LedgerStore store)
 {
+    /// <summary>Digest entries per announcement, so it fits one datagram; with more origins, announcements take turns (L2-017).</summary>
+    public const int MaxDigestEntries = 20;
+    private int _digestOffset;
+
     public Announce Build(IPEndPoint endpoint)
     {
         var slots = worker.Slots;
@@ -161,7 +166,15 @@ public sealed class LocalAnnouncement(CurrentNode current, Settings.NodeCapabili
             Math.Max(0, slots - running.Count),
             settings.Current.Accepting, // L2-024 AC1
             running,
-            Digest: []);     // the ledger digest comes with 045 (anti-entropy)
+            Digest: NextDigest()); // L2-017
+    }
+
+    private IReadOnlyList<DigestEntry> NextDigest()
+    {
+        var digest = store.Digest();
+        if (digest.Count <= MaxDigestEntries) return digest;
+        var start = Interlocked.Add(ref _digestOffset, MaxDigestEntries) - MaxDigestEntries;
+        return Enumerable.Range(0, MaxDigestEntries).Select(i => digest[(int)((uint)(start + i) % digest.Count)]).ToList();
     }
 }
 
@@ -242,6 +255,7 @@ public sealed class PresenceService(
                     case Announce announce:
                         messenger.MarkReachable(m.Header.Sender);
                         peers.Seen(m.Header.Sender, m.From, announce);
+                        await session.RaiseBroadcastAsync(m); // its digest drives anti-entropy (L2-017)
                         break;
                     case Leave:
                         peers.Left(m.Header.Sender);
