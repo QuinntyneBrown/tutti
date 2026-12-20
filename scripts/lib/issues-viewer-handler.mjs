@@ -327,7 +327,10 @@ export function createIssuesViewerHandler(siteRoot, defaults = {}) {
           return;
         }
         const content = await fs.readFile(file, 'utf8');
-        sendJson(200, { path: path.relative(rootDir, file).split(path.sep).join('/'), content });
+        // `file` is a real path, so relate it to the real root: on macOS a
+        // checkout under /var is really under /private/var.
+        const realRoot = await fs.realpath(rootDir);
+        sendJson(200, { path: path.relative(realRoot, file).split(path.sep).join('/'), content });
         return;
       }
 
