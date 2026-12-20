@@ -2,7 +2,7 @@
 
 ## Overview
 
-`tutti` sends jobs to Tutti from a terminal or a script, as a client program with its own token (L2-059). It has `submit` and `jobs` (119), `wait` (120), `cancel` (121) and `--cacert` (122); `follow` comes in 123. It is a .NET console app, published self-contained beside the node, so the computer needs no .NET. The installers put it on the user's `PATH`.
+`tutti` sends jobs to Tutti from a terminal or a script, as a client program with its own token (L2-059). It has `submit` and `jobs` (119), `wait` (120), `cancel` (121), `--cacert` (122) and `follow` (123). It is a .NET console app, published self-contained beside the node, so the computer needs no .NET. The installers put it on the user's `PATH`.
 
 - **client token** — read only from `TUTTI_TOKEN`, never from an argument, so it stays out of shell history and process lists
 - **address** — `--url`, else `TUTTI_URL`, else `https://tutti.local`; from another device, `https://<name>.local:7443` (L2-075)
@@ -53,6 +53,12 @@
     - Neither cancels the job.
   - Another client's job, or a missing one, is "No job <id> for this token", exit 4.
   - With `--wait`, `submit` prints "Job <id>" on standard error, so standard output carries only the output.
+- **`tutti follow <job ID>`** and **`tutti submit --follow`** (`Commands/FollowCommand.cs`, L2-083)
+  - It does what `wait` does, with the same options, and also prints the agent's lines on standard error as the agent prints them. An `OutputFollower` reads them from `GET /api/jobs/{id}/output` with `Accept: text/event-stream`, the stream the job's page uses (L2-038), while `WaitAsync` reads the status. Both write to one synchronised standard error.
+  - That route is now a client route for the client's own jobs (`ClientRoutes`, `OutputEndpoint`): another job is `404`, and the UI session reads it as before. A job running on a peer is relayed by the computer that holds the token, as for the UI.
+  - **No line lost or printed twice.** Each connection starts with a `snapshot` of every line so far, then `output` batches, then `end`. The follower counts the lines of each connection and prints only those past the count already printed. It connects again after a drop, after `end` while the job has not ended (a queued job's stream ends at once), and after 60 s without even a keep-alive.
+  - When the job ends, `WaitAsync` asks the follower to finish: one last pass prints the lines it has not printed, within 10 s, before the output.
+  - Ctrl+C prints "Stopped following. The job keeps running; cancel it with: tutti cancel <job ID>" and exits 130. `submit` takes `--wait` or `--follow`, not both.
 - **`tutti cancel <job ID> [--wait]`** (`Commands/CancelCommand.cs`)
   - It sends `POST /api/jobs/{id}/cancel` (L2-067) and prints "Cancelling <job ID>".
   - With `--wait` it reads the job, as `wait` does, until it is `Cancelled` (exit 0). A job that finishes another way first is "The job finished as <status> before it could be cancelled", exit 4.
@@ -78,6 +84,7 @@
 | --- | --- | --- |
 | [`L2-080`](../../../specs/L2.md#l2-080-tutti-wait) | [`L1-024`](../../../specs/L1.md#l1-024-the-tutti-command) | `tutti wait` and `tutti submit --wait`: the output on standard output, status changes on standard error, retrying after a dropped connection, and exit codes 0, 1, 6, 7 and 130. |
 | [`L2-081`](../../../specs/L2.md#l2-081-tutti-cancel) | [`L1-024`](../../../specs/L1.md#l1-024-the-tutti-command) | `tutti cancel`, with `--wait`, and its two refusals. |
+| [`L2-083`](../../../specs/L2.md#l2-083-tutti-follow) | [`L1-024`](../../../specs/L1.md#l1-024-the-tutti-command) | `tutti follow` and `submit --follow`: the agent's lines as they come, each once across dropped connections, on the job's output stream, now a client route. |
 | [`L2-082`](../../../specs/L2.md#l2-082-tutti-certificate-option) | [`L1-024`](../../../specs/L1.md#l1-024-the-tutti-command) | `--cacert` and `TUTTI_CA_CERT`: Tutti's authority trusted as well as the system's, with the host name always checked. |
 | [`L2-079`](../../../specs/L2.md#l2-079-tutti-submit-and-tutti-jobs) | [`L1-024`](../../../specs/L1.md#l1-024-the-tutti-command) | `tutti submit` and `tutti jobs`, with the token from `TUTTI_TOKEN` only, the address from `--url`, `TUTTI_URL` or `https://tutti.local`, the options of a draft, a random idempotency key sent again after a lost answer, the exit codes, and `tutti` on the user's `PATH` after installing. |
 
@@ -98,6 +105,10 @@
 ### Wait for a job
 
 ![Wait for a job — The tutti command](diagrams/sequence-wait.png)
+
+### Follow a job, across a dropped connection
+
+![Follow a job, across a dropped connection — The tutti command](diagrams/sequence-follow.png)
 
 ## Notes
 

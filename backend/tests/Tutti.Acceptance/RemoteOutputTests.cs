@@ -1,4 +1,4 @@
-// Traces to: L2-038 AC1 (jobs running on a peer)
+// Traces to: L2-038 AC1 (jobs running on a peer), L2-083 AC5 (a client following its job on a peer)
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -133,6 +133,54 @@ public sealed class RemoteOutputTests : IAsyncDisposable
 
         Assert.Equal("end", (await NextEvent(stream)).Name);
     }
+
+    // L2-083 AC5: a client follows its job on the computer that holds its token, while a peer runs it.
+    [Fact]
+    public async Task A_client_streams_its_own_job_from_a_peer()
+    {
+        var a = Node("a");
+        var b = Node("b");
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        b.Services.GetRequiredService<FakeAgentRunner>().Streaming = async (_, write, _) =>
+        {
+            await write("Cloned ledger at main");
+            await gate.Task;
+            await write("Running tests");
+            return new AgentRunResult(0, false);
+        };
+        await b.InstallFakeAgentAsync();
+        var owner = await b.CreateSessionClientAsync();
+        Assert.Equal(HttpStatusCode.OK, (await owner.PutAsJsonAsync("/api/node/settings", new JsonObject { ["accepting"] = true })).StatusCode);
+        var (token, _) = await JobEventStreamTests.TokenAsync(a, "Laptop CLI");
+        var client = JobEventStreamTests.Bearer(a, token);
+        var sent = await client.PostAsJsonAsync("/api/jobs", new JsonObject
+        {
+            ["kind"] = "implement",
+            ["title"] = "Follow a job on a peer",
+            ["prompt"] = $"Print things {Guid.NewGuid()}",
+        });
+        Assert.Equal(HttpStatusCode.Accepted, sent.StatusCode);
+        var id = (await sent.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid();
+        var log = b.Services.GetRequiredService<OutputLog>();
+        var peers = a.Services.GetRequiredService<PeerTable>();
+        await Drive(() => log.Read(id).Count == 1 && peers.Snapshot().Any(p => p.RunningJobs.Contains(id)));
+
+        var request = new HttpRequestMessage(HttpMethod.Get, $"/api/jobs/{id}/output");
+        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/event-stream"));
+        var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var stream = new SseReader(await response.Content.ReadAsStreamAsync());
+        var (name, data) = await NextEvent(stream);
+        Assert.Equal("snapshot", name);
+        Assert.Equal(["Cloned ledger at main"], Texts(data));
+
+        gate.SetResult();
+        (name, data) = await NextEvent(stream);
+        Assert.Equal("output", name);
+        Assert.Equal(["Running tests"], Texts(data));
+        Assert.Equal("end", (await NextEvent(stream)).Name);
+    }
+
 
     // Closing the drawer ends the subscription on the peer.
     [Fact]

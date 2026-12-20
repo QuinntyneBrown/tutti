@@ -43,8 +43,9 @@ public static class WaitCommand
         using (api) return await WaitAsync(api, id, settings, context);
     }
 
-    public static async Task<int> WaitAsync(TuttiApi api, Guid id, Settings settings, CliContext context)
+    public static async Task<int> WaitAsync(TuttiApi api, Guid id, Settings settings, CliContext context, OutputFollower? follower = null)
     {
+        var verb = follower is null ? "waiting" : "following";
         using var deadline = settings.Timeout is { } t ? new CancellationTokenSource(t) : new CancellationTokenSource();
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(context.Cancel, deadline.Token);
         var first = context.PollInterval ?? TimeSpan.FromSeconds(1);
@@ -88,20 +89,26 @@ public static class WaitCommand
                 if (waiting is { Length: > 0 } && waiting != waitingShown && !settings.Quiet) await context.Error.WriteLineAsync(waiting);
                 waitingShown = waiting;
 
-                if (status is "Succeeded" or "Failed" or "Cancelled") return await EndAsync(job, status, settings, context);
+                if (status is "Succeeded" or "Failed" or "Cancelled")
+                {
+                    if (follower is not null) await follower.FinishAsync(); // the lines not printed yet come first
+                    return await EndAsync(job, status, settings, context);
+                }
                 await Task.Delay(delay, stop.Token);
                 delay = delay + first > most ? most : delay + first;
             }
         }
         catch (OperationCanceledException) when (context.Cancel.IsCancellationRequested)
         {
-            await context.Error.WriteLineAsync($"Stopped waiting. The job keeps running; cancel it with: tutti cancel {id}");
+            await context.Error.WriteLineAsync($"Stopped {verb}. The job keeps running; cancel it with: tutti cancel {id}");
             return Interrupted;
         }
         catch (OperationCanceledException) when (deadline.IsCancellationRequested)
         {
             var still = shown is { } s && s.StartsWith("Running", StringComparison.Ordinal) ? "running" : (shown ?? "waiting").ToLowerInvariant();
-            await context.Error.WriteLineAsync($"Stopped waiting after {settings.TimeoutText}. The job is still {still}; tutti wait {id} waits again.");
+            await context.Error.WriteLineAsync(follower is null
+                ? $"Stopped waiting after {settings.TimeoutText}. The job is still {still}; tutti wait {id} waits again."
+                : $"Stopped following after {settings.TimeoutText}. The job is still {still}; tutti follow {id} follows it again.");
             return TimedOut;
         }
     }

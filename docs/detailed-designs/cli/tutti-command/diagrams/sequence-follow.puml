@@ -1,0 +1,39 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — Follow a job, across a dropped connection — The tutti command
+
+actor "Person" as p
+participant "tutti follow" as f
+participant "OutputFollower" as o
+participant "WaitAsync" as w
+participant "Node" as n
+
+p -> f : tutti follow <id>
+f -> o : start
+f -> w : read the status
+o -> n : GET /api/jobs/{id}/output\nAccept: text/event-stream, Bearer token
+n --> o : snapshot [line 1 … line 10]
+o --> p : stderr: line 1 … line 10 (printed = 10)
+w -> n : GET /api/jobs/{id}
+n --> w : Running, nodeName
+w --> p : stderr: "Running on Kofi's ThinkPad"
+== the connection drops ==
+o -> o : wait, then connect again
+o -> n : GET /api/jobs/{id}/output
+n --> o : snapshot [line 1 … line 30]
+o -> o : skip lines 1 … 10
+o --> p : stderr: line 11 … line 30
+n --> o : output [line 31 … line 50], end
+o --> p : stderr: line 31 … line 50
+w -> n : GET /api/jobs/{id}
+n --> w : Succeeded, result.output
+w -> o : FinishAsync
+o -> n : one last pass
+n --> o : snapshot [line 1 … line 50], end
+o -> o : nothing new
+w --> p : stdout: the output; exit 0
+@enduml

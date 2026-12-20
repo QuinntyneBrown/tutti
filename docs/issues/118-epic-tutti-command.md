@@ -1,6 +1,6 @@
 # 118 — Epic: The tutti command
 
-**Status:** Open · **Type:** Epic · **Journey:** J22 · **Effort:** 8 days
+**Status:** Completed · **Type:** Epic · **Journey:** J22 · **Effort:** 8 days
 
 Parent epic: [093 — Epic: Client programs run jobs on Tutti](093-epic-client-programs.md)
 
@@ -22,7 +22,7 @@ Tick a slice when its issue is Completed. Each slice ships on its own and can be
 - [x] [120 — tutti wait prints the job's output](120-tutti-wait.md) — 1.5 days
 - [x] [121 — tutti cancel](121-tutti-cancel.md) — 0.5 day
 - [x] [122 — The tutti certificate file option](122-tutti-cacert-option.md) — 1 day
-- [ ] [123 — tutti follow](123-tutti-follow.md) — 2 days
+- [x] [123 — tutti follow](123-tutti-follow.md) — 2 days
 
 ## Requirements
 

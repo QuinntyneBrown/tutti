@@ -24,11 +24,14 @@ public static class TuttiCli
               --callback <url>              Tutti calls it when the job ends; the secret is read from TUTTI_CALLBACK_SECRET
               --repo <url>[@ref]            The repository to work in
               --wait                        Then wait for it, as tutti wait does
+              --follow                      Then follow it, as tutti follow does
           tutti jobs [--status <status>]    Your jobs, newest first: active, done, queued, running, succeeded, failed, cancelled
           tutti wait <job ID>               Wait until the job ends, then print its output
               --pretty                      Indent JSON output
               --quiet                       Don't print status changes on standard error
               --timeout <time>              Stop waiting after it, such as 30s or 10m; the job keeps running
+          tutti follow <job ID>             Print the agent's lines as it prints them, then the output, as tutti wait
+                                            does; it takes the same options
           tutti cancel <job ID>             Cancel a job you sent
               --wait                        Until it is cancelled
           tutti --version                   The version
@@ -70,6 +73,8 @@ public static class TuttiCli
                     return await WaitCommand.RunAsync(rest, context);
                 case ["cancel", .. var rest]:
                     return await CancelCommand.RunAsync(rest, context);
+                case ["follow", .. var rest]:
+                    return await FollowCommand.RunAsync(rest, context);
                 default:
                     // Options may come first: tutti --url <address> submit "…".
                     if (Leading(args) is { } reordered) return await RunAsync(reordered, context);
@@ -83,7 +88,7 @@ public static class TuttiCli
         }
     }
 
-    private static readonly string[] Commands = ["submit", "jobs", "wait", "cancel"];
+    private static readonly string[] Commands = ["submit", "jobs", "wait", "cancel", "follow"];
 
     /// <summary>Options every command takes (<c>--url</c>, <c>--cacert</c>) before the command move after it; null if none lead.</summary>
     private static string[]? Leading(string[] args)

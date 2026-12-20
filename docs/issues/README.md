@@ -208,12 +208,12 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 115 | [Accept client calls from the home network, and refuse the internet](115-home-network-access.md) | Slice | Completed |
 | 116 | [Show the owner how to trust the certificate on each device](116-trust-certificate-on-devices.md) | Slice | Completed |
 | 117 | [Allow each web app's origin, set per client token (CORS)](117-cors-per-client-token.md) | Slice | Completed |
-| 118 | [Epic: The tutti command](118-epic-tutti-command.md) | Epic | Open |
+| 118 | [Epic: The tutti command](118-epic-tutti-command.md) | Epic | Completed |
 | 119 | [tutti submit and tutti jobs](119-tutti-submit-and-jobs.md) | Slice | Completed |
 | 120 | [tutti wait prints the job's output](120-tutti-wait.md) | Slice | Completed |
 | 121 | [tutti cancel](121-tutti-cancel.md) | Slice | Completed |
 | 122 | [The tutti certificate file option](122-tutti-cacert-option.md) | Slice | Completed |
-| 123 | [tutti follow](123-tutti-follow.md) | Slice | Open |
+| 123 | [tutti follow](123-tutti-follow.md) | Slice | Completed |
 | 124 | [Epic: Client API docs and examples](124-epic-client-api-docs.md) | Epic | Open |
 | 125 | [Client API reference and OpenAPI document](125-client-api-reference.md) | Slice | Open |
 | 126 | [curl examples](126-curl-examples.md) | Slice | Open |

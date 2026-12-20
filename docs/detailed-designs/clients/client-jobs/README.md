@@ -20,7 +20,7 @@ A client program sends jobs to the same `POST /api/jobs` the Tutti app uses, wit
 - **`JobSubmission.Submit(draft, retryOf, client)`**:
   - Each `dependsOn` must name a job that exists and, for a client, one it sent. Otherwise the answer is `400` `unknown-dependency` "There is no job <id>.", so a client cannot learn that other jobs exist.
   - The dedup identity (`DedupIdentity.Of(draft, clientId)`) puts `client` and the client's ID before the usual parts, so two clients posting the same draft get a job each, and a client posting it again gets its own job back with `deduplicated: true`. A UI job's identity is unchanged, so stored identities need no rehash.
-- **`ClientRoutes`** now allows `POST /api/jobs`, `GET /api/jobs`, `GET /api/jobs/{id}` and `GET /api/jobs/{id}/events`. `POST /api/jobs/{id}/retry` stays an owner route (`403`). Cancel comes with issue 104, and the output with 102.
+- **`ClientRoutes`** now allows `POST /api/jobs`, `GET /api/jobs`, `GET /api/jobs/{id}` and `GET /api/jobs/{id}/events`. `POST /api/jobs/{id}/retry` stays an owner route (`403`). Cancel comes with issue 104, and the output with 102. Issue 123 adds `GET /api/jobs/{id}/output` for the client's own jobs, for `tutti follow`.
 - **Limits**: the Jobs page shows the client with issue 099. A client's own event stream comes with issue 108.
 
 ## Requirements

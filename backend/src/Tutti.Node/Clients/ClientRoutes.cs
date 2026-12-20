@@ -14,6 +14,8 @@ public static class ClientRoutes
         ("GET", ["api", "jobs"]),
         ("GET", ["api", "jobs", "{id}"]),
         ("GET", ["api", "jobs", "{id}", "events"]),
+        // L2-083: tutti follow reads the output stream of the client's own jobs.
+        ("GET", ["api", "jobs", "{id}", "output"]),
         ("POST", ["api", "jobs", "{id}", "cancel"]),
     ];
 

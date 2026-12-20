@@ -51,8 +51,7 @@ public sealed class TuttiApi : IDisposable
             }
             catch (HttpRequestException e) when (Untrusted(e))
             {
-                throw new CliFailure(ExitCodes.Unreachable,
-                    $"The certificate of {_base.Host} is not trusted. Pass --cacert <file> with Tutti's certificate authority, which you can download in Tutti, under Clients & network, then Network.");
+                throw UntrustedFailure();
             }
             catch (Exception e) when (e is HttpRequestException or IOException or TaskCanceledException && !cancel.IsCancellationRequested)
             {
@@ -78,6 +77,41 @@ public sealed class TuttiApi : IDisposable
             throw Refusal(response.StatusCode, parsed as JsonObject, answer);
         }
     }
+
+    /// <summary>
+    /// Opens a Server-Sent Events stream (L2-083): the answer once its headers arrive, its body still to read. It is not
+    /// tried again here; the caller connects again after a drop.
+    /// </summary>
+    public async Task<HttpResponseMessage> StreamAsync(string path, CancellationToken cancel)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(_base, path));
+        request.Headers.Accept.ParseAdd("text/event-stream");
+        HttpResponseMessage response;
+        try
+        {
+            response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancel);
+        }
+        catch (HttpRequestException e) when (Untrusted(e))
+        {
+            throw UntrustedFailure();
+        }
+        catch (Exception e) when (e is HttpRequestException or IOException or TaskCanceledException && !cancel.IsCancellationRequested)
+        {
+            throw new CliFailure(ExitCodes.Unreachable, $"Can't reach Tutti at {Show(_base)}: {Reason(e)}");
+        }
+        if (response.IsSuccessStatusCode) return response;
+        using (response)
+        {
+            var answer = await response.Content.ReadAsStringAsync(cancel);
+            JsonNode? parsed = null;
+            try { parsed = answer.Length == 0 ? null : JsonNode.Parse(answer); }
+            catch (JsonException) { }
+            throw Refusal(response.StatusCode, parsed as JsonObject, answer);
+        }
+    }
+
+    private CliFailure UntrustedFailure() => new(ExitCodes.Unreachable,
+        $"The certificate of {_base.Host} is not trusted. Pass --cacert <file> with Tutti's certificate authority, which you can download in Tutti, under Clients & network, then Network.");
 
     private CliFailure Refusal(HttpStatusCode status, JsonObject? problem, string text)
     {

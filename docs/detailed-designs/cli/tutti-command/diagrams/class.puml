@@ -44,6 +44,15 @@ package "Tutti.Cli (assembly tutti)" {
     +WaitAsync(api, id, settings, context) : Task<int>
     +WriteOutputAsync(output, json, pretty, context)
   }
+  class FollowCommand <<static>> {
+    +RunAsync(args, context) : Task<int>
+    +FollowAsync(api, id, settings, context) : Task<int>
+  }
+  class OutputFollower {
+    -printed : int
+    +FinishAsync() : Task
+    +DisposeAsync()
+  }
   class Authorities <<static>> {
     +Read(file, context) : X509Certificate2
     +Trusting(authority) : RemoteCertificateValidationCallback
@@ -94,6 +103,12 @@ TuttiCli --> SubmitCommand
 TuttiCli --> JobsCommand
 TuttiCli --> WaitCommand
 TuttiCli --> CancelCommand
+TuttiCli --> FollowCommand
+SubmitCommand --> FollowCommand : --follow
+FollowCommand --> OutputFollower
+FollowCommand --> WaitCommand
+WaitCommand ..> OutputFollower : FinishAsync
+OutputFollower --> TuttiApi : StreamAsync
 CancelCommand --> Connection
 Connection --> Authorities : --cacert / TUTTI_CA_CERT
 TuttiApi --> Authorities

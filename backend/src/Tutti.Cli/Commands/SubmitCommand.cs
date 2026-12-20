@@ -15,7 +15,7 @@ public static class SubmitCommand
     private static readonly HashSet<string> Options =
         ["--kind", "--title", "--format", "--schema", "--time-limit", "--key", "--callback", "--repo", "--timeout", .. Connection.Global];
 
-    private static readonly HashSet<string> Flags = ["--wait", .. WaitCommand.Flags];
+    private static readonly HashSet<string> Flags = ["--wait", "--follow", .. WaitCommand.Flags];
 
     private static readonly string[] Kinds = ["spec", "design", "implement", "test", "review", "custom"];
 
@@ -23,20 +23,24 @@ public static class SubmitCommand
     {
         var a = Arguments.Parse(args, "submit", Options, Flags);
         var draft = await DraftAsync(a, context);
-        var wait = a.Has("--wait") ? WaitCommand.Read(a) : null;
+        var follow = a.Has("--follow");
+        if (follow && a.Has("--wait")) throw CliFailure.Usage("Use --wait or --follow, not both: --follow waits too.");
+        var wait = a.Has("--wait") || follow ? WaitCommand.Read(a) : null;
         if (wait is null && (a.Has("--pretty") || a.Has("--quiet") || a["--timeout"] is not null))
-            throw CliFailure.Usage("--pretty, --quiet and --timeout go with --wait.");
+            throw CliFailure.Usage("--pretty, --quiet and --timeout go with --wait or --follow.");
         var key = a["--key"] ?? $"tutti-{Guid.NewGuid():N}";
         var (api, _) = Connection.Open(a, context);
         using (api)
         {
             var (body, _) = await api.SendAsync(HttpMethod.Post, "/api/jobs", draft, new Dictionary<string, string> { ["Idempotency-Key"] = key });
             var id = body["jobId"]?.GetValue<string>();
-            // L2-080 AC3: with --wait, standard output is the job's output, so the ID goes to standard error.
+            // L2-080 AC3, L2-083 AC4: with --wait or --follow, standard output is the job's output, so the ID goes to standard error.
             if (wait is not null)
             {
                 await context.Error.WriteLineAsync($"Job {id}");
-                return await WaitCommand.WaitAsync(api, Guid.Parse(id!), wait, context);
+                return follow
+                    ? await FollowCommand.FollowAsync(api, Guid.Parse(id!), wait, context)
+                    : await WaitCommand.WaitAsync(api, Guid.Parse(id!), wait, context);
             }
             await context.Out.WriteLineAsync(id);
             if (body["waiting"]?["message"]?.GetValue<string>() is { Length: > 0 } waiting) await context.Error.WriteLineAsync(waiting);
