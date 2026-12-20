@@ -163,4 +163,4 @@ Work the epics in this order:
 | 082 | [Move the .NET code into a backend folder](082-backend-folder.md) | Slice | Completed |
 | 083 | [Align specs, mocks, design system and UI code with the Magic Patterns design](083-align-with-magic-patterns.md) | Slice | Completed |
 | 084 | [Steady the ledger replication acceptance tests](084-flaky-ledger-replication-tests.md) | Slice | Open |
-| 085 | [Final visual parity pass against Magic Patterns](085-ui-parity-pass.md) | Slice | Open |
+| 085 | [Final visual parity pass against Magic Patterns](085-ui-parity-pass.md) | Slice | Completed |

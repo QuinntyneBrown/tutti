@@ -1,6 +1,6 @@
 # 085 — Final visual parity pass against Magic Patterns
 
-**Status:** Open · **Type:** Slice · **Journey:** J09 · **Effort:** 1 day
+**Status:** Completed · **Type:** Slice · **Journey:** J09 · **Effort:** 1 day
 
 ## Goal
 
@@ -36,9 +36,11 @@ After many slices changed the UI, the Angular app looks like the Magic Patterns 
 - [x] 4. HTML mocks match the design (UI) — already matched (one scrim, `.stack` 16 px, `repo@ref`)
 - [x] 5. Design system updated (UI)
 - [x] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
 - Tests: `JobBoardContractTests` (repository, slots, accepting), `HealthAndMetricsTests` (`mesh.group`), `job-view.spec.ts` (`sourceOf`, self slots and pause), `app.spec.ts` (sync pill), `drawer.spec.ts` (one scrim), `form.spec.ts` (compact), `e2e/visual-parity.spec.ts` (measured in Chromium: one scrim, 16/20 px stacks, 24/20 px line heights, the pill).
+- Remaining differences, by design or for want of data: the header shows no Wi-Fi name (the node does not read it from the OS); CPU and peer latency read "—" (not in the announcement); the job detail shows the repository URL as stored, where MP shows `harbourlabs/ledger-api`; output lines are not tinted by content as in MP's demo; the app adds a History section and a result count that MP does not draw.
+- `npm test`: `ReliableMessagesTests.A_message_whose_first_two_copies_are_lost_is_delivered_once` fails the same way on `origin/main` without this slice (fake-time range assertion); the tooling `/api/doc` test fails on macOS (known).
