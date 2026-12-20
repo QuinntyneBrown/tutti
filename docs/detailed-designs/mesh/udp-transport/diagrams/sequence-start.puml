@@ -1,0 +1,36 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Choose interfaces at start — UDP multicast transport and interface selection
+
+participant "Host" as h
+box "Backend — Tutti.Node" #D1FADF
+  participant "MeshNetworkStartup" as s
+  participant "InterfaceSelector" as sel
+  participant "MeshNetworkStatus" as st
+end box
+participant "INetworkInterfaces" as n
+h -> s : StartAsync
+s -> n : List()
+s -> sel : Select(list, Tutti:Mesh:Interface)
+alt configured name not found
+  sel --> s : interface-not-found, "Network interface not found"
+  s -> s : LogError(name, available names)
+else no usable interface
+  sel --> s : isolated
+  s -> s : LogWarning("isolated mode")
+else
+  sel --> s : connected [Wi-Fi]
+  s -> s : LogInformation("joined on Wi-Fi 192.168.1.20")
+end
+s -> st : Set(selection)
+note over h : The local API and UI keep running in every case
+@enduml

@@ -24,7 +24,11 @@ public sealed class LocalWebHostTests : IDisposable
     private WebApplication BuildRealHost(int port, ListLoggerProvider? logs = null) =>
         NodeApp.Build(
             [$"--Tutti:Web:Port={port}", $"--Tutti:Web:Root={_webRoot}", $"--Tutti:Data:Directory={TestNode.NewDataDirectory()}"],
-            builder => { if (logs is not null) builder.Logging.AddProvider(logs); });
+            builder =>
+            {
+                if (logs is not null) builder.Logging.AddProvider(logs);
+                builder.Services.AddSingleton<Tutti.Node.Seams.INetworkInterfaces, Tutti.Testing.FakeNetworkInterfaces>();
+            });
 
     // L2-042 AC1: the node listens on loopback only, so the LAN address refuses connections.
     [Fact]

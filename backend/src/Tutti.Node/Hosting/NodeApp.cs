@@ -11,6 +11,7 @@ using Tutti.Node.Health;
 using Tutti.Node.Identity;
 using Tutti.Node.Jobs;
 using Tutti.Node.Ledger;
+using Tutti.Node.Mesh;
 using Tutti.Node.Seams;
 using Tutti.Node.Security;
 using Tutti.Node.Storage;
@@ -76,6 +77,14 @@ public static class NodeApp
         builder.Services.AddSingleton<RealtimeHub>();
         builder.Services.AddSingleton<IRealtimeNotifier, RealtimeNotifier>();
         builder.Services.AddHostedService<LedgerChangeFeed>();
+        // L2-010: interface selection at start; the socket opens when the mesh is first used.
+        builder.Services.AddSingleton(sp =>
+            sp.GetRequiredService<IConfiguration>().GetSection(MeshOptions.Section).Get<MeshOptions>() ?? new MeshOptions());
+        builder.Services.AddSingleton<INetworkInterfaces, SystemNetworkInterfaces>();
+        builder.Services.AddSingleton<MeshNetworkStatus>();
+        builder.Services.AddHostedService<MeshNetworkStartup>();
+        builder.Services.AddSingleton<IMeshTransport>(sp => UdpMeshTransport.Open(
+            sp.GetRequiredService<MeshOptions>(), sp.GetRequiredService<MeshNetworkStatus>().Current, sp.GetRequiredService<ILogger<UdpMeshTransport>>()));
         configure?.Invoke(builder);
 
         var app = builder.Build();

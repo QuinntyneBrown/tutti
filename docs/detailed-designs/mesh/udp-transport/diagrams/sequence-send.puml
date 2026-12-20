@@ -1,0 +1,29 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Send and receive — UDP multicast transport and interface selection
+
+participant "MeshSender" as m
+box "Backend — Tutti.Node" #D1FADF
+  participant "UdpMeshTransport" as u
+end box
+participant "Multicast socket :47700" as ms
+participant "Unicast socket :47701" as us
+m -> u : SendMulticastAsync(datagram)
+loop each chosen interface
+  u -> ms : IP_MULTICAST_IF = interface; SendTo(239.255.77.77:47700)
+end
+m -> u : SendUnicastAsync(peer, datagram)
+u -> us : SendTo(peer:47701)
+ms -> u : ReceiveFrom (group traffic)
+us -> u : ReceiveFrom (directed traffic)
+u -> u : one channel, arrival order
+@enduml

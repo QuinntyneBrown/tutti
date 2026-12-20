@@ -26,9 +26,18 @@ public static class NodeEndpoints
                 : Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: "Storage is unavailable"));
 
         // L2-018 AC3 (storage); mesh and agents join in later slices (L2-054).
-        api.MapGet("/health", (NodeHealth health) =>
+        api.MapGet("/health", (NodeHealth health, Tutti.Node.Mesh.MeshNetworkStatus mesh) =>
         {
-            var body = new { status = health.Overall, storage = health.Storage };
+            var network = mesh.Current;
+            var overall = health.Overall == HealthState.Healthy && network.Mode is Tutti.Node.Mesh.MeshModes.Isolated or Tutti.Node.Mesh.MeshModes.InterfaceNotFound
+                ? HealthState.Degraded
+                : health.Overall;
+            var body = new
+            {
+                status = overall,
+                storage = health.Storage,
+                mesh = new { mode = network.Mode, interfaces = network.Interfaces.Select(i => new { name = i.Name, address = i.Address.ToString() }), error = network.Error },
+            };
             return health.Overall == HealthState.Unhealthy
                 ? Results.Json(body, statusCode: StatusCodes.Status503ServiceUnavailable)
                 : Results.Ok(body);

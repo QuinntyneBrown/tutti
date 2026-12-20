@@ -119,6 +119,16 @@ public sealed class FakeProcessRunner : IProcessRunner
     }
 }
 
+/// <summary>Network interfaces that a test sets. Default: one Wi-Fi interface on 192.168.1.20.</summary>
+public sealed class FakeNetworkInterfaces : INetworkInterfaces
+{
+    public static NetworkInterfaceInfo WiFi { get; } = new("Wi-Fi", "Intel(R) Wi-Fi 6E AX211 160MHz", "{wifi}", InterfaceKind.Wireless, true, true, System.Net.IPAddress.Parse("192.168.1.20"), 12);
+
+    public List<NetworkInterfaceInfo> Interfaces { get; set; } = [WiFi];
+
+    public IReadOnlyList<NetworkInterfaceInfo> List() => Interfaces.ToList();
+}
+
 /// <summary>An environment that starts empty, so tests never find the developer's real tools or tokens.</summary>
 public sealed class FakeEnvironment : IProcessEnvironment
 {

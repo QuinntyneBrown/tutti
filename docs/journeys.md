@@ -4,7 +4,7 @@
 | --- | --- | --- | --- | --- |
 | J01 | Track implementation progress | Browse issues, slice progress and linked specs in the Issues Viewer | 3.5 | 86% |
 | J02 | Create a factory | Start a new factory on this computer and get a join code | 6.5 | 0% |
-| J03 | Join a factory | Enter a join code; computer finds peers over encrypted multicast | 21.5 | 28% |
+| J03 | Join a factory | Enter a join code; computer finds peers over encrypted multicast | 21.5 | 42% |
 | J04 | Leave a factory or rotate its secret | Remove this computer, or issue a new secret to members | 6.5 | 0% |
 | J05 | Configure this computer | Set name, slots, job kinds, labels and agent CLI | 13 | 46% |
 | J06 | Consent to accept jobs | Owner allows or pauses agent work on their computer | 2.5 | 0% |

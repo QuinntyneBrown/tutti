@@ -42,6 +42,14 @@ public sealed class TestNode : WebApplicationFactory<Program>
     }
 
     private readonly Dictionary<string, string> _settings = [];
+    private List<Tutti.Node.Seams.NetworkInterfaceInfo>? _interfaces;
+
+    /// <summary>The network interfaces the node sees; call before the node is first used.</summary>
+    public TestNode WithInterfaces(params Tutti.Node.Seams.NetworkInterfaceInfo[] interfaces)
+    {
+        _interfaces = [.. interfaces];
+        return this;
+    }
 
     /// <summary>Adds a configuration setting; call before the node is first used.</summary>
     public TestNode WithSetting(string key, string value)
@@ -80,7 +88,12 @@ public sealed class TestNode : WebApplicationFactory<Program>
         builder.UseSetting("Tutti:Web:Root", WebRoot);
         foreach (var (key, value) in _settings) builder.UseSetting(key, value);
         builder.ConfigureLogging(l => l.AddProvider(Logs));
-        builder.ConfigureTestServices(services => services.AddTuttiFakes());
+        builder.ConfigureTestServices(services =>
+        {
+            services.AddTuttiFakes();
+            if (_interfaces is not null)
+                services.AddSingleton(new FakeNetworkInterfaces { Interfaces = _interfaces });
+        });
     }
 
     public static string NewDataDirectory() => Directory.CreateTempSubdirectory("tutti-data-").FullName;

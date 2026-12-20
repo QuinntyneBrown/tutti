@@ -23,6 +23,28 @@ public interface IMeshTransport
     IAsyncEnumerable<ReceivedDatagram> ReceiveAllAsync(CancellationToken cancellationToken);
 }
 
+public enum InterfaceKind { Ethernet, Wireless, Tunnel, Loopback, Other }
+
+/// <summary>One network interface as the mesh sees it (L2-010).</summary>
+public sealed record NetworkInterfaceInfo(
+    string Name,
+    string Description,
+    string Id,
+    InterfaceKind Kind,
+    bool IsUp,
+    bool SupportsMulticast,
+    IPAddress? IPv4,
+    int Index = 0)
+{
+    public bool IsLoopback => Kind == InterfaceKind.Loopback;
+}
+
+/// <summary>The operating system's network interfaces (L2-010).</summary>
+public interface INetworkInterfaces
+{
+    IReadOnlyList<NetworkInterfaceInfo> List();
+}
+
 /// <summary>What to run for one agent invocation (L1-008).</summary>
 public sealed record AgentRunRequest(string Executable, IReadOnlyList<string> Arguments, string WorkingDirectory, TimeSpan Timeout);
 

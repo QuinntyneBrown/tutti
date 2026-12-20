@@ -1,0 +1,19 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — UDP multicast transport and interface selection
+
+Container_Boundary(m, "Mesh") {
+  Component(startup, "MeshNetworkStartup", "Hosted service", "Selects interfaces at start and logs the choice")
+  Component(selector, "InterfaceSelector", "Pure function", "Usable, non-virtual IPv4 multicast interfaces")
+  Component(status, "MeshNetworkStatus", "Service", "Mode, interfaces, error")
+  Component(udp, "UdpMeshTransport", "IMeshTransport", "Multicast and unicast sockets")
+}
+Component(health, "GET /api/health", "Endpoint", "Reports mesh")
+System_Ext(nics, "INetworkInterfaces", "Seam: the OS interface list")
+Rel(startup, nics, "List()")
+Rel(startup, selector, "Select(interfaces, configured)")
+Rel(startup, status, "Set")
+Rel(udp, status, "Chosen interfaces")
+Rel(health, status, "reads")
+@enduml

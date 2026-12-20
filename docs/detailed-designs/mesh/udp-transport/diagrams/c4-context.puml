@@ -1,0 +1,13 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — UDP multicast transport and interface selection
+
+Person(owner, "Computer owner", "Can name one interface in settings")
+System(node, "Tutti node", "Joins 239.255.77.77:47700 on the LAN interfaces")
+System_Ext(peers, "Peer nodes", "Same subnet")
+System_Ext(os, "Operating system", "Network interfaces and UDP sockets")
+Rel(owner, node, "Tutti:Mesh:Interface")
+Rel(node, os, "Lists interfaces, opens sockets")
+Rel(node, peers, "Multicast and unicast UDP", "TTL 1")
+@enduml

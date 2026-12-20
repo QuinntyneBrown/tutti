@@ -1,0 +1,52 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — UDP multicast transport and interface selection
+
+class NetworkInterfaceInfo <<record>> {
+  +Name, Description, Id
+  +IsUp, IsLoopback, SupportsMulticast
+  +Kind: wireless | ethernet | tunnel | other
+  +IPv4: IPAddress?
+  +Index: int
+}
+interface INetworkInterfaces {
+  +List(): IReadOnlyList<NetworkInterfaceInfo>
+}
+class MeshOptions {
+  +Interface: string?
+  +Group = 239.255.77.77
+  +MulticastPort = 47700
+  +UnicastPort = 47701
+}
+class InterfaceSelector <<static>> {
+  +Select(list, configured): InterfaceSelection
+  +IsVirtual(nic): bool
+}
+class InterfaceSelection <<record>> {
+  +Mode: connected | isolated | interface-not-found
+  +Interfaces: list
+  +Error: string?
+}
+class MeshNetworkStatus {
+  +Current: InterfaceSelection
+}
+class UdpMeshTransport {
+  +Open(options, selection)
+  +SendMulticastAsync / SendUnicastAsync
+  +ReceiveAllAsync
+}
+INetworkInterfaces ..> NetworkInterfaceInfo
+InterfaceSelector ..> InterfaceSelection
+MeshNetworkStatus --> InterfaceSelection
+UdpMeshTransport ..> MeshOptions
+UdpMeshTransport ..> InterfaceSelection
+@enduml
