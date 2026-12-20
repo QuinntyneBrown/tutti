@@ -153,7 +153,15 @@ export function createGateway(options = {}) {
         up.pipe(res);
       },
     );
-    upstream.on('error', () => {
+    upstream.on('error', (err) => {
+      // While the node restarts (a redeploy), hold page loads and other reads for up to 20 s instead
+      // of answering 502 at once. Only bodiless GET/HEAD are retried; they are safe to send again.
+      const retries = req.gatewayRetries ?? 0;
+      if (err.code === 'ECONNREFUSED' && (req.method === 'GET' || req.method === 'HEAD') && retries < 40 && !res.headersSent) {
+        req.gatewayRetries = retries + 1;
+        setTimeout(() => proxyToApi(req, res), 500);
+        return;
+      }
       if (!res.headersSent) {
         res.writeHead(502, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
         res.end('Bad Gateway');
@@ -161,7 +169,8 @@ export function createGateway(options = {}) {
         res.destroy();
       }
     });
-    req.pipe(upstream);
+    if (req.readableEnded) upstream.end(); // a retry: the bodiless request was already read
+    else req.pipe(upstream);
   }
 
   function refuse(res, status, text) {
