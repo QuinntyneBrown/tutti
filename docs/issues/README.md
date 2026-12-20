@@ -162,3 +162,4 @@ Work the epics in this order:
 | 081 | [Frontend Angular workspace with an app and a component library](081-frontend-angular-workspace.md) | Slice | Completed |
 | 082 | [Move the .NET code into a backend folder](082-backend-folder.md) | Slice | Completed |
 | 083 | [Align specs, mocks, design system and UI code with the Magic Patterns design](083-align-with-magic-patterns.md) | Slice | Completed |
+| 084 | [Steady the ledger replication acceptance tests](084-flaky-ledger-replication-tests.md) | Slice | Open |

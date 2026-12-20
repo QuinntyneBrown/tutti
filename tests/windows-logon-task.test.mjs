@@ -11,7 +11,8 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'
 const lib = path.join(repoRoot, 'installer', 'windows', 'lib.ps1');
 const installer = path.join(repoRoot, 'installer', 'windows', 'install.ps1');
 const pwsh = spawnSync('pwsh', ['-NoProfile', '-Command', 'exit 0']).status === 0 ? 'pwsh' : null;
-const skip = pwsh ? false : 'PowerShell 7 (pwsh) is not installed';
+const skip = process.platform !== 'win32' ? 'the installer builds Windows paths and tasks; run on Windows'
+  : pwsh ? false : 'PowerShell 7 (pwsh) is not installed';
 
 // Stubs shadow the ScheduledTasks cmdlets (a function wins over a cmdlet) and log each call.
 const stubs = (log) => `
