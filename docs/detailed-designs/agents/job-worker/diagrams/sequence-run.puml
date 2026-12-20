@@ -24,7 +24,7 @@ w -> l : JobClaimed(self)
 w -> ws : PrepareAsync(job)
 ws --> w : workspace
 w -> l : JobStarted(self)
-w -> r : RunAsync(preamble + prompt, timeout)
+w -> r : RunAsync(preamble + prompt, min(job timeLimitSeconds, profile timeout))
 r -> a : start (argument list)
 loop output
   a --> r : line

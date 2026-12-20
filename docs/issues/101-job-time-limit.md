@@ -1,6 +1,6 @@
 # 101 — Give a job a time limit
 
-**Status:** Open · **Type:** Slice · **Journey:** J19 · **Effort:** 1.5 days
+**Status:** Completed · **Type:** Slice · **Journey:** J19 · **Effort:** 1.5 days
 
 Epic: [100 — Client jobs API](100-epic-client-jobs-api.md)
 
@@ -49,15 +49,17 @@ Write each test first and watch it fail for the expected reason. Each test file 
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
+- [x] 1. L1/L2 requirements added or updated — L2-064 Implemented; L2-020 (the draft gains `timeLimitSeconds`) and L2-030 (the job's limit shortens the timeout)
+- [x] 2. Journeys updated at start — J19 stays 19 days; 39% when this is done
 - [x] 3. Magic Patterns design confirmed (UI) — N/A: no visible change: the designs show no time limit; a job that runs out fails with the summary the page already shows
 - [x] 4. HTML mocks match the design (UI) — N/A: no visible change: the designs show no time limit; a job that runs out fails with the summary the page already shows
 - [x] 5. Design system updated (UI) — N/A: no visible change: the designs show no time limit; a job that runs out fails with the summary the page already shows
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 6. Detailed design written — [agents/job-worker](../detailed-designs/agents/job-worker/README.md) and [jobs/submit-job](../detailed-designs/jobs/submit-job/README.md)
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green — `JobTimeLimitTests.cs` (12 tests, two nodes for a peer that runs the job): the drafts with a limit were refused as an unknown property first
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
 - The rule applies to every job, from a client or from the UI.
+- AC1's 60 s (±2 s) is the runner's: the worker hands it a 60 s timeout when the agent starts, and `ProcessRunner` stops the tree when that timer fires on its `TimeProvider` (SIGTERM, then the tree after 5 s), as for L2-030 AC3. The acceptance tests check the timeout the worker hands over and the summary, without waiting a real minute.
+- A peer still on an older version refuses a draft with `timeLimitSeconds` as an unknown property (L2-046), so such a job runs only on updated computers.

@@ -21,4 +21,7 @@ public sealed record JobDraft
     public string? DedupKey { get; init; }
     public int MaxAttempts { get; init; } = 3;
     public bool PushBranch { get; init; }
+
+    /// <summary>How long the agent may run, in seconds (60-14,400), when shorter than the profile's timeout (L2-064).</summary>
+    public int? TimeLimitSeconds { get; init; }
 }

@@ -22,6 +22,8 @@ public static partial class JobDraftParser
     public const int MaxCapabilities = 16;
     public const int MaxDependencies = 32;
     public const int MaxDedupKey = 128;
+    public const int MinTimeLimitSeconds = 60;
+    public const int MaxTimeLimitSeconds = 14_400;
 
     [GeneratedRegex("^[a-z0-9][a-z0-9:._-]{0,63}$")]
     public static partial Regex CapabilityPattern();
@@ -30,7 +32,7 @@ public static partial class JobDraftParser
     private static partial Regex ScpLikeUrl();
 
     private static readonly HashSet<string> Known =
-        ["kind", "title", "prompt", "repository", "requiredCapabilities", "priority", "dependsOn", "dedupKey", "maxAttempts", "pushBranch"];
+        ["kind", "title", "prompt", "repository", "requiredCapabilities", "priority", "dependsOn", "dedupKey", "maxAttempts", "pushBranch", "timeLimitSeconds"];
 
     public static DraftValidation Parse(JsonElement root)
     {
@@ -96,6 +98,15 @@ public static partial class JobDraftParser
             else Error("pushBranch", "Must be true or false.");
         }
 
+        // L2-064 AC3: a whole number of seconds; "10m", 90.5 or true are refused.
+        int? timeLimit = null;
+        if (root.TryGetProperty("timeLimitSeconds", out var limit) && limit.ValueKind != JsonValueKind.Null)
+        {
+            if (limit.ValueKind == JsonValueKind.Number && limit.TryGetInt32(out var seconds) && seconds is >= MinTimeLimitSeconds and <= MaxTimeLimitSeconds)
+                timeLimit = seconds;
+            else Error("timeLimitSeconds", $"Must be a whole number of seconds from {MinTimeLimitSeconds} to {MaxTimeLimitSeconds:N0}.");
+        }
+
         if (errors.Count > 0) return new DraftValidation(null, errors, code);
         return new DraftValidation(new JobDraft
         {
@@ -109,6 +120,7 @@ public static partial class JobDraftParser
             DedupKey = dedupKey,
             MaxAttempts = maxAttempts,
             PushBranch = pushBranch,
+            TimeLimitSeconds = timeLimit,
         }, errors, null);
     }
 

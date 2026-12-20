@@ -378,6 +378,13 @@ public sealed class JobWorker(
         return installed.FirstOrDefault();
     }
 
+    /// <summary>
+    /// The run's timeout: the shorter of the job's time limit and the profile's timeout (L2-064, L2-030). It is a
+    /// duration from the agent's start, so time in the queue or preparing the workspace never counts.
+    /// </summary>
+    internal static TimeSpan TimeoutFor(JobState job, AgentProfile profile) =>
+        job.Draft.TimeLimitSeconds is { } seconds && TimeSpan.FromSeconds(seconds) < profile.Timeout ? TimeSpan.FromSeconds(seconds) : profile.Timeout;
+
     private async Task RunAsync(JobState job, CancellationToken runToken, CancellationToken stoppingToken)
     {
         var nodeId = ledger.NodeId;
@@ -403,7 +410,8 @@ public sealed class JobWorker(
             var tail = new OutputTail(SummaryLength);
             var dependencies = job.Draft.DependsOn.Select(store.GetJob).OfType<JobState>().ToList();
             var prompt = Preamble(job, workspace.Path!, dependencies) + job.Draft.Prompt;
-            var request = new AgentRunRequest(executable, AgentArguments.Build(profile, prompt, null, workspace.Path!), workspace.Path!, profile.Timeout);
+            var timeout = TimeoutFor(job, profile);
+            var request = new AgentRunRequest(executable, AgentArguments.Build(profile, prompt, null, workspace.Path!), workspace.Path!, timeout);
             logger.LogInformation("Job {JobId}: starting agent {Agent} in {Workspace}", job.JobId, profile.Name, workspace.Path);
 
             var result = await runner.RunAsync(request, raw =>
@@ -422,7 +430,7 @@ public sealed class JobWorker(
                 return;
             }
             logger.LogInformation("Job {JobId}: agent exited with code {ExitCode}{TimedOut}", job.JobId, result.ExitCode, result.TimedOut ? " (timed out)" : "");
-            if (result.TimedOut) Complete(job, nodeId, JobOutcome.Failed, $"Timed out after {profile.Timeout.TotalSeconds:0} s", result.ExitCode);
+            if (result.TimedOut) Complete(job, nodeId, JobOutcome.Failed, $"Timed out after {timeout.TotalSeconds:0} s", result.ExitCode);
             else if (result.StartError is not null) Complete(job, nodeId, JobOutcome.Failed, $"The agent could not be started: {result.StartError}", null);
             else if (result.ExitCode != 0) Complete(job, nodeId, JobOutcome.Failed, tail.ToString(), result.ExitCode);
             else if (job.Draft.PushBranch && workspace.BaseCommit is { } baseCommit)
