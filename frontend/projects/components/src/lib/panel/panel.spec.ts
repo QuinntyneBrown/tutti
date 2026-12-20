@@ -1,4 +1,4 @@
-// Traces to: L2-055 (panels scroll inside from 992 px), L2-056 (each region is a labelled section)
+// Traces to: L2-055 (panels scroll inside from 992 px), L2-056 (each region is a labelled section; AC1/AC2 keyboard-scrollable)
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Panel } from './panel';
@@ -12,6 +12,7 @@ class Host {
   readonly metaMono = signal(false);
   readonly centered = signal(false);
   readonly ruled = signal(false);
+  readonly keyboardScroll = signal(false);
 }
 
 async function render() {
@@ -30,6 +31,19 @@ describe('Panel', () => {
     expect(title.id).toBe('network-title');
     expect(panel.getAttribute('aria-labelledby')).toBe('network-title');
     expect(title.getAttribute('tabindex')).toBe('-1');
+  });
+
+  // L2-056 AC1, AC2 (axe scrollable-region-focusable): a scroll area with nothing focusable in it takes focus itself.
+  it('makes the scroll area a focusable region named by the title when asked', async () => {
+    const { fixture, host, panel } = await render();
+    const scroll = panel.querySelector('.panel__scroll') as HTMLElement;
+    expect(scroll.hasAttribute('tabindex')).toBe(false);
+    expect(scroll.hasAttribute('role')).toBe(false);
+    host.keyboardScroll.set(true);
+    await fixture.whenStable();
+    expect(scroll.getAttribute('tabindex')).toBe('0');
+    expect(scroll.getAttribute('role')).toBe('region');
+    expect(scroll.getAttribute('aria-labelledby')).toBe('network-title');
   });
 
   it('generates a title id when none is given', async () => {

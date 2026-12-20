@@ -1,4 +1,4 @@
-<section tutti-panel heading="Activity" headingId="activity-title" [meta]="time()" metaMono>
+<section tutti-panel heading="Activity" headingId="activity-title" [meta]="time()" metaMono keyboardScroll>
   @if (loading()) {
     <ul class="activity-panel__skeletons" aria-busy="true" aria-label="Loading activity">
       @for (row of [1, 2, 3]; track row) {

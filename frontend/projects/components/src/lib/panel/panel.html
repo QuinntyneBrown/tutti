@@ -6,4 +6,12 @@
   <ng-content select="[tuttiPanelHead]" />
 </div>
 <ng-content select="[tuttiPanelLead]" />
-<div class="panel__scroll" [class.panel__scroll--ruled]="ruled()"><ng-content /></div>
+<div
+  class="panel__scroll"
+  [class.panel__scroll--ruled]="ruled()"
+  [attr.tabindex]="keyboardScroll() ? 0 : null"
+  [attr.role]="keyboardScroll() ? 'region' : null"
+  [attr.aria-labelledby]="keyboardScroll() ? titleId() : null"
+>
+  <ng-content />
+</div>

@@ -36,6 +36,11 @@ export class Panel {
   readonly centerHead = input(false, { transform: booleanAttribute });
   /** Draw a 1px line above the scroll area. */
   readonly ruled = input(false, { transform: booleanAttribute });
+  /**
+   * Make the scroll area a focusable region named by the title, so it scrolls from the keyboard
+   * when it holds nothing focusable, e.g. the Activity feed (WCAG 2.1.1; axe scrollable-region-focusable).
+   */
+  readonly keyboardScroll = input(false, { transform: booleanAttribute });
 
   private readonly generatedId = `tutti-panel-${nextId++}`;
   protected readonly titleId = computed(() => this.headingId() ?? this.generatedId);
