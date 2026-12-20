@@ -1,0 +1,266 @@
+// Traces to: L2-080 (AC1-AC6: tutti wait and tutti submit --wait)
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Microsoft.Extensions.DependencyInjection;
+using Tutti.Acceptance.Support;
+using Tutti.Cli;
+using Tutti.Node.Ledger;
+using Tutti.Node.Seams;
+using Tutti.Testing;
+using static Tutti.Acceptance.JobEventStreamTests;
+
+namespace Tutti.Acceptance;
+
+/// <summary>
+/// <c>tutti wait</c> and <c>tutti submit --wait</c> against a node on a real port (L2-080): the output on standard output,
+/// status changes on standard error, and the exit codes.
+/// </summary>
+public sealed class TuttiWaitTests : IAsyncDisposable
+{
+    private readonly TestNode _node = new();
+    private readonly string _folder = Directory.CreateTempSubdirectory("tutti-wait-").FullName;
+    private readonly TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public async ValueTask DisposeAsync()
+    {
+        _release.TrySetResult();
+        await _node.DisposeAsync();
+        try { Directory.Delete(_folder, recursive: true); } catch (IOException) { }
+    }
+
+    private FakeAgentRunner Agent => _node.Services.GetRequiredService<FakeAgentRunner>();
+
+    private JobState Job(Guid id) => _node.Services.GetRequiredService<LedgerStore>().GetJob(id)!;
+
+    private async Task<(string Url, string Token)> StartAsync()
+    {
+        var url = _node.OnRealPort();
+        await _node.InstallFakeAgentAsync();
+        var (token, _) = await TokenAsync(_node, "Laptop CLI");
+        return (url, token);
+    }
+
+    /// <summary>A job sent with this client's token, with a JSON output and an optional schema.</summary>
+    private async Task<Guid> SendAsync(string token, string url, params string[] args)
+    {
+        var run = await TuttiAsync(token, url, ["submit", .. args]);
+        Assert.True(run.Exit == 0, run.Err);
+        return Guid.Parse(run.Out.Trim());
+    }
+
+    private Task<TuttiCliTests.Run> TuttiAsync(string token, string url, string[] args, CancellationToken cancel = default) =>
+        TuttiCliTests.TuttiAsync(args, new Dictionary<string, string> { ["TUTTI_TOKEN"] = token, ["TUTTI_URL"] = url }, _folder, cancel: cancel);
+
+    // L2-080 AC1
+    [Fact]
+    public async Task A_succeeded_jobs_json_output_is_printed_on_one_compact_line_and_exits_0()
+    {
+        var (url, token) = await StartAsync();
+        Agent.Script = JobOutputTests.Writes("{ \"total\": 3 }");
+        var id = await SendAsync(token, url, "--format", "json", "Count the invoices");
+
+        var run = await TuttiAsync(token, url, ["wait", id.ToString()]);
+
+        Assert.Equal(0, run.Exit);
+        Assert.Equal("{\"total\":3}\n", run.Out);
+
+        var pretty = await TuttiAsync(token, url, ["wait", id.ToString(), "--pretty"]);
+        Assert.Equal("{\n  \"total\": 3\n}\n", pretty.Out.Replace("\r\n", "\n"));
+    }
+
+    [Fact]
+    public async Task Text_output_is_printed_as_it_is()
+    {
+        var (url, token) = await StartAsync();
+        Agent.Script = JobOutputTests.Writes("Three invoices.\nAll paid.");
+        var id = await SendAsync(token, url, "Count the invoices");
+        var run = await TuttiAsync(token, url, ["wait", id.ToString(), "--quiet"]);
+        Assert.Equal(0, run.Exit);
+        Assert.Equal("Three invoices.\nAll paid.\n", run.Out);
+        Assert.Equal("", run.Err);
+    }
+
+    [Fact]
+    public async Task While_waiting_it_says_queued_with_the_reason_then_running_on_the_computer()
+    {
+        var (url, token) = await StartAsync();
+        await WaitingReasonTests.SetAsync(_node, new JsonObject { ["accepting"] = false });
+        Agent.Streaming = async (_, write, ct) =>
+        {
+            await write("working");
+            await _release.Task.WaitAsync(ct);
+            return new AgentRunResult(0, false);
+        };
+        var id = await SendAsync(token, url, "Count the invoices");
+        var waiting = TuttiAsync(token, url, ["wait", id.ToString()]);
+        await Task.Delay(300);
+        await WaitingReasonTests.SetAsync(_node, new JsonObject { ["accepting"] = true });
+        await TestNode.Eventually(() => Job(id).Status == JobStatus.Running);
+        await Task.Delay(300);
+        _release.SetResult();
+
+        var run = await waiting;
+        Assert.Equal(0, run.Exit);
+        var name = (await (await _node.CreateSessionClientAsync()).GetFromJsonAsync<JsonElement>("/api/node/settings")).GetProperty("name").GetString();
+        var lines = run.Err.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => l.TrimEnd()).ToList();
+        Assert.Equal(["Queued",
+            "No computer can take this job. None is accepting jobs. It stays queued until an owner turns on Accept jobs, or you cancel it.",
+            $"Running on {name}", "Succeeded"], lines);
+    }
+
+    // L2-080 AC2
+    [Fact]
+    public async Task A_job_that_fails_its_schema_shows_the_summary_and_each_error_and_exits_1()
+    {
+        var (url, token) = await StartAsync();
+        File.WriteAllText(Path.Combine(_folder, "result.json"),
+            """{ "type": "object", "required": ["total"], "properties": { "total": { "type": "integer" } } }""");
+        Agent.Script = JobOutputTests.Writes("{ \"total\": \"three\" }");
+        var id = await SendAsync(token, url, "--schema", "result.json", "Count the invoices");
+
+        var run = await TuttiAsync(token, url, ["wait", id.ToString(), "--quiet"]);
+
+        Assert.Equal(1, run.Exit);
+        var lines = run.Err.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => l.TrimEnd()).ToList();
+        Assert.StartsWith("The job failed: ", lines[0]);
+        Assert.Contains(lines, l => l.StartsWith("/total: ", StringComparison.Ordinal));
+        Assert.Equal("{\"total\":\"three\"}\n", run.Out); // still given, marked as not matching (L2-066)
+    }
+
+    // L2-080 AC3
+    [Fact]
+    public async Task Submit_with_wait_prints_the_output_and_exits_as_wait_does()
+    {
+        var (url, token) = await StartAsync();
+        Agent.Script = JobOutputTests.Writes("{ \"total\": 3 }");
+        var run = await TuttiAsync(token, url, ["submit", "--wait", "--format", "json", "Count the invoices"]);
+        Assert.Equal(0, run.Exit);
+        Assert.Equal("{\"total\":3}\n", run.Out);
+        Assert.Matches(@"^Job [0-9a-f-]{36}$", run.Err.Split('\n')[0].TrimEnd());
+
+        Agent.Script = (_, _) => Task.FromResult<(IReadOnlyList<string>, AgentRunResult)>((["boom"], new AgentRunResult(2, false)));
+        var failed = await TuttiAsync(token, url, ["submit", "--wait", "--quiet", "Break the build"]);
+        Assert.Equal(1, failed.Exit);
+        Assert.StartsWith("Job ", failed.Err);
+    }
+
+    // L2-080 AC4
+    [Fact]
+    public async Task A_timeout_exits_7_and_leaves_the_job_running()
+    {
+        var (url, token) = await StartAsync();
+        Agent.Streaming = async (_, write, ct) =>
+        {
+            await write("working");
+            await _release.Task.WaitAsync(ct);
+            return new AgentRunResult(0, false);
+        };
+        var id = await SendAsync(token, url, "Run the slow tests");
+        await TestNode.Eventually(() => Job(id).Status == JobStatus.Running);
+
+        var started = DateTime.UtcNow;
+        var run = await TuttiAsync(token, url, ["wait", id.ToString(), "--timeout", "1s", "--quiet"]);
+
+        Assert.Equal(7, run.Exit);
+        Assert.InRange(DateTime.UtcNow - started, TimeSpan.FromSeconds(0.9), TimeSpan.FromSeconds(10));
+        Assert.Equal($"Stopped waiting after 1s. The job is still running; tutti wait {id} waits again.", run.Err.Trim());
+        Assert.Equal(JobStatus.Running, Job(id).Status);
+    }
+
+    // L2-080 AC5
+    [Fact]
+    public async Task When_the_network_drops_while_waiting_it_keeps_trying_and_still_prints_the_output()
+    {
+        var (url, token) = await StartAsync();
+        Agent.Streaming = async (request, write, ct) =>
+        {
+            await write("working");
+            await _release.Task.WaitAsync(ct);
+            File.WriteAllText(request.Environment!["TUTTI_OUTPUT_FILE"]!, "{ \"total\": 3 }");
+            return new AgentRunResult(0, false);
+        };
+        await using var proxy = new DroppingProxy(url, drop: 0);
+        var id = await SendAsync(token, url, "--format", "json", "Count the invoices");
+        var waiting = TuttiAsync(token, proxy.Address, ["wait", id.ToString()]);
+        await TestNode.Eventually(() => Job(id).Status == JobStatus.Running);
+
+        proxy.Down = true; // every connection is refused, as with the Wi-Fi off
+        await Task.Delay(1500);
+        _release.SetResult();
+        await TestNode.Eventually(() => Job(id).Status == JobStatus.Succeeded);
+        await Task.Delay(500);
+        proxy.Down = false;
+
+        var run = await waiting;
+        Assert.Equal(0, run.Exit);
+        Assert.Equal("{\"total\":3}\n", run.Out);
+        Assert.Contains("Lost touch with Tutti. Trying again…", run.Err);
+    }
+
+    // L2-080 AC6
+    [Fact]
+    public async Task A_cancelled_job_says_who_cancelled_it_and_exits_6()
+    {
+        var (url, token) = await StartAsync();
+        Agent.Streaming = async (_, write, ct) =>
+        {
+            await write("working");
+            await Task.Delay(Timeout.Infinite, ct);
+            return new AgentRunResult(0, true);
+        };
+        var id = await SendAsync(token, url, "Run the slow tests");
+        await TestNode.Eventually(() => Job(id).Status == JobStatus.Running);
+        var waiting = TuttiAsync(token, url, ["wait", id.ToString(), "--quiet"]);
+
+        (await Bearer(_node, token).PostAsync($"/api/jobs/{id}/cancel", null)).EnsureSuccessStatusCode();
+
+        var run = await waiting;
+        Assert.Equal(6, run.Exit);
+        Assert.Equal("The job was cancelled by Laptop CLI", run.Err.Trim());
+
+        // Cancelled in the app: by the owner.
+        var other = await SendAsync(token, url, "Run the other slow tests");
+        await TestNode.Eventually(() => Job(other).Status == JobStatus.Running);
+        (await (await _node.CreateSessionClientAsync()).PostAsync($"/api/jobs/{other}/cancel", null)).EnsureSuccessStatusCode();
+        Assert.Equal("The job was cancelled by the owner, in the Tutti app", (await TuttiAsync(token, url, ["wait", other.ToString(), "--quiet"])).Err.Trim());
+    }
+
+    // L2-080: interrupted (Ctrl+C) exits 130 and leaves the job running.
+    [Fact]
+    public async Task Interrupting_exits_130_without_cancelling_the_job()
+    {
+        var (url, token) = await StartAsync();
+        Agent.Streaming = async (_, write, ct) =>
+        {
+            await write("working");
+            await _release.Task.WaitAsync(ct);
+            return new AgentRunResult(0, false);
+        };
+        var id = await SendAsync(token, url, "Run the slow tests");
+        await TestNode.Eventually(() => Job(id).Status == JobStatus.Running);
+
+        using var interrupt = new CancellationTokenSource(TimeSpan.FromMilliseconds(500));
+        var run = await TuttiAsync(token, url, ["wait", id.ToString(), "--quiet"], interrupt.Token);
+
+        Assert.Equal(130, run.Exit);
+        Assert.Equal($"Stopped waiting. The job keeps running; cancel it with: tutti cancel {id}", run.Err.Trim());
+        Assert.Equal(JobStatus.Running, Job(id).Status);
+        Assert.False(Job(id).CancelRequested);
+    }
+
+    [Fact]
+    public async Task Waiting_for_another_clients_job_or_a_bad_id()
+    {
+        var (url, token) = await StartAsync();
+        var (other, _) = await TokenAsync(_node, "Report bot");
+        var theirs = await SendAsync(other, url, "Their job");
+
+        var run = await TuttiAsync(token, url, ["wait", theirs.ToString()]);
+        Assert.Equal(4, run.Exit);
+        Assert.Equal($"No job {theirs} for this token", run.Err.Trim());
+
+        var bad = await TuttiAsync(token, url, ["wait", "not-an-id"]);
+        Assert.Equal(2, bad.Exit);
+    }
+}

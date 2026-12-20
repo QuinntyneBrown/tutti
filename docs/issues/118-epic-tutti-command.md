@@ -19,7 +19,7 @@ Starts when [094](094-epic-client-tokens.md) and [100](100-epic-client-jobs-api.
 Tick a slice when its issue is Completed. Each slice ships on its own and can be tested by a person; work them in this order unless their dependencies allow otherwise.
 
 - [x] [119 — tutti submit and tutti jobs](119-tutti-submit-and-jobs.md) — 3 days
-- [ ] [120 — tutti wait prints the job's output](120-tutti-wait.md) — 1.5 days
+- [x] [120 — tutti wait prints the job's output](120-tutti-wait.md) — 1.5 days
 - [ ] [121 — tutti cancel](121-tutti-cancel.md) — 0.5 day
 - [ ] [122 — The tutti certificate file option](122-tutti-cacert-option.md) — 1 day
 - [ ] [123 — tutti follow](123-tutti-follow.md) — 2 days

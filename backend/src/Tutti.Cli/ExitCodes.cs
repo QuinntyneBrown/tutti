@@ -11,9 +11,12 @@ public static class ExitCodes
 }
 
 /// <summary>Ends a run: <see cref="Exception.Message"/> goes to standard error, and the process exits with <see cref="ExitCode"/>.</summary>
-public sealed class CliFailure(int exitCode, string message) : Exception(message)
+public sealed class CliFailure(int exitCode, string message, System.Net.HttpStatusCode? status = null) : Exception(message)
 {
     public int ExitCode { get; } = exitCode;
+
+    /// <summary>The answer's status, when Tutti refused the request.</summary>
+    public System.Net.HttpStatusCode? Status { get; } = status;
 
     public static CliFailure Usage(string message) => new(ExitCodes.Usage, message);
 }

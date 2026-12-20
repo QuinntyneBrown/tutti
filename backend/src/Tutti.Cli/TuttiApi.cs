@@ -82,7 +82,7 @@ public sealed class TuttiApi : IDisposable
         var title = problem?["title"]?.GetValue<string>();
         var detail = problem?["detail"]?.GetValue<string>();
         if (status is HttpStatusCode.Unauthorized or HttpStatusCode.TooManyRequests)
-            return new CliFailure(ExitCodes.Token, $"Tutti refused the token: {detail ?? title ?? status.ToString()}");
+            return new CliFailure(ExitCodes.Token, $"Tutti refused the token: {detail ?? title ?? status.ToString()}", status);
         if ((int)status >= 500)
             return new CliFailure(ExitCodes.Unreachable, $"Tutti at {Show(_base)} answered {(int)status} {title ?? status.ToString()}.");
         var lines = new StringBuilder($"Tutti refused the request: {title ?? (text.Length > 0 ? text : status.ToString())}");
@@ -91,7 +91,7 @@ public sealed class TuttiApi : IDisposable
             foreach (var (field, messages) in errors)
                 foreach (var message in messages as JsonArray ?? [])
                     lines.Append($"\n  {(field.Length == 0 ? "body" : field)}: {message}");
-        return new CliFailure(ExitCodes.Refused, lines.ToString());
+        return new CliFailure(ExitCodes.Refused, lines.ToString(), status);
     }
 
     private static bool Untrusted(HttpRequestException e) =>

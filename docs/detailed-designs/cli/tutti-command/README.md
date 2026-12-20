@@ -1,8 +1,8 @@
-# The tutti command: submit and jobs
+# The tutti command
 
 ## Overview
 
-`tutti` sends jobs to Tutti from a terminal or a script, as a client program with its own token (L2-059). This slice gives it `submit` and `jobs`; `wait`, `cancel`, `--cacert` and `follow` come in 120 to 123. It is a .NET console app, published self-contained beside the node, so the computer needs no .NET. The installers put it on the user's `PATH`.
+`tutti` sends jobs to Tutti from a terminal or a script, as a client program with its own token (L2-059). It has `submit` and `jobs` (119) and `wait` (120); `cancel`, `--cacert` and `follow` come in 121 to 123. It is a .NET console app, published self-contained beside the node, so the computer needs no .NET. The installers put it on the user's `PATH`.
 
 - **client token** — read only from `TUTTI_TOKEN`, never from an argument, so it stays out of shell history and process lists
 - **address** — `--url`, else `TUTTI_URL`, else `https://tutti.local`; from another device, `https://<name>.local:7443` (L2-075)
@@ -18,11 +18,15 @@
 
     | Exit | When |
     | --- | --- |
-    | 0 | done |
+    | 0 | done; the job `Succeeded` |
+    | 1 | the job `Failed` |
     | 2 | wrong usage, or a bad schema file |
     | 3 | `TUTTI_TOKEN` missing, or the token refused (`401`, or `429` for too many failed sign-ins) |
     | 4 | Tutti refused the request: its title, detail and each field error |
     | 5 | Tutti can't be reached, answers `5xx`, or its certificate is not trusted |
+    | 6 | the job was `Cancelled` |
+    | 7 | `--timeout` reached; the job goes on |
+    | 130 | Ctrl+C; the job goes on |
 
 - **`tutti submit <prompt>`** (`Commands/SubmitCommand.cs`)
   - The prompt is the words given, or standard input with `-`. Kind `custom` and the prompt's first non-empty line, cut at 200 characters, are the defaults; `--kind` and `--title` override them.
@@ -35,6 +39,20 @@
   - It pages through `GET /api/jobs?limit=200` by `nextCursor`. A token sees only its own jobs (L2-062), newest first.
   - It prints a header and one row per job: the full ID, status, the time it was sent in local time (`yyyy-MM-dd HH:mm`) and the title.
   - With no jobs it prints nothing and says "No jobs." on standard error. An unknown status is the node's `400`, exit 4.
+- **`tutti wait <job ID>`** and **`tutti submit --wait`** (`Commands/WaitCommand.cs`)
+  - It reads `GET /api/jobs/{id}` until the job ends: after 1 s, then 1 s longer each time, up to 5 s apart.
+  - Each change goes to standard error: "Queued", the `waiting` message (L2-069), "Running on <computer>", "Blocked until the jobs it depends on finish" and "Succeeded". `--quiet` leaves them out.
+  - The job's answer now carries `nodeName`, the name of the computer that holds it (`ComputerNames`: this computer's settings, or the peer table). Like `waiting`, it is worked out as the answer is read and never stored. A client token can't read the peers.
+  - **Output.** `result.output` goes to standard output: text as it is, and JSON (when the draft's `output.format` is `json`) on one compact line, or indented with `--pretty`. A line break is added if the output has none.
+  - **Failed** prints "The job failed: <summary>" and each `outputErrors` item as `<path>: <message>`, and still prints the output (L2-066).
+  - **Cancelled** prints "The job was cancelled by <client>", or "by the owner, in the Tutti app" when `cancelledBy` is empty.
+  - **Lost touch.** When Tutti can't be reached, it says "Lost touch with Tutti. Trying again…" once, and keeps trying every 5 s until it answers or the timeout ends.
+  - **Stopping.**
+    - `--timeout <duration>` stops with "Stopped waiting after <duration>. The job is still running; tutti wait <id> waits again." and exit 7.
+    - Ctrl+C (`CliContext.Cancel`, set by `Console.CancelKeyPress`) stops with "Stopped waiting. The job keeps running; cancel it with: tutti cancel <id>" and exit 130.
+    - Neither cancels the job.
+  - Another client's job, or a missing one, is "No job <id> for this token", exit 4.
+  - With `--wait`, `submit` prints "Job <id>" on standard error, so standard output carries only the output.
 - **Calls** (`TuttiApi.cs`)
   - One `HttpClient`, 30 s timeout, `Authorization: Bearer`, `User-Agent: tutti/<version>`.
   - A lost answer is sent again: a connection error, an ended stream, a timeout, or a `502`/`503`/`504` from the gateway. Each command makes at most 3 attempts, 1 s then 2 s apart, with the same body and headers. So the same `Idempotency-Key` returns the job the first attempt made (L2-068), and exactly one job exists.
@@ -51,6 +69,7 @@
 
 | L2 ID | Refines (L1) | Requirement |
 | --- | --- | --- |
+| [`L2-080`](../../../specs/L2.md#l2-080-tutti-wait) | [`L1-024`](../../../specs/L1.md#l1-024-the-tutti-command) | `tutti wait` and `tutti submit --wait`: the output on standard output, status changes on standard error, retrying after a dropped connection, and exit codes 0, 1, 6, 7 and 130. |
 | [`L2-079`](../../../specs/L2.md#l2-079-tutti-submit-and-tutti-jobs) | [`L1-024`](../../../specs/L1.md#l1-024-the-tutti-command) | `tutti submit` and `tutti jobs`, with the token from `TUTTI_TOKEN` only, the address from `--url`, `TUTTI_URL` or `https://tutti.local`, the options of a draft, a random idempotency key sent again after a lost answer, the exit codes, and `tutti` on the user's `PATH` after installing. |
 
 ## Diagrams
@@ -66,6 +85,10 @@
 ### Submit, with a lost answer
 
 ![Submit, with a lost answer — The tutti command](diagrams/sequence.png)
+
+### Wait for a job
+
+![Wait for a job — The tutti command](diagrams/sequence-wait.png)
 
 ## Notes
 

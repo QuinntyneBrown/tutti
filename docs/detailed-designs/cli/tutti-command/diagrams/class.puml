@@ -21,6 +21,8 @@ package "Tutti.Cli (assembly tutti)" {
     +WorkingDirectory : string
     +Handler : HttpMessageHandler?
     +RetryDelay : TimeSpan?
+    +PollInterval : TimeSpan?
+    +Cancel : CancellationToken
     +{static} System() : CliContext
   }
   class Arguments {
@@ -36,6 +38,12 @@ package "Tutti.Cli (assembly tutti)" {
   class JobsCommand <<static>> {
     +RunAsync(args, context) : Task<int>
   }
+  class WaitCommand <<static>> {
+    +Failed 1, Cancelled 6, TimedOut 7, Interrupted 130
+    +RunAsync(args, context) : Task<int>
+    +WaitAsync(api, id, settings, context) : Task<int>
+    +WriteOutputAsync(output, json, pretty, context)
+  }
   class Connection <<static>> {
     +DefaultAddress = "https://tutti.local"
     +Open(arguments, context) : (TuttiApi, Uri)
@@ -49,9 +57,16 @@ package "Tutti.Cli (assembly tutti)" {
   }
   class CliFailure <<exception>> {
     +ExitCode : int
+    +Status : HttpStatusCode?
   }
   class ExitCodes <<static>> {
     Ok 0, Usage 2, Token 3, Refused 4, Unreachable 5
+  }
+}
+
+package "Tutti.Node" {
+  class ComputerNames {
+    +NameOf(node) : string?
   }
 }
 
@@ -69,6 +84,10 @@ package "Installers" {
 Program --> TuttiCli
 TuttiCli --> SubmitCommand
 TuttiCli --> JobsCommand
+TuttiCli --> WaitCommand
+SubmitCommand --> WaitCommand : --wait
+WaitCommand --> Connection
+WaitCommand --> TuttiApi
 SubmitCommand --> Arguments
 SubmitCommand --> Durations
 SubmitCommand --> Connection

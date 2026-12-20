@@ -23,7 +23,12 @@ public static class TuttiCli
               --key <key>                   An idempotency key: the same key is the same job
               --callback <url>              Tutti calls it when the job ends; the secret is read from TUTTI_CALLBACK_SECRET
               --repo <url>[@ref]            The repository to work in
+              --wait                        Then wait for it, as tutti wait does
           tutti jobs [--status <status>]    Your jobs, newest first: active, done, queued, running, succeeded, failed, cancelled
+          tutti wait <job ID>               Wait until the job ends, then print its output
+              --pretty                      Indent JSON output
+              --quiet                       Don't print status changes on standard error
+              --timeout <time>              Stop waiting after it, such as 30s or 10m; the job keeps running
           tutti --version                   The version
           tutti --help                      This help
 
@@ -33,8 +38,9 @@ public static class TuttiCli
           TUTTI_TOKEN   The client token, from Clients & network in Tutti. Never passed as an argument.
           TUTTI_URL     Tutti's address, if --url is not given. Default: https://tutti.local
 
-        Exit codes: 0 done; 2 wrong usage; 3 token missing or refused; 4 refused by Tutti; 5 Tutti can't be reached,
-        or its certificate is not trusted.
+        Exit codes: 0 done; 1 the job failed; 2 wrong usage; 3 token missing or refused; 4 refused by Tutti; 5 Tutti
+        can't be reached, or its certificate is not trusted; 6 the job was cancelled; 7 --timeout reached; 130 stopped
+        with Ctrl+C. Stopping tutti never cancels the job.
         """;
 
     public static async Task<int> RunAsync(string[] args, CliContext context)
@@ -56,6 +62,8 @@ public static class TuttiCli
                     return await SubmitCommand.RunAsync(rest, context);
                 case ["jobs", .. var rest]:
                     return await JobsCommand.RunAsync(rest, context);
+                case ["wait", .. var rest]:
+                    return await WaitCommand.RunAsync(rest, context);
                 default:
                     // Options may come first: tutti --url <address> submit "…".
                     if (Leading(args) is { } reordered) return await RunAsync(reordered, context);
@@ -72,8 +80,8 @@ public static class TuttiCli
     /// <summary><c>--url &lt;address&gt;</c> before the command moves after it, or null.</summary>
     private static string[]? Leading(string[] args)
     {
-        if (args is ["--url", var value, var command, .. var rest] && command is "submit" or "jobs") return [command, "--url", value, .. rest];
-        if (args is [var single, var command2, .. var rest2] && single.StartsWith("--url=", StringComparison.Ordinal) && command2 is "submit" or "jobs")
+        if (args is ["--url", var value, var command, .. var rest] && command is "submit" or "jobs" or "wait") return [command, "--url", value, .. rest];
+        if (args is [var single, var command2, .. var rest2] && single.StartsWith("--url=", StringComparison.Ordinal) && command2 is "submit" or "jobs" or "wait")
             return [command2, single, .. rest2];
         return null;
     }

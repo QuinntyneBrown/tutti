@@ -1,0 +1,39 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — Wait for a job — The tutti command
+
+actor "Person" as p
+participant "tutti wait" as w
+participant "TuttiApi" as api
+participant "Node" as n
+participant "ComputerNames" as names
+
+p -> w : tutti wait <id>
+loop every 1 s, then up to 5 s apart
+  w -> api : GET /api/jobs/{id}
+  api -> n : Bearer token
+  n -> names : NameOf(job.node)
+  names --> n : "Kofi's ThinkPad"
+  n --> api : { status, waiting?, nodeName, result? }
+  api --> w : the job
+  w --> p : stderr: a changed status ("Queued", the waiting message, "Running on Kofi's ThinkPad")
+end
+alt Succeeded
+  w --> p : stdout: the output (JSON on one line); exit 0
+else Failed
+  w --> p : stderr: "The job failed: <summary>", "<path>: <message>"; exit 1
+else Cancelled
+  w --> p : stderr: "The job was cancelled by <who>"; exit 6
+end
+== Tutti out of reach ==
+w -> api : GET /api/jobs/{id}
+api --x w : 3 attempts fail
+w --> p : stderr: "Lost touch with Tutti. Trying again…"
+w -> w : try again every 5 s
+== --timeout or Ctrl+C ==
+w --> p : "Stopped waiting …"; exit 7 or 130; the job goes on
+@enduml

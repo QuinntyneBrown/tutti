@@ -30,6 +30,9 @@ public sealed class DroppingProxy : IAsyncDisposable
     /// <summary>The answers lost so far.</summary>
     public int Dropped => Volatile.Read(ref _dropped);
 
+    /// <summary>While true, every connection is reset at once, as when the Wi-Fi is off (L2-080 AC5).</summary>
+    public bool Down { get; set; }
+
     private async Task AcceptAsync()
     {
         while (!_stop.IsCancellationRequested)
@@ -37,6 +40,12 @@ public sealed class DroppingProxy : IAsyncDisposable
             TcpClient client;
             try { client = await _listener.AcceptTcpClientAsync(_stop.Token); }
             catch (Exception) { return; }
+            if (Down)
+            {
+                client.Client.LingerState = new LingerOption(true, 0);
+                client.Dispose();
+                continue;
+            }
             var drop = Interlocked.Decrement(ref _toDrop) >= 0;
             _ = Task.Run(() => PipeAsync(client, drop));
         }

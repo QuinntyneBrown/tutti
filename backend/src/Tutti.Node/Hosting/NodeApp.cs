@@ -118,6 +118,7 @@ public static class NodeApp
         // L2-008, L2-009: factory membership, presence and the peer list.
         builder.Services.AddSingleton<Tutti.Node.Factory.CurrentFactory>();
         builder.Services.AddSingleton<Tutti.Node.Presence.PeerTable>();
+        builder.Services.AddSingleton<Tutti.Node.Presence.ComputerNames>();
         builder.Services.AddSingleton<Tutti.Node.Presence.LocalAnnouncement>();
         builder.Services.AddSingleton<MeshMetrics>();
         // L2-054: health roll-up and Prometheus metrics.

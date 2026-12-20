@@ -29,12 +29,13 @@ public sealed class TuttiCliTests : IAsyncDisposable
 
     internal sealed record Run(int Exit, string Out, string Err);
 
-    internal static async Task<Run> TuttiAsync(string[] args, IReadOnlyDictionary<string, string> environment, string folder, string stdin = "")
+    internal static async Task<Run> TuttiAsync(string[] args, IReadOnlyDictionary<string, string> environment, string folder, string stdin = "",
+        CancellationToken cancel = default)
     {
         var output = new StringWriter();
         var error = new StringWriter();
         var context = new CliContext(name => environment.GetValueOrDefault(name), new StringReader(stdin), output, error, folder,
-            RetryDelay: TimeSpan.FromMilliseconds(10));
+            RetryDelay: TimeSpan.FromMilliseconds(10), PollInterval: TimeSpan.FromMilliseconds(25), Cancel: cancel);
         var exit = await TuttiCli.RunAsync(args, context);
         return new Run(exit, output.ToString(), error.ToString());
     }

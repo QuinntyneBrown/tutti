@@ -50,6 +50,9 @@ public sealed record JobState
     /// as it is read, never by the reducer, so it is neither stored nor replicated.
     /// </summary>
     public Scheduling.JobWaiting? Waiting { get; init; }
+
+    /// <summary>The name of the computer that holds the job (L2-080): set only on <c>GET /api/jobs/{id}</c>'s answer, like <see cref="Waiting"/>.</summary>
+    public string? NodeName { get; init; }
     public long CreatedTimestamp { get; init; }
     public long UpdatedTimestamp { get; init; }
     public DateTimeOffset CreatedAt { get; init; }
