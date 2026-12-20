@@ -268,8 +268,10 @@ export class JobDetail implements OnDestroy {
         return e.outcome === 'succeeded' ? { text: `Succeeded${code}`, tone: 'succeeded' } : { text: `Failed${code}`, tone: 'failed' };
       }
       case 'JobCancelRequested':
-        return { text: `Cancel requested by ${this.computer(e.origin)}`, tone: '' };
+        // L2-067: a client that cancelled its job is named, not the computer it asked.
+        return { text: `Cancel requested by ${e.client?.name ?? this.computer(e.origin)}`, tone: '' };
       case 'JobCancelled':
+        if (this.job()?.cancelledBy) return { text: `Cancelled by ${this.job()!.cancelledBy!.name}`, tone: 'failed' };
         return { text: e.reason ? `Cancelled · ${e.reason}` : 'Cancelled', tone: 'failed' };
       case 'JobRequeued':
         return { text: e.reason ? `Back in the queue · ${e.reason}` : 'Back in the queue', tone: '' };

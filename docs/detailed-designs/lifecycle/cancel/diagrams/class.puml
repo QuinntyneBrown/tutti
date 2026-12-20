@@ -25,6 +25,13 @@ class ProcessRunner {
 class JobState {
   +Status
   +CancelRequested
+  +CancelledBy: JobClient?
+}
+class JobCancelRequested {
+  +Client: JobClient?
+}
+class ClientRoutes <<static>> {
+  +POST /api/jobs/{id}/cancel
 }
 class CancelJobDialog <<Angular>> {
   +jobId, jobTitle, runningOn
@@ -35,6 +42,8 @@ class JobDetail <<Angular>> {
   +cancelPending
 }
 JobEndpoints --> LocalLedger : Record(JobCancelRequested)
+ClientRoutes ..> JobEndpoints : lets a token reach
+JobCancelRequested ..> JobState : CancelledBy
 LedgerStore --> JobWorker : JobChanged
 JobWorker --> ProcessRunner : cancels the run token
 JobWorker --> LocalLedger : Record(JobCancelled)

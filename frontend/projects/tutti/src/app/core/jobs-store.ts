@@ -36,6 +36,8 @@ export interface JobSummary {
   client?: JobClient | null;
   /** Its JSON output didn't match the schema it asked for (L2-066). */
   outputMismatched?: boolean | null;
+  /** The client that cancelled it, when a client did (L2-067). */
+  cancelledBy?: JobClient | null;
 }
 
 export interface JobPage {

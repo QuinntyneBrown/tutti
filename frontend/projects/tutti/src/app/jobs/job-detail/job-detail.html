@@ -72,6 +72,10 @@
                 It needs <span class="job-detail__mono">{{ needs }}</span>, and stays queued until a
                 computer that has it is online.
               </tutti-inline-message>
+            } @else if (j.status === 'Cancelled' && j.cancelledBy) {
+              <tutti-inline-message tone="warning" class="job-detail__cancelled" [lead]="'Cancelled by ' + j.cancelledBy.name">
+                · Retry queues it again from attempt 1.
+              </tutti-inline-message>
             } @else if (j.status === 'Cancelled' && j.reason) {
               <tutti-inline-message tone="warning">Cancelled · {{ j.reason }}</tutti-inline-message>
             }

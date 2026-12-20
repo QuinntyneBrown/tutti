@@ -194,7 +194,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 101 | [Give a job a time limit](101-job-time-limit.md) | Slice | Completed |
 | 102 | [Choose a job's output format and read its output](102-output-format-and-read-output.md) | Slice | Completed |
 | 103 | [Check JSON output against a schema before finishing](103-json-output-schema.md) | Slice | Completed |
-| 104 | [Clients cancel their own jobs](104-clients-cancel-own-jobs.md) | Slice | Open |
+| 104 | [Clients cancel their own jobs](104-clients-cancel-own-jobs.md) | Slice | Completed |
 | 105 | [One idempotency key, one job](105-one-key-one-job.md) | Slice | Open |
 | 106 | [Say plainly when no computer can take a job](106-no-computer-can-take-job.md) | Slice | Open |
 | 107 | [Epic: Live updates for clients](107-epic-live-updates.md) | Epic | Open |

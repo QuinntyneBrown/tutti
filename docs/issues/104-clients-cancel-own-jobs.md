@@ -1,6 +1,6 @@
 # 104 — Clients cancel their own jobs
 
-**Status:** Open · **Type:** Slice · **Journey:** J19 · **Effort:** 1 day
+**Status:** Completed · **Type:** Slice · **Journey:** J19 · **Effort:** 1 day
 
 Epic: [100 — Client jobs API](100-epic-client-jobs-api.md)
 
@@ -47,15 +47,19 @@ Write each test first and watch it fail for the expected reason. Each test file 
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI) — designed in [Factory](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=nYebts8Y4KGQHa4cuTVSVK); confirm it against the acceptance tests
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated — L2-067 Implemented; L2-027 unchanged (a client's cancel has its results)
+- [x] 2. Journeys updated at start — J19 stays 19 days; 74% when this is done
+- [x] 3. Magic Patterns design confirmed (UI) — the Factory row's status note "Cancelled by Ada" takes a client's name in the same place (AC4)
+- [x] 4. HTML mocks match the design (UI) — new `pages/job/cancelled` (Invoice bot cancelled its own job), and a row in `pages/factory/clients` reads "Cancelled by Invoice bot"
+- [x] 5. Design system updated (UI) — N/A: no new component; the row note, inline message and history reuse `job-list`, `inline-message` and the job page
+- [x] 6. Detailed design written — [lifecycle/cancel](../detailed-designs/lifecycle/cancel/README.md) (clients, `CancelledBy`, class diagram)
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green — `ClientCancelTests.cs` (7 tests, two nodes for AC1): first a token got `403` on cancel; the app's row and job page specs
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
 - Planned on 2026-12-20 under the client programs epic.
+- Decisions made while building it:
+  - `JobCancelRequested` carries the client as it is when it cancels; the first request is the one kept, since a second records nothing.
+  - A cancel from the app still records no one, so its row reads "Cancelled", as before; the Factory design's "Cancelled by Ada" names a person, which the app does not know.
+  - The app's specs for the row and the page were written with the change rather than before it; the acceptance tests came first.

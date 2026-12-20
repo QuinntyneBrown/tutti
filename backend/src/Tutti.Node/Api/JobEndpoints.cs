@@ -69,13 +69,14 @@ public static class JobEndpoints
 
         // L2-027: cancel. A Blocked or Queued job is Cancelled at once; the node running a Running job stops its agent
         // when JobCancelRequested reaches it and writes JobCancelled (slice 054).
-        api.MapPost("/jobs/{id:guid}/cancel", (Guid id, LedgerStore store, LocalLedger ledger) =>
+        api.MapPost("/jobs/{id:guid}/cancel", (HttpContext context, Guid id, LedgerStore store, LocalLedger ledger) =>
         {
-            if (store.GetJob(id) is not { } job) return JobNotFound(id);
+            // L2-067 AC2: a client cancels only the jobs it sent; any other job is 404 to it.
+            if (Visible(context, store.GetJob(id)) is not { } job) return JobNotFound(id);
             if (job.Status.IsTerminal())
                 return Results.Problem(statusCode: StatusCodes.Status409Conflict, title: "The job has already finished",
                     detail: $"The job is {job.Status} and cannot be cancelled.");
-            if (!job.CancelRequested) ledger.Record(new JobCancelRequested { JobId = id });
+            if (!job.CancelRequested) ledger.Record(new JobCancelRequested { JobId = id, Client = JobClientOf(context) });
             var now = store.GetJob(id)!;
             return Results.Accepted($"/api/jobs/{id}", new { jobId = id, status = now.Status.ToString(), cancelRequested = now.CancelRequested });
         });

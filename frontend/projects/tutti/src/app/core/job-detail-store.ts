@@ -56,6 +56,8 @@ export interface JobDetail {
   supersededBy?: string | null;
   /** The client that sent it; none for a job queued in the Tutti app (L2-063 AC2). */
   client?: JobClient | null;
+  /** The client that cancelled it, when a client did (L2-067). */
+  cancelledBy?: JobClient | null;
 }
 
 /** One ledger event of the job (L2-053), as GET /api/jobs/{id}/events returns it. */
@@ -68,6 +70,8 @@ export interface JobEvent {
   exitCode?: number | null;
   reason?: string | null;
   by?: string;
+  /** On JobCancelRequested: the client that asked (L2-067). */
+  client?: JobClient | null;
   /** On JobCompleted: why the output didn't match its schema (L2-066). */
   outputErrors?: OutputError[] | null;
 }

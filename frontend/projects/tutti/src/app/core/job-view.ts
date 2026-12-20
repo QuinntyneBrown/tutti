@@ -136,8 +136,10 @@ function attemptNote(job: JobSummary): string | null {
 /** Why a job ended the way it did, from the ledger's reason ("cancelled", "superseded: …"). */
 function reasonNote(job: JobSummary): string | null {
   const reason = job.reason;
-  if (!reason) return job.status === 'Cancelled' ? 'Cancelled' : null;
-  if (reason === 'cancelled') return 'Cancelled';
+  // L2-067 AC4: a job a client cancelled names the client.
+  const cancelled = job.cancelledBy ? `Cancelled by ${job.cancelledBy.name}` : 'Cancelled';
+  if (!reason) return job.status === 'Cancelled' ? cancelled : null;
+  if (reason === 'cancelled') return cancelled;
   if (reason.startsWith('superseded')) return 'Superseded by a duplicate';
   if (reason.startsWith('dependency-failed')) return 'A job it waits for failed';
   return reason;

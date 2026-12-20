@@ -54,6 +54,14 @@ describe('job view', () => {
     expect(jobRowOf(job({ jobId: 'f', status: 'Failed', reason: null }), { names, now, titles: new Map() }).note).toBeUndefined();
   });
 
+  // L2-067 AC4 (MP row "Cancelled by Ada"): a job a client cancelled names the client.
+  it('names the client that cancelled a job', () => {
+    const bot = { id: 'c1', name: 'Invoice bot', kind: 'cli' as const };
+    const ctx = { names, now, titles: new Map<string, string>() };
+    expect(jobRowOf(job({ jobId: 'k', status: 'Cancelled', reason: 'cancelled', cancelledBy: bot }), ctx).note).toBe('Cancelled by Invoice bot');
+    expect(jobRowOf(job({ jobId: 'q', status: 'Cancelled', reason: 'cancelled' }), ctx).note).toBe('Cancelled');
+  });
+
   // L2-022 AC2 (MP job row "Needs os:macos"): after 10 s, a job no online computer can run says what it needs.
   it('says what a queued job needs once it has waited 10 s and no online computer can run it', () => {
     const titles = new Map<string, string>();

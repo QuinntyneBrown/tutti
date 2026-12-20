@@ -2,18 +2,19 @@ namespace Tutti.Node.Clients;
 
 /// <summary>
 /// The routes a client token reaches (L2-060): <c>GET /api/client</c> and the routes for the client's own jobs, which
-/// their issues add (098, 104, 108). Every other <c>/api</c> route answers a token with <c>403</c>.
+/// their issues add (098, 104 cancel, 108). Every other <c>/api</c> route answers a token with <c>403</c>.
 /// </summary>
 public static class ClientRoutes
 {
     private static readonly (string Method, string[] Segments)[] Allowed =
     [
         ("GET", ["api", "client"]),
-        // L2-062: submit, list and read the client's own jobs. Retry and cancel stay owner routes (cancel: 104).
+        // L2-062: submit, list and read the client's own jobs; L2-067: cancel them. Retry stays an owner route.
         ("POST", ["api", "jobs"]),
         ("GET", ["api", "jobs"]),
         ("GET", ["api", "jobs", "{id}"]),
         ("GET", ["api", "jobs", "{id}", "events"]),
+        ("POST", ["api", "jobs", "{id}", "cancel"]),
     ];
 
     /// <summary>Whether a token may call <paramref name="method"/> on <paramref name="path"/>; <c>{id}</c> matches one segment.</summary>

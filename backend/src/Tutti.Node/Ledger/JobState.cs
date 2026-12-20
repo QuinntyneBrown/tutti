@@ -32,6 +32,9 @@ public sealed record JobState
     /// <summary>Attempts used up: runs that failed, expired or were interrupted. The running attempt is <c>AttemptCount + 1</c>.</summary>
     public int AttemptCount { get; init; }
     public bool CancelRequested { get; init; }
+
+    /// <summary>The client that cancelled the job, when a client did (L2-067).</summary>
+    public JobClient? CancelledBy { get; init; }
     public long CreatedTimestamp { get; init; }
     public long UpdatedTimestamp { get; init; }
     public DateTimeOffset CreatedAt { get; init; }
@@ -150,9 +153,9 @@ public static class JobReducer
                 CompletedAt = at,
                 Result = new JobResult(c.Summary, c.ExitCode, c.Branch, c.HeadCommit, c.Output, c.OutputErrors),
             },
-            JobCancelRequested when state.Status is JobStatus.Blocked or JobStatus.Queued =>
-                state with { Status = JobStatus.Cancelled, CancelRequested = true, CompletedAt = at, Reason = "cancelled" },
-            JobCancelRequested => state with { CancelRequested = true },
+            JobCancelRequested r when state.Status is JobStatus.Blocked or JobStatus.Queued =>
+                state with { Status = JobStatus.Cancelled, CancelRequested = true, CompletedAt = at, Reason = "cancelled", CancelledBy = state.CancelledBy ?? r.Client },
+            JobCancelRequested r => state with { CancelRequested = true, CancelledBy = state.CancelledBy ?? r.Client },
             JobCancelled c => state with { Status = JobStatus.Cancelled, CompletedAt = at, Reason = c.Reason ?? "cancelled" },
             JobRequeued r when IsRunOf(state, r.Node) && state.CancelRequested => state with
             {

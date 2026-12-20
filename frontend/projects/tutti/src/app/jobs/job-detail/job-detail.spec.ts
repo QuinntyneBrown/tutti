@@ -182,6 +182,19 @@ describe('JobDetail page', () => {
     expect(text(el.querySelector('.job-detail__failure'))).toBe('Failed on attempt 3 of 3 · the agent exited with code 1. Retry queues it again from attempt 1.');
   });
 
+  // L2-067: a job its client cancelled says so, and History names the client.
+  it('names the client that cancelled the job', async () => {
+    const bot = { id: 'c1', name: 'Invoice bot', kind: 'cli' };
+    const cancelled = job({ status: 'Cancelled', completedAt: at(1), reason: 'cancelled', client: bot, cancelledBy: bot });
+    const asked = { type: 'JobCancelRequested', jobId: ID, origin: HERE, sequence: 4, timestamp: 5, at: at(1.1), client: bot };
+    const done = { type: 'JobCancelled', jobId: ID, origin: PEER, sequence: 5, timestamp: 6, at: at(1), reason: 'cancelled' };
+    const { el } = await load(cancelled, [...events, asked, done]);
+    expect(text(el.querySelector('.job-detail__cancelled'))).toBe('Cancelled by Invoice bot · Retry queues it again from attempt 1.');
+    const history = [...el.querySelectorAll('.job-detail__history li')].map(text);
+    expect(history).toContainEqual(expect.stringContaining('Cancel requested by Invoice bot'));
+    expect(history.at(-1)).toContain('Cancelled by Invoice bot');
+  });
+
   // L2-066 AC6: the Output schema section beside the output.
   describe('Output schema', () => {
     const schema = { title: 'spec v3', type: 'object', required: ['acceptance_criteria'] };

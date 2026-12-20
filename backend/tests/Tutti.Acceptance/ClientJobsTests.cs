@@ -261,7 +261,8 @@ public sealed class ClientJobsTests : IAsyncDisposable
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         Assert.Equal("Client tokens can't use this route", (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("title").GetString());
-        Assert.Equal(HttpStatusCode.Forbidden, (await invoice.PostAsync($"/api/jobs/{id}/cancel", null)).StatusCode); // until 104
+        // L2-067 (104): cancel is a client route now; its own finished job is a conflict.
+        Assert.Equal(HttpStatusCode.Conflict, (await invoice.PostAsync($"/api/jobs/{id}/cancel", null)).StatusCode);
     }
 
     // A revoked client is refused at once; the jobs it sent stay (L2-061 AC3 with L2-062).

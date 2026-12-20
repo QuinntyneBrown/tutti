@@ -89,7 +89,11 @@ public sealed record JobCompleted : LedgerEvent
     public IReadOnlyList<Jobs.OutputError>? OutputErrors { get; init; }
 }
 
-public sealed record JobCancelRequested : LedgerEvent;
+public sealed record JobCancelRequested : LedgerEvent
+{
+    /// <summary>The client that asked, as it was then; null when the Tutti app asked (L2-067).</summary>
+    public Jobs.JobClient? Client { get; init; }
+}
 
 public sealed record JobCancelled : LedgerEvent
 {
