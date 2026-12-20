@@ -1,40 +1,43 @@
 WEBVTT
 
-00:00:02.000 --> 00:00:06.760
-Every computer in a factory sets its own rules. Journey five is the This computer
+00:00:02.000 --> 00:00:06.479
+Which jobs should run on this computer? Start in Settings and decide how much work
 
-00:00:06.760 --> 00:00:08.411
-drawer, under Settings.
+00:00:06.479 --> 00:00:07.434
+it can take.
 
-00:00:10.000 --> 00:00:14.423
-Give the computer a name of one to sixty-four characters. Peers see a new name
+00:00:10.000 --> 00:00:15.416
+One job uses one slot. Choose from one to eight under Jobs at the same time. Start
 
-00:00:14.423 --> 00:00:15.914
-within three seconds.
+00:00:15.416 --> 00:00:18.556
+small and watch how your computer responds.
 
-00:00:20.000 --> 00:00:25.128
-Switch accepting jobs off to pause this computer, and choose how many jobs run at
+00:00:22.000 --> 00:00:26.080
+Select the kinds of work you want here. A computer for review can leave
 
-00:00:25.128 --> 00:00:28.974
-once, from one to eight. Each running job uses one slot.
+00:00:26.080 --> 00:00:28.564
+implementation jobs to other machines.
 
-00:00:32.000 --> 00:00:36.992
-Pick the kinds of job this computer takes, and add labels, like large disk, that
+00:00:32.000 --> 00:00:37.229
+Scroll to Agents. This installation found Claude, Codex and Google Antigravity. The
 
-00:00:36.992 --> 00:00:38.353
-jobs can require.
+00:00:37.229 --> 00:00:41.435
+standalone GitHub Copilot command is missing on this computer.
 
-00:00:44.000 --> 00:00:49.146
-Tutti adds capabilities on its own: the operating system, each installed agent, and
+00:00:42.000 --> 00:00:47.095
+Sign in to the command you plan to use. Set its model and timeout separately. A
 
-00:00:49.146 --> 00:00:52.236
-git, dotnet or node when they're on the path.
+00:00:47.095 --> 00:00:51.265
+successful version check alone cannot verify account access.
 
-00:00:56.000 --> 00:01:00.721
-The agent card shows whether the agent is installed, with its version and path.
+00:00:54.000 --> 00:00:58.903
+To request a particular agent, add its capability to the job. Here the draft
 
-00:01:00.721 --> 00:01:03.053
-Check again probes it on the spot.
+00:00:58.903 --> 00:01:03.526
+requires Codex. A usage limit does not trigger an automatic switch.
 
-00:01:08.000 --> 00:01:12.755
-That's journey five. Save, and the whole factory knows what this computer can do.
+00:01:06.000 --> 00:01:10.190
+Save your settings. The factory can now match work to the capabilities of this
+
+00:01:10.190 --> 00:01:10.974
+computer.

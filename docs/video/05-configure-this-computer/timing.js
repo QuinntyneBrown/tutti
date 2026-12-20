@@ -7,7 +7,7 @@ window.FILM_TIMING = {
  "beatsPerBar": 4,
  "beat": 0.5,
  "bar": 2.0,
- "duration": 78.0,
+ "duration": 76.0,
  "music": "en-la-playa-soca.mp3",
  "scenes": [
   {
@@ -17,38 +17,38 @@ window.FILM_TIMING = {
    "bars": 5
   },
   {
-   "id": "name",
+   "id": "slots",
    "start": 10.0,
-   "length": 10.0,
-   "bars": 5
-  },
-  {
-   "id": "accept",
-   "start": 20.0,
    "length": 12.0,
    "bars": 6
   },
   {
    "id": "kinds",
+   "start": 22.0,
+   "length": 10.0,
+   "bars": 5
+  },
+  {
+   "id": "agents",
    "start": 32.0,
+   "length": 10.0,
+   "bars": 5
+  },
+  {
+   "id": "model",
+   "start": 42.0,
    "length": 12.0,
    "bars": 6
   },
   {
-   "id": "caps",
-   "start": 44.0,
-   "length": 12.0,
-   "bars": 6
-  },
-  {
-   "id": "agent",
-   "start": 56.0,
+   "id": "select",
+   "start": 54.0,
    "length": 12.0,
    "bars": 6
   },
   {
    "id": "close",
-   "start": 68.0,
+   "start": 66.0,
    "length": 10.0,
    "bars": 5
   }
@@ -56,10 +56,10 @@ window.FILM_TIMING = {
  "lines": [
   {
    "scene": "open",
-   "text": "Every computer in a factory sets its own rules. Journey five is the This computer drawer, under Settings.",
-   "caption": "Every computer in a factory sets its own rules. Journey five is the This computer drawer, under Settings.",
+   "text": "Which jobs should run on this computer? Start in Settings and decide how much work it can take.",
+   "caption": "Which jobs should run on this computer? Start in Settings and decide how much work it can take.",
    "start": 2.0,
-   "end": 8.111,
+   "end": 7.134,
    "speed": 1.0,
    "window": [
     2.0,
@@ -67,143 +67,148 @@ window.FILM_TIMING = {
    ]
   },
   {
-   "scene": "name",
-   "text": "Give the computer a name of one to sixty-four characters. Peers see a new name within three seconds.",
-   "caption": "Give the computer a name of one to sixty-four characters. Peers see a new name within three seconds.",
+   "scene": "slots",
+   "text": "One job uses one slot. Choose from one to eight under Jobs at the same time. Start small and watch how your computer responds.",
+   "caption": "One job uses one slot. Choose from one to eight under Jobs at the same time. Start small and watch how your computer responds.",
    "start": 10.0,
-   "end": 15.614,
+   "end": 18.256,
    "speed": 1.0,
    "window": [
     10.0,
-    19.5
-   ]
-  },
-  {
-   "scene": "accept",
-   "text": "Switch accepting jobs off to pause this computer, and choose how many jobs run at once, from one to eight. Each running job uses one slot.",
-   "caption": "Switch accepting jobs off to pause this computer, and choose how many jobs run at once, from one to eight. Each running job uses one slot.",
-   "start": 20.0,
-   "end": 28.674,
-   "speed": 1.0,
-   "window": [
-    20.0,
-    31.5
+    21.5
    ]
   },
   {
    "scene": "kinds",
-   "text": "Pick the kinds of job this computer takes, and add labels, like large disk, that jobs can require.",
-   "caption": "Pick the kinds of job this computer takes, and add labels, like large disk, that jobs can require.",
-   "start": 32.0,
-   "end": 38.053,
+   "text": "Select the kinds of work you want here. A computer for review can leave implementation jobs to other machines.",
+   "caption": "Select the kinds of work you want here. A computer for review can leave implementation jobs to other machines.",
+   "start": 22.0,
+   "end": 28.264,
    "speed": 1.0,
+   "window": [
+    22.0,
+    31.5
+   ]
+  },
+  {
+   "scene": "agents",
+   "text": "Scroll to Agents. This installation found Claude, Codex and Google Antigravity. The standalone GitHub Copilot command is missing on this computer.",
+   "caption": "Scroll to Agents. This installation found Claude, Codex and Google Antigravity. The standalone GitHub Copilot command is missing on this computer.",
+   "start": 32.0,
+   "end": 41.135,
+   "speed": 1.15,
    "window": [
     32.0,
-    43.5
+    41.5
    ]
   },
   {
-   "scene": "caps",
-   "text": "Tutti adds capabilities on its own: the operating system, each installed agent, and git, dotnet or node when they're on the path.",
-   "caption": "Tutti adds capabilities on its own: the operating system, each installed agent, and git, dotnet or node when they're on the path.",
-   "start": 44.0,
-   "end": 51.936,
+   "scene": "model",
+   "text": "Sign in to the command you plan to use. Set its model and timeout separately. A successful version check alone cannot verify account access.",
+   "caption": "Sign in to the command you plan to use. Set its model and timeout separately. A successful version check alone cannot verify account access.",
+   "start": 42.0,
+   "end": 50.965,
    "speed": 1.0,
    "window": [
-    44.0,
-    55.5
+    42.0,
+    53.5
    ]
   },
   {
-   "scene": "agent",
-   "text": "The agent card shows whether the agent is installed, with its version and path. Check again probes it on the spot.",
-   "caption": "The agent card shows whether the agent is installed, with its version and path. Check again probes it on the spot.",
-   "start": 56.0,
-   "end": 62.753,
+   "scene": "select",
+   "text": "To request a particular agent, add its capability to the job. Here the draft requires Codex. A usage limit does not trigger an automatic switch.",
+   "caption": "To request a particular agent, add its capability to the job. Here the draft requires Codex. A usage limit does not trigger an automatic switch.",
+   "start": 54.0,
+   "end": 63.226,
    "speed": 1.0,
    "window": [
-    56.0,
-    67.5
+    54.0,
+    65.5
    ]
   },
   {
    "scene": "close",
-   "text": "That's journey five. Save, and the whole factory knows what this computer can do.",
-   "caption": "That's journey five. Save, and the whole factory knows what this computer can do.",
-   "start": 68.0,
-   "end": 72.455,
+   "text": "Save your settings. The factory can now match work to the capabilities of this computer.",
+   "caption": "Save your settings. The factory can now match work to the capabilities of this computer.",
+   "start": 66.0,
+   "end": 70.674,
    "speed": 1.0,
    "window": [
-    68.0,
-    75.0
+    66.0,
+    73.0
    ]
   }
  ],
  "captions": [
   {
    "start": 2.0,
-   "end": 6.76,
-   "text": "Every computer in a factory sets its own rules. Journey five is the This computer"
+   "end": 6.479,
+   "text": "Which jobs should run on this computer? Start in Settings and decide how much work"
   },
   {
-   "start": 6.76,
-   "end": 8.411,
-   "text": "drawer, under Settings."
+   "start": 6.479,
+   "end": 7.434,
+   "text": "it can take."
   },
   {
    "start": 10.0,
-   "end": 14.423,
-   "text": "Give the computer a name of one to sixty-four characters. Peers see a new name"
+   "end": 15.416,
+   "text": "One job uses one slot. Choose from one to eight under Jobs at the same time. Start"
   },
   {
-   "start": 14.423,
-   "end": 15.914,
-   "text": "within three seconds."
+   "start": 15.416,
+   "end": 18.556,
+   "text": "small and watch how your computer responds."
   },
   {
-   "start": 20.0,
-   "end": 25.128,
-   "text": "Switch accepting jobs off to pause this computer, and choose how many jobs run at"
+   "start": 22.0,
+   "end": 26.08,
+   "text": "Select the kinds of work you want here. A computer for review can leave"
   },
   {
-   "start": 25.128,
-   "end": 28.974,
-   "text": "once, from one to eight. Each running job uses one slot."
+   "start": 26.08,
+   "end": 28.564,
+   "text": "implementation jobs to other machines."
   },
   {
    "start": 32.0,
-   "end": 36.992,
-   "text": "Pick the kinds of job this computer takes, and add labels, like large disk, that"
+   "end": 37.229,
+   "text": "Scroll to Agents. This installation found Claude, Codex and Google Antigravity. The"
   },
   {
-   "start": 36.992,
-   "end": 38.353,
-   "text": "jobs can require."
+   "start": 37.229,
+   "end": 41.435,
+   "text": "standalone GitHub Copilot command is missing on this computer."
   },
   {
-   "start": 44.0,
-   "end": 49.146,
-   "text": "Tutti adds capabilities on its own: the operating system, each installed agent, and"
+   "start": 42.0,
+   "end": 47.095,
+   "text": "Sign in to the command you plan to use. Set its model and timeout separately. A"
   },
   {
-   "start": 49.146,
-   "end": 52.236,
-   "text": "git, dotnet or node when they're on the path."
+   "start": 47.095,
+   "end": 51.265,
+   "text": "successful version check alone cannot verify account access."
   },
   {
-   "start": 56.0,
-   "end": 60.721,
-   "text": "The agent card shows whether the agent is installed, with its version and path."
+   "start": 54.0,
+   "end": 58.903,
+   "text": "To request a particular agent, add its capability to the job. Here the draft"
   },
   {
-   "start": 60.721,
-   "end": 63.053,
-   "text": "Check again probes it on the spot."
+   "start": 58.903,
+   "end": 63.526,
+   "text": "requires Codex. A usage limit does not trigger an automatic switch."
   },
   {
-   "start": 68.0,
-   "end": 72.755,
-   "text": "That's journey five. Save, and the whole factory knows what this computer can do."
+   "start": 66.0,
+   "end": 70.19,
+   "text": "Save your settings. The factory can now match work to the capabilities of this"
+  },
+  {
+   "start": 70.19,
+   "end": 70.974,
+   "text": "computer."
   }
  ]
 };

@@ -1,15 +1,15 @@
 # 05 · Configure this computer
 
-Every computer in a factory sets its own rules. Journey five is the This computer drawer, under Settings.
+Which jobs should run on this computer? Start in Settings and decide how much work it can take.
 
-Give the computer a name of one to sixty-four characters. Peers see a new name within three seconds.
+One job uses one slot. Choose from one to eight under Jobs at the same time. Start small and watch how your computer responds.
 
-Switch accepting jobs off to pause this computer, and choose how many jobs run at once, from one to eight. Each running job uses one slot.
+Select the kinds of work you want here. A computer for review can leave implementation jobs to other machines.
 
-Pick the kinds of job this computer takes, and add labels, like large disk, that jobs can require.
+Scroll to Agents. This installation found Claude, Codex and Google Antigravity. The standalone GitHub Copilot command is missing on this computer.
 
-Tutti adds capabilities on its own: the operating system, each installed agent, and git, dotnet or node when they're on the path.
+Sign in to the command you plan to use. Set its model and timeout separately. A successful version check alone cannot verify account access.
 
-The agent card shows whether the agent is installed, with its version and path. Check again probes it on the spot.
+To request a particular agent, add its capability to the job. Here the draft requires Codex. A usage limit does not trigger an automatic switch.
 
-That's journey five. Save, and the whole factory knows what this computer can do.
+Save your settings. The factory can now match work to the capabilities of this computer.
