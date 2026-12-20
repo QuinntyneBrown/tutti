@@ -23,7 +23,7 @@ public static class JobEndpoints
                 key = keyValues.ToString();
                 if (!IdempotencyKeys.IsValid(key))
                     return Invalid(new Dictionary<string, string[]> { [IdempotencyKeys.Header] = ["Use 1 to 128 characters: letters, digits and . _ : -"] },
-                        "idempotency-key-invalid");
+                        ClientProblemCodes.IdempotencyKeyInvalid);
             }
 
             var (document, error) = await JsonBody.ReadAsync(context);

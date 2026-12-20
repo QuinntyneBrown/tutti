@@ -215,7 +215,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 122 | [The tutti certificate file option](122-tutti-cacert-option.md) | Slice | Completed |
 | 123 | [tutti follow](123-tutti-follow.md) | Slice | Completed |
 | 124 | [Epic: Client API docs and examples](124-epic-client-api-docs.md) | Epic | Open |
-| 125 | [Client API reference and OpenAPI document](125-client-api-reference.md) | Slice | Open |
+| 125 | [Client API reference and OpenAPI document](125-client-api-reference.md) | Slice | Completed |
 | 126 | [curl examples](126-curl-examples.md) | Slice | Open |
 | 127 | [Node.js examples](127-node-examples.md) | Slice | Open |
 | 128 | [Python examples](128-python-examples.md) | Slice | Open |

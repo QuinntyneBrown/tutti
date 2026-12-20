@@ -41,6 +41,30 @@ public sealed class TestAuthority : IDisposable
         return X509CertificateLoader.LoadPkcs12(withKey.Export(X509ContentType.Pkcs12), null);
     }
 
+    /// <summary>
+    /// A server certificate for <paramref name="host"/> and its private key, written as PEM files for a server outside
+    /// .NET, such as the gateway; returns their paths.
+    /// </summary>
+    public (string Certificate, string Key) WriteServer(string host, string folder)
+    {
+        using var key = RSA.Create(2048);
+        var request = new CertificateRequest($"CN={host}", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        var names = new SubjectAlternativeNameBuilder();
+        names.AddDnsName(host);
+        request.CertificateExtensions.Add(names.Build());
+        request.CertificateExtensions.Add(new X509BasicConstraintsExtension(false, false, 0, false));
+        request.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.DigitalSignature | X509KeyUsageFlags.KeyEncipherment, true));
+        request.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([new Oid("1.3.6.1.5.5.7.3.1")], false));
+        var serial = RandomNumberGenerator.GetBytes(16);
+        serial[0] &= 0x7F;
+        using var signed = request.Create(Certificate, DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(30), serial);
+        var certificate = Path.Combine(folder, "server.pem");
+        var keyFile = Path.Combine(folder, "server-key.pem");
+        File.WriteAllText(certificate, signed.ExportCertificatePem() + "\n");
+        File.WriteAllText(keyFile, key.ExportPkcs8PrivateKeyPem() + "\n");
+        return (certificate, keyFile);
+    }
+
     /// <summary>Writes the authority as PEM (<c>tutti-ca.pem</c>) or DER (<c>tutti-ca.crt</c>).</summary>
     public string Write(string folder, string file, bool der = false)
     {

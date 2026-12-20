@@ -184,4 +184,44 @@ public sealed class TuttiFollowTests : IAsyncDisposable
         Assert.Equal(4, run.Exit);
         Assert.Equal($"No job {theirs} for this token", run.Err.Trim());
     }
+
+    // L2-083 AC6: the job read is refused at once; the stream is refused only once the follower has been stopped.
+    // The job read's message stands.
+    [Fact]
+    public async Task A_refused_stream_after_the_job_read_is_refused_does_not_change_the_message()
+    {
+        var id = Guid.NewGuid();
+        var handler = new LateStreamRefusal();
+        var error = new TuttiCliTests.LiveWriter();
+        var context = new Tutti.Cli.CliContext(name => name == "TUTTI_TOKEN" ? "tutti_" + new string('a', 43) : null, new StringReader(""),
+            new StringWriter(), error, _folder, Handler: handler, RetryDelay: TimeSpan.FromMilliseconds(10), PollInterval: TimeSpan.FromMilliseconds(25));
+
+        var exit = await Tutti.Cli.TuttiCli.RunAsync(["follow", id.ToString()], context);
+
+        Assert.True(handler.StreamRefused, "The stream was never asked for.");
+        Assert.Equal(4, exit);
+        Assert.Equal($"No job {id} for this token", error.ToString().Trim());
+    }
+
+    /// <summary>Refuses the job read at once, and holds each stream request until the job read has been refused.</summary>
+    private sealed class LateStreamRefusal : HttpMessageHandler
+    {
+        private readonly TaskCompletionSource _jobRefused = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public volatile bool StreamRefused;
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            if (request.RequestUri!.AbsolutePath.EndsWith("/output", StringComparison.Ordinal))
+            {
+                await _jobRefused.Task;
+                await Task.Delay(50, CancellationToken.None); // the follower is being stopped by now
+                StreamRefused = true;
+            }
+            else _jobRefused.TrySetResult();
+            return new HttpResponseMessage(HttpStatusCode.NotFound)
+            {
+                Content = new StringContent("""{"title":"Job not found","status":404}""", System.Text.Encoding.UTF8, "application/problem+json"),
+            };
+        }
+    }
 }

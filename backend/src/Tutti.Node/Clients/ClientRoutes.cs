@@ -19,6 +19,9 @@ public static class ClientRoutes
         ("POST", ["api", "jobs", "{id}", "cancel"]),
     ];
 
+    /// <summary>Every client route as <c>GET /api/jobs/{id}</c>: the routes the client API reference describes (L2-084).</summary>
+    public static IReadOnlyList<string> All { get; } = Allowed.Select(a => $"{a.Method} /{string.Join('/', a.Segments)}").ToList();
+
     /// <summary>Whether a token may call <paramref name="method"/> on <paramref name="path"/>; <c>{id}</c> matches one segment.</summary>
     public static bool Allows(string method, PathString path)
     {

@@ -70,7 +70,7 @@ public static partial class JobDraftParser
                 if (url is not null && !IsAllowedRepositoryUrl(url))
                 {
                     Error("repository.url", "Use an https://, ssh:// or git@ URL.");
-                    code = "repository-url-scheme";
+                    code = Clients.ClientProblemCodes.RepositoryUrlScheme;
                 }
                 if (url is not null) repository = new JobRepository(url, gitRef);
             }
@@ -141,12 +141,12 @@ public static partial class JobDraftParser
                     else if (OutputSchemas.ExternalRef(s) is { } reference)
                     {
                         Error("output.schema", $"References must stay inside the schema; {reference} does not.");
-                        code ??= "output-schema-external-ref";
+                        code ??= Clients.ClientProblemCodes.OutputSchemaExternalRef;
                     }
                     else if (!OutputSchemas.IsValid(s))
                     {
                         Error("output.schema", "Must be a valid JSON Schema (draft 2020-12).");
-                        code ??= "output-schema-invalid";
+                        code ??= Clients.ClientProblemCodes.OutputSchemaInvalid;
                     }
                     else schema = s.Clone();
                 }

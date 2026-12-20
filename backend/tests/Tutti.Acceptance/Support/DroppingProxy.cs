@@ -69,8 +69,11 @@ public sealed class DroppingProxy : IAsyncDisposable
             TcpClient client;
             try { client = await _listener.AcceptTcpClientAsync(_stop.Token); }
             catch (Exception) { return; }
+            // Known before Down is read: Down's setter cuts it, or this sees Down, whichever runs second.
+            _open.TryAdd(client, 0);
             if (Down)
             {
+                _open.TryRemove(client, out _);
                 client.Client.LingerState = new LingerOption(true, 0);
                 client.Dispose();
                 continue;
@@ -82,7 +85,6 @@ public sealed class DroppingProxy : IAsyncDisposable
 
     private async Task PipeAsync(TcpClient client, bool drop)
     {
-        _open.TryAdd(client, 0);
         using (client)
         using (var server = new TcpClient())
         {

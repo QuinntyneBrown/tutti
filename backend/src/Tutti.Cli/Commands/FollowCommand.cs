@@ -74,9 +74,11 @@ public sealed class OutputFollower : IAsyncDisposable
                 {
                     await ReadOnceAsync(cancel);
                 }
-                catch (Exception e) when (!cancel.IsCancellationRequested && e is CliFailure or HttpRequestException or IOException or OperationCanceledException)
+                catch (Exception e) when (e is CliFailure or HttpRequestException or IOException or OperationCanceledException)
                 {
-                    // Dropped, or refused: the status reads say what matters. Connect again.
+                    // Dropped, or refused: the status reads say what matters, even when they stop the follower while this
+                    // request was refused. Connect again, unless stopped.
+                    if (cancel.IsCancellationRequested) return;
                 }
                 if (last) return;
                 if (_finishing) continue;

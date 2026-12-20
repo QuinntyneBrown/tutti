@@ -1,0 +1,643 @@
+openapi: 3.1.0
+info:
+  title: Tutti client API
+  version: 1.0.0
+  summary: Send agent jobs to Tutti and follow them, from your own program.
+  description: |
+    The routes a client program reaches with its client token. The reference, with examples and advice, is
+    README.md in this folder. A test sends the requests below to a Tutti node and checks every answer against these
+    schemas, so this document stays true to what Tutti does.
+
+    Every route needs `Authorization: Bearer <token>`. Only a job's event stream also takes the token in its address,
+    as `?access_token=<token>`, for a browser's `EventSource`.
+servers:
+  - url: https://tutti.local
+    description: On the computer that runs Tutti
+  - url: https://{name}.local:7443
+    description: From another device on the home network, once the owner turns on home network access
+    variables:
+      name:
+        default: my-mac
+        description: The computer's network name, shown in Tutti under Clients & network, then Network
+security:
+  - token: []
+tags:
+  - name: Client
+  - name: Jobs
+  - name: Streams
+paths:
+  /api/client:
+    get:
+      operationId: getClient
+      tags: [Client]
+      summary: Who the token signs in as
+      description: Checks a token. The answer names the client, as the owner named its token.
+      responses:
+        '200':
+          description: The client the token belongs to.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Client' }
+              example: { id: 6f1c2a8e-4b7d-4f3e-9a51-2d8c7e0b4f19, name: Invoice bot }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/jobs:
+    post:
+      operationId: submitJob
+      tags: [Jobs]
+      summary: Send a job
+      description: |
+        Sends a job draft. The answer is `202` with the job's ID as soon as Tutti has recorded it; a computer that can
+        run it takes it from the queue. Send an `Idempotency-Key` to make retrying safe: the same key and body within
+        24 hours give the first answer again, with `deduplicated: true` and `Idempotency-Replayed: true`.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/JobDraftRequest' }
+            examples:
+              text:
+                summary: A prompt, with text output
+                value:
+                  kind: custom
+                  title: Summarise the README
+                  prompt: Summarise README.md in five lines.
+              json:
+                summary: JSON output that must match a schema, with a time limit
+                value:
+                  kind: custom
+                  title: Count the invoices
+                  prompt: Count the invoices in invoices/ and give the total as JSON.
+                  timeLimitSeconds: 600
+                  output:
+                    format: json
+                    schema:
+                      type: object
+                      required: [total]
+                      properties:
+                        total: { type: integer }
+              repository:
+                summary: Work in a repository
+                value:
+                  kind: test
+                  title: Run the tests
+                  prompt: Run the unit tests and report any that fail.
+                  repository: { url: 'https://github.com/example/shop.git', ref: main }
+              callback:
+                summary: Ask for a signed callback when the job ends
+                value:
+                  kind: custom
+                  title: Tag the photos
+                  prompt: Tag every photo in photos/ with what it shows.
+                  callback: { url: 'http://127.0.0.1:8787/tutti', secret: 2f6d0c41a9b84e7f93c5d18e6a0b7c24 }
+      responses:
+        '202':
+          description: Recorded. `Location` is the job's address.
+          headers:
+            Location:
+              description: The job's address, `/api/jobs/<job ID>`.
+              required: true
+              schema: { type: string }
+            Idempotency-Replayed:
+              description: '`true` when this is the answer to an earlier request with the same key and body.'
+              schema: { type: string, enum: ['true'] }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SubmitAnswer' }
+              examples:
+                queued:
+                  value: { jobId: 3b0e8c52-7d1f-4a96-b2e4-91c5f0a8d637, status: Queued, deduplicated: false }
+                waiting:
+                  summary: No computer can take it yet
+                  value:
+                    jobId: 3b0e8c52-7d1f-4a96-b2e4-91c5f0a8d637
+                    status: Queued
+                    deduplicated: false
+                    waiting:
+                      reason: no-computer-accepting
+                      message: No computer can take this job. None is accepting jobs. It stays queued until an owner turns on Accept jobs, or you cancel it.
+        '400': { $ref: '#/components/responses/Invalid' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '413': { $ref: '#/components/responses/TooLarge' }
+        '422':
+          description: The `Idempotency-Key` was used before with another body (`idempotency-key-reused`).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    get:
+      operationId: listJobs
+      tags: [Jobs]
+      summary: List your jobs
+      description: The jobs this client sent, newest first; done jobs by when they ended. Pages hold `limit` jobs; pass `nextCursor` back as `cursor` for the next page.
+      parameters:
+        - name: status
+          in: query
+          description: A status, or `active` (Blocked, Queued, Running) or `done` (Succeeded, Failed, Cancelled).
+          schema: { type: string, enum: [active, done, blocked, queued, running, succeeded, failed, cancelled] }
+          example: active
+        - name: kind
+          in: query
+          schema: { $ref: '#/components/schemas/JobKind' }
+        - name: q
+          in: query
+          description: Words to find in the title.
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+          example: 20
+        - name: cursor
+          in: query
+          description: The `nextCursor` of the page before.
+          schema: { type: string }
+      responses:
+        '200':
+          description: One page of jobs.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JobPage' }
+        '400': { $ref: '#/components/responses/Invalid' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/jobs/{id}:
+    get:
+      operationId: getJob
+      tags: [Jobs]
+      summary: Read a job
+      description: The job's draft, status and, once it ends, its result with the output. A queued job that no computer can take says why in `waiting`.
+      parameters:
+        - $ref: '#/components/parameters/JobId'
+      responses:
+        '200':
+          description: The job.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Job' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/jobs/{id}/cancel:
+    post:
+      operationId: cancelJob
+      tags: [Jobs]
+      summary: Cancel a job
+      description: A Blocked or Queued job is Cancelled at once. A Running job is Cancelled once the computer running it has stopped its agent, usually within seconds.
+      parameters:
+        - $ref: '#/components/parameters/JobId'
+      responses:
+        '202':
+          description: The cancel is recorded.
+          headers:
+            Location:
+              description: The job's address.
+              required: true
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CancelAnswer' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: The job has already finished.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/jobs/{id}/events:
+    get:
+      operationId: jobEvents
+      tags: [Streams]
+      summary: Follow a job's status and output, or read its history
+      description: |
+        With `Accept: text/event-stream`, a Server-Sent Events stream: a `status` event at once, then a `status` event
+        within 1 s of each change and an `output` event for each line the agent writes, then a final `status` with
+        the result, then `end`. Every event has an `id`; reconnect with it in `Last-Event-ID` (or `?lastEventId=`) to
+        get every event after it exactly once. `?include=status` leaves the output out. A `: keepalive` comment comes
+        every 20 s. Without that header, the job's history as JSON.
+      parameters:
+        - $ref: '#/components/parameters/JobId'
+        - name: include
+          in: query
+          description: '`status` leaves the `output` events out.'
+          schema: { type: string, enum: [status] }
+        - name: lastEventId
+          in: query
+          description: Where to resume, as `Last-Event-ID` does.
+          schema: { type: string }
+        - name: Last-Event-ID
+          in: header
+          description: The `id` of the last event received; `EventSource` sends it by itself.
+          schema: { type: string }
+        - name: access_token
+          in: query
+          description: The token, for a browser's `EventSource`, which can't send headers. Only this route takes it.
+          schema: { type: string }
+      responses:
+        '200':
+          description: The stream, or the history.
+          content:
+            text/event-stream:
+              schema: { type: string }
+              x-events:
+                status: { $ref: '#/components/schemas/StatusEvent' }
+                output: { $ref: '#/components/schemas/OutputLineEvent' }
+                end: { $ref: '#/components/schemas/EmptyEvent' }
+                reset: { $ref: '#/components/schemas/EmptyEvent' }
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/LedgerEvent' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/jobs/{id}/output:
+    get:
+      operationId: jobOutput
+      tags: [Streams]
+      summary: Follow the lines the agent prints, or read them
+      description: |
+        With `Accept: text/event-stream`, a stream of the agent's lines: `snapshot` with every line so far, then
+        `output` with each batch of new lines while the job runs, then `end`. Each connection starts again with every
+        line so far, so after a dropped connection skip the lines you have. This is what `tutti follow` reads.
+        Without that header, the lines so far as text.
+      parameters:
+        - $ref: '#/components/parameters/JobId'
+      responses:
+        '200':
+          description: The stream, or the lines as text.
+          content:
+            text/event-stream:
+              schema: { type: string }
+              x-events:
+                snapshot: { $ref: '#/components/schemas/OutputBatchEvent' }
+                output: { $ref: '#/components/schemas/OutputBatchEvent' }
+                end: { $ref: '#/components/schemas/EmptyEvent' }
+            text/plain:
+              schema: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+components:
+  securitySchemes:
+    token:
+      type: http
+      scheme: bearer
+      description: A client token, `tutti_` and 43 more characters, made in Tutti under Clients & network.
+  parameters:
+    JobId:
+      name: id
+      in: path
+      required: true
+      description: The job's ID.
+      schema: { type: string, format: uuid }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      description: "1 to 128 characters from A-Z, a-z, 0-9 and `. _ : -`. The same key and body within 24 hours make one job."
+      schema: { type: string, pattern: '^[A-Za-z0-9._:-]{1,128}$' }
+      example: invoices-2026-12
+  responses:
+    Invalid:
+      description: The request is not valid. `errors` names each field and what is wrong with it; `code` says more for some.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unauthorized:
+      description: No token, or a token that is unknown, malformed or revoked.
+      headers:
+        WWW-Authenticate:
+          required: true
+          schema: { type: string }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Forbidden:
+      description: A web app's address that this token does not allow, or a route that tokens can't use.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: No job with this ID that this client sent.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    TooLarge:
+      description: The body is over 128 KiB.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    TooManyRequests:
+      description: 10 failed sign-ins from this address within 60 s (wait for `Retry-After`), or, on a stream, 20 streams already open for this token.
+      headers:
+        Retry-After:
+          schema: { type: integer }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    Client:
+      type: object
+      additionalProperties: false
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+    JobClient:
+      description: The client that sent, or cancelled, a job, as its token was named then.
+      type: object
+      additionalProperties: false
+      required: [id, name, kind]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        kind: { type: string, enum: [cli, web], description: '`web` when the token allows at least one web origin' }
+    JobKind:
+      type: string
+      enum: [spec, design, implement, test, review, custom]
+    JobStatus:
+      type: string
+      enum: [Blocked, Queued, Running, Succeeded, Failed, Cancelled]
+    Priority:
+      type: string
+      enum: [low, normal, high]
+    Repository:
+      type: object
+      additionalProperties: false
+      required: [url]
+      properties:
+        url: { type: string, maxLength: 2048, description: 'An https://, ssh:// or git@ address' }
+        ref: { type: string, maxLength: 255, description: A branch, tag or commit }
+    OutputSpec:
+      type: object
+      additionalProperties: false
+      properties:
+        format: { type: string, enum: [text, json], default: text }
+        schema:
+          type: object
+          description: A JSON Schema (draft 2020-12) of at most 64 KiB, for `json`. Every `$ref` must point inside it.
+    CallbackRequest:
+      type: object
+      additionalProperties: false
+      required: [url, secret]
+      properties:
+        url: { type: string, maxLength: 2048, description: An http or https address on this computer or the home network }
+        secret: { type: string, minLength: 16, maxLength: 256, description: Signs the callback; Tutti never shows it again }
+    JobDraftRequest:
+      type: object
+      additionalProperties: false
+      required: [kind, title, prompt]
+      properties:
+        kind: { $ref: '#/components/schemas/JobKind' }
+        title: { type: string, minLength: 1, maxLength: 200 }
+        prompt: { type: string, minLength: 1, maxLength: 65536 }
+        repository: { $ref: '#/components/schemas/Repository' }
+        requiredCapabilities:
+          type: array
+          maxItems: 16
+          items: { type: string, pattern: '^[a-z0-9:._-]{1,64}$' }
+        priority: { $ref: '#/components/schemas/Priority' }
+        dependsOn:
+          type: array
+          maxItems: 32
+          description: Jobs of this client that must succeed first.
+          items: { type: string, format: uuid }
+        dedupKey: { type: string, maxLength: 128 }
+        maxAttempts: { type: integer, minimum: 1, maximum: 5, default: 3 }
+        pushBranch: { type: boolean, default: false }
+        timeLimitSeconds: { type: integer, minimum: 60, maximum: 14400 }
+        output: { $ref: '#/components/schemas/OutputSpec' }
+        callback: { $ref: '#/components/schemas/CallbackRequest' }
+    JobDraft:
+      description: The draft as Tutti keeps it, with its defaults filled in. The callback's secret is never shown.
+      type: object
+      additionalProperties: false
+      required: [kind, title, prompt, requiredCapabilities, priority, dependsOn, maxAttempts, pushBranch]
+      properties:
+        kind: { $ref: '#/components/schemas/JobKind' }
+        title: { type: string }
+        prompt: { type: string }
+        repository: { $ref: '#/components/schemas/Repository' }
+        requiredCapabilities: { type: array, items: { type: string } }
+        priority: { $ref: '#/components/schemas/Priority' }
+        dependsOn: { type: array, items: { type: string, format: uuid } }
+        dedupKey: { type: string }
+        maxAttempts: { type: integer }
+        pushBranch: { type: boolean }
+        timeLimitSeconds: { type: integer }
+        output: { $ref: '#/components/schemas/OutputSpec' }
+    Waiting:
+      description: Why no computer has taken a queued job yet, in plain words.
+      type: object
+      additionalProperties: false
+      required: [reason, message]
+      properties:
+        reason: { type: string, enum: [no-computer-accepting, kind-not-accepted, missing-capabilities, no-agent, all-busy] }
+        message: { type: string }
+        capabilities: { type: array, items: { type: string }, description: 'For missing-capabilities' }
+    SubmitAnswer:
+      type: object
+      additionalProperties: false
+      required: [jobId, status, deduplicated]
+      properties:
+        jobId: { type: string, format: uuid }
+        status: { $ref: '#/components/schemas/JobStatus' }
+        deduplicated: { type: boolean, description: An earlier job answered this request }
+        waiting: { $ref: '#/components/schemas/Waiting' }
+    OutputError:
+      type: object
+      additionalProperties: false
+      required: [path, message]
+      properties:
+        path: { type: string, description: A JSON Pointer into the output }
+        message: { type: string }
+    Result:
+      type: object
+      additionalProperties: false
+      properties:
+        summary: { type: string }
+        exitCode: { type: integer }
+        branch: { type: string }
+        headCommit: { type: string }
+        output:
+          description: What the agent wrote to TUTTI_OUTPUT_FILE; a string for text, a JSON value for json.
+        outputErrors:
+          type: array
+          maxItems: 20
+          description: Where JSON output does not match its schema; the job is then Failed.
+          items: { $ref: '#/components/schemas/OutputError' }
+    CallbackAttempt:
+      type: object
+      additionalProperties: false
+      required: [at, result, delivered, sent]
+      properties:
+        at: { type: string, format: date-time }
+        result: { type: string, description: 'Such as "200 OK" or "Connection refused"' }
+        status: { type: integer }
+        ms: { type: integer }
+        delivered: { type: boolean }
+        sent: { type: boolean }
+        manual: { type: boolean }
+    CallbackState:
+      type: object
+      additionalProperties: false
+      required: [url, state, attempts, maxAttempts]
+      properties:
+        url: { type: string }
+        state: { type: string, enum: [waiting, sent, retrying, failed] }
+        attempts: { type: array, items: { $ref: '#/components/schemas/CallbackAttempt' } }
+        maxAttempts: { type: integer }
+        nextAt: { type: string, format: date-time }
+    Job:
+      type: object
+      additionalProperties: false
+      required: [jobId, draft, status, createdBy, attemptCount, cancelRequested, createdTimestamp, updatedTimestamp, createdAt]
+      properties:
+        jobId: { type: string, format: uuid }
+        draft: { $ref: '#/components/schemas/JobDraft' }
+        status: { $ref: '#/components/schemas/JobStatus' }
+        createdBy: { type: string, format: uuid, description: The computer that recorded the job }
+        client: { $ref: '#/components/schemas/JobClient' }
+        retryOf: { type: string, format: uuid }
+        node: { type: string, format: uuid, description: The computer that holds the job }
+        nodeName: { type: string, description: That computer's name }
+        attemptCount: { type: integer }
+        cancelRequested: { type: boolean }
+        cancelledBy: { $ref: '#/components/schemas/JobClient' }
+        idempotencyKey: { type: string }
+        receivedAt: { type: array, items: { type: string, format: date-time }, description: Each time the key arrived }
+        callback: { $ref: '#/components/schemas/CallbackState' }
+        waiting: { $ref: '#/components/schemas/Waiting' }
+        createdTimestamp: { type: integer }
+        updatedTimestamp: { type: integer }
+        createdAt: { type: string, format: date-time }
+        startedAt: { type: string, format: date-time }
+        completedAt: { type: string, format: date-time }
+        lastHeartbeatAt: { type: string, format: date-time }
+        result: { $ref: '#/components/schemas/Result' }
+        reason: { type: string, description: 'Why it ended, such as "cancelled"' }
+        supersededBy: { type: string, format: uuid }
+    JobSummary:
+      type: object
+      additionalProperties: false
+      required: [jobId, kind, title, priority, status, attemptCount, maxAttempts, cancelRequested, createdAt, dependsOn]
+      properties:
+        jobId: { type: string, format: uuid }
+        kind: { $ref: '#/components/schemas/JobKind' }
+        title: { type: string }
+        priority: { $ref: '#/components/schemas/Priority' }
+        status: { $ref: '#/components/schemas/JobStatus' }
+        node: { type: string, format: uuid }
+        attemptCount: { type: integer }
+        maxAttempts: { type: integer }
+        cancelRequested: { type: boolean }
+        reason: { type: string }
+        createdAt: { type: string, format: date-time }
+        startedAt: { type: string, format: date-time }
+        completedAt: { type: string, format: date-time }
+        dependsOn: { type: array, items: { type: string, format: uuid } }
+        missingCapabilities: { type: array, items: { type: string } }
+        repository: { $ref: '#/components/schemas/Repository' }
+        client: { $ref: '#/components/schemas/JobClient' }
+        outputMismatched: { type: boolean }
+        cancelledBy: { $ref: '#/components/schemas/JobClient' }
+        received: { type: integer, description: How many times its idempotency key arrived, when more than once }
+        waiting: { $ref: '#/components/schemas/Waiting' }
+        callbackState: { type: string, enum: [waiting, sent, retrying, failed] }
+    JobPage:
+      type: object
+      additionalProperties: false
+      required: [items, total]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/JobSummary' } }
+        total: { type: integer, description: How many jobs match, on every page }
+        nextCursor: { type: string, description: Absent on the last page }
+    CancelAnswer:
+      type: object
+      additionalProperties: false
+      required: [jobId, status, cancelRequested]
+      properties:
+        jobId: { type: string, format: uuid }
+        status: { $ref: '#/components/schemas/JobStatus' }
+        cancelRequested: { type: boolean }
+    LedgerEvent:
+      description: One event in the job's history. Each type adds its own fields.
+      type: object
+      required: [type, jobId, origin, sequence, timestamp, at]
+      properties:
+        type:
+          type: string
+          enum: [JobCreated, JobClaimIntent, JobClaimed, JobStarted, JobHeartbeat, JobCompleted, JobCancelRequested, JobCancelled, JobRequeued, JobSuperseded, JobSnapshot, JobKeyReceived, CallbackAttempted]
+        jobId: { type: string, format: uuid }
+        origin: { type: string, format: uuid }
+        sequence: { type: integer }
+        timestamp: { type: integer }
+        at: { type: string, format: date-time }
+    StatusEvent:
+      description: The data of a `status` event.
+      type: object
+      additionalProperties: false
+      required: [jobId, status, attempt]
+      properties:
+        jobId: { type: string, format: uuid }
+        status: { $ref: '#/components/schemas/JobStatus' }
+        node: { type: string, format: uuid }
+        computer: { type: string, description: The name of the computer that holds the job }
+        attempt: { type: integer }
+        waiting: { $ref: '#/components/schemas/Waiting' }
+        result: { $ref: '#/components/schemas/Result' }
+        reason: { type: string }
+    OutputLineEvent:
+      description: The data of an `output` event on the job event stream.
+      type: object
+      additionalProperties: false
+      required: [line, at]
+      properties:
+        line: { type: string }
+        at: { type: string, format: date-time }
+    OutputBatchEvent:
+      description: The data of a `snapshot` or `output` event on the output stream.
+      type: object
+      additionalProperties: false
+      required: [lines]
+      properties:
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [at, text]
+            properties:
+              at: { type: string, format: date-time }
+              text: { type: string }
+    EmptyEvent:
+      description: The data of `end` and `reset`.
+      type: object
+      additionalProperties: false
+    Problem:
+      description: An error, as RFC 9457 problem details.
+      type: object
+      additionalProperties: false
+      required: [title, status]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        code:
+          type: string
+          description: A stable name for some errors.
+          enum: [repository-url-scheme, output-schema-external-ref, output-schema-invalid, callback-url-not-local, idempotency-key-invalid, idempotency-key-reused, unknown-dependency, dependency-cycle]
+        errors:
+          type: object
+          description: Each invalid field, with what is wrong with it.
+          additionalProperties: { type: array, items: { type: string } }

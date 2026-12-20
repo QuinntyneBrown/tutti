@@ -84,6 +84,7 @@ and [hosting on macOS](docs/hosting-macos.md).
 | [`docs/detailed-designs/`](docs/detailed-designs/) | Detailed designs |
 | [`docs/design-system/`](docs/design-system/) | Design system |
 | [`docs/issues/`](docs/issues/README.md) | Numbered Markdown issues |
+| [`docs/client-api/`](docs/client-api/README.md) | The client API reference and its OpenAPI document |
 | [`docs/adr/`](docs/adr/) | Architecture decision records |
 
 ## Documentation
@@ -92,6 +93,7 @@ and [hosting on macOS](docs/hosting-macos.md).
 - [User journeys](docs/journeys.md)
 - [Detailed designs](docs/detailed-designs/)
 - [Definition of done](docs/definition-of-done.md)
+- [Client API](docs/client-api/README.md): send jobs to Tutti from your own programs, with [`openapi.yaml`](docs/client-api/openapi.yaml)
 
 ## Contributing
 
