@@ -1,0 +1,34 @@
+@if (entries().length) {
+  <ul class="entry-list" [attr.aria-label]="label()">
+    @for (entry of entries(); track entry; let i = $index) {
+      <li class="entry-list__item">
+        <span class="entry-list__value" [title]="entry">{{ entry }}</span>
+        <button
+          tutti-icon-button
+          class="entry-list__remove"
+          size="sm"
+          [label]="'Remove ' + entry"
+          [disabled]="disabled()"
+          (click)="requestRemove(entry, i)"
+        >
+          <tutti-icon name="x" />
+        </button>
+      </li>
+    }
+  </ul>
+}
+<tutti-form-field [label]="fieldLabel()" [help]="help()" [error]="error()">
+  <div class="entry-list__add">
+    <tutti-text-field
+      class="entry-list__field"
+      mono
+      autocomplete="off"
+      [placeholder]="placeholder()"
+      [disabled]="disabled()"
+      [(value)]="draft"
+      (keydown.enter)="requestAdd($event)"
+    />
+    <button tutti-button variant="secondary" [disabled]="disabled()" (click)="requestAdd()">Add</button>
+  </div>
+</tutti-form-field>
+<p class="entry-list__status" aria-live="polite">{{ announcement() }}</p>

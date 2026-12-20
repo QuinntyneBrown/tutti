@@ -24,6 +24,25 @@
           <tutti-form-field label="Name" [error]="error()">
             <tutti-text-field [(value)]="name" [maxlength]="64" autocomplete="off" />
           </tutti-form-field>
+          <section class="client-drawer__origins" aria-labelledby="client-origins-title">
+            <h3 class="client-drawer__origins-title" id="client-origins-title">Allowed web origins</h3>
+            <p class="client-drawer__origins-hint">
+              For a web app: the addresses its pages load from. Browsers on other origins can't use this token. Leave empty for a
+              command-line client.
+            </p>
+            <tutti-entry-list
+              label="Allowed origins"
+              fieldLabel="Add origin"
+              placeholder="https://"
+              [help]="originHelp"
+              [error]="originError()"
+              [entries]="origins()"
+              [disabled]="busy()"
+              (draftChange)="originError.set('')"
+              (add)="addOrigin($event)"
+              (remove)="removeOrigin($event)"
+            />
+          </section>
           @if (failure(); as failure) {
             <tutti-inline-message tone="danger">{{ failure }}</tutti-inline-message>
           }

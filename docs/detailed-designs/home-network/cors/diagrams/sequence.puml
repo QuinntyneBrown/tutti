@@ -1,0 +1,46 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — A web app lists its jobs — Web app origins per client token
+
+actor Owner as o
+participant "Client drawer" as d
+participant "Browser\npage at https://kitchen.local:5173" as b
+participant "Gateway" as g
+participant "WebOriginPreflight" as pf
+participant "ClientAuthentication" as ca
+participant "WebOriginCheck" as wc
+participant "Node routes" as n
+
+o -> d : Add origin "HTTPS://Kitchen.Local:5173/"
+d -> d : normalizeOrigin -> https://kitchen.local:5173
+o -> d : Save changes
+d -> g : PATCH /api/client-tokens/{id} { name, allowedOrigins }
+g -> n : (UI session)
+n --> d : 200 { ..., allowedOrigins: [https://kitchen.local:5173] }
+
+b -> g : OPTIONS /api/jobs\nOrigin, Access-Control-Request-Method: GET
+g -> g : a preflight: keep Origin, drop cookies
+g -> pf : OPTIONS /api/jobs
+pf -> pf : client route? any active token lists the origin?
+pf --> b : 204 Allow-Origin, Allow-Methods, Allow-Headers, Max-Age 600, Vary
+b -> g : GET /api/jobs, Authorization: Bearer <Phone app>
+g -> pf : (not a preflight)
+pf -> ca
+ca -> ca : token -> Phone app
+ca -> wc
+wc -> wc : Phone app lists the origin
+wc -> n
+n --> b : 200 { items } + Allow-Origin, Vary, Expose-Headers
+== Report bot's token from the same page ==
+b -> g : GET /api/jobs, Authorization: Bearer <Report bot>
+g -> wc : (after sign-in)
+wc --> b : 403 "This web app's address is not allowed for this token. ..."
+== A page at https://other.home.local ==
+b -> g : OPTIONS /api/jobs, Origin: https://other.home.local
+g -> pf
+pf --> b : 403, no CORS headers: the browser blocks the call
+@enduml

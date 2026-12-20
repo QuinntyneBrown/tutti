@@ -62,7 +62,12 @@ export class ClientTokensStore {
 
   /** Renames a token (L2-061); the list shows the new name at once. */
   rename(id: string, name: string): Observable<ClientTokenInfo> {
-    return this.http.patch<ClientTokenInfo>(`/api/client-tokens/${encodeURIComponent(id)}`, { name }).pipe(tap((t) => this.replace(t)));
+    return this.update(id, { name });
+  }
+
+  /** Changes a client's name, its web app origins (L2-078), or both. */
+  update(id: string, change: { name?: string; allowedOrigins?: string[] }): Observable<ClientTokenInfo> {
+    return this.http.patch<ClientTokenInfo>(`/api/client-tokens/${encodeURIComponent(id)}`, change).pipe(tap((t) => this.replace(t)));
   }
 
   /** Revokes a token (L2-061); it stays listed as revoked. */
@@ -119,3 +124,25 @@ export function originsText(count: number): string {
 
 /** The failure message of the Settings page's saves. */
 export const SAVE_FAILED = "Couldn't save. The Tutti service on this computer isn't answering — try again in a few seconds.";
+
+/** The most web app origins one client may have (L2-078). */
+export const MAX_ORIGINS = 10;
+
+/** What an origin must look like (L2-078 AC5). */
+export const ORIGIN_RULE = 'Enter an origin like https://kitchen.local:5173 — scheme and host, no path.';
+
+/**
+ * A web app origin as a browser sends it (L2-078): `http` or `https`, a host and an optional port, lower case, without a
+ * default port or a trailing `/`; null for anything else (no scheme, a path, a query, user info or `*`). The node checks
+ * the same rules.
+ */
+export function normalizeOrigin(value: string): string | null {
+  const text = value.trim().replace(/\/$/, '');
+  if (!/^https?:\/\/[^/\s?#@*]+$/i.test(text)) return null;
+  try {
+    const url = new URL(text);
+    return url.hostname ? url.origin : null;
+  } catch {
+    return null;
+  }
+}

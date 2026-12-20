@@ -1,4 +1,4 @@
-// Traces to: L2-056 (AC1, AC2, AC4, AC5), L2-063 (AC6, AC7), L2-073 AC8, L2-074 (AC6, AC7), L2-076 (AC7, AC8), L2-077 (AC1, AC4, AC6). axe-core, the keyboard and reduced motion in the real app in Chromium.
+// Traces to: L2-056 (AC1, AC2, AC4, AC5), L2-063 (AC6, AC7), L2-073 AC8, L2-074 (AC6, AC7), L2-076 (AC7, AC8), L2-077 (AC1, AC4, AC6), L2-078 (AC5). axe-core, the keyboard and reduced motion in the real app in Chromium.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { stubApi } from './stub-api';
@@ -64,6 +64,23 @@ const STATES: State[] = [
     url: '/settings/clients',
     ready: (p) => p.getByRole('dialog', { name: 'Release bot' }),
     open: (p) => p.getByRole('button', { name: 'Manage Release bot' }).click(),
+  },
+  // L2-078: the drawer's Allowed web origins, listed and refusing a path.
+  {
+    name: 'the client drawer with web origins',
+    url: '/settings/clients',
+    ready: (p) => p.getByRole('list', { name: 'Allowed origins' }),
+    open: (p) => p.getByRole('button', { name: /^Manage Kitchen tablet app/ }).click(),
+  },
+  {
+    name: 'the client drawer refusing an origin',
+    url: '/settings/clients',
+    ready: (p) => p.getByText('Enter an origin like https://kitchen.local:5173 — scheme and host, no path.'),
+    open: async (p) => {
+      await p.getByRole('button', { name: 'Manage Release bot' }).click();
+      await p.getByLabel('Add origin').fill('kitchen.local/app');
+      await p.getByRole('button', { name: 'Add', exact: true }).click();
+    },
   },
   {
     name: 'the revoked client drawer',
@@ -264,6 +281,37 @@ test.describe('Accessibility (L2-056)', () => {
       await expect(toggle).toHaveAttribute('aria-checked', 'true');
       await expect(toggle).toBeFocused();
       await expect(page.getByText('Phones, tablets and computers on Harbour Labs 5G can send jobs.')).toBeVisible();
+    });
+
+    // L2-078: origins are added with Enter and removed from the keyboard; focus never gets lost.
+    test('a client drawer adds an origin with Enter and removes one from the keyboard', async ({ page }) => {
+      await page.goto('/settings/clients');
+      await page.getByRole('button', { name: 'Manage Release bot' }).click();
+      const drawer = page.getByRole('dialog', { name: 'Release bot' });
+      await expect(drawer).toBeVisible();
+      await tabTo(page, (el) => el.getAttribute('placeholder') === 'https://');
+      await expectVisibleFocus(page);
+      await page.keyboard.type('https://kitchen.local:5173');
+      await page.keyboard.press('Enter');
+      await expect(drawer).toBeVisible(); // Enter adds; it does not submit the form
+      await expect(drawer.getByRole('list', { name: 'Allowed origins' })).toContainText('https://kitchen.local:5173');
+      await expect(page.getByLabel('Add origin')).toHaveValue('');
+      await page.keyboard.type('http://192.168.1.40:3000');
+      await page.keyboard.press('Enter');
+
+      await page.getByRole('button', { name: 'Remove https://kitchen.local:5173' }).focus();
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('button', { name: 'Remove http://192.168.1.40:3000' })).toBeFocused();
+      await expect(drawer.getByText('Removed https://kitchen.local:5173')).toBeAttached();
+      await page.keyboard.press('Enter');
+      await expect(page.getByLabel('Add origin')).toBeFocused();
+      await expect(drawer.getByRole('list', { name: 'Allowed origins' })).toHaveCount(0);
+
+      await page.keyboard.type('https://dash.home.local');
+      await page.keyboard.press('Enter');
+      await drawer.getByRole('button', { name: 'Save changes' }).click();
+      await expect(page.getByRole('dialog', { name: 'Release bot' })).toBeHidden();
+      await expect(page.locator('tbody tr').filter({ hasText: 'Release bot' })).toContainText('1 web origin');
     });
 
     // L2-077 AC6: the device and command-line tabs work with the arrow keys; Download certificate from the keyboard.

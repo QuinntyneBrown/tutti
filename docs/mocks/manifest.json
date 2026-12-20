@@ -325,11 +325,14 @@
         "default",
         "busy",
         "invalid",
+        "invalid-origin",
+        "no-origins",
         "failed",
         "revoked"
       ],
       "requirements": [
         "L2-061",
+        "L2-078",
         "L2-059",
         "L2-055",
         "L2-056"

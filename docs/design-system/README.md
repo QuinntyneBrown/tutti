@@ -106,6 +106,7 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 | [Spinner](components/spinner.html) | A small busy indicator | sm, lg | — |
 | [Skeleton](components/skeleton.html) | Pulsing placeholders in the shape of the content | text, tag, track, ring | pulse |
 | [Empty state](components/empty-state.html) | No jobs yet, no jobs match, could not load | start-aligned in a panel, centred | — |
+| [Entry list](components/entry-list.html) | Values the owner adds and removes, one per row | with values, empty | — |
 | [Error page](components/error-page.html) | When a whole page cannot be shown | service unreachable | — |
 
 ### Tutti

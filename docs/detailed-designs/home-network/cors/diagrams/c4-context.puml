@@ -1,0 +1,17 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Web app origins per client token
+
+Person(owner, "Owner", "Settings > Clients in the Tutti app: the drawer's Allowed web origins")
+Person_Ext(app, "Web app", "A page at https://kitchen.local:5173 in a browser, holding the token of Phone app")
+Person_Ext(other, "Another site", "A page at an origin no token lists")
+System(gw, "Tutti gateway", "tutti.local:443 and <name>.local:7443; keeps the Origin of a web app call")
+System(node, "Tutti node", "127.0.0.1:7700: preflight and origin checks, client routes only")
+SystemDb(db, "client_tokens", "hash, prefix, name, allowed_origins (JSON list)")
+Rel(owner, gw, "PATCH /api/client-tokens/{id} { name, allowedOrigins }", "UI session")
+Rel(app, gw, "OPTIONS, then GET/POST /api/jobs with Bearer token; EventSource with access_token", "CORS")
+Rel(other, gw, "the same calls", "preflight 403: the browser blocks them")
+Rel(gw, node, "proxies, Origin kept, cookies dropped")
+Rel(node, db, "reads the lists on every request")
+@enduml

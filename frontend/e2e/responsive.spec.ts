@@ -1,4 +1,4 @@
-// Traces to: L2-055 (AC1-AC6), L2-063 AC6, L2-059 AC8, L2-076 AC8, L2-077 AC6. The real app in Chromium at each breakpoint, with the node's API stubbed.
+// Traces to: L2-055 (AC1-AC6), L2-063 AC6, L2-059 AC8, L2-076 AC8, L2-077 AC6, L2-078. The real app in Chromium at each breakpoint, with the node's API stubbed.
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { CLIENT_JOBS, stubApi } from './stub-api';
@@ -245,6 +245,22 @@ test.describe('Responsive layouts (L2-055)', () => {
       await expect(page.getByRole('tab', { name: 'Network' }).or(page.getByRole('link', { name: 'Network' })).first()).toBeVisible();
     });
   }
+
+  // L2-078: at 320 px the drawer's origins cut long values, and Add stays beside the field.
+  test('at 320 px a client drawer keeps its origins, the field and Add on screen', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await stubApi(page);
+    await page.goto('/settings/clients');
+    await page.getByRole('button', { name: /^Manage Kitchen tablet app/ }).click();
+    const list = page.getByRole('list', { name: 'Allowed origins' });
+    await expect(list).toBeVisible();
+    await expectNoPageScroll(page);
+    for (const control of [page.getByRole('button', { name: 'Add', exact: true }), page.getByRole('button', { name: 'Remove https://kitchen.local:5173' })]) {
+      await control.scrollIntoViewIfNeeded();
+      const box = (await control.boundingBox())!;
+      expect(box.x + box.width).toBeLessThanOrEqual(320);
+    }
+  });
 
   // L2-077 AC6: under 576 px the trust tabs scroll sideways inside their bar, and nothing else does.
   for (const scheme of ['dark', 'light'] as const) {

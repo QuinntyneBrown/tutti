@@ -19,10 +19,10 @@ public static class ClientTokenEndpoints
 
         tokens.MapPost("", async (HttpContext context, ClientTokenStore store, IRealtimeNotifier notifier) =>
         {
-            var (name, error) = await ReadNameAsync(context);
+            var (name, origins, error) = await ReadBodyAsync(context, nameRequired: true);
             if (error is not null) return error;
 
-            var created = store.Create(name!);
+            var created = store.Create(name!, origins);
             if (created.Refusal is null) notifier.Publish([Scope]);
             return created.Refusal switch
             {
@@ -41,14 +41,14 @@ public static class ClientTokenEndpoints
             };
         });
 
-        // L2-061: rename. The token keeps working under its new name.
+        // L2-061: rename; L2-078: the web app origins. The token keeps working under its new name.
         tokens.MapPatch("/{id}", async (string id, HttpContext context, ClientTokenStore store, IRealtimeNotifier notifier) =>
         {
             if (!Guid.TryParse(id, out var tokenId) || store.Get(tokenId) is null) return NotFound();
-            var (name, error) = await ReadNameAsync(context);
+            var (name, origins, error) = await ReadBodyAsync(context, nameRequired: false);
             if (error is not null) return error;
 
-            var renamed = store.Rename(tokenId, name!);
+            var renamed = store.Update(tokenId, name, origins);
             if (renamed.Refusal is null) notifier.Publish([Scope]);
             return renamed.Refusal switch
             {
@@ -75,25 +75,61 @@ public static class ClientTokenEndpoints
     /// <summary>The realtime scope that tells open Settings pages to reload the list.</summary>
     public const string Scope = "client-tokens";
 
-    /// <summary>Reads <c>{ "name": … }</c>, the only property a client token's body may have, and checks the name rules.</summary>
-    private static async Task<(string? Name, IResult? Error)> ReadNameAsync(HttpContext context)
+    /// <summary>What an origin must look like (L2-078 AC5), as the drawer says it.</summary>
+    public const string OriginRule = "Enter an origin like https://kitchen.local:5173 — scheme and host, no path.";
+
+    /// <summary>
+    /// Reads <c>{ "name": …, "allowedOrigins": [ … ] }</c>, the only properties a client token's body may have, and checks
+    /// their rules: the name always on create, and at least one of them on a change. Origins come back normalized, once each.
+    /// </summary>
+    private static async Task<(string? Name, IReadOnlyList<string>? Origins, IResult? Error)> ReadBodyAsync(HttpContext context, bool nameRequired)
     {
-        var (document, error) = await JsonBody.ReadAsync(context, 4 * 1024);
-        if (error is not null) return (null, error);
+        var (document, error) = await JsonBody.ReadAsync(context, 8 * 1024);
+        if (error is not null) return (null, null, error);
         using (document)
         {
             var root = document!.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
-                return (null, Results.ValidationProblem(new Dictionary<string, string[]> { [""] = ["The body must be a JSON object."] },
+                return (null, null, Results.ValidationProblem(new Dictionary<string, string[]> { [""] = ["The body must be a JSON object."] },
                     title: "The client is not valid"));
             var errors = new Dictionary<string, string[]>();
             foreach (var p in root.EnumerateObject())
-                if (p.Name != "name") errors[p.Name] = ["Unknown property."];
-            var raw = root.TryGetProperty("name", out var n) && n.ValueKind == JsonValueKind.String ? n.GetString() : null;
-            var name = ClientTokenStore.NormalizeName(raw);
-            if (name is null)
-                errors["name"] = [string.IsNullOrWhiteSpace(raw) ? "Give the client a name." : $"Use at most {ClientTokenStore.MaxName} characters."];
-            return errors.Count > 0 ? (null, Results.ValidationProblem(errors, title: "The client is not valid")) : (name, null);
+                if (p.Name is not ("name" or "allowedOrigins")) errors[p.Name] = ["Unknown property."];
+
+            string? name = null;
+            var hasName = root.TryGetProperty("name", out var n);
+            if (hasName || nameRequired)
+            {
+                var raw = hasName && n.ValueKind == JsonValueKind.String ? n.GetString() : null;
+                name = ClientTokenStore.NormalizeName(raw);
+                if (name is null)
+                    errors["name"] = [string.IsNullOrWhiteSpace(raw) ? "Give the client a name." : $"Use at most {ClientTokenStore.MaxName} characters."];
+            }
+
+            List<string>? origins = null;
+            if (root.TryGetProperty("allowedOrigins", out var list))
+            {
+                if (list.ValueKind != JsonValueKind.Array)
+                    errors["allowedOrigins"] = ["Send the origins as a list."];
+                else if (list.GetArrayLength() > ClientTokenStore.MaxOrigins)
+                    errors["allowedOrigins"] = [$"Use at most {ClientTokenStore.MaxOrigins} origins."];
+                else
+                {
+                    origins = [];
+                    var i = 0;
+                    foreach (var item in list.EnumerateArray())
+                    {
+                        var origin = item.ValueKind == JsonValueKind.String ? ClientTokenStore.NormalizeOrigin(item.GetString()) : null;
+                        if (origin is null) errors[$"allowedOrigins[{i}]"] = [OriginRule];
+                        else if (!origins.Contains(origin)) origins.Add(origin);
+                        i++;
+                    }
+                }
+            }
+
+            if (!nameRequired && !hasName && origins is null && errors.Count == 0)
+                errors[""] = ["Send a name or allowed origins."];
+            return errors.Count > 0 ? (null, null, Results.ValidationProblem(errors, title: "The client is not valid")) : (name, origins, null);
         }
     }
 

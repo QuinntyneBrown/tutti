@@ -1,11 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, model, output, signal, untracked, viewChild } from '@angular/core';
 import {
   Button,
   DescriptionList,
   Drawer,
   DrawerEyebrow,
   DrawerFooter,
+  EntryList,
   Fact,
   FormField,
   InlineMessage,
@@ -13,17 +14,28 @@ import {
   TokenStatus,
 } from '@tutti/components';
 import { Clock } from '../../core/clock';
-import { ClientTokensStore, SAVE_FAILED, lastUsedText, shortDate, tokenState, type ClientTokenInfo } from '../../core/client-tokens';
+import {
+  ClientTokensStore,
+  MAX_ORIGINS,
+  ORIGIN_RULE,
+  SAVE_FAILED,
+  lastUsedText,
+  normalizeOrigin,
+  shortDate,
+  tokenState,
+  type ClientTokenInfo,
+} from '../../core/client-tokens';
 
 /**
  * A client's drawer (L2-061, MP Clients `client`), opened from its row: the token's prefix, when it
- * was created and last used, a **Name** field with **Save changes**, and **Revoke token**, which asks
- * first in the Revoke dialog. A revoked client shows its revoked date, the note and **Close**.
+ * was created and last used, a **Name** field, its **Allowed web origins** (L2-078) with **Add origin** and a
+ * remove button for each, **Save changes**, which saves both, and **Revoke token**, which asks first in the
+ * Revoke dialog. A revoked client shows its revoked date, the note and **Close**.
  * The drawer returns focus to the control that opened it.
  */
 @Component({
   selector: 'app-client-drawer',
-  imports: [Drawer, DrawerEyebrow, DrawerFooter, Button, DescriptionList, Fact, FormField, TextField, InlineMessage, TokenStatus],
+  imports: [Drawer, DrawerEyebrow, DrawerFooter, Button, DescriptionList, Fact, FormField, TextField, InlineMessage, TokenStatus, EntryList],
   templateUrl: './client-drawer.html',
   styleUrl: './client-drawer.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,6 +52,10 @@ export class ClientDrawer {
 
   protected readonly name = signal('');
   protected readonly error = signal('');
+  protected readonly origins = signal<readonly string[]>([]);
+  private readonly originList = viewChild(EntryList);
+  protected readonly originError = signal('');
+  protected readonly originHelp = 'Scheme and host, with a port if it has one — e.g. https://kitchen.local:5173';
   protected readonly failure = signal('');
   protected readonly busy = signal(false);
 
@@ -64,9 +80,33 @@ export class ClientDrawer {
 
   private reset(): void {
     this.name.set(this.token()?.name ?? '');
+    this.origins.set(this.token()?.allowedOrigins ?? []);
+    this.originList()?.clear();
+    this.originError.set('');
     this.error.set('');
     this.failure.set('');
     this.busy.set(false);
+  }
+
+  /** Add origin: checked here as the node checks it; nothing is saved until Save changes. */
+  protected addOrigin(value: string): void {
+    const origin = normalizeOrigin(value);
+    if (!origin) {
+      this.originError.set(ORIGIN_RULE);
+      return;
+    }
+    if (!this.origins().includes(origin)) {
+      if (this.origins().length >= MAX_ORIGINS) {
+        this.originError.set(`Use at most ${MAX_ORIGINS} origins.`);
+        return;
+      }
+      this.origins.update((list) => [...list, origin]);
+    }
+    this.originList()?.clear();
+  }
+
+  protected removeOrigin(origin: string): void {
+    this.origins.update((list) => list.filter((o) => o !== origin));
   }
 
   protected save(event?: Event): void {
@@ -81,7 +121,7 @@ export class ClientDrawer {
     }
     this.error.set('');
     this.busy.set(true);
-    this.store.rename(token.id, name).subscribe({
+    this.store.update(token.id, { name, allowedOrigins: [...this.origins()] }).subscribe({
       next: (renamed) => {
         this.busy.set(false);
         this.open.set(false);
@@ -89,8 +129,12 @@ export class ClientDrawer {
       },
       error: (e: HttpErrorResponse) => {
         this.busy.set(false);
-        const nameError = e.error?.errors?.name?.[0] as string | undefined;
+        const errors = (e.error?.errors ?? {}) as Record<string, string[]>;
+        const nameError = errors['name']?.[0];
+        const originError = Object.entries(errors).find(([key]) => key.startsWith('allowedOrigins'))?.[1]?.[0];
+        if (originError && e.status === 400) this.originError.set(originError);
         if (nameError && (e.status === 400 || e.status === 409)) this.error.set(nameError);
+        else if (originError && e.status === 400) return;
         else if (e.status === 409 && e.error?.detail) this.failure.set(e.error.detail);
         else this.failure.set(SAVE_FAILED);
       },

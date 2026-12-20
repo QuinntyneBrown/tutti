@@ -17,6 +17,7 @@ export * from './toggle-tags/toggle-tags';
 export * from './consent-list/consent-list';
 export * from './setting-row/setting-row';
 export * from './access-list/access-list';
+export * from './entry-list/entry-list';
 export * from './access-item/access-item';
 export * from './agent-check/agent-check';
 export * from './join-code/join-code';

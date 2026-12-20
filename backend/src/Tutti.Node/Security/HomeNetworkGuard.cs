@@ -39,7 +39,8 @@ public sealed class HomeNetworkGuard(RequestDelegate next)
             return;
         }
 
-        if (request.Headers.Authorization.Count == 0 && !request.Query.ContainsKey(ClientAuthentication.AddressParameter))
+        // A browser's CORS preflight never carries a token: WebOriginPreflight answers it (L2-078).
+        if (request.Headers.Authorization.Count == 0 && !request.Query.ContainsKey(ClientAuthentication.AddressParameter) && !WebOrigins.IsPreflight(request))
         {
             context.Response.Headers.WWWAuthenticate = ClientAuthentication.Challenge;
             await Results.Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Send a client token",

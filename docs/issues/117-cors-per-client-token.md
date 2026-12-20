@@ -1,6 +1,6 @@
 # 117 — Allow each web app's origin, set per client token (CORS)
 
-**Status:** Open · **Type:** Slice · **Journey:** J21 · **Effort:** 2.5 days
+**Status:** Completed · **Type:** Slice · **Journey:** J21 · **Effort:** 2.5 days
 
 Epic: [113 — Client programs on the home network](113-epic-home-network.md)
 
@@ -56,15 +56,16 @@ Write each test first and watch it fail for the expected reason. Each test file 
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI) — designed in [Clients](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=b9zwiSeG5f6dyREKToSKBy); confirm it against the acceptance tests
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated — L2-078 Implemented; L2-061, L2-047 and L2-058 notes
+- [x] 2. Journeys updated at start — J21 (now 86%)
+- [x] 3. Magic Patterns design confirmed (UI) — designed in [Clients](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=b9zwiSeG5f6dyREKToSKBy): the `client` drawer's Allowed web origins and the table's count
+- [x] 4. HTML mocks match the design (UI) — `dialogs/client` with origins, `invalid-origin` and `no-origins`; mocks README note 11
+- [x] 5. Design system updated (UI) — Entry list page and `.client-drawer__origins`; `tutti-entry-list` in the library
+- [x] 6. Detailed design written — [home-network/cors](../detailed-designs/home-network/cors/README.md)
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green — `WebOriginsTests`, `WebOriginsBrowserTests`, `tests/web-origins.test.mjs`, the drawer and Entry list specs, and e2e
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
 - Planned on 2026-12-20 under the client programs epic.
+- Completed on 2026-12-20. The preflight is checked against every active token, because a browser sends no token in one; the call itself is checked against its own token. The browser test serves its pages from `127.0.0.1` on two free ports rather than `*.home.local` names, so it runs without DNS.

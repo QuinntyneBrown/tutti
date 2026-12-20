@@ -1,0 +1,90 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title Class structure — Web app origins per client token
+
+package "Gateway (scripts/lib)" {
+  class "gateway.mjs" as gw <<module>> {
+    -hasClientToken(req) : boolean
+    -isPreflight(req) : boolean
+    -isWebAppCall(req) : boolean
+    +handleRequest(req, res)
+    +handleNetworkRequest(req, res)
+    -proxyToApi(req, res, origin, { peer, home, webApp })
+  }
+}
+
+package "Node (backend)" {
+  class ClientTokenStore {
+    +MaxOrigins = 10
+    +{static} NormalizeOrigin(origin) : string?
+    +AnyActiveAllows(origin) : bool
+    +Create(name, origins?) : CreatedClientToken
+    +Update(id, name?, origins?) : RenamedClientToken
+    +Rename(id, name) : RenamedClientToken
+  }
+  class ClientToken <<record>> {
+    +AllowedOrigins : IReadOnlyList<string>
+  }
+  class ClientTokenEndpoints <<static>> {
+    POST /api/client-tokens
+    PATCH /api/client-tokens/{id}
+    -ReadBodyAsync(context, nameRequired)
+  }
+  class WebOrigins <<static>> {
+    +AllowMethods, AllowHeaders, ExposeHeaders, MaxAge
+    +NotAllowed : string
+    +IsPreflight(request) : bool
+    +ForeignOrigin(request, web) : string?
+  }
+  class WebOriginPreflight <<middleware>> {
+    +InvokeAsync(context)
+  }
+  class WebOriginCheck <<middleware>> {
+    +InvokeAsync(context)
+  }
+  class HomeNetworkGuard <<middleware>>
+  class ClientRoutes <<static>> {
+    +Allows(method, path) : bool
+  }
+}
+
+package "Frontend" {
+  class ClientDrawer <<component>> {
+    -origins : string[]
+    -addOrigin(value)
+    -removeOrigin(origin)
+    -save()
+  }
+  class ClientTokensStore <<service>> {
+    +update(id, { name, allowedOrigins })
+  }
+  class "client-tokens.ts" as ct <<module>> {
+    +normalizeOrigin(value) : string | null
+    +MAX_ORIGINS, ORIGIN_RULE
+  }
+  class EntryList <<library component>> {
+    entries, label, fieldLabel, help, error, disabled
+    add : string
+    remove : string
+    +clear()
+  }
+}
+
+ClientTokenStore --> ClientToken
+ClientTokenEndpoints --> ClientTokenStore
+WebOriginPreflight --> ClientTokenStore : AnyActiveAllows
+WebOriginPreflight --> ClientRoutes
+WebOriginPreflight --> WebOrigins
+WebOriginCheck --> WebOrigins
+WebOriginCheck ..> ClientToken : the signed-in token's list
+HomeNetworkGuard ..> WebOrigins : lets a preflight through
+ClientDrawer --> EntryList
+ClientDrawer --> ClientTokensStore
+ClientDrawer --> ct
+ClientTokensStore ..> ClientTokenEndpoints : PATCH
+gw ..> WebOriginPreflight : proxies
+@enduml

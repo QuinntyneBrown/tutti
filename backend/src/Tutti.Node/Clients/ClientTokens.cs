@@ -51,6 +51,32 @@ public sealed class ClientTokenStore(NodeDatabase database, TimeProvider time)
     /// <summary>The lower-case hex SHA-256 of a token: what the database keeps.</summary>
     public static string Hash(string token) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 
+    /// <summary>The most web app origins one token may list (L2-078).</summary>
+    public const int MaxOrigins = 10;
+
+    /// <summary>
+    /// A web app origin as a browser sends it in <c>Origin</c> (L2-078): <c>http</c> or <c>https</c>, a host and an optional
+    /// port, in lower case, with a default port and a trailing <c>/</c> dropped. Null for anything else: no scheme, a path,
+    /// a query, a fragment, user info or <c>*</c>.
+    /// </summary>
+    public static string? NormalizeOrigin(string? origin)
+    {
+        var text = origin?.Trim();
+        if (string.IsNullOrEmpty(text) || text.Contains('*') || text.Any(char.IsWhiteSpace)) return null;
+        if (text.EndsWith('/')) text = text[..^1];
+        if (!Uri.TryCreate(text, UriKind.Absolute, out var uri)) return null;
+        if (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps) return null;
+        if (uri.Host.Length == 0 || uri.UserInfo.Length > 0 || uri.AbsolutePath != "/" || uri.Query.Length > 0 || uri.Fragment.Length > 0) return null;
+        // The text after the authority must be empty: "https://a.local/" was trimmed above, "https://a.local/x" is a path.
+        var authority = text[(uri.Scheme.Length + 3)..];
+        if (authority.Contains('/') || authority.Contains('?') || authority.Contains('#')) return null;
+        var host = uri.HostNameType == UriHostNameType.IPv6 ? $"[{uri.IdnHost.Trim('[', ']')}]" : uri.IdnHost.ToLowerInvariant();
+        return uri.IsDefaultPort ? $"{uri.Scheme}://{host}" : $"{uri.Scheme}://{host}:{uri.Port}";
+    }
+
+    /// <summary>Whether any active token lists the origin (already normalized): the rule for a preflight (L2-078).</summary>
+    public bool AnyActiveAllows(string origin) => List().Any(t => !t.Revoked && t.AllowedOrigins.Contains(origin, StringComparer.Ordinal));
+
     /// <summary>Trims a name and checks it: 1-64 characters. Returns null when it is not valid.</summary>
     public static string? NormalizeName(string? name)
     {
@@ -80,7 +106,7 @@ public sealed class ClientTokenStore(NodeDatabase database, TimeProvider time)
     /// Makes a token for a client called <paramref name="name"/> (already normalized). Refused when an active token has the
     /// same name, ignoring case, or when this computer already has <see cref="MaxActive"/> active tokens.
     /// </summary>
-    public CreatedClientToken Create(string name)
+    public CreatedClientToken Create(string name, IReadOnlyList<string>? origins = null)
     {
         lock (_gate)
         {
@@ -90,13 +116,14 @@ public sealed class ClientTokenStore(NodeDatabase database, TimeProvider time)
             if (active.Count >= MaxActive) return new(null, null, ClientTokenRefusal.Limit);
 
             var secret = NewSecret();
-            var token = new ClientToken(Guid.NewGuid(), name, secret.Substring(Scheme.Length, PrefixLength), time.GetUtcNow(), null, null, []);
+            var token = new ClientToken(Guid.NewGuid(), name, secret.Substring(Scheme.Length, PrefixLength), time.GetUtcNow(), null, null, origins ?? []);
             using var connection = database.Open();
             using var command = connection.CreateCommand();
             command.CommandText = """
                 INSERT INTO client_tokens (id, name, hash, prefix, created_at, allowed_origins)
-                VALUES ($id, $name, $hash, $prefix, $created, '[]')
+                VALUES ($id, $name, $hash, $prefix, $created, $origins)
                 """;
+            command.Parameters.AddWithValue("$origins", JsonSerializer.Serialize(token.AllowedOrigins));
             command.Parameters.AddWithValue("$id", token.Id.ToString());
             command.Parameters.AddWithValue("$name", token.Name);
             command.Parameters.AddWithValue("$hash", Hash(secret));
@@ -111,7 +138,13 @@ public sealed class ClientTokenStore(NodeDatabase database, TimeProvider time)
     /// Renames a token (L2-061). The token itself does not change. Refused for an unknown or revoked token, and when another
     /// active token has the name, ignoring case; a token may change the case of its own name.
     /// </summary>
-    public RenamedClientToken Rename(Guid id, string name)
+    public RenamedClientToken Rename(Guid id, string name) => Update(id, name, null);
+
+    /// <summary>
+    /// Changes a token's name, its web app origins (L2-078, already normalized), or both; null leaves one as it is. Refused as
+    /// <see cref="Rename"/> is. The next request is checked against the new origins, since nothing caches them.
+    /// </summary>
+    public RenamedClientToken Update(Guid id, string? name, IReadOnlyList<string>? origins)
     {
         lock (_gate)
         {
@@ -119,15 +152,17 @@ public sealed class ClientTokenStore(NodeDatabase database, TimeProvider time)
             var token = all.FirstOrDefault(t => t.Id == id);
             if (token is null) return new(null, ClientTokenRefusal.NotFound);
             if (token.Revoked) return new(null, ClientTokenRefusal.Revoked);
-            if (all.Any(t => t.Id != id && !t.Revoked && string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase)))
+            if (name is not null && all.Any(t => t.Id != id && !t.Revoked && string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase)))
                 return new(null, ClientTokenRefusal.NameTaken);
+            var updated = token with { Name = name ?? token.Name, AllowedOrigins = origins ?? token.AllowedOrigins };
             using var connection = database.Open();
             using var command = connection.CreateCommand();
-            command.CommandText = "UPDATE client_tokens SET name = $name WHERE id = $id";
+            command.CommandText = "UPDATE client_tokens SET name = $name, allowed_origins = $origins WHERE id = $id";
             command.Parameters.AddWithValue("$id", id.ToString());
-            command.Parameters.AddWithValue("$name", name);
+            command.Parameters.AddWithValue("$name", updated.Name);
+            command.Parameters.AddWithValue("$origins", JsonSerializer.Serialize(updated.AllowedOrigins));
             command.ExecuteNonQuery();
-            return new(token with { Name = name }, null);
+            return new(updated, null);
         }
     }
 

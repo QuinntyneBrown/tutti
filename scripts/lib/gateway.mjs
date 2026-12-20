@@ -38,6 +38,10 @@
 //   accepts the same peers as the network listener; every other plain-HTTP request redirects, the network name and
 //   address to port 7443. No other file is ever served, and never a key.
 //
+// - Web app origins (L2-078): an /api/ request from another origin that carries a client token, or is a browser's
+//   CORS preflight for one, is passed to the node with its own Origin and without cookies; the node checks the
+//   origin against the token's list and answers the CORS headers. Any other request from another origin is refused.
+//
 // Every listener binds TUTTI_GATEWAY_BIND (default 127.0.0.1). macOS lets a
 // user bind port 443 only on the wildcard address, so with "::" or "0.0.0.0"
 // every connection whose peer is not this computer is dropped before it is read:
@@ -155,7 +159,8 @@ export function createGateway(options = {}) {
 
   /**
    * `origin` is the public origin the request came to, for an app-host or network request; null otherwise. `via`
-   * says who sent it on the network listener: the device's address, and whether it is on the home network (L2-076).
+   * says who sent it on the network listener: the device's address, and whether it is on the home network (L2-076);
+   * and `webApp` when it is a web app's call from another origin (L2-078), whose Origin is kept.
    */
   function proxyToApi(req, res, origin = appHost ? publicOrigin : null, via = {}) {
     const headers = {};
@@ -164,7 +169,7 @@ export function createGateway(options = {}) {
     }
     if (origin) {
       headers.host = upstreamHost;
-      if (headers.origin) headers.origin = `http://${upstreamHost}`;
+      if (headers.origin && !via.webApp) headers.origin = `http://${upstreamHost}`;
       if (headers.referer) headers.referer = String(headers.referer).replace(origin, `http://${upstreamHost}`);
     } else if (headers.cookie) {
       headers.cookie = fromHostCookies(headers.cookie);
@@ -174,10 +179,8 @@ export function createGateway(options = {}) {
     headers['x-forwarded-for'] = via.peer || req.socket.remoteAddress || LOOPBACK;
     // L2-076 AC6: only the gateway says a request comes from the home network, and it never sends on a device's cookie.
     delete headers['tutti-network'];
-    if (via.home) {
-      headers['tutti-network'] = 'home';
-      delete headers.cookie;
-    }
+    if (via.home || via.webApp) delete headers.cookie;
+    if (via.home) headers['tutti-network'] = 'home';
 
     const client = apiUrl.protocol === 'https:' ? https : http;
     const upstream = client.request(
@@ -239,7 +242,10 @@ export function createGateway(options = {}) {
     if (appHost) {
       if (requestHostname(req) !== publicHostname) return refuse(res, 421, 'Misdirected Request');
       const origin = req.headers.origin;
-      if (origin && origin !== publicOrigin) return refuse(res, 403, 'Forbidden');
+      if (origin && origin !== publicOrigin) {
+        if (!isWebAppCall(req)) return refuse(res, 403, 'Forbidden');
+        return proxyToApi(req, res, publicOrigin, { webApp: true });
+      }
     }
     proxyToApi(req, res);
   }
@@ -254,21 +260,38 @@ export function createGateway(options = {}) {
     const names = [network.name && `${network.name}.local`, network.address].filter(Boolean);
     if (!upstreamHost || !names.includes(hostname)) return refuse(res, 421, 'Misdirected Request');
     const origin = `https://${req.headers.host}`;
-    if (req.headers.origin && req.headers.origin !== origin) return refuse(res, 403, 'Forbidden');
+    const webApp = Boolean(req.headers.origin) && req.headers.origin !== origin;
+    if (webApp && !isWebAppCall(req)) return refuse(res, 403, 'Forbidden');
     const peer = normalizePeer(peerOf(req.socket));
     const home = !fromThisComputer(peer);
     if (home && !admits(peer)) return req.socket.destroy();
     if (home) {
       const url = new URL(req.url || '/', 'https://device');
       if (!url.pathname.startsWith('/api/')) return refuse(res, 403, "Forbidden: the Tutti app opens only on the computer it runs on.");
-      const bearer = /^bearer\s+\S/i.test(String(req.headers.authorization || ''));
-      if (!bearer && !url.searchParams.has('access_token')) {
+      if (!hasClientToken(req) && !isPreflight(req)) {
         res.writeHead(401, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'WWW-Authenticate': 'Bearer realm="tutti"' });
         res.end('Send a client token: Authorization: Bearer <token>.');
         return;
       }
     }
-    proxyToApi(req, res, origin, { peer, home });
+    proxyToApi(req, res, origin, { peer, home, webApp });
+  }
+
+  /** A client token in the Authorization header, or in the address of a stream request (L2-060, L2-070). */
+  function hasClientToken(req) {
+    if (/^bearer\s+\S/i.test(String(req.headers.authorization || ''))) return true;
+    return new URL(req.url || '/', 'https://client').searchParams.has('access_token');
+  }
+
+  /** A browser's CORS preflight: OPTIONS with Origin and Access-Control-Request-Method, which never carries a token. */
+  function isPreflight(req) {
+    return req.method === 'OPTIONS' && Boolean(req.headers.origin) && Boolean(req.headers['access-control-request-method']);
+  }
+
+  /** A web app's call from another origin (L2-078): under /api/, with a client token or as its preflight. */
+  function isWebAppCall(req) {
+    const pathname = new URL(req.url || '/', 'https://client').pathname;
+    return pathname.startsWith('/api/') && (hasClientToken(req) || isPreflight(req));
   }
 
   /** The name and address the network listener answers. */

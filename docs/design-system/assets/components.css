@@ -1042,6 +1042,9 @@ a.clients__name:hover, button.clients__name:hover { text-decoration: underline; 
 .clients__note { max-width: 42rem; margin: var(--space-4) 0 0; color: var(--color-fg-subtle); font: var(--text-caption); }
 .client-drawer { display: flex; flex-direction: column; gap: var(--space-6); }
 .client-drawer__revoke { margin-inline-end: auto; }
+.client-drawer__origins { display: flex; flex-direction: column; gap: var(--space-2); }
+.client-drawer__origins-title { margin: 0; font: var(--font-weight-medium) var(--font-size-sm) / var(--space-5) var(--font-family-sans); color: var(--color-fg-default); }
+.client-drawer__origins-hint { margin: 0; font: var(--text-caption); color: var(--color-fg-subtle); }
 .revoke-client__name { color: var(--color-fg-default); font-weight: var(--font-weight-semibold); }
 @media (min-width: 62rem) { .clients__col-status { width: 10rem; } }
 
@@ -1084,6 +1087,15 @@ a.clients__name:hover, button.clients__name:hover { text-decoration: underline; 
 .access-list__state--on { color: var(--color-fg-default); }
 .access-list__answer { display: inline-flex; flex: none; align-items: center; gap: calc(var(--space-1) * 1.5); font: var(--font-weight-semibold) var(--font-size-sm) / var(--space-5) var(--font-family-sans); color: var(--color-fg-muted); }
 @media (prefers-reduced-motion: reduce) { .access-list__progress .icon { animation: none; } }
+
+/* Entry list (MP Clients drawer, Allowed web origins, L2-078): values the owner adds and removes, one per row, in mono. */
+.entry-list { display: flex; flex-direction: column; margin: var(--space-1) 0 0; padding: 0; list-style: none; border: 1px solid var(--color-border-default); border-radius: var(--radius-lg); }
+.entry-list__item { display: flex; align-items: center; gap: var(--space-2); min-width: 0; padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3); }
+.entry-list__item + .entry-list__item { border-top: 1px solid color-mix(in srgb, var(--color-border-default) 60%, transparent); }
+.entry-list__value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--font-weight-regular) var(--font-size-xs-plus) / var(--space-5) var(--font-family-mono); color: var(--color-fg-default); }
+.entry-list__remove { flex: none; }
+.entry-list__add { display: flex; gap: var(--space-2); min-width: 0; }
+.entry-list__add .input { flex: 1; min-width: 0; }
 
 /* Steps (MP TrustGuide Steps, L2-077): numbered steps, each number in a small round tile, and a note under them. */
 .steps { display: flex; flex-direction: column; gap: var(--space-3); }

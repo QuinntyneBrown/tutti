@@ -1,0 +1,12 @@
+<tutti-entry-list
+  label="Allowed origins"
+  fieldLabel="Add origin"
+  help="Scheme and host, with a port if it has one — e.g. https://kitchen.local:5173"
+  placeholder="https://"
+  [entries]="entries()"
+  [error]="error()"
+  [disabled]="disabled()"
+  [(draft)]="draft"
+  (add)="added.push($event)"
+  (remove)="removeEntry($event)"
+/>

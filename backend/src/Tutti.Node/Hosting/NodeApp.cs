@@ -163,7 +163,9 @@ public static class NodeApp
         app.UseMiddleware<HomeNetworkGuard>();
         // L2-047: Host, Origin and CSRF checks plus security headers.
         app.UseMiddleware<LocalApiProtection>();
+        app.UseMiddleware<WebOriginPreflight>(); // L2-078: a web app's preflight, before any sign-in
         app.UseMiddleware<ClientAuthentication>(); // L2-060: Bearer tokens for client programs
+        app.UseMiddleware<WebOriginCheck>(); // L2-078: a client's own web app origins
         app.UseStaticFiles(new StaticFileOptions { FileProvider = new ShellHidingFileProvider(files) });
 
         app.MapGroup("/api").MapNodeEndpoints().MapJobEndpoints().MapEventEndpoints().MapFactoryEndpoints().MapClientTokenEndpoints().MapClientEndpoints().MapNetworkEndpoints();

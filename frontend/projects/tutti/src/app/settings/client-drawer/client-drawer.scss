@@ -1,4 +1,5 @@
-// The client drawer (L2-061): facts, then the Name field, 24 px apart; Revoke token sits apart, at the footer's start.
+// The client drawer (L2-061): facts, then the Name field and the Allowed web origins (L2-078), 24 px apart; Revoke
+// token sits apart, at the footer's start.
 .client-drawer {
   display: flex;
   flex-direction: column;
@@ -7,7 +8,25 @@
   &__form {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
+    gap: var(--space-6);
+  }
+
+  &__origins {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  &__origins-title {
+    margin: 0;
+    font: var(--font-weight-medium) var(--font-size-sm) / var(--space-5) var(--font-family-sans);
+    color: var(--color-fg-default);
+  }
+
+  &__origins-hint {
+    margin: 0;
+    font: var(--text-caption);
+    color: var(--color-fg-subtle);
   }
 }
 

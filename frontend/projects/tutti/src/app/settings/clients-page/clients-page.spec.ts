@@ -1,4 +1,4 @@
-// Traces to: L2-059, L2-060, L2-061
+// Traces to: L2-059, L2-060, L2-061, L2-078 (AC5, AC6: the drawer's Allowed web origins)
 import { buttonNamed, renderApp, type RenderedApp } from '../../testing/render-app';
 import { control, dialogTitled, text, type } from '../../testing/dom';
 import { FakeEventSource } from '../../testing/fake-event-source';
@@ -273,7 +273,7 @@ describe('Clients settings page', () => {
       await app.stable();
       expect(text(buttonNamed(drawer, 'Saving…'))).toBe('Saving…');
       const [req] = app.pending(`/api/client-tokens/${ID}`, 'PATCH');
-      expect(req.request.body).toEqual({ name: 'Billing bot' });
+      expect(req.request.body).toEqual({ name: 'Billing bot', allowedOrigins: [] });
       req.flush(invoice({ name: 'Billing bot' }));
       await app.stable();
 
@@ -390,6 +390,109 @@ describe('Clients settings page', () => {
         'Revoked tokens stay listed so you can see what stopped working and when. Requests that use them are refused.',
       );
     });
+
+    describe('Allowed web origins (L2-078)', () => {
+      const KITCHEN = 'https://kitchen.local:5173';
+      const LAN = 'http://192.168.1.40:3000';
+      const RULE = 'Enter an origin like https://kitchen.local:5173 — scheme and host, no path.';
+      const origins = (drawer: HTMLElement) => [...drawer.querySelectorAll('.entry-list__value')].map(text);
+      const addOrigin = async (app: RenderedApp, drawer: HTMLElement, value: string) => {
+        type(control(drawer, 'Add origin'), value);
+        await app.stable(); // the page renders after each keystroke
+        buttonNamed(drawer, 'Add').click();
+        await app.stable();
+      };
+      const save = async (app: RenderedApp, drawer: HTMLElement) => {
+        buttonNamed(drawer, 'Save changes').click();
+        await app.stable();
+        return app.pending(`/api/client-tokens/${ID}`, 'PATCH');
+      };
+
+      it('lists the origins under their heading, each with a remove button, and the Add origin field', async () => {
+        const { drawer } = await drawerFor([invoice({ allowedOrigins: [KITCHEN, LAN] })]);
+        expect(text(drawer.querySelector('#client-origins-title'))).toBe('Allowed web origins');
+        expect(text(drawer.querySelector('.client-drawer__origins-hint'))).toBe(
+          "For a web app: the addresses its pages load from. Browsers on other origins can't use this token. Leave empty for a command-line client.",
+        );
+        expect(origins(drawer)).toEqual([KITCHEN, LAN]);
+        expect(buttonNamed(drawer, `Remove ${KITCHEN}`)).toBeTruthy();
+        expect(control(drawer, 'Add origin').getAttribute('placeholder')).toBe('https://');
+        expect(text(drawer.querySelector('tutti-entry-list .field__help'))).toBe('Scheme and host, with a port if it has one — e.g. https://kitchen.local:5173');
+      });
+
+      // L2-078 AC6
+      it('adds an origin as a browser sends it, and Save changes sends the list', async () => {
+        const { app, drawer } = await drawerFor();
+        expect(drawer.querySelector('ul.entry-list')).toBeNull();
+        await addOrigin(app, drawer, ' HTTPS://Kitchen.Local:5173/ ');
+        expect(origins(drawer)).toEqual([KITCHEN]);
+        expect(control(drawer, 'Add origin').value).toBe('');
+        await addOrigin(app, drawer, KITCHEN); // once each
+        expect(origins(drawer)).toEqual([KITCHEN]);
+
+        const [req] = await save(app, drawer);
+        expect(req.request.body).toEqual({ name: 'Invoice bot', allowedOrigins: [KITCHEN] });
+        req.flush(invoice({ allowedOrigins: [KITCHEN] }));
+        await app.stable();
+        expect(dialogTitled('Invoice bot')).toBeNull();
+        expect(text(rows(app)[0].querySelector('.clients__meta'))).toContain('1 web origin');
+      });
+
+      // L2-078 AC5
+      it.each(['kitchen.local/app', 'https://app.home.local/path', '*', 'ftp://kitchen.local'])('refuses %s with the rule, and adds nothing', async (value) => {
+        const { app, drawer } = await drawerFor([invoice({ allowedOrigins: [KITCHEN] })]);
+        await addOrigin(app, drawer, value);
+        expect(text(drawer.querySelector('tutti-entry-list .field__error'))).toBe(RULE);
+        expect(control(drawer, 'Add origin').getAttribute('aria-invalid')).toBe('true');
+        expect(control(drawer, 'Add origin').value).toBe(value);
+        expect(origins(drawer)).toEqual([KITCHEN]);
+        expect(app.pending(`/api/client-tokens/${ID}`, 'PATCH')).toEqual([]);
+
+        type(control(drawer, 'Add origin'), 'https://dash.home.local');
+        await app.stable();
+        expect(drawer.querySelector('tutti-entry-list .field__error')).toBeNull();
+      });
+
+      // L2-078 AC5: at most 10.
+      it('refuses an 11th origin', async () => {
+        const ten = Array.from({ length: 10 }, (_, i) => `https://app${i + 1}.home.local`);
+        const { app, drawer } = await drawerFor([invoice({ allowedOrigins: ten })]);
+        await addOrigin(app, drawer, 'https://app11.home.local');
+        expect(text(drawer.querySelector('tutti-entry-list .field__error'))).toBe('Use at most 10 origins.');
+        expect(origins(drawer).length).toBe(10);
+      });
+
+      it('removes an origin, and Save changes sends the list without it', async () => {
+        const { app, drawer } = await drawerFor([invoice({ allowedOrigins: [KITCHEN, LAN] })]);
+        buttonNamed(drawer, `Remove ${KITCHEN}`).click();
+        await app.stable();
+        expect(origins(drawer)).toEqual([LAN]);
+        expect(document.activeElement).toBe(buttonNamed(drawer, `Remove ${LAN}`));
+        const [req] = await save(app, drawer);
+        expect(req.request.body).toEqual({ name: 'Invoice bot', allowedOrigins: [LAN] });
+        req.flush(invoice({ allowedOrigins: [LAN] }));
+        await app.stable();
+      });
+
+      it("shows the node's refusal of an origin under the field and keeps the drawer open", async () => {
+        const { app, drawer } = await drawerFor();
+        await addOrigin(app, drawer, KITCHEN);
+        const [req] = await save(app, drawer);
+        req.flush({ errors: { 'allowedOrigins[0]': [RULE] } }, { status: 400, statusText: 'Bad Request' });
+        await app.stable();
+        expect(dialogTitled('Invoice bot')).not.toBeNull();
+        expect(text(drawer.querySelector('tutti-entry-list .field__error'))).toBe(RULE);
+      });
+
+      it('starts again from the saved origins each time the drawer opens', async () => {
+        const { app, drawer } = await drawerFor([invoice({ allowedOrigins: [KITCHEN] })]);
+        await addOrigin(app, drawer, LAN);
+        buttonNamed(drawer, 'Cancel').click();
+        await app.stable();
+        buttonNamed(app.el, 'Manage Invoice bot').click();
+        await app.stable();
+        expect(origins(dialogTitled('Invoice bot')!)).toEqual([KITCHEN]);
+      });
+    });
   });
 });
-
