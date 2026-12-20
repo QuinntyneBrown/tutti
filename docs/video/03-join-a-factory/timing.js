@@ -7,7 +7,7 @@ window.FILM_TIMING = {
  "beatsPerBar": 4,
  "beat": 0.5,
  "bar": 2.0,
- "duration": 86.0,
+ "duration": 72.0,
  "music": "en-la-playa-soca.mp3",
  "scenes": [
   {
@@ -17,44 +17,38 @@ window.FILM_TIMING = {
    "bars": 5
   },
   {
-   "id": "paste",
-   "start": 10.0,
-   "length": 12.0,
-   "bars": 6
-  },
-  {
    "id": "code",
-   "start": 22.0,
+   "start": 10.0,
+   "length": 10.0,
+   "bars": 5
+  },
+  {
+   "id": "join",
+   "start": 20.0,
+   "length": 10.0,
+   "bars": 5
+  },
+  {
+   "id": "checksum",
+   "start": 30.0,
+   "length": 10.0,
+   "bars": 5
+  },
+  {
+   "id": "wait",
+   "start": 40.0,
+   "length": 10.0,
+   "bars": 5
+  },
+  {
+   "id": "ring",
+   "start": 50.0,
    "length": 12.0,
    "bars": 6
-  },
-  {
-   "id": "invalid",
-   "start": 34.0,
-   "length": 10.0,
-   "bars": 5
-  },
-  {
-   "id": "limit",
-   "start": 44.0,
-   "length": 10.0,
-   "bars": 5
-  },
-  {
-   "id": "mesh",
-   "start": 54.0,
-   "length": 12.0,
-   "bars": 6
-  },
-  {
-   "id": "alone",
-   "start": 66.0,
-   "length": 10.0,
-   "bars": 5
   },
   {
    "id": "close",
-   "start": 76.0,
+   "start": 62.0,
    "length": 10.0,
    "bars": 5
   }
@@ -62,10 +56,10 @@ window.FILM_TIMING = {
  "lines": [
   {
    "scene": "open",
-   "text": "One join code turns another computer into part of the factory. Here's how joining works.",
-   "caption": "One join code turns another computer into part of the factory. Here's how joining works.",
+   "text": "How do you get two computers working together? Start on the one that already belongs to the factory.",
+   "caption": "How do you get two computers working together? Start on the one that already belongs to the factory.",
    "start": 2.0,
-   "end": 7.282,
+   "end": 7.142,
    "speed": 1.0,
    "window": [
     2.0,
@@ -73,170 +67,143 @@ window.FILM_TIMING = {
    ]
   },
   {
-   "scene": "paste",
-   "text": "On the welcome page, choose Join, paste the join code from any computer already in the factory, and press Join.",
-   "caption": "On the welcome page, choose Join, paste the join code from any computer already in the factory, and press Join.",
+   "scene": "code",
+   "text": "In Settings, scroll to Factory and copy the join code. Send it privately to the owner of the second computer.",
+   "caption": "In Settings, scroll to Factory and copy the join code. Send it privately to the owner of the second computer.",
    "start": 10.0,
-   "end": 16.586,
+   "end": 16.641,
    "speed": 1.0,
    "window": [
     10.0,
-    21.5
+    19.5
    ]
   },
   {
-   "scene": "code",
-   "text": "The code is the factory's name and secret in Crockford base thirty two, in groups of four, ending in a four character checksum.",
-   "caption": "The code is the factory's name and secret in Crockford base thirty two, in groups of four, ending in a four character checksum.",
-   "start": 22.0,
-   "end": 29.338,
+   "scene": "join",
+   "text": "On the second computer, open Tutti, choose Join with a code, paste the full code, and select Join.",
+   "caption": "On the second computer, open Tutti, choose Join with a code, paste the full code, and select Join.",
+   "start": 20.0,
+   "end": 25.647,
    "speed": 1.0,
    "window": [
-    22.0,
-    33.5
+    20.0,
+    29.5
    ]
   },
   {
-   "scene": "invalid",
-   "text": "Change one character and the checksum fails. The code is refused, and the computer doesn't join.",
-   "caption": "Change one character and the checksum fails. The code is refused, and the computer doesn't join.",
-   "start": 34.0,
-   "end": 39.7,
+   "scene": "checksum",
+   "text": "The final four characters help catch copying mistakes. If the check fails, copy the whole code again from a member.",
+   "caption": "The final four characters help catch copying mistakes. If the check fails, copy the whole code again from a member.",
+   "start": 30.0,
+   "end": 36.606,
    "speed": 1.0,
    "window": [
-    34.0,
-    43.5
+    30.0,
+    39.5
    ]
   },
   {
-   "scene": "limit",
-   "text": "After five failed attempts in a minute, the next one is told to wait, with a Retry After header.",
-   "caption": "After five failed attempts in a minute, the next one is told to wait, with a Retry After header.",
-   "start": 44.0,
-   "end": 49.409,
+   "scene": "wait",
+   "text": "After five failed attempts in a minute, Tutti asks you to wait. Check the invitation before trying again.",
+   "caption": "After five failed attempts in a minute, Tutti asks you to wait. Check the invitation before trying again.",
+   "start": 40.0,
+   "end": 46.18,
    "speed": 1.0,
    "window": [
-    44.0,
-    53.5
+    40.0,
+    49.5
    ]
   },
   {
-   "scene": "mesh",
-   "text": "Once joined, every datagram is sealed with AES two fifty six GCM, under a key derived from the secret. Other factories can't read it.",
-   "caption": "Once joined, every datagram is sealed with AES two fifty six GCM, under a key derived from the secret. Other factories can't read it.",
-   "start": 54.0,
-   "end": 63.39,
+   "scene": "ring",
+   "text": "A valid join can finish while the other computer is offline. Look for the new row when both computers are back on the network.",
+   "caption": "A valid join can finish while the other computer is offline. Look for the new row when both computers are back on the network.",
+   "start": 50.0,
+   "end": 57.482,
    "speed": 1.0,
    "window": [
-    54.0,
-    65.5
-   ]
-  },
-  {
-   "scene": "alone",
-   "text": "If nobody in the factory is online yet, the ring reads No peers found yet, until a peer answers.",
-   "caption": "If nobody in the factory is online yet, the ring reads No peers found yet, until a peer answers.",
-   "start": 66.0,
-   "end": 71.873,
-   "speed": 1.0,
-   "window": [
-    66.0,
-    75.5
+    50.0,
+    61.5
    ]
   },
   {
    "scene": "close",
-   "text": "That's journey three. Within five seconds, the new computer shows up online on every peer.",
-   "caption": "That's journey three. Within five seconds, the new computer shows up online on every peer.",
-   "start": 76.0,
-   "end": 81.181,
+   "text": "Once the two computers see each other, decide which ones should accept jobs.",
+   "caption": "Once the two computers see each other, decide which ones should accept jobs.",
+   "start": 62.0,
+   "end": 66.056,
    "speed": 1.0,
    "window": [
-    76.0,
-    83.0
+    62.0,
+    69.0
    ]
   }
  ],
  "captions": [
   {
    "start": 2.0,
-   "end": 6.918,
-   "text": "One join code turns another computer into part of the factory. Here's how joining"
+   "end": 6.363,
+   "text": "How do you get two computers working together? Start on the one that already belongs"
   },
   {
-   "start": 6.918,
-   "end": 7.582,
-   "text": "works."
+   "start": 6.363,
+   "end": 7.442,
+   "text": "to the factory."
   },
   {
    "start": 10.0,
-   "end": 14.91,
-   "text": "On the welcome page, choose Join, paste the join code from any computer already in"
+   "end": 14.858,
+   "text": "In Settings, scroll to Factory and copy the join code. Send it privately to the"
   },
   {
-   "start": 14.91,
-   "end": 16.886,
-   "text": "the factory, and press Join."
+   "start": 14.858,
+   "end": 16.941,
+   "text": "owner of the second computer."
   },
   {
-   "start": 22.0,
-   "end": 26.892,
-   "text": "The code is the factory's name and secret in Crockford base thirty two, in groups of"
+   "start": 20.0,
+   "end": 24.716,
+   "text": "On the second computer, open Tutti, choose Join with a code, paste the full code,"
   },
   {
-   "start": 26.892,
-   "end": 29.638,
-   "text": "four, ending in a four character checksum."
+   "start": 24.716,
+   "end": 25.947,
+   "text": "and select Join."
   },
   {
-   "start": 34.0,
-   "end": 38.92,
-   "text": "Change one character and the checksum fails. The code is refused, and the computer"
+   "start": 30.0,
+   "end": 34.81,
+   "text": "The final four characters help catch copying mistakes. If the check fails, copy the"
   },
   {
-   "start": 38.92,
-   "end": 40.0,
-   "text": "doesn't join."
+   "start": 34.81,
+   "end": 36.906,
+   "text": "whole code again from a member."
   },
   {
-   "start": 44.0,
-   "end": 48.669,
-   "text": "After five failed attempts in a minute, the next one is told to wait, with a Retry"
+   "start": 40.0,
+   "end": 44.992,
+   "text": "After five failed attempts in a minute, Tutti asks you to wait. Check the invitation"
   },
   {
-   "start": 48.669,
-   "end": 49.709,
-   "text": "After header."
+   "start": 44.992,
+   "end": 46.48,
+   "text": "before trying again."
   },
   {
-   "start": 54.0,
-   "end": 59.477,
-   "text": "Once joined, every datagram is sealed with AES two fifty six GCM, under a key"
+   "start": 50.0,
+   "end": 54.848,
+   "text": "A valid join can finish while the other computer is offline. Look for the new row"
   },
   {
-   "start": 59.477,
-   "end": 63.69,
-   "text": "derived from the secret. Other factories can't read it."
+   "start": 54.848,
+   "end": 57.782,
+   "text": "when both computers are back on the network."
   },
   {
-   "start": 66.0,
-   "end": 71.069,
-   "text": "If nobody in the factory is online yet, the ring reads No peers found yet, until a"
-  },
-  {
-   "start": 71.069,
-   "end": 72.173,
-   "text": "peer answers."
-  },
-  {
-   "start": 76.0,
-   "end": 80.89,
-   "text": "That's journey three. Within five seconds, the new computer shows up online on every"
-  },
-  {
-   "start": 80.89,
-   "end": 81.481,
-   "text": "peer."
+   "start": 62.0,
+   "end": 66.356,
+   "text": "Once the two computers see each other, decide which ones should accept jobs."
   }
  ]
 };

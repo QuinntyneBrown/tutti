@@ -1,17 +1,15 @@
 # 03 · Join a factory
 
-One join code turns another computer into part of the factory. Here's how joining works.
+How do you get two computers working together? Start on the one that already belongs to the factory.
 
-On the welcome page, choose Join, paste the join code from any computer already in the factory, and press Join.
+In Settings, scroll to Factory and copy the join code. Send it privately to the owner of the second computer.
 
-The code is the factory's name and secret in Crockford base thirty two, in groups of four, ending in a four character checksum.
+On the second computer, open Tutti, choose Join with a code, paste the full code, and select Join.
 
-Change one character and the checksum fails. The code is refused, and the computer doesn't join.
+The final four characters help catch copying mistakes. If the check fails, copy the whole code again from a member.
 
-After five failed attempts in a minute, the next one is told to wait, with a Retry After header.
+After five failed attempts in a minute, Tutti asks you to wait. Check the invitation before trying again.
 
-Once joined, every datagram is sealed with AES two fifty six GCM, under a key derived from the secret. Other factories can't read it.
+A valid join can finish while the other computer is offline. Look for the new row when both computers are back on the network.
 
-If nobody in the factory is online yet, the ring reads No peers found yet, until a peer answers.
-
-That's journey three. Within five seconds, the new computer shows up online on every peer.
+Once the two computers see each other, decide which ones should accept jobs.
