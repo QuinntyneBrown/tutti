@@ -111,7 +111,7 @@ Work the epics in this order:
 | 030 | [Replay protection and hybrid logical clock](030-replay-protection-and-hlc.md) | Slice | Completed |
 | 031 | [UDP multicast transport and interface selection](031-udp-transport-and-interfaces.md) | Slice | Completed |
 | 032 | [Presence announcements and peer liveness](032-presence-and-liveness.md) | Slice | Completed |
-| 033 | [Protocol versioning and incompatible peers](033-protocol-versioning.md) | Slice | Open |
+| 033 | [Protocol versioning and incompatible peers](033-protocol-versioning.md) | Slice | Completed |
 | 034 | [Reliable directed messages](034-reliable-directed-messages.md) | Slice | Open |
 | 035 | [Chunked payload transfer](035-chunked-transfers.md) | Slice | Open |
 | 036 | [Peer input hardening](036-peer-input-hardening.md) | Slice | Open |

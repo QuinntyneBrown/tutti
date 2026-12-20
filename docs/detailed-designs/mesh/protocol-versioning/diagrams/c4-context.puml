@@ -1,0 +1,11 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Protocol versioning and incompatible peers
+
+Person(user, "User", "Sees which computers need an update")
+System(node, "Tutti node (protocol 1)", "Lists peers, offers work only to compatible ones")
+System_Ext(newer, "Peer on protocol 2", "Same factory, newer Tutti")
+Rel(newer, node, "Datagrams with version byte 2, dropped before decryption")
+Rel(user, node, "GET /api/peers: incompatible, version 2")
+@enduml

@@ -28,6 +28,7 @@ public static class RejectionReasons
     public const string AuthFailed = "auth-failed";
     public const string Malformed = "malformed";
     public const string UnknownType = "unknown-type";
+    public const string IncompatibleVersion = "incompatible-version";
     public const string Replay = "replay";
     public const string ClockSkew = "clock-skew";
 }
@@ -110,6 +111,9 @@ public sealed class EnvelopeCodec
         if (datagram.Length > MaxDatagram) return Reject(RejectionReasons.TooLarge);
 
         var head = datagram[..EnvelopeLayout.HeaderSize];
+        // L2-013: another major version is not decrypted; its stable prefix is reported, unauthenticated.
+        if (head[4] != EnvelopeLayout.ProtocolVersion)
+            return new OpenResult(ReadHeader(head), null, RejectionReasons.IncompatibleVersion);
         var ciphertext = datagram[EnvelopeLayout.HeaderSize..^EnvelopeLayout.TagSize];
         var tag = datagram[^EnvelopeLayout.TagSize..];
         var body = new byte[ciphertext.Length];
@@ -125,12 +129,7 @@ public sealed class EnvelopeCodec
             return Reject(RejectionReasons.AuthFailed);
         }
 
-        var header = new EnvelopeHeader(
-            new Guid(head[6..22], bigEndian: true),
-            new Guid(head[22..38], bigEndian: true),
-            BinaryPrimitives.ReadUInt64BigEndian(head[38..46]),
-            BinaryPrimitives.ReadInt64BigEndian(head[46..54]),
-            head[4]);
+        var header = ReadHeader(head);
         try
         {
             var message = MessageBodies.Read((MeshMessageType)head[5], body);
@@ -143,6 +142,13 @@ public sealed class EnvelopeCodec
     }
 
     private static OpenResult Reject(string reason) => new(null, null, reason);
+
+    private static EnvelopeHeader ReadHeader(ReadOnlySpan<byte> head) => new(
+        new Guid(head[6..22], bigEndian: true),
+        new Guid(head[22..38], bigEndian: true),
+        BinaryPrimitives.ReadUInt64BigEndian(head[38..46]),
+        BinaryPrimitives.ReadInt64BigEndian(head[46..54]),
+        head[4]);
 }
 
 /// <summary>An authenticated message and where it came from.</summary>
@@ -151,7 +157,11 @@ public sealed record ReceivedMessage(IPEndPoint From, EnvelopeHeader Header, Mes
 /// <summary>The only path from the transport to the application: rejected datagrams are counted and dropped.</summary>
 public sealed class MeshInbox(EnvelopeCodec codec, MeshMetrics metrics, ReplayGuard? replay = null, LedgerClock? clock = null)
 {
-    public async Task RunAsync(IMeshTransport transport, Func<ReceivedMessage, ValueTask> handler, CancellationToken cancellationToken)
+    public async Task RunAsync(
+        IMeshTransport transport,
+        Func<ReceivedMessage, ValueTask> handler,
+        CancellationToken cancellationToken,
+        Func<IPEndPoint, EnvelopeHeader, ValueTask>? onIncompatible = null)
     {
         try
         {
@@ -168,7 +178,12 @@ public sealed class MeshInbox(EnvelopeCodec codec, MeshMetrics metrics, ReplayGu
                     await handler(new ReceivedMessage(datagram.From, header, opened.Message!));
                 }
                 // L2-013: an unknown type within the same version is ignored, not counted as an attack.
-                else if (opened.Rejection != RejectionReasons.UnknownType) metrics.Rejected(opened.Rejection!);
+                else if (opened.Rejection != RejectionReasons.UnknownType)
+                {
+                    metrics.Rejected(opened.Rejection!);
+                    if (opened.Rejection == RejectionReasons.IncompatibleVersion && onIncompatible is not null)
+                        await onIncompatible(datagram.From, opened.Header!.Value);
+                }
             }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

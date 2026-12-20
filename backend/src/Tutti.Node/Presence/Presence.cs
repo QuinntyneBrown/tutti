@@ -10,7 +10,7 @@ using Tutti.Node.Worker;
 
 namespace Tutti.Node.Presence;
 
-public enum PeerStatus { Online, Suspect, Offline }
+public enum PeerStatus { Online, Suspect, Offline, Incompatible }
 
 /// <summary>One peer as the node last saw it (L2-008, L2-009).</summary>
 public sealed record Peer(
@@ -56,6 +56,23 @@ public sealed class PeerTable(TimeProvider time, IRealtimeNotifier notifier)
         if (changed) notifier.Publish(Scope);
     }
 
+    /// <summary>A datagram on another major version from this factory (L2-013).</summary>
+    public void Incompatible(Guid sender, IPEndPoint from, int version)
+    {
+        lock (_gate)
+        {
+            _peers.TryGetValue(sender, out var old);
+            // The datagram is not authenticated: it never overrides a peer that authenticated messages keep alive.
+            if (old is { Status: PeerStatus.Online or PeerStatus.Suspect }) return;
+            var peer = new Peer(sender, old?.Name ?? "", PeerStatus.Incompatible, from.Address.ToString(), old?.Port ?? from.Port, version,
+                [], 0, 0, false, [], time.GetUtcNow(), false);
+            var changed = old is null || old.Status != PeerStatus.Incompatible || old.ProtocolVersion != version;
+            _peers[sender] = peer;
+            if (!changed) return;
+        }
+        notifier.Publish(Scope);
+    }
+
     /// <summary>A Leave: the peer is offline at once.</summary>
     public void Left(Guid sender)
     {
@@ -78,7 +95,9 @@ public sealed class PeerTable(TimeProvider time, IRealtimeNotifier notifier)
             {
                 if (peer.Status == PeerStatus.Offline) continue;
                 var age = now - peer.LastSeen;
-                var status = age >= OfflineAfter ? PeerStatus.Offline : age >= SuspectAfter ? PeerStatus.Suspect : PeerStatus.Online;
+                var status = peer.Status == PeerStatus.Incompatible
+                    ? (age >= OfflineAfter ? PeerStatus.Offline : PeerStatus.Incompatible)
+                    : age >= OfflineAfter ? PeerStatus.Offline : age >= SuspectAfter ? PeerStatus.Suspect : PeerStatus.Online;
                 if (status == peer.Status) continue;
                 _peers[peer.NodeId] = peer with { Status = status };
                 changed = true;
@@ -200,7 +219,12 @@ public sealed class PresenceService(
             var loops = new[]
             {
                 AnnounceLoopAsync(transport, sender, new Random(self.GetHashCode()), token),
-                inbox.RunAsync(transport, Handle, token),
+                inbox.RunAsync(transport, Handle, token, (from, header) =>
+                {
+                    if (header.Sender != self && header.FactoryId == membership.FactoryId)
+                        peers.Incompatible(header.Sender, from, header.Version);
+                    return ValueTask.CompletedTask;
+                }),
                 LivenessLoopAsync(token),
             };
             try { await Task.WhenAll(loops); }

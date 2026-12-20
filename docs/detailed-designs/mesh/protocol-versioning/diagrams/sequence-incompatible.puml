@@ -1,0 +1,34 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — A peer on another version — Protocol versioning and incompatible peers
+
+participant "IMeshTransport" as t
+box "Backend — Tutti.Node" #D1FADF
+  participant "MeshInbox" as i
+  participant "EnvelopeCodec" as c
+  participant "PresenceService" as p
+  participant "PeerTable" as tb
+end box
+t -> i : datagram (version byte 2)
+i -> c : Open
+c --> i : incompatible-version + clear header (no decryption)
+i -> i : count mesh_rejected_total{incompatible-version}
+i -> p : onIncompatible(from, header)
+alt factory ID is this factory and sender is not this node
+  p -> tb : Incompatible(sender, from, 2)
+  alt sender is online or suspect from authenticated messages
+    tb -> tb : ignore (cannot be spoofed into incompatible)
+  else
+    tb -> tb : status incompatible, version 2, publish peers
+  end
+end
+@enduml

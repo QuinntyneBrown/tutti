@@ -70,6 +70,7 @@ public class MessageEnvelopeTests
 
         for (var bit = 4 * 8; bit < datagram.Length * 8; bit++)
         {
+            if (bit / 8 == 4) continue; // the version byte: L2-013, checked before decryption
             var tampered = datagram.ToArray();
             tampered[bit / 8] ^= (byte)(1 << (bit % 8));
             var opened = codec.Open(tampered);

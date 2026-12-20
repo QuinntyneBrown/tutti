@@ -1,0 +1,15 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Protocol versioning and incompatible peers
+
+Container_Boundary(n, "Tutti node") {
+  Component(codec, "EnvelopeCodec", "Service", "Version check before decryption")
+  Component(inbox, "MeshInbox", "Service", "Routes incompatible headers to a callback")
+  Component(presence, "PresenceService", "Hosted service", "Same factory? then report")
+  Component(table, "PeerTable", "Service", "incompatible status with version")
+}
+Rel(inbox, codec, "Open")
+Rel(inbox, presence, "onIncompatible(from, header)")
+Rel(presence, table, "Incompatible(sender, version)")
+@enduml
