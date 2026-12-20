@@ -4,7 +4,7 @@ skinparam shadowing false
 skinparam roundcorner 8
 skinparam defaultFontName Arial
 skinparam ArrowColor #344054
-title Class structure — Signed callbacks
+title Class structure — Signed callbacks and retries
 
 class JobDraftParser {
   +Parse(root): DraftValidation
@@ -27,6 +27,9 @@ class CallbackSecrets {
   +Jobs(): Guid[]
 }
 class CallbackDispatcher {
+  +SendAgainAsync(jobId): bool
+  -RunAsync(jobId)
+  -WaitUntilAsync(at)
   +Body(job): byte[]
   +Signature(secret, t, body): string
   +Describe(answer, timeout): string
@@ -49,12 +52,22 @@ class CallbackAttempted <<event>> {
   +Delivered: bool
   +Sent: bool
   +State: string
+  +Manual: bool
 }
 class JobCallback <<record>> {
   +Url: string
   +State: string
   +Attempts: JobCallbackAttempt[]
   +MaxAttempts: int
+  +NextAt: DateTimeOffset?
+  +{static} Delays: 30 s, 1, 2, 4 min
+  +{static} NextAfter(attempts)
+}
+class JobEndpoints <<routes>> {
+  POST /api/jobs/{id}/callback/retry
+}
+class JobSummary <<record>> {
+  +CallbackState: string?
 }
 class ClientTokenStore {
   +Get(id): ClientToken?
@@ -73,5 +86,8 @@ CallbackDispatcher ..> CallbackAddress : check again
 HttpCallbackTransport ..|> ICallbackTransport
 SystemHostResolver ..|> IHostResolver
 JobCreated ..> JobCallback : reducer
-CallbackAttempted ..> JobCallback : reducer
+CallbackAttempted ..> JobCallback : reducer, nextAt
+JobEndpoints --> CallbackDispatcher : SendAgainAsync
+JobEndpoints --> CallbackSecrets : held here?
+JobCallback ..> JobSummary : state
 @enduml

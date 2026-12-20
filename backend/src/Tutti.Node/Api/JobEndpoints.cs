@@ -147,6 +147,27 @@ public static class JobEndpoints
             });
         });
 
+        // L2-074 AC7: Send callback again. One more try of a failed callback, from the computer that took the job, the
+        // only one with its secret; an owner route, so a client token is refused (ClientRoutes). Answers the job.
+        api.MapPost("/jobs/{id:guid}/callback/retry", async (Guid id, LedgerStore store, Callbacks.CallbackSecrets secrets,
+            Callbacks.CallbackDispatcher dispatcher, Scheduling.UnrunnableJobs warnings) =>
+        {
+            if (store.GetJob(id) is not { } job) return JobNotFound(id);
+            static IResult Conflict(string title, string detail) =>
+                Results.Problem(statusCode: StatusCodes.Status409Conflict, title: title, detail: detail);
+            if (job.Callback is not { } callback)
+                return Conflict("The job has no callback", "Only a client program's job can ask for a callback.");
+            if (secrets.Find(id) is null)
+                return Conflict("Only the computer that took the job can send its callback",
+                    "The callback is signed with a secret that only the computer that took the job keeps.");
+            if (callback.State != JobCallback.Failed)
+                return Conflict("Only a failed callback can be sent again", $"The callback is {callback.State}.");
+            if (!await dispatcher.SendAgainAsync(id))
+                return Conflict("The callback is being sent", "Wait for this try to finish.");
+            var now = store.GetJob(id)!;
+            return Results.Ok(now with { Waiting = warnings.WaitingFor(now) });
+        });
+
         // L2-030, L2-038 AC1: the job's output, as an SSE stream (snapshot, output, end) or as plain text.
         api.MapGet("/jobs/{id:guid}/output", OutputEndpoint.HandleAsync);
 

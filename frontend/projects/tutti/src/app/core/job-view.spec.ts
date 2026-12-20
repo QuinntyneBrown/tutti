@@ -1,4 +1,4 @@
-// Traces to: L2-036, L2-039, L2-022 AC2, L2-069
+// Traces to: L2-036, L2-039, L2-022 AC2, L2-069, L2-074 (the callback follow-up)
 import type { JobWaiting } from './jobs-store';
 import { activityOf, computerName, countsOf, jobRowOf, matches, peerComputerOf, selfComputerOf } from './job-view';
 import { JOBS, NODE, PEER_ID, SELF_ID, at, job, peer } from '../testing/fixtures';
@@ -53,6 +53,20 @@ describe('job view', () => {
     const row = jobRowOf(job({ jobId: 'm', status: 'Failed', reason: null, completedAt: '2026-01-05T12:15:00Z', outputMismatched: true }), { names, now, titles: new Map() });
     expect(row).toEqual(expect.objectContaining({ note: "output didn't match schema", noteTone: 'failed' }));
     expect(jobRowOf(job({ jobId: 'f', status: 'Failed', reason: null }), { names, now, titles: new Map() }).note).toBeUndefined();
+  });
+
+  // L2-074 AC2, AC6 (MP Factory row followUp): a callback that is retrying or failed follows the note, in its own tone.
+  it('follows the note with a callback that is retrying or failed', () => {
+    const ctx = { names, now, titles: new Map() };
+    const done = { status: 'Succeeded' as const, reason: null, completedAt: '2026-01-05T12:15:00Z' };
+    expect(jobRowOf(job({ jobId: 'r', ...done, callbackState: 'retrying' }), ctx)).toEqual(
+      expect.objectContaining({ followUp: 'callback retrying', followUpTone: 'warning' }),
+    );
+    expect(jobRowOf(job({ jobId: 'f', status: 'Failed', reason: null, completedAt: '2026-01-05T12:15:00Z', callbackState: 'failed' }), ctx)).toEqual(
+      expect.objectContaining({ followUp: 'callback failed', followUpTone: 'failed' }),
+    );
+    expect(jobRowOf(job({ jobId: 's', ...done, callbackState: 'sent' }), ctx).followUp).toBeUndefined();
+    expect(jobRowOf(job({ jobId: 'w', ...done, callbackState: 'waiting' }), ctx).followUp).toBeUndefined();
   });
 
   // L2-067 AC4 (MP row "Cancelled by Ada"): a job a client cancelled names the client.

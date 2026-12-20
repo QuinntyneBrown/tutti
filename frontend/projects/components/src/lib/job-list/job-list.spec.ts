@@ -1,3 +1,4 @@
+// Traces to: L2-036 (the jobs board), L2-063 AC1, L2-068, L2-069, L2-074 (the callback follow-up)
 import { TestBed } from '@angular/core/testing';
 import { JobList, JobRow } from './job-list';
 
@@ -78,6 +79,22 @@ describe('JobList', () => {
     expect(warning.className).toBe('job-list__note--warning');
     expect(warning.textContent).toBe(' · No computer can take this job');
     expect(failed.className).toBe('job-list__note--failed');
+  });
+
+  // L2-074 (MP JobRow followUp): the callback's trouble after the note, retrying in the warning colour, failed in Signal ink.
+  it('follows the note with the callback, in its own tone', async () => {
+    const fixture = TestBed.createComponent(JobList);
+    fixture.componentRef.setInput('jobs', [
+      { ...JOBS[1], id: 'r1', note: undefined, followUp: 'callback retrying', followUpTone: 'warning' },
+      { ...JOBS[1], id: 'f1', note: 'exit code 1', noteTone: 'failed', followUp: 'callback failed', followUpTone: 'failed' },
+    ]);
+    await fixture.whenStable();
+    const [retrying, failed] = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.job-list__sub')] as HTMLElement[];
+    const retry = retrying.querySelector('.job-list__follow-up')!;
+    expect(retry.textContent).toBe(' · callback retrying');
+    expect(retry.classList).toContain('job-list__follow-up--warning');
+    expect(failed.textContent).toContain(' · exit code 1 · callback failed');
+    expect(failed.querySelector('.job-list__follow-up')!.classList).toContain('job-list__follow-up--failed');
   });
 
   it('has decorative column heads and a list labelled "Jobs"', async () => {

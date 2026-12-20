@@ -130,6 +130,15 @@
   color: var(--color-fg-accent);
 }
 
+// L2-074 (MP JobRow followUp): the callback after the note, in the row's mono face.
+.job-list__follow-up--failed {
+  color: var(--color-fg-accent);
+}
+
+.job-list__follow-up--warning {
+  color: var(--color-warning-fg);
+}
+
 // L2-069 (MP JobRow stuck): no computer can take the job.
 .job-list__note--warning {
   font-family: var(--font-family-sans);

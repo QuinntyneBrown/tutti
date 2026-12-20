@@ -20,6 +20,13 @@ export function duration(ms: number): string {
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
 }
 
+/** How long until something is due (L2-074 AC6): "40 s" under a minute, then minutes rounded up ("3 min"); null once it is due. */
+export function waitFor(ms: number): string | null {
+  const seconds = Math.ceil(ms / 1000);
+  if (seconds <= 0) return null;
+  return seconds < 60 ? `${seconds} s` : `${Math.ceil(seconds / 60)} min`;
+}
+
 /** A clock time (HH:MM) in the reader's own time zone. */
 export function clockTime(iso: string | null | undefined): string {
   if (!iso) return '';

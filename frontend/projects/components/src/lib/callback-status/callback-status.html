@@ -2,7 +2,9 @@
   <div class="callback-status__head">
     <h2 class="callback-status__title" [id]="headingId()">Callback</h2>
     @if (callback(); as c) {
-      <span class="callback-status__state" [class]="'callback-status__state--' + c.state">{{ label() }}</span>
+      <span class="callback-status__state" [class]="'callback-status__state--' + tone()"
+        >@if (c.state === 'retrying' && !sending()) {<tutti-icon class="callback-status__clock" name="clock" data-icon="clock" />}{{ label() }}</span
+      >
     }
   </div>
   <div class="callback-status__body">
@@ -11,8 +13,23 @@
       @if (c.state === 'waiting') {
         <p class="callback-status__text callback-status__text--after">Sent when the job finishes.</p>
       }
+      @if (c.state === 'retrying') {
+        <p class="callback-status__text callback-status__text--after">{{ name() }} hasn't confirmed yet. {{ next() }}</p>
+      }
       @if (c.state === 'failed') {
         <tutti-inline-message class="callback-status__message" tone="danger" lead="Callback failed.">{{ ' ' + failure() }}</tutti-inline-message>
+        @if (canSendAgain()) {
+          <div class="callback-status__action">
+            <button tutti-button variant="secondary" [busy]="sending()" (click)="sendAgain.emit()">
+              <tutti-icon name="refresh-cw" data-icon="refresh-cw" />{{ sending() ? 'Sending…' : 'Send callback again' }}
+            </button>
+          </div>
+        }
+      }
+      @if (c.state === 'sent' && confirmedAt()) {
+        <tutti-inline-message class="callback-status__message" tone="success" lead="Callback sent.">{{
+          ' ' + name() + ' confirmed it at ' + confirmedAt() + '.'
+        }}</tutti-inline-message>
       }
       @if (c.attempts.length) {
         <ol class="callback-status__attempts" aria-label="Callback attempts">
@@ -26,7 +43,7 @@
                 [name]="a.delivered ? 'circle-check' : 'circle-x'"
               />
               <span class="callback-status__result">{{ a.result }}</span>
-              @if (c.maxAttempts > 1) {
+              @if (c.maxAttempts > 1 && !a.manual) {
                 <span class="callback-status__count">{{ $index + 1 }} of {{ c.maxAttempts }}</span>
               }
             </li>

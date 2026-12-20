@@ -75,6 +75,8 @@ export interface JobCallbackAttempt {
   ms?: number | null;
   delivered: boolean;
   sent: boolean;
+  /** The owner asked for it with Send callback again (L2-074). */
+  manual?: boolean;
 }
 
 export interface JobCallback {
@@ -82,6 +84,8 @@ export interface JobCallback {
   state: 'waiting' | 'sent' | 'retrying' | 'failed';
   attempts: JobCallbackAttempt[];
   maxAttempts: number;
+  /** While retrying, when the next try is due (L2-074). */
+  nextAt?: string | null;
 }
 
 /** One ledger event of the job (L2-053), as GET /api/jobs/{id}/events returns it. */

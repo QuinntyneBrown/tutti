@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { FACTORY, JOBS, JOIN_CODE, NODE, PEER_ID, at, detail, job, peer } from '../projects/tutti/src/app/testing/fixtures';
+import { FACTORY, JOBS, JOIN_CODE, NODE, PEER_ID, SELF_ID, at, detail, job, peer } from '../projects/tutti/src/app/testing/fixtures';
 
 const SETTINGS = {
   name: NODE.name,
@@ -102,12 +102,56 @@ export const CALLBACK_JOB = {
   },
 };
 
+const NIGHTLY = { id: '0f8c1c1e-0000-4000-8000-000000000004', name: 'nightly-build', kind: 'cli' as const };
+const CI_HOOK = 'http://ci.local:8080/tutti/done';
+
+/** A job whose callback is waiting for its third try (L2-074 AC6, MP job f7e2). */
+export const RETRYING_CALLBACK_JOB = {
+  ...job({
+    jobId: 'r8', kind: 'spec', title: 'Write spec for CSV invoice export (nightly)', status: 'Succeeded', node: PEER_ID, attemptCount: 1,
+    startedAt: at(13, 31), completedAt: at(13, 41, 9), repository: LEDGER, client: NIGHTLY,
+  }),
+  callbackState: 'retrying' as const,
+  callback: {
+    url: CI_HOOK,
+    state: 'retrying',
+    attempts: [
+      { at: at(13, 41, 10), result: '503 Service Unavailable', status: 503, delivered: false, sent: true },
+      { at: at(13, 41, 40), result: 'No answer after 10 s', delivered: false, sent: true },
+    ],
+    maxAttempts: 5,
+    nextAt: new Date(Date.now() + 40_000).toISOString(),
+  },
+};
+
+/** A job this computer took whose callback failed after 5 tries, so it offers Send callback again (L2-074 AC2, AC7, MP job 0b5c). */
+export const FAILED_CALLBACK_JOB = {
+  ...job({
+    jobId: 'f8', kind: 'review', title: 'Review PR #209: webhook retries (nightly)', status: 'Failed', node: PEER_ID, reason: 'exit code 1',
+    attemptCount: 1, startedAt: at(12, 8), completedAt: at(12, 15), repository: LEDGER, client: NIGHTLY,
+  }),
+  createdBy: SELF_ID,
+  callbackState: 'failed' as const,
+  callback: {
+    url: CI_HOOK,
+    state: 'failed',
+    attempts: [
+      { at: at(12, 15, 4), result: '502 Bad Gateway', status: 502, delivered: false, sent: true },
+      { at: at(12, 15, 34), result: '502 Bad Gateway', status: 502, delivered: false, sent: true },
+      { at: at(12, 16, 34), result: 'Connection refused', delivered: false, sent: true },
+      { at: at(12, 18, 34), result: 'Connection refused', delivered: false, sent: true },
+      { at: at(12, 22, 34), result: 'No answer after 10 s', delivered: false, sent: true },
+    ],
+    maxAttempts: 5,
+  },
+};
+
 /** The token POST /api/client-tokens hands out, once. */
 export const NEW_TOKEN = 'tutti_4b7e9c21Qm8xV2kR5nL0pZ3aW7yD1sH6jF9tB4cE9xY';
 
 /** Answers the node's API the way a member of Studio with one peer and seven jobs, two from clients, sees it. */
 export async function stubApi(page: Page, options: { jobs?: typeof JOBS; factory?: object | null; clientTokens?: object[] } = {}) {
-  const jobs: (typeof JOBS[number] & { draft?: object })[] = options.jobs ?? [...JOBS, ...CLIENT_JOBS, SCHEMA_JOB, KEY_JOB, WAITING_JOB, CALLBACK_JOB];
+  const jobs: (typeof JOBS[number] & { draft?: object })[] = options.jobs ?? [...JOBS, ...CLIENT_JOBS, SCHEMA_JOB, KEY_JOB, WAITING_JOB, CALLBACK_JOB, RETRYING_CALLBACK_JOB, FAILED_CALLBACK_JOB];
   await page.route('**/api/**', async (route) => {
     const url = new URL(route.request().url());
     const path = url.pathname;
@@ -140,6 +184,19 @@ export async function stubApi(page: Page, options: { jobs?: typeof JOBS; factory
       const done = url.searchParams.get('status') === 'done';
       const items = jobs.filter((j) => DONE.has(j.status) === done);
       return json({ items, total: items.length, nextCursor: null });
+    }
+    // L2-074 AC7: Send callback again gets through, after a moment.
+    const resend = /^\/api\/jobs\/([^/]+)\/callback\/retry$/.exec(path);
+    if (resend && route.request().method() === 'POST') {
+      const failed = jobs.find((j) => j.jobId === resend[1]) as typeof FAILED_CALLBACK_JOB | undefined;
+      if (!failed?.callback) return route.fulfill({ status: 409, json: { status: 409, title: 'The job has no callback' } });
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      const base = detail();
+      const sent = { at: new Date().toISOString(), result: '200 OK in 211 ms', status: 200, ms: 211, delivered: true, sent: true, manual: true };
+      return json({
+        ...base, ...failed, draft: { ...base.draft, kind: failed.kind, title: failed.title, priority: failed.priority },
+        callback: { ...failed.callback, state: 'sent', attempts: [...failed.callback.attempts, sent] },
+      });
     }
     const one = /^\/api\/jobs\/([^/]+)(\/events|\/output)?$/.exec(path);
     const summary = one && jobs.find((j) => j.jobId === one[1]);

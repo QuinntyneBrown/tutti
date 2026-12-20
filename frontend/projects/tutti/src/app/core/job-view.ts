@@ -175,6 +175,9 @@ export function jobRowOf(job: JobSummary, ctx: RowContext): JobRow {
     status: job.status,
     hasDependencies: job.dependsOn.length > 0,
     sentTimes: job.received && job.received > 1 ? job.received : undefined,
+    // L2-074 (MP JobRow followUp): a callback that still needs a look follows the note.
+    ...(job.callbackState === 'retrying' ? { followUp: 'callback retrying', followUpTone: 'warning' as const } : {}),
+    ...(job.callbackState === 'failed' ? { followUp: 'callback failed', followUpTone: 'failed' as const } : {}),
   };
   const join = (...parts: (string | null)[]) => parts.filter(Boolean).join(' · ') || undefined;
 

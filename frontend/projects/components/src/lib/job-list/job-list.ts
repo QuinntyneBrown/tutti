@@ -28,6 +28,10 @@ export interface JobRow {
   readonly note?: string;
   /** `failed` sets the note in Signal ink; `warning`, in the warning colour and the sans face (L2-069). */
   readonly noteTone?: 'failed' | 'warning';
+  /** After the note, what still needs a look: "callback retrying" or "callback failed" (MP JobRow followUp, L2-074). */
+  readonly followUp?: string;
+  /** `warning` while it is retrying; `failed`, in Signal ink. */
+  readonly followUpTone?: 'failed' | 'warning';
   /** How many times its Idempotency-Key arrived, when more than once: "sent 2×" after the title (L2-068). */
   readonly sentTimes?: number;
   /** The computer running or that ran it; null when not claimed. */

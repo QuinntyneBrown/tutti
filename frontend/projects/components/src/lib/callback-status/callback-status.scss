@@ -26,6 +26,14 @@
   color: var(--color-success-fg);
 }
 
+.callback-status__clock {
+  display: inline-block;
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  margin-inline-end: var(--space-1);
+  vertical-align: -0.125rem;
+}
+
 .callback-status__state--retrying {
   color: var(--color-warning-fg);
 }
@@ -58,6 +66,11 @@
 }
 
 .callback-status__message {
+  margin-block-start: var(--space-3);
+}
+
+// L2-074 AC7: Send callback again, under the danger message.
+.callback-status__action {
   margin-block-start: var(--space-3);
 }
 

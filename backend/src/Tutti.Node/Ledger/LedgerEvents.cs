@@ -62,6 +62,8 @@ public sealed record CallbackAttempted : LedgerEvent
     public bool Delivered { get; init; }
     public bool Sent { get; init; }
     public string State { get; init; } = JobCallback.Waiting;
+    /// <summary>The owner asked for this try with Send callback again (L2-074 AC7).</summary>
+    public bool Manual { get; init; }
 }
 
 /// <summary>The job's Idempotency-Key arrived again and was answered with this job (L2-068); at its timestamp.</summary>

@@ -221,7 +221,15 @@
               [meta]="outputMeta()"
               [streaming]="running()"
             />
-            <tutti-callback-status headingId="job-detail-callback-title" [callback]="callback()" [client]="job()?.client?.name ?? null" />
+            <tutti-callback-status
+              headingId="job-detail-callback-title"
+              [callback]="callback()"
+              [client]="job()?.client?.name ?? null"
+              [canSendAgain]="canSendCallback()"
+              [sending]="sendingCallback()"
+              [confirmedAt]="callbackConfirmedAt()"
+              (sendAgain)="sendCallback()"
+            />
             @let check = schemaCheck();
             <tutti-schema-check
               headingId="job-detail-schema-title"

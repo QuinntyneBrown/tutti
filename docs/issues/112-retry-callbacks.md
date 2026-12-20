@@ -1,6 +1,6 @@
 # 112 — Retry callbacks until the client answers
 
-**Status:** Open · **Type:** Slice · **Journey:** J20 · **Effort:** 2.5 days
+**Status:** Completed · **Type:** Slice · **Journey:** J20 · **Effort:** 2.5 days
 
 Epic: [107 — Live updates for clients](107-epic-live-updates.md)
 
@@ -50,15 +50,20 @@ Write each test first and watch it fail for the expected reason. Each test file 
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI) — designed in [Job Detail](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=sRXcE1dL4XW8zx9mDjcG9V) and [Factory](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=nYebts8Y4KGQHa4cuTVSVK); confirm it against the acceptance tests
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated — L2-074 Implemented, with what the slice decided: redirects and unknown names are retried, refusals end it, the ledger holds the plan (`nextAt`), a manual try has no count; L2-073's status points here
+- [x] 2. Journeys updated at start — J20 stays 13 days; 100% when this is done
+- [x] 3. Magic Patterns design confirmed (UI) — designed in [Job Detail](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=sRXcE1dL4XW8zx9mDjcG9V) and [Factory](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=nYebts8Y4KGQHa4cuTVSVK); `CallbackSection` (Retrying, Send callback again, Sending…, Callback sent.), `CallbackLabel` (the clock) and the JobRow `followUp` cover AC2, AC6 and AC7
+- [x] 4. HTML mocks match the design (UI) — `job/callback-retrying`, `job/callback-sending`, `job/callback-resent`, `job/callback-failed` at 5 tries, "1 of 5" on delivered rows, and nightly-build's rows in `factory/clients`; differences in the mocks README, item 8
+- [x] 5. Design system updated (UI) — [Callback status](../design-system/components/callback-status.html) gains Retrying, Send callback again, Sending… and Sent again; [Job list](../design-system/components/job-list.html) gains the callback follow-up; `clock` in `@tutti/components`' icons
+- [x] 6. Detailed design written — [clients/callbacks](../detailed-designs/clients/callbacks/README.md), with the retry sequence
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green — `CallbackRetryTests.cs` against a real receiver on 127.0.0.1 and the node's fake clock (the five retry tests fail with one try per callback; the Jobs row tests failed before `callbackState`); the job page's and the component's specs; axe on Retrying and Failed, and Send callback again from the keyboard in Chromium
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
 - Planned on 2026-12-20 under the client programs epic.
+- Decisions made while building it:
+  - The reducer computes `nextAt` from each attempt's ledger time, so the plan replicates and survives a restart with no separate queue.
+  - A redirect and a name that is not found are tried again; a revoked token, an address outside the home network and `410 Gone` end the tries at once.
+  - The dispatcher's wait is armed on the node's `TimeProvider` and armed again if the clock jumps while it is being armed, so a test's clock (or the wall clock being set) never makes a try late.
+  - Send callback again is offered where `createdBy` is this computer: only it holds the secret. Its try has no "n of 5" count, where Magic Patterns reads "6 of 5".

@@ -49,6 +49,8 @@ export interface JobSummary {
   cancelledBy?: JobClient | null;
   /** How many times its Idempotency-Key arrived, when more than once (L2-068). */
   received?: number | null;
+  /** Its callback's state, when it has one (L2-073, L2-074): the row says "callback retrying" or "callback failed". */
+  callbackState?: 'waiting' | 'sent' | 'retrying' | 'failed' | null;
 }
 
 export interface JobPage {

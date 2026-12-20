@@ -64,21 +64,33 @@ public sealed record JobState
 
 /// <summary>
 /// A job's callback as every computer shows it (L2-073): the address, <see cref="State"/> (<c>waiting</c>, <c>sent</c>,
-/// <c>retrying</c> or <c>failed</c>), each attempt, and how many tries are made. Never the secret.
+/// <c>retrying</c> or <c>failed</c>), each attempt, how many tries are made, and when the next is due while it is
+/// retrying (L2-074). Never the secret.
 /// </summary>
-public sealed record JobCallback(string Url, string State, IReadOnlyList<JobCallbackAttempt> Attempts, int MaxAttempts)
+public sealed record JobCallback(string Url, string State, IReadOnlyList<JobCallbackAttempt> Attempts, int MaxAttempts, DateTimeOffset? NextAt = null)
 {
     public const string Waiting = "waiting";
     public const string Sent = "sent";
     public const string Retrying = "retrying";
     public const string Failed = "failed";
 
-    /// <summary>How many tries a callback gets: one for now; retries arrive with L2-074.</summary>
-    public const int Tries = 1;
+    /// <summary>How many tries a callback gets before it fails (L2-074).</summary>
+    public const int Tries = 5;
+
+    /// <summary>The wait after each failed try before the next: 30 s, 1 min, 2 min and 4 min (L2-074).</summary>
+    public static readonly IReadOnlyList<TimeSpan> Delays =
+        [TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(2), TimeSpan.FromMinutes(4)];
+
+    /// <summary>When the try after <paramref name="attempts"/> tries is due, counted from the last one; null after the last.</summary>
+    public static DateTimeOffset? NextAfter(IReadOnlyList<JobCallbackAttempt> attempts) =>
+        attempts.Count is > 0 and var n && n - 1 < Delays.Count ? attempts[^1].At + Delays[n - 1] : null;
 }
 
-/// <summary>One try: when, the result in words ("200 OK in 184 ms"), the HTTP status, how long it took, whether a 2xx came back, and whether it was sent at all.</summary>
-public sealed record JobCallbackAttempt(DateTimeOffset At, string Result, int? Status, int? Ms, bool Delivered, bool Sent);
+/// <summary>
+/// One try: when, the result in words ("200 OK in 184 ms"), the HTTP status, how long it took, whether a 2xx came back,
+/// whether it was sent at all, and whether the owner asked for it with Send callback again (L2-074).
+/// </summary>
+public sealed record JobCallbackAttempt(DateTimeOffset At, string Result, int? Status, int? Ms, bool Delivered, bool Sent, bool Manual = false);
 
 /// <summary>Orders events by (HLC timestamp, origin node ID, sequence number) — the same on every node.</summary>
 public sealed class EventOrder : IComparer<LedgerEvent>
@@ -177,10 +189,13 @@ public static class JobReducer
         {
             if (state?.Callback is not { } callback) return state;
             var attempt = new JobCallbackAttempt(HybridTimestamp.ToDateTime(e.Timestamp), attempted.Result, attempted.Status, attempted.DurationMs,
-                attempted.Delivered, attempted.Sent);
+                attempted.Delivered, attempted.Sent, attempted.Manual);
+            IReadOnlyList<JobCallbackAttempt> attempts = [.. callback.Attempts, attempt];
+            // L2-074: the next try's time follows from this one's, so every computer shows the same plan.
+            var nextTry = attempted.State == JobCallback.Retrying ? JobCallback.NextAfter(attempts) : null;
             return state with
             {
-                Callback = callback with { State = attempted.State, Attempts = [.. callback.Attempts, attempt] },
+                Callback = callback with { State = attempted.State, Attempts = attempts, NextAt = nextTry },
                 UpdatedTimestamp = Math.Max(state.UpdatedTimestamp, e.Timestamp),
             };
         }

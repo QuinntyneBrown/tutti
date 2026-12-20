@@ -16,13 +16,18 @@ public sealed record JobSummary(
     Guid? Node, int AttemptCount, int MaxAttempts, bool CancelRequested, string? Reason,
     DateTimeOffset CreatedAt, DateTimeOffset? StartedAt, DateTimeOffset? CompletedAt, IReadOnlyList<Guid> DependsOn,
     IReadOnlyList<string>? MissingCapabilities = null, JobRepository? Repository = null, Jobs.JobClient? Client = null,
-    bool? OutputMismatched = null, Jobs.JobClient? CancelledBy = null, int? Received = null, Scheduling.JobWaiting? Waiting = null)
+    bool? OutputMismatched = null, Jobs.JobClient? CancelledBy = null, int? Received = null, Scheduling.JobWaiting? Waiting = null,
+    string? CallbackState = null)
 {
-    /// <summary>The row for <paramref name="s"/>; <see cref="Client"/> is the client that sent it, for the Jobs page (L2-063 AC1).</summary>
+    /// <summary>
+    /// The row for <paramref name="s"/>; <see cref="Client"/> is the client that sent it, for the Jobs page (L2-063 AC1);
+    /// <see cref="CallbackState"/> is its callback's state, for "callback retrying" and "callback failed" (L2-074).
+    /// </summary>
     public static JobSummary From(JobState s) => new(
         s.JobId, s.Draft.Kind, s.Draft.Title, s.Draft.Priority, s.Status, s.Node, s.AttemptCount, s.Draft.MaxAttempts,
         s.CancelRequested, s.Reason, s.CreatedAt, s.StartedAt, s.CompletedAt, s.Draft.DependsOn, Repository: s.Draft.Repository,
-        Client: s.Client, OutputMismatched: s.Result?.OutputErrors is { Count: > 0 } ? true : null, CancelledBy: s.CancelledBy, Received: s.ReceivedAt is { Count: > 1 } r ? r.Count : null);
+        Client: s.Client, OutputMismatched: s.Result?.OutputErrors is { Count: > 0 } ? true : null, CancelledBy: s.CancelledBy, Received: s.ReceivedAt is { Count: > 1 } r ? r.Count : null,
+        CallbackState: s.Callback?.State);
 }
 
 public sealed record JobPage(IReadOnlyList<JobSummary> Items, int Total, string? NextCursor);

@@ -1,7 +1,7 @@
 @startuml
 !include <C4/C4_Context>
 LAYOUT_WITH_LEGEND()
-title System context — Signed callbacks
+title System context — Signed callbacks and retries
 
 Person_Ext(client, "Client program", "Sends a job with callback { url, secret }; listens at url")
 System(a, "Tutti node A", "Took the job; keeps the secret; posts the signed callback")

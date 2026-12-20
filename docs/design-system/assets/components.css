@@ -586,6 +586,9 @@ legend { font: var(--text-label); padding: 0; margin-bottom: calc(var(--space-1)
 .job-list__note--failed { color: var(--color-fg-accent); }
 /* L2-069 (MP JobRow stuck): no computer can take the job; sans, in the warning colour. */
 .job-list__note--warning { font-family: var(--font-family-sans); color: var(--color-warning-fg); }
+/* L2-074 (MP JobRow followUp): the callback after the note, in the row's mono face. */
+.job-list__follow-up--failed { color: var(--color-fg-accent); }
+.job-list__follow-up--warning { color: var(--color-warning-fg); }
 .job-list__computer { display: none; font: var(--font-weight-regular) var(--font-size-xs) / var(--line-height-normal) var(--font-family-mono); color: var(--color-fg-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (min-width: 36rem) { .job-list__computer { display: block; } }
 .job-list__computer--none { color: var(--color-fg-subtle); }
@@ -1101,12 +1104,14 @@ a.clients__name:hover, button.clients__name:hover { text-decoration: underline; 
 .callback-status__state { font: var(--font-weight-medium) var(--font-size-xs) / var(--line-height-normal) var(--font-family-sans); color: var(--color-fg-subtle); white-space: nowrap; }
 .callback-status__state--sent { color: var(--color-success-fg); }
 .callback-status__state--retrying { color: var(--color-warning-fg); }
+.callback-status__clock { display: inline-block; width: 0.875rem; height: 0.875rem; margin-right: var(--space-1); vertical-align: -0.125rem; }
 .callback-status__state--failed { color: var(--color-fg-accent); }
 .callback-status__body { margin-top: var(--space-3); padding-top: var(--space-4); border-top: 1px solid var(--color-border-default); font: var(--text-body-sm); }
 .callback-status__text { margin: 0; color: var(--color-fg-muted); }
 .callback-status__text--after { margin-top: var(--space-3); }
 .callback-status__url { margin: 0; font: var(--font-weight-regular) var(--font-size-xs-plus) / var(--line-height-normal) var(--font-family-mono); color: var(--color-fg-muted); overflow-wrap: anywhere; }
 .callback-status__message { margin-top: var(--space-3); }
+.callback-status__action { margin-top: var(--space-3); }
 .callback-status__attempts { display: flex; flex-direction: column; margin: var(--space-4) 0 0; padding: 0; list-style: none; }
 .callback-status__attempt { display: flex; align-items: baseline; gap: var(--space-3); padding: var(--space-2) 0; border-top: 1px solid color-mix(in srgb, var(--color-border-default) 60%, transparent); }
 .callback-status__attempt:first-child { border-top: 0; }

@@ -1,0 +1,48 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — Retries and Send callback again — Signed callbacks and retries
+
+actor "Owner" as o
+actor "Client program" as c
+box "Tutti node A (took the job)" #D1FADF
+  participant "JobEndpoints" as e
+  participant "CallbackDispatcher" as d
+  participant "LedgerStore" as l
+  participant "HttpCallbackTransport" as t
+end box
+
+l -> d : JobChanged: finished, callback waiting
+loop until sent, failed or the fifth try
+  opt nextAt is set
+    d -> d : wait on TimeProvider until nextAt
+  end
+  d -> t : POST, same Tutti-Delivery, fresh t and v1
+  t -> c : POST { type, jobId, status, result, occurredAt }
+  alt 2xx
+    c --> t : 200 OK
+    d -> l : CallbackAttempted "200 OK in 184 ms", sent
+  else 410 Gone, or the fifth try
+    c --> t : 410 Gone / 500
+    d -> l : CallbackAttempted, failed
+    d -> d : log warning "failed after 5 tries" with the job's ID
+  else no 2xx yet
+    c --> t : 503 / Connection refused / no answer
+    d -> l : CallbackAttempted, retrying
+    l -> l : reducer: nextAt = this try + 30 s, 1, 2 or 4 min
+  end
+end
+note over d, l : After a restart the loop starts again from the ledger\nand waits for the same nextAt.
+
+o -> e : POST /api/jobs/{id}/callback/retry (owner session)
+e -> e : 404 unknown, 409 no callback / no secret here / not failed
+e -> d : SendAgainAsync(id)
+d -> t : POST, same Tutti-Delivery
+t -> c : POST
+c --> t : 200 OK
+d -> l : CallbackAttempted, sent, Manual
+e --> o : 200 { job with the new attempt }
+@enduml

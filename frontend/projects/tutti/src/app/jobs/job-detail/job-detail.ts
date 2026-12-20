@@ -24,8 +24,8 @@ import {
   type SchemaCheckState,
 } from '@tutti/components';
 import { CancelJobDialog } from '../cancel-job-dialog/cancel-job-dialog';
-import { Clock, clockTime, clockTimeSeconds, duration } from '../../core/clock';
-import { JobDetailStore, type JobEvent } from '../../core/job-detail-store';
+import { Clock, clockTime, clockTimeSeconds, duration, waitFor } from '../../core/clock';
+import { JobDetailStore, type JobDetail as JobDetailModel, type JobEvent } from '../../core/job-detail-store';
 import { FactoryStore } from '../../core/factory-store';
 import { JobsStore } from '../../core/jobs-store';
 import { NodeInfoStore } from '../../core/node-info';
@@ -174,7 +174,7 @@ export class JobDetail implements OnDestroy {
     const times = j?.receivedAt?.length ?? 0;
     return j && times > 1 ? { times, client: j.client?.name ?? 'The client' } : null;
   });
-  /** The Callback section (L2-073 AC8): the address, the state and each attempt, with clock times. */
+  /** The Callback section (L2-073 AC8, L2-074 AC6): the address, the state, each attempt with clock times, and when the next is due. */
   protected readonly callback = computed<CallbackView | null>(() => {
     const callback = this.job()?.callback;
     if (!callback) return null;
@@ -182,9 +182,20 @@ export class JobDetail implements OnDestroy {
       url: callback.url,
       state: callback.state,
       maxAttempts: callback.maxAttempts,
-      attempts: callback.attempts.map((a) => ({ at: a.at, time: clockTimeSeconds(a.at), result: a.result, delivered: a.delivered, sent: a.sent })),
+      nextIn: callback.nextAt ? waitFor(Date.parse(callback.nextAt) - this.now()) : null,
+      attempts: callback.attempts.map((a) => ({
+        at: a.at, time: clockTimeSeconds(a.at), result: a.result, delivered: a.delivered, sent: a.sent, manual: a.manual,
+      })),
     };
   });
+  /** L2-074 AC7: only the computer that took the job holds the callback's secret, so only it can send it again. */
+  protected readonly canSendCallback = computed(() => {
+    const here = this.node.node()?.nodeId;
+    return !!here && this.job()?.createdBy === here;
+  });
+  protected readonly sendingCallback = signal(false);
+  /** When the client confirmed a callback sent again from this page, as a clock time. */
+  protected readonly callbackConfirmedAt = signal<string | null>(null);
   /** The Output schema section (L2-066 AC6): whether the output matched the schema the job asked for. */
   protected readonly schemaCheck = computed(() => {
     const j = this.job();
@@ -258,6 +269,26 @@ export class JobDetail implements OnDestroy {
       error: () => {
         this.retrying.set(false);
         this.toasts.show({ tone: 'danger', title: "The job wasn't retried", text: "Tutti on this computer didn't answer. Try again." });
+      },
+    });
+  }
+
+  /** L2-074 AC7: Send callback again. The answer is the job, with the new attempt. */
+  protected sendCallback(): void {
+    const j = this.job();
+    if (!j || this.sendingCallback()) return;
+    this.sendingCallback.set(true);
+    this.http.post<JobDetailModel>(`/api/jobs/${j.jobId}/callback/retry`, null).subscribe({
+      next: (job) => {
+        this.sendingCallback.set(false);
+        this.detail.job.set(job);
+        const last = job.callback?.attempts.at(-1);
+        this.callbackConfirmedAt.set(job.callback?.state === 'sent' && last ? clockTimeSeconds(last.at) : null);
+      },
+      error: () => {
+        this.sendingCallback.set(false);
+        this.toasts.show({ tone: 'danger', title: "The callback wasn't sent", text: 'Tutti on this computer could not send it. Try again.' });
+        this.detail.reload();
       },
     });
   }

@@ -1,4 +1,4 @@
-// Traces to: L2-056 (AC1, AC2, AC4, AC5), L2-063 (AC6, AC7), L2-073 AC8. axe-core, the keyboard and reduced motion in the real app in Chromium.
+// Traces to: L2-056 (AC1, AC2, AC4, AC5), L2-063 (AC6, AC7), L2-073 AC8, L2-074 (AC6, AC7). axe-core, the keyboard and reduced motion in the real app in Chromium.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { stubApi } from './stub-api';
@@ -21,6 +21,8 @@ const STATES: State[] = [
   { name: 'a job sent twice with one key', url: '/jobs/i9', ready: (p) => p.locator('.job-detail__sent-again') },
   { name: 'a job no computer can take', url: '/jobs/n4', ready: (p) => p.locator('.job-detail__waiting') },
   { name: 'a job whose callback was sent', url: '/jobs/c7', ready: (p) => p.locator('.callback-status__attempt') },
+  { name: 'a job whose callback is retrying', url: '/jobs/r8', ready: (p) => p.locator('.callback-status__state--retrying') },
+  { name: 'a job whose callback failed', url: '/jobs/f8', ready: (p) => p.locator('.callback-status__action') },
   { name: 'a missing job', url: '/jobs/zz', ready: (p) => p.getByRole('heading', { name: 'Job not found' }) },
   { name: 'the job board filtered by sender', url: '/jobs?sender=0f8c1c1e-0000-4000-8000-000000000002', ready: (p) => p.locator('.job-filters__sender') },
   { name: 'the settings drawer', url: '/settings', ready: (p) => p.getByRole('dialog', { name: 'This computer' }) },
@@ -221,6 +223,18 @@ test.describe('Accessibility (L2-056)', () => {
       await expect(page).toHaveURL(/\/jobs\?status=running$/);
       await expect(page.locator('[role="tab"][aria-selected="true"]')).toContainText('Running');
       await expect(page.locator('.job-list__title', { hasText: title })).toBeVisible();
+    });
+
+    // L2-074 AC7: Send callback again from the keyboard: Sending…, then the client's confirmation.
+    test('Send callback again works from the keyboard', async ({ page }) => {
+      await page.goto('/jobs/f8');
+      await expect(page.locator('.callback-status__action')).toBeVisible();
+      await tabTo(page, (el) => el.textContent?.trim() === 'Send callback again');
+      await expectVisibleFocus(page);
+      await page.keyboard.press('Enter');
+      await expect(page.locator('.callback-status__action button')).toHaveText('Sending…');
+      await expect(page.getByRole('status').filter({ hasText: 'Callback sent.' })).toContainText('nightly-build confirmed it at');
+      await expect(page.locator('.callback-status__attempt')).toHaveCount(6);
     });
 
     test('the status tabs move with the arrow keys', async ({ page }) => {

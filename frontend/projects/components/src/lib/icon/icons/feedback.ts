@@ -11,6 +11,8 @@ export const FEEDBACK_ICONS = {
     { path: 'M12 17h.01' },
   ],
   'circle-x': [{ circle: [12, 12, 10] }, { path: 'm15 9-6 6' }, { path: 'm9 9 6 6' }],
+  // A callback waiting to try again (MP CallbackLabel, L2-074).
+  clock: [{ circle: [12, 12, 10] }, { path: 'M12 6v6l4 2' }],
   // Close and dismiss.
   x: [{ path: 'M18 6 6 18' }, { path: 'm6 6 12 12' }],
   // Output log: Jump to latest.

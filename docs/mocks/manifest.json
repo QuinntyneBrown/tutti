@@ -48,7 +48,8 @@
         "L2-066",
         "L2-067",
         "L2-068",
-        "L2-069"
+        "L2-069",
+        "L2-074"
       ]
     },
     {
@@ -225,6 +226,9 @@
         "job-failed",
         "schema-mismatch",
         "callback-failed",
+        "callback-retrying",
+        "callback-sending",
+        "callback-resent",
         "busy",
         "cancelled",
         "cancelling",
@@ -245,7 +249,8 @@
         "L2-067",
         "L2-068",
         "L2-069",
-        "L2-073"
+        "L2-073",
+        "L2-074"
       ]
     },
     {

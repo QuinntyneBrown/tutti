@@ -258,7 +258,8 @@ public sealed class CallbackTests : IAsyncDisposable
         var (bot, _) = await BotAsync();
 
         var id = await SubmitAsync(bot, Draft(receiver.Url()));
-        var callback = await CallbackOf(id, "failed");
+        // Not a 2xx, so it is tried again later (L2-074), never at the address it was sent to.
+        var callback = await CallbackOf(id, "retrying");
 
         Assert.Equal(["/hook"], receiver.Requests.Select(r => r.Path));
         Assert.Equal("302 Found", callback.GetProperty("attempts")[0].GetProperty("result").GetString());
@@ -276,14 +277,14 @@ public sealed class CallbackTests : IAsyncDisposable
         };
         var (bot, _) = await BotAsync();
         var unavailable = await SubmitAsync(bot, Draft(receiver.Url()));
-        Assert.Equal("503 Service Unavailable", (await CallbackOf(unavailable, "failed")).GetProperty("attempts")[0].GetProperty("result").GetString());
+        Assert.Equal("503 Service Unavailable", (await CallbackOf(unavailable, "retrying")).GetProperty("attempts")[0].GetProperty("result").GetString());
 
         var closed = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
         closed.Start();
         var port = ((IPEndPoint)closed.LocalEndpoint).Port;
         closed.Stop();
         var refused = await SubmitAsync(bot, Draft($"http://127.0.0.1:{port}/hook"));
-        Assert.Equal("Connection refused", (await CallbackOf(refused, "failed")).GetProperty("attempts")[0].GetProperty("result").GetString());
+        Assert.Equal("Connection refused", (await CallbackOf(refused, "retrying")).GetProperty("attempts")[0].GetProperty("result").GetString());
     }
 
     // L2-073 AC7: no callback for the job of a client whose token was revoked before the job ended.

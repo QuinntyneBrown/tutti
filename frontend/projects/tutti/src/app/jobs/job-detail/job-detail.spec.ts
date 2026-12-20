@@ -1,4 +1,4 @@
-// Traces to: L2-073 AC8 (the Callback section), L2-038 (the job's own page; AC1 streamed output for jobs on this computer, issue 062; AC5 Cancel job, issue 054; AC3 Retry, issue 055), L2-063 AC2, L2-053, L2-019 AC2, L2-027
+// Traces to: L2-073 AC8 (the Callback section), L2-074 AC6, AC7 (Retrying, Send callback again), L2-038 (the job's own page; AC1 streamed output for jobs on this computer, issue 062; AC5 Cancel job, issue 054; AC3 Retry, issue 055), L2-063 AC2, L2-053, L2-019 AC2, L2-027
 import { TestBed } from '@angular/core/testing';
 import { clockTimeSeconds } from '../../core/clock';
 import { signal, type WritableSignal } from '@angular/core';
@@ -275,6 +275,75 @@ describe('JobDetail page', () => {
         "Callback failed. Tutti didn't send it, so Invoice bot hasn't heard that this job finished.",
       );
       expect([...el.querySelectorAll('.job-detail__history li')].map(text).at(-1)).toContain("Callback not sent · the client's token was revoked");
+    });
+
+    // L2-074 AC6: which attempt comes next, and in how long, by the page's clock.
+    it('reads Retrying with the next attempt and when it is due', async () => {
+      const tries = [
+        { at: at(1), result: '503 Service Unavailable', status: 503, delivered: false, sent: true },
+        { at: at(0.5), result: 'No answer after 10 s', delivered: false, sent: true },
+      ];
+      const nextAt = new Date(NOW + 40_000).toISOString();
+      const done = job({
+        client: bot, status: 'Succeeded', completedAt: at(1), result: { summary: 'Done', exitCode: 0 },
+        callback: { url: URL, state: 'retrying', attempts: tries, maxAttempts: 5, nextAt },
+      });
+      const { el } = await load(done);
+      expect(text(section(el).querySelector('.callback-status__state'))).toBe('Retrying');
+      expect(text(section(el).querySelector('.callback-status__text--after'))).toBe("Invoice bot hasn't confirmed yet. Attempt 3 of 5 in 40 s.");
+      expect([...section(el).querySelectorAll('.callback-status__count')].map(text)).toEqual(['1 of 5', '2 of 5']);
+    });
+
+    const failed = (createdBy = HERE) => job({
+      createdBy, client: bot, status: 'Succeeded', completedAt: at(10), result: { summary: 'Done', exitCode: 0 },
+      callback: {
+        url: URL, state: 'failed', maxAttempts: 5,
+        attempts: Array.from({ length: 5 }, (_, i) => ({ at: at(9 - i), result: '502 Bad Gateway', status: 502, delivered: false, sent: true })),
+      },
+    });
+
+    // L2-074 AC7: only the computer that took the job holds the secret, so only it offers to send again.
+    it('offers Send callback again only on the computer that took the job', async () => {
+      const here = await load(failed());
+      expect(text(section(here.el).querySelector('tutti-inline-message'))).toBe(
+        "Callback failed. Tutti tried 5 times and stopped, so Invoice bot hasn't heard that this job finished.",
+      );
+      expect(button(here.el, 'Send callback again')).toBeTruthy();
+    });
+
+    it('does not offer it on another computer', async () => {
+      const { el } = await load(failed(PEER));
+      expect(section(el).querySelector('.callback-status__action')).toBeNull();
+    });
+
+    it('reads Sending… while it sends, then says the client confirmed it and lists the new attempt', async () => {
+      const { fixture, el } = await load(failed());
+      button(el, 'Send callback again').click();
+      await fixture.whenStable();
+      const request = http.expectOne(`/api/jobs/${ID}/callback/retry`);
+      expect(request.request.method).toBe('POST');
+      expect(text(section(el).querySelector('.callback-status__action button'))).toBe('Sending…');
+      expect(text(section(el).querySelector('.callback-status__state'))).toBe('Sending…');
+
+      const before = failed();
+      const { callback } = before as unknown as { callback: { attempts: object[] } };
+      const sent = { at: at(0), result: '200 OK in 211 ms', status: 200, ms: 211, delivered: true, sent: true, manual: true };
+      request.flush({ ...before, callback: { ...callback, state: 'sent', attempts: [...callback.attempts, sent] } });
+      await fixture.whenStable();
+
+      expect(text(section(el).querySelector('.callback-status__state'))).toBe('Sent');
+      expect(text(section(el).querySelector('tutti-inline-message'))).toBe(`Callback sent. Invoice bot confirmed it at ${hms(0)}.`);
+      expect(section(el).querySelectorAll('.callback-status__attempt')).toHaveLength(6);
+      expect(section(el).querySelector('.callback-status__action')).toBeNull();
+    });
+
+    it('offers it again when the send could not be asked for', async () => {
+      const { fixture, el } = await load(failed());
+      button(el, 'Send callback again').click();
+      await fixture.whenStable();
+      http.expectOne(`/api/jobs/${ID}/callback/retry`).flush({ title: 'The callback is being sent' }, { status: 409, statusText: 'Conflict' });
+      await fixture.whenStable();
+      expect(text(section(el).querySelector('.callback-status__action button'))).toBe('Send callback again');
     });
   });
 
