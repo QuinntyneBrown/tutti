@@ -110,10 +110,12 @@ public static class NodeApp
         builder.Services.AddSingleton<Tutti.Node.Factory.FactoryService>();
         builder.Services.AddSingleton<Tutti.Node.Factory.JoinAttemptLimiter>();
         builder.Services.AddSingleton<Tutti.Node.Factory.SecretRotationService>();
+        builder.Services.AddSingleton<Tutti.Node.Factory.LeaveService>();
         builder.Services.AddHostedService<Tutti.Node.Factory.FactoryRestore>(); // L2-004: rejoin after a restart
         // L2-017, L2-020 AC1: new ledger events go to every peer; events from peers pass the gate (L2-046).
         builder.Services.AddSingleton<RemoteEventGate>();
-        builder.Services.AddHostedService<LedgerReplicator>();
+        builder.Services.AddSingleton<LedgerReplicator>();
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<LedgerReplicator>());
         builder.Services.AddHostedService<Tutti.Node.Presence.PresenceService>();
         configure?.Invoke(builder);
 

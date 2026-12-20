@@ -48,7 +48,11 @@ public sealed class LedgerStore(NodeDatabase database)
         {
             using var connection = database.Open();
             using var tx = connection.BeginTransaction();
-            var seq = Convert.ToInt64(Scalar(connection, tx, "SELECT COALESCE(MAX(seq), 0) FROM ledger_events WHERE origin = $o;", ("$o", origin.ToString()))) + 1;
+            // L2-006: after the ledger was cleared on leaving, continue from the floor, never below it.
+            var seq = Convert.ToInt64(Scalar(connection, tx, """
+                SELECT MAX(COALESCE((SELECT MAX(seq) FROM ledger_events WHERE origin = $o), 0),
+                           COALESCE((SELECT seq FROM ledger_origin_floor WHERE origin = $o), 0));
+                """, ("$o", origin.ToString()))) + 1;
             e = build(seq);
             (_, changed) = Insert(connection, tx, [e]);
             tx.Commit();
@@ -79,6 +83,34 @@ public sealed class LedgerStore(NodeDatabase database)
             "SELECT state FROM jobs WHERE dedup_identity = $d AND status IN ('Blocked', 'Queued', 'Running') ORDER BY created_hlc, job_id LIMIT 1;",
             ("$d", dedupIdentity)) as string;
         return json is null ? null : JsonSerializer.Deserialize<JobState>(json, LedgerJson.Options);
+    }
+
+    /// <summary>
+    /// Deletes every event and job (L2-006, leaving the factory), keeping each origin's highest sequence as a floor
+    /// so this node's next events never reuse a sequence that peers already hold.
+    /// </summary>
+    public void ClearAll()
+    {
+        lock (_write)
+        {
+            using var connection = database.Open();
+            using var tx = connection.BeginTransaction();
+            NodeDatabase.Execute(connection, """
+                INSERT INTO ledger_origin_floor (origin, seq)
+                SELECT origin, MAX(seq) FROM ledger_events WHERE true GROUP BY origin
+                ON CONFLICT (origin) DO UPDATE SET seq = MAX(seq, excluded.seq);
+                DELETE FROM ledger_events;
+                DELETE FROM jobs;
+                """, tx);
+            tx.Commit();
+        }
+    }
+
+    /// <summary>The highest sequence number stored for an origin, or 0.</summary>
+    public long MaxSequence(Guid origin)
+    {
+        using var connection = database.Open();
+        return Convert.ToInt64(Scalar(connection, null, "SELECT COALESCE(MAX(seq), 0) FROM ledger_events WHERE origin = $o;", ("$o", origin.ToString())));
     }
 
     public int CountEvents()

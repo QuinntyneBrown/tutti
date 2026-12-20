@@ -1,6 +1,6 @@
 # 041 — Leave a factory
 
-**Status:** Open · **Claimed by:** stream A · **Type:** Slice · **Journey:** J04 · **Effort:** 3 days
+**Status:** Completed · **Type:** Slice · **Journey:** J04 · **Effort:** 3 days
 
 Epic: [037 — Factory membership](037-epic-factory-membership.md)
 
@@ -39,11 +39,17 @@ Write each test first and watch it fail for the expected reason.
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI)
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI)
+- [x] 4. HTML mocks match the design (UI)
+- [x] 5. Design system updated (UI)
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+
+## Notes
+
+- `POST /api/factory/leave` (`runningJobs`: `requeue` by default, or `cancel`), `LeaveService`, `JobWorker.Hold` and `StopAllAsync` (each run has its own cancellation), `LedgerReplicator.FlushAsync`, `LedgerStore.ClearAll` with the `ledger_origin_floor` table so a node that rejoins continues its sequence.
+- Steps 3-5: the leave dialog, its mocks (`docs/mocks/dialogs/leave-factory`: default, busy, failed) and the Magic Patterns `LeaveFactoryDialog` already existed from the settings drawer work; no design change. The dialog sends `{ runningJobs: "requeue" }`.
+- Peers get the requeue by multicast before the node leaves. If that datagram is lost, nothing repairs it from the leaving node; the peers' lease expiry for jobs on vanished nodes (056) covers that case.

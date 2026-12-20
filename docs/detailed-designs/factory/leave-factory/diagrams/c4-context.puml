@@ -1,0 +1,13 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Leave a factory
+
+Person(owner, "Owner", "Confirms leaving in the settings drawer")
+System(node, "Leaving node", "Hands back its jobs and forgets the factory")
+System_Ext(peers, "Other members", "Take the requeued jobs and mark the node offline")
+System_Ext(store, "OS credential store", "The secrets are deleted")
+Rel(owner, node, "POST /api/factory/leave {runningJobs}")
+Rel(node, peers, "JobRequeued / JobCancelled, then Leave")
+Rel(node, store, "Deletes the current and previous secret")
+@enduml

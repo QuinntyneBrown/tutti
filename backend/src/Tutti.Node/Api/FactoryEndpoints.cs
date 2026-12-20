@@ -87,6 +87,39 @@ public static class FactoryEndpoints
             }
         });
 
+        // L2-006: leave the factory, requeuing or cancelling the running jobs.
+        api.MapPost("/factory/leave", async (HttpContext context, LeaveService leave) =>
+        {
+            var mode = RunningJobsMode.Requeue;
+            if (context.Request.ContentLength is > 0 || context.Request.Headers.TransferEncoding.Count > 0)
+            {
+                var (document, error) = await JsonBody.ReadAsync(context);
+                if (error is not null) return error;
+                using (document)
+                {
+                    var root = document!.RootElement;
+                    var errors = new Dictionary<string, string[]>();
+                    if (root.ValueKind != System.Text.Json.JsonValueKind.Object) errors[""] = ["The body must be a JSON object."];
+                    else
+                    {
+                        foreach (var p in root.EnumerateObject())
+                            if (p.Name != "runningJobs") errors[p.Name] = ["Unknown property."];
+                        if (root.TryGetProperty("runningJobs", out var value) && value.ValueKind != System.Text.Json.JsonValueKind.Null)
+                        {
+                            if (value.ValueKind == System.Text.Json.JsonValueKind.String && value.GetString() == "cancel") mode = RunningJobsMode.Cancel;
+                            else if (value.ValueKind != System.Text.Json.JsonValueKind.String || value.GetString() != "requeue")
+                                errors["runningJobs"] = ["Must be requeue or cancel."];
+                        }
+                    }
+                    if (errors.Count > 0) return Results.ValidationProblem(errors, title: "The leave request is not valid");
+                }
+            }
+
+            var result = await leave.LeaveAsync(mode, context.RequestAborted);
+            if (result.NotMember) return Results.Problem(statusCode: StatusCodes.Status404NotFound, title: "Not in a factory");
+            return Results.Ok(new { requeued = result.Requeued, cancelled = result.Cancelled });
+        });
+
         // L2-004, L2-007 AC3: the factory this node is in, and whether its secret has changed.
         api.MapGet("/factory", (CurrentFactory current) =>
             current.Membership is { } m

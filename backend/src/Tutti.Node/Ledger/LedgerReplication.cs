@@ -48,10 +48,30 @@ public sealed class LedgerReplicator(
     private readonly Channel<LedgerEvent> _outbox = Channel.CreateUnbounded<LedgerEvent>(new UnboundedChannelOptions { SingleReader = true });
     private readonly Lock _gate = new();
     private ActiveMesh? _attached;
+    private int _pending;
+
+    /// <summary>
+    /// Waits until every event recorded so far has been published, or the timeout passes; leaving the factory
+    /// sends its last events this way before the key is gone (L2-006). Polls in real time, so a fake clock never stalls it.
+    /// </summary>
+    public async Task<bool> FlushAsync(TimeSpan timeout)
+    {
+        var deadline = DateTime.UtcNow + timeout;
+        while (Volatile.Read(ref _pending) > 0)
+        {
+            if (DateTime.UtcNow > deadline) return false;
+            await Task.Delay(5);
+        }
+        return true;
+    }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        void OnRecorded(LedgerEvent e) => _outbox.Writer.TryWrite(e);
+        void OnRecorded(LedgerEvent e)
+        {
+            Interlocked.Increment(ref _pending);
+            if (!_outbox.Writer.TryWrite(e)) Interlocked.Decrement(ref _pending);
+        }
         ledger.Recorded += OnRecorded;
         session.Broadcast += OnBroadcastAsync;
         session.Changed += Attach;
@@ -61,7 +81,10 @@ public sealed class LedgerReplicator(
             var reader = _outbox.Reader;
             while (await reader.WaitToReadAsync(stoppingToken))
                 while (reader.TryRead(out var e))
-                    await PublishAsync(e, stoppingToken);
+                {
+                    try { await PublishAsync(e, stoppingToken); }
+                    finally { Interlocked.Decrement(ref _pending); }
+                }
         }
         catch (OperationCanceledException) { }
         finally

@@ -1,0 +1,36 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Leaving with a running job — Leave a factory
+
+actor "Owner" as o
+box "Backend — Tutti.Node" #D1FADF
+  participant "LeaveService" as l
+  participant "JobWorker" as w
+  participant "LedgerReplicator" as r
+  participant "FactoryService" as f
+  participant "PresenceService" as p
+end box
+database "LedgerStore" as s
+participant "Peer" as peer
+o -> l : POST /api/factory/leave {runningJobs: "requeue"}
+l -> w : Hold()  (no new claims)
+l -> w : StopAllAsync(requeue)
+w -> w : cancel the agent run
+w -> s : JobRequeued(consumesAttempt: false)
+l -> r : FlushAsync
+r -> peer : LedgerEvents [JobRequeued]
+l -> f : LeaveAsync (delete secrets, row; clear membership)
+f -> p : membership cleared
+p -> peer : Leave
+l -> s : ClearAll (keep sequence floor)
+l --> o : 200 {requeued: [jobId], cancelled: []}
+@enduml

@@ -93,6 +93,14 @@ public sealed class FactoryService(NodeDatabase database, ISecretStore secrets, 
         }
     }
 
+    /// <summary>Leaves the factory (L2-006): deletes the secrets and the row and clears the membership, which ends presence.</summary>
+    public async Task LeaveAsync(CancellationToken cancellationToken)
+    {
+        await _gate.WaitAsync(cancellationToken);
+        try { await ForgetAsync(cancellationToken); }
+        finally { _gate.Release(); }
+    }
+
     /// <summary>Removes the stored membership and its secrets.</summary>
     private async Task ForgetAsync(CancellationToken cancellationToken)
     {

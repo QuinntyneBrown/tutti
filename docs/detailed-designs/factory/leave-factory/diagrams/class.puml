@@ -1,0 +1,41 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Leave a factory
+
+class LeaveService {
+  +LeaveAsync(mode): LeaveResult
+}
+class LeaveResult <<record>> {
+  +NotMember: bool
+  +Requeued: Guid[]
+  +Cancelled: Guid[]
+}
+enum RunningJobsMode {
+  Requeue
+  Cancel
+}
+class JobWorker {
+  +Hold(): IDisposable
+  +StopAllAsync(onStop, timeout): Guid[]
+}
+class LedgerReplicator {
+  +FlushAsync(timeout)
+}
+class LedgerStore {
+  +ClearAll()
+}
+LeaveService ..> JobWorker
+LeaveService ..> LedgerReplicator
+LeaveService ..> LedgerStore
+LeaveService ..> LeaveResult
+LeaveService ..> RunningJobsMode
+@enduml

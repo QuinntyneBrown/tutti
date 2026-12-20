@@ -1,0 +1,21 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Leave a factory
+
+Container_Boundary(n, "Tutti node") {
+  Component(api, "FactoryEndpoints", "Minimal API", "POST /api/factory/leave")
+  Component(leave, "LeaveService", "Service", "Orders the steps")
+  Component(worker, "JobWorker", "Hosted service", "Hold, StopAllAsync")
+  Component(rep, "LedgerReplicator", "Hosted service", "FlushAsync")
+  Component(factory, "FactoryService", "Service", "LeaveAsync: secrets, row, membership")
+  Component(presence, "PresenceService", "Hosted service", "Sends Leave when the membership clears")
+  ComponentDb(store, "LedgerStore", "SQLite", "ClearAll keeps the sequence floor")
+}
+Rel(api, leave, "LeaveAsync(mode)")
+Rel(leave, worker, "Hold, StopAllAsync")
+Rel(leave, rep, "FlushAsync")
+Rel(leave, factory, "LeaveAsync")
+Rel(leave, store, "ClearAll")
+Rel(factory, presence, "membership cleared")
+@enduml

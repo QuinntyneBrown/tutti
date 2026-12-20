@@ -88,6 +88,13 @@ public sealed class NodeDatabase(IAppDataPaths paths)
         ALTER TABLE factory_membership ADD COLUMN epoch INTEGER NOT NULL DEFAULT 0;
         ALTER TABLE factory_membership ADD COLUMN secret_changed INTEGER NOT NULL DEFAULT 0;
         """,
+        // L2-006: when the ledger is cleared on leaving, each origin's highest sequence, so it is never reused.
+        """
+        CREATE TABLE ledger_origin_floor (
+            origin TEXT PRIMARY KEY,
+            seq    INTEGER NOT NULL
+        );
+        """,
     ];
 
     public SqliteConnection Open()

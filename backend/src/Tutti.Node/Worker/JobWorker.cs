@@ -34,7 +34,10 @@ public sealed class JobWorker(
 
     private readonly SemaphoreSlim _wake = new(0, int.MaxValue);
     private readonly Dictionary<Guid, Task> _running = [];
+    private readonly Dictionary<Guid, CancellationTokenSource> _runTokens = [];
+    private readonly Dictionary<Guid, Func<Guid, LedgerEvent>> _stopping = [];
     private readonly Lock _gate = new();
+    private int _holds;
 
     /// <summary>Concurrent job slots, from the node settings (L2-024).</summary>
     public int Slots => settings.Current.Slots;
@@ -46,6 +49,46 @@ public sealed class JobWorker(
 
     /// <summary>Asks the loop to look for work now.</summary>
     public void Wake() => _wake.Release();
+
+    /// <summary>Claims nothing new until the returned handle is disposed, for example while leaving the factory (L2-006).</summary>
+    public IDisposable Hold()
+    {
+        Interlocked.Increment(ref _holds);
+        return new Release(() => { Interlocked.Decrement(ref _holds); Wake(); });
+    }
+
+    private sealed class Release(Action release) : IDisposable
+    {
+        private int _done;
+        public void Dispose() { if (Interlocked.Exchange(ref _done, 1) == 0) release(); }
+    }
+
+    /// <summary>
+    /// Stops every run on purpose (L2-006 AC2): each run's agent is cancelled, and the run records the event
+    /// <paramref name="onStop"/> builds for its job instead of a completion. Waits up to <paramref name="timeout"/>.
+    /// </summary>
+    public async Task<IReadOnlyList<Guid>> StopAllAsync(Func<Guid, LedgerEvent> onStop, TimeSpan timeout)
+    {
+        List<Guid> ids;
+        List<Task> runs;
+        lock (_gate)
+        {
+            ids = _running.Keys.ToList();
+            runs = _running.Values.ToList();
+            foreach (var id in ids)
+            {
+                _stopping[id] = onStop;
+                if (_runTokens.TryGetValue(id, out var cts)) cts.Cancel();
+            }
+        }
+        if (runs.Count > 0)
+        {
+            var all = Task.WhenAll(runs);
+            if (await Task.WhenAny(all, Task.Delay(timeout)) != all)
+                logger.LogWarning("Some runs did not stop within {Timeout} s", timeout.TotalSeconds);
+        }
+        return ids;
+    }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -81,13 +124,18 @@ public sealed class JobWorker(
     {
         // L2-024: a paused node claims nothing new, never more than its slots, and only the kinds it accepts.
         var current = settings.Current;
-        while (current.Accepting && RunningCount < current.Slots && agents.AnyInstalled)
+        while (Volatile.Read(ref _holds) == 0 && current.Accepting && RunningCount < current.Slots && agents.AnyInstalled)
         {
             var next = PickNext(current);
             if (next is null) return;
             var claimed = ledger.Record(new JobClaimed { JobId = next.JobId, Node = ledger.NodeId });
             if (store.GetJob(claimed.JobId) is not { Status: JobStatus.Running } running || running.Node != ledger.NodeId) continue;
-            lock (_gate) _running[running.JobId] = Task.Run(() => RunAsync(running, stoppingToken), CancellationToken.None);
+            lock (_gate)
+            {
+                var run = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
+                _runTokens[running.JobId] = run;
+                _running[running.JobId] = Task.Run(() => RunAsync(running, run.Token, stoppingToken), CancellationToken.None);
+            }
         }
     }
 
@@ -124,7 +172,7 @@ public sealed class JobWorker(
         return installed.FirstOrDefault();
     }
 
-    private async Task RunAsync(JobState job, CancellationToken stoppingToken)
+    private async Task RunAsync(JobState job, CancellationToken runToken, CancellationToken stoppingToken)
     {
         var nodeId = ledger.NodeId;
         output.Begin(job.JobId); // L2-038: live subscribers get lines until End
@@ -133,7 +181,7 @@ public sealed class JobWorker(
             var profile = settings.Apply(ProfileFor(job) ?? throw new InvalidOperationException("No installed agent for the job."));
             var executable = agents.StatusOf(profile.Name)?.Path ?? throw new InvalidOperationException($"Agent {profile.Name} has no path.");
 
-            var workspace = await workspaces.PrepareAsync(job, stoppingToken);
+            var workspace = await workspaces.PrepareAsync(job, runToken);
             if (!workspace.Succeeded)
             {
                 logger.LogWarning("Job {JobId}: {Error}", job.JobId, workspace.Error);
@@ -154,8 +202,15 @@ public sealed class JobWorker(
                 output.Append(job.JobId, line);
                 tail.Add(line);
                 return ValueTask.CompletedTask;
-            }, stoppingToken);
+            }, runToken);
 
+            // A runner may return, rather than throw, when its process is killed for a stop (L2-006).
+            if (StopEvent(job.JobId) is { } stopped)
+            {
+                ledger.Record(stopped(job.JobId));
+                logger.LogInformation("Job {JobId}: stopped", job.JobId);
+                return;
+            }
             logger.LogInformation("Job {JobId}: agent exited with code {ExitCode}{TimedOut}", job.JobId, result.ExitCode, result.TimedOut ? " (timed out)" : "");
             if (result.TimedOut) Complete(job, nodeId, JobOutcome.Failed, $"Timed out after {profile.Timeout.TotalSeconds:0} s", result.ExitCode);
             else if (result.StartError is not null) Complete(job, nodeId, JobOutcome.Failed, $"The agent could not be started: {result.StartError}", null);
@@ -163,12 +218,19 @@ public sealed class JobWorker(
             else if (job.Draft.PushBranch && workspace.BaseCommit is { } baseCommit)
             {
                 // L2-030 AC5: push new commits to tutti/<jobId>; a failed push fails the job.
-                var push = await workspaces.PushBranchAsync(job.JobId, workspace.Path!, baseCommit, stoppingToken);
+                var push = await workspaces.PushBranchAsync(job.JobId, workspace.Path!, baseCommit, runToken);
                 if (push.Error is not null) logger.LogWarning("Job {JobId}: {Error}", job.JobId, push.Error);
                 else if (push.Branch is not null) logger.LogInformation("Job {JobId}: pushed {Branch} at {Commit}", job.JobId, push.Branch, push.HeadCommit);
                 Complete(job, nodeId, push.Error is null ? JobOutcome.Succeeded : JobOutcome.Failed, push.Error ?? tail.ToString(), result.ExitCode, push.Branch, push.HeadCommit);
             }
             else Complete(job, nodeId, JobOutcome.Succeeded, tail.ToString(), result.ExitCode);
+        }
+        catch (OperationCanceledException) when (StopEvent(job.JobId) is { } stop)
+        {
+            // Stopped on purpose, for example by leaving the factory (L2-006): record the requeue or cancel.
+            try { ledger.Record(stop(job.JobId)); }
+            catch (Exception ex) { logger.LogError(ex, "Could not record the stop of job {JobId}", job.JobId); }
+            logger.LogInformation("Job {JobId}: stopped", job.JobId);
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
@@ -183,9 +245,19 @@ public sealed class JobWorker(
         finally
         {
             output.End(job.JobId);
-            lock (_gate) _running.Remove(job.JobId);
+            lock (_gate)
+            {
+                _running.Remove(job.JobId);
+                _stopping.Remove(job.JobId);
+                if (_runTokens.Remove(job.JobId, out var cts)) cts.Dispose();
+            }
             Wake();
         }
+    }
+
+    private Func<Guid, LedgerEvent>? StopEvent(Guid jobId)
+    {
+        lock (_gate) return _stopping.GetValueOrDefault(jobId);
     }
 
     private void Complete(JobState job, Guid nodeId, JobOutcome outcome, string? summary, int? exitCode, string? branch = null, string? headCommit = null)
