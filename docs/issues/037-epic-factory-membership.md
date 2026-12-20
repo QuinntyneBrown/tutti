@@ -16,7 +16,7 @@ Tick a slice when its issue is Completed. Each slice is no more than 4 days.
 - [x] [039 — Join codes and joining a factory](039-join-codes-and-joining.md) — 3 days
 - [ ] [040 — Welcome state with create and join dialogs](040-welcome-create-and-join.md) — 3.5 days
 - [ ] [041 — Leave a factory](041-leave-factory.md) — 3 days
-- [ ] [042 — Rotate the factory secret](042-rotate-factory-secret.md) — 3.5 days
+- [x] [042 — Rotate the factory secret](042-rotate-factory-secret.md) — 3.5 days
 
 ## Done when
 

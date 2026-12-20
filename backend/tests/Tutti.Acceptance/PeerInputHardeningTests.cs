@@ -181,6 +181,7 @@ public sealed class PeerInputHardeningTests : IDisposable
             new Leave(), new Ack(3), new EventsRequest(Guid.NewGuid(), 1, 9) { MessageId = 4 },
             new TransferChunk(Guid.NewGuid(), TransferKind.Prompt, 1500, 2, RandomNumberGenerator.GetBytes(32), 1, new byte[500]),
             new Nack(Guid.NewGuid(), false, [1, 2, 3]) { MessageId = 5 }, new TransferComplete(Guid.NewGuid()) { MessageId = 6 },
+            new SecretRotation(RandomNumberGenerator.GetBytes(32), 99) { MessageId = 7 }, new KeyRetired(),
         };
         var bodies = templates.Select(MessageBodies.Write).ToArray();
         var valid = templates.Select(t => sender.Seal(t)).ToArray();

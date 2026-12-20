@@ -81,6 +81,13 @@ public sealed class NodeDatabase(IAppDataPaths paths)
             created_at   INTEGER NOT NULL
         );
         """,
+        // L2-007: the previous key, kept to recognise stale traffic; the rotation epoch; and whether a peer said the key is retired.
+        """
+        ALTER TABLE factory_membership ADD COLUMN previous_factory_id TEXT;
+        ALTER TABLE factory_membership ADD COLUMN previous_entry TEXT;
+        ALTER TABLE factory_membership ADD COLUMN epoch INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE factory_membership ADD COLUMN secret_changed INTEGER NOT NULL DEFAULT 0;
+        """,
     ];
 
     public SqliteConnection Open()

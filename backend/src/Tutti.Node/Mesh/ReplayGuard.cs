@@ -119,14 +119,23 @@ public sealed class SequenceCounter(NodeDatabase database)
 /// <summary>Stamps and seals this node's outgoing messages.</summary>
 public sealed class MeshSender(EnvelopeCodec codec, SequenceCounter sequences, LedgerClock clock, Guid factoryId, Guid nodeId, MeshMetrics? metrics = null)
 {
-    public Guid FactoryId => factoryId;
+    /// <summary>The factory ID of the key the codec seals with now; it changes when the secret rotates (L2-007).</summary>
+    public Guid FactoryId => codec.SealFactoryId ?? factoryId;
 
     public Guid NodeId => nodeId;
 
     /// <summary>Seals one datagram to send; each counts towards <c>mesh_datagrams_sent_total</c> (L2-054).</summary>
     public byte[] Seal(MeshMessage message)
     {
-        var datagram = codec.Seal(new EnvelopeHeader(factoryId, nodeId, sequences.Next(), clock.Now()), message);
+        var datagram = codec.Seal(new EnvelopeHeader(FactoryId, nodeId, sequences.Next(), clock.Now()), message);
+        metrics?.Sent();
+        return datagram;
+    }
+
+    /// <summary>Seals under the key of another factory ID the codec holds, for <see cref="KeyRetired"/>.</summary>
+    public byte[] SealUnder(Guid factoryIdOfKey, MeshMessage message)
+    {
+        var datagram = codec.SealUnder(new EnvelopeHeader(factoryIdOfKey, nodeId, sequences.Next(), clock.Now()), message);
         metrics?.Sent();
         return datagram;
     }

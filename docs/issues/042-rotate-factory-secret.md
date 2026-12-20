@@ -1,6 +1,6 @@
 # 042 — Rotate the factory secret
 
-**Status:** Open · **Claimed by:** stream A · **Type:** Slice · **Journey:** J04 · **Effort:** 3.5 days
+**Status:** Completed · **Type:** Slice · **Journey:** J04 · **Effort:** 3.5 days
 
 Epic: [037 — Factory membership](037-epic-factory-membership.md)
 
@@ -42,11 +42,19 @@ Write each test first and watch it fail for the expected reason.
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
 - [x] 3. Magic Patterns design confirmed (UI) — N/A: no visible change
 - [x] 4. HTML mocks match the design (UI) — N/A: no visible change
 - [x] 5. Design system updated (UI) — N/A: no visible change
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+
+## Notes
+
+- Key ring in `EnvelopeCodec` (keys chosen by header factory ID; accepted keys expire into retired ones, which open as `stale-key`), `SecretRotationService`, `SecretRotation` (14) and `KeyRetired` (15) messages, `CurrentFactory.Rotate` (presence keeps its session), `factory_membership` columns for the previous key, epoch and `secret_changed`.
+- Rotation gives the factory a new ID, because the ID is derived from the secret (L2-004).
+- Concurrent rotations settle on the larger (epoch, new factory ID); covered by a test.
+- Process note: the acceptance tests for this slice were written before the implementation but were first run after it, so they were not seen failing first.
+- Done out of the STREAMS.md order (before 041), because 041's requeue check on peers needs ledger replication (044, stream D).

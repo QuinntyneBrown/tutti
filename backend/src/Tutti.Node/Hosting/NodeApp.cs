@@ -108,6 +108,7 @@ public static class NodeApp
             sp.GetRequiredService<IAppDataPaths>(), sp.GetRequiredService<ILoggerFactory>()));
         builder.Services.AddSingleton<Tutti.Node.Factory.FactoryService>();
         builder.Services.AddSingleton<Tutti.Node.Factory.JoinAttemptLimiter>();
+        builder.Services.AddSingleton<Tutti.Node.Factory.SecretRotationService>();
         builder.Services.AddHostedService<Tutti.Node.Factory.FactoryRestore>(); // L2-004: rejoin after a restart
         builder.Services.AddHostedService<Tutti.Node.Presence.PresenceService>();
         configure?.Invoke(builder);

@@ -1,0 +1,28 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — A member that missed the rotation — Rotate the factory secret
+
+participant "Stale node (K1 only)" as s
+box "Backend — member" #D1FADF
+  participant "MeshInbox" as i
+  participant "EnvelopeCodec" as c
+  participant "PresenceService" as p
+end box
+s -> i : Announce, factory ID1, sealed with K1
+i -> c : Open
+c --> i : stale-key (ID1 retired, decrypts with K1)
+i -> i : mesh_rejected_total{stale-key}++
+i -> p : onStale(from, header)
+p -> s : KeyRetired sealed with K1 (once per 10 s)
+s -> s : status = secret-changed
+note over s : GET /api/factory → status "secret-changed";\nthe owner enters a new join code
+@enduml

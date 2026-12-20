@@ -63,6 +63,13 @@ public static class MessageBodies
             case TransferComplete t:
                 w.Guid(t.TransferId);
                 break;
+            case SecretRotation rotation:
+                if (rotation.NewSecret.Length != 32) throw new ArgumentException("The secret must be 32 bytes.", nameof(message));
+                w.Raw(rotation.NewSecret);
+                w.Int64(rotation.Epoch);
+                break;
+            case KeyRetired:
+                break;
             case SubscribeOutput s:
                 w.Guid(s.Subscription);
                 w.Guid(s.JobId);
@@ -119,6 +126,13 @@ public static class MessageBodies
                 var id = r.UInt64();
                 return new TransferComplete(r.Guid()) { MessageId = id };
             }
+            case MeshMessageType.SecretRotation:
+            {
+                var id = r.UInt64();
+                return new SecretRotation(r.Raw(32), r.Int64()) { MessageId = id };
+            }
+            case MeshMessageType.KeyRetired:
+                return new KeyRetired();
             case MeshMessageType.SubscribeOutput:
             {
                 var id = r.UInt64();

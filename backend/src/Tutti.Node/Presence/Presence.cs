@@ -204,25 +204,37 @@ public sealed class PresenceService(
     {
         using var scope = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
         void OnChanged(FactoryMembership? now) { if (!ReferenceEquals(now, membership)) scope.Cancel(); }
+        // A rotation is the same factory under a new key: the session goes on (L2-007).
+        void OnRotated(FactoryMembership now) => membership = now;
+        factory.Rotated += OnRotated;
         factory.Changed += OnChanged;
         try
         {
             if (!ReferenceEquals(factory.Membership, membership)) return;
 
             var transport = services.GetRequiredService<IMeshTransport>();
-            var codec = new EnvelopeCodec(MeshKey.Derive(membership.Secret));
+            var codec = new EnvelopeCodec(membership.FactoryId, MeshKey.Derive(membership.Secret), time);
+            if (membership.RetiredFactoryId is { } retiredId && membership.RetiredSecret is { } retired)
+                codec.Retire(retiredId, MeshKey.Derive(retired)); // L2-007: recognise the previous key as stale
             var sender = new MeshSender(codec, sequences, clock, membership.FactoryId, self, metrics);
             var guard = new ReplayGuard(time);
             peers.Skewed = () => guard.SkewedPeers;
             var inbox = new MeshInbox(codec, metrics, guard, clock, new PeerRateLimiter(time), logger);
             var messenger = new ReliableMessenger(sender, transport, sequences, time, peers.Unreachable);
             var transfers = new TransferService(sender, transport, messenger, time, metrics);
-            session.Set(new ActiveMesh(membership.FactoryId, self, sender, messenger, transfers, transport));
+            session.Set(new ActiveMesh(membership.FactoryId, self, sender, messenger, transfers, transport, codec));
+            var rotation = services.GetRequiredService<SecretRotationService>();
+            var answeredStale = new Dictionary<Guid, DateTimeOffset>();
+            // L2-007 AC1: a new secret from a peer, under the current key.
+            messenger.Received += async m =>
+            {
+                if (m.Message is SecretRotation r) await rotation.ApplyAsync(r, codec, scope.Token);
+            };
             logger.LogInformation("Presence started in factory {Factory} ({FactoryId})", membership.Name, membership.FactoryId);
 
             async ValueTask Handle(ReceivedMessage m)
             {
-                if (m.Header.Sender == self || m.Header.FactoryId != membership.FactoryId) return;
+                if (m.Header.Sender == self || !codec.Knows(m.Header.FactoryId)) return;
                 if (await messenger.HandleAsync(m)) return; // Acks and directed messages (L2-014)
                 if (await transfers.HandleAsync(m)) return; // chunks (L2-015)
                 switch (m.Message)
@@ -234,6 +246,14 @@ public sealed class PresenceService(
                     case Leave:
                         peers.Left(m.Header.Sender);
                         break;
+                    case KeyRetired when m.Header.FactoryId == codec.SealFactoryId:
+                        // L2-007 AC3: this node missed a rotation.
+                        if (!factory.SecretChanged)
+                        {
+                            logger.LogWarning("The factory secret has changed: a peer says this computer's key is retired. Enter a new join code.");
+                            services.GetRequiredService<FactoryService>().MarkSecretChanged();
+                        }
+                        break;
                 }
             }
 
@@ -243,9 +263,21 @@ public sealed class PresenceService(
                 AnnounceLoopAsync(transport, sender, new Random(self.GetHashCode()), token),
                 inbox.RunAsync(transport, Handle, token, (from, header) =>
                 {
-                    if (header.Sender != self && header.FactoryId == membership.FactoryId)
+                    if (header.Sender != self && codec.Knows(header.FactoryId))
                         peers.Incompatible(header.Sender, from, header.Version);
                     return ValueTask.CompletedTask;
+                },
+                async (from, header) =>
+                {
+                    // L2-007 AC3: tell a sender still on a retired key, at most once every 10 s.
+                    var now = time.GetUtcNow();
+                    lock (answeredStale)
+                    {
+                        if (answeredStale.TryGetValue(header.Sender, out var last) && now - last < TimeSpan.FromSeconds(10)) return;
+                        answeredStale[header.Sender] = now;
+                        if (answeredStale.Count > 1024) answeredStale.Clear();
+                    }
+                    await transport.SendUnicastAsync(from, sender.SealUnder(header.FactoryId, new KeyRetired()), token);
                 }),
                 LivenessLoopAsync(token),
                 transfers.RunAsync(token),
@@ -260,6 +292,7 @@ public sealed class PresenceService(
         finally
         {
             factory.Changed -= OnChanged;
+            factory.Rotated -= OnRotated;
             session.Set(null);
             peers.Skewed = () => [];
             peers.Clear();

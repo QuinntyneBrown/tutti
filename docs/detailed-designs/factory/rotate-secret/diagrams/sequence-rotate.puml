@@ -1,0 +1,32 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Rotating with peers online — Rotate the factory secret
+
+actor "Owner" as o
+box "Backend — rotating node" #D1FADF
+  participant "SecretRotationService" as r
+  participant "EnvelopeCodec" as c
+  participant "ReliableMessenger" as m
+end box
+participant "Peer" as p
+o -> r : POST /api/factory/rotate-secret
+r -> r : S2 = 32 random bytes, ID2 = HKDF(S2), epoch = HLC now
+r -> r : store S2, update row (previous = S1)
+r -> c : Accept(ID2, K2, 60 s)
+r -> m : SendAsync(peer, SecretRotation(S2, epoch)) sealed with K1
+m -> p : SecretRotation
+p -> m : Ack (K1)
+p -> p : store S2, Switch(ID2, K2, grace 60 s)
+r -> c : Switch(ID2, K2, grace 60 s)
+r --> o : 200 {factoryId: ID2, name, unreachable: []}
+p -> r : Announce under K2
+@enduml

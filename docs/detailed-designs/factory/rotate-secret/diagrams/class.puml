@@ -1,0 +1,44 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Rotate the factory secret
+
+class EnvelopeCodec {
+  +SealFactoryId: Guid?
+  +Accept(id, key, until)
+  +Switch(id, key, grace)
+  +Retire(id, key)
+  +Knows(id): bool
+  +SealUnder(id, header, message)
+}
+class SecretRotationService {
+  +Grace = 60 s
+  +RotateAsync(): RotationResult
+  +ApplyAsync(rotation, codec)
+  +MarkSecretChanged()
+}
+class SecretRotation <<record>> {
+  +NewSecret: byte[32]
+  +Epoch: long
+}
+class KeyRetired <<record>>
+class FactoryMembership <<record>> {
+  +FactoryId
+  +Name
+  +Secret
+  +Epoch
+  +RetiredFactoryId?
+  +RetiredSecret?
+}
+SecretRotationService ..> EnvelopeCodec
+SecretRotationService ..> SecretRotation
+SecretRotationService ..> FactoryMembership
+@enduml

@@ -102,7 +102,8 @@ public sealed class ReliableMessenger(
 }
 
 /// <summary>The current membership's mesh pipeline, while presence runs (L2-014).</summary>
-public sealed record ActiveMesh(Guid FactoryId, Guid NodeId, MeshSender Sender, ReliableMessenger Messenger, TransferService Transfers, IMeshTransport Transport);
+public sealed record ActiveMesh(Guid FactoryId, Guid NodeId, MeshSender Sender, ReliableMessenger Messenger, TransferService Transfers, IMeshTransport Transport,
+    EnvelopeCodec? Codec = null);
 
 public sealed class MeshSession
 {

@@ -64,6 +64,8 @@ public sealed class FactoryService(NodeDatabase database, ISecretStore secrets, 
         await _gate.WaitAsync(cancellationToken);
         try
         {
+            // L2-007 AC3: a node whose secret changed may join again; that replaces its old membership.
+            if (current.Membership is not null && current.SecretChanged) await ForgetAsync(cancellationToken);
             if (current.Membership is not null || ReadRow() is not null) return new(null, [], Conflict: true);
 
             var factoryId = DeriveId(secret);
@@ -91,12 +93,75 @@ public sealed class FactoryService(NodeDatabase database, ISecretStore secrets, 
         }
     }
 
+    /// <summary>Removes the stored membership and its secrets.</summary>
+    private async Task ForgetAsync(CancellationToken cancellationToken)
+    {
+        if (ReadRow() is { } row)
+        {
+            await secrets.DeleteAsync(row.Entry, cancellationToken);
+            if (row.PreviousEntry is not null) await secrets.DeleteAsync(row.PreviousEntry, cancellationToken);
+            using var connection = database.Open();
+            NodeDatabase.Execute(connection, "DELETE FROM factory_membership;");
+        }
+        current.Clear();
+    }
+
+    /// <summary>
+    /// Stores a rotated secret (L2-007): the new secret goes to the credential store, the row moves the current key to
+    /// previous, and the secret before that is deleted. Returns the new membership; the caller switches keys.
+    /// </summary>
+    public async Task<FactoryMembership> StoreRotationAsync(FactoryMembership from, byte[] newSecret, long epoch, CancellationToken cancellationToken)
+    {
+        await _gate.WaitAsync(cancellationToken);
+        try
+        {
+            var row = ReadRow() ?? throw new InvalidOperationException("Not in a factory.");
+            var factoryId = DeriveId(newSecret);
+            var entry = EntryFor(factoryId);
+            await secrets.WriteAsync(entry, newSecret, cancellationToken);
+
+            using (var connection = database.Open())
+            using (var command = connection.CreateCommand())
+            {
+                command.CommandText = """
+                    UPDATE factory_membership
+                    SET factory_id = $id, secret_entry = $entry, previous_factory_id = $previousId, previous_entry = $previousEntry, epoch = $epoch
+                    WHERE singleton = 1;
+                    """;
+                command.Parameters.AddWithValue("$id", factoryId.ToString());
+                command.Parameters.AddWithValue("$entry", entry);
+                command.Parameters.AddWithValue("$previousId", row.FactoryId.ToString());
+                command.Parameters.AddWithValue("$previousEntry", row.Entry);
+                command.Parameters.AddWithValue("$epoch", epoch);
+                command.ExecuteNonQuery();
+            }
+            if (row.PreviousEntry is not null && row.PreviousEntry != entry)
+            {
+                try { await secrets.DeleteAsync(row.PreviousEntry, cancellationToken); }
+                catch (SecretStoreException ex) { logger.LogWarning("Could not delete an old factory secret {Entry}: {Error}", row.PreviousEntry, ex.Message); }
+            }
+
+            return new FactoryMembership(factoryId, from.Name, newSecret) { Epoch = epoch, RetiredFactoryId = from.FactoryId, RetiredSecret = from.Secret };
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    /// <summary>A peer said this node's key is retired (L2-007 AC3): remember it across restarts.</summary>
+    public void MarkSecretChanged()
+    {
+        using var connection = database.Open();
+        NodeDatabase.Execute(connection, "UPDATE factory_membership SET secret_changed = 1;");
+        current.MarkSecretChanged();
+    }
+
     /// <summary>Rejoins the stored factory after a restart, if its secret is still in the credential store.</summary>
     public async Task<FactoryMembership?> RestoreAsync(CancellationToken cancellationToken)
     {
-        var row = ReadRow();
-        if (row is null) return null;
-        var (factoryId, name, entry) = row.Value;
+        if (ReadRow() is not { } row) return null;
+        var (factoryId, name, entry) = (row.FactoryId, row.Name, row.Entry);
 
         byte[]? secret;
         try { secret = await secrets.ReadAsync(entry, cancellationToken); }
@@ -112,19 +177,41 @@ public sealed class FactoryService(NodeDatabase database, ISecretStore secrets, 
             return null;
         }
 
-        var membership = new FactoryMembership(factoryId, name, secret);
+        byte[]? previous = null;
+        if (row.PreviousEntry is not null && row.PreviousFactoryId is { } previousId)
+        {
+            try { previous = await secrets.ReadAsync(row.PreviousEntry, cancellationToken); }
+            catch (SecretStoreException) { }
+            if (previous is not null && DeriveId(previous) != previousId) previous = null;
+        }
+
+        var membership = new FactoryMembership(factoryId, name, secret)
+        {
+            Epoch = row.Epoch,
+            RetiredFactoryId = previous is null ? null : row.PreviousFactoryId,
+            RetiredSecret = previous,
+        };
         current.Set(membership);
+        if (row.SecretChanged) current.MarkSecretChanged();
         logger.LogInformation("Rejoined factory {FactoryName} ({FactoryId})", name, factoryId);
         return membership;
     }
 
-    private (Guid FactoryId, string Name, string Entry)? ReadRow()
+    private sealed record Row(Guid FactoryId, string Name, string Entry, Guid? PreviousFactoryId, string? PreviousEntry, long Epoch, bool SecretChanged);
+
+    private Row? ReadRow()
     {
         using var connection = database.Open();
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT factory_id, name, secret_entry FROM factory_membership WHERE singleton = 1;";
+        command.CommandText = """
+            SELECT factory_id, name, secret_entry, previous_factory_id, previous_entry, epoch, secret_changed
+            FROM factory_membership WHERE singleton = 1;
+            """;
         using var reader = command.ExecuteReader();
-        return reader.Read() ? (Guid.Parse(reader.GetString(0)), reader.GetString(1), reader.GetString(2)) : null;
+        if (!reader.Read()) return null;
+        return new Row(Guid.Parse(reader.GetString(0)), reader.GetString(1), reader.GetString(2),
+            reader.IsDBNull(3) ? null : Guid.Parse(reader.GetString(3)), reader.IsDBNull(4) ? null : reader.GetString(4),
+            reader.GetInt64(5), reader.GetInt64(6) != 0);
     }
 
     private void InsertRow(Guid factoryId, string name, string entry)

@@ -12,6 +12,8 @@ public enum MeshMessageType : byte
     TransferChunk = 11,
     Nack = 12,
     TransferComplete = 13,
+    SecretRotation = 14,
+    KeyRetired = 15,
     SubscribeOutput = 30,
     UnsubscribeOutput = 31,
 }
@@ -117,6 +119,21 @@ public sealed record TransferComplete(Guid TransferId) : DirectedMessage
 /// Asks the peer running a job for its output (L2-038 AC1): a snapshot, then new lines, as
 /// <see cref="TransferKind.Output"/> transfers. <see cref="Renew"/> only extends the lease of a live subscription.
 /// </summary>
+/// <summary>The new factory secret, sent under the old key (L2-007). The epoch decides between concurrent rotations.</summary>
+public sealed record SecretRotation(byte[] NewSecret, long Epoch) : DirectedMessage
+{
+    public override MeshMessageType Type => MeshMessageType.SecretRotation;
+
+    /// <summary>Never prints the secret.</summary>
+    public override string ToString() => $"SecretRotation {{ Epoch = {Epoch} }}";
+}
+
+/// <summary>Sent under a retired key to a node still using it: the factory secret has changed (L2-007 AC3).</summary>
+public sealed record KeyRetired : MeshMessage
+{
+    public override MeshMessageType Type => MeshMessageType.KeyRetired;
+}
+
 public sealed record SubscribeOutput(Guid Subscription, Guid JobId, bool Renew) : DirectedMessage
 {
     public override MeshMessageType Type => MeshMessageType.SubscribeOutput;

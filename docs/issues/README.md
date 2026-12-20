@@ -120,7 +120,7 @@ Work the epics in this order:
 | 039 | [Join codes and joining a factory](039-join-codes-and-joining.md) | Slice | Completed |
 | 040 | [Welcome state with create and join dialogs](040-welcome-create-and-join.md) | Slice | Completed |
 | 041 | [Leave a factory](041-leave-factory.md) | Slice | Open |
-| 042 | [Rotate the factory secret](042-rotate-factory-secret.md) | Slice | Open |
+| 042 | [Rotate the factory secret](042-rotate-factory-secret.md) | Slice | Completed |
 | 043 | [Epic: Replicated ledger and distributed scheduling](043-epic-distributed-scheduling.md) | Epic | Open |
 | 044 | [Replicate ledger events over the mesh](044-replicate-ledger-events.md) | Slice | Open |
 | 045 | [Anti-entropy reconciliation](045-anti-entropy.md) | Slice | Open |

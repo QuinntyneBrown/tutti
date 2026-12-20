@@ -87,11 +87,31 @@ public static class FactoryEndpoints
             }
         });
 
-        // L2-004: the factory this node is in.
+        // L2-004, L2-007 AC3: the factory this node is in, and whether its secret has changed.
         api.MapGet("/factory", (CurrentFactory current) =>
             current.Membership is { } m
-                ? Results.Ok(Describe(m))
+                ? Results.Ok(new { factoryId = m.FactoryId, name = m.Name, status = current.SecretChanged ? "secret-changed" : "member" })
                 : Results.Problem(statusCode: StatusCodes.Status404NotFound, title: "Not in a factory"));
+
+        // L2-007 AC1: rotate the factory secret.
+        api.MapPost("/factory/rotate-secret", async (HttpContext context, SecretRotationService rotation, NodeHealth health, ILogger<SecretRotationService> logger) =>
+        {
+            if (health.Storage.Status == HealthState.Unhealthy)
+                return Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: "Storage is unavailable");
+            RotationResult result;
+            try { result = await rotation.RotateAsync(context.RequestAborted); }
+            catch (SecretStoreException ex)
+            {
+                logger.LogError("The credential store refused the new factory secret: {Error}", ex.Message);
+                return Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: "The credential store is unavailable",
+                    detail: "The new secret could not be stored, so the secret was not rotated.");
+            }
+            if (result.NotMember) return Results.Problem(statusCode: StatusCodes.Status404NotFound, title: "Not in a factory");
+            if (result.SecretChanged)
+                return Results.Problem(statusCode: StatusCodes.Status409Conflict, title: "The factory secret has changed",
+                    detail: "Enter a new join code before rotating.");
+            return Results.Ok(new { factoryId = result.Membership!.FactoryId, name = result.Membership.Name, unreachable = result.Unreachable });
+        });
 
         return api;
     }

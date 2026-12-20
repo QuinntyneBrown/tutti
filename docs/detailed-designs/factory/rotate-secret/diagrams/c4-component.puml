@@ -1,0 +1,21 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Rotate the factory secret
+
+Container_Boundary(n, "Tutti node") {
+  Component(api, "FactoryEndpoints", "Minimal API", "rotate-secret")
+  Component(rotation, "SecretRotationService", "Service", "Rotate, apply, mark secret-changed")
+  Component(codec, "EnvelopeCodec", "Key ring", "Seal key, accepted keys with expiry, retired keys")
+  Component(messenger, "ReliableMessenger", "Service", "Delivers SecretRotation")
+  Component(presence, "PresenceService", "Hosted service", "Routes SecretRotation and KeyRetired; answers stale senders")
+  Component(current, "CurrentFactory", "Holder", "Membership, Rotated event, SecretChanged")
+  ComponentDb(db, "factory_membership", "SQLite", "ID, entry, previous ID and entry, epoch, secret_changed")
+}
+Rel(api, rotation, "RotateAsync")
+Rel(rotation, codec, "Accept, Switch")
+Rel(rotation, messenger, "SendAsync to each peer")
+Rel(rotation, db, "update")
+Rel(rotation, current, "Rotate / MarkSecretChanged")
+Rel(presence, rotation, "ApplyAsync / MarkSecretChanged")
+@enduml

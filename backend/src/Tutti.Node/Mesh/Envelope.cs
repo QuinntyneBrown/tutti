@@ -26,6 +26,7 @@ public static class RejectionReasons
     public const string Truncated = "truncated";
     public const string TooLarge = "too-large";
     public const string AuthFailed = "auth-failed";
+    public const string StaleKey = "stale-key";
     public const string Malformed = "malformed";
     public const string UnknownType = "unknown-type";
     public const string IncompatibleVersion = "incompatible-version";
@@ -61,15 +62,96 @@ public static class MeshKey
 public sealed class EnvelopeCodec
 {
     private static readonly byte[] Magic = "TUTI"u8.ToArray();
-    private readonly byte[] _key;
+    public const int MaxRingEntries = 4;
+    private readonly Lock _gate = new();
+    private readonly TimeProvider _time;
+    private byte[] _key;
+    private Guid? _sealId;
+    private readonly List<RingEntry> _ring = [];
     private long _decryptAttempts;
 
+    /// <summary>A key accepted until <see cref="Until"/>; after that it is retired and opens only as stale (L2-007).</summary>
+    private sealed record RingEntry(Guid FactoryId, byte[] Key, DateTimeOffset Until);
+
     public EnvelopeCodec(byte[] key, int maxDatagram = EnvelopeLayout.DefaultMaxDatagram)
+        : this(null, key, TimeProvider.System, maxDatagram) { }
+
+    /// <summary>A codec that picks its key by the header's factory ID, so keys can rotate (L2-007).</summary>
+    public EnvelopeCodec(Guid? factoryId, byte[] key, TimeProvider time, int maxDatagram = EnvelopeLayout.DefaultMaxDatagram)
     {
         if (key.Length != MeshKey.Size) throw new ArgumentException($"The mesh key must be {MeshKey.Size} bytes.", nameof(key));
         if (maxDatagram < EnvelopeLayout.Overhead) throw new ArgumentOutOfRangeException(nameof(maxDatagram));
         _key = key.ToArray();
+        _sealId = factoryId;
+        _time = time;
         MaxDatagram = maxDatagram;
+    }
+
+    /// <summary>The factory ID of the key this codec seals with, when it was built with one.</summary>
+    public Guid? SealFactoryId
+    {
+        get { lock (_gate) return _sealId; }
+    }
+
+    /// <summary>Opens datagrams under another key until a time, for example a new key before switching to it.</summary>
+    public void Accept(Guid factoryId, byte[] key, DateTimeOffset until)
+    {
+        lock (_gate)
+        {
+            if (factoryId == _sealId) return;
+            _ring.RemoveAll(e => e.FactoryId == factoryId);
+            AddToRing(new RingEntry(factoryId, key.ToArray(), until));
+        }
+    }
+
+    /// <summary>Seals with a new key from now on; the old seal key is accepted for the grace period, then retired.</summary>
+    public void Switch(Guid factoryId, byte[] key, TimeSpan grace)
+    {
+        lock (_gate)
+        {
+            if (factoryId == _sealId) return;
+            _ring.RemoveAll(e => e.FactoryId == factoryId);
+            if (_sealId is { } old) AddToRing(new RingEntry(old, _key, _time.GetUtcNow() + grace));
+            (_sealId, _key) = (factoryId, key.ToArray());
+        }
+    }
+
+    /// <summary>Recognises a previous key as stale, for example after a restart.</summary>
+    public void Retire(Guid factoryId, byte[] key) => Accept(factoryId, key, DateTimeOffset.MinValue);
+
+    /// <summary>True for the seal key's factory ID and for keys still accepted now.</summary>
+    public bool Knows(Guid factoryId)
+    {
+        lock (_gate)
+        {
+            if (_sealId is null || factoryId == _sealId) return true;
+            var now = _time.GetUtcNow();
+            return _ring.Any(e => e.FactoryId == factoryId && now < e.Until);
+        }
+    }
+
+    private void AddToRing(RingEntry entry)
+    {
+        _ring.Add(entry);
+        while (_ring.Count > MaxRingEntries) _ring.RemoveAt(0);
+    }
+
+    /// <summary>The key for a header's factory ID: the seal key, or a ring key and whether it is past its time.</summary>
+    private (byte[] Key, bool Stale) KeyFor(Guid factoryId)
+    {
+        lock (_gate)
+        {
+            if (_sealId is null || factoryId == _sealId) return (_key, false);
+            var entry = _ring.LastOrDefault(e => e.FactoryId == factoryId);
+            return entry is null ? (_key, false) : (entry.Key, _time.GetUtcNow() >= entry.Until);
+        }
+    }
+
+    /// <summary>Seals with a ring key instead of the seal key, for <see cref="KeyRetired"/> (L2-007 AC3).</summary>
+    public byte[] SealUnder(EnvelopeHeader header, MeshMessage message)
+    {
+        var (key, _) = KeyFor(header.FactoryId);
+        return SealWith(key, header, message.Type, MessageBodies.Write(message));
     }
 
     public int MaxDatagram { get; }
@@ -83,6 +165,13 @@ public sealed class EnvelopeCodec
     public byte[] Seal(EnvelopeHeader header, MeshMessage message) => SealBody(header, message.Type, MessageBodies.Write(message));
 
     public byte[] SealBody(EnvelopeHeader header, MeshMessageType type, ReadOnlySpan<byte> body)
+    {
+        byte[] key;
+        lock (_gate) key = _key;
+        return SealWith(key, header, type, body);
+    }
+
+    private byte[] SealWith(byte[] key, EnvelopeHeader header, MeshMessageType type, ReadOnlySpan<byte> body)
     {
         var size = EnvelopeLayout.Overhead + body.Length;
         if (size > MaxDatagram) throw new MessageTooLargeException(size, MaxDatagram);
@@ -99,7 +188,7 @@ public sealed class EnvelopeCodec
         var nonce = head[54..66];
         RandomNumberGenerator.Fill(nonce);
 
-        using var aes = new AesGcm(_key, EnvelopeLayout.TagSize);
+        using var aes = new AesGcm(key, EnvelopeLayout.TagSize);
         aes.Encrypt(nonce, body, datagram.AsSpan(EnvelopeLayout.HeaderSize, body.Length), datagram.AsSpan(size - EnvelopeLayout.TagSize), head);
         return datagram;
     }
@@ -119,18 +208,21 @@ public sealed class EnvelopeCodec
         var tag = datagram[^EnvelopeLayout.TagSize..];
         var body = new byte[ciphertext.Length];
 
+        var header = ReadHeader(head);
+        var (key, stale) = KeyFor(header.FactoryId);
         Interlocked.Increment(ref _decryptAttempts);
         try
         {
-            using var aes = new AesGcm(_key, EnvelopeLayout.TagSize);
+            using var aes = new AesGcm(key, EnvelopeLayout.TagSize);
             aes.Decrypt(head[54..66], ciphertext, tag, body, head);
         }
         catch (AuthenticationTagMismatchException)
         {
             return Reject(RejectionReasons.AuthFailed);
         }
+        // L2-007 AC2: authentic, but under a key past its grace period.
+        if (stale) return new OpenResult(header, null, RejectionReasons.StaleKey);
 
-        var header = ReadHeader(head);
         try
         {
             var message = MessageBodies.Read((MeshMessageType)head[5], body);
@@ -168,7 +260,8 @@ public sealed class MeshInbox(
         IMeshTransport transport,
         Func<ReceivedMessage, ValueTask> handler,
         CancellationToken cancellationToken,
-        Func<IPEndPoint, EnvelopeHeader, ValueTask>? onIncompatible = null)
+        Func<IPEndPoint, EnvelopeHeader, ValueTask>? onIncompatible = null,
+        Func<IPEndPoint, EnvelopeHeader, ValueTask>? onStale = null)
     {
         try
         {
@@ -183,7 +276,7 @@ public sealed class MeshInbox(
                 }
                 try
                 {
-                    await HandleOneAsync(datagram, handler, onIncompatible);
+                    await HandleOneAsync(datagram, handler, onIncompatible, onStale);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
                 {
@@ -197,7 +290,8 @@ public sealed class MeshInbox(
         }
     }
 
-    private async Task HandleOneAsync(ReceivedDatagram datagram, Func<ReceivedMessage, ValueTask> handler, Func<IPEndPoint, EnvelopeHeader, ValueTask>? onIncompatible)
+    private async Task HandleOneAsync(ReceivedDatagram datagram, Func<ReceivedMessage, ValueTask> handler,
+        Func<IPEndPoint, EnvelopeHeader, ValueTask>? onIncompatible, Func<IPEndPoint, EnvelopeHeader, ValueTask>? onStale)
     {
         OpenResult opened;
         try { opened = codec.Open(datagram.Payload.Span); }
@@ -218,6 +312,8 @@ public sealed class MeshInbox(
             metrics.Rejected(opened.Rejection!);
             if (opened.Rejection == RejectionReasons.IncompatibleVersion && onIncompatible is not null)
                 await onIncompatible(datagram.From, opened.Header!.Value);
+            if (opened.Rejection == RejectionReasons.StaleKey && onStale is not null)
+                await onStale(datagram.From, opened.Header!.Value);
         }
     }
 }

@@ -3,6 +3,14 @@ namespace Tutti.Node.Factory;
 /// <summary>The factory this node belongs to: its ID, its name and its secret (L1-002).</summary>
 public sealed record FactoryMembership(Guid FactoryId, string Name, byte[] Secret)
 {
+    /// <summary>The epoch of the rotation that made this secret, or 0 for the first secret (L2-007).</summary>
+    public long Epoch { get; init; }
+
+    /// <summary>The previous secret's factory ID and secret, kept to recognise stale traffic (L2-007).</summary>
+    public Guid? RetiredFactoryId { get; init; }
+
+    public byte[]? RetiredSecret { get; init; }
+
     /// <summary>Never prints the secret (L2-004 AC4).</summary>
     public override string ToString() => $"FactoryMembership {{ FactoryId = {FactoryId}, Name = {Name} }}";
 }
@@ -25,11 +33,40 @@ public sealed class CurrentFactory
     /// <summary>Raised after the membership is set or cleared.</summary>
     public event Action<FactoryMembership?>? Changed;
 
+    /// <summary>Raised after the secret rotated: the same factory under a new key (L2-007). Presence keeps its session.</summary>
+    public event Action<FactoryMembership>? Rotated;
+
+    private bool _secretChanged;
+
+    /// <summary>A peer said this node's key is retired: it missed a rotation (L2-007 AC3).</summary>
+    public bool SecretChanged
+    {
+        get { lock (_gate) return _secretChanged; }
+    }
+
+    public void MarkSecretChanged(bool changed = true)
+    {
+        lock (_gate) _secretChanged = changed && _membership is not null;
+    }
+
+    /// <summary>Replaces the membership after a rotation, without restarting presence.</summary>
+    public void Rotate(FactoryMembership membership)
+    {
+        lock (_gate)
+        {
+            _membership = membership;
+            if (_joined.Task.IsCompleted) _joined = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            _joined.SetResult(membership);
+        }
+        Rotated?.Invoke(membership);
+    }
+
     public void Set(FactoryMembership membership)
     {
         lock (_gate)
         {
             _membership = membership;
+            _secretChanged = false;
             if (!_joined.TrySetResult(membership))
             {
                 _joined = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -44,6 +81,7 @@ public sealed class CurrentFactory
         lock (_gate)
         {
             _membership = null;
+            _secretChanged = false;
             if (_joined.Task.IsCompleted) _joined = new(TaskCreationOptions.RunContinuationsAsynchronously);
         }
         Changed?.Invoke(null);

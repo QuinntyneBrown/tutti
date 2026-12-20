@@ -1,0 +1,15 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Rotate the factory secret
+
+Person(owner, "Owner", "Asks for a new secret")
+System(rotator, "Rotating node", "Makes the new secret and sends it")
+System(peer, "Online members", "Switch to the new key")
+System(stale, "Member that was away", "Told the key was retired")
+System_Ext(store, "OS credential store", "Holds the new and previous secrets")
+Rel(owner, rotator, "POST /api/factory/rotate-secret")
+Rel(rotator, peer, "SecretRotation under the old key")
+Rel(rotator, store, "Writes the new secret")
+Rel(peer, stale, "KeyRetired under the old key")
+@enduml
