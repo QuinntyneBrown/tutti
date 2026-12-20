@@ -1,0 +1,31 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — Open a job — Job detail drawer
+
+actor User
+participant Router as R
+participant JobDetail as D
+participant JobDetailStore as S
+participant "/api/jobs/{id}" as A
+participant FactoryPage as P
+User -> R: /jobs/:id
+R -> D: id
+D -> S: open(id)
+S -> A: GET job + GET events
+alt 404
+  A --> S: not found
+  S -> S: state = not-found
+  P -> User: "Job not found", Back to jobs
+else 200
+  A --> S: job, events
+  S -> S: state = ready
+  S -> A: GET output (again every 2 s while Running)
+  D -> User: drawer: status, facts, history, output
+end
+User -> D: Escape or Close
+D -> R: navigate /jobs (filters kept)
+@enduml

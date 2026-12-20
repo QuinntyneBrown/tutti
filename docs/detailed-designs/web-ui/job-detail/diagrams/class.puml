@@ -1,0 +1,47 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Classes — Job detail drawer
+
+class JobDetail {
+  +id: input<string>
+  #heading: Signal<string>
+  #attempt: Signal<string>
+  #timing: Signal<Timing | null>
+  #runsAfter: Signal<Link[]>
+  #waitingOnIt: Signal<Link[]>
+  #failure: Signal<string | null>
+  #history: Signal<HistoryItem[]>
+  #close()
+}
+class JobDetailStore {
+  +id: Signal<string | null>
+  +state: Signal<DetailState>
+  +job: Signal<JobDetail | null>
+  +events: Signal<JobEvent[]>
+  +output: Signal<string[]>
+  +open(id)
+  +close()
+  +retry()
+  +reload()
+}
+enum DetailState {
+  idle
+  loading
+  ready
+  not-found
+  error
+}
+class FactoryPage
+JobDetail --> JobDetailStore
+FactoryPage --> JobDetailStore
+JobDetailStore --> DetailState
+@enduml

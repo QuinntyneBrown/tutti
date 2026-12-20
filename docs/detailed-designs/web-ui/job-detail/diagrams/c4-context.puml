@@ -1,0 +1,11 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Job detail drawer
+
+Person(user, "Developer")
+System(ui, "Tutti UI", "Job detail drawer at /jobs/:id")
+System(node, "Tutti node", "GET /api/jobs/{id}, /events, /output")
+Rel(user, ui, "Selects a job row or opens a link")
+Rel(ui, node, "Reads the job, its history and output")
+@enduml

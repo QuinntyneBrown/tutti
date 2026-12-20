@@ -1,0 +1,13 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Containers — Job detail drawer
+
+Container(spa, "Angular app", "TypeScript", "FactoryPage, JobsPanel, router")
+Container(chunk, "job-detail chunk", "TypeScript", "loaded for /jobs/:id")
+Container(api, "/api/jobs/{id}", "JSON and text", "JobQueries, ledger events, output log")
+Container(sse, "/api/events", "SSE", "scope job:<id> changed")
+Rel(spa, chunk, "loadComponent")
+Rel(chunk, api, "GET")
+Rel(sse, spa, "changes")
+@enduml

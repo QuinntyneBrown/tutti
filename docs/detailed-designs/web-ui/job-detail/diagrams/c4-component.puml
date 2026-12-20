@@ -1,0 +1,17 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Job detail drawer
+
+Component(page, "FactoryPage", "Component", "Job not found page")
+Component(drawer, "JobDetail", "Component", "tutti-drawer, facts, history, output")
+Component(store, "JobDetailStore", "Service", "job, events, output, state")
+Component(jobs, "JobsStore", "Service", "summaries for dependency titles")
+Component(node, "NodeInfoStore", "Service", "this computer's name")
+Component(rt, "RealtimeEvents", "Service", "changed scopes")
+Rel(drawer, store, "open(id), close()")
+Rel(page, store, "state() == not-found")
+Rel(drawer, jobs, "runs after, waiting on it")
+Rel(drawer, node, "computer names")
+Rel(store, rt, "reload on job:<id>")
+@enduml

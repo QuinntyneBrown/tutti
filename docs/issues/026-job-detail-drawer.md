@@ -1,6 +1,6 @@
 # 026 — Job detail drawer
 
-**Status:** Open · **Claimed by:** stream C · **Type:** Slice · **Journey:** J10 · **Effort:** 3 days
+**Status:** Completed · **Type:** Slice · **Journey:** J10 · **Effort:** 3 days
 
 Epic: [019 — Factory page and real-time UI](019-epic-factory-page.md)
 
@@ -16,7 +16,8 @@ Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status
 
 ## Design
 
-- Detailed design to write: `docs/detailed-designs/web-ui/job-detail/README.md`
+- Detailed design: [`docs/detailed-designs/web-ui/job-detail/README.md`](../detailed-designs/web-ui/job-detail/README.md)
+- Magic Patterns: Tutti App design, Factory screen, `JobDetailDrawer` (overlay `job-detail`, states default, busy, failed)
 - Mocks: `docs/mocks/dialogs/job-detail`
 
 ## Depends on
@@ -44,11 +45,18 @@ Write each test first and watch it fail for the expected reason.
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI)
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI)
+- [x] 4. HTML mocks match the design (UI)
+- [x] 5. Design system updated (UI)
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+
+## Notes
+
+- 2026-12-19: completed. The drawer was built during the cut-over to `@tutti/components` (major-fixes) and is finished here against L2-038 AC3, AC4 and the detail fields. The acceptance tests are `job-detail.spec.ts` ("shows the result of a succeeded job, without Cancel or Retry", AC3) and `factory-page.spec.ts` ("shows Job not found for an unknown id", AC4); they were written failing with the drawer during the cut-over.
+- The URL scheme is `/jobs/:id` (L2-038), not `/?job=<id>`.
+- Magic Patterns: the JobDetailDrawer is the design; the mocks in `docs/mocks/dialogs/job-detail` show it over the Factory screen. The design system pages `drawer`, `status-track`, `description-list`, `output-log` and `error-page` cover its parts; nothing new was extracted.
+- Step 4 difference: the output panel shows the recorded output read every 2 s until the stream arrives in 062.
