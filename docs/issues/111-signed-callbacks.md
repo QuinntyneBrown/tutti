@@ -1,6 +1,6 @@
 # 111 — Signed callbacks when a job finishes, fails or is cancelled
 
-**Status:** Open · **Type:** Slice · **Journey:** J20 · **Effort:** 3.5 days
+**Status:** Completed · **Type:** Slice · **Journey:** J20 · **Effort:** 3.5 days
 
 Epic: [107 — Live updates for clients](107-epic-live-updates.md)
 
@@ -56,16 +56,21 @@ Write each test first and watch it fail for the expected reason. Each test file 
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI) — designed in [Job Detail](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=sRXcE1dL4XW8zx9mDjcG9V); confirm it against the acceptance tests
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated — L2-073 Implemented, noting one try until 112, `localhost`, the app's 400 and the extra fields; L2-048 names the callback secret
+- [x] 2. Journeys updated at start — J20 stays 13 days; 81% when this is done
+- [x] 3. Magic Patterns design confirmed (UI) — designed in [Job Detail](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=sRXcE1dL4XW8zx9mDjcG9V); `CallbackSection` and `CallbackLabel` cover AC8. Its sample addresses are public, which L2-073 refuses, so the mocks use local ones
+- [x] 4. HTML mocks match the design (UI) — the Callback section on every job mock, a new `job/callback-failed`; differences in the mocks README, item 8
+- [x] 5. Design system updated (UI) — [Callback status](../design-system/components/callback-status.html), and `tutti-callback-status` in `@tutti/components`
+- [x] 6. Detailed design written — [clients/callbacks](../detailed-designs/clients/callbacks/README.md)
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green — `CallbackTests.cs` (one computer) and `CallbackPeerTests` (AC5, AC8 on a peer) against a real receiver on 127.0.0.1; AC1 and AC7 fail with the dispatcher turned off. The job page's specs, the component's specs and an axe check cover the Callback section
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
 - The address rule matches the inbound one ([115](115-home-network-access.md)): this computer and the home network only, never the internet.
 - The client chooses the secret. Only Tutti and the client know it, so a valid signature shows that the callback came from Tutti.
+- Decisions made while building it:
+  - The parser returns the callback beside the draft, so the secret cannot reach `JobCreated`; the secret is stored before the job is recorded.
+  - The dispatcher listens to the ledger, so only the computer with the secret sends, wherever the job ran. One send per job at a time.
+  - The HTTP sender connects only to the address that was checked, so a name cannot be pointed elsewhere between the check and the request. Under test, `RealWorldGuard` lets it post only to loopback, where the test's receiver listens; name lookups are faked (`FakeHostResolver`).
+  - Until 112, the attempt rows show no "n of 5" count, and the failure reads "Tutti tried once and stopped" or "Tutti didn't send it".

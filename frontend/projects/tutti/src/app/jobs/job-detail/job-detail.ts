@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
 import {
   Button,
+  CallbackStatus,
   DescriptionList,
   ErrorPage,
   Fact,
@@ -17,6 +18,7 @@ import {
   StatusLabel,
   StatusTrack,
   ToastService,
+  type CallbackView,
   type OutputLine,
   type Priority,
   type SchemaCheckState,
@@ -56,6 +58,7 @@ const TRUNCATED_MARKER = 'Output truncated';
     StatusTrack,
     OutputLog,
     SchemaCheck,
+    CallbackStatus,
     InlineMessage,
     Skeleton,
     Button,
@@ -170,6 +173,17 @@ export class JobDetail implements OnDestroy {
     const j = this.job();
     const times = j?.receivedAt?.length ?? 0;
     return j && times > 1 ? { times, client: j.client?.name ?? 'The client' } : null;
+  });
+  /** The Callback section (L2-073 AC8): the address, the state and each attempt, with clock times. */
+  protected readonly callback = computed<CallbackView | null>(() => {
+    const callback = this.job()?.callback;
+    if (!callback) return null;
+    return {
+      url: callback.url,
+      state: callback.state,
+      maxAttempts: callback.maxAttempts,
+      attempts: callback.attempts.map((a) => ({ at: a.at, time: clockTimeSeconds(a.at), result: a.result, delivered: a.delivered, sent: a.sent })),
+    };
   });
   /** The Output schema section (L2-066 AC6): whether the output matched the schema the job asked for. */
   protected readonly schemaCheck = computed(() => {
@@ -291,6 +305,13 @@ export class JobDetail implements OnDestroy {
         return { text: e.reason ? `Cancelled · ${e.reason}` : 'Cancelled', tone: 'failed' };
       case 'JobRequeued':
         return { text: e.reason ? `Back in the queue · ${e.reason}` : 'Back in the queue', tone: '' };
+      case 'CallbackAttempted': {
+        // L2-073: each try at the callback, in the words the Callback section uses.
+        const result = e.result ?? '';
+        if (e.delivered) return { text: `Callback sent · ${result}`, tone: '' };
+        if (e.sent === false) return { text: `Callback not sent · ${result.replace(/^Not sent: /, '')}`, tone: '' };
+        return { text: `Callback failed · ${result}`, tone: '' };
+      }
       case 'JobSuperseded':
         return { text: `Retried as job ${e.by?.slice(0, 8) ?? ''}`, tone: '' };
       default:

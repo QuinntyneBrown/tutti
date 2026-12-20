@@ -7,7 +7,13 @@ namespace Tutti.Node.Jobs;
 public sealed record DraftValidation(JobDraft? Draft, Dictionary<string, string[]> Errors, string? Code)
 {
     public bool IsValid => Draft is not null;
+
+    /// <summary>The draft's <c>callback</c> (L2-073), kept apart from the draft so its secret never reaches the ledger.</summary>
+    public CallbackRequest? Callback { get; init; }
 }
+
+/// <summary>Where to post when the job ends, and the secret that signs it (L2-073).</summary>
+public sealed record CallbackRequest(string Url, string Secret);
 
 /// <summary>
 /// Strict parsing and validation of a job draft (L2-020). Every field is checked so that the problem
@@ -32,7 +38,7 @@ public static partial class JobDraftParser
     private static partial Regex ScpLikeUrl();
 
     private static readonly HashSet<string> Known =
-        ["kind", "title", "prompt", "repository", "requiredCapabilities", "priority", "dependsOn", "dedupKey", "maxAttempts", "pushBranch", "timeLimitSeconds", "output"];
+        ["kind", "title", "prompt", "repository", "requiredCapabilities", "priority", "dependsOn", "dedupKey", "maxAttempts", "pushBranch", "timeLimitSeconds", "output", "callback"];
 
     public static DraftValidation Parse(JsonElement root)
     {
@@ -148,6 +154,30 @@ public static partial class JobDraftParser
             }
         }
 
+        // L2-073: callback is { url, secret }: an address on this computer or the home network, and 16-256 characters.
+        CallbackRequest? callback = null;
+        if (root.TryGetProperty("callback", out var callbackJson) && callbackJson.ValueKind != JsonValueKind.Null)
+        {
+            if (callbackJson.ValueKind != JsonValueKind.Object) Error("callback", "Must be an object with url and secret.");
+            else
+            {
+                foreach (var p in callbackJson.EnumerateObject())
+                    if (p.Name is not ("url" or "secret")) Error($"callback.{p.Name}", "Unknown property.");
+                var url = ParseText(callbackJson, "url", Callbacks.CallbackAddress.MaxUrl, required: true, Error, "callback.");
+                if (url is not null && Callbacks.CallbackAddress.Check(url) is { } problem)
+                {
+                    Error("callback.url", problem.Message);
+                    code ??= problem.Code;
+                }
+                string? secret = null;
+                if (!callbackJson.TryGetProperty("secret", out var s) || s.ValueKind != JsonValueKind.String) Error("callback.secret", "Required.");
+                else if (s.GetString()!.Length is < Callbacks.CallbackSecrets.MinLength or > Callbacks.CallbackSecrets.MaxLength)
+                    Error("callback.secret", $"Use {Callbacks.CallbackSecrets.MinLength} to {Callbacks.CallbackSecrets.MaxLength} characters.");
+                else secret = s.GetString();
+                if (url is not null && secret is not null) callback = new CallbackRequest(url, secret);
+            }
+        }
+
         if (errors.Count > 0) return new DraftValidation(null, errors, code);
         return new DraftValidation(new JobDraft
         {
@@ -163,7 +193,7 @@ public static partial class JobDraftParser
             PushBranch = pushBranch,
             TimeLimitSeconds = timeLimit,
             Output = output,
-        }, errors, null);
+        }, errors, null) { Callback = callback };
     }
 
     /// <summary>Validates a draft that is already typed, for example one received from a peer (L2-046).</summary>

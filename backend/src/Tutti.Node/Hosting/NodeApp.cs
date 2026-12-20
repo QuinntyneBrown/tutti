@@ -62,6 +62,10 @@ public static class NodeApp
         builder.Services.AddSingleton<JobQueries>();
         builder.Services.AddSingleton<JobSubmission>();
         builder.Services.AddSingleton<IdempotencyKeys>();
+        builder.Services.AddSingleton<Callbacks.CallbackSecrets>(); // L2-073
+        builder.Services.AddSingleton<IHostResolver, Adapters.SystemHostResolver>();
+        builder.Services.AddSingleton<ICallbackTransport, Adapters.HttpCallbackTransport>();
+        builder.Services.AddHostedService<Callbacks.CallbackDispatcher>();
         builder.Services.AddSingleton<Clients.ClientStreams>(); // L2-070
         builder.Services.AddSingleton<Api.JobEventStream>();
         // L2-028: agent profiles; ADR-0002: every child process goes through IProcessRunner.

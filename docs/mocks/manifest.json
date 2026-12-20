@@ -224,6 +224,7 @@
         "succeeded",
         "job-failed",
         "schema-mismatch",
+        "callback-failed",
         "busy",
         "cancelled",
         "cancelling",
@@ -243,7 +244,8 @@
         "L2-066",
         "L2-067",
         "L2-068",
-        "L2-069"
+        "L2-069",
+        "L2-073"
       ]
     },
     {

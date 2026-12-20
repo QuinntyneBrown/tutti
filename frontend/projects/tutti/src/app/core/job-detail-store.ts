@@ -63,6 +63,25 @@ export interface JobDetail {
   receivedAt?: string[] | null;
   /** Why no computer has taken it, while it is queued (L2-069). */
   waiting?: JobWaiting | null;
+  /** The client's callback: its address, state and attempts, never its secret (L2-073). */
+  callback?: JobCallback | null;
+}
+
+/** One try at a job's callback (L2-073): when, the result in words, and whether it was delivered or sent at all. */
+export interface JobCallbackAttempt {
+  at: string;
+  result: string;
+  status?: number | null;
+  ms?: number | null;
+  delivered: boolean;
+  sent: boolean;
+}
+
+export interface JobCallback {
+  url: string;
+  state: 'waiting' | 'sent' | 'retrying' | 'failed';
+  attempts: JobCallbackAttempt[];
+  maxAttempts: number;
 }
 
 /** One ledger event of the job (L2-053), as GET /api/jobs/{id}/events returns it. */
@@ -79,6 +98,10 @@ export interface JobEvent {
   client?: JobClient | null;
   /** On JobCompleted: why the output didn't match its schema (L2-066). */
   outputErrors?: OutputError[] | null;
+  /** On CallbackAttempted: what came back, and whether it was delivered or sent at all (L2-073). */
+  result?: string;
+  delivered?: boolean;
+  sent?: boolean;
 }
 
 export type DetailState = 'idle' | 'loading' | 'ready' | 'not-found' | 'error';

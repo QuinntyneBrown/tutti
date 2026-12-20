@@ -138,6 +138,31 @@ public interface IProcessEnvironment
     IReadOnlyDictionary<string, string> All();
 }
 
+/// <summary>Looks up the addresses of a callback's host name (L2-073), at the moment it is sent.</summary>
+public interface IHostResolver
+{
+    /// <summary>The name's addresses; empty when it is not found.</summary>
+    Task<IReadOnlyList<System.Net.IPAddress>> ResolveAsync(string host, CancellationToken cancellationToken);
+}
+
+/// <summary>One callback request: the address, the address it was checked to resolve to, the JSON body and the headers.</summary>
+public sealed record CallbackPost(Uri Url, System.Net.IPAddress Address, byte[] Body, IReadOnlyDictionary<string, string> Headers, TimeSpan Timeout);
+
+/// <summary>Why a callback got no answer: the connection was refused, nothing came back in time, or it failed otherwise.</summary>
+public enum CallbackFailure { Refused, NoAnswer, Failed }
+
+/// <summary>What came back: the HTTP status, or why there was none, and how long it took.</summary>
+public sealed record CallbackAnswer(int? Status, CallbackFailure? Failure, TimeSpan Elapsed);
+
+/// <summary>
+/// Posts a callback (L2-073) to the address it names, connecting only to <see cref="CallbackPost.Address"/>, which
+/// was checked; it never follows a redirect, and gives up after <see cref="CallbackPost.Timeout"/>.
+/// </summary>
+public interface ICallbackTransport
+{
+    Task<CallbackAnswer> PostAsync(CallbackPost post, CancellationToken cancellationToken);
+}
+
 /// <summary>
 /// Real adapters (processes, sockets, credential stores) call <see cref="Check"/> before touching
 /// the outside world. Test assemblies set <see cref="Blocked"/>, so a test that reaches a real

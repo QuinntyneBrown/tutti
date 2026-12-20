@@ -42,6 +42,9 @@ public sealed record JobState
     /// <summary>Each time the key arrived, creation first (L2-068); null for a job sent without a key.</summary>
     public IReadOnlyList<DateTimeOffset>? ReceivedAt { get; init; }
 
+    /// <summary>The client's callback (L2-073): its address, state and attempts; null for a job without one.</summary>
+    public JobCallback? Callback { get; init; }
+
     /// <summary>
     /// Why no computer has taken this queued job (L2-069): set only on <c>GET /api/jobs/{id}</c>'s answer, worked out
     /// as it is read, never by the reducer, so it is neither stored nor replicated.
@@ -58,6 +61,24 @@ public sealed record JobState
     public string? Reason { get; init; }
     public Guid? SupersededBy { get; init; }
 }
+
+/// <summary>
+/// A job's callback as every computer shows it (L2-073): the address, <see cref="State"/> (<c>waiting</c>, <c>sent</c>,
+/// <c>retrying</c> or <c>failed</c>), each attempt, and how many tries are made. Never the secret.
+/// </summary>
+public sealed record JobCallback(string Url, string State, IReadOnlyList<JobCallbackAttempt> Attempts, int MaxAttempts)
+{
+    public const string Waiting = "waiting";
+    public const string Sent = "sent";
+    public const string Retrying = "retrying";
+    public const string Failed = "failed";
+
+    /// <summary>How many tries a callback gets: one for now; retries arrive with L2-074.</summary>
+    public const int Tries = 1;
+}
+
+/// <summary>One try: when, the result in words ("200 OK in 184 ms"), the HTTP status, how long it took, whether a 2xx came back, and whether it was sent at all.</summary>
+public sealed record JobCallbackAttempt(DateTimeOffset At, string Result, int? Status, int? Ms, bool Delivered, bool Sent);
 
 /// <summary>Orders events by (HLC timestamp, origin node ID, sequence number) — the same on every node.</summary>
 public sealed class EventOrder : IComparer<LedgerEvent>
@@ -147,6 +168,20 @@ public static class JobReducer
                 CreatedAt = HybridTimestamp.ToDateTime(created.Timestamp),
                 IdempotencyKey = created.IdempotencyKey,
                 ReceivedAt = created.IdempotencyKey is null ? null : [HybridTimestamp.ToDateTime(created.Timestamp)],
+                Callback = created.CallbackUrl is null ? null : new JobCallback(created.CallbackUrl, JobCallback.Waiting, [], JobCallback.Tries),
+            };
+        }
+
+        // L2-073: a callback is tried after the job ends, so its attempts apply to a finished job.
+        if (e is CallbackAttempted attempted)
+        {
+            if (state?.Callback is not { } callback) return state;
+            var attempt = new JobCallbackAttempt(HybridTimestamp.ToDateTime(e.Timestamp), attempted.Result, attempted.Status, attempted.DurationMs,
+                attempted.Delivered, attempted.Sent);
+            return state with
+            {
+                Callback = callback with { State = attempted.State, Attempts = [.. callback.Attempts, attempt] },
+                UpdatedTimestamp = Math.Max(state.UpdatedTimestamp, e.Timestamp),
             };
         }
 

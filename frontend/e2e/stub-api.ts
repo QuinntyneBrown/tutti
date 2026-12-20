@@ -87,12 +87,27 @@ export const WAITING_JOB = job({
   client: { id: CLIENT_TOKENS[1].id, name: 'Release bot', kind: 'cli' }, waiting: XCODE_WAITING,
 });
 
+/** A job a client sent with a callback that was delivered (L2-073, MP job a9d4). */
+export const CALLBACK_JOB = {
+  ...job({
+    jobId: 'c7', kind: 'design', title: 'Design the invoice reminders', status: 'Succeeded', node: PEER_ID, attemptCount: 1,
+    startedAt: at(13, 41), completedAt: at(13, 58, 11), repository: LEDGER,
+    client: { id: CLIENT_TOKENS[0].id, name: CLIENT_TOKENS[0].name, kind: 'cli' },
+  }),
+  callback: {
+    url: 'http://invoices.local:8080/tutti/done',
+    state: 'sent',
+    attempts: [{ at: at(13, 58, 12), result: '200 OK in 184 ms', status: 200, ms: 184, delivered: true, sent: true }],
+    maxAttempts: 1,
+  },
+};
+
 /** The token POST /api/client-tokens hands out, once. */
 export const NEW_TOKEN = 'tutti_4b7e9c21Qm8xV2kR5nL0pZ3aW7yD1sH6jF9tB4cE9xY';
 
 /** Answers the node's API the way a member of Studio with one peer and seven jobs, two from clients, sees it. */
 export async function stubApi(page: Page, options: { jobs?: typeof JOBS; factory?: object | null; clientTokens?: object[] } = {}) {
-  const jobs: (typeof JOBS[number] & { draft?: object })[] = options.jobs ?? [...JOBS, ...CLIENT_JOBS, SCHEMA_JOB, KEY_JOB, WAITING_JOB];
+  const jobs: (typeof JOBS[number] & { draft?: object })[] = options.jobs ?? [...JOBS, ...CLIENT_JOBS, SCHEMA_JOB, KEY_JOB, WAITING_JOB, CALLBACK_JOB];
   await page.route('**/api/**', async (route) => {
     const url = new URL(route.request().url());
     const path = url.pathname;

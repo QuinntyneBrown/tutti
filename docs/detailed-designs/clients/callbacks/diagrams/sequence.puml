@@ -1,0 +1,41 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — A job ends on a peer — Signed callbacks
+
+actor "Client program" as c
+box "Tutti node A (took the job)" #D1FADF
+  participant "JobEndpoints" as e
+  participant "JobSubmission" as s
+  participant "CallbackSecrets" as k
+  participant "CallbackDispatcher" as d
+  participant "HttpCallbackTransport" as t
+end box
+box "Tutti node B" #FEF0C7
+  participant "Worker" as w
+end box
+
+c -> e : POST /api/jobs { …, callback: { url, secret } }
+e -> e : CallbackAddress.Check(url)
+e -> s : Submit(draft, callback)
+s -> k : Remember(jobId, secret)
+s -> s : record JobCreated { CallbackUrl }
+e --> c : 202 { jobId }
+s -> w : JobCreated (ledger, no secret)
+w -> w : runs the job
+w -> d : JobCompleted (ledger)
+d -> k : Find(jobId)
+alt the client's token was revoked
+  d -> d : record CallbackAttempted "Not sent: …", failed
+else
+  d -> d : resolve the host, check every address again
+  d -> t : POST url to the checked address\nTutti-Delivery, Tutti-Signature
+  t -> c : POST { type, jobId, status, result, occurredAt }
+  c --> t : 200 OK
+  d -> d : record CallbackAttempted "200 OK in 184 ms", sent
+end
+d -> w : CallbackAttempted (ledger): B's page reads Sent
+@enduml

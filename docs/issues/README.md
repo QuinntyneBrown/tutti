@@ -201,7 +201,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 108 | [Follow a job on a live event stream](108-job-event-stream.md) | Slice | Completed |
 | 109 | [Live output on the job's event stream](109-live-output-on-stream.md) | Slice | Completed |
 | 110 | [Resume a dropped stream without missing events](110-resume-dropped-stream.md) | Slice | Completed |
-| 111 | [Signed callbacks when a job finishes, fails or is cancelled](111-signed-callbacks.md) | Slice | Open |
+| 111 | [Signed callbacks when a job finishes, fails or is cancelled](111-signed-callbacks.md) | Slice | Completed |
 | 112 | [Retry callbacks until the client answers](112-retry-callbacks.md) | Slice | Open |
 | 113 | [Epic: Client programs on the home network](113-epic-home-network.md) | Epic | Open |
 | 114 | [A certificate for the Mac's network name](114-certificate-for-network-name.md) | Slice | Open |

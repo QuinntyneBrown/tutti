@@ -122,6 +122,7 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 | [Settings layout](components/settings-layout.html) | The Settings page frame: back link, sections, heading | side nav, tabs | current section |
 | [Page layout](components/page-layout.html) | A page of its own under the factory: the Jobs link back and one column | — | back link hover |
 | [Schema check](components/schema-check.html) | Whether a job's JSON output matched the schema it asked for | — | no schema, not checked yet, matched, didn't match, not checked |
+| [Callback status](components/callback-status.html) | Where a job sends its signed callback, and whether the client heard | — | no callback, not sent yet, sent, failed, failed without sending |
 | [Copy button](components/copy-button.html) | Copies a text and says so for a moment | default, compact | copied |
 | [Token status](components/token-status.html) | A client token's status | active, never used, revoked | — |
 | [Consent list](components/consent-list.html) | What accepting jobs means, item by item | three items | — |

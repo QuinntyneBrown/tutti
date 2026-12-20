@@ -1092,7 +1092,32 @@ a.clients__name:hover, button.clients__name:hover { text-decoration: underline; 
 .schema-check__problems { display: flex; flex-direction: column; gap: var(--space-2); margin: var(--space-3) 0 0; padding: 0; list-style: none; }
 .schema-check__problem { display: flex; align-items: flex-start; gap: var(--space-2); min-width: 0; font: var(--font-weight-regular) var(--font-size-xs-plus) / var(--line-height-normal) var(--font-family-mono); overflow-wrap: anywhere; }
 
-/* Job page: the output and the Output schema section share the wide column, 40px apart (103). */
+/* Callback status (MP Job Detail CallbackSection, 111, L2-073): the Callback section beside the output. The same head
+   and hairline rule as the schema check, the state on the right (Not sent yet subtle, Sent in OK ink, Retrying in
+   the warning colour, Failed in Signal ink), then POST and the address in mono, a muted line while it waits, the
+   danger message when it failed, and one ruled row per attempt: its time, a check or a cross, and the result. */
+.callback-status__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
+.callback-status__title { margin: 0; font: var(--font-weight-semibold) var(--font-size-sm) / var(--line-height-normal) var(--font-family-sans); }
+.callback-status__state { font: var(--font-weight-medium) var(--font-size-xs) / var(--line-height-normal) var(--font-family-sans); color: var(--color-fg-subtle); white-space: nowrap; }
+.callback-status__state--sent { color: var(--color-success-fg); }
+.callback-status__state--retrying { color: var(--color-warning-fg); }
+.callback-status__state--failed { color: var(--color-fg-accent); }
+.callback-status__body { margin-top: var(--space-3); padding-top: var(--space-4); border-top: 1px solid var(--color-border-default); font: var(--text-body-sm); }
+.callback-status__text { margin: 0; color: var(--color-fg-muted); }
+.callback-status__text--after { margin-top: var(--space-3); }
+.callback-status__url { margin: 0; font: var(--font-weight-regular) var(--font-size-xs-plus) / var(--line-height-normal) var(--font-family-mono); color: var(--color-fg-muted); overflow-wrap: anywhere; }
+.callback-status__message { margin-top: var(--space-3); }
+.callback-status__attempts { display: flex; flex-direction: column; margin: var(--space-4) 0 0; padding: 0; list-style: none; }
+.callback-status__attempt { display: flex; align-items: baseline; gap: var(--space-3); padding: var(--space-2) 0; border-top: 1px solid color-mix(in srgb, var(--color-border-default) 60%, transparent); }
+.callback-status__attempt:first-child { border-top: 0; }
+.callback-status__time { flex: none; width: 4rem; font: var(--font-weight-regular) var(--font-size-xs) / var(--line-height-normal) var(--font-family-mono); font-variant-numeric: tabular-nums; color: var(--color-fg-subtle); }
+.callback-status__icon { flex: none; align-self: center; width: 0.875rem; height: 0.875rem; }
+.callback-status__icon--ok { color: var(--color-success-fg); }
+.callback-status__icon--failed { color: var(--color-fg-accent); }
+.callback-status__result { min-width: 0; font: var(--font-weight-regular) var(--font-size-xs-plus) / var(--line-height-normal) var(--font-family-mono); overflow-wrap: anywhere; }
+.callback-status__count { flex: none; margin-left: auto; font: var(--font-weight-regular) var(--font-size-xs) / var(--line-height-normal) var(--font-family-sans); color: var(--color-fg-subtle); }
+
+/* Job page: the output, the Callback and the Output schema sections share the wide column, 40px apart (103). */
 .job-detail__side { display: flex; flex-direction: column; gap: var(--space-10); min-width: 0; }
 
 /* Sent twice (MP JobRow intake and Job Detail Key fact, 105, L2-068): a job whose Idempotency-Key arrived more than once.

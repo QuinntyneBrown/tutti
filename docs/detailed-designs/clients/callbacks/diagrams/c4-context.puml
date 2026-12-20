@@ -1,0 +1,14 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Signed callbacks
+
+Person_Ext(client, "Client program", "Sends a job with callback { url, secret }; listens at url")
+System(a, "Tutti node A", "Took the job; keeps the secret; posts the signed callback")
+System(b, "Tutti node B", "Runs the job; never sees the secret")
+Rel(client, a, "POST /api/jobs with callback")
+Rel(a, b, "JobCreated with the URL only (ledger)")
+Rel(b, a, "JobCompleted (ledger)")
+Rel(a, client, "POST url, Tutti-Signature: t=…,v1=…")
+Rel(a, b, "CallbackAttempted (ledger)")
+@enduml

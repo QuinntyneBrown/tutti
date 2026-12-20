@@ -158,3 +158,12 @@ public sealed class FakeEnvironment : IProcessEnvironment
 
     public IReadOnlyDictionary<string, string> All() => new Dictionary<string, string>(Variables, StringComparer.OrdinalIgnoreCase);
 }
+
+/// <summary>Host names a test has given addresses (L2-073); any other name is not found.</summary>
+public sealed class FakeHostResolver : IHostResolver
+{
+    public System.Collections.Concurrent.ConcurrentDictionary<string, System.Net.IPAddress[]> Names { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    public Task<IReadOnlyList<System.Net.IPAddress>> ResolveAsync(string host, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<System.Net.IPAddress>>(Names.TryGetValue(host, out var addresses) ? addresses : []);
+}

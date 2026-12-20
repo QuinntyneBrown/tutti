@@ -14,7 +14,7 @@ public sealed record SubmitResult(Guid JobId, JobStatus Status, bool Deduplicate
 }
 
 /// <summary>Turns a validated draft into a durable <c>JobCreated</c> event (L2-020).</summary>
-public sealed class JobSubmission(LocalLedger ledger, LedgerStore store, IdempotencyKeys keys)
+public sealed class JobSubmission(LocalLedger ledger, LedgerStore store, IdempotencyKeys keys, Callbacks.CallbackSecrets callbacks)
 {
     public const string UnknownDependency = "unknown-dependency";
     public const string DependencyCycle = "dependency-cycle";
@@ -24,7 +24,9 @@ public sealed class JobSubmission(LocalLedger ledger, LedgerStore store, Idempot
 
     /// <param name="client">The client program that sent the draft (L2-062), or null for the UI.</param>
     /// <param name="idempotency">The client's Idempotency-Key and body hash (L2-068), checked under the same lock, so requests sent at once make one job.</param>
-    public SubmitResult Submit(JobDraft draft, Guid? retryOf = null, JobClient? client = null, IdempotencyRequest? idempotency = null)
+    /// <param name="callback">Where to post when the job ends (L2-073); its secret is kept here, never in the ledger.</param>
+    public SubmitResult Submit(JobDraft draft, Guid? retryOf = null, JobClient? client = null, IdempotencyRequest? idempotency = null,
+        CallbackRequest? callback = null)
     {
         lock (_gate)
         {
@@ -40,13 +42,13 @@ public sealed class JobSubmission(LocalLedger ledger, LedgerStore store, Idempot
                 }
             }
 
-            var result = SubmitDraft(draft, retryOf, client, idempotency?.Key);
+            var result = SubmitDraft(draft, retryOf, client, idempotency?.Key, callback);
             if (idempotency is not null && !result.Refused) keys.Remember(idempotency.ClientId, idempotency.Key, idempotency.BodyHash, result.JobId);
             return result;
         }
     }
 
-    private SubmitResult SubmitDraft(JobDraft draft, Guid? retryOf, JobClient? client, string? key)
+    private SubmitResult SubmitDraft(JobDraft draft, Guid? retryOf, JobClient? client, string? key, CallbackRequest? callback)
     {
         // L2-032 AC3: every dependency must already exist. L2-062 AC5: for a client, only its own jobs exist.
         foreach (var dependency in draft.DependsOn)
@@ -62,7 +64,13 @@ public sealed class JobSubmission(LocalLedger ledger, LedgerStore store, Idempot
             return new SubmitResult(existing.JobId, existing.Status, Deduplicated: true);
         }
 
-        var created = ledger.Record(new JobCreated { JobId = Guid.NewGuid(), Draft = draft, RetryOf = retryOf, Client = client, IdempotencyKey = key });
+        var id = Guid.NewGuid();
+        // The secret is stored before the job exists, so the callback can be signed however soon the job ends.
+        if (callback is not null) callbacks.Remember(id, callback.Secret);
+        var created = ledger.Record(new JobCreated
+        {
+            JobId = id, Draft = draft, RetryOf = retryOf, Client = client, IdempotencyKey = key, CallbackUrl = callback?.Url,
+        });
         var status = store.GetJob(created.JobId)?.Status ?? (draft.DependsOn.Count > 0 ? JobStatus.Blocked : JobStatus.Queued);
         return new SubmitResult(created.JobId, status, Deduplicated: false);
     }

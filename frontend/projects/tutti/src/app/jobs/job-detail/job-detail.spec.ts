@@ -1,5 +1,6 @@
-// Traces to: L2-038 (the job's own page; AC1 streamed output for jobs on this computer, issue 062; AC5 Cancel job, issue 054; AC3 Retry, issue 055), L2-063 AC2, L2-053, L2-019 AC2, L2-027
+// Traces to: L2-073 AC8 (the Callback section), L2-038 (the job's own page; AC1 streamed output for jobs on this computer, issue 062; AC5 Cancel job, issue 054; AC3 Retry, issue 055), L2-063 AC2, L2-053, L2-019 AC2, L2-027
 import { TestBed } from '@angular/core/testing';
+import { clockTimeSeconds } from '../../core/clock';
 import { signal, type WritableSignal } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -214,6 +215,67 @@ describe('JobDetail page', () => {
     const history = [...el.querySelectorAll('.job-detail__history li')].map(text);
     expect(history).toContainEqual(expect.stringContaining('Cancel requested by Invoice bot'));
     expect(history.at(-1)).toContain('Cancelled by Invoice bot');
+  });
+
+  // L2-073 AC8: the Callback section beside the output: the address, the state and each attempt.
+  describe('Callback', () => {
+    const URL = 'http://invoices.local:8080/tutti/done';
+    const bot = { id: 'c1', name: 'Invoice bot', kind: 'cli' };
+    const section = (el: HTMLElement) => el.querySelector('.job-detail__side tutti-callback-status')!;
+
+    it('sits between the output and the Output schema', async () => {
+      const { el } = await load();
+      const side = [...el.querySelector('.job-detail__side')!.children].map((c) => c.tagName.toLowerCase());
+      expect(side.indexOf('tutti-callback-status')).toBe(side.indexOf('tutti-schema-check') - 1);
+    });
+
+    it("says the Tutti app's own jobs have no callback", async () => {
+      const { el } = await load();
+      expect(text(section(el).querySelector('h2'))).toBe('Callback');
+      expect(text(section(el).querySelector('.callback-status__text'))).toBe('Jobs queued in the Tutti app have no callback.');
+    });
+
+    it("names the client that didn't ask for one", async () => {
+      const { el } = await load(job({ client: bot }));
+      expect(text(section(el).querySelector('.callback-status__text'))).toBe("Invoice bot didn't ask for a callback.");
+    });
+
+    it('reads Not sent yet with the address while the job runs', async () => {
+      const { el } = await load(job({ client: bot, callback: { url: URL, state: 'waiting', attempts: [], maxAttempts: 1 } }));
+      expect(text(section(el).querySelector('.callback-status__state'))).toBe('Not sent yet');
+      expect(text(section(el).querySelector('.callback-status__url'))).toBe(`POST ${URL}`);
+    });
+
+    it('reads Sent with the time and result of the attempt', async () => {
+      const attempt = { at: at(1), result: '200 OK in 184 ms', status: 200, ms: 184, delivered: true, sent: true };
+      const done = job({
+        client: bot, status: 'Succeeded', completedAt: at(1), result: { summary: 'Done', exitCode: 0 },
+        callback: { url: URL, state: 'sent', attempts: [attempt], maxAttempts: 1 },
+      });
+      const sent = { type: 'CallbackAttempted', jobId: ID, origin: HERE, sequence: 2, timestamp: 6, at: at(1), result: '200 OK in 184 ms', status: 200, delivered: true, sent: true, state: 'sent' };
+      const { el } = await load(done, [...events, sent]);
+      expect(text(section(el).querySelector('.callback-status__state'))).toBe('Sent');
+      const row = section(el).querySelector('.callback-status__attempt')!;
+      expect(text(row.querySelector('time'))).toBe(clockTimeSeconds(at(1)));
+      expect(row.querySelector('time')!.getAttribute('datetime')).toBe(at(1));
+      expect(text(row.querySelector('.callback-status__result'))).toBe('200 OK in 184 ms');
+      expect([...el.querySelectorAll('.job-detail__history li')].map(text).at(-1)).toContain('Callback sent · 200 OK in 184 ms');
+    });
+
+    it('says the client has not heard when it failed, and the history says why', async () => {
+      const attempt = { at: at(1), result: "Not sent: the client's token was revoked", delivered: false, sent: false };
+      const done = job({
+        client: bot, status: 'Succeeded', completedAt: at(1), result: { summary: 'Done', exitCode: 0 },
+        callback: { url: URL, state: 'failed', attempts: [attempt], maxAttempts: 1 },
+      });
+      const refused = { type: 'CallbackAttempted', jobId: ID, origin: HERE, sequence: 2, timestamp: 6, at: at(1), result: attempt.result, delivered: false, sent: false, state: 'failed' };
+      const { el } = await load(done, [...events, refused]);
+      expect(text(section(el).querySelector('.callback-status__state'))).toBe('Failed');
+      expect(text(section(el).querySelector('tutti-inline-message'))).toBe(
+        "Callback failed. Tutti didn't send it, so Invoice bot hasn't heard that this job finished.",
+      );
+      expect([...el.querySelectorAll('.job-detail__history li')].map(text).at(-1)).toContain("Callback not sent · the client's token was revoked");
+    });
   });
 
   // L2-066 AC6: the Output schema section beside the output.

@@ -23,6 +23,7 @@ public static class TestServices
         services.RemoveAll<IDiskSpace>().AddSingleton<FakeDiskSpace>().AddSingleton<IDiskSpace>(sp => sp.GetRequiredService<FakeDiskSpace>());
         services.RemoveAll<INetworkInterfaces>().AddSingleton<FakeNetworkInterfaces>().AddSingleton<INetworkInterfaces>(sp => sp.GetRequiredService<FakeNetworkInterfaces>());
         services.RemoveAll<INetworkEvents>().AddSingleton<FakeNetworkEvents>().AddSingleton<INetworkEvents>(sp => sp.GetRequiredService<FakeNetworkEvents>());
+        services.RemoveAll<IHostResolver>().AddSingleton<FakeHostResolver>().AddSingleton<IHostResolver>(sp => sp.GetRequiredService<FakeHostResolver>());
         services.RemoveAll<IMeshTransport>().AddSingleton(network).AddSingleton(_ => network.Join(nodeName));
         return services;
     }

@@ -34,8 +34,11 @@ public static class JobEndpoints
                 if (!validation.IsValid) return Invalid(validation.Errors, validation.Code);
 
                 var client = JobClientOf(context);
+                // L2-073: callbacks are for client programs; the app's own jobs have none.
+                if (validation.Callback is not null && client is null)
+                    return Invalid(new Dictionary<string, string[]> { ["callback"] = ["Only client programs can ask for a callback."] });
                 var idempotency = key is null ? null : new IdempotencyRequest(client!.Id, key, BodyHash(document.RootElement));
-                var result = submission.Submit(validation.Draft!, client: client, idempotency: idempotency);
+                var result = submission.Submit(validation.Draft!, client: client, idempotency: idempotency, callback: validation.Callback);
                 // L2-068 AC3: the same key with another body.
                 if (result.Code == JobSubmission.IdempotencyKeyReused)
                     return Results.Problem(statusCode: StatusCodes.Status422UnprocessableEntity, title: "The Idempotency-Key was used for another request",

@@ -1,0 +1,40 @@
+<section class="callback-status__section" [attr.aria-labelledby]="headingId()">
+  <div class="callback-status__head">
+    <h2 class="callback-status__title" [id]="headingId()">Callback</h2>
+    @if (callback(); as c) {
+      <span class="callback-status__state" [class]="'callback-status__state--' + c.state">{{ label() }}</span>
+    }
+  </div>
+  <div class="callback-status__body">
+    @if (callback(); as c) {
+      <p class="callback-status__url">POST {{ c.url }}</p>
+      @if (c.state === 'waiting') {
+        <p class="callback-status__text callback-status__text--after">Sent when the job finishes.</p>
+      }
+      @if (c.state === 'failed') {
+        <tutti-inline-message class="callback-status__message" tone="danger" lead="Callback failed.">{{ ' ' + failure() }}</tutti-inline-message>
+      }
+      @if (c.attempts.length) {
+        <ol class="callback-status__attempts" aria-label="Callback attempts">
+          @for (a of c.attempts; track $index) {
+            <li class="callback-status__attempt">
+              <time class="callback-status__time" [attr.datetime]="a.at">{{ a.time }}</time>
+              <tutti-icon
+                class="callback-status__icon"
+                [class.callback-status__icon--ok]="a.delivered"
+                [class.callback-status__icon--failed]="!a.delivered"
+                [name]="a.delivered ? 'circle-check' : 'circle-x'"
+              />
+              <span class="callback-status__result">{{ a.result }}</span>
+              @if (c.maxAttempts > 1) {
+                <span class="callback-status__count">{{ $index + 1 }} of {{ c.maxAttempts }}</span>
+              }
+            </li>
+          }
+        </ol>
+      }
+    } @else {
+      <p class="callback-status__text">{{ none() }}</p>
+    }
+  </div>
+</section>

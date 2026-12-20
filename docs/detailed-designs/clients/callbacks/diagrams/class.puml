@@ -1,0 +1,77 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title Class structure — Signed callbacks
+
+class JobDraftParser {
+  +Parse(root): DraftValidation
+}
+class CallbackRequest <<record>> {
+  +Url: string
+  +Secret: string
+}
+class CallbackAddress {
+  +Check(url): (Message, Code)?
+  +IsLocal(address): bool
+  +IsLocalName(host): bool
+}
+class JobSubmission {
+  +Submit(draft, client, idempotency, callback): SubmitResult
+}
+class CallbackSecrets {
+  +Remember(jobId, secret)
+  +Find(jobId): Entry?
+  +Jobs(): Guid[]
+}
+class CallbackDispatcher {
+  +Body(job): byte[]
+  +Signature(secret, t, body): string
+  +Describe(answer, timeout): string
+}
+interface IHostResolver {
+  +ResolveAsync(host): IPAddress[]
+}
+interface ICallbackTransport {
+  +PostAsync(post): CallbackAnswer
+}
+class HttpCallbackTransport
+class SystemHostResolver
+class JobCreated <<event>> {
+  +CallbackUrl: string?
+}
+class CallbackAttempted <<event>> {
+  +Result: string
+  +Status: int?
+  +DurationMs: int?
+  +Delivered: bool
+  +Sent: bool
+  +State: string
+}
+class JobCallback <<record>> {
+  +Url: string
+  +State: string
+  +Attempts: JobCallbackAttempt[]
+  +MaxAttempts: int
+}
+class ClientTokenStore {
+  +Get(id): ClientToken?
+}
+
+JobDraftParser ..> CallbackAddress
+JobDraftParser ..> CallbackRequest
+JobSubmission --> CallbackSecrets : secret
+JobSubmission ..> JobCreated : URL only
+CallbackDispatcher --> CallbackSecrets
+CallbackDispatcher --> ClientTokenStore : revoked?
+CallbackDispatcher --> IHostResolver
+CallbackDispatcher --> ICallbackTransport
+CallbackDispatcher ..> CallbackAttempted
+CallbackDispatcher ..> CallbackAddress : check again
+HttpCallbackTransport ..|> ICallbackTransport
+SystemHostResolver ..|> IHostResolver
+JobCreated ..> JobCallback : reducer
+CallbackAttempted ..> JobCallback : reducer
+@enduml

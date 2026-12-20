@@ -22,6 +22,7 @@ namespace Tutti.Node.Ledger;
 [JsonDerivedType(typeof(JobSuperseded), nameof(JobSuperseded))]
 [JsonDerivedType(typeof(JobSnapshot), nameof(JobSnapshot))]
 [JsonDerivedType(typeof(JobKeyReceived), nameof(JobKeyReceived))]
+[JsonDerivedType(typeof(CallbackAttempted), nameof(CallbackAttempted))]
 public abstract record LedgerEvent
 {
     public Guid JobId { get; init; }
@@ -44,6 +45,23 @@ public sealed record JobCreated : LedgerEvent
     public JobClient? Client { get; init; }
     /// <summary>The client's Idempotency-Key (L2-068), or null.</summary>
     public string? IdempotencyKey { get; init; }
+
+    /// <summary>Where the client asked to be called back when the job ends (L2-073), or null. Its secret is never here.</summary>
+    public string? CallbackUrl { get; init; }
+}
+
+/// <summary>
+/// The computer that took the job tried its callback (L2-073), at its timestamp: what came back, in words and as a
+/// status, and the callback's state after it. <see cref="Sent"/> is false when Tutti refused to send it.
+/// </summary>
+public sealed record CallbackAttempted : LedgerEvent
+{
+    public string Result { get; init; } = "";
+    public int? Status { get; init; }
+    public int? DurationMs { get; init; }
+    public bool Delivered { get; init; }
+    public bool Sent { get; init; }
+    public string State { get; init; } = JobCallback.Waiting;
 }
 
 /// <summary>The job's Idempotency-Key arrived again and was answered with this job (L2-068); at its timestamp.</summary>

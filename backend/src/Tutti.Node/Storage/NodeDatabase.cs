@@ -151,6 +151,15 @@ public sealed class NodeDatabase(IAppDataPaths paths)
         );
         CREATE INDEX ix_idempotency_keys_created ON idempotency_keys (created_at);
         """,
+        // 111: a client's callback secret, kept only on the computer that took the job (L2-073, L2-048).
+        """
+        CREATE TABLE callbacks (
+            job_id      TEXT    PRIMARY KEY,
+            secret      TEXT    NOT NULL,
+            delivery_id TEXT    NOT NULL,
+            created_at  INTEGER NOT NULL
+        );
+        """,
     ];
 
     public SqliteConnection Open()
