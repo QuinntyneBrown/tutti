@@ -396,6 +396,8 @@ export function startGateway(config = configFromEnv(), deps = {}) {
         tlsDir: config.tlsDir,
         caScript: config.caScript,
         publicHostname: config.publicHostname || 'tutti.local',
+        // L2-002 AC5: the issues host is answered on the HTTPS listener, which serves this certificate.
+        extraHostnames: gateway.issuesHostname && gateway.issuesRoot ? [gateway.issuesHostname] : [],
         read: deps.readNetwork ?? readNetwork,
         onChange: (current) => {
           gateway.setNetwork(current);

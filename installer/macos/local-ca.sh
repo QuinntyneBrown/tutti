@@ -3,9 +3,10 @@
 #
 #   ensure_local_ca    <tls-dir>                creates ca.pem and ca-key.pem (once)
 #   ensure_local_cert  <tls-dir> <hostname>     the CA, and <hostname>.pem / <hostname>-key.pem (once)
-#   issue_network_cert <tls-dir> <hostname> <name> [<address>]
-#                                               network.pem / network-key.pem naming <hostname>, <name>.local and
-#                                               <address> (L2-075); replaces both files at once
+#   issue_network_cert <tls-dir> <hostname> <name> [<address>] [<extra-name>...]
+#                                               network.pem / network-key.pem naming <hostname>, <name>.local,
+#                                               <address> (L2-075) and any extra names, such as issues.<hostname>
+#                                               (L2-002 AC5); replaces both files at once
 #   trust_local_ca     <tls-dir> <hostname>     adds ca.pem to the login keychain as a trusted root, unless the
 #                                               certificate already verifies; macOS asks the user to confirm
 
@@ -42,13 +43,17 @@ ensure_local_cert() {
 }
 
 # L2-075: one server certificate for this Mac on the home network: tutti.local, <name>.local and its address,
-# for serverAuth, RSA 2048 with SHA-256, 825 days (the longest iOS and macOS accept). The new pair is made beside
+# and any extra names (L2-002 AC5: issues.tutti.local), for serverAuth, RSA 2048 with SHA-256, 825 days (the longest iOS and macOS accept). The new pair is made beside
 # the old one and moved into place only when both are made, so a failed issue leaves the old pair as it was.
 issue_network_cert() {
-  local dir="$1" host="$2" name="$3" address="${4:-}"
+  local dir="$1" host="$2" name="$3" address="${4:-}" extra
+  shift 4 2>/dev/null || shift $#
   ensure_local_ca "$dir"
   local san="DNS:$host,DNS:$name.local"
   [ -n "$address" ] && san="$san,IP:$address"
+  for extra in "$@"; do
+    [ -n "$extra" ] && san="$san,DNS:$extra"
+  done
   local tmp="$dir/network.$$"
   printf 'basicConstraints=CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectAltName=%s\n' "$san" > "$tmp.ext"
   openssl req -newkey rsa:2048 -nodes -sha256 -subj "/CN=$name.local" -keyout "$tmp-key.pem" -out "$tmp.csr" >/dev/null 2>&1 &&

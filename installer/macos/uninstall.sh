@@ -11,11 +11,14 @@ source "$here/launchd.sh"
 source "$here/../tutti-command.sh"
 
 agents="$HOME/Library/LaunchAgents"
+bootout_agent "$TUTTI_ISSUES_SYNC_LABEL"
+bootout_agent "$TUTTI_ISSUES_MDNS_LABEL"
 bootout_agent "$TUTTI_MDNS_LABEL"
 bootout_agent "$TUTTI_GATEWAY_LABEL"
 bootout_agent "$TUTTI_MENU_LABEL"
 bootout_agent "$TUTTI_NODE_LABEL"
-rm -f "$agents/$TUTTI_MENU_LABEL.plist" "$agents/$TUTTI_NODE_LABEL.plist" "$agents/$TUTTI_GATEWAY_LABEL.plist" "$agents/$TUTTI_MDNS_LABEL.plist"
+rm -f "$agents/$TUTTI_MENU_LABEL.plist" "$agents/$TUTTI_NODE_LABEL.plist" "$agents/$TUTTI_GATEWAY_LABEL.plist" "$agents/$TUTTI_MDNS_LABEL.plist" \
+  "$agents/$TUTTI_ISSUES_MDNS_LABEL.plist" "$agents/$TUTTI_ISSUES_SYNC_LABEL.plist"
 rm -rf "$HOME/Library/Application Support/Tutti/gateway"
 unlink_tutti_command "$HOME/Library/Application Support/Tutti/bin" "$HOME" .zprofile .bash_profile
 rm -rf "$HOME/Library/Application Support/Tutti/bin"

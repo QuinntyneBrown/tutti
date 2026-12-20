@@ -4,9 +4,10 @@
 
 ## Goal
 
-Confirm on a real Mac that `./scripts/deploy` installs `com.tutti.issues-sync`
-and `com.tutti.gateway`, and that `https://issues.tutti.qb` stays current after
-an edit to `docs/issues/` without a restart or `sudo`.
+Confirm on a real Mac where Tutti is installed that `https://issues.tutti.local`
+shows the Issues Viewer over a trusted certificate, and stays current after an
+edit to `docs/issues/` without a restart or `sudo`. Since
+[131](131-issues-host-on-installed-gateway.md), the installed gateway serves it.
 
 ## Requirements
 
@@ -15,8 +16,8 @@ an edit to `docs/issues/` without a restart or `sudo`.
 
 ## Tasks
 
-- [ ] Follow [hosting on macOS](../hosting-macos.md) from a clean user account
-- [ ] `http://issues.tutti.qb` answers `308` to `https://issues.tutti.qb` with a trusted certificate
+- [ ] Install Tutti with `installer/macos/install.sh`, as [hosting on macOS](../hosting-macos.md) says
+- [ ] `http://issues.tutti.local` answers `308` to `https://issues.tutti.local` with a trusted certificate
 - [ ] Editing an issue updates the footer's deployed time within a few seconds
 - [ ] `git commit` and `git pull` republish through `.githooks/`
 

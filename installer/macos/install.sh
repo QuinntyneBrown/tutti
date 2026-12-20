@@ -8,7 +8,9 @@
 # Aqua session, so agents and git use the user's keychain and credential helpers. Running it again upgrades.
 # The tutti command is published beside the node and linked into ~/.local/bin, which new terminals find (L2-079).
 # Unless --no-https, it also serves the UI at https://<name> (default tutti.local, L2-058): a local certificate,
-# the gateway (to.tutti.gateway) and the Bonjour name (to.tutti.mdns).
+# the gateway (to.tutti.gateway) and the Bonjour name (to.tutti.mdns). The gateway also serves the Issues Viewer at
+# https://issues.<name> (L2-002 AC5), published over Bonjour (to.tutti.issues-mdns) and kept current from this
+# checkout (to.tutti.issues-sync, L2-003 AC5).
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -29,7 +31,7 @@ while [ $# -gt 0 ]; do
     --port) port="$2"; shift ;;
     --host) host="$2"; shift ;;
     --no-https) host="" ;;
-    -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
     *) echo "Unknown option $1" >&2; exit 2 ;;
   esac
   shift
@@ -94,10 +96,23 @@ if [ -n "$host" ]; then
   cp "$repo/scripts/lib/gateway.mjs" "$repo/scripts/lib/issues-viewer-handler.mjs" "$repo/scripts/lib/network-cert.mjs" \
     "$repo/scripts/lib/home-network.mjs" "$here/local-ca.sh" "$app/gateway/"
   node_bin="$(PATH="$path" command -v node || echo /opt/homebrew/bin/node)"
-  render_gateway_plist "$app" "$logs" "$host" "$port" "$node_bin" > "$agents/$TUTTI_GATEWAY_LABEL.plist"
+  # L2-002 AC5, L2-003 AC5: the issues site, published once now, where the sync agent and the Git hooks publish it.
+  issues_site=""
+  if [ -f "$repo/scripts/sync-issues.sh" ] && [ -d "$repo/docs/issues" ]; then
+    issues_site="$(/bin/bash "$repo/scripts/sync-issues.sh" --target)"
+    TUTTI_ISSUES_SITE_DIR="$issues_site" /bin/bash "$repo/scripts/sync-issues.sh" --quiet \
+      || echo "The issues site was not published; run scripts/sync-issues.sh to retry." >&2
+  fi
+  render_gateway_plist "$app" "$logs" "$host" "$port" "$node_bin" "$issues_site" > "$agents/$TUTTI_GATEWAY_LABEL.plist"
   bootstrap_agent "$TUTTI_GATEWAY_LABEL" "$agents/$TUTTI_GATEWAY_LABEL.plist"
   render_mdns_plist "$host" > "$agents/$TUTTI_MDNS_LABEL.plist"
   bootstrap_agent "$TUTTI_MDNS_LABEL" "$agents/$TUTTI_MDNS_LABEL.plist"
+  if [ -n "$issues_site" ]; then
+    render_mdns_plist "issues.$host" "$TUTTI_ISSUES_MDNS_LABEL" "Tutti Issues" > "$agents/$TUTTI_ISSUES_MDNS_LABEL.plist"
+    bootstrap_agent "$TUTTI_ISSUES_MDNS_LABEL" "$agents/$TUTTI_ISSUES_MDNS_LABEL.plist"
+    render_issues_site_plist "$repo" "$issues_site" "$logs" > "$agents/$TUTTI_ISSUES_SYNC_LABEL.plist"
+    bootstrap_agent "$TUTTI_ISSUES_SYNC_LABEL" "$agents/$TUTTI_ISSUES_SYNC_LABEL.plist"
+  fi
 fi
 
 # L2-031 AC1: wait for launchd to report the node running.
@@ -106,6 +121,7 @@ for _ in $(seq 1 "$wait"); do
   if launchctl print "gui/$uid/$TUTTI_NODE_LABEL" 2>/dev/null | grep -q "state = running"; then
     echo "Tutti is running at http://localhost:$port/ (version $(cat "$app/VERSION" 2>/dev/null))"
     [ -n "$host" ] && echo "Open https://$host/"
+    [ -n "${issues_site:-}" ] && echo "The Issues Viewer is at https://issues.$host/"
     if [ -n "$host" ] && name="$(scutil --get LocalHostName 2>/dev/null)" && [ -n "$name" ]; then
       echo "On this Mac it also answers https://$(printf %s "$name" | tr '[:upper:]' '[:lower:]').local:7443/"
       # L2-076: other devices reach that address once the owner turns on home network access in Settings > Network.

@@ -2,6 +2,7 @@
 # Publish the Issues Viewer and its documents into the issues site.
 #
 #   scripts/sync-issues.sh [--quiet]
+#   scripts/sync-issues.sh --target     print the target directory and publish nothing
 #
 # Target directory, first match wins:
 #   1. $TUTTI_ISSUES_SITE_DIR
@@ -15,10 +16,12 @@
 set -euo pipefail
 
 QUIET=0
+TARGET_ONLY=0
 for arg in "$@"; do
   case "$arg" in
     -q|--quiet) QUIET=1 ;;
-    -h|--help) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --target) TARGET_ONLY=1 ;;
+    -h|--help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "sync-issues: unknown argument: $arg" >&2; exit 2 ;;
   esac
 done
@@ -39,6 +42,11 @@ resolve_target_dir() {
 }
 
 TARGET_DIR="$(resolve_target_dir)"
+# L2-002 AC5: the installer gives this folder to the gateway and the sync agent.
+if [ "$TARGET_ONLY" -eq 1 ]; then
+  printf '%s\n' "$TARGET_DIR"
+  exit 0
+fi
 
 # Mirror directory $1 into $2 exactly (deleting files that vanished upstream).
 sync_dir() {

@@ -1,8 +1,37 @@
 # Hosting on macOS
 
-The permanent local host runs as the signed-in user, without `sudo` after
-first-time setup. It serves Tutti through a loopback gateway and serves the
-Issues Viewer at `issues.<hostname>` from a published copy of the issue files.
+The permanent local host runs as the signed-in user. It serves Tutti through a
+loopback gateway and serves the Issues Viewer at `issues.<hostname>` from a
+published copy of the issue files.
+
+## With Tutti installed
+
+Where Tutti is installed with `installer/macos/install.sh`, the installed
+gateway already serves the Issues Viewer at `https://issues.tutti.local`. It
+needs no `sudo`, no `mkcert` and no second gateway:
+
+| Label | Does |
+| --- | --- |
+| `to.tutti.gateway` | answers `issues.tutti.local` on ports 443 and 80 (a `308` to HTTPS), from the issues site |
+| `to.tutti.issues-mdns` | publishes `issues.tutti.local` over Bonjour as `127.0.0.1`, so it resolves on this Mac only |
+| `to.tutti.issues-sync` | runs this checkout's `scripts/sync-issues.sh --quiet` at login and on any change under `docs/issues`, `docs/journeys.md` or `tools/issues-viewer` (1 s throttle) |
+
+The issues site is the folder `scripts/sync-issues.sh --target` prints, by
+default `~/.local/share/tutti-host/data/issues-site`; the installer publishes it
+once. The certificate is the one the gateway keeps in
+`~/Library/Application Support/Tutti/tls/network.pem`, from Tutti's local
+certificate authority, which the installer trusts in the login keychain. It also
+names `issues.tutti.local`, and a certificate without that name is issued again
+when the gateway starts.
+
+```bash
+open https://issues.tutti.local/
+launchctl print "gui/$(id -u)/to.tutti.issues-sync"
+tail -f ~/Library/Logs/Tutti/issues-sync.log
+```
+
+`installer/macos/uninstall.sh` removes the two issues agents and keeps the
+published site. The rest of this page is for a Mac without the installer.
 
 ```
 <host-root>/                       /opt/tutti, or ~/.local/share/tutti-host
@@ -71,7 +100,7 @@ never needs a restart.
 | `TUTTI_TLS_CERT`, `TUTTI_TLS_KEY` | — | certificate and key paths |
 | `TUTTI_ISSUES_HOSTNAME` | — | `issues.<hostname>`; with `TUTTI_ISSUES_ROOT`, enables the issues virtual host |
 | `TUTTI_ISSUES_ROOT` | — | `<host-root>/data/issues-site` |
-| `TUTTI_TLS_DIR` | — | Tutti's local CA folder; the gateway keeps `network.pem`, naming `tutti.local`, `<name>.local` and the Mac's address, there and serves it on every HTTPS listener (L2-075), and serves `ca.pem`, never its key, as `tutti-ca.crt` over HTTP (L2-077) |
+| `TUTTI_TLS_DIR` | — | Tutti's local CA folder; the gateway keeps `network.pem`, naming `tutti.local`, `<name>.local`, the Mac's address and, with the issues host, `TUTTI_ISSUES_HOSTNAME` (L2-002 AC5), there and serves it on every HTTPS listener (L2-075), and serves `ca.pem`, never its key, as `tutti-ca.crt` over HTTP (L2-077) |
 | `TUTTI_CA_SCRIPT` | — | `installer/macos/local-ca.sh`, copied beside the gateway; issues that certificate |
 | `TUTTI_NETWORK_PORT` | `7443` | listener for `https://<name>.local:7443` and `https://<address>:7443`; the name and address are checked every 15 s. This Mac may always connect; the home network only while the switch is on (L2-076) |
 | `TUTTI_NETWORK_STATE` | — | the switch for home network access, `~/Library/Application Support/Tutti/home-network.json`, which the node writes from Settings > Network; missing means off |

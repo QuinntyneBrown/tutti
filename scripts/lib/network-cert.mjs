@@ -60,9 +60,13 @@ export function certificateCovers(pem, { hostnames, address }, now = Date.now())
   return hostnames.every((h) => names.has(`DNS:${h}`)) && (!address || names.has(`IP Address:${address}`));
 }
 
-/** Issues network.pem and network-key.pem in tlsDir from the local CA, naming publicHostname, <name>.local and address. */
-export function issueNetworkCert({ caScript, tlsDir, publicHostname, name, address }) {
-  execFileSync('bash', ['-c', 'source "$0"; issue_network_cert "$@"', caScript, tlsDir, publicHostname, name, address ?? ''], { stdio: ['ignore', 'ignore', 'pipe'] });
+/**
+ * Issues network.pem and network-key.pem in tlsDir from the local CA, naming publicHostname, <name>.local, address
+ * and extraHostnames (L2-002 AC5: issues.<hostname>).
+ */
+export function issueNetworkCert({ caScript, tlsDir, publicHostname, name, address, extraHostnames = [] }) {
+  execFileSync('bash', ['-c', 'source "$0"; issue_network_cert "$@"', caScript, tlsDir, publicHostname, name, address ?? '', ...extraHostnames],
+    { stdio: ['ignore', 'ignore', 'pipe'] });
 }
 
 /**
@@ -70,7 +74,8 @@ export function issueNetworkCert({ caScript, tlsDir, publicHostname, name, addre
  * cover them or is about to expire, issues a new one and calls `onChange` with it. `current` is what is served:
  * { cert, key, name, address }.
  */
-export function createCertificateKeeper({ tlsDir, caScript, publicHostname, read = readNetwork, issue = issueNetworkCert, now = Date.now, onChange = () => {}, log = console }) {
+export function createCertificateKeeper({ tlsDir, caScript, publicHostname, extraHostnames = [], read = readNetwork, issue = issueNetworkCert, now = Date.now, onChange = () => {}, log = console }) {
+  const extra = extraHostnames.filter(Boolean);
   const certFile = path.join(tlsDir, 'network.pem');
   const keyFile = path.join(tlsDir, 'network-key.pem');
   const keeper = {
@@ -78,11 +83,11 @@ export function createCertificateKeeper({ tlsDir, caScript, publicHostname, read
     /** Returns true when a new certificate was issued. */
     check() {
       const { name, address } = read();
-      const hostnames = [publicHostname, name && `${name}.local`].filter(Boolean);
+      const hostnames = [publicHostname, name && `${name}.local`, ...extra].filter(Boolean);
       const have = existsSync(certFile) && existsSync(keyFile) ? readFileSync(certFile) : null;
       let issued = false;
       if (name && !(have && certificateCovers(have, { hostnames, address }, now()))) {
-        issue({ caScript, tlsDir, publicHostname, name, address });
+        issue({ caScript, tlsDir, publicHostname, name, address, extraHostnames: extra });
         issued = true;
         log.log?.(`gateway: issued a certificate for ${hostnames.join(', ')}${address ? `, ${address}` : ''}`);
       }
