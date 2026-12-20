@@ -1,0 +1,17 @@
+<tutti-dialog size="sm" [heading]="'Cancel “' + jobTitle() + '”?'" [busy]="busy()" [(open)]="open">
+  <tutti-dialog-text>
+    @if (failed()) {
+      <tutti-inline-message tone="danger" lead="The job wasn't cancelled."> Tutti on this computer didn't answer. Try again.</tutti-inline-message>
+    }
+    @if (runningOn(); as computer) {
+      <p>The agent on {{ computer }} stops within a few seconds and its unpushed work is discarded.</p>
+    } @else {
+      <p>The job leaves the queue and no computer will run it.</p>
+    }
+  </tutti-dialog-text>
+
+  <button tutti-button tuttiDialogFooter variant="ghost" data-autofocus [disabled]="busy()" (click)="keep()">Keep running</button>
+  <button tutti-button tuttiDialogFooter variant="danger" [busy]="busy()" (click)="confirm()">
+    {{ busy() ? 'Cancelling…' : 'Cancel job' }}
+  </button>
+</tutti-dialog>

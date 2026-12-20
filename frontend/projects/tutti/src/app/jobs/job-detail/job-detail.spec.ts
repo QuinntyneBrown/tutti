@@ -1,4 +1,4 @@
-// Traces to: L2-038 (AC1 streamed output for jobs on this computer, issue 062), L2-053, L2-019 AC2
+// Traces to: L2-038 (AC1 streamed output for jobs on this computer, issue 062; AC5 Cancel job, issue 054), L2-053, L2-019 AC2, L2-027
 import { TestBed } from '@angular/core/testing';
 import { signal, type WritableSignal } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
@@ -220,6 +220,85 @@ describe('JobDetail drawer', () => {
   });
 
   // L2-034: only this job's scope reloads it.
+  // L2-038 AC5, L2-027: Cancel job asks first, sends the cancel, and the drawer shows the new status without a reload.
+  describe('Cancel job', () => {
+    const dialog = () => document.querySelector<HTMLElement>('.dialog__panel[role="dialog"]');
+    async function openCancel(j = job()) {
+      const r = await load(j);
+      button(r.el, 'Cancel job').click();
+      await r.fixture.whenStable();
+      return r;
+    }
+
+    it('asks before cancelling a running job and names the computer that stops', async () => {
+      const r = await openCancel();
+      expect(text(dialog()!.querySelector('.dialog__title'))).toBe('Cancel “Implement CSV export”?');
+      expect(text(dialog()!.querySelector('.dialog__text p'))).toBe(
+        'The agent on computer 22222222 stops within a few seconds and its unpushed work is discarded.');
+      expect(document.activeElement).toBe(button(dialog()!, 'Keep running'));
+      http.expectNone(`/api/jobs/${ID}/cancel`);
+
+      button(dialog()!, 'Keep running').click();
+      await r.fixture.whenStable();
+      expect(dialog()).toBeNull();
+      http.expectNone(`/api/jobs/${ID}/cancel`);
+    });
+
+    it('says a queued job leaves the queue', async () => {
+      await openCancel(job({ status: 'Queued', node: null, startedAt: null }));
+      expect(text(dialog()!.querySelector('.dialog__text p'))).toBe('The job leaves the queue and no computer will run it.');
+    });
+
+    it('sends the cancel, shows Cancelling…, then the new status without a reload', async () => {
+      const r = await openCancel();
+      button(dialog()!, 'Cancel job').click();
+      await r.fixture.whenStable();
+      const req = http.expectOne({ url: `/api/jobs/${ID}/cancel`, method: 'POST' });
+      expect(text(dialog()!.querySelector('.dialog__footer .button--danger'))).toBe('Cancelling…');
+      expect(button(dialog()!, 'Keep running').hasAttribute('disabled')).toBe(true);
+
+      req.flush({ jobId: ID, status: 'Running', cancelRequested: true }, { status: 202, statusText: 'Accepted' });
+      await r.fixture.whenStable();
+      expect(dialog()).toBeNull();
+      http.expectOne(`/api/jobs/${ID}`).flush(job({ cancelRequested: true }));
+      http.expectOne(`/api/jobs/${ID}/events`).flush(events);
+      await r.fixture.whenStable();
+      expect(text(r.el.querySelector('.drawer__eyebrow tutti-status-label'))).toBe('Cancelling…');
+      const busy = r.el.querySelector<HTMLButtonElement>('.drawer__footer .button--danger')!;
+      expect(text(busy)).toBe('Cancelling…');
+      expect(busy.getAttribute('aria-busy')).toBe('true');
+
+      changes.next(new Set([`job:${ID}`]));
+      http.expectOne(`/api/jobs/${ID}`).flush(job({ status: 'Cancelled', cancelRequested: true, completedAt: at(0), reason: 'cancelled' }));
+      http.expectOne(`/api/jobs/${ID}/events`).flush(events);
+      await r.fixture.whenStable();
+      expect(text(r.el.querySelector('.drawer__eyebrow tutti-status-label'))).toBe('Cancelled');
+      expect([...r.el.querySelectorAll('.drawer__footer button')].map(text)).not.toContain('Cancel job');
+    });
+
+    it('keeps the dialog open and says so when the cancel fails', async () => {
+      const r = await openCancel();
+      button(dialog()!, 'Cancel job').click();
+      await r.fixture.whenStable();
+      http.expectOne(`/api/jobs/${ID}/cancel`).flush(null, { status: 503, statusText: 'Unavailable' });
+      await r.fixture.whenStable();
+      expect(text(dialog()!.querySelector('[role="alert"]'))).toBe(
+        "The job wasn't cancelled. Tutti on this computer didn't answer. Try again.");
+      expect(text(dialog()!.querySelector('.dialog__footer .button--danger'))).toBe('Cancel job');
+    });
+
+    it('closes and shows the finished job when it finished first (409)', async () => {
+      const r = await openCancel();
+      button(dialog()!, 'Cancel job').click();
+      await r.fixture.whenStable();
+      http.expectOne(`/api/jobs/${ID}/cancel`).flush({ title: 'The job has already finished' }, { status: 409, statusText: 'Conflict' });
+      await r.fixture.whenStable();
+      expect(dialog()).toBeNull();
+      http.expectOne(`/api/jobs/${ID}`).flush(job({ status: 'Succeeded', completedAt: at(0) }));
+      http.expectOne(`/api/jobs/${ID}/events`).flush(events);
+    });
+  });
+
   it('reloads when this job changes', async () => {
     await load();
     changes.next(new Set(['jobs', 'job:other']));

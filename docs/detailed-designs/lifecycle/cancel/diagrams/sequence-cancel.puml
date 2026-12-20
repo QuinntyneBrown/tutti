@@ -1,0 +1,37 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Cancel a peer's running job — Cancel jobs across the factory
+
+actor User as u
+box "Node A (where the user is)" #D1FADF
+  participant "Drawer + CancelJobDialog" as d
+  participant "JobEndpoints" as e
+  participant "Ledger" as la
+end box
+box "Node B (running the job)" #DBEAFE
+  participant "Ledger" as lb
+  participant "JobWorker" as w
+  participant "ProcessRunner" as p
+end box
+u -> d : Cancel job, then confirm
+d -> e : POST /api/jobs/{id}/cancel
+e -> la : Record JobCancelRequested
+e --> d : 202 { status: Running, cancelRequested: true }
+d -> d : reload: "Cancelling…"
+la -> lb : multicast LedgerEvents
+lb -> w : JobChanged (Running, cancelRequested)
+w -> p : cancel the run token
+p -> p : SIGTERM; kill the process tree after 5 s
+w -> lb : Record JobCancelled (reason: cancelled)
+lb -> la : multicast LedgerEvents
+la -> d : data-changed job:<id>: "Cancelled"
+@enduml

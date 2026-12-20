@@ -120,5 +120,21 @@
     }
 
     <button tutti-button tuttiDrawerFooter variant="ghost" (click)="close()">Close</button>
+    @if (cancelPending()) {
+      <button tutti-button tuttiDrawerFooter variant="danger" busy>Cancelling…</button>
+    } @else if (canCancel()) {
+      <button tutti-button tuttiDrawerFooter variant="danger" (click)="confirmingCancel.set(true)">
+        <tutti-icon name="square" />Cancel job
+      </button>
+    }
   </tutti-drawer>
+  @if (job(); as j) {
+    <app-cancel-job-dialog
+      [jobId]="j.jobId"
+      [jobTitle]="j.draft.title"
+      [runningOn]="j.status === 'Running' ? computer(j.node) : null"
+      [(open)]="confirmingCancel"
+      (done)="detail.reload()"
+    />
+  }
 }

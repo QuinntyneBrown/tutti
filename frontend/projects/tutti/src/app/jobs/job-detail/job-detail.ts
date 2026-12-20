@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, computed, effect, inject, input, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
   Button,
@@ -8,6 +8,7 @@ import {
   DrawerFooter,
   DrawerSection,
   Fact,
+  Icon,
   InlineMessage,
   KindTag,
   OutputLog,
@@ -18,6 +19,7 @@ import {
   type OutputLine,
   type Priority,
 } from '@tutti/components';
+import { CancelJobDialog } from '../cancel-job-dialog/cancel-job-dialog';
 import { Clock, clockTime, clockTimeSeconds, duration } from '../../core/clock';
 import { unrunnableNeeds } from '../../core/job-view';
 import { JobDetailStore, type JobEvent } from '../../core/job-detail-store';
@@ -35,7 +37,8 @@ const TRUNCATED_MARKER = 'Output truncated';
  * status track, the draft, computer and attempt, timestamps, what it runs after and what waits
  * on it, the result, the history (L2-053) and the output beside them. Closing returns to /jobs
  * with the list's filters. An unknown id is the factory page's "Job not found" (AC4).
- * The output is streamed (AC1, AC2; issue 062). TODO(issues 054, 055): Cancel and Retry (AC5).
+ * The output is streamed (AC1, AC2; issue 062). **Cancel job** (AC5, issue 054) shows while the job is
+ * Blocked, Queued or Running, and **Cancelling…** once a cancel is requested. TODO(issue 055): Retry.
  */
 @Component({
   selector: 'app-job-detail',
@@ -54,6 +57,8 @@ const TRUNCATED_MARKER = 'Output truncated';
     InlineMessage,
     Skeleton,
     Button,
+    Icon,
+    CancelJobDialog,
     RouterLink,
   ],
   templateUrl: './job-detail.html',
@@ -82,6 +87,14 @@ export class JobDetail implements OnDestroy {
     return p === 'high' || p === 'low' ? p : 'normal';
   });
   protected readonly running = computed(() => this.job()?.status === 'Running');
+  /** L2-027: a job that has not finished can be cancelled, once. */
+  protected readonly canCancel = computed(() => {
+    const j = this.job();
+    return !!j && !j.cancelRequested && (j.status === 'Blocked' || j.status === 'Queued' || j.status === 'Running');
+  });
+  /** A cancel was requested and the computer running the job is stopping it. */
+  protected readonly cancelPending = computed(() => this.job()?.status === 'Running' && !!this.job()?.cancelRequested);
+  protected readonly confirmingCancel = signal(false);
   protected readonly attempt = computed(() => {
     const j = this.job();
     if (!j) return '';

@@ -1,0 +1,43 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Cancel jobs across the factory
+
+class JobEndpoints {
+  +POST /api/jobs/{id}/cancel
+}
+class JobWorker {
+  -OnJobChanged(job)
+  -StopForCancel(jobId)
+  -RunAsync(job, runToken, stoppingToken)
+}
+class ProcessRunner {
+  +StopGrace = 5 s
+}
+class JobState {
+  +Status
+  +CancelRequested
+}
+class CancelJobDialog <<Angular>> {
+  +jobId, jobTitle, runningOn
+  +done
+}
+class JobDetail <<Angular>> {
+  +canCancel
+  +cancelPending
+}
+JobEndpoints --> LocalLedger : Record(JobCancelRequested)
+LedgerStore --> JobWorker : JobChanged
+JobWorker --> ProcessRunner : cancels the run token
+JobWorker --> LocalLedger : Record(JobCancelled)
+JobDetail --> CancelJobDialog
+CancelJobDialog --> JobEndpoints : POST cancel
+@enduml

@@ -1,0 +1,22 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title System context — Cancel jobs across the factory
+
+actor "Factory member" as user
+rectangle "Tutti node (any computer)" as here #D1FADF
+rectangle "Tutti peer running the job" as peer #DBEAFE
+rectangle "Coding agent process tree" as agent #F9FAFB
+user --> here : Cancel job in the drawer
+here --> peer : JobCancelRequested\n(multicast ledger event)
+peer --> agent : SIGTERM, then kill the tree after 5 s
+peer --> here : JobCancelled
+@enduml

@@ -62,6 +62,19 @@ public static class JobEndpoints
             return events.Count == 0 ? JobNotFound(id) : Results.Ok(events);
         });
 
+        // L2-027: cancel. A Blocked or Queued job is Cancelled at once; the node running a Running job stops its agent
+        // when JobCancelRequested reaches it and writes JobCancelled (slice 054).
+        api.MapPost("/jobs/{id:guid}/cancel", (Guid id, LedgerStore store, LocalLedger ledger) =>
+        {
+            if (store.GetJob(id) is not { } job) return JobNotFound(id);
+            if (job.Status.IsTerminal())
+                return Results.Problem(statusCode: StatusCodes.Status409Conflict, title: "The job has already finished",
+                    detail: $"The job is {job.Status} and cannot be cancelled.");
+            if (!job.CancelRequested) ledger.Record(new JobCancelRequested { JobId = id });
+            var now = store.GetJob(id)!;
+            return Results.Accepted($"/api/jobs/{id}", new { jobId = id, status = now.Status.ToString(), cancelRequested = now.CancelRequested });
+        });
+
         // L2-030, L2-038 AC1: the job's output, as an SSE stream (snapshot, output, end) or as plain text.
         api.MapGet("/jobs/{id:guid}/output", OutputEndpoint.HandleAsync);
 

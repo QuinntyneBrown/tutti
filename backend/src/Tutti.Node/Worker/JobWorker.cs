@@ -128,6 +128,20 @@ public sealed class JobWorker(
     private void OnJobChanged(JobState job)
     {
         if (job.Status == JobStatus.Queued) Wake();
+        // L2-027 AC1: a cancel for a run on this node, from any node, stops the agent and records JobCancelled.
+        if (job is { Status: JobStatus.Running, CancelRequested: true }) StopForCancel(job.JobId);
+    }
+
+    /// <summary>Stops the run of the job if it runs here and a cancel was requested; its agent's process tree is stopped (graceful, then forced).</summary>
+    private void StopForCancel(Guid jobId)
+    {
+        lock (_gate)
+        {
+            if (!_runTokens.TryGetValue(jobId, out var run) || _stopping.ContainsKey(jobId)) return;
+            _stopping[jobId] = id => new JobCancelled { JobId = id, Reason = "cancelled" };
+            run.Cancel();
+        }
+        logger.LogInformation("Job {JobId}: cancel requested, stopping the agent", jobId);
     }
 
     private void OnSettingsChanged(NodeSettings _) => Wake();
@@ -166,6 +180,8 @@ public sealed class JobWorker(
             _runTokens[running.JobId] = run;
             _running[running.JobId] = Task.Run(() => RunAsync(running, run.Token, stoppingToken), CancellationToken.None);
         }
+        // A cancel that arrived while the claim was being written.
+        if (store.GetJob(running.JobId) is { CancelRequested: true }) StopForCancel(running.JobId);
         return true;
     }
 

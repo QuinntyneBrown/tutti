@@ -1,6 +1,6 @@
 # 054 — Cancel jobs across the factory
 
-**Status:** Open · **Claimed by:** stream B · **Type:** Slice · **Journey:** J11 · **Effort:** 3.5 days
+**Status:** Completed · **Type:** Slice · **Journey:** J11 · **Effort:** 3.5 days
 
 Epic: [053 — Job control and recovery](053-epic-lifecycle-and-recovery.md)
 
@@ -17,7 +17,7 @@ Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status
 
 ## Design
 
-- Detailed design to write: `docs/detailed-designs/lifecycle/cancel/README.md`
+- [Cancel jobs across the factory](../detailed-designs/lifecycle/cancel/README.md)
 - Mocks: `docs/mocks/dialogs/cancel-job`
 - Mocks: `docs/mocks/dialogs/job-detail (cancelling state)`
 
@@ -41,11 +41,17 @@ Write each test first and watch it fail for the expected reason.
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI)
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI) — MP JobDetailDrawer (Cancel job, Cancelling…) and CancelJobDialog already cover it
+- [x] 4. HTML mocks match the design (UI) — `dialogs/cancel-job` (default, busy, failed) and `dialogs/job-detail/cancelling` match
+- [x] 5. Design system updated (UI) — dialog, drawer and button pages already show it; the `square` icon added to @tutti/components
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+
+## Notes
+
+- The cancel reaches the running node as a replicated `JobCancelRequested` ledger event; a separate `CancelRequest` directed message was not needed.
+- The MP dialog's sentence about jobs that wait on this one is left out until 059 cancels them with it (L2-032).
+- Tests: `backend/tests/Tutti.Acceptance/CancelJobTests.cs`; `job-detail.spec.ts` "Cancel job".
