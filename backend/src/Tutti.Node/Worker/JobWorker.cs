@@ -341,7 +341,8 @@ public sealed class JobWorker(
             ledger.Record(new JobStarted { JobId = job.JobId, Node = nodeId });
             redactor.Refresh();
             var tail = new OutputTail(SummaryLength);
-            var prompt = Preamble(job, workspace.Path!) + job.Draft.Prompt;
+            var dependencies = job.Draft.DependsOn.Select(store.GetJob).OfType<JobState>().ToList();
+            var prompt = Preamble(job, workspace.Path!, dependencies) + job.Draft.Prompt;
             var request = new AgentRunRequest(executable, AgentArguments.Build(profile, prompt, null, workspace.Path!), workspace.Path!, profile.Timeout);
             logger.LogInformation("Job {JobId}: starting agent {Agent} in {Workspace}", job.JobId, profile.Name, workspace.Path);
 
@@ -442,16 +443,34 @@ public sealed class JobWorker(
         if (store.GetJob(job.JobId) is { StartedAt: { } started }) metrics.JobFinished(time.GetUtcNow() - started);
     }
 
-    /// <summary>The standard preamble (L2-030): job ID, workspace and the closing-summary instruction.</summary>
-    public static string Preamble(JobState job, string workspace) =>
-        $"""
-        You are running as Tutti job {job.JobId} ({job.Draft.Kind.ToString().ToLowerInvariant()}: "{job.Draft.Title}").
-        Your working directory is {workspace}. Work only inside it. Nobody is watching, so do not wait for input.
-        When you have finished, end your output with a short summary of what you did and what is left to do.
+    /// <summary>
+    /// The standard preamble (L2-030): job ID, workspace and the closing-summary instruction, then, for a job with
+    /// dependencies, each one's job ID, title, branch and result summary (L2-032 AC5), in the order of <c>dependsOn</c>.
+    /// </summary>
+    public static string Preamble(JobState job, string workspace, IReadOnlyList<JobState>? dependencies = null)
+    {
+        var text = new StringBuilder($"""
+            You are running as Tutti job {job.JobId} ({job.Draft.Kind.ToString().ToLowerInvariant()}: "{job.Draft.Title}").
+            Your working directory is {workspace}. Work only inside it. Nobody is watching, so do not wait for input.
+            When you have finished, end your output with a short summary of what you did and what is left to do.
 
-        Task:
 
-        """;
+            """);
+        if (dependencies is { Count: > 0 })
+        {
+            text.Append("This job runs after these jobs, which succeeded:\n\n");
+            foreach (var d in dependencies)
+            {
+                text.Append($"- Job {d.JobId} (\"{d.Draft.Title}\")\n");
+                text.Append($"  Branch: {d.Result?.Branch ?? "none"}\n");
+                var summary = string.IsNullOrWhiteSpace(d.Result?.Summary) ? "none" : d.Result!.Summary!.Trim().ReplaceLineEndings("\n  ");
+                text.Append($"  Summary: {summary}\n");
+            }
+            text.Append('\n');
+        }
+        text.Append("Task:\n\n");
+        return text.ToString();
+    }
 
     /// <summary>Keeps the last N characters of output, line by line.</summary>
     private sealed class OutputTail(int max)

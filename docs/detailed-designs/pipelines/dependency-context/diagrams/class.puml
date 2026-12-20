@@ -1,0 +1,45 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML class structure — Dependency context
+
+package "Tutti.Node" {
+  class JobWorker {
+    +{static} Preamble(job, workspace, dependencies) : string
+    -RunAsync(job)
+  }
+  class LedgerStore {
+    +GetJob(id) : JobState?
+  }
+  JobWorker --> LedgerStore : dependency states
+}
+package "@tutti/components" {
+  class JobPicker <<component>> {
+    options : JobOption[]
+    value : string[]  (model)
+    placeholder, ariaLabel, disabled, invalid
+  }
+  class JobOption <<interface>> {
+    id, title, status
+  }
+  JobPicker --> JobOption
+}
+package "tutti app" {
+  class NewJobDialog <<component>> {
+    jobOptions() : JobOption[]
+  }
+  class JobDraftStore {
+    value.dependsOn : string[]
+  }
+  NewJobDialog --> JobPicker
+  NewJobDialog --> JobDraftStore
+}
+@enduml

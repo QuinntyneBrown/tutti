@@ -1,4 +1,4 @@
-// Traces to: L2-037 (AC4: capability warning, issue 049)
+// Traces to: L2-037 (AC4: capability warning, issue 049; the dependency picker, issue 060), L2-032 AC3
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -8,6 +8,14 @@ import { NewJobDialog } from './new-job-dialog';
 import { JobDraftStore } from '../../core/job-draft-store';
 import { NodeInfoStore } from '../../core/node-info';
 import { PeersStore, type PeerInfo } from '../../core/peers-store';
+import { JobsStore, type JobSummary } from '../../core/jobs-store';
+import { signal } from '@angular/core';
+
+const JOBS = [
+  { jobId: 'd-1', title: 'Design CSV export', status: 'Succeeded' },
+  { jobId: 'd-2', title: 'Spec CSV export', status: 'Running' },
+  { jobId: 'd-3', title: 'Old CSV attempt', status: 'Failed' },
+] as JobSummary[];
 
 describe('NewJobDialog', () => {
   let http: HttpTestingController;
@@ -15,7 +23,10 @@ describe('NewJobDialog', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [NewJobDialog],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
+        { provide: JobsStore, useValue: { items: signal(JOBS) } },
+      ],
     });
     http = TestBed.inject(HttpTestingController);
     TestBed.inject(JobDraftStore).reset();
@@ -64,6 +75,35 @@ describe('NewJobDialog', () => {
     tags.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     await fixture.whenStable();
     expect(text(caps.querySelector('.field__warning'))).toBe('No online computer has label:gpu. The job will wait until one joins.');
+  });
+
+  // L2-037, L2-032: Runs after picks jobs by title and sends their IDs as dependsOn.
+  it('picks the jobs it runs after by title and sends them as dependsOn', async () => {
+    const { el, fixture } = await render();
+    const deps = field(el, 'Runs after');
+    expect(text(deps.querySelector('.field__help'))).toBe('The job stays blocked until these succeed.');
+    const search = deps.querySelector<HTMLInputElement>('input[role="combobox"]')!;
+    expect(search.placeholder).toBe('Search jobs by title');
+    type(search, 'csv');
+    await fixture.whenStable();
+    // Failed and cancelled jobs are not offered: the new job would be cancelled at once.
+    expect([...deps.querySelectorAll('[role="option"] .job-picker__option-title')].map(text)).toEqual(['Design CSV export', 'Spec CSV export']);
+    search.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    await fixture.whenStable();
+    expect([...deps.querySelectorAll('.job-picker__chip-label')].map(text)).toEqual(['Design CSV export']);
+
+    type(control(el, 'Title'), 'Implement CSV export');
+    type(control(el, 'Prompt'), 'Build it.');
+    button(el, 'Queue job').click();
+    await fixture.whenStable();
+    const req = http.expectOne('/api/jobs');
+    expect(req.request.body.dependsOn).toEqual(['d-1']);
+    req.flush(
+      { code: 'unknown-dependency', errors: { dependsOn: ['There is no job d-1.'] } },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    await fixture.whenStable();
+    expect(text(deps.querySelector('.field__error'))).toBe('There is no job d-1.');
   });
 
   it('opens as a modal dialog with focus on the title', async () => {

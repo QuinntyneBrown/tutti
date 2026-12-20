@@ -12,6 +12,7 @@ export * from './radio-group/radio-group';
 export * from './switch/switch';
 export * from './segmented-control/segmented-control';
 export * from './tag-input/tag-input';
+export * from './job-picker/job-picker';
 export * from './toggle-tags/toggle-tags';
 export * from './consent-list/consent-list';
 export * from './setting-row/setting-row';

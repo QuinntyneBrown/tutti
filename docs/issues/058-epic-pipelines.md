@@ -1,6 +1,6 @@
 # 058 — Epic: Pipelines
 
-**Status:** Open · **Type:** Epic · **Journey:** J12 · **Effort:** 6 days
+**Status:** Completed · **Type:** Epic · **Journey:** J12 · **Effort:** 6 days
 
 ## Goal
 
@@ -12,8 +12,8 @@ Journeys served: J12.
 
 Tick a slice when its issue is Completed. Each slice is no more than 4 days.
 
-- [ ] [059 — Job dependencies](059-job-dependencies.md) — 3.5 days
-- [ ] [060 — Dependency results downstream and the dependency picker](060-pipeline-context-and-picker.md) — 2.5 days
+- [x] [059 — Job dependencies](059-job-dependencies.md) — 3.5 days
+- [x] [060 — Dependency results downstream and the dependency picker](060-pipeline-context-and-picker.md) — 2.5 days
 
 ## Done when
 

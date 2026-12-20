@@ -47,6 +47,7 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 | [Form field](components/form-field.html) | Label, control, help or error | required, optional, with help, with error | default, invalid, disabled |
 | [Form layout](components/form-layout.html) | Fields in a dialog: rows, gaps, actions | one column, form rows | submitting, failed |
 | [Tag input](components/tag-input.html) | Capabilities and labels as removable mono tags | with help, with warning | empty, focus, disabled |
+| [Job picker](components/job-picker.html) | Pick the jobs a new job runs after, by title | open list, no matches | empty, picked, disabled |
 
 ### Navigation
 

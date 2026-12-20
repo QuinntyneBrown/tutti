@@ -1,0 +1,26 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — A stage starts with its dependencies' results — Dependency context
+
+box "The node that claimed B" #D1FADF
+  participant "JobWorker" as w
+  participant "LedgerStore" as s
+  participant "Agent runner" as a
+end box
+w -> w : claim B (Queued: every dependency Succeeded)
+w -> s : GetJob(id) for each ID in B.dependsOn
+s --> w : A1 … An with Result (summary, branch)
+w -> w : Preamble(B, workspace, [A1 … An])
+note right of w
+  job ID, workspace, summary instruction,
+  then per dependency:
+  - Job <id> ("<title>")
+    Branch: <branch or none>
+    Summary: <summary or none>
+end note
+w -> a : run agent with preamble + B's prompt
+@enduml

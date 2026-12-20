@@ -1,0 +1,49 @@
+@for (job of picked(); track job.id) {
+  <span class="job-picker__chip"
+    ><span class="job-picker__chip-label">{{ job.title }}</span
+    ><button
+      class="job-picker__remove"
+      type="button"
+      [attr.aria-label]="'Remove ' + job.title"
+      [disabled]="disabled()"
+      (click)="remove(job.id)"
+    >
+      <tutti-icon class="job-picker__remove-icon" name="x" /></button
+  ></span>
+}
+<input
+  #field
+  class="job-picker__field"
+  role="combobox"
+  aria-autocomplete="list"
+  autocomplete="off"
+  [id]="id()"
+  [value]="query()"
+  [disabled]="disabled()"
+  [attr.placeholder]="placeholder() || null"
+  [attr.aria-label]="ariaLabel() || null"
+  [attr.aria-expanded]="expanded()"
+  [attr.aria-controls]="listId"
+  [attr.aria-activedescendant]="activeId()"
+  [attr.aria-invalid]="ariaInvalid()"
+  [attr.aria-describedby]="describedBy()"
+  (input)="onInput($event)"
+  (keydown)="onKeydown($event)"
+  (blur)="onBlur()"
+/>
+<ul class="job-picker__list" role="listbox" [id]="listId" [attr.aria-label]="ariaLabel() || null" [hidden]="!expanded()">
+  @for (job of matches(); track job.id; let i = $index) {
+    <li
+      class="job-picker__option"
+      role="option"
+      [id]="optionId(i)"
+      [class.job-picker__option--active]="i === active()"
+      [attr.aria-selected]="i === active()"
+      (mousedown)="onOptionDown($event, job)"
+    >
+      <span class="job-picker__option-title">{{ job.title }}</span>&ngsp;<span class="job-picker__option-status">{{ job.status }}</span>
+    </li>
+  } @empty {
+    <li class="job-picker__empty">No matching jobs</li>
+  }
+</ul>

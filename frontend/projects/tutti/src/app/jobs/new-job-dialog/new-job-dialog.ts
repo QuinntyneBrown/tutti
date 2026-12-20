@@ -19,20 +19,23 @@ import {
   FormField,
   FormRow,
   InlineMessage,
+  JobPicker,
   SegmentedControl,
   Switch,
   TagInput,
   TextField,
   Textarea,
   ToastService,
+  type JobOption,
   type SegmentedValue,
 } from '@tutti/components';
 import { JobDraftStore, type JobDraftValue } from '../../core/job-draft-store';
 import { JOB_KINDS, unavailableCapabilities } from '../../core/job-view';
 import { NodeInfoStore } from '../../core/node-info';
 import { PeersStore } from '../../core/peers-store';
+import { JobsStore } from '../../core/jobs-store';
 
-export type Field = 'title' | 'prompt' | 'repo' | 'ref' | 'caps' | 'kind' | 'priority' | 'attempts' | 'push';
+export type Field = 'title' | 'prompt' | 'repo' | 'ref' | 'caps' | 'deps' | 'kind' | 'priority' | 'attempts' | 'push';
 
 interface Submitted {
   jobId: string;
@@ -46,6 +49,7 @@ export function fieldOf(key: string): Field | null {
   if (key === 'repository' || key === 'repository.url') return 'repo';
   if (key === 'repository.ref') return 'ref';
   if (key.startsWith('requiredCapabilities')) return 'caps';
+  if (key.startsWith('dependsOn')) return 'deps';
   if (key === 'maxAttempts') return 'attempts';
   if (key === 'pushBranch') return 'push';
   return null;
@@ -55,7 +59,8 @@ export function fieldOf(key: string): Field | null {
  * New job (L2-037, MP New job dialog) on the library dialog and form controls. The draft lives
  * in `JobDraftStore`, so closing and reopening keeps it. Title and prompt are checked here (AC2);
  * everything else is checked by the API, whose field errors show next to their fields (AC3).
- * On 202 it closes and a toast links to the job (AC1).
+ * On 202 it closes and a toast links to the job (AC1). **Runs after** picks the jobs it depends on by
+ * title (issue 060); failed and cancelled jobs are not offered, since the new job would be cancelled at once.
  */
 @Component({
   selector: 'app-new-job-dialog',
@@ -69,6 +74,7 @@ export function fieldOf(key: string): Field | null {
     Textarea,
     SegmentedControl,
     TagInput,
+    JobPicker,
     Switch,
     InlineMessage,
     Button,
@@ -86,6 +92,7 @@ export class NewJobDialog {
   private readonly draft = inject(JobDraftStore);
   private readonly node = inject(NodeInfoStore);
   private readonly peers = inject(PeersStore);
+  private readonly jobs = inject(JobsStore);
 
   readonly open = model(false);
 
@@ -101,6 +108,13 @@ export class NewJobDialog {
     const missing = unavailableCapabilities(this.v().capabilities, this.node.node()?.capabilities ?? [], this.peers.peers());
     return missing.length ? `No online computer has ${missing.join(' or ')}. The job will wait until one joins.` : '';
   });
+  /** L2-032: the jobs this one can run after: any job that has not failed or been cancelled. */
+  protected readonly jobOptions = computed<JobOption[]>(() =>
+    this.jobs
+      .items()
+      .filter((j) => j.status !== 'Failed' && j.status !== 'Cancelled')
+      .map((j) => ({ id: j.jobId, title: j.title, status: j.status })),
+  );
   protected readonly errorCount = computed(() => Object.keys(this.errors()).length);
   protected readonly errorLead = computed(() => {
     const n = this.errorCount();
@@ -182,6 +196,7 @@ export class NewJobDialog {
       body['repository'] = { url: value.repositoryUrl.trim(), ...(ref ? { ref } : {}) };
     }
     body['requiredCapabilities'] = value.capabilities;
+    if (value.dependsOn.length) body['dependsOn'] = value.dependsOn;
     body['maxAttempts'] = value.maxAttempts;
     body['pushBranch'] = value.pushBranch;
     return body;

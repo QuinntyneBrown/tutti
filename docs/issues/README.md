@@ -136,9 +136,9 @@ Work the epics in this order:
 | 055 | [Retry failed and cancelled jobs](055-retry-jobs.md) | Slice | Completed |
 | 056 | [Lease, heartbeat and requeue](056-lease-and-heartbeat.md) | Slice | Completed |
 | 057 | [Recover interrupted jobs at start-up](057-startup-recovery.md) | Slice | Completed |
-| 058 | [Epic: Pipelines](058-epic-pipelines.md) | Epic | Open |
+| 058 | [Epic: Pipelines](058-epic-pipelines.md) | Epic | Completed |
 | 059 | [Job dependencies](059-job-dependencies.md) | Slice | Completed |
-| 060 | [Dependency results downstream and the dependency picker](060-pipeline-context-and-picker.md) | Slice | Open |
+| 060 | [Dependency results downstream and the dependency picker](060-pipeline-context-and-picker.md) | Slice | Completed |
 | 061 | [Epic: Live job output](061-epic-live-output.md) | Epic | Open |
 | 062 | [Output log and local output stream](062-output-log-and-local-stream.md) | Slice | Completed |
 | 063 | [Stream output from remote computers](063-remote-output-stream.md) | Slice | Completed |

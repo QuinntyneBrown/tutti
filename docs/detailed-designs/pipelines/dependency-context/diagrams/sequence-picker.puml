@@ -1,0 +1,32 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — Picking what a job runs after — Dependency context
+
+actor "Person" as p
+box "Browser" #DBEAFE
+  participant "NewJobDialog" as d
+  participant "JobPicker" as k
+  participant "JobsStore" as j
+end box
+box "Local node" #D1FADF
+  participant "POST /api/jobs" as api
+end box
+d -> j : items() minus Failed and Cancelled
+j --> d : options (id, title, status)
+p -> k : types "csv"
+k --> p : listbox of matching titles with status
+p -> k : Enter / click
+k -> d : value = [ids]  (draft.dependsOn)
+p -> d : Queue job
+d -> api : { …, dependsOn: [ids] }
+alt 202
+  api --> d : jobId, status Blocked
+else 400 unknown-dependency / dependency-cycle
+  api --> d : errors.dependsOn
+  d --> p : error under Runs after
+end
+@enduml

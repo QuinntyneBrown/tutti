@@ -249,6 +249,26 @@ legend { font: var(--text-label); padding: 0; margin-bottom: calc(var(--space-1)
 .tag-input__field { flex: 1 1 6rem; min-width: 6rem; border: 0; background: transparent; color: var(--color-fg-default); font: var(--text-body-sm); padding: 0; }
 .tag-input__field::placeholder { color: var(--color-fg-subtle); }
 .tag-input__field:focus-visible { outline: none; }
+/* Job picker: the Tag input box with title chips, and the Menu surface as its list (New job, Runs after). */
+.job-picker { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--space-1) * 1.5); min-height: var(--control-height-md); padding: calc(var(--space-1) * 1.5) var(--space-3); background: var(--color-bg-canvas); border: 1px solid var(--color-border-default); border-radius: var(--radius-md); }
+.job-picker:hover { border-color: var(--color-border-strong); }
+.job-picker:focus-within { outline: var(--focus-ring-width) solid var(--color-focus-ring); outline-offset: 0; }
+.job-picker--disabled { opacity: 0.6; }
+.job-picker__chip { display: inline-flex; align-items: center; gap: var(--space-1); max-width: 100%; height: 1.5rem; padding: 0 var(--space-1) 0 var(--space-2); border-radius: var(--radius-sm); background: var(--color-bg-subtle); font: var(--text-body-sm); color: var(--color-fg-default); }
+.job-picker__chip-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.job-picker__remove { display: inline-grid; place-items: center; width: 1.125rem; height: 1.125rem; padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-fg-subtle); cursor: pointer; }
+.job-picker__remove:hover { color: var(--color-fg-default); }
+.job-picker__remove .icon { width: 0.75rem; height: 0.75rem; }
+.job-picker__field { flex: 1 1 6rem; min-width: 6rem; border: 0; background: transparent; color: var(--color-fg-default); font: var(--text-body-sm); padding: 0; }
+.job-picker__field::placeholder { color: var(--color-fg-subtle); }
+.job-picker__field:focus-visible { outline: none; }
+.job-picker__list { position: absolute; top: 100%; left: 0; right: 0; z-index: var(--z-dropdown); margin: var(--space-1) 0 0; padding: var(--space-1); list-style: none; background: var(--color-bg-surface); border: 1px solid var(--color-border-default); border-radius: var(--radius-md); box-shadow: var(--shadow-3); }
+.job-picker__list--static { position: static; margin-top: var(--space-1); }
+.job-picker__option { display: flex; align-items: center; gap: var(--space-3); min-height: var(--control-height-sm); padding: 0 var(--space-3); border-radius: var(--radius-sm-md); font: var(--text-body-sm); color: var(--color-fg-default); cursor: pointer; }
+.job-picker__option:hover, .job-picker__option--active { background: var(--color-bg-subtle); }
+.job-picker__option-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.job-picker__option-status { flex: none; font: var(--text-caption); color: var(--color-fg-muted); }
+.job-picker__empty { padding: var(--space-2) var(--space-3); font: var(--text-body-sm); color: var(--color-fg-muted); }
 
 /* Toggle tags (MP job kinds a computer takes): aria-pressed mono buttons. */
 .toggle-tags { display: flex; flex-wrap: wrap; gap: calc(var(--space-1) * 1.5); }

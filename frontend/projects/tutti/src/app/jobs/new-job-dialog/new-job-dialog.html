@@ -54,7 +54,9 @@
       <tutti-tag-input placeholder="os:macos, tool:node…" [disabled]="busy()" [value]="v().capabilities" (valueChange)="set('capabilities', [...$event])" />
     </tutti-form-field>
 
-    <!-- TODO(issue 060): the Runs after job picker. -->
+    <tutti-form-field label="Runs after" optional help="The job stays blocked until these succeed." [error]="errors().deps ?? ''">
+      <tutti-job-picker placeholder="Search jobs by title" [options]="jobOptions()" [disabled]="busy()" [value]="v().dependsOn" (valueChange)="set('dependsOn', [...$event])" />
+    </tutti-form-field>
 
     <tutti-form-row alignEnd>
       <tutti-form-field label="Attempts" [error]="errors().attempts ?? ''">

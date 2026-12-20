@@ -63,8 +63,8 @@ public sealed class DependenciesTests : IAsyncDisposable
         var b = nodes[1];
         b.Services.GetRequiredService<FakeAgentRunner>().Script = async (request, ct) =>
         {
-            var title = string.Join(" ", request.Arguments); // the preamble quotes the job's title
-            var name = new[] { "Design", "Implement", "Review" }.First(t => title.Contains($"\"{t}\""));
+            var title = string.Join(" ", request.Arguments); // the preamble's first line quotes the job's own title
+            var name = new[] { "Design", "Implement", "Review" }.First(t => title.Contains($": \"{t}\")"));
             var code = await Exit(name).Task.WaitAsync(ct);
             return ([$"{name} done"], new AgentRunResult(code, false));
         };
