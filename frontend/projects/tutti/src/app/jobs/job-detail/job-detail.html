@@ -120,6 +120,11 @@
     }
 
     <button tutti-button tuttiDrawerFooter variant="ghost" (click)="close()">Close</button>
+    @if (canRetry()) {
+      <button tutti-button tuttiDrawerFooter variant="secondary" [busy]="retrying()" (click)="retry()">
+        <tutti-icon name="rotate-ccw" />{{ retrying() ? 'Retrying…' : 'Retry' }}
+      </button>
+    }
     @if (cancelPending()) {
       <button tutti-button tuttiDrawerFooter variant="danger" busy>Cancelling…</button>
     } @else if (canCancel()) {

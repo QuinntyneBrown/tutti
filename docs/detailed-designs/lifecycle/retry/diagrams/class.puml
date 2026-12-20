@@ -1,0 +1,36 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Retry failed and cancelled jobs
+
+class JobEndpoints {
+  +POST /api/jobs/{id}/retry
+}
+class JobSubmission {
+  +Submit(draft, retryOf): SubmitResult
+}
+class JobCreated {
+  +Draft
+  +RetryOf: Guid?
+}
+class JobState {
+  +RetryOf: Guid?
+}
+class JobDetail <<Angular>> {
+  +canRetry
+  +retrying
+  +retry()
+}
+JobDetail --> JobEndpoints : POST retry
+JobEndpoints --> JobSubmission
+JobSubmission ..> JobCreated : records
+JobCreated ..> JobState : reduces to
+@enduml

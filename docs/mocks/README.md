@@ -57,7 +57,7 @@ Jobs: Running – Add rate limiting to /api/payments (Ada, high, 4:12), Implemen
 | Drawer | `job-detail` | Kind, status, title, status track, facts, dependencies, result, Prompt, and output beside the details from 1200 px. Cancel job and Retry only when allowed. |
 | Drawer | `node-settings` | This computer: name, accepting, slots, kinds, labels, agent check, model and timeout; the factory: members, masked join code, Rotate secret, Leave factory. |
 | Dialog | `new-job`, `cancel-job`, `create-factory`, `join-factory`, `accept-jobs`, `leave-factory` | Queuing a job, confirming a cancel, factory membership, and the owner's consent before accepting jobs (L2-049). |
-| Toast | `job-toast` | Started, succeeded, deduplicated, failed, cancelled, queued (`with-action`) and three stacked. |
+| Toast | `job-toast` | Started, succeeded, deduplicated, failed, cancelled, queued (`with-action`), three stacked, and a queued retry (`retried`, [retried.html](notifications/job-toast/retried.html)). |
 | Banner | `mesh-banner` | Looking for peers, back in sync, clock skew, secret rotated, secret changed, incompatible peer. |
 
 ## Open questions and assumptions

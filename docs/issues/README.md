@@ -133,7 +133,7 @@ Work the epics in this order:
 | 052 | [Node settings drawer](052-node-settings-drawer.md) | Slice | Completed |
 | 053 | [Epic: Job control and recovery](053-epic-lifecycle-and-recovery.md) | Epic | Open |
 | 054 | [Cancel jobs across the factory](054-cancel-jobs.md) | Slice | Completed |
-| 055 | [Retry failed and cancelled jobs](055-retry-jobs.md) | Slice | Open |
+| 055 | [Retry failed and cancelled jobs](055-retry-jobs.md) | Slice | Completed |
 | 056 | [Lease, heartbeat and requeue](056-lease-and-heartbeat.md) | Slice | Open |
 | 057 | [Recover interrupted jobs at start-up](057-startup-recovery.md) | Slice | Open |
 | 058 | [Epic: Pipelines](058-epic-pipelines.md) | Epic | Open |

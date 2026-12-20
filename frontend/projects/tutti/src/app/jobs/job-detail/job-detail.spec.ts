@@ -1,10 +1,11 @@
-// Traces to: L2-038 (AC1 streamed output for jobs on this computer, issue 062; AC5 Cancel job, issue 054), L2-053, L2-019 AC2, L2-027
+// Traces to: L2-038 (AC1 streamed output for jobs on this computer, issue 062; AC5 Cancel job, issue 054; AC3 Retry, issue 055), L2-053, L2-019 AC2, L2-027
 import { TestBed } from '@angular/core/testing';
 import { signal, type WritableSignal } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router, provideRouter } from '@angular/router';
 import { Subject } from 'rxjs';
+import { ToastService } from '@tutti/components';
 import { JobDetail } from './job-detail';
 import { JobSummary, JobsStore } from '../../core/jobs-store';
 import { NodeInfoStore } from '../../core/node-info';
@@ -141,7 +142,7 @@ describe('JobDetail drawer', () => {
 
   it('explains a failed job', async () => {
     const { el } = await load(job({ status: 'Failed', completedAt: at(1), attemptCount: 3, result: { exitCode: 1 } }));
-    expect(text(el.querySelector('.job-detail__failure'))).toBe('Failed on attempt 3 of 3 · the agent exited with code 1.');
+    expect(text(el.querySelector('.job-detail__failure'))).toBe('Failed on attempt 3 of 3 · the agent exited with code 1. Retry queues it again from attempt 1.');
   });
 
   it('shows a load failure with Try again', async () => {
@@ -296,6 +297,49 @@ describe('JobDetail drawer', () => {
       expect(dialog()).toBeNull();
       http.expectOne(`/api/jobs/${ID}`).flush(job({ status: 'Succeeded', completedAt: at(0) }));
       http.expectOne(`/api/jobs/${ID}/events`).flush(events);
+    });
+  });
+
+  // L2-038 AC3, L2-027 AC3: Retry shows only for Failed and Cancelled jobs and queues a new job linked to this one.
+  describe('Retry', () => {
+    const footer = (el: HTMLElement) => [...el.querySelectorAll('.drawer__footer button')].map(text);
+
+    it('shows Retry for a failed job, without Cancel job', async () => {
+      const { el } = await load(job({ status: 'Failed', completedAt: at(1), attemptCount: 3, result: { exitCode: 1 } }));
+      expect(footer(el)).toEqual(['Close', 'Retry']);
+    });
+
+    it('shows Cancel job, not Retry, for a running job', async () => {
+      const { el } = await load();
+      expect(footer(el)).toEqual(['Close', 'Cancel job']);
+    });
+
+    it('queues the retry and offers to open the new job', async () => {
+      const { el, fixture } = await load(job({ status: 'Cancelled', completedAt: at(1), cancelRequested: true, reason: 'cancelled' }));
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      button(el, 'Retry').click();
+      await fixture.whenStable();
+      const req = http.expectOne({ url: `/api/jobs/${ID}/retry`, method: 'POST' });
+      expect(text(el.querySelector('.drawer__footer .button--secondary'))).toBe('Retrying…');
+
+      req.flush({ jobId: 'new-job', status: 'Queued', deduplicated: false, retryOf: ID }, { status: 202, statusText: 'Accepted' });
+      await fixture.whenStable();
+      const toast = TestBed.inject(ToastService).toasts().at(-1)!;
+      expect(toast).toMatchObject({ tone: 'success', title: 'Retry queued', text: '“Implement CSV export”', action: 'View job' });
+      TestBed.inject(ToastService).act(toast.id);
+      expect(navigate).toHaveBeenCalledWith(['/jobs', 'new-job'], { queryParamsHandling: 'preserve' });
+      expect(text(el.querySelector('.drawer__footer .button--secondary'))).toBe('Retry');
+    });
+
+    it('says so when the retry fails', async () => {
+      const { el, fixture } = await load(job({ status: 'Failed', completedAt: at(1), attemptCount: 3, result: { exitCode: 1 } }));
+      button(el, 'Retry').click();
+      await fixture.whenStable();
+      http.expectOne(`/api/jobs/${ID}/retry`).flush(null, { status: 503, statusText: 'Unavailable' });
+      await fixture.whenStable();
+      expect(TestBed.inject(ToastService).toasts().at(-1)).toMatchObject({
+        tone: 'danger', title: "The job wasn't retried", text: "Tutti on this computer didn't answer. Try again.",
+      });
     });
   });
 

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
 import {
   Button,
@@ -16,6 +17,7 @@ import {
   Skeleton,
   StatusLabel,
   StatusTrack,
+  ToastService,
   type OutputLine,
   type Priority,
 } from '@tutti/components';
@@ -38,7 +40,8 @@ const TRUNCATED_MARKER = 'Output truncated';
  * on it, the result, the history (L2-053) and the output beside them. Closing returns to /jobs
  * with the list's filters. An unknown id is the factory page's "Job not found" (AC4).
  * The output is streamed (AC1, AC2; issue 062). **Cancel job** (AC5, issue 054) shows while the job is
- * Blocked, Queued or Running, and **Cancelling…** once a cancel is requested. TODO(issue 055): Retry.
+ * Blocked, Queued or Running, and **Cancelling…** once a cancel is requested. **Retry** (AC3, issue 055) shows
+ * for a Failed or Cancelled job and queues a new job linked by `retryOf`; a toast opens it.
  */
 @Component({
   selector: 'app-job-detail',
@@ -72,6 +75,8 @@ export class JobDetail implements OnDestroy {
   private readonly peers = inject(PeersStore);
   private readonly now = inject(Clock).now;
   private readonly router = inject(Router);
+  private readonly http = inject(HttpClient);
+  private readonly toasts = inject(ToastService);
 
   /** The job id, from the route. */
   readonly id = input.required<string>();
@@ -95,6 +100,9 @@ export class JobDetail implements OnDestroy {
   /** A cancel was requested and the computer running the job is stopping it. */
   protected readonly cancelPending = computed(() => this.job()?.status === 'Running' && !!this.job()?.cancelRequested);
   protected readonly confirmingCancel = signal(false);
+  /** L2-027 AC3: only a finished job that did not succeed can be retried. */
+  protected readonly canRetry = computed(() => this.job()?.status === 'Failed' || this.job()?.status === 'Cancelled');
+  protected readonly retrying = signal(false);
   protected readonly attempt = computed(() => {
     const j = this.job();
     if (!j) return '';
@@ -136,8 +144,9 @@ export class JobDetail implements OnDestroy {
     const j = this.job();
     if (j?.status !== 'Failed') return null;
     const attempt = `Failed on attempt ${Math.max(1, j.attemptCount)} of ${j.draft.maxAttempts}`;
-    if (j.result?.exitCode != null) return `${attempt} · the agent exited with code ${j.result.exitCode}.`;
-    return j.reason ? `${attempt} · ${j.reason}.` : `${attempt}.`;
+    const again = 'Retry queues it again from attempt 1.';
+    if (j.result?.exitCode != null) return `${attempt} · the agent exited with code ${j.result.exitCode}. ${again}`;
+    return j.reason ? `${attempt} · ${j.reason}. ${again}` : `${attempt}. ${again}`;
   });
   protected readonly history = computed(() =>
     this.detail
@@ -172,6 +181,29 @@ export class JobDetail implements OnDestroy {
 
   ngOnDestroy(): void {
     this.detail.close();
+  }
+
+  /** POST /api/jobs/{id}/retry, then a toast that opens the new job. */
+  protected retry(): void {
+    const j = this.job();
+    if (!j || this.retrying()) return;
+    this.retrying.set(true);
+    this.http.post<{ jobId: string }>(`/api/jobs/${j.jobId}/retry`, null).subscribe({
+      next: (result) => {
+        this.retrying.set(false);
+        this.toasts.show({
+          tone: 'success',
+          title: 'Retry queued',
+          text: `“${j.draft.title}”`,
+          action: 'View job',
+          onAction: () => void this.router.navigate(['/jobs', result.jobId], { queryParamsHandling: 'preserve' }),
+        });
+      },
+      error: () => {
+        this.retrying.set(false);
+        this.toasts.show({ tone: 'danger', title: "The job wasn't retried", text: "Tutti on this computer didn't answer. Try again." });
+      },
+    });
   }
 
   protected close(): void {

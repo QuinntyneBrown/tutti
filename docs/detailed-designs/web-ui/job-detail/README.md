@@ -15,7 +15,7 @@ Selecting a job row, or opening `/jobs/:id` from a link or a toast, draws the jo
 - **`JobDetail`** (`src/app/jobs/job-detail/`) — `tutti-drawer` (wide, unpadded, `role=dialog`, `aria-modal`, focus trap, Escape closes) with `tutti-kind-tag`, `tutti-status-label` (shown as `Cancelling` while a cancel is pending) and `tutti-priority-tag` in the eyebrow. The body is `tutti-status-track`, a `tutti-description-list` of `tutti-fact` rows, a `<details>` prompt, a `tutti-drawer-section` "History" and `tutti-output-log` ("Live output · Streaming from …" while running, "Output · From … · n lines" after). Computers are named from `NodeInfoStore` for this computer and `computer <8 chars>` for peers until peer names arrive with slice 051. Dependency titles come from `JobsStore`; each is a link to its own drawer.
 - **States** — loading shows `tutti-skeleton` rows with `aria-busy`; error shows a danger `tutti-inline-message` "Couldn't load the job." with **Try again**; a failed job leads with "Failed on attempt n of m · the agent exited with code c."; a cancelled job with its reason.
 - **Job not found (AC4)** — `FactoryPage` swaps its main content for `tutti-error-page` "Job not found" with **Back to jobs** (`routerLink="/jobs"`) while `JobDetailStore.state()` is `not-found`; the drawer renders nothing.
-- **Cancel and Retry (AC3, AC5)** — shown only when the status allows them, so a `Succeeded` job never shows either. **Cancel job** and its dialog are described in [Cancel jobs across the factory](../../lifecycle/cancel/README.md); Retry arrives with slice 055.
+- **Cancel and Retry (AC3, AC5)** — shown only when the status allows them, so a `Succeeded` job never shows either. **Cancel job** and its dialog are described in [Cancel jobs across the factory](../../lifecycle/cancel/README.md); **Retry** is described in [Retry failed and cancelled jobs](../../lifecycle/retry/README.md).
 
 ## Requirements
 
@@ -58,6 +58,6 @@ A 404 shows the not-found page; a 200 draws the drawer and starts reading output
 
 ## Notes
 
-- Live output (L2-038 AC1, AC2) comes with slices 062 and 063; Cancel (AC5) with 054 ([design](../../lifecycle/cancel/README.md)); Retry with 055.
+- Live output (L2-038 AC1, AC2) comes with slices 062 and 063; Cancel (AC5) with 054 ([design](../../lifecycle/cancel/README.md)); Retry with 055 ([design](../../lifecycle/retry/README.md)).
 - The earlier scheme `/?job=<id>` was replaced by `/jobs/:id`, as in L2-038.
 - Mocks: `docs/mocks/dialogs/job-detail` (default, busy, succeeded, failed, job-failed, cancelling, not-found). Design system: `drawer`, `status-track`, `description-list`, `output-log`, `error-page`.
