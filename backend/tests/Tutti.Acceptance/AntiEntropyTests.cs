@@ -115,6 +115,9 @@ public sealed class AntiEntropyTests : IAsyncDisposable
         var (a, b) = await MembersAsync("a", "b") is var n ? (n[0], n[1]) : default;
         _network.DropWhen = (from, to) => to == "b";
         for (var i = 0; i < 2500; i++) Create(a, $"Bulk {i}");
+        // Each event goes out twice, 60 ms apart (L2-050): let the second copies be dropped too, so b misses all 2500.
+        for (var i = 0; i < 4; i++) { await Task.Delay(50); _time.Advance(TimeSpan.FromMilliseconds(50)); }
+        await Task.Delay(200);
         _network.DropWhen = null;
 
         await Drive(() => Store(b).CountEvents() == 2500, stepMs: 50);

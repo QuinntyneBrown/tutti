@@ -160,7 +160,9 @@ public sealed class LeaseTests : IAsyncDisposable
         _network.Heal();
         await Drive(() => JobOn(b, id)?.Status == JobStatus.Queued || JobOn(b, id)?.AttemptCount == 1);
         var learned = _time.GetUtcNow();
-        await Drive(() => stopped.Task.IsCompleted && b.Services.GetRequiredService<JobWorker>().RunningCount == 0);
+        // The superseded run has stopped. (b, the only accepting node, may then claim the requeued job afresh: that is a
+        // new attempt, not the old run.)
+        await Drive(() => stopped.Task.IsCompleted && b.Logs.Messages.Any(m => m.Contains($"Job {id}: stopped")));
         Assert.True(_time.GetUtcNow() - learned <= TimeSpan.FromSeconds(5), $"took {(_time.GetUtcNow() - learned).TotalMilliseconds} ms of node time");
 
         await Settle(3_000);

@@ -51,6 +51,12 @@ public sealed class LedgerReplicator(
     /// window: a lost one would let two nodes each think they won (L2-045). Copies are stored once.
     /// </summary>
     public const int ClaimCopies = 3;
+
+    /// <summary>
+    /// Every other event is sent twice, <see cref="RepeatEvery"/> apart (L2-050 AC1): with 2 % loss, one copy misses some
+    /// peer for about half of all jobs in a 32-node factory, and anti-entropy would take seconds to repair it.
+    /// </summary>
+    public const int EventCopies = 2;
     public static readonly TimeSpan RepeatEvery = TimeSpan.FromMilliseconds(60);
 
     private readonly Channel<LedgerEvent> _outbox = Channel.CreateUnbounded<LedgerEvent>(new UnboundedChannelOptions { SingleReader = true });
@@ -110,7 +116,7 @@ public sealed class LedgerReplicator(
         try
         {
             await mesh.Transport.SendMulticastAsync(mesh.Sender.Seal(new LedgerEvents(payload)), ct);
-            if (e is JobClaimIntent or JobClaimed) _ = RepeatAsync(mesh, payload, ct);
+            _ = RepeatAsync(mesh, payload, e is JobClaimIntent or JobClaimed ? ClaimCopies : EventCopies, ct);
             return;
         }
         catch (MessageTooLargeException) { }
@@ -130,18 +136,18 @@ public sealed class LedgerReplicator(
     }
 
     // Each copy is sealed afresh, so the replay guard takes it as a new datagram.
-    private async Task RepeatAsync(ActiveMesh mesh, byte[] payload, CancellationToken ct)
+    private async Task RepeatAsync(ActiveMesh mesh, byte[] payload, int copies, CancellationToken ct)
     {
         try
         {
-            for (var copy = 1; copy < ClaimCopies; copy++)
+            for (var copy = 1; copy < copies; copy++)
             {
                 await Task.Delay(RepeatEvery, time, ct);
                 await mesh.Transport.SendMulticastAsync(mesh.Sender.Seal(new LedgerEvents(payload)), ct);
             }
         }
         catch (OperationCanceledException) { }
-        catch (Exception ex) { logger.LogDebug(ex, "Could not repeat a claim event"); }
+        catch (Exception ex) { logger.LogDebug(ex, "Could not repeat a ledger event"); }
     }
 
     private async Task SendAsync(ActiveMesh mesh, Guid peer, IPEndPoint to, byte[] payload, LedgerEvent e)
