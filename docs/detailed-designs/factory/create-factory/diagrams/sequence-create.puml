@@ -1,0 +1,37 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Creating a factory — Create a factory
+
+actor "Owner" as o
+box "Backend — Tutti.Node" #D1FADF
+  participant "FactoryEndpoints" as api
+  participant "FactoryService" as s
+  participant "CurrentFactory" as c
+end box
+participant "ISecretStore" as store
+database "factory_membership" as db
+o -> api : POST /api/factory {"name": "Studio"}
+api -> s : Create("Studio")
+alt name invalid
+  s --> api : errors[name]
+  api --> o : 400 problem details
+else already a member
+  s --> api : conflict
+  api --> o : 409
+else
+  s -> s : secret = 32 random bytes\nfactoryId = HKDF(secret, "tutti-factory-id")[0..16]
+  s -> store : WriteAsync("factory-<id>", secret)
+  s -> db : insert id, name, entry name
+  s -> c : Set(membership)
+  api --> o : 201 {factoryId, name}
+end
+@enduml

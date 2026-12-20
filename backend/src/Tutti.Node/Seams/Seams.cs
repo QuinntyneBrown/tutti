@@ -79,6 +79,9 @@ public interface IDiskSpace
     long FreeBytes(string path);
 }
 
+/// <summary>The credential store could not read, write or delete a secret.</summary>
+public sealed class SecretStoreException(string message, Exception? inner = null) : Exception(message, inner);
+
 /// <summary>The operating system's credential store, for the factory secret (L1-014).</summary>
 public interface ISecretStore
 {

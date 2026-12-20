@@ -116,7 +116,7 @@ Work the epics in this order:
 | 035 | [Chunked payload transfer](035-chunked-transfers.md) | Slice | Completed |
 | 036 | [Peer input hardening](036-peer-input-hardening.md) | Slice | Completed |
 | 037 | [Epic: Factory membership](037-epic-factory-membership.md) | Epic | Open |
-| 038 | [Create a factory and keep its secret safe](038-create-factory.md) | Slice | Open |
+| 038 | [Create a factory and keep its secret safe](038-create-factory.md) | Slice | Completed |
 | 039 | [Join codes and joining a factory](039-join-codes-and-joining.md) | Slice | Open |
 | 040 | [Welcome state with create and join dialogs](040-welcome-create-and-join.md) | Slice | Open |
 | 041 | [Leave a factory](041-leave-factory.md) | Slice | Open |

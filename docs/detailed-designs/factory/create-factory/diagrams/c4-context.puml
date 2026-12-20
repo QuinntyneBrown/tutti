@@ -1,0 +1,13 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Create a factory
+
+Person(owner, "Owner", "Starts a factory on this computer")
+System(node, "Tutti node", "Creates the factory and announces itself in it")
+System_Ext(store, "OS credential store", "Windows Credential Manager, macOS Keychain, Linux Secret Service")
+System_Ext(lan, "Local network", "Peers that hear the node's announcements")
+Rel(owner, node, "POST /api/factory {name}", "HTTPS on localhost")
+Rel(node, store, "Writes and reads the 256-bit secret")
+Rel(node, lan, "Encrypted Announce every 2 s")
+@enduml

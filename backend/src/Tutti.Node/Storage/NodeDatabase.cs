@@ -71,6 +71,16 @@ public sealed class NodeDatabase(IAppDataPaths paths)
             body      TEXT NOT NULL
         );
         """,
+        // L2-004: the factory this node is in. The secret is in the credential store under secret_entry, never here.
+        """
+        CREATE TABLE factory_membership (
+            singleton    INTEGER PRIMARY KEY CHECK (singleton = 1),
+            factory_id   TEXT NOT NULL,
+            name         TEXT NOT NULL,
+            secret_entry TEXT NOT NULL,
+            created_at   INTEGER NOT NULL
+        );
+        """,
     ];
 
     public SqliteConnection Open()

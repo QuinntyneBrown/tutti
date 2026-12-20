@@ -1,0 +1,52 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Create a factory
+
+class FactoryService {
+  +MaxName = 64
+  +Create(name): CreateFactoryResult
+  +Restore(): FactoryMembership?
+  +{static} DeriveId(secret): Guid
+}
+class CreateFactoryResult <<record>> {
+  +Membership: FactoryMembership?
+  +Errors: Dictionary
+  +Conflict: bool
+}
+class FactoryMembership <<record>> {
+  +FactoryId: Guid
+  +Name: string
+  +Secret: byte[32]
+}
+interface ISecretStore {
+  +ReadAsync(name): byte[]?
+  +WriteAsync(name, secret)
+  +DeleteAsync(name)
+}
+class WindowsCredentialStore
+class MacKeychainStore
+class LinuxSecretServiceStore
+class OwnerOnlyFileStore
+class CurrentFactory {
+  +Membership
+  +Set(m)
+}
+FactoryService ..> ISecretStore
+FactoryService ..> CurrentFactory
+FactoryService ..> CreateFactoryResult
+CreateFactoryResult o-- FactoryMembership
+ISecretStore <|.. WindowsCredentialStore
+ISecretStore <|.. MacKeychainStore
+ISecretStore <|.. LinuxSecretServiceStore
+ISecretStore <|.. OwnerOnlyFileStore
+LinuxSecretServiceStore ..> OwnerOnlyFileStore : falls back to
+@enduml

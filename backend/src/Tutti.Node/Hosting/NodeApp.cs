@@ -104,6 +104,10 @@ public static class NodeApp
         builder.Services.AddSingleton<Tutti.Node.Output.RemoteOutputPublisher>();
         builder.Services.AddSingleton<Tutti.Node.Output.RemoteOutputClient>();
         builder.Services.AddHostedService<Tutti.Node.Output.RemoteOutputAttachment>(); // L2-038 AC1: output from peers
+        builder.Services.AddSingleton<ISecretStore>(sp => Adapters.SecretStores.ForCurrentPlatform(
+            sp.GetRequiredService<IAppDataPaths>(), sp.GetRequiredService<ILoggerFactory>()));
+        builder.Services.AddSingleton<Tutti.Node.Factory.FactoryService>();
+        builder.Services.AddHostedService<Tutti.Node.Factory.FactoryRestore>(); // L2-004: rejoin after a restart
         builder.Services.AddHostedService<Tutti.Node.Presence.PresenceService>();
         configure?.Invoke(builder);
 
@@ -117,7 +121,7 @@ public static class NodeApp
         app.UseMiddleware<LocalApiProtection>();
         app.UseStaticFiles(new StaticFileOptions { FileProvider = new ShellHidingFileProvider(files) });
 
-        app.MapGroup("/api").MapNodeEndpoints().MapJobEndpoints().MapEventEndpoints();
+        app.MapGroup("/api").MapNodeEndpoints().MapJobEndpoints().MapEventEndpoints().MapFactoryEndpoints();
         app.MapFallback("/api/{**path}", () => Results.NotFound());
 
         // L2-042 AC2: "/" and any other path is a client-side route, so it gets the app shell.

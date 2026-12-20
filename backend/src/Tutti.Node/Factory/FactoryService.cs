@@ -1,0 +1,150 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+using Tutti.Node.Seams;
+using Tutti.Node.Storage;
+
+namespace Tutti.Node.Factory;
+
+/// <summary>The outcome of creating a factory: the membership, the invalid fields, or a conflict.</summary>
+public sealed record CreateFactoryResult(FactoryMembership? Membership, Dictionary<string, string[]> Errors, bool Conflict)
+{
+    public static CreateFactoryResult Invalid(string message) => new(null, new() { ["name"] = [message] }, false);
+}
+
+/// <summary>
+/// Creates the factory and restores it after a restart (L2-004). The secret goes only to the credential store;
+/// the database keeps the factory ID, the name and the name of the secret's entry.
+/// </summary>
+public sealed class FactoryService(NodeDatabase database, ISecretStore secrets, CurrentFactory current, TimeProvider time, ILogger<FactoryService> logger)
+{
+    public const int MaxName = 64;
+    public const int SecretBytes = 32;
+    private readonly SemaphoreSlim _gate = new(1, 1);
+
+    /// <summary>The factory ID: the first 16 bytes of HKDF-SHA256(secret, info "tutti-factory-id").</summary>
+    public static Guid DeriveId(ReadOnlySpan<byte> secret)
+    {
+        Span<byte> id = stackalloc byte[16];
+        HKDF.DeriveKey(HashAlgorithmName.SHA256, secret, id, salt: [], info: "tutti-factory-id"u8);
+        return new Guid(id);
+    }
+
+    public static string EntryFor(Guid factoryId) => $"factory-{factoryId}";
+
+    /// <summary>Validates a <c>{ "name": ... }</c> body; returns the trimmed name or the field errors.</summary>
+    public static (string? Name, Dictionary<string, string[]> Errors) ParseName(JsonElement root)
+    {
+        var errors = new Dictionary<string, string[]>();
+        if (root.ValueKind != JsonValueKind.Object) return (null, new() { ["name"] = ["The body must be a JSON object with a name."] });
+        foreach (var p in root.EnumerateObject())
+            if (p.Name != "name") errors[p.Name] = ["Unknown property."];
+        string? name = null;
+        if (!root.TryGetProperty("name", out var value) || value.ValueKind == JsonValueKind.Null) errors["name"] = ["Required."];
+        else if (value.ValueKind != JsonValueKind.String) errors["name"] = ["Must be text."];
+        else
+        {
+            var raw = value.GetString()!;
+            if (string.IsNullOrWhiteSpace(raw)) errors["name"] = ["Required."];
+            else if (raw.Trim().Length > MaxName) errors["name"] = [$"Must be at most {MaxName} characters."];
+            else name = raw.Trim();
+        }
+        return errors.Count == 0 ? (name, errors) : (null, errors);
+    }
+
+    /// <summary>Creates the factory. Throws <see cref="SecretStoreException"/> when the credential store fails.</summary>
+    public async Task<CreateFactoryResult> CreateAsync(string name, CancellationToken cancellationToken)
+    {
+        await _gate.WaitAsync(cancellationToken);
+        try
+        {
+            if (current.Membership is not null || ReadRow() is not null) return new(null, [], Conflict: true);
+
+            var secret = RandomNumberGenerator.GetBytes(SecretBytes);
+            var factoryId = DeriveId(secret);
+            var entry = EntryFor(factoryId);
+            // The secret is written first, so a stored row never points at a missing secret.
+            await secrets.WriteAsync(entry, secret, cancellationToken);
+            try
+            {
+                InsertRow(factoryId, name, entry);
+            }
+            catch
+            {
+                await secrets.DeleteAsync(entry, CancellationToken.None);
+                throw;
+            }
+
+            var membership = new FactoryMembership(factoryId, name, secret);
+            current.Set(membership);
+            logger.LogInformation("Created factory {FactoryName} ({FactoryId})", name, factoryId);
+            return new(membership, [], false);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    /// <summary>Rejoins the stored factory after a restart, if its secret is still in the credential store.</summary>
+    public async Task<FactoryMembership?> RestoreAsync(CancellationToken cancellationToken)
+    {
+        var row = ReadRow();
+        if (row is null) return null;
+        var (factoryId, name, entry) = row.Value;
+
+        byte[]? secret;
+        try { secret = await secrets.ReadAsync(entry, cancellationToken); }
+        catch (SecretStoreException ex)
+        {
+            logger.LogError("The factory secret {Entry} could not be read: {Error}. This computer stays out of factory {FactoryId}.", entry, ex.Message, factoryId);
+            return null;
+        }
+        if (secret is null || secret.Length != SecretBytes || DeriveId(secret) != factoryId)
+        {
+            logger.LogError("The factory secret {Entry} is missing from the credential store or does not match. This computer stays out of factory {FactoryId}.",
+                entry, factoryId);
+            return null;
+        }
+
+        var membership = new FactoryMembership(factoryId, name, secret);
+        current.Set(membership);
+        logger.LogInformation("Rejoined factory {FactoryName} ({FactoryId})", name, factoryId);
+        return membership;
+    }
+
+    private (Guid FactoryId, string Name, string Entry)? ReadRow()
+    {
+        using var connection = database.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT factory_id, name, secret_entry FROM factory_membership WHERE singleton = 1;";
+        using var reader = command.ExecuteReader();
+        return reader.Read() ? (Guid.Parse(reader.GetString(0)), reader.GetString(1), reader.GetString(2)) : null;
+    }
+
+    private void InsertRow(Guid factoryId, string name, string entry)
+    {
+        using var connection = database.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            INSERT INTO factory_membership (singleton, factory_id, name, secret_entry, created_at)
+            VALUES (1, $id, $name, $entry, $at);
+            """;
+        command.Parameters.AddWithValue("$id", factoryId.ToString());
+        command.Parameters.AddWithValue("$name", name);
+        command.Parameters.AddWithValue("$entry", entry);
+        command.Parameters.AddWithValue("$at", time.GetUtcNow().ToUnixTimeMilliseconds());
+        command.ExecuteNonQuery();
+    }
+}
+
+/// <summary>Rejoins the stored factory at start-up (L2-004).</summary>
+public sealed class FactoryRestore(FactoryService factories, CurrentNode node, ILogger<FactoryRestore> logger) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        if (node.Identity is null) return; // storage is unavailable: nothing to restore from
+        try { await factories.RestoreAsync(stoppingToken); }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { }
+        catch (Exception ex) { logger.LogError("Could not restore the factory: {Error}", ex.Message); }
+    }
+}

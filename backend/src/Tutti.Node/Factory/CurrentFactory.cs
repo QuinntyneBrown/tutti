@@ -1,7 +1,11 @@
 namespace Tutti.Node.Factory;
 
 /// <summary>The factory this node belongs to: its ID, its name and its secret (L1-002).</summary>
-public sealed record FactoryMembership(Guid FactoryId, string Name, byte[] Secret);
+public sealed record FactoryMembership(Guid FactoryId, string Name, byte[] Secret)
+{
+    /// <summary>Never prints the secret (L2-004 AC4).</summary>
+    public override string ToString() => $"FactoryMembership {{ FactoryId = {FactoryId}, Name = {Name} }}";
+}
 
 /// <summary>
 /// The current membership, or none. Creating, joining and leaving a factory (038-041) set and clear it;

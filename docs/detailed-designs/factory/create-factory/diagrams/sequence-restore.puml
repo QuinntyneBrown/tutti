@@ -1,0 +1,33 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Rejoining after a restart — Create a factory
+
+box "Backend — Tutti.Node" #D1FADF
+  participant "FactoryRestore" as r
+  participant "FactoryService" as s
+  participant "CurrentFactory" as c
+  participant "PresenceService" as p
+end box
+participant "ISecretStore" as store
+database "factory_membership" as db
+p -> c : WaitAsync
+r -> s : Restore()
+s -> db : read row
+s -> store : ReadAsync(entry)
+alt secret found and its ID matches
+  s -> c : Set(membership)
+  c --> p : membership
+  p -> p : announce in the factory
+else missing or wrong
+  s -> s : log error, stay out of the factory
+end
+@enduml

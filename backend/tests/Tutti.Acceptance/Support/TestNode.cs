@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Tutti.Testing;
 
@@ -62,6 +63,18 @@ public sealed class TestNode : WebApplicationFactory<Program>
         return this;
     }
 
+    private FakeSecretStore? _secrets;
+
+    /// <summary>Uses this credential store, for example to keep a factory secret across a restart; call before first use.</summary>
+    public TestNode WithSecrets(FakeSecretStore secrets)
+    {
+        _secrets = secrets;
+        return this;
+    }
+
+    /// <summary>The node's fake credential store.</summary>
+    public FakeSecretStore Secrets => Services.GetRequiredService<FakeSecretStore>();
+
     /// <summary>The network interfaces the node sees; call before the node is first used.</summary>
     public TestNode WithInterfaces(params Tutti.Node.Seams.NetworkInterfaceInfo[] interfaces)
     {
@@ -113,6 +126,8 @@ public sealed class TestNode : WebApplicationFactory<Program>
         builder.ConfigureTestServices(services =>
         {
             services.AddTuttiFakes(_network, _meshName, _time);
+            if (_secrets is not null)
+                services.RemoveAll<FakeSecretStore>().AddSingleton(_secrets);
             if (_interfaces is not null)
                 services.AddSingleton(new FakeNetworkInterfaces { Interfaces = _interfaces });
         });

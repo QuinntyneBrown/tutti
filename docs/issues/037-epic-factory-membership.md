@@ -12,7 +12,7 @@ Journeys served: J02, J03, J04.
 
 Tick a slice when its issue is Completed. Each slice is no more than 4 days.
 
-- [ ] [038 — Create a factory and keep its secret safe](038-create-factory.md) — 3 days
+- [x] [038 — Create a factory and keep its secret safe](038-create-factory.md) — 3 days
 - [ ] [039 — Join codes and joining a factory](039-join-codes-and-joining.md) — 3 days
 - [ ] [040 — Welcome state with create and join dialogs](040-welcome-create-and-join.md) — 3.5 days
 - [ ] [041 — Leave a factory](041-leave-factory.md) — 3 days

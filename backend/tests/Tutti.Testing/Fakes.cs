@@ -82,11 +82,15 @@ public sealed class FakeSecretStore : ISecretStore
 {
     public ConcurrentDictionary<string, byte[]> Secrets { get; } = new();
 
+    /// <summary>Makes every write fail, as a locked or missing credential store would.</summary>
+    public bool FailWrites { get; set; }
+
     public Task<byte[]?> ReadAsync(string name, CancellationToken cancellationToken) =>
         Task.FromResult(Secrets.TryGetValue(name, out var v) ? v.ToArray() : null);
 
     public Task WriteAsync(string name, byte[] secret, CancellationToken cancellationToken)
     {
+        if (FailWrites) throw new SecretStoreException("The credential store is locked.");
         Secrets[name] = secret.ToArray();
         return Task.CompletedTask;
     }

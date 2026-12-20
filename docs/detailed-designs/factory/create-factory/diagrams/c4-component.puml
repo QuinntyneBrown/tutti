@@ -1,0 +1,23 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Create a factory
+
+Container_Boundary(n, "Tutti node") {
+  Component(api, "FactoryEndpoints", "Minimal API", "POST and GET /api/factory")
+  Component(service, "FactoryService", "Service", "Validates the name, makes the secret, derives the ID")
+  Component(restore, "FactoryRestore", "Hosted service", "Rejoins after a restart")
+  Component(current, "CurrentFactory", "Holder", "The membership presence waits for")
+  Component(presence, "PresenceService", "Hosted service", "Announces in the factory")
+  ComponentDb(db, "factory_membership", "SQLite", "ID, name, secret entry name")
+}
+System_Ext(store, "ISecretStore", "OS credential store or owner-only file")
+Rel(api, service, "Create(name)")
+Rel(service, store, "WriteAsync(entry, secret)")
+Rel(service, db, "Insert")
+Rel(service, current, "Set(membership)")
+Rel(restore, db, "Read")
+Rel(restore, store, "ReadAsync(entry)")
+Rel(restore, current, "Set(membership)")
+Rel(presence, current, "WaitAsync")
+@enduml
