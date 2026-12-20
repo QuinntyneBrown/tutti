@@ -132,6 +132,7 @@ public sealed class PresenceTests : IAsyncDisposable
         Assert.Equal(1, (await PeerOf(b, a))!.Value.GetProperty("freeSlots").GetInt32());
 
         var client = await a.CreateSessionClientAsync();
+        await client.PutAsJsonAsync("/api/node/settings", new JsonObject { ["accepting"] = true }); // the owner's consent (L2-049)
         var submitted = await client.PostAsJsonAsync("/api/jobs", new JsonObject { ["kind"] = "implement", ["title"] = "Busy", ["prompt"] = "Work" });
         var jobId = (await submitted.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid();
         await TestNode.Eventually(() => a.Services.GetRequiredService<Tutti.Node.Worker.JobWorker>().RunningCount == 1);

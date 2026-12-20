@@ -1,6 +1,6 @@
 # 048 — Owner consent to accept jobs
 
-**Status:** Open · **Claimed by:** stream B · **Type:** Slice · **Journey:** J06 · **Effort:** 2.5 days
+**Status:** Completed · **Type:** Slice · **Journey:** J06 · **Effort:** 2.5 days
 
 Epic: [043 — Replicated ledger and distributed scheduling](043-epic-distributed-scheduling.md)
 
@@ -16,7 +16,8 @@ Update these in [L2](../specs/L2.md) (definition of done step 1): add a **Status
 
 ## Design
 
-- Detailed design to write: `docs/detailed-designs/scheduling/owner-consent/README.md`
+- Detailed design: [`docs/detailed-designs/scheduling/owner-consent/README.md`](../detailed-designs/scheduling/owner-consent/README.md)
+- Magic Patterns: Tutti App design, `AcceptJobsDialog` (default and busy)
 - Mocks: `docs/mocks/dialogs/accept-jobs`
 
 ## Depends on
@@ -39,11 +40,17 @@ Write each test first and watch it fail for the expected reason.
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI)
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI) — the AcceptJobsDialog (default, busy) is the design; the dialog was built on `@tutti/components` during the cut-over
+- [x] 4. HTML mocks match the design (UI) — `docs/mocks/dialogs/accept-jobs` (default, busy) already match; no change
+- [x] 5. Design system updated (UI) — `dialog` and `consent-list` already cover it; nothing new
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+
+## Notes
+
+- 2026-12-19: completed. Acceptance tests: `backend/tests/Tutti.Acceptance/OwnerConsentTests.cs` (AC1: a joined node claims nothing until `accepting: true`, which records `consentedAt`; a node on its own still runs its own jobs; AC3: the agent's start info has no shell, verb or user name) and `settings-drawer.spec.ts` (AC2: consent dialog, Not now, failure, and the busy state). The AC3 test passed on first run: the runner already met it, and the test now guards it.
+- Opening the dialog from the computers strip belongs to slice 051 (stream C), which renders the strip.
+- `PresenceTests` and `NodeSettingsTests` that run jobs on factory members now turn accepting on first, as an owner would.

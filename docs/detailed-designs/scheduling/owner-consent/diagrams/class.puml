@@ -1,0 +1,38 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Owner consent to accept jobs
+
+class NodeSettingsStore {
+  +Current: NodeSettings
+  +Save(settings, acceptingChosen): NodeSettings
+}
+class Stored <<record>> {
+  +Accepting: bool?
+  +ConsentedAt: DateTimeOffset?
+}
+class CurrentFactory {
+  +Membership: FactoryMembership?
+}
+class ProcessRunner {
+  +StartInfo(spec): ProcessStartInfo
+}
+NodeSettingsStore --> Stored
+NodeSettingsStore --> CurrentFactory : default accepting
+note right of Stored
+  Accepting null = owner has not chosen:
+  on while on its own, off in a factory
+end note
+note right of ProcessRunner
+  No shell, no Verb, no UserName:
+  the agent runs as the node's user
+end note
+@enduml

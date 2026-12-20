@@ -14,9 +14,12 @@ public sealed partial class ProcessRunner(TimeProvider time, ILogger<ProcessRunn
 {
     public static readonly TimeSpan StopGrace = TimeSpan.FromSeconds(5);
 
-    public async Task<ProcessResult> RunAsync(ProcessSpec spec, Func<string, ValueTask>? onOutput, CancellationToken cancellationToken)
+    /// <summary>
+    /// How a child starts: directly (no shell), as the node's own user — no <c>UserName</c>, no elevation
+    /// <c>Verb</c> such as <c>runas</c> (L2-049 AC3) — with the arguments as a list (L2-028 AC4).
+    /// </summary>
+    public static ProcessStartInfo StartInfo(ProcessSpec spec)
     {
-        RealWorldGuard.Check($"a child process ({Path.GetFileName(spec.FileName)})");
         var info = new ProcessStartInfo(spec.FileName)
         {
             UseShellExecute = false,
@@ -30,6 +33,13 @@ public sealed partial class ProcessRunner(TimeProvider time, ILogger<ProcessRunn
         if (spec.Environment is not null)
             foreach (var (k, v) in spec.Environment)
                 if (v is null) info.Environment.Remove(k); else info.Environment[k] = v;
+        return info;
+    }
+
+    public async Task<ProcessResult> RunAsync(ProcessSpec spec, Func<string, ValueTask>? onOutput, CancellationToken cancellationToken)
+    {
+        RealWorldGuard.Check($"a child process ({Path.GetFileName(spec.FileName)})");
+        var info = StartInfo(spec);
 
         using var process = new Process { StartInfo = info };
         try

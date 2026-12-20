@@ -17,7 +17,8 @@ public sealed record NodeSettings(
     int Slots,
     IReadOnlyList<JobKind> Kinds,
     IReadOnlyList<string> Labels,
-    IReadOnlyList<AgentSettings> Agents)
+    IReadOnlyList<AgentSettings> Agents,
+    DateTimeOffset? ConsentedAt = null)
 {
     public const int MinSlots = 1;
     public const int MaxSlots = 8;
@@ -120,7 +121,7 @@ public static partial class NodeSettingsParser
         }
 
         if (errors.Count > 0) return (null, errors);
-        return (new NodeSettings(name, accepting, slots, kinds, labels, agents.OrderBy(x => x.Name, StringComparer.Ordinal).ToList()), errors);
+        return (new NodeSettings(name, accepting, slots, kinds, labels, agents.OrderBy(x => x.Name, StringComparer.Ordinal).ToList(), current.ConsentedAt), errors);
     }
 
     private static AgentSettings? ParseAgent(JsonElement e, string field, IReadOnlyList<string> agentNames, Action<string, string> error)
@@ -178,10 +179,19 @@ public static partial class NodeSettingsParser
 
 /// <summary>
 /// This node's settings (L2-024, L2-040), kept in the node database; the name is the node identity's name.
-/// A node starts accepting, with <c>Tutti:Worker:Slots</c> slots (default 1), every kind, no labels and no
-/// agent overrides. Owner consent (accepting off until confirmed, L2-049) comes with slice 048.
+/// A node starts with <c>Tutti:Worker:Slots</c> slots (default 1), every kind, no labels and no agent overrides.
+/// Until the owner chooses, accepting is on only while the node is on its own, running its own jobs (L2-010 AC3):
+/// a member of a factory takes no work until the owner turns accepting on (L2-049 AC1). The first time they
+/// do, the time of their consent is recorded.
 /// </summary>
-public sealed class NodeSettingsStore(NodeDatabase database, CurrentNode current, AgentRegistry agents, IConfiguration configuration, IRealtimeNotifier realtime)
+public sealed class NodeSettingsStore(
+    NodeDatabase database,
+    CurrentNode current,
+    Factory.CurrentFactory factory,
+    AgentRegistry agents,
+    IConfiguration configuration,
+    IRealtimeNotifier realtime,
+    TimeProvider time)
 {
     private static readonly JsonSerializerOptions Json = Ledger.LedgerJson.Options;
     private readonly Lock _gate = new();
@@ -195,8 +205,10 @@ public sealed class NodeSettingsStore(NodeDatabase database, CurrentNode current
         get
         {
             var stored = Load();
-            return new NodeSettings(current.Identity?.Name ?? Environment.MachineName, stored.Accepting, stored.Slots, stored.Kinds, stored.Labels,
-                agents.Profiles.Select(p => stored.Agents.FirstOrDefault(a => a.Name == p.Name) ?? new AgentSettings(p.Name)).ToList());
+            return new NodeSettings(current.Identity?.Name ?? Environment.MachineName, stored.Accepting ?? factory.Membership is null,
+                stored.Slots, stored.Kinds, stored.Labels,
+                agents.Profiles.Select(p => stored.Agents.FirstOrDefault(a => a.Name == p.Name) ?? new AgentSettings(p.Name)).ToList(),
+                stored.ConsentedAt);
         }
     }
 
@@ -210,13 +222,19 @@ public sealed class NodeSettingsStore(NodeDatabase database, CurrentNode current
             }
             : profile;
 
-    /// <summary>Saves the settings, renames the node when the name changed, and tells the UI and the worker.</summary>
-    public NodeSettings Save(NodeSettings settings)
+    /// <summary>
+    /// Saves the settings, renames the node when the name changed, and tells the UI and the worker.
+    /// <paramref name="acceptingChosen"/> is false when the owner did not set accepting, so the default stays in force.
+    /// </summary>
+    public NodeSettings Save(NodeSettings settings, bool acceptingChosen = true)
     {
         lock (_gate)
         {
-            var stored = new Stored(settings.Accepting, settings.Slots, settings.Kinds, settings.Labels,
-                settings.Agents.Where(a => a.DefaultModel is not null || a.TimeoutSeconds is not null).ToList());
+            var before = Load();
+            var accepting = acceptingChosen ? settings.Accepting : before.Accepting;
+            var consentedAt = before.ConsentedAt ?? (accepting == true ? time.GetUtcNow() : null);
+            var stored = new Stored(accepting, settings.Slots, settings.Kinds, settings.Labels,
+                settings.Agents.Where(a => a.DefaultModel is not null || a.TimeoutSeconds is not null).ToList(), consentedAt);
             using var connection = database.Open();
             using var tx = connection.BeginTransaction();
             using (var write = connection.CreateCommand())
@@ -249,8 +267,8 @@ public sealed class NodeSettingsStore(NodeDatabase database, CurrentNode current
         lock (_gate)
         {
             if (_stored is not null) return _stored;
-            var defaults = new Stored(true, Math.Clamp(configuration.GetSection(WorkerOptions.Section).Get<WorkerOptions>()?.Slots ?? 1, NodeSettings.MinSlots, NodeSettings.MaxSlots),
-                Enum.GetValues<JobKind>(), [], []);
+            var defaults = new Stored(null, Math.Clamp(configuration.GetSection(WorkerOptions.Section).Get<WorkerOptions>()?.Slots ?? 1, NodeSettings.MinSlots, NodeSettings.MaxSlots),
+                Enum.GetValues<JobKind>(), [], [], null);
             if (current.Identity is null) return defaults; // storage is not ready (or unavailable): defaults, not cached
             using var connection = database.Open();
             var body = NodeDatabase.Scalar(connection, "SELECT body FROM node_settings WHERE singleton = 1;") as string;
@@ -259,7 +277,9 @@ public sealed class NodeSettingsStore(NodeDatabase database, CurrentNode current
         }
     }
 
-    private sealed record Stored(bool Accepting, int Slots, IReadOnlyList<JobKind> Kinds, IReadOnlyList<string> Labels, IReadOnlyList<AgentSettings> Agents);
+    /// <summary>What is saved. <see cref="Accepting"/> is null until the owner chooses.</summary>
+    private sealed record Stored(bool? Accepting, int Slots, IReadOnlyList<JobKind> Kinds, IReadOnlyList<string> Labels,
+        IReadOnlyList<AgentSettings> Agents, DateTimeOffset? ConsentedAt = null);
 }
 
 /// <summary>

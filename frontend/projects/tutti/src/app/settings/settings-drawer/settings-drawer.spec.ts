@@ -171,6 +171,21 @@ describe('Settings drawer', () => {
       expect(switchNamed(drawer, 'Accept jobs from Studio').getAttribute('aria-checked')).toBe('true');
     });
 
+    // MP AcceptJobsDialog busy state: while the node answers, confirm is busy and Not now is disabled.
+    it('is busy while the node turns accepting on', async () => {
+      const { app, drawer } = await settings();
+      switchNamed(drawer, 'Accept jobs from Studio').click();
+      await app.stable();
+      const consent = dialogTitled('Let Studio run jobs on this computer?')!;
+      buttonNamed(consent, 'I understand, accept jobs').click();
+      await app.stable();
+      expect(buttonNamed(consent, 'I understand, accept jobs').getAttribute('aria-busy')).toBe('true');
+      expect(buttonNamed(consent, 'Not now').hasAttribute('disabled')).toBe(true);
+      app.pending('/api/node/settings', 'PUT')[0].flush({ ...SETTINGS, accepting: true });
+      await app.stable();
+      expect(switchNamed(drawer, 'Accept jobs from Studio').getAttribute('aria-checked')).toBe('true');
+    });
+
     it('stays off with "Not now"', async () => {
       const { app, drawer } = await settings();
       switchNamed(drawer, 'Accept jobs from Studio').click();

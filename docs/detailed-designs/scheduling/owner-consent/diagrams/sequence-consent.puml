@@ -1,0 +1,42 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Consent to accept jobs — Owner consent to accept jobs
+
+actor Owner as o
+box "Frontend — Angular" #DBEAFE
+  participant "SettingsDrawer" as d
+  participant "AcceptJobsDialog" as dlg
+end box
+box "Backend — Tutti.Node" #D1FADF
+  participant "NodeEndpoints" as e
+  participant "NodeSettingsStore" as s
+  participant "JobWorker" as w
+end box
+note over s : joined, never chosen:\naccepting = false
+w -> s : Current.Accepting
+s --> w : false (claims nothing)
+o -> d : turn "Accept jobs from Studio" on
+d -> dlg : open (switch stays off)
+alt Not now
+  o -> dlg : Not now
+  dlg --> d : closed, still off
+else I understand, accept jobs
+  o -> dlg : I understand, accept jobs
+  dlg -> e : PUT /api/node/settings { accepting: true }
+  e -> s : Save(accepting chosen)
+  s -> s : accepting = true; consentedAt = now (first time)
+  s -> w : Changed → Wake()
+  e --> dlg : 200 settings
+  dlg --> d : accepted (switch on)
+  w -> w : claim queued jobs
+end
+@enduml

@@ -155,6 +155,7 @@ public sealed class NodeSettingsTests : IAsyncDisposable
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         HoldRuns(a, release);
         await a.InstallFakeAgentAsync();
+        await Put(a, new JsonObject { ["accepting"] = true }); // the owner's consent (L2-049)
         var running = await Submit(a);
         await TestNode.Eventually(() => Job(a, running).Status == JobStatus.Running);
 

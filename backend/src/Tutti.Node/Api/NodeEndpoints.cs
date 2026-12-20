@@ -60,7 +60,8 @@ public static class NodeEndpoints
             {
                 var (parsed, errors) = Settings.NodeSettingsParser.Parse(document!.RootElement, settings.Current, agents.Profiles.Select(p => p.Name).ToList());
                 if (parsed is null) return Results.ValidationProblem(errors, title: "The settings are not valid");
-                return Results.Ok(SettingsBody(settings.Save(parsed), capabilities));
+                var acceptingChosen = document.RootElement.TryGetProperty("accepting", out var a) && a.ValueKind != System.Text.Json.JsonValueKind.Null;
+                return Results.Ok(SettingsBody(settings.Save(parsed, acceptingChosen), capabilities));
             }
         });
 
@@ -82,5 +83,6 @@ public static class NodeEndpoints
         labels = s.Labels,
         agents = s.Agents.Select(a => new { name = a.Name, defaultModel = a.DefaultModel, timeoutSeconds = a.TimeoutSeconds }),
         capabilities = capabilities.All,
+        consentedAt = s.ConsentedAt, // L2-049: when the owner first turned accepting on
     };
 }
