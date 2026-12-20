@@ -1,0 +1,43 @@
+WEBVTT
+
+00:00:02.000 --> 00:00:06.475
+A laptop loses power halfway through a job. How do you know whether Tutti will try
+
+00:00:06.475 --> 00:00:07.102
+again?
+
+00:00:10.000 --> 00:00:14.850
+Start with the attempts setting on a new job. Three means one initial run and up to
+
+00:00:14.850 --> 00:00:16.026
+two more tries.
+
+00:00:20.000 --> 00:00:24.710
+During a run, the computer sends a heartbeat every five seconds. After more than
+
+00:00:24.710 --> 00:00:27.660
+twenty seconds of silence, the lease expires.
+
+00:00:30.000 --> 00:00:34.772
+The online computer with the lowest node identifier records the decision. With
+
+00:00:34.772 --> 00:00:39.293
+attempts left, the job returns to the queue for an eligible computer.
+
+00:00:42.000 --> 00:00:46.768
+A restarting node checks its own unfinished jobs before taking new work. An
+
+00:00:46.768 --> 00:00:49.929
+interrupted run can also return to the queue.
+
+00:00:52.000 --> 00:00:56.724
+Open the job and check the attempt number against the limit. Here the job finished
+
+00:00:56.724 --> 00:00:58.003
+on its first try.
+
+00:01:02.000 --> 00:01:07.020
+After the last attempt, an expired lease ends in failure. Read the history before
+
+00:01:07.020 --> 00:01:07.878
+retrying.

@@ -18,6 +18,7 @@ The text files are the source; the media is generated from them.
 | 11 | J10 · Follow a job's live output | [11-follow-job-output](11-follow-job-output/README.md) | 1:22 |
 | 12 | J11 · Cancel or retry a job | [12-cancel-or-retry](12-cancel-or-retry/README.md) | 1:20 |
 | 13 | J12 · Run a multi-stage pipeline | [13-job-pipeline](13-job-pipeline/README.md) | 1:16 |
+| 14 | J14 · Recover interrupted jobs | [14-recover-interrupted-jobs](14-recover-interrupted-jobs/README.md) | 1:12 |
 
 ## What every video is
 
