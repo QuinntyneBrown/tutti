@@ -1,6 +1,6 @@
 # 076 — Structured logs and job audit
 
-**Status:** Open · **Type:** Slice · **Journey:** J17 · **Effort:** 2.5 days
+**Status:** Open · **Claimed by:** stream A · **Type:** Slice · **Journey:** J17 · **Effort:** 2.5 days
 
 Epic: [075 — Observability, performance and accessibility](075-epic-quality-and-observability.md)
 
