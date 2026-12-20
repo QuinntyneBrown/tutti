@@ -22,6 +22,7 @@ The text files are the source; the media is generated from them.
 | 15 | J15 · Stay in sync through network drops | [15-network-drops](15-network-drops/README.md) | 1:16 |
 | 16 | J16 · Install the node service | [16-install-the-service](16-install-the-service/README.md) | 1:18 |
 | 17 | J17 · Diagnose the factory | [17-diagnose-the-factory](17-diagnose-the-factory/README.md) | 1:28 |
+| 18 | J18 · Connect a client program | [18-connect-a-client](18-connect-a-client/README.md) | 1:14 |
 
 ## What every video is
 

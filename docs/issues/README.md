@@ -242,7 +242,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 149 | [Film J15 · Stay in sync through network drops](149-film-j15.md) | Slice | Completed |
 | 150 | [Film J16 · Install the node service](150-film-j16.md) | Slice | Completed |
 | 151 | [Film J17 · Diagnose the factory](151-film-j17.md) | Slice | Completed |
-| 152 | [Film J18 · Connect a client program](152-film-j18.md) | Slice | Open |
+| 152 | [Film J18 · Connect a client program](152-film-j18.md) | Slice | Completed |
 | 153 | [Film J19 · Run jobs from a client program](153-film-j19.md) | Slice | Open |
 | 154 | [Film J20 · Follow a client's job live](154-film-j20.md) | Slice | Open |
 | 155 | [Film J21 · Use Tutti from a phone, tablet or another computer](155-film-j21.md) | Slice | Open |

@@ -1,0 +1,65 @@
+{
+  "voice": "af_heart",
+  "bpm": 120,
+  "beatsPerBar": 4,
+  "gapBeats": 1,
+  "outroSeconds": 3,
+  "music": {
+    "file": "../assets/music/en-la-playa-soca.mp3",
+    "offset": 0.27,
+    "duckDb": 16,
+    "betweenDb": 5,
+    "fadeSeconds": 2
+  },
+  "scenes": [
+    {
+      "id": "open",
+      "bars": 5,
+      "lines": [
+        "Give your build script its own identity. That way, you can retire its access without disrupting another program."
+      ]
+    },
+    {
+      "id": "new",
+      "bars": 5,
+      "lines": [
+        "On the computer that will receive requests, open Clients and network. Go to Clients, then choose New client."
+      ]
+    },
+    {
+      "id": "name",
+      "bars": 5,
+      "lines": [
+        "Choose a name you will recognize later, like Build script. Select Create token when you are ready to store the value."
+      ]
+    },
+    {
+      "id": "copy",
+      "bars": 6,
+      "lines": [
+        "Tutti shows the token once and stores only a hash. Copy it directly into a secret store and supply it through the environment."
+      ]
+    },
+    {
+      "id": "check",
+      "bars": 6,
+      "lines": [
+        "Send the token as a bearer credential on each request. First, call the client endpoint and check the returned name and identifier."
+      ]
+    },
+    {
+      "id": "manage",
+      "bars": 5,
+      "lines": [
+        "Rename the client if its purpose changes. Revoke it if the credential leaks. Access stops immediately, while submitted jobs keep running."
+      ]
+    },
+    {
+      "id": "close",
+      "bars": 5,
+      "lines": [
+        "Use one token per program and test it against the computer that issued it."
+      ]
+    }
+  ]
+}
