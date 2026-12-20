@@ -83,11 +83,14 @@ export async function renderApp(url: string, options: RenderOptions = {}) {
       await stable();
     },
     /** Answers GET /api/jobs/{id}, its events and its output. */
-    async detail(job: JobDetail, events: object[] = [], output = '') {
+    async detail(job: JobDetail, events: object[] = [], output: string[] = []) {
       pending(`/api/jobs/${job.jobId}`).forEach((r) => r.flush(job));
       pending(`/api/jobs/${job.jobId}/events`).forEach((r) => r.flush(events));
       await stable();
-      pending(`/api/jobs/${job.jobId}/output`).forEach((r) => r.flush(output));
+      const lines = output.map((text) => ({ at: job.createdAt, text }));
+      FakeEventSource.instances
+        .filter((s) => s.url === `/api/jobs/${job.jobId}/output` && !s.closed)
+        .forEach((s) => s.emit('snapshot', JSON.stringify({ lines })));
       await stable();
     },
     pending,

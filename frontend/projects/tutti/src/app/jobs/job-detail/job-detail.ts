@@ -25,12 +25,15 @@ import { NodeInfoStore } from '../../core/node-info';
 
 type HistoryTone = '' | 'succeeded' | 'failed';
 
+/** The first line of an output log that passed 10 MiB (L2-019 AC2). */
+const TRUNCATED_MARKER = 'Output truncated';
+
 /**
  * The job detail drawer at /jobs/:id (L2-038, MP job detail): kind, status and title, the
  * status track, the draft, computer and attempt, timestamps, what it runs after and what waits
  * on it, the result, the history (L2-053) and the output beside them. Closing returns to /jobs
  * with the list's filters. An unknown id is the factory page's "Job not found" (AC4).
- * TODO(issues 054, 055, 062): Cancel and Retry, and the streamed output (AC1, AC2, AC5).
+ * The output is streamed (AC1, AC2; issue 062). TODO(issues 054, 055): Cancel and Retry (AC5).
  */
 @Component({
   selector: 'app-job-detail',
@@ -119,7 +122,13 @@ export class JobDetail implements OnDestroy {
       .filter((e) => e.type !== 'JobHeartbeat')
       .map((e) => ({ time: clockTimeSeconds(e.at), at: e.at, ...this.describe(e) })),
   );
-  protected readonly lines = computed<OutputLine[]>(() => this.detail.output().map((text) => ({ time: '', text })));
+  protected readonly lines = computed<OutputLine[]>(() =>
+    this.detail.output().map(({ at, text }) => ({
+      time: at ? clockTimeSeconds(at) : '',
+      text,
+      tone: text === TRUNCATED_MARKER ? 'strong' : 'default',
+    })),
+  );
   protected readonly outputMeta = computed(() => {
     const j = this.job();
     if (!j?.node) return 'No output yet';

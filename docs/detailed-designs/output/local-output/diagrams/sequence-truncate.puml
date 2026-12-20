@@ -1,0 +1,24 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Cap a log at 10 MiB — Output log and local output stream
+
+participant "JobWorker" as w
+participant "OutputLog" as o
+database "<jobId>.log" as f
+w -> o : Append(jobId, line)
+o -> f : append "<time>\t<text>"
+alt file larger than 10 MiB
+  o -> f : read lines
+  o -> o : drop oldest lines until 9 MiB remain
+  o -> f : rewrite: "Output truncated" marker, then the kept lines
+end
+@enduml

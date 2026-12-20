@@ -23,7 +23,7 @@ alt 404
 else 200
   A --> S: job, events
   S -> S: state = ready
-  S -> A: GET output (again every 2 s while Running)
+  S -> A: EventSource /api/jobs/{id}/output (snapshot, output, end; slice 062)
   D -> User: drawer: status, facts, history, output
 end
 User -> D: Escape or Close

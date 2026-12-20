@@ -22,10 +22,7 @@ public static class EventEndpoints
 
             var response = context.Response;
             var ct = context.RequestAborted;
-            response.Headers.ContentType = "text/event-stream";
-            response.Headers.CacheControl = "no-cache, no-store";
-            response.Headers["X-Accel-Buffering"] = "no";
-            context.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpResponseBodyFeature>()?.DisableBuffering();
+            StartStream(context);
 
             using var subscription = hub.Subscribe();
             await WriteAsync(response, "event: ready\ndata: {}\n\n", ct);
@@ -57,7 +54,17 @@ public static class EventEndpoints
         return api;
     }
 
-    private static async Task WriteAsync(HttpResponse response, string text, CancellationToken ct)
+    /// <summary>Sets the Server-Sent Events headers and turns off response buffering.</summary>
+    public static void StartStream(HttpContext context)
+    {
+        var response = context.Response;
+        response.Headers.ContentType = "text/event-stream";
+        response.Headers.CacheControl = "no-cache, no-store";
+        response.Headers["X-Accel-Buffering"] = "no";
+        context.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpResponseBodyFeature>()?.DisableBuffering();
+    }
+
+    public static async Task WriteAsync(HttpResponse response, string text, CancellationToken ct)
     {
         await response.WriteAsync(text, ct);
         await response.Body.FlushAsync(ct);

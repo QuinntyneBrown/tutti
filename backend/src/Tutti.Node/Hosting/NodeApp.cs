@@ -68,6 +68,7 @@ public static class NodeApp
         // L2-030: the local job worker.
         builder.Services.AddSingleton<IAgentRunner, AgentRunner>();
         builder.Services.AddSingleton<OutputLog>();
+        builder.Services.AddHostedService<OutputJanitor>(); // L2-019: output logs are kept 7 days
         // L2-048: credentials are masked in output, results and every log message.
         builder.Services.AddSingleton<Redactor>();
         builder.Services.AddSingleton(RedactingLoggerFactory.Create);

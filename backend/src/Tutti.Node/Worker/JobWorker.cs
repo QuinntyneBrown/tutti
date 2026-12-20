@@ -127,6 +127,7 @@ public sealed class JobWorker(
     private async Task RunAsync(JobState job, CancellationToken stoppingToken)
     {
         var nodeId = ledger.NodeId;
+        output.Begin(job.JobId); // L2-038: live subscribers get lines until End
         try
         {
             var profile = ProfileFor(job) ?? throw new InvalidOperationException("No installed agent for the job.");
@@ -181,6 +182,7 @@ public sealed class JobWorker(
         }
         finally
         {
+            output.End(job.JobId);
             lock (_gate) _running.Remove(job.JobId);
             Wake();
         }

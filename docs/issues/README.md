@@ -140,7 +140,7 @@ Work the epics in this order:
 | 059 | [Job dependencies](059-job-dependencies.md) | Slice | Open |
 | 060 | [Dependency results downstream and the dependency picker](060-pipeline-context-and-picker.md) | Slice | Open |
 | 061 | [Epic: Live job output](061-epic-live-output.md) | Epic | Open |
-| 062 | [Output log and local output stream](062-output-log-and-local-stream.md) | Slice | Open |
+| 062 | [Output log and local output stream](062-output-log-and-local-stream.md) | Slice | Completed |
 | 063 | [Stream output from remote computers](063-remote-output-stream.md) | Slice | Open |
 | 064 | [Epic: Network resilience](064-epic-network-resilience.md) | Epic | Open |
 | 065 | [Partition tolerance and claim conflicts](065-partition-tolerance.md) | Slice | Open |

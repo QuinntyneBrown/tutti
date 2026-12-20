@@ -23,9 +23,13 @@ public sealed class FakeAgentRunner : IAgentRunner
     public Func<AgentRunRequest, CancellationToken, Task<(IReadOnlyList<string> Output, AgentRunResult Result)>> Script { get; set; } =
         (_, _) => Task.FromResult<(IReadOnlyList<string>, AgentRunResult)>((["done"], new AgentRunResult(0, false)));
 
+    /// <summary>When set, replaces <see cref="Script"/> and writes output itself, line by line, as a real agent does.</summary>
+    public Func<AgentRunRequest, Func<string, ValueTask>, CancellationToken, Task<AgentRunResult>>? Streaming { get; set; }
+
     public async Task<AgentRunResult> RunAsync(AgentRunRequest request, Func<string, ValueTask> onOutput, CancellationToken cancellationToken)
     {
         Runs.Enqueue(request);
+        if (Streaming is { } streaming) return await streaming(request, onOutput, cancellationToken);
         var (output, result) = await Script(request, cancellationToken);
         foreach (var line in output) await onOutput(line);
         return result;

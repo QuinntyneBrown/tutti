@@ -1,7 +1,7 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { filter, forkJoin } from 'rxjs';
-import { RealtimeEvents } from './realtime-events';
+import { EVENT_SOURCE, EventSourceLike, RealtimeEvents } from './realtime-events';
 import type { JobStatus } from './jobs-store';
 
 /** What the user asked for (L2-020), as GET /api/jobs/{id} returns it. */
@@ -58,15 +58,19 @@ export interface JobEvent {
 
 export type DetailState = 'idle' | 'loading' | 'ready' | 'not-found' | 'error';
 
-/** While a job runs, its recorded output is read again this often (L2-038 AC1: within 2 s). */
-export const OUTPUT_POLL_MS = 2000;
+/** One recorded output line (L2-038), as the output stream sends it. */
+export interface OutputEntry {
+  /** ISO-8601 time the agent wrote it. */
+  at: string;
+  text: string;
+}
 
 /**
  * The job the detail drawer shows (L2-038): GET /api/jobs/{id}, its history from
- * GET /api/jobs/{id}/events (L2-053) and its recorded output from GET /api/jobs/{id}/output,
- * reloaded when the `job:<id>` scope changes (L2-034). The output endpoint
- * is plain text until the live stream arrives (issue 062), so a running job's output is read
- * again every 2 s.
+ * GET /api/jobs/{id}/events (L2-053), reloaded when the `job:<id>` scope changes (L2-034), and its
+ * output streamed from GET /api/jobs/{id}/output (issue 062): `snapshot` replaces the lines (so a
+ * reconnect never repeats them), `output` appends, `end` closes the stream. An ended stream is
+ * opened again when the job is seen Running.
  */
 @Injectable({ providedIn: 'root' })
 export class JobDetailStore {
@@ -75,9 +79,12 @@ export class JobDetailStore {
   readonly state = signal<DetailState>('idle');
   readonly job = signal<JobDetail | null>(null);
   readonly events = signal<readonly JobEvent[]>([]);
-  readonly output = signal<readonly string[]>([]);
+  readonly output = signal<readonly OutputEntry[]>([]);
+  private readonly createSource = inject(EVENT_SOURCE);
   private generation = 0;
-  private poll: ReturnType<typeof setTimeout> | null = null;
+  private source: EventSourceLike | null = null;
+  /** Whether the stream was opened for the current job, so a finished job is read only once. */
+  private streamed = false;
 
   constructor() {
     const sub = inject(RealtimeEvents)
@@ -85,13 +92,13 @@ export class JobDetailStore {
       .subscribe(() => this.reload());
     inject(DestroyRef).onDestroy(() => {
       sub.unsubscribe();
-      this.stopPolling();
+      this.closeStream();
     });
   }
 
   open(id: string): void {
     if (this.id() === id) return;
-    this.stopPolling();
+    this.closeStream();
     this.id.set(id);
     this.job.set(null);
     this.events.set([]);
@@ -101,7 +108,7 @@ export class JobDetailStore {
   }
 
   close(): void {
-    this.stopPolling();
+    this.closeStream();
     this.generation++;
     this.id.set(null);
     this.job.set(null);
@@ -130,7 +137,7 @@ export class JobDetailStore {
         this.job.set(job);
         this.events.set(events);
         this.state.set('ready');
-        this.loadOutput(id);
+        if (this.source === null && (job.status === 'Running' || !this.streamed)) this.openStream(id);
       },
       error: (e: HttpErrorResponse) => {
         if (generation !== this.generation) return;
@@ -139,22 +146,26 @@ export class JobDetailStore {
     });
   }
 
-  private loadOutput(id: string): void {
-    this.stopPolling();
-    this.http.get(`/api/jobs/${id}/output`, { responseType: 'text' }).subscribe({
-      next: (text) => {
-        if (this.id() !== id) return;
-        this.output.set(text.split('\n').filter((line, i, all) => line !== '' || i < all.length - 1));
-        if (this.job()?.status === 'Running') {
-          this.poll = setTimeout(() => this.loadOutput(id), OUTPUT_POLL_MS);
-        }
-      },
-      error: () => undefined,
+  private openStream(id: string): void {
+    this.streamed = true;
+    const source = this.createSource(`/api/jobs/${id}/output`);
+    this.source = source;
+    const lines = (e: MessageEvent): OutputEntry[] => (JSON.parse(e.data) as { lines: OutputEntry[] }).lines;
+    source.addEventListener('snapshot', (e) => {
+      if (this.source === source) this.output.set(lines(e));
+    });
+    source.addEventListener('output', (e) => {
+      if (this.source === source) this.output.update((all) => [...all, ...lines(e)]);
+    });
+    source.addEventListener('end', () => {
+      source.close();
+      if (this.source === source) this.source = null;
     });
   }
 
-  private stopPolling(): void {
-    if (this.poll !== null) clearTimeout(this.poll);
-    this.poll = null;
+  private closeStream(): void {
+    this.source?.close();
+    this.source = null;
+    this.streamed = false;
   }
 }

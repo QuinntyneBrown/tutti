@@ -1,0 +1,25 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Output log and local output stream
+
+Person(user, "User", "Watches a job in the drawer")
+Container_Boundary(ui, "Angular UI") {
+  Component(drawer, "JobDetail", "Component", "Output panel with Jump to latest")
+  Component(store, "JobDetailStore", "Service", "EventSource on the output stream")
+}
+Container_Boundary(node, "Tutti.Node") {
+  Component(api, "JobEndpoints", "Minimal API", "GET /api/jobs/{id}/output (SSE or text)")
+  Component(log, "OutputLog", "Service", "Capped files, subscribers")
+  Component(janitor, "OutputJanitor", "BackgroundService", "Deletes logs after 7 days")
+  Component(worker, "JobWorker", "BackgroundService", "Runs the agent")
+}
+ComponentDb(files, "Output files", "<data>/output/<jobId>.log")
+Rel(user, drawer, "Reads")
+Rel(drawer, store, "lines, streaming")
+Rel(store, api, "snapshot, output, end", "SSE")
+Rel(api, log, "Subscribe")
+Rel(worker, log, "Begin, Append, End")
+Rel(janitor, log, "Sweep")
+Rel(log, files, "Append, trim, delete")
+@enduml

@@ -1,4 +1,4 @@
-// Traces to: L2-038, L2-053
+// Traces to: L2-038 (AC1 streamed output for jobs on this computer, issue 062), L2-053, L2-019 AC2
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
@@ -8,7 +8,8 @@ import { Subject } from 'rxjs';
 import { JobDetail } from './job-detail';
 import { JobSummary, JobsStore } from '../../core/jobs-store';
 import { NodeInfoStore } from '../../core/node-info';
-import { RealtimeEvents } from '../../core/realtime-events';
+import { EVENT_SOURCE, RealtimeEvents } from '../../core/realtime-events';
+import { FakeEventSource } from '../../testing/fake-event-source';
 
 const HERE = '11111111-1111-1111-1111-111111111111';
 const PEER = '22222222-2222-2222-2222-222222222222';
@@ -18,6 +19,9 @@ const NOW = new Date('2026-12-19T14:20:00Z').getTime();
 const at = (minAgo: number) => new Date(NOW - minAgo * 60_000).toISOString();
 // Clock times are shown in the reader's own time zone.
 const hm = (minAgo: number) => new Date(NOW - minAgo * 60_000).toTimeString().slice(0, 5);
+const hms = (minAgo: number) => new Date(NOW - minAgo * 60_000).toTimeString().slice(0, 8);
+const OUTPUT_URL = `/api/jobs/${ID}/output`;
+const lines = (...texts: string[]) => JSON.stringify({ lines: texts.map((text, i) => ({ at: at(3 - i), text })) });
 
 function job(over: Record<string, unknown> = {}) {
   return {
@@ -43,6 +47,7 @@ describe('JobDetail drawer', () => {
   const changes = new Subject<ReadonlySet<string>>();
 
   beforeEach(() => {
+    FakeEventSource.instances = [];
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(NOW);
     const summaries: Partial<JobSummary>[] = [
@@ -56,6 +61,7 @@ describe('JobDetail drawer', () => {
         { provide: JobsStore, useValue: { items: signal(summaries) } },
         { provide: NodeInfoStore, useValue: { node: signal({ nodeId: HERE, name: "Ada's MacBook Pro" }) } },
         { provide: RealtimeEvents, useValue: { changes } },
+        { provide: EVENT_SOURCE, useValue: (u: string) => new FakeEventSource(u) },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -79,13 +85,14 @@ describe('JobDetail drawer', () => {
   };
   const button = (el: HTMLElement, name: string) =>
     [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => text(b) === name || b.getAttribute('aria-label') === name)!;
-  async function load(j = job(), ev = events, output = 'Cloned ledger at main\nRunning tests\n') {
+  const stream = () => FakeEventSource.instances.filter((s) => s.url === OUTPUT_URL);
+  async function load(j = job(), ev = events, output = ['Cloned ledger at main', 'Running tests']) {
     const r = render();
     await r.fixture.whenStable();
     http.expectOne(`/api/jobs/${ID}`).flush(j);
     http.expectOne(`/api/jobs/${ID}/events`).flush(ev);
     await r.fixture.whenStable();
-    http.match(`/api/jobs/${ID}/output`).forEach((req) => req.flush(output));
+    stream().at(-1)?.emit('snapshot', lines(...output));
     await r.fixture.whenStable();
     return r;
   }
@@ -146,6 +153,53 @@ describe('JobDetail drawer', () => {
     expect(text(el.querySelector('[role="alert"] .inline-message__lead'))).toBe("Couldn't load the job.");
     button(el, 'Try again').click();
     http.expectOne(`/api/jobs/${ID}`);
+  });
+
+  // L2-038 AC1 (this computer): the output is streamed; new lines appear as they are written, with their times.
+  it('streams output into the panel and stops at the end of the run', async () => {
+    const { el, fixture } = await load();
+    expect(stream()).toHaveLength(1);
+    expect([...el.querySelectorAll('.output-log__time')].map(text)).toEqual([hms(3), hms(2)]);
+    stream()[0].emit('output', lines('Wrote src/export.ts'));
+    await fixture.whenStable();
+    expect([...el.querySelectorAll('.output-log__text')].map(text)).toEqual([
+      'Cloned ledger at main', 'Running tests', 'Wrote src/export.ts',
+    ]);
+    stream()[0].emit('end');
+    expect(stream()[0].closed).toBe(true);
+    http.expectNone(OUTPUT_URL);
+  });
+
+  // A reconnect sends the snapshot again: it replaces the lines instead of repeating them.
+  it('replaces the lines with each snapshot', async () => {
+    const { el, fixture } = await load();
+    stream()[0].emit('snapshot', lines('Cloned ledger at main', 'Running tests', 'Wrote src/export.ts'));
+    await fixture.whenStable();
+    expect(el.querySelectorAll('.output-log__line')).toHaveLength(3);
+  });
+
+  // The stream ends when no run is active here; when the job starts running again, it is opened again.
+  it('opens the stream again when an ended job is running again', async () => {
+    const { fixture } = await load(job({ status: 'Queued', node: null, startedAt: null }), events, []);
+    stream()[0].emit('end');
+    changes.next(new Set([`job:${ID}`]));
+    http.expectOne(`/api/jobs/${ID}`).flush(job());
+    http.expectOne(`/api/jobs/${ID}/events`).flush(events);
+    await fixture.whenStable();
+    expect(stream()).toHaveLength(2);
+    expect(stream()[1].closed).toBe(false);
+  });
+
+  // L2-019 AC2: the truncation marker stands out.
+  it('shows the Output truncated marker in strong text', async () => {
+    const { el } = await load(job(), events, ['Output truncated', 'line 9000']);
+    expect(el.querySelector('.output-log__text')!.classList).toContain('output-log__text--strong');
+  });
+
+  it('closes the stream when the drawer closes', async () => {
+    const { fixture } = await load();
+    fixture.destroy();
+    expect(stream()[0].closed).toBe(true);
   });
 
   // L2-034: only this job's scope reloads it.

@@ -15,7 +15,7 @@ Queued jobs are only useful once something runs them. The job worker is the part
 - **A run** — prepares the workspace (slice 015; a failed checkout writes `JobCompleted(Failed, "Repository checkout failed: …")` and never starts the agent), writes `JobStarted`, builds the arguments from the profile with the preamble plus the prompt, and runs `IAgentRunner` with the profile's timeout. Each output line is appended to the output log and to a 4000-character tail. Exit `0` gives `Succeeded` with the tail as summary; a non-zero exit gives `Failed` with the exit code and the tail; a timeout gives `Failed` with "Timed out after <N> s"; a start error gives `Failed` with the reason.
 - **Failure isolation** — any exception in a run is logged with the job ID and recorded as `Failed` ("Unexpected error: …"); the loop itself catches and logs its own errors and keeps going (L2-030 AC4). On shutdown a running job is left `Running`; start-up recovery requeues it (slice 057).
 - **`AgentRunner`** — the real `IAgentRunner`, which runs the agent through `IProcessRunner`, so the process tree is stopped on timeout (L2-030 AC3).
-- **`OutputLog`** — appends lines to `<data>/output/<jobId>.log`; `GET /api/jobs/{id}/output` returns it as text until live streaming arrives (slice 062).
+- **`OutputLog`** — appends lines to `<data>/output/<jobId>.log`, capped at 10 MiB and kept 7 days, and streams them to subscribers through `GET /api/jobs/{id}/output`; see [Output log and local output stream](../../output/local-output/README.md). The worker calls `Begin` before a run and `End` after it.
 
 ## Requirements
 

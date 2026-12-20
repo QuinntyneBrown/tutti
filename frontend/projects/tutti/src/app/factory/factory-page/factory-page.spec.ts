@@ -203,7 +203,7 @@ describe('Factory page', () => {
       (app.el.querySelectorAll<HTMLButtonElement>('.job-list__row')[2]).click();
       await app.stable();
       expect(app.router.url).toBe('/jobs/b2');
-      await app.detail(detail({ jobId: 'b2' }), [], 'Cloned ledger-api\n');
+      await app.detail(detail({ jobId: 'b2' }), [], ['Cloned ledger-api']);
       const drawer = app.el.querySelector('app-job-detail [role="dialog"]')!;
       expect(drawer.querySelector('.drawer__title')?.textContent?.trim()).toBe('Implement CSV invoice export endpoint');
       expect(app.el.querySelector('main#main.factory-layout')).not.toBeNull();

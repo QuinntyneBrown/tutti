@@ -1,0 +1,36 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Stream a running job's output — Output log and local output stream
+
+box "Frontend — Angular" #DBEAFE
+  participant "JobDetailStore" as s
+end box
+box "Backend — Tutti.Node" #D1FADF
+  participant "JobEndpoints" as e
+  participant "OutputLog" as o
+  participant "JobWorker" as w
+end box
+s -> e : GET /api/jobs/{id}/output (Accept: text/event-stream)
+e -> o : Subscribe(jobId)
+o --> e : snapshot + live channel (under one lock)
+e --> s : event: snapshot (all recorded lines)
+loop while the run is active
+  w -> o : Append(jobId, redacted line)
+  o -> o : write to file; trim past 10 MiB
+  o --> e : line on channel
+  e --> s : event: output
+end
+w -> o : End(jobId)
+o --> e : channel completed
+e --> s : event: end
+s -> s : close EventSource
+@enduml

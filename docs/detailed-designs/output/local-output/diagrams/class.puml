@@ -1,0 +1,42 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Output log and local output stream
+
+class OutputLog {
+  +MaxBytes: long = 10 MiB
+  +Retention: TimeSpan = 7 days
+  +TruncatedMarker: string
+  +Begin(jobId)
+  +Append(jobId, text)
+  +End(jobId)
+  +Read(jobId): IReadOnlyList<OutputLine>
+  +Subscribe(jobId): OutputSubscription
+  +Sweep(now): int
+}
+class OutputLine <<record>> {
+  +At: DateTimeOffset
+  +Text: string
+}
+class OutputSubscription {
+  +Snapshot: IReadOnlyList<OutputLine>
+  +Live: ChannelReader<OutputLine>?
+  +Dispose()
+}
+class OutputJanitor <<BackgroundService>>
+class JobWorker <<BackgroundService>>
+class JobEndpoints <<static>>
+OutputLog ..> OutputLine
+OutputLog --> OutputSubscription : creates
+JobWorker --> OutputLog
+OutputJanitor --> OutputLog
+JobEndpoints --> OutputLog
+@enduml
