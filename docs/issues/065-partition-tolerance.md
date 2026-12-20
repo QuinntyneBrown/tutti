@@ -1,6 +1,6 @@
 # 065 — Partition tolerance and claim conflicts
 
-**Status:** Open · **Type:** Slice · **Journey:** J15 · **Effort:** 4 days
+**Status:** Open · **Claimed by:** stream A · **Type:** Slice · **Journey:** J15 · **Effort:** 4 days
 
 Epic: [064 — Network resilience](064-epic-network-resilience.md)
 
