@@ -1,0 +1,16 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Accessibility audit
+
+Component(spec, "accessibility.spec.ts", "Playwright test", "axe per state and theme; keyboard journeys; reduced motion")
+Component(axe, "AxeBuilder", "@axe-core/playwright", "WCAG 2.0-2.2 A/AA rules")
+Component(stub, "stubApi", "Playwright route", "fixtures for /api/*")
+Component(app, "Tutti web UI", "Angular", "the factory page, drawers, dialogs, welcome")
+Component(lib, "@tutti/components", "Angular library", "focus rings, focus traps, reduced-motion styles")
+Rel(spec, axe, "analyze()")
+Rel(spec, stub, "installs")
+Rel(spec, app, "drives with the keyboard")
+Rel(app, lib, "composes")
+Rel(axe, app, "audits the DOM")
+@enduml

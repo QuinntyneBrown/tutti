@@ -55,4 +55,4 @@ See [the definition of done](../definition-of-done.md). Mark steps that don't ap
 
 ## Notes
 
-- 2026-12-19: `npm test` now runs a "Responsive (Playwright)" suite. Run `npm ci` in `frontend/` once to get `@playwright/test`; `npm run e2e` fetches Chromium on first run.
+- 2026-12-19: `npm test` now runs a "Browser (Playwright)" suite. Run `npm ci` in `frontend/` once to get `@playwright/test`; `npm run e2e` fetches Chromium on first run.

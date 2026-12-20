@@ -1,0 +1,16 @@
+@startuml
+skinparam defaultFontName Arial
+title Audit — one state in one theme
+participant "accessibility.spec.ts" as T
+participant "Chromium" as C
+participant "stubApi" as A
+participant "axe-core" as X
+T -> C: emulate colorScheme (dark | light)
+T -> C: goto URL (and open the dialog)
+C -> A: /api/*
+A --> C: fixtures
+T -> C: wait for the state's landmark
+T -> X: analyze (wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa)
+X --> T: violations
+T -> T: none serious or critical (AC1, AC5)
+@enduml

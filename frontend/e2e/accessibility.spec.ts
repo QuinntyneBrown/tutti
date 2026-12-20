@@ -1,0 +1,162 @@
+// Traces to: L2-056 (AC1, AC2, AC4, AC5). axe-core, the keyboard and reduced motion in the real app in Chromium.
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { stubApi } from './stub-api';
+
+interface State {
+  name: string;
+  url: string;
+  options?: Parameters<typeof stubApi>[1];
+  ready: (page: Page) => Locator;
+  open?: (page: Page) => Promise<void>;
+}
+
+const STATES: State[] = [
+  { name: 'the job board', url: '/jobs', ready: (p) => p.locator('.job-list__row').first() },
+  { name: 'the empty job board', url: '/jobs', options: { jobs: [] }, ready: (p) => p.getByText('No jobs yet') },
+  { name: 'the job detail drawer', url: '/jobs/b2', ready: (p) => p.locator('.job-detail__facts') },
+  { name: 'the settings drawer', url: '/settings', ready: (p) => p.getByRole('dialog', { name: 'This computer' }) },
+  {
+    name: 'the New job dialog',
+    url: '/jobs',
+    ready: (p) => p.getByRole('dialog', { name: 'New job' }),
+    open: (p) => p.getByRole('button', { name: 'New job' }).click(),
+  },
+  { name: 'the welcome page', url: '/jobs', options: { factory: null }, ready: (p) => p.getByRole('heading', { level: 1 }).first() },
+];
+
+/** Violations axe rates serious or critical: the ones L2-056 AC1 rules out. */
+async function seriousViolations(page: Page) {
+  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  return results.violations
+    .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+    .map((v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
+}
+
+test.describe('Accessibility (L2-056)', () => {
+  // AC1, AC5 (axe's color-contrast rule measures 4.5:1 and 3:1)
+  for (const scheme of ['dark', 'light'] as const) {
+    for (const state of STATES) {
+      test(`axe finds nothing serious on ${state.name} in the ${scheme} theme`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme: scheme });
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await stubApi(page, state.options);
+        await page.goto(state.url);
+        if (state.open) {
+          await expect(page.getByRole('button', { name: 'New job' })).toBeEnabled();
+          await state.open(page);
+        }
+        await expect(state.ready(page)).toBeVisible();
+        expect(await seriousViolations(page)).toEqual([]);
+      });
+    }
+  }
+
+  // AC2
+  test.describe('keyboard only', () => {
+    test.beforeEach(async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await stubApi(page);
+      await page.goto('/jobs');
+      await expect(page.locator('.job-list__row').first()).toBeVisible();
+    });
+
+    /** Presses Tab until the focused element matches, failing after `max` presses. */
+    async function tabTo(page: Page, matches: (el: Element) => boolean, max = 60) {
+      for (let i = 0; i < max; i++) {
+        await page.keyboard.press('Tab');
+        if (await page.evaluate<boolean>(`(${matches.toString()})(document.activeElement)`)) return;
+      }
+      throw new Error('Never reached the element with Tab');
+    }
+
+    /** The focused element, or its close wrapper, draws a visible focus indicator: an outline or a box shadow. */
+    async function expectVisibleFocus(page: Page) {
+      const focus = await page.evaluate(() => {
+        const el = document.activeElement!;
+        const ringed = (e: Element) => {
+          const s = getComputedStyle(e);
+          return (s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0) || s.boxShadow !== 'none';
+        };
+        // The ring is on the element, or on a close wrapper that draws it with :focus-within (e.g. TagInput).
+        const outlined = (e: Element) => getComputedStyle(e).outlineStyle !== 'none' && parseFloat(getComputedStyle(e).outlineWidth) > 0;
+        let visible = ringed(el);
+        for (let up = el.parentElement, i = 0; !visible && up && i < 3; up = up.parentElement, i++) visible = outlined(up);
+        return { element: `${el.tagName.toLowerCase()}.${el.className}`, visible };
+      });
+      expect(focus).toEqual({ element: focus.element, visible: true });
+    }
+
+    test('the skip link is the first stop and moves focus to the page', async ({ page }) => {
+      await page.keyboard.press('Tab');
+      const skip = page.getByRole('link', { name: /skip to/i });
+      await expect(skip).toBeFocused();
+      await expect(skip).toBeVisible();
+      await expectVisibleFocus(page);
+      await page.keyboard.press('Enter');
+      await expect(page.locator('main#main')).toBeFocused();
+    });
+
+    test('New job opens a dialog that traps focus and gives it back on close', async ({ page }) => {
+      await tabTo(page, (el) => el.textContent?.trim() === 'New job' && el.tagName === 'BUTTON');
+      await expectVisibleFocus(page);
+      await page.keyboard.press('Enter');
+      const dialog = page.getByRole('dialog', { name: 'New job' });
+      await expect(dialog).toBeVisible();
+      // Focus moves into the dialog when it opens (it loads on demand, so poll).
+      await expect.poll(() => dialog.evaluate((d) => d.contains(document.activeElement))).toBe(true);
+      for (let i = 0; i < 40; i++) {
+        await page.keyboard.press('Tab');
+        expect(await dialog.evaluate((d) => d.contains(document.activeElement))).toBe(true);
+        await expectVisibleFocus(page);
+      }
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await expect(page.getByRole('button', { name: 'New job' })).toBeFocused();
+    });
+
+    test('a job row opens the detail drawer, which traps focus and gives it back on close', async ({ page }) => {
+      await tabTo(page, (el) => el.classList.contains('job-list__row'));
+      await expectVisibleFocus(page);
+      const title = await page.evaluate(() => document.activeElement!.querySelector('.job-list__title')!.textContent!.trim());
+      await page.keyboard.press('Enter');
+      const drawer = page.getByRole('dialog', { name: title });
+      await expect(drawer).toBeVisible();
+      await expect.poll(() => drawer.evaluate((d) => d.contains(document.activeElement))).toBe(true);
+      for (let i = 0; i < 30; i++) {
+        await page.keyboard.press('Tab');
+        expect(await drawer.evaluate((d) => d.contains(document.activeElement))).toBe(true);
+      }
+      await page.keyboard.press('Escape');
+      await expect(drawer).toBeHidden();
+      await expect(page).toHaveURL(/\/jobs$/);
+      expect(await page.evaluate(() => document.activeElement?.querySelector('.job-list__title')?.textContent?.trim())).toBe(title);
+    });
+
+    test('the status tabs move with the arrow keys', async ({ page }) => {
+      await tabTo(page, (el) => el.getAttribute('role') === 'tab');
+      await expectVisibleFocus(page);
+      const first = await page.evaluate(() => document.activeElement!.textContent!.trim());
+      await page.keyboard.press('ArrowRight');
+      const next = page.locator('[role="tab"]:focus');
+      await expect(next).toHaveAttribute('aria-selected', 'true');
+      expect((await next.textContent())!.trim()).not.toBe(first);
+    });
+  });
+
+  // AC4
+  test('with reduced motion nothing animates for longer than a frame', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await stubApi(page);
+    await page.goto('/jobs/b2');
+    await expect(page.locator('.job-detail__facts')).toBeVisible();
+    const long = await page.evaluate(() =>
+      document
+        .getAnimations()
+        .map((a) => a.effect?.getComputedTiming())
+        .filter((t) => t && (t.endTime === Infinity || Number(t.endTime) > 16)).length,
+    );
+    expect(long).toBe(0);
+  });
+});

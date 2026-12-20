@@ -18,7 +18,7 @@ The factory page, its drawers and its dialogs work from 320 px to 2560 px wide, 
 - **`Dialog`** — fills the screen under 640 px; the large size (New job) also under 768 px (AC2).
 - **`Drawer`** — full width under 768 px, at most 36rem (64rem wide) above; its body is the scroll container (AC6).
 - **`JobDetail`** — details and live output side by side from 1200 px, output below under that (AC4).
-- **Viewport tests** (`frontend/e2e/responsive.spec.ts`, `frontend/playwright.config.ts`) — `@playwright/test` starts `ng serve` on a port derived from the checkout's path, opens each URL at each width with reduced motion (so boxes are measured at rest), and answers `/api/*` with `stubApi` (`frontend/e2e/stub-api.ts`) from the unit-test fixtures. `npm run e2e` in `frontend/` installs Chromium if needed and runs them; `scripts/test.mjs` runs it as the "Responsive (Playwright)" suite of `npm test`.
+- **Viewport tests** (`frontend/e2e/responsive.spec.ts`, `frontend/playwright.config.ts`) — `@playwright/test` starts `ng serve` on a port derived from the checkout's path, opens each URL at each width with reduced motion (so boxes are measured at rest), and answers `/api/*` with `stubApi` (`frontend/e2e/stub-api.ts`) from the unit-test fixtures. `npm run e2e` in `frontend/` installs Chromium if needed and runs them; `scripts/test.mjs` runs it as the "Browser (Playwright)" suite of `npm test`.
 
 ## Requirements
 

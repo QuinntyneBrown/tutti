@@ -158,7 +158,7 @@ Work the epics in this order:
 | 077 | [Health and metrics](077-health-and-metrics.md) | Slice | Completed |
 | 078 | [Latency and idle resource benchmarks](078-latency-and-idle-benchmarks.md) | Slice | Open |
 | 079 | [Responsive layouts](079-responsive-layouts.md) | Slice | Completed |
-| 080 | [Accessibility audit](080-accessibility-audit.md) | Slice | Open |
+| 080 | [Accessibility audit](080-accessibility-audit.md) | Slice | Completed |
 | 081 | [Frontend Angular workspace with an app and a component library](081-frontend-angular-workspace.md) | Slice | Completed |
 | 082 | [Move the .NET code into a backend folder](082-backend-folder.md) | Slice | Completed |
 | 083 | [Align specs, mocks, design system and UI code with the Magic Patterns design](083-align-with-magic-patterns.md) | Slice | Completed |
