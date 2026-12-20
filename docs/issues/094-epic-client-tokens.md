@@ -19,7 +19,7 @@ Only completed epics, so it can start now: [019](019-epic-factory-page.md) (Sett
 Tick a slice when its issue is Completed. Each slice ships on its own and can be tested by a person; work them in this order unless their dependencies allow otherwise.
 
 - [x] [095 — Create and name client tokens in Settings](095-create-client-tokens.md) — 3.5 days
-- [ ] [096 — Sign in with a client token](096-sign-in-with-a-client-token.md) — 2 days
+- [x] [096 — Sign in with a client token](096-sign-in-with-a-client-token.md) — 2 days
 - [ ] [097 — Rename and revoke client tokens](097-rename-and-revoke-client-tokens.md) — 2 days
 - [ ] [098 — Clients submit jobs and see only their own](098-clients-submit-and-see-own-jobs.md) — 3 days
 - [ ] [099 — The Jobs page and the job's page show each job's client](099-jobs-page-shows-client.md) — 3 days

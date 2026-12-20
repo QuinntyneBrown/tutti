@@ -104,23 +104,61 @@ public sealed class ClientTokenStore(NodeDatabase database, TimeProvider time)
         }
     }
 
+    /// <summary>
+    /// The active token a client sent, or null (L2-060). Candidates are found by prefix and their hashes compared in
+    /// constant time, so the time taken says nothing about how close a guess was.
+    /// </summary>
+    public ClientToken? Authenticate(string token)
+    {
+        if (!LooksLikeToken(token)) return null;
+        var hash = Convert.FromHexString(Hash(token));
+        using var connection = database.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = $"SELECT {Columns}, hash FROM client_tokens WHERE prefix = $prefix AND revoked_at IS NULL";
+        command.Parameters.AddWithValue("$prefix", token.Substring(Scheme.Length, PrefixLength));
+        using var reader = command.ExecuteReader();
+        ClientToken? found = null;
+        while (reader.Read())
+            if (CryptographicOperations.FixedTimeEquals(Convert.FromHexString(reader.GetString(7)), hash)) found = ReadOne(reader);
+        return found;
+    }
+
+    /// <summary>Whether a string has the shape of a client token: <c>tutti_</c> and 43 base64url characters.</summary>
+    public static bool LooksLikeToken(string? token) =>
+        token is { Length: 49 } && token.StartsWith(Scheme, StringComparison.Ordinal)
+        && token.AsSpan(Scheme.Length).IndexOfAnyExcept(Base64UrlChars) < 0;
+
+    private static readonly System.Buffers.SearchValues<char> Base64UrlChars =
+        System.Buffers.SearchValues.Create("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_");
+
+    /// <summary>Records a use of the token, at most once a minute (L2-060). True when the time was written.</summary>
+    public bool Touch(Guid id)
+    {
+        var now = time.GetUtcNow().ToUnixTimeMilliseconds();
+        using var connection = database.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE client_tokens SET last_used_at = $now WHERE id = $id AND (last_used_at IS NULL OR last_used_at <= $now - 60000)";
+        command.Parameters.AddWithValue("$id", id.ToString());
+        command.Parameters.AddWithValue("$now", now);
+        return command.ExecuteNonQuery() > 0;
+    }
+
     private const string Columns = "id, name, prefix, created_at, last_used_at, revoked_at, allowed_origins";
 
     private static List<ClientToken> Read(SqliteCommand command)
     {
         var tokens = new List<ClientToken>();
         using var reader = command.ExecuteReader();
-        while (reader.Read())
-        {
-            tokens.Add(new ClientToken(
-                Guid.Parse(reader.GetString(0)),
-                reader.GetString(1),
-                reader.GetString(2),
-                DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(3)),
-                reader.IsDBNull(4) ? null : DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(4)),
-                reader.IsDBNull(5) ? null : DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(5)),
-                JsonSerializer.Deserialize<string[]>(reader.GetString(6)) ?? []));
-        }
+        while (reader.Read()) tokens.Add(ReadOne(reader));
         return tokens;
     }
+
+    private static ClientToken ReadOne(SqliteDataReader reader) => new(
+        Guid.Parse(reader.GetString(0)),
+        reader.GetString(1),
+        reader.GetString(2),
+        DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(3)),
+        reader.IsDBNull(4) ? null : DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(4)),
+        reader.IsDBNull(5) ? null : DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(5)),
+        JsonSerializer.Deserialize<string[]>(reader.GetString(6)) ?? []);
 }

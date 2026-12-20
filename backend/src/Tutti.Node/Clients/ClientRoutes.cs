@@ -1,0 +1,38 @@
+namespace Tutti.Node.Clients;
+
+/// <summary>
+/// The routes a client token reaches (L2-060): <c>GET /api/client</c> and the routes for the client's own jobs, which
+/// their issues add (098, 104, 108). Every other <c>/api</c> route answers a token with <c>403</c>.
+/// </summary>
+public static class ClientRoutes
+{
+    private static readonly (string Method, string[] Segments)[] Allowed =
+    [
+        ("GET", ["api", "client"]),
+    ];
+
+    /// <summary>Whether a token may call <paramref name="method"/> on <paramref name="path"/>; <c>{id}</c> matches one segment.</summary>
+    public static bool Allows(string method, PathString path)
+    {
+        var segments = (path.Value ?? "").Trim('/').Split('/');
+        foreach (var (m, pattern) in Allowed)
+        {
+            if (!string.Equals(m, method, StringComparison.OrdinalIgnoreCase) || pattern.Length != segments.Length) continue;
+            var match = true;
+            for (var i = 0; i < pattern.Length && match; i++)
+                match = pattern[i] == "{id}" ? segments[i].Length > 0 : string.Equals(pattern[i], segments[i], StringComparison.OrdinalIgnoreCase);
+            if (match) return true;
+        }
+        return false;
+    }
+}
+
+/// <summary>The client a request signed in as, put on the request by <see cref="Security.ClientAuthentication"/>.</summary>
+public static class ClientRequest
+{
+    private static readonly object Key = new();
+
+    public static ClientToken? Client(this HttpContext context) => context.Items.TryGetValue(Key, out var c) ? c as ClientToken : null;
+
+    internal static void SetClient(this HttpContext context, ClientToken client) => context.Items[Key] = client;
+}

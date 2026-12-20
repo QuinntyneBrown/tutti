@@ -19,7 +19,7 @@
 | J15 | Stay in sync through network drops | Keep working offline, sleep or partitioned; reconcile on reconnect | 19 | 100% |
 | J16 | Install the node service | Run Tutti as a background service on Windows, macOS, Linux | 16.5 | 100% |
 | J17 | Diagnose the factory | Read structured logs, job audit, health and metrics | 9 | 100% |
-| J18 | Connect a client program | Owner creates, names, renames and revokes client tokens under Clients & network; a client signs in with its token | 7.5 | 47% |
+| J18 | Connect a client program | Owner creates, names, renames and revokes client tokens under Clients & network; a client signs in with its token | 7.5 | 73% |
 | J19 | Run jobs from a client program | Client submits through the jobs endpoint with an output format, schema and time limit, reads the output, cancels; sees only its own jobs; the Jobs page and the job's page show the client, its key and why no computer can take a job | 19 | 0% |
 | J20 | Follow a client's job live | Event stream with the token in the header or address, resumed without missing events, or a signed callback when the job ends, retried, with its attempts on the job's page | 13 | 0% |
 | J21 | Use Tutti from a phone, tablet or another computer | Owner turns on home network access; devices reach Tutti at the Mac's network name over a trusted certificate, from allowed web apps | 14 | 0% |

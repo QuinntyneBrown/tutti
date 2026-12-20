@@ -1,6 +1,6 @@
 # 096 — Sign in with a client token
 
-**Status:** Open · **Type:** Slice · **Journey:** J18 · **Effort:** 2 days
+**Status:** Completed · **Type:** Slice · **Journey:** J18 · **Effort:** 2 days
 
 Epic: [094 — Client tokens](094-epic-client-tokens.md)
 
@@ -55,15 +55,21 @@ Write each test first and watch it fail for the expected reason. Each test file 
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
+- [x] 1. L1/L2 requirements added or updated — L2-047 (a client request skips the Origin and CSRF checks) and L2-048 (client tokens among the redacted formats)
+- [x] 2. Journeys updated at start — J18 stays 7.5 days; 73% when this is done
 - [x] 3. Magic Patterns design confirmed (UI) — N/A: no visible change
 - [x] 4. HTML mocks match the design (UI) — N/A: no visible change
 - [x] 5. Design system updated (UI) — N/A: no visible change
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 6. Detailed design written — [clients/client-sign-in](../detailed-designs/clients/client-sign-in/README.md)
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green — `ClientSignInTests.cs` (18 tests): 16 failed because `/api/client` and the token check didn't exist, then all passed; the Clients page spec shows "just now" after the `client-tokens` scope
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
 - Test by hand on this computer: `curl -H "Authorization: Bearer $TUTTI_TOKEN" http://localhost:7700/api/client`.
+- Decisions made while building it:
+  - A token that is malformed or not sent as `Bearer` counts as a failed check, like an unknown one.
+  - The lock-out applies to the address, so a valid token from a locked address also gets `429` (AC3); a locked address is told how long to wait in `Retry-After`.
+  - `GET /api/events` is not a client route: clients get their own stream with [108](108-job-event-stream.md).
+  - Signing in publishes the `client-tokens` scope when it writes `lastUsedAt`, so an open Settings page shows the use within a second, not only on its next load.
+

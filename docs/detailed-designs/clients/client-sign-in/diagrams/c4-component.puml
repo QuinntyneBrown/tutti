@@ -1,0 +1,24 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Client sign-in
+
+Container_Boundary(n, "Tutti node") {
+  Component(protect, "LocalApiProtection", "Middleware", "Host check; Origin and CSRF only without a token")
+  Component(auth, "ClientAuthentication", "Middleware", "Bearer token → client on the request; 401, 403, 429")
+  Component(limiter, "SignInLimiter", "Service", "10 failed checks per address in 60 s → locked 60 s")
+  Component(routes, "ClientRoutes", "Allowlist", "GET /api/client; job routes added by 098, 104, 108")
+  Component(store, "ClientTokenStore", "Service", "Authenticate by prefix and hash; Touch once a minute")
+  Component(api, "ClientEndpoints", "Minimal API", "GET /api/client")
+  Component(notifier, "IRealtimeNotifier", "Seam", "Publishes the client-tokens scope")
+  Component(redactor, "Redactor", "Service", "Masks tutti_ tokens in output and logs")
+  ComponentDb(db, "client_tokens", "SQLite", "hash, prefix, last_used_at")
+}
+Rel(protect, auth, "next")
+Rel(auth, limiter, "LockedFor / Failed")
+Rel(auth, store, "Authenticate / Touch")
+Rel(auth, routes, "Allows")
+Rel(auth, notifier, "client-tokens")
+Rel(auth, api, "next")
+Rel(store, db, "select / update")
+@enduml

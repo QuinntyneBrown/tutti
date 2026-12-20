@@ -186,7 +186,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 093 | [Epic: Client programs run jobs on Tutti](093-epic-client-programs.md) | Epic | Open |
 | 094 | [Epic: Client tokens](094-epic-client-tokens.md) | Epic | Open |
 | 095 | [Create and name client tokens in Settings](095-create-client-tokens.md) | Slice | Completed |
-| 096 | [Sign in with a client token](096-sign-in-with-a-client-token.md) | Slice | Open |
+| 096 | [Sign in with a client token](096-sign-in-with-a-client-token.md) | Slice | Completed |
 | 097 | [Rename and revoke client tokens](097-rename-and-revoke-client-tokens.md) | Slice | Open |
 | 098 | [Clients submit jobs and see only their own](098-clients-submit-and-see-own-jobs.md) | Slice | Open |
 | 099 | [The Jobs page and the job's page show each job's client](099-jobs-page-shows-client.md) | Slice | Open |

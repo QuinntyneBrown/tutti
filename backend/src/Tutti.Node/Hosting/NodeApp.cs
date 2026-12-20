@@ -54,6 +54,7 @@ public static class NodeApp
         builder.Services.AddHostedService<StorageStartup>();
         builder.Services.AddSingleton(sp => new LocalSession(sp.GetRequiredService<ISecretStore>()));
         builder.Services.AddSingleton<Tutti.Node.Clients.ClientTokenStore>(); // L2-059: this computer's client tokens
+        builder.Services.AddSingleton<SignInLimiter>(); // L2-060: 10 failed token checks a minute per address
         // L2-016: the job ledger.
         builder.Services.AddSingleton<LedgerClock>();
         builder.Services.AddSingleton<LedgerStore>();
@@ -148,9 +149,10 @@ public static class NodeApp
 
         // L2-047: Host, Origin and CSRF checks plus security headers, before anything else.
         app.UseMiddleware<LocalApiProtection>();
+        app.UseMiddleware<ClientAuthentication>(); // L2-060: Bearer tokens for client programs
         app.UseStaticFiles(new StaticFileOptions { FileProvider = new ShellHidingFileProvider(files) });
 
-        app.MapGroup("/api").MapNodeEndpoints().MapJobEndpoints().MapEventEndpoints().MapFactoryEndpoints().MapClientTokenEndpoints();
+        app.MapGroup("/api").MapNodeEndpoints().MapJobEndpoints().MapEventEndpoints().MapFactoryEndpoints().MapClientTokenEndpoints().MapClientEndpoints();
         app.MapFallback("/api/{**path}", () => Results.NotFound());
 
         // L2-042 AC2: "/" and any other path is a client-side route, so it gets the app shell.

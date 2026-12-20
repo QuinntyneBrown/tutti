@@ -1,7 +1,8 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, inject, signal } from '@angular/core';
-import { Observable, tap } from 'rxjs';
+import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { Observable, filter, tap } from 'rxjs';
 import type { TokenState } from '@tutti/components';
+import { RealtimeEvents } from './realtime-events';
 
 /** One client token as GET /api/client-tokens lists it (L2-059): never the token itself. */
 export interface ClientTokenInfo {
@@ -27,21 +28,35 @@ export interface CreatedClientToken {
 /**
  * This computer's client tokens (L2-059), from the owner routes GET and POST /api/client-tokens.
  * A created token joins the list at once; its secret is handed to the caller and never kept here.
+ * Once loaded, the list reloads quietly when the node says the `client-tokens` scope changed, as
+ * it does when a client signs in for the first time in a minute (L2-060 AC1).
  */
 @Injectable({ providedIn: 'root' })
 export class ClientTokensStore {
   private readonly http = inject(HttpClient);
   readonly state = signal<'loading' | 'ready' | 'error'>('loading');
   readonly tokens = signal<readonly ClientTokenInfo[]>([]);
+  private loaded = false;
 
-  load(): void {
-    this.state.set('loading');
+  constructor() {
+    const sub = inject(RealtimeEvents)
+      .changes.pipe(filter((scopes) => this.loaded && scopes.has('client-tokens')))
+      .subscribe(() => this.load(true));
+    inject(DestroyRef).onDestroy(() => sub.unsubscribe());
+  }
+
+  /** Loads the list; a quiet reload keeps what is shown until the answer comes, and keeps it on failure. */
+  load(quiet = false): void {
+    if (!quiet) this.state.set('loading');
     this.http.get<ClientTokenInfo[]>('/api/client-tokens').subscribe({
       next: (tokens) => {
+        this.loaded = true;
         this.tokens.set(tokens);
         this.state.set('ready');
       },
-      error: () => this.state.set('error'),
+      error: () => {
+        if (!quiet) this.state.set('error');
+      },
     });
   }
 
@@ -67,11 +82,11 @@ export function shortDate(iso: string): string {
   return DATE.format(new Date(iso));
 }
 
-/** When a token was last used: "Just now", "2 min ago", "3 h ago", "Yesterday, 18:42", else its date. */
+/** When a token was last used: "just now", "2 min ago", "3 h ago", "Yesterday, 18:42", else its date. */
 export function lastUsedText(iso: string, now: number): string {
   const at = new Date(iso);
   const ms = now - at.getTime();
-  if (ms < 60_000) return 'Just now';
+  if (ms < 60_000) return 'just now';
   if (ms < 3_600_000) return `${Math.floor(ms / 60_000)} min ago`;
   const today = new Date(now);
   const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();

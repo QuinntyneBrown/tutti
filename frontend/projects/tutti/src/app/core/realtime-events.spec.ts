@@ -70,7 +70,7 @@ describe('RealtimeEvents', () => {
     FakeEventSource.last.emit('ready');
     vi.advanceTimersByTime(50);
     expect(emissions.length).toBe(1);
-    expect([...emissions[0]].sort()).toEqual(['factory', 'jobs', 'node', 'peers']);
+    expect([...emissions[0]].sort()).toEqual(['client-tokens', 'factory', 'jobs', 'node', 'peers']);
 
     vi.advanceTimersByTime(60_000);
     expect(FakeEventSource.instances.length).toBe(before + 1);

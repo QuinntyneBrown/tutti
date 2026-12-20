@@ -14,7 +14,7 @@ export const EVENT_SOURCE = new InjectionToken<(url: string) => EventSourceLike>
 });
 
 /** Every top-level scope: emitted once after a reconnect so all stores reload. */
-export const ALL_SCOPES: readonly string[] = ['jobs', 'node', 'peers', 'factory'];
+export const ALL_SCOPES: readonly string[] = ['jobs', 'node', 'peers', 'factory', 'client-tokens'];
 
 const URL = '/api/events';
 const BATCH_MS = 50;

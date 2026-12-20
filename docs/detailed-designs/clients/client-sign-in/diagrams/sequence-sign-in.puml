@@ -1,0 +1,46 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — A request with a token — Client sign-in
+
+participant "Client program" as c
+box "Backend" #D1FADF
+  participant "LocalApiProtection" as p
+  participant "ClientAuthentication" as a
+  participant "SignInLimiter" as l
+  participant "ClientTokenStore" as s
+  participant "ClientRoutes" as r
+  participant "Endpoint" as e
+end box
+c -> p : GET /api/client, Authorization: Bearer tutti_…
+p -> a : Host is loopback (no CSRF needed with a token)
+a -> l : LockedFor(address)
+alt 10 failures in the last 60 s
+  a --> c : 429, Retry-After
+else
+  a -> s : Authenticate(token)
+  s -> s : rows with the prefix, not revoked;\nFixedTimeEquals on SHA-256
+  alt no match, malformed, or not Bearer
+    a -> l : Failed(address)
+    a --> c : 401, WWW-Authenticate: Bearer realm="tutti", error="invalid_token"
+  else client found
+    a -> s : Touch(id) (at most once a minute)
+    a -> a : publish client-tokens when written
+    a -> r : Allows(GET, /api/client)
+    alt not a client route
+      a --> c : 403 "Client tokens can't use this route"
+    else
+      a -> e : next, with the client on the request
+      e --> c : 200 {id, name}
+    end
+  end
+end
+@enduml

@@ -5,7 +5,7 @@ namespace Tutti.Node.Security;
 /// <summary>
 /// Guards the local API (L2-047): only loopback Host headers on the configured port
 /// (DNS-rebinding protection), only the node's own Origin and a valid CSRF token on mutating
-/// /api requests, and security headers on every response.
+/// /api requests that carry no client token, and security headers on every response.
 /// </summary>
 public sealed class LocalApiProtection(RequestDelegate next, WebHostOptions web, LocalSession session, ILogger<LocalApiProtection> logger)
 {
@@ -26,7 +26,9 @@ public sealed class LocalApiProtection(RequestDelegate next, WebHostOptions web,
             return;
         }
 
-        if (request.Path.StartsWithSegments("/api") && IsMutating(request.Method))
+        // A client request (L2-060) carries its token in the Authorization header, which a browser never sends by itself,
+        // so it needs no Origin or CSRF check; ClientAuthentication checks the token next.
+        if (request.Path.StartsWithSegments("/api") && IsMutating(request.Method) && request.Headers.Authorization.Count == 0)
         {
             var origin = request.Headers.Origin.ToString();
             if (origin.Length > 0 && !IsOwnOrigin(origin))

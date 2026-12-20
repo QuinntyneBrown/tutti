@@ -1,0 +1,44 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Client sign-in
+
+class ClientAuthentication {
+  +Challenge = "Bearer realm=\"tutti\""
+  +InvalidChallenge
+  +InvokeAsync(context)
+}
+class SignInLimiter {
+  +MaxFailures = 10
+  +Window = 60 s
+  +LockedFor(address): TimeSpan?
+  +Failed(address)
+}
+class ClientRoutes <<static>> {
+  +Allows(method, path): bool
+}
+class ClientRequest <<static>> {
+  +Client(context): ClientToken?
+}
+class ClientTokenStore {
+  +Authenticate(token): ClientToken?
+  +{static} LooksLikeToken(token): bool
+  +Touch(id): bool
+}
+class ClientEndpoints <<static>> {
+  +MapClientEndpoints(api)
+}
+ClientAuthentication --> SignInLimiter
+ClientAuthentication --> ClientTokenStore
+ClientAuthentication ..> ClientRoutes
+ClientAuthentication ..> ClientRequest : sets the client
+ClientEndpoints ..> ClientRequest : reads the client
+@enduml

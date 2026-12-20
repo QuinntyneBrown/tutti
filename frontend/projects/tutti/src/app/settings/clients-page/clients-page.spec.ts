@@ -1,6 +1,7 @@
-// Traces to: L2-059
+// Traces to: L2-059, L2-060
 import { buttonNamed, renderApp, type RenderedApp } from '../../testing/render-app';
 import { control, dialogTitled, text, type } from '../../testing/dom';
+import { FakeEventSource } from '../../testing/fake-event-source';
 
 const TOKEN = 'tutti_Ab3dQm8xV2kR5nL0pZ3aW7yD1sH6jF9tB4cE9xY2Lq7';
 const unavailable = { status: 503, statusText: 'Service Unavailable' };
@@ -216,4 +217,21 @@ describe('Clients settings page', () => {
     expect(app.text('.clients__count')).toBe('2 active tokens');
     expect(app.el.querySelector('table caption')?.textContent?.trim()).toBe('Client tokens');
   });
+
+  // L2-060 AC1: a client signing in shows on an open page as used "just now", without a reload.
+  it('shows a client that just signed in as used "just now"', async () => {
+    const app = await clients([token()]);
+    expect(text(rows(app)[0].querySelector('.clients__col-used'))).toBe('Never');
+    FakeEventSource.instances.find((s) => s.url === '/api/events')!.changed('client-tokens');
+    await new Promise((r) => setTimeout(r, 100));
+    await app.stable();
+    expect(app.el.querySelector('[aria-busy="true"]')).toBeNull(); // a quiet reload keeps the table
+    answerList(app, [token({ lastUsedAt: new Date().toISOString() })]);
+    await app.stable();
+    const [row] = rows(app);
+    expect(text(row.querySelector('.clients__col-used'))).toBe('just now');
+    expect(text(row.querySelector('.clients__used-short'))).toBe('Used just now');
+    expect(text(row.querySelector('tutti-token-status'))).toBe('Active');
+  });
 });
+

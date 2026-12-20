@@ -1,0 +1,11 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Client sign-in
+
+System_Ext(program, "Client program", "Sends Authorization: Bearer <token> on every request")
+System(node, "Tutti node", "Checks the token, then lets it reach only the client routes")
+Person(owner, "Owner", "Sees when each client was last used")
+Rel(program, node, "GET /api/client and the client's job routes", "HTTP on loopback")
+Rel(owner, node, "Settings › Clients", "UI session")
+@enduml
