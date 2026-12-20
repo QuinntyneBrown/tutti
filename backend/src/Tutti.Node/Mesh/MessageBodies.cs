@@ -89,7 +89,7 @@ public static class MessageBodies
                 var version = r.Byte();
                 var endpoint = r.Endpoint();
                 var capabilities = new List<string>();
-                for (int i = 0, n = r.UInt16(); i < n; i++) capabilities.Add(r.String());
+                for (int i = 0, n = r.Count(2); i < n; i++) capabilities.Add(r.String());
                 var total = r.UInt16();
                 var free = r.UInt16();
                 var accepting = r.Byte() != 0;

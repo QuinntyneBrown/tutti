@@ -1,0 +1,37 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — One datagram through the guards — Peer input hardening
+
+participant "IMeshTransport" as t
+box "Backend — Tutti.Node" #D1FADF
+  participant "MeshInbox" as i
+  participant "PeerRateLimiter" as r
+  participant "EnvelopeCodec" as c
+  participant "Handler" as h
+  participant "MeshMetrics" as m
+end box
+t -> i : datagram from 10.0.0.5:47701
+i -> r : TryTake(10.0.0.5:47701)
+alt bucket empty
+  i -> m : Rejected("rate-limit")
+else
+  i -> c : Open (length checks, then AES-GCM, then body reader)
+  alt rejected
+    i -> m : Rejected(reason)
+  else accepted
+    i -> h : handler(message)
+    alt handler throws
+      i -> i : log warning, keep reading
+    end
+  end
+end
+@enduml

@@ -1,0 +1,11 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Peer input hardening
+
+System(node, "Tutti node", "Treats every datagram and peer event as untrusted")
+System_Ext(peer, "Peer node", "May be buggy, compromised or flooding")
+System_Ext(lan, "Any device on the LAN", "May send garbage at any rate")
+Rel(peer, node, "Authenticated datagrams, ledger events")
+Rel(lan, node, "Random datagrams")
+@enduml

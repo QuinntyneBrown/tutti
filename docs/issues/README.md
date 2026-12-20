@@ -106,7 +106,7 @@ Work the epics in this order:
 | 025 | [New job dialog](025-new-job-dialog.md) | Slice | Completed |
 | 026 | [Job detail drawer](026-job-detail-drawer.md) | Slice | Completed |
 | 027 | [Job toasts](027-job-toasts.md) | Slice | Completed |
-| 028 | [Epic: Mesh protocol](028-epic-mesh-protocol.md) | Epic | Open |
+| 028 | [Epic: Mesh protocol](028-epic-mesh-protocol.md) | Epic | Completed |
 | 029 | [Message envelope and AEAD encryption](029-message-envelope-and-encryption.md) | Slice | Completed |
 | 030 | [Replay protection and hybrid logical clock](030-replay-protection-and-hlc.md) | Slice | Completed |
 | 031 | [UDP multicast transport and interface selection](031-udp-transport-and-interfaces.md) | Slice | Completed |
@@ -114,7 +114,7 @@ Work the epics in this order:
 | 033 | [Protocol versioning and incompatible peers](033-protocol-versioning.md) | Slice | Completed |
 | 034 | [Reliable directed messages](034-reliable-directed-messages.md) | Slice | Completed |
 | 035 | [Chunked payload transfer](035-chunked-transfers.md) | Slice | Completed |
-| 036 | [Peer input hardening](036-peer-input-hardening.md) | Slice | Open |
+| 036 | [Peer input hardening](036-peer-input-hardening.md) | Slice | Completed |
 | 037 | [Epic: Factory membership](037-epic-factory-membership.md) | Epic | Open |
 | 038 | [Create a factory and keep its secret safe](038-create-factory.md) | Slice | Open |
 | 039 | [Join codes and joining a factory](039-join-codes-and-joining.md) | Slice | Open |

@@ -214,7 +214,7 @@ public sealed class PresenceService(
             var sender = new MeshSender(codec, sequences, clock, membership.FactoryId, self, metrics);
             var guard = new ReplayGuard(time);
             peers.Skewed = () => guard.SkewedPeers;
-            var inbox = new MeshInbox(codec, metrics, guard, clock);
+            var inbox = new MeshInbox(codec, metrics, guard, clock, new PeerRateLimiter(time), logger);
             var messenger = new ReliableMessenger(sender, transport, sequences, time, peers.Unreachable);
             var transfers = new TransferService(sender, transport, messenger, time, metrics);
             session.Set(new ActiveMesh(membership.FactoryId, self, sender, messenger, transfers, transport));

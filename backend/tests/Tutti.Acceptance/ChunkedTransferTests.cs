@@ -173,7 +173,7 @@ public sealed class ChunkedTransferTests : IDisposable
         foreach (var chunk in chunks.Take(3)) await a.Transport.SendUnicastAsync(b.Transport.LocalEndpoint, a.Sender.Seal(chunk));
         await Advance(TimeSpan.FromSeconds(1));
         Assert.Equal(1, b.Transfers.ActiveIncoming);
-        Assert.Equal(66_000, b.Transfers.ReservedBytes);
+        Assert.Equal(3000, b.Transfers.ReservedBytes); // only the chunks that arrived (L2-046)
         Assert.Contains(a.Directed.Select(d => d.Message).OfType<Nack>(), n => !n.Whole && n.Missing.Contains(3));
 
         await Advance(TimeSpan.FromSeconds(30), stepMs: 500);

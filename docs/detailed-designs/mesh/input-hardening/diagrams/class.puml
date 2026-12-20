@@ -1,0 +1,37 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Peer input hardening
+
+class PeerRateLimiter {
+  +PerSecond = 200
+  +MaxSources = 4096
+  +TryTake(source): bool
+}
+class RemoteEventGate {
+  +Check(event): string?
+  +Admit(events): AdmitResult
+}
+class AdmitResult <<record>> {
+  +Stored: int
+  +Rejected: int
+}
+class JobDraftParser <<static>> {
+  +Parse(json): DraftValidation
+  +Check(draft): errors
+}
+class TransferService {
+  +MaxReservedBytes = 16 MiB
+  +MaxPerPeer = 8
+}
+RemoteEventGate ..> JobDraftParser
+RemoteEventGate ..> AdmitResult
+@enduml

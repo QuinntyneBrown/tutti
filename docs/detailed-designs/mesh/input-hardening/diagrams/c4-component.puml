@@ -1,0 +1,18 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Peer input hardening
+
+Container_Boundary(n, "Tutti node") {
+  Component(limiter, "PeerRateLimiter", "Service", "Token bucket per source, 200/s")
+  Component(inbox, "MeshInbox", "Service", "Never throws; counts every drop")
+  Component(codec, "EnvelopeCodec + BodyReader", "Decoders", "Length checks before allocation")
+  Component(transfers, "TransferService", "Service", "Chunks held as they arrive; 16 MiB total, 8 per peer")
+  Component(gate, "RemoteEventGate", "Service", "Peer ledger events checked, then stored")
+  ComponentDb(store, "LedgerStore", "SQLite")
+}
+Rel(inbox, limiter, "TryTake(source)")
+Rel(inbox, codec, "Open")
+Rel(inbox, transfers, "chunks")
+Rel(gate, store, "AppendAll(valid)")
+@enduml

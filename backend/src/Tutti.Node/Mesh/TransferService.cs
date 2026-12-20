@@ -20,6 +20,10 @@ public sealed class TransferService
     public const int MaxPayload = 4 * 1024 * 1024;
     public const int ChunkSize = 1000;
     public const int MaxNackIndexes = 400;
+    public const long MaxDeclaredBytes = 16L * 1024 * 1024;
+    public const int MaxOpenPerPeer = 8;
+    public const int MaxOpenTotal = 256;
+    public const int MaxRemembered = 1024;
     public const string Refused = "transfer-refused";
     public const string HashMismatch = "transfer-hash-mismatch";
     public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
@@ -35,7 +39,8 @@ public sealed class TransferService
     private readonly ConcurrentDictionary<Guid, Outgoing> _outgoing = new();
     private readonly Lock _gate = new();
     private readonly Dictionary<(Guid Sender, Guid Transfer), Incoming> _incoming = [];
-    private readonly Dictionary<(Guid Sender, Guid Transfer), (DateTimeOffset Until, bool Completed)> _finished = [];
+    private readonly Dictionary<(Guid Sender, Guid Transfer), (DateTimeOffset Until, bool Completed)> _finished = new(MaxRemembered + 1);
+    private readonly Queue<(Guid Sender, Guid Transfer)> _finishedOrder = new(MaxRemembered + 1);
 
     public TransferService(MeshSender sender, IMeshTransport transport, ReliableMessenger messenger, TimeProvider time, MeshMetrics metrics)
     {
@@ -52,7 +57,7 @@ public sealed class TransferService
 
     public long ReservedBytes
     {
-        get { lock (_gate) return _incoming.Values.Sum(t => (long)t.Buffer.Length); }
+        get { lock (_gate) return _incoming.Values.Sum(t => t.HeldBytes); }
     }
 
     public async Task<TransferOutcome> SendAsync(Guid peer, IPEndPoint to, TransferKind kind, byte[] payload, CancellationToken cancellationToken)
@@ -116,10 +121,10 @@ public sealed class TransferService
             {
                 if (!_incoming.TryGetValue(key, out var transfer))
                 {
-                    // L2-015 AC2: check the declared header before reserving anything.
-                    if (!ValidHeader(chunk))
+                    // L2-015 AC2, L2-046: check the declared header and the limits before holding anything.
+                    if (!ValidHeader(chunk) || !Admissible(received.Header.Sender, chunk.TotalLength))
                     {
-                        _finished[key] = (now + Timeout, false);
+                        Remember(key, now, completed: false);
                         _metrics.Rejected(Refused);
                         return true;
                     }
@@ -128,34 +133,37 @@ public sealed class TransferService
 
                 if (!transfer.Matches(chunk) || !ValidChunk(chunk)) return true;
                 transfer.LastChunk = now;
-                if (!transfer.Received[chunk.Index])
+                if (transfer.Chunks[chunk.Index] is null)
                 {
-                    chunk.Data.CopyTo(transfer.Buffer, chunk.Index * ChunkSize);
-                    transfer.Received[chunk.Index] = true;
+                    transfer.Chunks[chunk.Index] = chunk.Data; // the decoder's own copy: no second allocation
                     transfer.Count++;
+                    transfer.HeldBytes += chunk.Data.Length;
                 }
 
                 if (transfer.Count == transfer.ChunkCount)
                 {
-                    if (SHA256.HashData(transfer.Buffer).AsSpan().SequenceEqual(transfer.Sha256))
+                    // The one allocation of the declared size, once every chunk is in (L2-046 AC1).
+                    var payload = transfer.Assemble();
+                    if (SHA256.HashData(payload).AsSpan().SequenceEqual(transfer.Sha256))
                     {
                         _incoming.Remove(key);
-                        _finished[key] = (now + Timeout, true);
-                        done = new CompletedTransfer(received.Header.Sender, received.From, transfer.Kind, transfer.Buffer);
+                        Remember(key, now, completed: true);
+                        done = new CompletedTransfer(received.Header.Sender, received.From, transfer.Kind, payload);
                         answerComplete = true;
                     }
                     else if (!transfer.Retried)
                     {
                         // L2-015 AC3: throw the payload away and ask for the whole transfer again, once.
                         transfer.Retried = true;
-                        Array.Clear(transfer.Received);
+                        Array.Clear(transfer.Chunks);
                         transfer.Count = 0;
+                        transfer.HeldBytes = 0;
                         askWhole = true;
                     }
                     else
                     {
                         _incoming.Remove(key);
-                        _finished[key] = (now + Timeout, false);
+                        Remember(key, now, completed: false);
                         _metrics.Rejected(HashMismatch);
                     }
                 }
@@ -195,13 +203,16 @@ public sealed class TransferService
                     continue;
                 }
                 if (now - transfer.LastChunk < NackAfter || now - transfer.LastNack < NackAfter) continue;
-                var missing = Enumerable.Range(0, transfer.ChunkCount).Where(i => !transfer.Received[i]).Take(MaxNackIndexes).ToList();
+                var missing = Enumerable.Range(0, transfer.ChunkCount).Where(i => transfer.Chunks[i] is null).Take(MaxNackIndexes).ToList();
                 if (missing.Count == 0) continue;
                 transfer.LastNack = now;
                 nacks.Add((key.Sender, transfer.From, new Nack(key.Transfer, false, missing)));
             }
-            foreach (var (key, finished) in _finished.ToList())
-                if (now >= finished.Until) _finished.Remove(key);
+            while (_finishedOrder.TryPeek(out var oldest) && (!_finished.TryGetValue(oldest, out var f) || now >= f.Until))
+            {
+                _finishedOrder.Dequeue();
+                _finished.Remove(oldest);
+            }
         }
         foreach (var (peer, to, nack) in nacks) Fire(peer, to, nack);
     }
@@ -228,6 +239,22 @@ public sealed class TransferService
     private void Fire(Guid peer, IPEndPoint to, DirectedMessage message) =>
         _ = _messenger.SendAsync(peer, to, message, CancellationToken.None);
 
+    // Called under the lock. Finished and refused IDs are kept for 30 s, but never more than 1024 of them,
+    // so a flood of transfer IDs cannot grow memory (L2-046).
+    private void Remember((Guid Sender, Guid Transfer) key, DateTimeOffset now, bool completed)
+    {
+        if (!_finished.ContainsKey(key)) _finishedOrder.Enqueue(key);
+        _finished[key] = (now + Timeout, completed);
+        while (_finishedOrder.Count > MaxRemembered) _finished.Remove(_finishedOrder.Dequeue());
+    }
+
+    // Called under the lock: admission counts declared sizes, so open transfers can never grow past the cap.
+    private bool Admissible(Guid sender, int declared)
+    {
+        if (_incoming.Count >= MaxOpenTotal || _incoming.Keys.Count(k => k.Sender == sender) >= MaxOpenPerPeer) return false;
+        return _incoming.Values.Sum(t => (long)t.TotalLength) + declared <= MaxDeclaredBytes;
+    }
+
     private static bool ValidHeader(TransferChunk c) =>
         c.TotalLength is > 0 and <= MaxPayload
         && c.ChunkCount == (c.TotalLength + ChunkSize - 1) / ChunkSize
@@ -253,14 +280,21 @@ public sealed class TransferService
         public int ChunkCount { get; } = first.ChunkCount;
         public int TotalLength { get; } = first.TotalLength;
         public byte[] Sha256 { get; } = first.Sha256;
-        public byte[] Buffer { get; } = new byte[first.TotalLength];
-        public bool[] Received { get; } = new bool[first.ChunkCount];
+        public byte[]?[] Chunks { get; } = new byte[]?[first.ChunkCount];
+        public long HeldBytes { get; set; }
         public IPEndPoint From { get; } = from;
         public DateTimeOffset Started { get; } = now;
         public DateTimeOffset LastChunk { get; set; } = now;
         public DateTimeOffset LastNack { get; set; } = DateTimeOffset.MinValue;
         public int Count { get; set; }
         public bool Retried { get; set; }
+
+        public byte[] Assemble()
+        {
+            var payload = new byte[TotalLength];
+            for (var i = 0; i < Chunks.Length; i++) Chunks[i]!.CopyTo(payload, i * ChunkSize);
+            return payload;
+        }
 
         public bool Matches(TransferChunk c) =>
             c.Kind == Kind && c.ChunkCount == ChunkCount && c.TotalLength == TotalLength && c.Sha256.AsSpan().SequenceEqual(Sha256);

@@ -36,6 +36,10 @@ public sealed class ProtocolVersioningTests : IAsyncDisposable
         return node;
     }
 
+    /// <summary>Waits until the node's presence is on the network, so datagrams sent to it are not lost.</summary>
+    private static Task Ready(TestNode node) =>
+        TestNode.Eventually(() => node.Services.GetRequiredService<MeshSession>().Current is not null);
+
     private async Task Advance(TimeSpan total)
     {
         for (var moved = TimeSpan.Zero; moved < total; moved += TimeSpan.FromMilliseconds(50))
@@ -75,6 +79,7 @@ public sealed class ProtocolVersioningTests : IAsyncDisposable
     public async Task A_version_two_peer_is_listed_as_incompatible_and_its_messages_are_not_used()
     {
         var a = Node("a");
+        await Ready(a);
         var v2 = _network.Join("v2");
         var stranger = _network.Join("stranger");
         var codec = new EnvelopeCodec(MeshKey.Derive(_studio.Secret));
@@ -120,6 +125,7 @@ public sealed class ProtocolVersioningTests : IAsyncDisposable
     public async Task An_unknown_message_type_is_ignored_quietly()
     {
         var a = Node("a");
+        await Ready(a);
         var peer = _network.Join("newer");
         var codec = new EnvelopeCodec(MeshKey.Derive(_studio.Secret));
         var metrics = a.Services.GetRequiredService<MeshMetrics>();

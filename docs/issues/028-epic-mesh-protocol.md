@@ -1,6 +1,6 @@
 # 028 — Epic: Mesh protocol
 
-**Status:** Open · **Type:** Epic · **Journey:** J03 · **Effort:** 23 days
+**Status:** Completed · **Type:** Epic · **Journey:** J03 · **Effort:** 23 days
 
 ## Goal
 
@@ -19,7 +19,7 @@ Tick a slice when its issue is Completed. Each slice is no more than 4 days.
 - [x] [033 — Protocol versioning and incompatible peers](033-protocol-versioning.md) — 1.5 days
 - [x] [034 — Reliable directed messages](034-reliable-directed-messages.md) — 3 days
 - [x] [035 — Chunked payload transfer](035-chunked-transfers.md) — 3.5 days
-- [ ] [036 — Peer input hardening](036-peer-input-hardening.md) — 3 days
+- [x] [036 — Peer input hardening](036-peer-input-hardening.md) — 3 days
 
 ## Done when
 
