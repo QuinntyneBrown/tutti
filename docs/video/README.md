@@ -12,6 +12,7 @@ The text files are the source; the media is generated from them.
 | 05 | J05 · Configure this computer | [05-configure-this-computer](05-configure-this-computer/README.md) | 1:16 |
 | 06 | J06 · Consent to accept jobs | [06-consent-to-accept-jobs](06-consent-to-accept-jobs/README.md) | 1:14 |
 | 07 | J08 · Run a job on a free computer | [07-run-a-job](07-run-a-job/README.md) | 1:18 |
+| 08 | J01 · Track implementation progress | [08-track-issues](08-track-issues/README.md) | 1:14 |
 
 ## What every video is
 

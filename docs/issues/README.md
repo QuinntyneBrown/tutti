@@ -232,7 +232,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 139 | [Film J05 · Configure this computer](139-film-j05.md) | Slice | Completed |
 | 140 | [Film J06 · Consent to accept jobs](140-film-j06.md) | Slice | Completed |
 | 141 | [Film J08 · Run a job on a free computer](141-film-j08.md) | Slice | Completed |
-| 142 | [Film J01 · Track implementation progress](142-film-j01.md) | Slice | Open |
+| 142 | [Film J01 · Track implementation progress](142-film-j01.md) | Slice | Completed |
 | 143 | [Film J07 · Submit a job](143-film-j07.md) | Slice | Open |
 | 144 | [Film J09 · Watch the job board live](144-film-j09.md) | Slice | Open |
 | 145 | [Film J10 · Follow a job's live output](145-film-j10.md) | Slice | Open |

@@ -15,7 +15,7 @@ Give every [journey](../journeys.md) a film in the [video library](../video/READ
 - [x] [139 — J05 · Configure this computer](139-film-j05.md)
 - [x] [140 — J06 · Consent to accept jobs](140-film-j06.md)
 - [x] [141 — J08 · Run a job on a free computer](141-film-j08.md)
-- [ ] [142 — J01 · Track implementation progress](142-film-j01.md)
+- [x] [142 — J01 · Track implementation progress](142-film-j01.md)
 - [ ] [143 — J07 · Submit a job](143-film-j07.md)
 - [ ] [144 — J09 · Watch the job board live](144-film-j09.md)
 - [ ] [145 — J10 · Follow a job's live output](145-film-j10.md)
