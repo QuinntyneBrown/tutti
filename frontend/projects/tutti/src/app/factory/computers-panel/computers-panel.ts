@@ -10,6 +10,7 @@ import {
   type RingComputer,
 } from '@tutti/components';
 import { Clock } from '../../core/clock';
+import { FactoryStore } from '../../core/factory-store';
 import { peerComputerOf, selfComputerOf } from '../../core/job-view';
 import { PeersStore } from '../../core/peers-store';
 import { JobsStore } from '../../core/jobs-store';
@@ -35,9 +36,11 @@ export class ComputersPanel {
   private readonly router = inject(Router);
   private readonly peers = inject(PeersStore);
   private readonly now = inject(Clock).now;
+  private readonly membership = inject(FactoryStore);
 
   protected readonly selected = signal<string | null>(null);
-  protected readonly factory = computed(() => this.node.node()?.name ?? '');
+  /** The factory's name for the ring and the table caption; this computer's name when it isn't known. */
+  protected readonly factory = computed(() => this.membership.factory()?.name ?? this.node.node()?.name ?? '');
   protected readonly computers = computed<ComputerRow[]>(() => {
     const node = this.node.node();
     if (!node) return [];

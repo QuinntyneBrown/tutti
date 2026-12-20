@@ -5,20 +5,20 @@ import { provideRouter, Router, withComponentInputBinding } from '@angular/route
 import { App } from '../app';
 import { routes } from '../app.routes';
 import { EVENT_SOURCE } from '../core/realtime-events';
-import { MEMBERSHIP_404_MEANS_NONE } from '../core/factory-store';
 import type { JobStatus, JobSummary } from '../core/jobs-store';
 import type { JobDetail } from '../core/job-detail-store';
 import { FakeEventSource } from './fake-event-source';
 import { installFakeMedia } from './media';
-import { JOBS, NODE } from './fixtures';
+import { FACTORY, JOBS, NODE } from './fixtures';
 
 const DONE = new Set<JobStatus>(['Succeeded', 'Failed', 'Cancelled']);
 
 export interface RenderOptions {
-  /** The answer to GET /api/factory: a factory, or null for 404 (the default). */
-  factory?: object | null;
-  /** The backend serves GET /api/factory, so 404 means "not in a factory" (issue 040). */
-  membershipServed?: boolean;
+  /**
+   * The answer to GET /api/factory: a factory (Studio by default), null for 404 ("in no factory"),
+   * or `unavailable` for a 503.
+   */
+  factory?: object | null | 'unavailable';
 }
 
 /** Lets the router's guards make their requests. */
@@ -39,7 +39,6 @@ export async function renderApp(url: string, options: RenderOptions = {}) {
       provideHttpClient(),
       provideHttpClientTesting(),
       { provide: EVENT_SOURCE, useValue: (u: string) => new FakeEventSource(u) },
-      { provide: MEMBERSHIP_404_MEANS_NONE, useValue: options.membershipServed ?? false },
     ],
   });
   const fixture = TestBed.createComponent(App);
@@ -49,9 +48,10 @@ export async function renderApp(url: string, options: RenderOptions = {}) {
   const router = TestBed.inject(Router);
   const navigated = router.navigateByUrl(url);
   await tick();
-  const factory = options.factory ?? null;
+  const factory = options.factory === undefined ? FACTORY : options.factory;
   for (const r of http.match((r) => r.method === 'GET' && r.url === '/api/factory')) {
-    if (factory) r.flush(factory);
+    if (factory === 'unavailable') r.flush(null, { status: 503, statusText: 'Unavailable' });
+    else if (factory) r.flush(factory);
     else r.flush({ status: 404, title: 'Not in a factory' }, { status: 404, statusText: 'Not Found' });
   }
   await navigated;

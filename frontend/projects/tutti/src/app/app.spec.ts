@@ -19,7 +19,7 @@ describe('App shell', () => {
     await app.node();
     const header = app.el.querySelector('tutti-app-frame tutti-top-bar header.topbar')!;
     expect(header.querySelector('.topbar__brand')?.getAttribute('aria-label')).toBe('Tutti home');
-    expect(app.text('h1.topbar__factory-name')).toBe("Ada's MacBook Pro");
+    expect(app.text('h1.topbar__factory-name')).toBe('Studio');
     expect(buttonNamed(header, 'Settings for this computer')).toBeTruthy();
     expect(buttonNamed(header, 'Switch to light theme')).toBeTruthy();
     expect(buttonNamed(header, 'New job')).toBeTruthy();
@@ -27,8 +27,9 @@ describe('App shell', () => {
     expect(app.el.querySelector('.app__live[aria-live="polite"]')).not.toBeNull();
   });
 
+  // Without a factory name the header names this computer, once it answers.
   it('shows a skeleton for the name until this computer answers', async () => {
-    const app = await renderApp('/jobs');
+    const app = await renderApp('/jobs', { factory: 'unavailable' });
     expect(app.el.querySelector('.topbar__factory-skeleton')).not.toBeNull();
     await app.node();
     expect(app.el.querySelector('.topbar__factory-skeleton')).toBeNull();

@@ -84,8 +84,6 @@ export class JoinFactoryDialog {
 
 function failure(status: number): { lead: string; text: string } {
   if (status === 429) return { lead: 'Too many tries.', text: 'Wait a minute before you try another join code.' };
-  if (status === 404) {
-    return { lead: "This computer didn't join.", text: "This version of Tutti can't join factories yet. Nothing was changed." };
-  }
+  if (status === 409) return { lead: "This computer didn't join.", text: 'This computer is already in a factory. Leave it first.' };
   return { lead: "This computer didn't join.", text: "Tutti on this computer didn't answer. Try again." };
 }

@@ -40,7 +40,7 @@ export class App {
     { initialValue: this.router.url },
   );
   protected readonly onWelcome = computed(() => this.url().startsWith('/welcome'));
-  /** The factory's name; this computer's own name while it is its own factory (issue 040). */
+  /** The factory's name; this computer's name while membership is not known. */
   protected readonly factoryName = computed(() =>
     this.onWelcome() ? null : (this.factory.factory()?.name ?? this.node.node()?.name ?? null),
   );

@@ -48,7 +48,7 @@ describe('Factory page', () => {
       const app = await ready();
       expect(app.text('app-computers-panel .panel__meta')).toBe('1 of 1 online · 1 running');
       const ring = app.el.querySelector('svg.network-ring')!;
-      expect(ring.getAttribute('aria-label')).toBe("Computers in Ada's MacBook Pro");
+      expect(ring.getAttribute('aria-label')).toBe('Computers in Studio');
       expect(ring.querySelector('.network-ring__readout')?.textContent?.trim()).toBe('No peers found yet');
       expect(ring.querySelector('.network-ring__computer')?.getAttribute('aria-label')).toBe(
         "Ada's MacBook Pro, this computer, running 1",

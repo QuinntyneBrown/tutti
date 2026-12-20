@@ -86,9 +86,8 @@
           <button tutti-button variant="danger-quiet" (click)="leaving.set(true)"><tutti-icon name="log-out" />Leave factory</button>
         </div>
       } @else {
-        <!-- TODO(issue 040): membership comes with factories (issues 038, 039). -->
         <p class="settings__factory-note">
-          This computer isn't in a shared factory yet. Creating and joining factories comes with a later version of Tutti.
+          Tutti on this computer didn't say which factory it's in. Close Settings and try again.
         </p>
       }
     </tutti-drawer-section>

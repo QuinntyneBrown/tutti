@@ -41,7 +41,8 @@ export class WelcomePage {
   protected readonly listen = LISTEN;
   /**
    * Factories announced on this network, by name and online count only (AC4).
-   * TODO(issues 032, 040): no API lists them yet, so the list shows its empty state.
+   * No API lists them yet: announcements are encrypted with each factory's key, so a computer in
+   * no factory cannot read them. The list shows its empty state.
    */
   protected readonly nearby = signal<readonly NearbyFactory[]>([]);
   protected readonly creating = signal(false);

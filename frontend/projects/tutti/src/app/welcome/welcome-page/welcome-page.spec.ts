@@ -7,7 +7,7 @@ import { control, dialogTitled, field, text, type } from '../../testing/dom';
 
 /** The welcome page of a computer that is in no factory, with the membership API served. */
 async function welcome() {
-  const app = await renderApp('/welcome', { membershipServed: true });
+  const app = await renderApp('/welcome', { factory: null });
   await app.node();
   return app;
 }
@@ -21,12 +21,12 @@ describe('Welcome page', () => {
   describe('redirects', () => {
     // L2-035 AC1
     it('sends every route to /welcome when this computer is in no factory', async () => {
-      const app = await renderApp('/jobs', { membershipServed: true });
+      const app = await renderApp('/jobs', { factory: null });
       expect(app.router.url).toBe('/welcome');
     });
 
     it('sends /welcome to /jobs when this computer is in a factory', async () => {
-      const app = await renderApp('/welcome', { factory: FACTORY, membershipServed: true });
+      const app = await renderApp('/welcome', { factory: FACTORY });
       expect(app.router.url).toBe('/jobs');
     });
 
@@ -38,7 +38,7 @@ describe('Welcome page', () => {
     });
 
     it('names the factory in the header once this computer is a member', async () => {
-      const app = await renderApp('/jobs', { factory: FACTORY, membershipServed: true });
+      const app = await renderApp('/jobs', { factory: FACTORY });
       await app.node();
       expect(app.text('h1.topbar__factory-name')).toBe('Studio');
     });
@@ -111,19 +111,6 @@ describe('Welcome page', () => {
     });
 
     // Failed state: the node does not serve the API yet (issue 038).
-    it('says so honestly when this computer cannot create factories yet', async () => {
-      const { app, dialog } = await openCreate();
-      type(control(dialog, 'Factory name'), 'Studio');
-      buttonNamed(dialog, 'Create factory').click();
-      await app.stable();
-      app.pending('/api/factory', 'POST')[0].flush(null, { status: 404, statusText: 'Not Found' });
-      await app.stable();
-      expect(text(dialog.querySelector('.inline-message--danger'))).toBe(
-        "The factory wasn't created. This version of Tutti can't create factories yet. Nothing was changed.",
-      );
-      expect(app.router.url).toBe('/welcome');
-    });
-
     // L2-004 AC3
     it('explains a 409 as already being in a factory', async () => {
       const { app, dialog } = await openCreate();
@@ -205,12 +192,13 @@ describe('Welcome page', () => {
     });
 
     // Failed state: the node does not serve the API yet (issue 039).
-    it('says so honestly when this computer cannot join factories yet', async () => {
+    // L2-005: a computer already in a factory must leave it first.
+    it('explains a 409 as already being in a factory', async () => {
       const { app, dialog } = await openJoin();
-      (await submit(app, dialog)).flush(null, { status: 404, statusText: 'Not Found' });
+      (await submit(app, dialog)).flush({ title: 'Already in a factory' }, { status: 409, statusText: 'Conflict' });
       await app.stable();
       expect(text(dialog.querySelector('.inline-message--danger'))).toBe(
-        "This computer didn't join. This version of Tutti can't join factories yet. Nothing was changed.",
+        "This computer didn't join. This computer is already in a factory. Leave it first.",
       );
     });
   });

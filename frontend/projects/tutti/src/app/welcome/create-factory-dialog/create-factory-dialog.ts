@@ -95,7 +95,6 @@ function nameError(body: unknown): string | null {
 }
 
 function failure(status: number): string {
-  if (status === 404) return "This version of Tutti can't create factories yet. Nothing was changed.";
   if (status === 409) return 'This computer is already in a factory.';
   return "This computer couldn't save the factory's secret. Try again.";
 }

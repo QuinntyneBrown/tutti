@@ -17,9 +17,9 @@ const SETTINGS = {
 const notFound = { status: 404, statusText: 'Not Found' };
 
 /** /settings over the factory page of a member of Studio, every request answered. */
-async function settings(opts: { settings?: object | null; factory?: object | null } = {}) {
+async function settings(opts: { settings?: object | null; factory?: object | null | 'unavailable' } = {}) {
   const factory = opts.factory === undefined ? FACTORY : opts.factory;
-  const app = await renderApp('/settings', { factory, membershipServed: !!factory });
+  const app = await renderApp('/settings', { factory });
   await app.node();
   await app.jobs();
   answerSettings(app, opts.settings === undefined ? SETTINGS : opts.settings);
@@ -295,15 +295,15 @@ describe('Settings drawer', () => {
     expect(app.text('tutti-toast-region .toast__text')).toBe("This version of Tutti can't rotate the factory secret yet.");
   });
 
-  // Before membership is served (issue 040), this computer is its own factory: nothing to share or leave.
-  it("shows no join code, rotation or leaving for this computer's own factory", async () => {
-    const { app, drawer } = await settings({ factory: null });
+  // When the node doesn't say which factory it is in, there is nothing to share or leave.
+  it('shows no join code, rotation or leaving when membership is not known', async () => {
+    const { app, drawer } = await settings({ factory: 'unavailable' });
     expect(app.pending('/api/factory/join-code')).toEqual([]);
     expect(switchNamed(drawer, 'Accept jobs from other computers')).not.toBeNull();
     expect(drawer.querySelector('tutti-join-code')).toBeNull();
     expect([...drawer.querySelectorAll('button')].some((b) => text(b) === 'Leave factory')).toBe(false);
     expect(text(drawer.querySelector('.settings__factory-note'))).toBe(
-      "This computer isn't in a shared factory yet. Creating and joining factories comes with a later version of Tutti.",
+      "Tutti on this computer didn't say which factory it's in. Close Settings and try again.",
     );
   });
 
