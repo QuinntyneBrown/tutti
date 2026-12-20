@@ -1,0 +1,36 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — The output is checked against the schema — Job output
+
+actor Client
+participant JobEndpoints as E
+participant JobDraftParser as P
+participant OutputSchemas as S
+participant JobWorker as W
+participant LocalLedger as L
+Client -> E: POST /api/jobs (output: { format: json, schema })
+E -> P: Parse
+P -> P: schema an object, at most 64 KiB, format json
+P -> S: ExternalRefs(schema)
+alt a $ref outside the schema
+  P --> E: 400 output-schema-external-ref
+else
+  P -> S: Validate against draft 2020-12
+  alt invalid
+    P --> E: 400 output-schema-invalid
+  else valid
+    E -> L: JobCreated
+  end
+end
+... the agent runs and exits 0 ...
+W -> S: Check(output, schema)
+alt errors
+  W -> L: JobCompleted(Failed, "The output does not match the schema", output, outputErrors)
+else none
+  W -> L: JobCompleted(Succeeded, output)
+end
+@enduml

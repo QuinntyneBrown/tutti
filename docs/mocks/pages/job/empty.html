@@ -7,7 +7,7 @@
 <meta name="mock:kind" content="page">
 <meta name="mock:screen" content="job">
 <meta name="mock:state" content="empty">
-<meta name="mock:requirements" content="L2-038 L2-063 L2-027 L2-030 L2-053 L2-055 L2-056">
+<meta name="mock:requirements" content="L2-038 L2-063 L2-027 L2-030 L2-053 L2-055 L2-056 L2-066">
 <meta name="description" content="A queued job no computer has claimed yet: no output so far.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -42,19 +42,19 @@
           <ol class="job-detail__history job-detail__ruled"><li class="job-detail__history-item"><time class="job-detail__history-time">14:02:10</time><span>Queued on Ada&#x27;s MacBook Pro</span></li></ol>
         </section>
       </div>
-      <section class="job-detail__output output-log output-log--boxed" aria-labelledby="output-title">
+      <div class="job-detail__side"><section class="job-detail__output output-log output-log--boxed" aria-labelledby="output-title">
     <div class="output-log__head"><h2 id="output-title" class="output-log__title">Output</h2><span class="output-log__meta">No output yet</span></div>
     <div class="output-log__frame">
       <p class="job-detail__no-output">No computer has run this job yet, so there's no output.</p>
     </div>
-  </section>
+  </section><section class="schema-check" aria-labelledby="schema-title"><div class="schema-check__head"><h2 class="schema-check__title" id="schema-title">Output schema</h2><span class="schema-check__state schema-check__state--waiting">Not checked yet</span></div><div class="schema-check__body"><p class="schema-check__text">The output is checked against <span class="schema-check__name">invoice-export v1</span> when the job finishes.</p></div></section></div>
     </div>
 </div></main>
 </div>
 <nav class="mock-bar" aria-label="Mock navigation">
   <a class="mock-bar__home" href="../../index.html" aria-label="All mocks">⌂</a>
   <span class="mock-bar__screen">Job</span>
-  <ul class="mock-bar__states"><li><a href="default.html">default</a></li><li><a href="web-app.html">web-app</a></li><li><a href="from-app.html">from-app</a></li><li><a href="loading.html">loading</a></li><li><a href="empty.html" aria-current="page">empty</a></li><li><a href="error.html">error</a></li><li><a href="succeeded.html">succeeded</a></li><li><a href="job-failed.html">job-failed</a></li><li><a href="busy.html">busy</a></li><li><a href="cancelling.html">cancelling</a></li><li><a href="failed.html">failed</a></li><li><a href="unrunnable.html">unrunnable</a></li><li><a href="not-found.html">not-found</a></li></ul>
+  <ul class="mock-bar__states"><li><a href="default.html">default</a></li><li><a href="web-app.html">web-app</a></li><li><a href="from-app.html">from-app</a></li><li><a href="loading.html">loading</a></li><li><a href="empty.html" aria-current="page">empty</a></li><li><a href="error.html">error</a></li><li><a href="succeeded.html">succeeded</a></li><li><a href="job-failed.html">job-failed</a></li><li><a href="schema-mismatch.html">schema-mismatch</a></li><li><a href="busy.html">busy</a></li><li><a href="cancelling.html">cancelling</a></li><li><a href="failed.html">failed</a></li><li><a href="unrunnable.html">unrunnable</a></li><li><a href="not-found.html">not-found</a></li></ul>
   <button type="button" data-theme-toggle aria-pressed="true">☀ Light</button>
   <button type="button" data-chrome-toggle aria-label="Hide mock chrome">×</button>
 </nav>

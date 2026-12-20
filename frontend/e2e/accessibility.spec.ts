@@ -17,6 +17,7 @@ const STATES: State[] = [
   // L2-038, L2-063: the job's own page, for a job from the Tutti app and for one a web app sent.
   { name: "a job's page", url: '/jobs/b2', ready: (p) => p.locator('.job-detail__grid') },
   { name: "a client job's page", url: '/jobs/g7', ready: (p) => p.locator('.job-detail__sender') },
+  { name: "a job whose output didn't match its schema", url: '/jobs/h8', ready: (p) => p.locator('.schema-check__problems') },
   { name: 'a missing job', url: '/jobs/zz', ready: (p) => p.getByRole('heading', { name: 'Job not found' }) },
   { name: 'the job board filtered by sender', url: '/jobs?sender=0f8c1c1e-0000-4000-8000-000000000002', ready: (p) => p.locator('.job-filters__sender') },
   { name: 'the settings drawer', url: '/settings', ready: (p) => p.getByRole('dialog', { name: 'This computer' }) },

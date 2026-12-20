@@ -1,0 +1,46 @@
+<section class="schema-check__section" [attr.aria-labelledby]="headingId()">
+  <div class="schema-check__head">
+    <h2 class="schema-check__title" [id]="headingId()">Output schema</h2>
+    @if (label(); as text) {
+      <span class="schema-check__state" [class]="'schema-check__state--' + state()">{{ text }}</span>
+    }
+  </div>
+  <div class="schema-check__body">
+    @switch (state()) {
+      @case ('none') {
+        <p class="schema-check__text">No schema was asked for, so the output isn't checked.</p>
+      }
+      @case ('waiting') {
+        <p class="schema-check__text">The output is checked against <ng-container *ngTemplateOutlet="name" /> when the job finishes.</p>
+      }
+      @case ('unchecked') {
+        <p class="schema-check__text">The job ended without output to check against <ng-container *ngTemplateOutlet="name" />.</p>
+      }
+      @case ('matched') {
+        <p class="schema-check__text schema-check__text--icon">
+          <tutti-icon class="schema-check__icon schema-check__icon--ok" name="circle-check" />
+          <span>The output matched <ng-container *ngTemplateOutlet="name" />.</span>
+        </p>
+      }
+      @case ('mismatched') {
+        <p class="schema-check__text">
+          The output didn't match <ng-container *ngTemplateOutlet="name" />. The client still gets it, marked as not matching.
+        </p>
+        @if (problems().length) {
+          <ul class="schema-check__problems" aria-label="Why it didn't match">
+            @for (problem of problems(); track $index) {
+              <li class="schema-check__problem">
+                <tutti-icon class="schema-check__icon schema-check__icon--failed" name="circle-x" />
+                <span>{{ problem }}</span>
+              </li>
+            }
+          </ul>
+        }
+      }
+    }
+  </div>
+</section>
+
+<ng-template #name>
+  @if (named(); as n) {<span class="schema-check__name">{{ n }}</span>} @else {the schema}
+</ng-template>

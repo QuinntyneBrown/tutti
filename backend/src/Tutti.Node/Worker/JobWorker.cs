@@ -440,7 +440,12 @@ public sealed class JobWorker(
             {
                 // L2-065: an exit with 0 still fails when the output is too large, missing or not JSON; the push is skipped.
                 var read = JobOutputReader.Read(outputFile, job.Draft.Output?.Format ?? OutputFormat.Text, tail.ToString(), redactor);
+                // L2-066: JSON output that doesn't match its schema fails the job, keeping the output; the push is skipped.
+                var mismatch = read.Failure is null && read.Output is { } json && job.Draft.Output?.Schema is { } schema
+                    ? OutputSchemas.Check(json, schema) : [];
                 if (read.Failure is not null) Complete(job, nodeId, JobOutcome.Failed, read.Failure, result.ExitCode);
+                else if (mismatch.Count > 0)
+                    Complete(job, nodeId, JobOutcome.Failed, OutputSchemas.Mismatch, result.ExitCode, output: read.Output, outputErrors: mismatch);
                 else if (job.Draft.PushBranch && workspace.BaseCommit is { } baseCommit)
                 {
                     // L2-030 AC5: push new commits to tutti/<jobId>; a failed push fails the job.
@@ -503,8 +508,10 @@ public sealed class JobWorker(
         lock (_gate) return _stopping.GetValueOrDefault(jobId);
     }
 
+    private static readonly System.Text.Json.JsonSerializerOptions PrettyJson = new() { WriteIndented = true };
+
     private void Complete(JobState job, Guid nodeId, JobOutcome outcome, string? summary, int? exitCode, string? branch = null, string? headCommit = null,
-        System.Text.Json.JsonElement? output = null)
+        System.Text.Json.JsonElement? output = null, IReadOnlyList<OutputError>? outputErrors = null)
     {
         // L2-025 AC4: a run the ledger handed to the queue meanwhile keeps no result.
         if (store.GetJob(job.JobId) is not { Status: JobStatus.Running } current || current.Node != nodeId)
@@ -516,7 +523,7 @@ public sealed class JobWorker(
         ledger.Record(new JobCompleted
         {
             JobId = job.JobId, Node = nodeId, Outcome = outcome, Summary = redactor.RedactOrNull(summary), ExitCode = exitCode,
-            Branch = branch, HeadCommit = headCommit, Output = output,
+            Branch = branch, HeadCommit = headCommit, Output = output, OutputErrors = outputErrors,
         });
         // L2-054: job_duration_seconds, from JobStarted to now, for runs that started.
         if (store.GetJob(job.JobId) is { StartedAt: { } started }) metrics.JobFinished(time.GetUtcNow() - started);
@@ -539,6 +546,9 @@ public sealed class JobWorker(
         // L2-065: where the answer goes, and for json that it is one JSON value.
         text.Append($"Write your final answer to the file named by the environment variable {JobOutputReader.EnvironmentVariable} ({JobOutputReader.PathIn(workspace)}).");
         if (job.Draft.Output?.Format == OutputFormat.Json) text.Append(" Write exactly one JSON value to it, and nothing else.");
+        // L2-066 AC5: the agent is given the schema its answer must match.
+        if (job.Draft.Output?.Schema is { } outputSchema)
+            text.Append("\n\nYour answer must match this JSON Schema:\n\n").Append(System.Text.Json.JsonSerializer.Serialize(outputSchema, PrettyJson));
         text.Append("\n\n");
         if (dependencies is { Count: > 0 })
         {

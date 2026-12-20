@@ -34,6 +34,8 @@ export interface JobSummary {
   repository?: { url: string; ref?: string | null } | null;
   /** The client that sent it; none for a job queued in the Tutti app (L2-063). */
   client?: JobClient | null;
+  /** Its JSON output didn't match the schema it asked for (L2-066). */
+  outputMismatched?: boolean | null;
 }
 
 export interface JobPage {

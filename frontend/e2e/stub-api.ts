@@ -48,12 +48,29 @@ export const CLIENT_JOBS = [
   }),
 ];
 
+/** A job whose JSON output didn't match the schema it asked for (L2-066, MP job 1d90). */
+export const SCHEMA_JOB = {
+  ...job({
+    jobId: 'h8', kind: 'spec', title: 'Spec: team invitations', status: 'Failed', node: PEER_ID, attemptCount: 1,
+    startedAt: at(13, 41), completedAt: at(13, 58), repository: LEDGER, outputMismatched: true,
+    client: { id: CLIENT_TOKENS[1].id, name: 'Release bot', kind: 'cli' },
+  }),
+  draft: { output: { format: 'json', schema: { title: 'spec v3', type: 'object' } } },
+  result: {
+    summary: 'The output does not match the schema', exitCode: 0, output: { title: 'Team invitations', priority: 'urgent' },
+    outputErrors: [
+      { path: '', message: 'acceptance_criteria is missing; the schema requires it.' },
+      { path: '/priority', message: 'priority is "urgent"; the schema allows low, normal or high.' },
+    ],
+  },
+};
+
 /** The token POST /api/client-tokens hands out, once. */
 export const NEW_TOKEN = 'tutti_4b7e9c21Qm8xV2kR5nL0pZ3aW7yD1sH6jF9tB4cE9xY';
 
 /** Answers the node's API the way a member of Studio with one peer and seven jobs, two from clients, sees it. */
 export async function stubApi(page: Page, options: { jobs?: typeof JOBS; factory?: object | null; clientTokens?: object[] } = {}) {
-  const jobs = options.jobs ?? [...JOBS, ...CLIENT_JOBS];
+  const jobs: (typeof JOBS[number] & { draft?: object })[] = options.jobs ?? [...JOBS, ...CLIENT_JOBS, SCHEMA_JOB];
   await page.route('**/api/**', async (route) => {
     const url = new URL(route.request().url());
     const path = url.pathname;
@@ -92,7 +109,7 @@ export async function stubApi(page: Page, options: { jobs?: typeof JOBS; factory
     if (one && !summary) return route.fulfill({ status: 404, json: { status: 404, title: 'Job not found' } });
     if (summary && !one![2]) {
       const base = detail();
-      return json({ ...base, ...summary, draft: { ...base.draft, kind: summary.kind, title: summary.title, priority: summary.priority } });
+      return json({ ...base, ...summary, draft: { ...base.draft, ...summary.draft, kind: summary.kind, title: summary.title, priority: summary.priority } });
     }
     if (summary && one![2] === '/events') return json([]);
     if (summary && one![2] === '/output') {

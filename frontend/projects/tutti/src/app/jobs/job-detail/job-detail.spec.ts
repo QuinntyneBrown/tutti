@@ -182,6 +182,52 @@ describe('JobDetail page', () => {
     expect(text(el.querySelector('.job-detail__failure'))).toBe('Failed on attempt 3 of 3 · the agent exited with code 1. Retry queues it again from attempt 1.');
   });
 
+  // L2-066 AC6: the Output schema section beside the output.
+  describe('Output schema', () => {
+    const schema = { title: 'spec v3', type: 'object', required: ['acceptance_criteria'] };
+    const withSchema = (over: Record<string, unknown> = {}) =>
+      job({ draft: { ...job().draft, output: { format: 'json', schema } }, ...over });
+    const section = (el: HTMLElement) => el.querySelector('.job-detail__side tutti-schema-check')!;
+
+    it("reads No schema for a job that didn't ask for one", async () => {
+      const { el } = await load();
+      expect(text(section(el).querySelector('h2'))).toBe('Output schema');
+      expect(text(section(el).querySelector('.schema-check__text'))).toBe("No schema was asked for, so the output isn't checked.");
+      expect(section(el).querySelector('.schema-check__state')).toBeNull();
+    });
+
+    it('says the output is checked against the schema, by its title, when the job finishes', async () => {
+      const { el } = await load(withSchema());
+      expect(text(section(el).querySelector('.schema-check__state'))).toBe('Not checked yet');
+      expect(text(section(el).querySelector('.schema-check__name'))).toBe('spec v3');
+    });
+
+    it('reads Matched for a succeeded job with a schema', async () => {
+      const { el } = await load(withSchema({ status: 'Succeeded', completedAt: at(1), result: { summary: 'Done', exitCode: 0, output: {} } }));
+      expect(text(section(el).querySelector('.schema-check__state'))).toBe('Matched');
+    });
+
+    it("reads Didn't match with each reason, and the failure says why", async () => {
+      const outputErrors = [
+        { path: '', message: 'acceptance_criteria is missing; the schema requires it.' },
+        { path: '/priority', message: 'priority is "urgent"; the schema allows low, normal or high.' },
+      ];
+      const failed = withSchema({
+        status: 'Failed', completedAt: at(1), attemptCount: 1,
+        result: { summary: 'The output does not match the schema', exitCode: 0, output: { priority: 'urgent' }, outputErrors },
+      });
+      const completed = { type: 'JobCompleted', jobId: ID, origin: PEER, sequence: 4, timestamp: 5, at: at(1), node: PEER, outcome: 'failed', exitCode: 0, outputErrors };
+      const { el } = await load(failed, [...events, completed]);
+      expect(text(section(el).querySelector('.schema-check__state'))).toBe("Didn't match");
+      const reasons = [...section(el).querySelectorAll('ul[aria-label="Why it didn\'t match"] li')].map(text);
+      expect(reasons).toEqual(outputErrors.map((e) => e.message));
+      expect(text(el.querySelector('.job-detail__failure'))).toBe(
+        'Failed on attempt 1 of 3 · the output does not match the schema. Retry queues it again from attempt 1.',
+      );
+      expect([...el.querySelectorAll('.job-detail__history li')].map(text).at(-1)).toContain('Failed · the output does not match the schema');
+    });
+  });
+
   it('shows a load failure with Try again', async () => {
     const { el, fixture } = render();
     await fixture.whenStable();

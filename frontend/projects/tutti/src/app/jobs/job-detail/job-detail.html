@@ -195,15 +195,24 @@
             }
           </div>
 
-          <tutti-output-log
-            class="job-detail__output"
-            boxed
-            [headingLevel]="2"
-            [lines]="lines()"
-            [heading]="running() ? 'Live output' : 'Output'"
-            [meta]="outputMeta()"
-            [streaming]="running()"
-          />
+          <div class="job-detail__side">
+            <tutti-output-log
+              class="job-detail__output"
+              boxed
+              [headingLevel]="2"
+              [lines]="lines()"
+              [heading]="running() ? 'Live output' : 'Output'"
+              [meta]="outputMeta()"
+              [streaming]="running()"
+            />
+            @let check = schemaCheck();
+            <tutti-schema-check
+              headingId="job-detail-schema-title"
+              [state]="check.state"
+              [schema]="check.name"
+              [problems]="check.problems"
+            />
+          </div>
         </div>
       }
     }

@@ -12,6 +12,9 @@ public enum OutputFormat { Text, Json }
 public sealed record JobOutputSpec
 {
     public OutputFormat Format { get; init; } = OutputFormat.Text;
+
+    /// <summary>A JSON Schema (draft 2020-12) the json output must match (L2-066).</summary>
+    public System.Text.Json.JsonElement? Schema { get; init; }
 }
 
 /// <summary>A git repository and ref for the job's workspace (L2-020, L2-029).</summary>

@@ -107,7 +107,7 @@ public static partial class JobDraftParser
             else Error("timeLimitSeconds", $"Must be a whole number of seconds from {MinTimeLimitSeconds} to {MaxTimeLimitSeconds:N0}.");
         }
 
-        // L2-065 AC5: output is { format }, text or json; issue 103 adds schema.
+        // L2-065 AC5: output is { format, schema }: text or json; a schema (L2-066) needs json.
         JobOutputSpec? output = null;
         if (root.TryGetProperty("output", out var outputJson) && outputJson.ValueKind != JsonValueKind.Null)
         {
@@ -115,7 +115,7 @@ public static partial class JobDraftParser
             else
             {
                 foreach (var p in outputJson.EnumerateObject())
-                    if (p.Name is not "format") Error($"output.{p.Name}", "Unknown property.");
+                    if (p.Name is not ("format" or "schema")) Error($"output.{p.Name}", "Unknown property.");
                 var format = OutputFormat.Text;
                 if (outputJson.TryGetProperty("format", out var f) && f.ValueKind != JsonValueKind.Null)
                 {
@@ -123,7 +123,28 @@ public static partial class JobDraftParser
                         format = f.GetString() == "json" ? OutputFormat.Json : OutputFormat.Text;
                     else Error("output.format", "Use text or json.");
                 }
-                output = new JobOutputSpec { Format = format };
+                JsonElement? schema = null;
+                if (outputJson.TryGetProperty("schema", out var s) && s.ValueKind != JsonValueKind.Null)
+                {
+                    // L2-066 AC3–AC4: an object of at most 64 KiB, for json output, with no reference outside itself
+                    // (checked before the library sees it, so nothing is fetched), valid against draft 2020-12.
+                    if (s.ValueKind != JsonValueKind.Object) Error("output.schema", "Must be a JSON Schema object.");
+                    else if (System.Text.Encoding.UTF8.GetByteCount(s.GetRawText()) > OutputSchemas.MaxBytes)
+                        Error("output.schema", "Must be at most 64 KiB.");
+                    else if (format != OutputFormat.Json) Error("output.schema", "A schema needs format json.");
+                    else if (OutputSchemas.ExternalRef(s) is { } reference)
+                    {
+                        Error("output.schema", $"References must stay inside the schema; {reference} does not.");
+                        code ??= "output-schema-external-ref";
+                    }
+                    else if (!OutputSchemas.IsValid(s))
+                    {
+                        Error("output.schema", "Must be a valid JSON Schema (draft 2020-12).");
+                        code ??= "output-schema-invalid";
+                    }
+                    else schema = s.Clone();
+                }
+                output = new JobOutputSpec { Format = format, Schema = schema };
             }
         }
 

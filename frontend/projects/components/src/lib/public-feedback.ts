@@ -15,3 +15,4 @@ export * from './error-page/error-page';
 export * from './code-block/code-block';
 export * from './inline-code/inline-code';
 export * from './output-log/output-log';
+export * from './schema-check/schema-check';

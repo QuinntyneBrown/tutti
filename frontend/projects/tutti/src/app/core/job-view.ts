@@ -205,7 +205,8 @@ export function jobRowOf(job: JobSummary, ctx: RowContext): JobRow {
       const failed = job.status === 'Failed';
       return {
         ...base,
-        note: join(reasonNote(job)),
+        // L2-066 AC6: the row says when the output didn't match its schema.
+        note: join(reasonNote(job), job.outputMismatched ? "output didn't match schema" : null),
         noteTone: failed ? 'failed' : undefined,
         time: job.completedAt ? clockTime(job.completedAt) : '',
         timeTone: failed ? 'failed' : job.status === 'Succeeded' ? 'succeeded' : 'quiet',

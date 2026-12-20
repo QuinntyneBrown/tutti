@@ -16,6 +16,17 @@ class JobDraft {
 }
 class JobOutputSpec {
   +Format: OutputFormat
+  +Schema: JsonElement?
+}
+class OutputSchemas <<static>> {
+  +MaxBytes = 64 KiB
+  +ExternalRefs(schema): string[]
+  +IsValid(schema): bool
+  +Check(output, schema): OutputError[]
+}
+class OutputError {
+  +Path: string
+  +Message: string
 }
 enum OutputFormat {
   Text
@@ -40,6 +51,7 @@ class JobCompleted {
   +Summary
   +ExitCode
   +Output: JsonElement?
+  +OutputErrors: OutputError[]?
 }
 class JobResult {
   +Summary
@@ -47,9 +59,12 @@ class JobResult {
   +Branch
   +HeadCommit
   +Output: JsonElement?
+  +OutputErrors: OutputError[]?
 }
 JobDraft --> JobOutputSpec
 JobOutputSpec --> OutputFormat
 JobOutputReader ..> OutputRead
 JobCompleted ..> JobResult : reduces to
+OutputSchemas ..> OutputError
+JobOutputSpec ..> OutputSchemas : checked by
 @enduml

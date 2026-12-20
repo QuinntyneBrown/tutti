@@ -12,12 +12,14 @@ import {
   OutputLog,
   PageLayout,
   PriorityTag,
+  SchemaCheck,
   Skeleton,
   StatusLabel,
   StatusTrack,
   ToastService,
   type OutputLine,
   type Priority,
+  type SchemaCheckState,
 } from '@tutti/components';
 import { CancelJobDialog } from '../cancel-job-dialog/cancel-job-dialog';
 import { Clock, clockTime, clockTimeSeconds, duration } from '../../core/clock';
@@ -54,6 +56,7 @@ const TRUNCATED_MARKER = 'Output truncated';
     PriorityTag,
     StatusTrack,
     OutputLog,
+    SchemaCheck,
     InlineMessage,
     Skeleton,
     Button,
@@ -149,8 +152,26 @@ export class JobDetail implements OnDestroy {
     if (j?.status !== 'Failed') return null;
     const attempt = `Failed on attempt ${Math.max(1, j.attemptCount)} of ${j.draft.maxAttempts}`;
     const again = 'Retry queues it again from attempt 1.';
+    // An agent that exited with 0 failed on its output (L2-065, L2-066): say why, not "exited with code 0".
+    if (j.result?.exitCode === 0 && j.result.summary) return `${attempt} · ${lowerFirst(j.result.summary)}. ${again}`;
     if (j.result?.exitCode != null) return `${attempt} · the agent exited with code ${j.result.exitCode}. ${again}`;
     return j.reason ? `${attempt} · ${j.reason}. ${again}` : `${attempt}. ${again}`;
+  });
+  /** The Output schema section (L2-066 AC6): whether the output matched the schema the job asked for. */
+  protected readonly schemaCheck = computed(() => {
+    const j = this.job();
+    const schema = j?.draft.output?.schema;
+    if (!j || !schema) return { state: 'none' as SchemaCheckState, name: null, problems: [] };
+    const name = typeof schema.title === 'string' && schema.title.trim() ? schema.title : null;
+    const problems = (j.result?.outputErrors ?? []).map((e) => e.message);
+    const state: SchemaCheckState = problems.length
+      ? 'mismatched'
+      : j.status === 'Succeeded'
+        ? 'matched'
+        : j.status === 'Failed' || j.status === 'Cancelled'
+          ? 'unchecked'
+          : 'waiting';
+    return { state, name, problems };
   });
   protected readonly history = computed(() =>
     this.detail
@@ -242,6 +263,7 @@ export class JobDetail implements OnDestroy {
       case 'JobStarted':
         return { text: `Started on ${this.computer(e.node)}`, tone: '' };
       case 'JobCompleted': {
+        if (e.outputErrors?.length) return { text: 'Failed · the output does not match the schema', tone: 'failed' };
         const code = e.exitCode != null ? ` · exit code ${e.exitCode}` : '';
         return e.outcome === 'succeeded' ? { text: `Succeeded${code}`, tone: 'succeeded' } : { text: `Failed${code}`, tone: 'failed' };
       }
@@ -257,4 +279,9 @@ export class JobDetail implements OnDestroy {
         return { text: e.type, tone: '' };
     }
   }
+}
+
+/** "The output does not match the schema" → "the output does not match the schema", to follow a " · ". */
+function lowerFirst(text: string): string {
+  return text.charAt(0).toLowerCase() + text.slice(1);
 }

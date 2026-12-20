@@ -84,6 +84,9 @@ public sealed record JobCompleted : LedgerEvent
 
     /// <summary>The agent's answer from <c>TUTTI_OUTPUT_FILE</c>, redacted: a string for text, a JSON value for json (L2-065).</summary>
     public System.Text.Json.JsonElement? Output { get; init; }
+
+    /// <summary>Where the output didn't match its schema, at most 20 (L2-066); null when it matched or had none.</summary>
+    public IReadOnlyList<Jobs.OutputError>? OutputErrors { get; init; }
 }
 
 public sealed record JobCancelRequested : LedgerEvent;

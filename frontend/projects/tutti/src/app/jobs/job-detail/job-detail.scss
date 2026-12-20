@@ -89,6 +89,14 @@
   min-inline-size: 0;
 }
 
+// The output, then the Output schema section (L2-066), 40px apart in the wide column.
+.job-detail__side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+  min-inline-size: 0;
+}
+
 // L2-063 AC2: the client's icon and name, then "· command line" or "· web app".
 // The kind drops to its own line when the name and the kind don't fit side by side, so the name is cut only when
 // it alone is wider than the column.

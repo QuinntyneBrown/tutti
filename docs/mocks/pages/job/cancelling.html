@@ -7,7 +7,7 @@
 <meta name="mock:kind" content="page">
 <meta name="mock:screen" content="job">
 <meta name="mock:state" content="cancelling">
-<meta name="mock:requirements" content="L2-038 L2-063 L2-027 L2-030 L2-053 L2-055 L2-056">
+<meta name="mock:requirements" content="L2-038 L2-063 L2-027 L2-030 L2-053 L2-055 L2-056 L2-066">
 <meta name="description" content="Cancel confirmed: the agent is being stopped on Kofi&#x27;s ThinkPad.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -42,20 +42,20 @@
           <ol class="job-detail__history job-detail__ruled"><li class="job-detail__history-item"><time class="job-detail__history-time">14:06:41</time><span>Queued on Ada&#x27;s MacBook Pro</span></li><li class="job-detail__history-item"><time class="job-detail__history-time">14:06:58</time><span>Claimed by Kofi&#x27;s ThinkPad</span></li><li class="job-detail__history-item"><time class="job-detail__history-time">14:07:00</time><span>Started on Kofi&#x27;s ThinkPad</span></li></ol>
         </section>
       </div>
-      <section class="job-detail__output output-log output-log--boxed" aria-labelledby="output-title">
+      <div class="job-detail__side"><section class="job-detail__output output-log output-log--boxed" aria-labelledby="output-title">
     <div class="output-log__head"><h2 id="output-title" class="output-log__title">Live output</h2><span class="output-log__meta">Streaming from Kofi&#x27;s ThinkPad</span></div>
     <div class="output-log__frame">
       <ol class="output-log__lines" tabindex="0" aria-label="Agent output" aria-live="polite"><li class="output-log__line"><span class="output-log__time">14:07:02</span><span class="output-log__text">Cloned harbourlabs/ledger-api at main (a41c9e2)</span></li><li class="output-log__line"><span class="output-log__time">14:07:05</span><span class="output-log__text">claude 2.1.4 · model sonnet · timeout 30 min</span></li><li class="output-log__line"><span class="output-log__time">14:07:11</span><span class="output-log__text">Reading src/Ledger.Api/Invoices/InvoicesEndpoints.cs</span></li><li class="output-log__line"><span class="output-log__time">14:08:40</span><span class="output-log__text">Plan: add GET /api/invoices/export.csv streaming rows with CsvWriter</span></li><li class="output-log__line"><span class="output-log__time">14:11:19</span><span class="output-log__text output-log__text--strong">Created src/Ledger.Api/Invoices/InvoiceCsvExporter.cs</span></li><li class="output-log__line"><span class="output-log__time">14:13:02</span><span class="output-log__text output-log__text--strong">Edited  src/Ledger.Api/Invoices/InvoicesEndpoints.cs (+42 −3)</span></li><li class="output-log__line"><span class="output-log__time">14:16:47</span><span class="output-log__text">Running dotnet test tests/Ledger.Api.Tests --filter Invoice</span></li><li class="output-log__line"><span class="output-log__time">14:18:30</span><span class="output-log__text output-log__text--ok">Passed!  - Failed: 0, Passed: 37, Skipped: 0, Total: 37</span></li><li class="output-log__line"><span class="output-log__time">14:19:52</span><span class="output-log__text">Writing acceptance test InvoiceCsvExportTests.cs</span></li></ol>
       <button class="btn btn--secondary btn--pill output-log__jump" type="button"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>Jump to latest</button>
     </div>
-  </section>
+  </section><section class="schema-check" aria-labelledby="schema-title"><div class="schema-check__head"><h2 class="schema-check__title" id="schema-title">Output schema</h2><span class="schema-check__state schema-check__state--waiting">Not checked yet</span></div><div class="schema-check__body"><p class="schema-check__text">The output is checked against <span class="schema-check__name">invoice-export v1</span> when the job finishes.</p></div></section></div>
     </div>
 </div></main>
 </div>
 <nav class="mock-bar" aria-label="Mock navigation">
   <a class="mock-bar__home" href="../../index.html" aria-label="All mocks">⌂</a>
   <span class="mock-bar__screen">Job</span>
-  <ul class="mock-bar__states"><li><a href="default.html">default</a></li><li><a href="web-app.html">web-app</a></li><li><a href="from-app.html">from-app</a></li><li><a href="loading.html">loading</a></li><li><a href="empty.html">empty</a></li><li><a href="error.html">error</a></li><li><a href="succeeded.html">succeeded</a></li><li><a href="job-failed.html">job-failed</a></li><li><a href="busy.html">busy</a></li><li><a href="cancelling.html" aria-current="page">cancelling</a></li><li><a href="failed.html">failed</a></li><li><a href="unrunnable.html">unrunnable</a></li><li><a href="not-found.html">not-found</a></li></ul>
+  <ul class="mock-bar__states"><li><a href="default.html">default</a></li><li><a href="web-app.html">web-app</a></li><li><a href="from-app.html">from-app</a></li><li><a href="loading.html">loading</a></li><li><a href="empty.html">empty</a></li><li><a href="error.html">error</a></li><li><a href="succeeded.html">succeeded</a></li><li><a href="job-failed.html">job-failed</a></li><li><a href="schema-mismatch.html">schema-mismatch</a></li><li><a href="busy.html">busy</a></li><li><a href="cancelling.html" aria-current="page">cancelling</a></li><li><a href="failed.html">failed</a></li><li><a href="unrunnable.html">unrunnable</a></li><li><a href="not-found.html">not-found</a></li></ul>
   <button type="button" data-theme-toggle aria-pressed="true">☀ Light</button>
   <button type="button" data-chrome-toggle aria-label="Hide mock chrome">×</button>
 </nav>

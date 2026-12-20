@@ -162,6 +162,17 @@ test.describe('Responsive layouts (L2-055)', () => {
     });
   }
 
+  // L2-066 AC6: the reasons a job's output didn't match its schema wrap; the page never scrolls sideways.
+  for (const width of [320, 1280]) {
+    test(`at ${width} px the Output schema section lists why the output didn't match`, async ({ page }) => {
+      await open(page, width, '/jobs/h8');
+      const section = page.getByRole('region', { name: 'Output schema' });
+      await expect(section).toContainText("Didn't match");
+      await expect(section.getByRole('list', { name: "Why it didn't match" }).getByRole('listitem')).toHaveCount(2);
+      await expectNoPageScroll(page);
+    });
+  }
+
   // L2-063 AC6: under 576 px a client's name is cut with an ellipsis, never wrapping the row, in either theme.
   for (const scheme of ['dark', 'light'] as const) {
     test(`under 576 px a client's name is cut with an ellipsis instead of wrapping the row (${scheme})`, async ({ page }) => {

@@ -47,6 +47,13 @@ describe('job view', () => {
     expect(jobRowOf(job({ jobId: 'x', status: 'Blocked', dependsOn: ['a', 'b'] }), { names, now, titles }).note).toBe('Waits for 2 jobs');
   });
 
+  // L2-066 AC6 (MP Factory row followUp): a job whose output didn't match its schema says so, in Signal ink.
+  it("says when a job's output didn't match its schema", () => {
+    const row = jobRowOf(job({ jobId: 'm', status: 'Failed', reason: null, completedAt: '2026-01-05T12:15:00Z', outputMismatched: true }), { names, now, titles: new Map() });
+    expect(row).toEqual(expect.objectContaining({ note: "output didn't match schema", noteTone: 'failed' }));
+    expect(jobRowOf(job({ jobId: 'f', status: 'Failed', reason: null }), { names, now, titles: new Map() }).note).toBeUndefined();
+  });
+
   // L2-022 AC2 (MP job row "Needs os:macos"): after 10 s, a job no online computer can run says what it needs.
   it('says what a queued job needs once it has waited 10 s and no online computer can run it', () => {
     const titles = new Map<string, string>();

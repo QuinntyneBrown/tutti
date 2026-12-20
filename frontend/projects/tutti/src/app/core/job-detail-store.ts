@@ -16,6 +16,14 @@ export interface JobDraftDetail {
   dedupKey?: string | null;
   maxAttempts: number;
   pushBranch: boolean;
+  /** The answer's format and, for json, the schema it must match (L2-065, L2-066). */
+  output?: { format: 'text' | 'json'; schema?: { title?: unknown } | null } | null;
+}
+
+/** Where the output didn't match its schema: a JSON Pointer and a plain sentence (L2-066). */
+export interface OutputError {
+  path: string;
+  message: string;
 }
 
 export interface JobResult {
@@ -23,6 +31,10 @@ export interface JobResult {
   exitCode?: number | null;
   branch?: string | null;
   headCommit?: string | null;
+  /** The agent's answer: a string for text, a JSON value for json (L2-065). */
+  output?: unknown;
+  /** Why the output didn't match its schema, at most 20 (L2-066). */
+  outputErrors?: OutputError[] | null;
 }
 
 /** A job's state (L2-016), as GET /api/jobs/{id} returns it. Null fields are left out. */
@@ -56,6 +68,8 @@ export interface JobEvent {
   exitCode?: number | null;
   reason?: string | null;
   by?: string;
+  /** On JobCompleted: why the output didn't match its schema (L2-066). */
+  outputErrors?: OutputError[] | null;
 }
 
 export type DetailState = 'idle' | 'loading' | 'ready' | 'not-found' | 'error';
