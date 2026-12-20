@@ -1,0 +1,11 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Message envelope and encryption
+
+System(node, "Tutti node", "Seals every mesh message before it leaves the computer")
+System_Ext(peers, "Peer nodes", "Same factory: hold the same factory secret")
+System_Ext(lan, "Other devices on the LAN", "Can see and send UDP datagrams, but have no secret")
+Rel(node, peers, "Sealed TUTI datagrams", "UDP multicast and unicast")
+Rel(lan, node, "Foreign or tampered datagrams, rejected")
+@enduml

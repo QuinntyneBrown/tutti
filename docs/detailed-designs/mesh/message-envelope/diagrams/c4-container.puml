@@ -1,0 +1,15 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Containers — Message envelope and encryption
+
+System_Boundary(n, "Tutti node") {
+  Container(mesh, "Mesh", ".NET, Tutti.Node.Mesh", "Envelope codec, inbox, rejection counters")
+  Container(app, "Node services", ".NET", "Presence, ledger replication, claiming (later slices)")
+}
+System_Ext(net, "Network", "IMeshTransport: UDP socket, or SimulatedNetwork in tests")
+Rel(app, mesh, "Seal(message)")
+Rel(mesh, net, "Datagrams")
+Rel(net, mesh, "Datagrams")
+Rel(mesh, app, "Authenticated messages only")
+@enduml

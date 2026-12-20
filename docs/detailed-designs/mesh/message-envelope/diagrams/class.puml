@@ -1,0 +1,68 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Message envelope and encryption
+
+enum MeshMessageType {
+  Announce = 1
+  Leave = 2
+  Ack = 3
+}
+class EnvelopeHeader <<record struct>> {
+  +Version: byte
+  +Type: MeshMessageType
+  +FactoryId: Guid
+  +Sender: Guid
+  +Sequence: ulong
+  +Timestamp: long
+}
+abstract class MeshMessage {
+  +Type: MeshMessageType
+}
+class Announce {
+  +NodeName, ProtocolVersion, Endpoint
+  +Capabilities, TotalSlots, FreeSlots
+  +Accepting, RunningJobs, Digest
+}
+class Leave
+class Ack {
+  +AckedSequence: ulong
+}
+MeshMessage <|-- Announce
+MeshMessage <|-- Leave
+MeshMessage <|-- Ack
+class EnvelopeCodec {
+  +MaxDatagram: int
+  +Seal(header, message): byte[]
+  +Open(datagram): OpenResult
+}
+class OpenResult <<record>> {
+  +Header: EnvelopeHeader?
+  +Message: MeshMessage?
+  +Rejection: string?
+}
+class MeshKey <<static>> {
+  +Derive(secret): byte[]
+}
+class MeshInbox {
+  +RunAsync(transport, handler, ct)
+}
+class MeshMetrics {
+  +Rejected(reason)
+  +RejectedCount(reason): long
+}
+EnvelopeCodec ..> MeshKey
+EnvelopeCodec ..> EnvelopeHeader
+EnvelopeCodec ..> MeshMessage
+EnvelopeCodec ..> OpenResult : creates
+MeshInbox --> EnvelopeCodec
+MeshInbox --> MeshMetrics
+@enduml

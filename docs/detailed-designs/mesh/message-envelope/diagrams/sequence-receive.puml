@@ -1,0 +1,34 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — Receive a datagram — Message envelope and encryption
+
+participant "IMeshTransport" as t
+box "Backend — Tutti.Node.Mesh" #D1FADF
+  participant "MeshInbox" as i
+  participant "EnvelopeCodec" as c
+  participant "MeshMetrics" as m
+end box
+participant "Application handler" as h
+t -> i : ReceivedDatagram
+i -> c : Open(bytes)
+alt magic is not TUTI
+  c --> i : rejected bad-magic (no decrypt)
+  i -> m : Rejected("bad-magic")
+else shorter than header + tag, or over the maximum
+  c --> i : rejected truncated / too-large
+  i -> m : Rejected(reason)
+else AES-GCM tag does not verify (header is associated data)
+  c --> i : rejected auth-failed
+  i -> m : Rejected("auth-failed")
+else body does not parse
+  c --> i : rejected malformed
+  i -> m : Rejected("malformed")
+else authentic
+  c --> i : header + message
+  i -> h : handler(from, header, message)
+end
+@enduml

@@ -1,0 +1,19 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Message envelope and encryption
+
+Container_Boundary(m, "Mesh") {
+  Component(key, "MeshKey", "Static", "HKDF-SHA256(secret, tutti-mesh-v1)")
+  Component(codec, "EnvelopeCodec", "Service", "Header, AES-256-GCM, size limit")
+  Component(body, "MessageBodies", "Static", "Binary body of each message type")
+  Component(inbox, "MeshInbox", "Service", "Reads the transport, hands on accepted messages")
+  Component(metrics, "MeshMetrics", "Service", "mesh_rejected_total{reason}")
+}
+System_Ext(net, "IMeshTransport", "Seam")
+Rel(codec, key, "key from")
+Rel(codec, body, "Write / Read")
+Rel(inbox, net, "ReceiveAllAsync")
+Rel(inbox, codec, "Open(datagram)")
+Rel(inbox, metrics, "Rejected(reason)")
+@enduml

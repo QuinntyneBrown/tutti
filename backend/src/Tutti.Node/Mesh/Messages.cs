@@ -1,0 +1,61 @@
+using System.Net;
+
+namespace Tutti.Node.Mesh;
+
+/// <summary>The message type byte of the envelope header (L2-011). Later slices add their types here.</summary>
+public enum MeshMessageType : byte
+{
+    Announce = 1,
+    Leave = 2,
+    Ack = 3,
+}
+
+/// <summary>A typed message body. Equality is by value, including list contents.</summary>
+public abstract record MeshMessage
+{
+    public abstract MeshMessageType Type { get; }
+}
+
+/// <summary>For one origin node, the highest contiguous ledger sequence number held (L2-017).</summary>
+public readonly record struct DigestEntry(Guid Origin, long Sequence);
+
+/// <summary>Presence: everything L2-008 lists. The node ID is the envelope's sender.</summary>
+public sealed record Announce(
+    string NodeName,
+    byte ProtocolVersion,
+    IPEndPoint Endpoint,
+    IReadOnlyList<string> Capabilities,
+    int TotalSlots,
+    int FreeSlots,
+    bool Accepting,
+    IReadOnlyList<Guid> RunningJobs,
+    IReadOnlyList<DigestEntry> Digest) : MeshMessage
+{
+    public override MeshMessageType Type => MeshMessageType.Announce;
+
+    public bool Equals(Announce? other) =>
+        other is not null
+        && NodeName == other.NodeName
+        && ProtocolVersion == other.ProtocolVersion
+        && Endpoint.Equals(other.Endpoint)
+        && Capabilities.SequenceEqual(other.Capabilities)
+        && TotalSlots == other.TotalSlots
+        && FreeSlots == other.FreeSlots
+        && Accepting == other.Accepting
+        && RunningJobs.SequenceEqual(other.RunningJobs)
+        && Digest.SequenceEqual(other.Digest);
+
+    public override int GetHashCode() => HashCode.Combine(NodeName, Endpoint, TotalSlots, FreeSlots, Accepting, RunningJobs.Count, Digest.Count);
+}
+
+/// <summary>The sender is leaving the factory or shutting down (L2-009).</summary>
+public sealed record Leave : MeshMessage
+{
+    public override MeshMessageType Type => MeshMessageType.Leave;
+}
+
+/// <summary>Acknowledges a directed message by its sequence number (L2-014).</summary>
+public sealed record Ack(ulong AckedSequence) : MeshMessage
+{
+    public override MeshMessageType Type => MeshMessageType.Ack;
+}

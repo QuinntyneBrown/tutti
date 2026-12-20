@@ -1,0 +1,27 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — Seal a message — Message envelope and encryption
+
+participant "Caller" as s
+box "Backend — Tutti.Node.Mesh" #D1FADF
+  participant "EnvelopeCodec" as c
+  participant "MessageBodies" as b
+end box
+participant "IMeshTransport" as t
+s -> c : Seal(header, Announce)
+c -> b : Write(message)
+b --> c : plaintext body
+c -> c : 66 + body + 16 <= MaxDatagram?
+alt too large
+  c --> s : MessageTooLargeException
+else fits
+  c -> c : write header, random 12-byte nonce
+  c -> c : AES-256-GCM(key, nonce, body, aad = header)
+  c --> s : datagram
+  s -> t : SendMulticastAsync(datagram)
+end
+@enduml

@@ -12,7 +12,7 @@ Journeys served: J03, J13.
 
 Tick a slice when its issue is Completed. Each slice is no more than 4 days.
 
-- [ ] [029 — Message envelope and AEAD encryption](029-message-envelope-and-encryption.md) — 3 days
+- [x] [029 — Message envelope and AEAD encryption](029-message-envelope-and-encryption.md) — 3 days
 - [ ] [030 — Replay protection and hybrid logical clock](030-replay-protection-and-hlc.md) — 3 days
 - [ ] [031 — UDP multicast transport and interface selection](031-udp-transport-and-interfaces.md) — 3 days
 - [ ] [032 — Presence announcements and peer liveness](032-presence-and-liveness.md) — 3 days
