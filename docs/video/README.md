@@ -24,6 +24,7 @@ The text files are the source; the media is generated from them.
 | 17 | J17 · Diagnose the factory | [17-diagnose-the-factory](17-diagnose-the-factory/README.md) | 1:28 |
 | 18 | J18 · Connect a client program | [18-connect-a-client](18-connect-a-client/README.md) | 1:14 |
 | 19 | J19 · Run jobs from a client program | [19-client-jobs](19-client-jobs/README.md) | 1:30 |
+| 20 | J20 · Follow a client's job live | [20-follow-client-jobs](20-follow-client-jobs/README.md) | 1:30 |
 
 ## What every video is
 

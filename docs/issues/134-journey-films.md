@@ -27,7 +27,7 @@ Give every [journey](../journeys.md) a film in the [video library](../video/READ
 - [x] [151 — J17 · Diagnose the factory](151-film-j17.md)
 - [x] [152 — J18 · Connect a client program](152-film-j18.md)
 - [x] [153 — J19 · Run jobs from a client program](153-film-j19.md)
-- [ ] [154 — J20 · Follow a client's job live](154-film-j20.md)
+- [x] [154 — J20 · Follow a client's job live](154-film-j20.md)
 - [ ] [155 — J21 · Use Tutti from a phone, tablet or another computer](155-film-j21.md)
 - [ ] [156 — J22 · Run jobs with the tutti command](156-film-j22.md)
 - [ ] [157 — J23 · Build a client from the docs](157-film-j23.md)
