@@ -10,6 +10,8 @@ import { fileURLToPath } from 'node:url';
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const lib = path.join(repoRoot, 'installer/macos/launchd.sh');
 const render = (fn, ...args) => execFileSync('bash', ['-c', `source "$0"; ${fn} "$@"`, lib, ...args], { encoding: 'utf8' });
+// The installer tests run /bin/bash with stubbed macOS tools; Windows has no /bin/bash.
+const posixOnly = { skip: process.platform === 'win32' && 'needs /bin/bash' };
 const key = (plist, name) => new RegExp(`<key>${name}</key>\\s*(<(?:true|false)/>|<(\\w+)>[^<]*</\\2>)`).exec(plist)?.[1];
 
 // L2-031 AC1, L2-041 AC1
@@ -76,7 +78,7 @@ function sandbox({ running = true } = {}) {
 }
 
 // L2-031 AC1: the installer publishes, writes both LaunchAgents and starts them in gui/<uid>.
-test('install.sh publishes the node, writes the LaunchAgents and bootstraps them in the user session', () => {
+test('install.sh publishes the node, writes the LaunchAgents and bootstraps them in the user session', posixOnly, () => {
   const box = sandbox();
   const res = box.run('install.sh');
   assert.equal(res.status, 0, res.stderr);
@@ -95,14 +97,14 @@ test('install.sh publishes the node, writes the LaunchAgents and bootstraps them
   assert.match(res.stdout, /Tutti is running at http:\/\/localhost:7700\//);
 });
 
-test('install.sh fails clearly when the service does not start', () => {
+test('install.sh fails clearly when the service does not start', posixOnly, () => {
   const box = sandbox({ running: false });
   const res = box.run('install.sh', '--skip-build');
   assert.notEqual(res.status, 0);
   assert.match(res.stderr, /did not start.*Library\/Logs\/Tutti\/node\.log/s);
 });
 
-test('uninstall.sh stops both agents and removes their plists, keeping the data', () => {
+test('uninstall.sh stops both agents and removes their plists, keeping the data', posixOnly, () => {
   const box = sandbox();
   assert.equal(box.run('install.sh', '--skip-build').status, 0);
   const data = path.join(box.home, 'Library/Application Support/Tutti');
