@@ -7,6 +7,8 @@ export interface MeshHealth {
   /** `connected`, `isolated`, `interface-not-found` or `starting`. */
   mode: string;
   onlinePeers: number;
+  /** The multicast group and port, as "239.255.77.77:47700" (L2-036 AC8). */
+  group?: string;
 }
 
 /**

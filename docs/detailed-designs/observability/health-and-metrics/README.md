@@ -12,7 +12,7 @@ Someone diagnosing a factory needs to ask each computer two things: is it all ri
 
 - **`HealthReport`** (`backend/src/Tutti.Node/Health/HealthReport.cs`) — builds `GET /api/health`:
   - `storage` — from `NodeHealth` (L2-018).
-  - `mesh` — `status`, `mode`, joined `interfaces`, `onlinePeers` and `error`. Degraded when the node is isolated or its configured interface is missing, or when it is in a factory with no peer online; otherwise healthy.
+  - `mesh` — `status`, `mode`, joined `interfaces`, `onlinePeers`, `error` and `group` (the multicast group and port, `239.255.77.77:47700`, which the header's sync pill shows). Degraded when the node is isolated or its configured interface is missing, or when it is in a factory with no peer online; otherwise healthy.
   - `agents` — `status` and each profile's `name`, `installed`, `version` and `reason`. Healthy when every profile is installed, degraded when some are, unhealthy when none is.
   - `status` — unhealthy (and HTTP `503`) only when storage is unhealthy; otherwise the worst of storage, mesh and agents, capped at degraded, so a node without an agent is degraded, not unhealthy (L2-054 AC1).
 - **`MeshMetrics`** (meter `Tutti.Mesh`) — `mesh_datagrams_sent_total` (counted as `MeshSender` seals each datagram), `mesh_datagrams_received_total` (each datagram `MeshInbox` reads, valid or not) and `mesh_rejected_total{reason}` (L2-011 reasons such as `auth-failed`, `replay`).

@@ -100,6 +100,9 @@ public sealed class HealthAndMetricsTests : IAsyncDisposable
         Assert.Equal("healthy", mesh.GetProperty("status").GetString());
         Assert.Equal(1, mesh.GetProperty("onlinePeers").GetInt32());
         Assert.Single(mesh.GetProperty("interfaces").EnumerateArray());
+        // L2-036 AC8: the header's sync pill names the multicast group and port.
+        var options = a.Services.GetRequiredService<Tutti.Node.Mesh.MeshOptions>();
+        Assert.Equal($"{options.Group}:{options.MulticastPort}", mesh.GetProperty("group").GetString());
         Assert.Equal("healthy", body.GetProperty("status").GetString());
     }
 

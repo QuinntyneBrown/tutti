@@ -1,13 +1,18 @@
 <tutti-app-frame [fixed]="!onWelcome()">
-  <!-- The Wi-Fi network and the sync pill are not served yet; the header names the factory. -->
+  <!-- The OS does not report the Wi-Fi name yet: the header shows "No network" only when isolated. -->
   <tutti-top-bar
     [factoryName]="factoryName()"
+    [isolated]="sync() === 'isolated'"
     [loading]="loading()"
     [settings]="!onWelcome()"
     [newJob]="!onWelcome()"
     (settingsClick)="openSettings()"
     (newJobClick)="openNewJob()"
-  />
+  >
+    @if (sync(); as state) {
+      <tutti-sync-pill tuttiTopBarStatus [state]="state" [multicast]="mesh.mesh()?.group ?? ''" [peers]="peersInSync()" />
+    }
+  </tutti-top-bar>
   <router-outlet />
 </tutti-app-frame>
 @defer (when newJob.opened()) {

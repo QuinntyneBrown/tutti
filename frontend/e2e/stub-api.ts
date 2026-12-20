@@ -29,7 +29,7 @@ export async function stubApi(page: Page, options: { jobs?: typeof JOBS; factory
     if (path === '/api/node/settings') return json(SETTINGS);
     if (path === '/api/factory/join-code') return json({ joinCode: JOIN_CODE });
     if (path === '/api/peers') return json([peer()]);
-    if (path === '/api/health') return json({ status: 'Healthy', mesh: { status: 'Healthy', mode: 'connected', onlinePeers: 1 } });
+    if (path === '/api/health') return json({ status: 'Healthy', mesh: { status: 'Healthy', mode: 'connected', onlinePeers: 1, group: '239.255.77.77:47700' } });
     if (path === '/api/events') return stream();
     if (path === '/api/jobs') {
       const done = url.searchParams.get('status') === 'done';

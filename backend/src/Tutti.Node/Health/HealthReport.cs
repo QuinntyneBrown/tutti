@@ -9,7 +9,7 @@ namespace Tutti.Node.Health;
 /// and an overall status. Only storage can make the node unhealthy (503); the mesh and the agents can at worst make it
 /// degraded, because the node still serves its UI and its own jobs without them (L2-054 AC1).
 /// </summary>
-public sealed class HealthReport(NodeHealth health, MeshNetworkStatus network, Factory.CurrentFactory factory, PeerTable peers, AgentRegistry agents)
+public sealed class HealthReport(NodeHealth health, MeshNetworkStatus network, Factory.CurrentFactory factory, PeerTable peers, AgentRegistry agents, MeshOptions options)
 {
     public (HealthState Overall, object Body) Build()
     {
@@ -32,7 +32,7 @@ public sealed class HealthReport(NodeHealth health, MeshNetworkStatus network, F
             _ when factory.Membership is not null && online == 0 => HealthState.Degraded,
             _ => HealthState.Healthy,
         };
-        return new MeshHealth(status, current.Mode, current.Interfaces.Select(i => new MeshInterface(i.Name, i.Address.ToString())).ToList(), online, current.Error);
+        return new MeshHealth(status, current.Mode, current.Interfaces.Select(i => new MeshInterface(i.Name, i.Address.ToString())).ToList(), online, current.Error, $"{options.Group}:{options.MulticastPort}");
     }
 
     /// <summary>Each profile's probe: healthy when all are installed, degraded when some are, unhealthy when none is.</summary>
@@ -46,7 +46,8 @@ public sealed class HealthReport(NodeHealth health, MeshNetworkStatus network, F
 
     public sealed record MeshInterface(string Name, string Address);
 
-    public sealed record MeshHealth(HealthState Status, string Mode, IReadOnlyList<MeshInterface> Interfaces, int OnlinePeers, string? Error);
+    /// <summary><see cref="Group"/> is the multicast group and port, as "239.255.77.77:47700", for the header's sync pill (L2-036).</summary>
+    public sealed record MeshHealth(HealthState Status, string Mode, IReadOnlyList<MeshInterface> Interfaces, int OnlinePeers, string? Error, string Group);
 
     public sealed record AgentHealth(string Name, bool Installed, string? Version, string? Reason);
 

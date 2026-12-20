@@ -2,7 +2,8 @@
 import { TestBed } from '@angular/core/testing';
 import { ThemeService, ToastService } from '@tutti/components';
 import { buttonNamed, renderApp } from './testing/render-app';
-import { JOBS, job } from './testing/fixtures';
+import { JOBS, job, peer } from './testing/fixtures';
+import { MeshStore } from './core/mesh-store';
 import { FakeEventSource } from './testing/fake-event-source';
 import { LiveAnnouncer } from './core/live-announcer';
 
@@ -25,6 +26,33 @@ describe('App shell', () => {
     expect(buttonNamed(header, 'New job')).toBeTruthy();
     expect(app.el.querySelector('tutti-toast-region[aria-live="polite"]')).not.toBeNull();
     expect(app.el.querySelector('.app__live[aria-live="polite"]')).not.toBeNull();
+  });
+
+  // L2-036 AC8 (MP SyncPill): the multicast group and the peers in sync; isolated reads No network.
+  it('shows the sync pill and the network state in the header', async () => {
+    const app = await renderApp('/jobs');
+    await app.node();
+    const health = (mode: string) =>
+      app.pending('/api/health').forEach((r) =>
+        r.flush({ status: 'healthy', mesh: { status: 'healthy', mode, interfaces: [], onlinePeers: 1, group: '239.255.77.77:47700' } }),
+      );
+    health('connected');
+    await app.stable();
+    expect(app.text('tutti-top-bar tutti-sync-pill')).toBe('multicast 239.255.77.77:47700 · looking for peers…');
+    await app.peers([peer(), peer({ nodeId: 'gone', status: 'offline' })]);
+    expect(app.text('tutti-top-bar tutti-sync-pill')).toBe('multicast 239.255.77.77:47700 · 1 peer in sync');
+    expect(app.el.querySelector('.topbar__network')).toBeNull();
+
+    TestBed.inject(MeshStore).load();
+    health('isolated');
+    await app.stable();
+    expect(app.text('tutti-top-bar tutti-sync-pill')).toBe('isolated · jobs run here');
+    expect(app.text('.topbar__network')).toBe('No network');
+  });
+
+  it('shows no sync pill on the welcome page', async () => {
+    const app = await renderApp('/welcome', { factory: null });
+    expect(app.el.querySelector('tutti-sync-pill')).toBeNull();
   });
 
   // Without a factory name the header names this computer, once it answers.
