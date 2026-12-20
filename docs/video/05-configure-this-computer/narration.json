@@ -1,0 +1,17 @@
+{
+  "voice": "af_heart",
+  "bpm": 120,
+  "beatsPerBar": 4,
+  "gapBeats": 1,
+  "outroSeconds": 3,
+  "music": { "file": "../assets/music/en-la-playa-soca.mp3", "offset": 0.27, "duckDb": 16, "betweenDb": 5, "fadeSeconds": 2 },
+  "scenes": [
+    { "id": "open", "bars": 5, "lines": ["Every computer in a factory sets its own rules. Journey five is the This computer drawer, under Settings."] },
+    { "id": "name", "bars": 5, "lines": ["Give the computer a name of one to sixty-four characters. Peers see a new name within three seconds."] },
+    { "id": "accept", "bars": 6, "lines": ["Switch accepting jobs off to pause this computer, and choose how many jobs run at once, from one to eight. Each running job uses one slot."] },
+    { "id": "kinds", "bars": 6, "lines": ["Pick the kinds of job this computer takes, and add labels, like large disk, that jobs can require."] },
+    { "id": "caps", "bars": 6, "lines": ["Tutti adds capabilities on its own: the operating system, each installed agent, and git, dotnet or node when they're on the path."] },
+    { "id": "agent", "bars": 6, "lines": ["The agent card shows whether the agent is installed, with its version and path. Check again probes it on the spot."] },
+    { "id": "close", "bars": 5, "lines": ["That's journey five. Save, and the whole factory knows what this computer can do."] }
+  ]
+}
