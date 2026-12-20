@@ -1,6 +1,6 @@
 # 059 — Job dependencies
 
-**Status:** Open · **Type:** Slice · **Journey:** J12 · **Effort:** 3.5 days
+**Status:** Open · **Claimed by:** stream B · **Type:** Slice · **Journey:** J12 · **Effort:** 3.5 days
 
 Epic: [058 — Pipelines](058-epic-pipelines.md)
 
