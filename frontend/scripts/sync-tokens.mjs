@@ -23,7 +23,9 @@ try {
   /* first run */
 }
 if (check) {
-  if (current !== next) {
+  // Compare without line endings: a Windows checkout turns LF into CRLF in both files.
+  const lf = (text) => text.replace(/\r\n/g, '\n');
+  if (lf(current) !== lf(next)) {
     console.error(
       '_tokens.scss is out of date with docs/design-system/tokens/tokens.css. Run `npm run sync:tokens`.',
     );
