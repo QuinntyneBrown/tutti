@@ -1,6 +1,6 @@
 # 046 — Supersede concurrent duplicate jobs
 
-**Status:** Open · **Type:** Slice · **Journey:** J07 · **Effort:** 2 days
+**Status:** Open · **Claimed by:** stream A · **Type:** Slice · **Journey:** J07 · **Effort:** 2 days
 
 Epic: [043 — Replicated ledger and distributed scheduling](043-epic-distributed-scheduling.md)
 
