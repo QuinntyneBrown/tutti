@@ -38,7 +38,8 @@ public sealed record Announce(
     int FreeSlots,
     bool Accepting,
     IReadOnlyList<Guid> RunningJobs,
-    IReadOnlyList<DigestEntry> Digest) : MeshMessage
+    IReadOnlyList<DigestEntry> Digest,
+    IReadOnlyList<string>? Kinds = null) : MeshMessage
 {
     public override MeshMessageType Type => MeshMessageType.Announce;
 
@@ -52,9 +53,10 @@ public sealed record Announce(
         && FreeSlots == other.FreeSlots
         && Accepting == other.Accepting
         && RunningJobs.SequenceEqual(other.RunningJobs)
-        && Digest.SequenceEqual(other.Digest);
+        && Digest.SequenceEqual(other.Digest)
+        && (Kinds ?? []).SequenceEqual(other.Kinds ?? []) && (Kinds is null) == (other.Kinds is null);
 
-    public override int GetHashCode() => HashCode.Combine(NodeName, Endpoint, TotalSlots, FreeSlots, Accepting, RunningJobs.Count, Digest.Count);
+    public override int GetHashCode() => HashCode.Combine(NodeName, Endpoint, TotalSlots, FreeSlots, Accepting, RunningJobs.Count, Digest.Count, Kinds?.Count);
 }
 
 /// <summary>The sender is leaving the factory or shutting down (L2-009).</summary>

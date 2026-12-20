@@ -1,4 +1,5 @@
-// Traces to: L2-036, L2-039, L2-022 AC2
+// Traces to: L2-036, L2-039, L2-022 AC2, L2-069
+import type { JobWaiting } from './jobs-store';
 import { activityOf, computerName, countsOf, jobRowOf, matches, peerComputerOf, selfComputerOf } from './job-view';
 import { JOBS, NODE, PEER_ID, SELF_ID, at, job, peer } from '../testing/fixtures';
 
@@ -76,6 +77,19 @@ describe('job view', () => {
       job({ jobId: 'n', status: 'Queued', createdAt: new Date(now - seconds * 1000).toISOString(), missingCapabilities: ['os:macos', 'label:gpu'] });
     expect(jobRowOf(stuck(120), { names, now, titles }).note).toBe('Needs os:macos, label:gpu · queued 2 min');
     expect(jobRowOf(stuck(5), { names, now, titles }).note).toBe('queued 5 s');
+  });
+
+  // L2-069 (MP JobRow stuck): a queued job no computer can take says so in the warning colour; a busy factory does not.
+  it('says when no computer can take a queued job', () => {
+    const ctx = { names, now, titles: new Map<string, string>() };
+    const queued = (reason: JobWaiting['reason']) =>
+      job({ jobId: 'w', status: 'Queued', createdAt: new Date(now - 120_000).toISOString(), waiting: { reason, message: '…' }, missingCapabilities: ['os:macos'] });
+    for (const reason of ['no-computer-accepting', 'kind-not-accepted', 'missing-capabilities', 'no-agent'] as const) {
+      expect(jobRowOf(queued(reason), ctx)).toMatchObject({ note: 'No computer can take this job', noteTone: 'warning' });
+    }
+    const busy = jobRowOf(queued('all-busy'), ctx);
+    expect(busy.note).toBe('Needs os:macos · queued 2 min');
+    expect(busy.noteTone).toBeUndefined();
   });
 
   it('counts each status tab and filters by status, kind and title', () => {

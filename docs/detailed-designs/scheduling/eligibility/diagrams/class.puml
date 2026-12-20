@@ -19,6 +19,24 @@ class Eligibility <<static>> {
 }
 class UnrunnableJobs {
   +Annotate(summary): JobSummary
+  +WaitingFor(job): JobWaiting?
+}
+class Waiting <<static>> {
+  +For(draft, computers, factory): JobWaiting?
+}
+class Candidate <<record>> {
+  +Accepting: bool
+  +Kinds: JobKind[]?
+  +FreeSlots: int
+  +Capabilities: string[]
+}
+class JobWaiting <<record>> {
+  +Reason: string
+  +Message: string
+  +Capabilities: string[]?
+}
+class Peer <<record>> {
+  +Kinds: JobKind[]?
 }
 class JobWorker
 class NodeCapabilities {
@@ -29,6 +47,7 @@ class PeerTable {
 }
 class JobSummary <<record>> {
   +MissingCapabilities: string[]?
+  +Waiting: JobWaiting?
 }
 JobWorker ..> Eligibility : Missing
 JobWorker --> NodeCapabilities
@@ -36,4 +55,9 @@ UnrunnableJobs ..> Eligibility : MissingOnline
 UnrunnableJobs --> NodeCapabilities : this node
 UnrunnableJobs --> PeerTable : online peers
 UnrunnableJobs ..> JobSummary
+UnrunnableJobs ..> Waiting : For
+Waiting ..> Eligibility : MissingOnline, Missing
+Waiting ..> Candidate
+Waiting ..> JobWaiting
+PeerTable --> Peer : from Announce kinds
 @enduml

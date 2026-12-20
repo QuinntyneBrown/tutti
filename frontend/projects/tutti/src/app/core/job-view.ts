@@ -188,6 +188,10 @@ export function jobRowOf(job: JobSummary, ctx: RowContext): JobRow {
       return { ...base, note, time: 'blocked', timeTone: 'quiet' };
     }
     case 'Queued':
+      // L2-069 (MP JobRow stuck): no computer can take it, so the reason replaces the note, in the warning colour.
+      if (job.waiting && job.waiting.reason !== 'all-busy') {
+        return { ...base, note: 'No computer can take this job', noteTone: 'warning', time: 'waiting', timeTone: 'quiet' };
+      }
       return {
         ...base,
         note: join(

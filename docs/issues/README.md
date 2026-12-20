@@ -190,13 +190,13 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 097 | [Rename and revoke client tokens](097-rename-and-revoke-client-tokens.md) | Slice | Completed |
 | 098 | [Clients submit jobs and see only their own](098-clients-submit-and-see-own-jobs.md) | Slice | Completed |
 | 099 | [The Jobs page and the job's page show each job's client](099-jobs-page-shows-client.md) | Slice | Completed |
-| 100 | [Epic: Client jobs API](100-epic-client-jobs-api.md) | Epic | Open |
+| 100 | [Epic: Client jobs API](100-epic-client-jobs-api.md) | Epic | Completed |
 | 101 | [Give a job a time limit](101-job-time-limit.md) | Slice | Completed |
 | 102 | [Choose a job's output format and read its output](102-output-format-and-read-output.md) | Slice | Completed |
 | 103 | [Check JSON output against a schema before finishing](103-json-output-schema.md) | Slice | Completed |
 | 104 | [Clients cancel their own jobs](104-clients-cancel-own-jobs.md) | Slice | Completed |
 | 105 | [One idempotency key, one job](105-one-key-one-job.md) | Slice | Completed |
-| 106 | [Say plainly when no computer can take a job](106-no-computer-can-take-job.md) | Slice | Open |
+| 106 | [Say plainly when no computer can take a job](106-no-computer-can-take-job.md) | Slice | Completed |
 | 107 | [Epic: Live updates for clients](107-epic-live-updates.md) | Epic | Open |
 | 108 | [Follow a job on a live event stream](108-job-event-stream.md) | Slice | Open |
 | 109 | [Live output on the job's event stream](109-live-output-on-stream.md) | Slice | Open |

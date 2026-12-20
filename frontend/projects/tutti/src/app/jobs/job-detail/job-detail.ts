@@ -23,7 +23,6 @@ import {
 } from '@tutti/components';
 import { CancelJobDialog } from '../cancel-job-dialog/cancel-job-dialog';
 import { Clock, clockTime, clockTimeSeconds, duration } from '../../core/clock';
-import { unrunnableNeeds } from '../../core/job-view';
 import { JobDetailStore, type JobEvent } from '../../core/job-detail-store';
 import { FactoryStore } from '../../core/factory-store';
 import { JobsStore } from '../../core/jobs-store';
@@ -140,12 +139,16 @@ export class JobDetail implements OnDestroy {
       .filter((j) => j.dependsOn?.includes(id))
       .map((j) => ({ id: j.jobId, title: j.title }));
   });
-  /** L2-022 AC2: what a queued job needs that no online computer has, after 10 s. */
-  protected readonly unrunnable = computed(() => {
+  /**
+   * L2-069 AC7 (and L2-022 AC2): why no computer can take this queued job, as the node put it: the first sentence as the
+   * bold lead, the rest with each missing capability in mono. None while every computer that can run it is busy.
+   */
+  protected readonly waiting = computed(() => {
     const j = this.job();
-    const summary = this.jobs.items().find((s) => s.jobId === this.id());
-    if (j?.status !== 'Queued' || !summary) return null;
-    return unrunnableNeeds({ ...summary, status: j.status, createdAt: j.createdAt }, this.now());
+    const w = j?.status === 'Queued' ? j.waiting : null;
+    if (!w || w.reason === 'all-busy') return null;
+    const [, lead = '', rest = w.message] = /^(.*?\.)\s+(.*)$/s.exec(w.message) ?? [];
+    return { lead, parts: monoParts(lead ? ` ${rest}` : rest, w.capabilities ?? []) };
   });
   protected readonly failure = computed(() => {
     const j = this.job();
@@ -299,4 +302,19 @@ export class JobDetail implements OnDestroy {
 /** "The output does not match the schema" → "the output does not match the schema", to follow a " · ". */
 function lowerFirst(text: string): string {
   return text.charAt(0).toLowerCase() + text.slice(1);
+}
+
+/** Splits `text` around each of `capabilities`, marking those parts mono (L2-069). */
+function monoParts(text: string, capabilities: readonly string[]): { text: string; mono: boolean }[] {
+  if (capabilities.length === 0) return [{ text, mono: false }];
+  const names = new Set(capabilities);
+  const pattern = new RegExp(`(${capabilities.map(escapeRegExp).join('|')})`);
+  return text
+    .split(pattern)
+    .filter((part) => part !== '')
+    .map((part) => ({ text: part, mono: names.has(part) }));
+}
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }

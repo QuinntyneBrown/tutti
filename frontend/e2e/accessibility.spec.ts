@@ -19,6 +19,7 @@ const STATES: State[] = [
   { name: "a client job's page", url: '/jobs/g7', ready: (p) => p.locator('.job-detail__sender') },
   { name: "a job whose output didn't match its schema", url: '/jobs/h8', ready: (p) => p.locator('.schema-check__problems') },
   { name: 'a job sent twice with one key', url: '/jobs/i9', ready: (p) => p.locator('.job-detail__sent-again') },
+  { name: 'a job no computer can take', url: '/jobs/n4', ready: (p) => p.locator('.job-detail__waiting') },
   { name: 'a missing job', url: '/jobs/zz', ready: (p) => p.getByRole('heading', { name: 'Job not found' }) },
   { name: 'the job board filtered by sender', url: '/jobs?sender=0f8c1c1e-0000-4000-8000-000000000002', ready: (p) => p.locator('.job-filters__sender') },
   { name: 'the settings drawer', url: '/settings', ready: (p) => p.getByRole('dialog', { name: 'This computer' }) },

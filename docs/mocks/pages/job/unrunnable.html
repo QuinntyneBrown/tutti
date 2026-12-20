@@ -7,8 +7,8 @@
 <meta name="mock:kind" content="page">
 <meta name="mock:screen" content="job">
 <meta name="mock:state" content="unrunnable">
-<meta name="mock:requirements" content="L2-038 L2-063 L2-027 L2-030 L2-053 L2-055 L2-056 L2-066 L2-067 L2-068">
-<meta name="description" content="A queued job no online computer can run, with what it needs.">
+<meta name="mock:requirements" content="L2-069 L2-038 L2-063 L2-027 L2-030 L2-053 L2-055 L2-056 L2-066 L2-067 L2-068">
+<meta name="description" content="A queued job no computer can take, saying why: none has what it needs.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="../../../design-system/tokens/tokens.css">
@@ -29,12 +29,12 @@
     <div class="job-detail__eyebrow"><span class="kind-tag">design</span><span class="status-label status-label--queued">Queued</span><span class="job-detail__id">job b4e0d913</span></div>
     <div class="job-detail__head"><h1 class="job-detail__title">Design dark mode for the settings screen</h1><div class="job-detail__actions"><a class="btn btn--secondary" href="../../dialogs/cancel-job/default.html"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/></svg>Cancel job</a></div></div>
     <span class="status-track job-detail__track" role="img" aria-label="Status: Queued"><span class="status-track__segment status-track__segment--skipped"></span><span class="status-track__segment status-track__segment--queued"></span><span class="status-track__segment"></span><span class="status-track__segment"></span></span>
-    <div class="job-detail__messages"><div class="inline-message inline-message--warning job-detail__unrunnable" role="status"><svg class="icon inline-message__icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><div class="inline-message__body"><span class="inline-message__lead">No online computer can run this job.</span> It needs <span class="mono">os:macos</span>, and stays queued until a computer that has it is online.</div></div></div>
+    <div class="job-detail__messages"><div class="inline-message inline-message--warning job-detail__waiting" role="status"><svg class="icon inline-message__icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><div class="inline-message__body"><span class="inline-message__lead">No computer can take this job.</span> None has <span class="mono">os:macos</span>. It stays queued until a computer with <span class="mono">os:macos</span> joins Studio, or you cancel it.</div></div></div>
     <div class="job-detail__grid">
       <div class="job-detail__column">
         <section aria-labelledby="job-facts-title">
           <h2 class="job-detail__section-title" id="job-facts-title">Job</h2>
-          <dl class="facts job-detail__ruled"><dt class="facts__term">Sent by</dt><dd class="facts__value">Tutti app<span class="facts__aside"> on Ada&#x27;s MacBook Pro</span></dd><dt class="facts__term">Computer</dt><dd class="facts__value"><span class="facts__value--mono">Not claimed yet</span></dd><dt class="facts__term">Attempt</dt><dd class="facts__value">1 of 3</dd><dt class="facts__term">Repository</dt><dd class="facts__value"><span class="facts__value--mono">harbourlabs/ledger-web @ main</span></dd><dt class="facts__term">Needs</dt><dd class="facts__value"><span class="facts__value--mono">os:macos</span></dd></dl>
+          <dl class="facts job-detail__ruled"><dt class="facts__term">Sent by</dt><dd class="facts__value">Tutti app<span class="facts__aside"> on Ada&#x27;s MacBook Pro</span></dd><dt class="facts__term">Computer</dt><dd class="facts__value"><span class="job-detail__none">None can take it</span></dd><dt class="facts__term">Attempt</dt><dd class="facts__value">1 of 3</dd><dt class="facts__term">Repository</dt><dd class="facts__value"><span class="facts__value--mono">harbourlabs/ledger-web @ main</span></dd><dt class="facts__term">Needs</dt><dd class="facts__value"><span class="facts__value--mono">os:macos</span></dd></dl>
           <details class="disclosure job-detail__prompt"><summary class="disclosure__summary">Prompt</summary><p class="disclosure__body">Design the dark mode of the settings screen in the macOS app, using the existing tokens. Include light and dark screenshots.</p></details>
         </section>
         <section aria-labelledby="job-history-title">
@@ -54,7 +54,7 @@
 <nav class="mock-bar" aria-label="Mock navigation">
   <a class="mock-bar__home" href="../../index.html" aria-label="All mocks">⌂</a>
   <span class="mock-bar__screen">Job</span>
-  <ul class="mock-bar__states"><li><a href="default.html">default</a></li><li><a href="web-app.html">web-app</a></li><li><a href="from-app.html">from-app</a></li><li><a href="loading.html">loading</a></li><li><a href="empty.html">empty</a></li><li><a href="error.html">error</a></li><li><a href="sent-twice.html">sent-twice</a></li><li><a href="succeeded.html">succeeded</a></li><li><a href="job-failed.html">job-failed</a></li><li><a href="schema-mismatch.html">schema-mismatch</a></li><li><a href="busy.html">busy</a></li><li><a href="cancelled.html">cancelled</a></li><li><a href="cancelling.html">cancelling</a></li><li><a href="failed.html">failed</a></li><li><a href="unrunnable.html" aria-current="page">unrunnable</a></li><li><a href="not-found.html">not-found</a></li></ul>
+  <ul class="mock-bar__states"><li><a href="default.html">default</a></li><li><a href="web-app.html">web-app</a></li><li><a href="from-app.html">from-app</a></li><li><a href="loading.html">loading</a></li><li><a href="empty.html">empty</a></li><li><a href="error.html">error</a></li><li><a href="sent-twice.html">sent-twice</a></li><li><a href="succeeded.html">succeeded</a></li><li><a href="job-failed.html">job-failed</a></li><li><a href="schema-mismatch.html">schema-mismatch</a></li><li><a href="busy.html">busy</a></li><li><a href="cancelled.html">cancelled</a></li><li><a href="cancelling.html">cancelling</a></li><li><a href="failed.html">failed</a></li><li><a href="unrunnable.html" aria-current="page">unrunnable</a></li><li><a href="no-computer.html">no-computer</a></li><li><a href="not-found.html">not-found</a></li></ul>
   <button type="button" data-theme-toggle aria-pressed="true">☀ Light</button>
   <button type="button" data-chrome-toggle aria-label="Hide mock chrome">×</button>
 </nav>

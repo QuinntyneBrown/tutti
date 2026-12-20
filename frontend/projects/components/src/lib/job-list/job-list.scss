@@ -130,6 +130,12 @@
   color: var(--color-fg-accent);
 }
 
+// L2-069 (MP JobRow stuck): no computer can take the job.
+.job-list__note--warning {
+  font-family: var(--font-family-sans);
+  color: var(--color-warning-fg);
+}
+
 .job-list__computer {
   display: none;
   font: var(--font-weight-regular) var(--font-size-xs) / var(--line-height-normal) var(--font-family-mono);

@@ -46,17 +46,90 @@ public static class Eligibility
     }
 }
 
+/// <summary>Why no computer has taken a queued job yet (L2-069), in plain words; <see cref="Capabilities"/> for <c>missing-capabilities</c>.</summary>
+public sealed record JobWaiting(string Reason, string Message, IReadOnlyList<string>? Capabilities = null)
+{
+    public const string NoComputerAccepting = "no-computer-accepting";
+    public const string KindNotAccepted = "kind-not-accepted";
+    public const string MissingCapabilities = "missing-capabilities";
+    public const string NoAgent = "no-agent";
+    public const string AllBusy = "all-busy";
+}
+
+/// <summary>One computer as the waiting check sees it: this one, or an online peer as its last Announce described it.</summary>
+/// <param name="Kinds">The kinds it accepts; null for a peer that predates kinds in Announce, which counts as all.</param>
+public sealed record Candidate(bool Accepting, IReadOnlyList<JobKind>? Kinds, int FreeSlots, IReadOnlyList<string> Capabilities);
+
+public static class Waiting
+{
+    private const string Lead = "No computer can take this job.";
+
+    /// <summary>
+    /// The first reason, in L2-069's order, that none of <paramref name="computers"/> can take the job now, or null when one can.
+    /// Each step keeps only the computers that passed the ones before, so the reason given is the one that stops the last of them.
+    /// </summary>
+    /// <param name="factory">The factory's name, for "joins Studio"; null on a computer that is on its own.</param>
+    public static JobWaiting? For(JobDraft draft, IReadOnlyList<Candidate> computers, string? factory)
+    {
+        var accepting = computers.Where(c => c.Accepting).ToList();
+        if (accepting.Count == 0)
+            return new(JobWaiting.NoComputerAccepting, $"{Lead} None is accepting jobs. It stays queued until an owner turns on Accept jobs, or you cancel it.");
+
+        var kind = draft.Kind.ToString().ToLowerInvariant();
+        var takeKind = accepting.Where(c => c.Kinds is null || c.Kinds.Contains(draft.Kind)).ToList();
+        if (takeKind.Count == 0)
+            return new(JobWaiting.KindNotAccepted, $"{Lead} None accepts {kind} jobs. It stays queued until one does, or you cancel it.");
+
+        if (Eligibility.MissingOnline(draft, takeKind.Select(c => (IEnumerable<string>)c.Capabilities)) is { Count: > 0 } missing)
+        {
+            var names = List(missing);
+            var until = factory is null ? $"a computer with {names} is online" : $"a computer with {names} joins {factory}";
+            return new(JobWaiting.MissingCapabilities, $"{Lead} None has {names}. It stays queued until {until}, or you cancel it.", missing);
+        }
+
+        var capable = takeKind.Where(c => Eligibility.Missing(draft, c.Capabilities).Count == 0).ToList();
+        var withAgent = capable.Where(c => c.Capabilities.Any(x => x.StartsWith("agent:", StringComparison.Ordinal))).ToList();
+        if (withAgent.Count == 0)
+            return new(JobWaiting.NoAgent, $"{Lead} None has a working agent. It stays queued until one does, or you cancel it.");
+
+        if (withAgent.All(c => c.FreeSlots <= 0))
+            return new(JobWaiting.AllBusy, "Every computer that can run this job is busy. It starts when one is free.");
+        return null;
+    }
+
+    /// <summary>"a", "a and b", "a, b and c".</summary>
+    private static string List(IReadOnlyList<string> items) =>
+        items.Count == 1 ? items[0] : $"{string.Join(", ", items.Take(items.Count - 1))} and {items[^1]}";
+}
+
 /// <summary>
-/// Marks queued jobs that no online node can run (L2-022 AC2): this node and every online peer are checked with
-/// <see cref="Eligibility.MissingOnline"/>. The UI shows the warning once the job has waited 10 s.
+/// Marks queued jobs no computer can take: which capabilities no online node has (L2-022 AC2), and why nobody has
+/// taken it (L2-069), over this node and every online peer as their last Announce described them.
 /// </summary>
-public sealed class UnrunnableJobs(Ledger.LedgerStore store, Settings.NodeCapabilities capabilities, Presence.PeerTable peers)
+public sealed class UnrunnableJobs(Ledger.LedgerStore store, Settings.NodeCapabilities capabilities, Presence.PeerTable peers,
+    Settings.NodeSettingsStore settings, Worker.JobWorker worker, Factory.CurrentFactory factory)
 {
     public Ledger.JobSummary Annotate(Ledger.JobSummary summary)
     {
         if (summary.Status != Ledger.JobStatus.Queued || store.GetJob(summary.JobId) is not { } job) return summary;
-        var online = peers.Snapshot().Where(p => p.Status == Presence.PeerStatus.Online).Select(p => (IEnumerable<string>)p.Capabilities)
-            .Prepend(capabilities.All);
-        return summary with { MissingCapabilities = Eligibility.MissingOnline(job.Draft, online) };
+        var computers = Computers();
+        return summary with
+        {
+            MissingCapabilities = Eligibility.MissingOnline(job.Draft, computers.Select(c => (IEnumerable<string>)c.Capabilities)),
+            Waiting = Waiting.For(job.Draft, computers, factory.Membership?.Name),
+        };
+    }
+
+    /// <summary>Why nobody has taken the job yet (L2-069); null unless it is Queued.</summary>
+    public JobWaiting? WaitingFor(Ledger.JobState? job) =>
+        job is { Status: Ledger.JobStatus.Queued } ? Waiting.For(job.Draft, Computers(), factory.Membership?.Name) : null;
+
+    private List<Candidate> Computers()
+    {
+        var here = settings.Current;
+        var computers = new List<Candidate> { new(here.Accepting, here.Kinds, Math.Max(0, worker.Slots - worker.RunningJobIds.Count), capabilities.All) };
+        computers.AddRange(peers.Snapshot().Where(p => p.Status == Presence.PeerStatus.Online)
+            .Select(p => new Candidate(p.Accepting, p.Kinds, p.FreeSlots, p.Capabilities)));
+        return computers;
     }
 }

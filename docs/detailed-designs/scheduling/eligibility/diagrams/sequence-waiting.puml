@@ -1,0 +1,41 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — Say why no computer takes a job — Capability matching and eligibility
+
+actor "Client program" as c
+actor Owner as o
+box "Backend — Tutti.Node (this computer)" #D1FADF
+  participant "JobEndpoints" as e
+  participant "UnrunnableJobs" as w
+  participant "Waiting" as wt
+  participant "PeerTable" as pt
+end box
+box "Peer" #FEF0C7
+  participant "Peer node" as p
+end box
+box "Frontend — Angular" #DBEAFE
+  participant "JobDetailStore / JobsStore" as s
+end box
+p -> pt : Announce (accepting: false, kinds, capabilities, free slots)
+c -> e : POST /api/jobs (requiredCapabilities: tool:xcode)
+e -> w : WaitingFor(job)
+w -> wt : For(draft, [this computer, online peers], "Studio")
+wt --> w : no-computer-accepting
+e --> c : 202 { jobId, status: Queued, waiting: { reason, message } }
+s -> e : GET /api/jobs/{id}
+e --> s : job with waiting
+s --> o : warning, Computer: None can take it
+o -> p : PUT /api/node/settings (accepting: true)
+p -> pt : Announce at once (accepting: true)
+pt -> s : realtime: peers
+s -> e : GET /api/jobs/{id}
+e -> w : WaitingFor(job)
+w -> wt : For(...)
+wt --> w : missing-capabilities ["tool:xcode"]
+e --> s : waiting: None has tool:xcode ... joins Studio
+note over e : waiting is null once the job is claimed,\nand never stored or replicated
+@enduml

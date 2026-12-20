@@ -1,6 +1,6 @@
 # 106 — Say plainly when no computer can take a job
 
-**Status:** Open · **Type:** Slice · **Journey:** J19 · **Effort:** 2.5 days
+**Status:** Completed · **Type:** Slice · **Journey:** J19 · **Effort:** 2.5 days
 
 Epic: [100 — Client jobs API](100-epic-client-jobs-api.md)
 
@@ -55,15 +55,21 @@ Write each test first and watch it fail for the expected reason. Each test file 
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI) — designed in [Job Detail](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=sRXcE1dL4XW8zx9mDjcG9V) and [Factory](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=nYebts8Y4KGQHa4cuTVSVK); confirm it against the acceptance tests
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated — L2-069 Implemented; L2-022's status says the page now shows L2-069's warning
+- [x] 2. Journeys updated at start — J19 stays 19 days; 100% when this is done
+- [x] 3. Magic Patterns design confirmed (UI) — Job Detail `no-computer` (the warning with its bold first sentence, the capability in mono, **Computer** "None can take it" in the warning colour) and the Factory `JobRow`'s stuck note match AC7
+- [x] 4. HTML mocks match the design (UI) — new `pages/job/no-computer`; `pages/job/unrunnable` and the board rows in `pages/factory/default` and `clients` now show L2-069's wording; differences in [docs/mocks/README.md](../mocks/README.md)
+- [x] 5. Design system updated (UI) — [job list](../design-system/components/job-list.html) documents the warning note (`.job-list__note--warning`, `JobRow.noteTone: 'warning'` in `@tutti/components`); `.job-detail__none` for the Computer fact; the warning colour as text measures 4.62:1 or more in both themes
+- [x] 6. Detailed design written — [scheduling/eligibility](../detailed-designs/scheduling/eligibility/README.md), with the new waiting sequence
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green — `WaitingReasonTests.cs` (11 on one computer, 4 across a factory, 2 on Announce's wire format) failed first for want of `waiting`, and `ProtocolVersioningTests` keeps L2-013: fields after the kinds are ignored; the row view, job page, jobs store and job list specs; e2e axe on a job no computer can take
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
 - Planned on 2026-12-20 under the client programs epic.
+- Decisions made while building it:
+  - Each step of the check keeps only the computers that passed the steps before, so the reason is the one that stops the last of them; the missing capabilities are those of the closest computer that accepts the kind.
+  - `waiting` is worked out as it is read, never stored or replicated: on the `202`, on `GET /api/jobs/{id}` and on each queued row of `GET /api/jobs`.
+  - Peers' accepted kinds travel in `Announce` after the digest, so nodes on either side of the change still read each other.
+  - A computer with no factory says "is online" instead of "joins <factory>".
+  - The page and the board read a queued job again on `peers` and `node` changes, so the reason follows the computers (AC6).

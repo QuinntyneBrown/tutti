@@ -323,21 +323,45 @@ describe('JobDetail page', () => {
     expect(stream()[0].closed).toBe(true);
   });
 
-  // L2-022 AC2: a queued job no online computer can run says so, and what it needs, after 10 s.
-  it('warns that no online computer can run a queued job', async () => {
-    const items = TestBed.inject(JobsStore).items as WritableSignal<Partial<JobSummary>[]>;
-    items.update((all) => [...all, { jobId: ID, status: 'Queued', createdAt: at(2), dependsOn: [], missingCapabilities: ['os:macos', 'label:gpu'] }]);
-    const { el } = await load(job({ status: 'Queued', node: null, startedAt: null, createdAt: at(2) }), events, []);
-    expect(text(el.querySelector('.job-detail__unrunnable'))).toBe(
-      'No online computer can run this job. It needs os:macos, label:gpu, and stays queued until a computer that has it is online.',
-    );
+  // L2-069 AC7 (L2-022 AC2): a job no computer can take says why, its first sentence in bold and each capability in mono,
+  // and its Computer fact reads "None can take it". The node decides, so it shows at once.
+  const queued = (waiting: unknown) => job({ status: 'Queued', node: null, startedAt: null, createdAt: at(0.01), waiting });
+  const XCODE = {
+    reason: 'missing-capabilities', capabilities: ['tool:xcode'],
+    message: 'No computer can take this job. None has tool:xcode. It stays queued until a computer with tool:xcode joins Studio, or you cancel it.',
+  };
+
+  it('says why no computer can take a queued job', async () => {
+    const { el } = await load(queued(XCODE), events, []);
+    const message = el.querySelector('.job-detail__waiting')!;
+    expect(text(message)).toBe(XCODE.message);
+    expect(text(message.querySelector('.inline-message__lead'))).toBe('No computer can take this job.');
+    expect([...message.querySelectorAll('.job-detail__mono')].map(text)).toEqual(['tool:xcode', 'tool:xcode']);
+    expect(fact(el, 'Computer')).toBe('None can take it');
+    expect(text(el.querySelector('.job-detail__none'))).toBe('None can take it');
   });
 
-  it('does not warn while the job has waited less than 10 s', async () => {
-    const items = TestBed.inject(JobsStore).items as WritableSignal<Partial<JobSummary>[]>;
-    items.update((all) => [...all, { jobId: ID, status: 'Queued', createdAt: at(0.05), dependsOn: [], missingCapabilities: ['os:macos'] }]);
-    const { el } = await load(job({ status: 'Queued', node: null, startedAt: null, createdAt: at(0.05) }), events, []);
-    expect(el.querySelector('.job-detail__unrunnable')).toBeNull();
+  it('gives each reason in its own words', async () => {
+    const message = 'No computer can take this job. None is accepting jobs. It stays queued until an owner turns on Accept jobs, or you cancel it.';
+    const { el } = await load(queued({ reason: 'no-computer-accepting', message }), events, []);
+    expect(text(el.querySelector('.job-detail__waiting'))).toBe(message);
+    expect(el.querySelector('.job-detail__waiting .job-detail__mono')).toBeNull();
+  });
+
+  it('shows no warning while every computer that can run it is busy', async () => {
+    const { el } = await load(queued({ reason: 'all-busy', message: 'Every computer that can run this job is busy. It starts when one is free.' }), events, []);
+    expect(el.querySelector('.job-detail__waiting')).toBeNull();
+    expect(fact(el, 'Computer')).toBe('Not claimed yet');
+  });
+
+  // L2-069 AC6: a queued job is read again when the computers change, so its reason follows them.
+  it('reloads a queued job when the computers or this computer\'s settings change', async () => {
+    await load(queued(XCODE), events, []);
+    for (const scope of ['peers', 'node']) {
+      changes.next(new Set([scope]));
+      http.expectOne(`/api/jobs/${ID}`).flush(queued(null));
+      http.expectOne(`/api/jobs/${ID}/events`).flush(events);
+    }
   });
 
   // L2-034: only this job's scope reloads it.
@@ -475,7 +499,7 @@ describe('JobDetail page', () => {
 
   it('reloads when this job changes', async () => {
     await load();
-    changes.next(new Set(['jobs', 'job:other']));
+    changes.next(new Set(['jobs', 'job:other', 'peers', 'node']));
     http.expectNone(`/api/jobs/${ID}`);
     changes.next(new Set(['jobs', `job:${ID}`]));
     http.expectOne(`/api/jobs/${ID}`).flush(job({ status: 'Succeeded', completedAt: at(0) }));

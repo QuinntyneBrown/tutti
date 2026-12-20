@@ -1,4 +1,4 @@
-// Traces to: L2-034
+// Traces to: L2-069, L2-034
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -28,20 +28,23 @@ describe('Stores', () => {
   const active = (r: { url: string; params: { get(k: string): string | null } }) => r.url === '/api/jobs' && r.params.get('status') === 'active';
   const done = (r: { url: string; params: { get(k: string): string | null } }) => r.url === '/api/jobs' && r.params.get('status') === 'done';
 
-  // L2-034; `peers` too, because a computer coming or going changes which queued jobs can run (L2-022 AC2).
-  it('reloads the jobs list only when the jobs or peers scope changes', () => {
+  // L2-034; `peers` and `node` too, because a computer coming or going, or this one's owner turning Accept jobs on,
+  // changes which queued jobs can run and why (L2-022 AC2, L2-069 AC6).
+  it('reloads the jobs list only when the jobs, peers or node scope changes', () => {
     const jobs = TestBed.inject(JobsStore);
     jobs.load();
     http.expectOne(active).flush(page(['a']));
     http.expectOne(done).flush(page([]));
     expect(jobs.items().map((j) => j.jobId)).toEqual(['a']);
 
-    changes.next(new Set(['node']));
+    changes.next(new Set(['factory', 'client-tokens']));
     http.expectNone((r) => r.url === '/api/jobs');
 
-    changes.next(new Set(['peers']));
-    http.expectOne(active).flush(page(['a']));
-    http.expectOne(done).flush(page([]));
+    for (const scope of ['peers', 'node']) {
+      changes.next(new Set([scope]));
+      http.expectOne(active).flush(page(['a']));
+      http.expectOne(done).flush(page([]));
+    }
 
     changes.next(new Set(['jobs', 'job:b']));
     http.expectOne(active).flush(page(['b', 'a']));

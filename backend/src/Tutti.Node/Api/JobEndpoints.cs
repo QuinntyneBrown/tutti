@@ -10,7 +10,8 @@ public static class JobEndpoints
     public static RouteGroupBuilder MapJobEndpoints(this RouteGroupBuilder api)
     {
         // L2-020: submit a job draft.
-        api.MapPost("/jobs", async (HttpContext context, JobSubmission submission, NodeHealth health) =>
+        api.MapPost("/jobs", async (HttpContext context, JobSubmission submission, NodeHealth health, LedgerStore store,
+            Scheduling.UnrunnableJobs warnings) =>
         {
             if (health.Storage.Status == HealthState.Unhealthy)
                 return Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: "Storage is unavailable");
@@ -46,6 +47,7 @@ public static class JobEndpoints
                     jobId = result.JobId,
                     status = result.Status.ToString(),
                     deduplicated = result.Deduplicated,
+                    waiting = warnings.WaitingFor(store.GetJob(result.JobId)), // L2-069
                 });
             }
         });
@@ -73,8 +75,9 @@ public static class JobEndpoints
         });
 
         // L2-062 AC3: a job another client or the UI sent does not exist for a client.
-        api.MapGet("/jobs/{id:guid}", (HttpContext context, Guid id, LedgerStore store) =>
-            Visible(context, store.GetJob(id)) is { } job ? Results.Ok(job) : JobNotFound(id));
+        // L2-069: a queued job says why no computer has taken it, worked out as it is read.
+        api.MapGet("/jobs/{id:guid}", (HttpContext context, Guid id, LedgerStore store, Scheduling.UnrunnableJobs warnings) =>
+            Visible(context, store.GetJob(id)) is { } job ? Results.Ok(job with { Waiting = warnings.WaitingFor(job) }) : JobNotFound(id));
 
         // L2-053 AC2: the job's full event history in ledger order.
         api.MapGet("/jobs/{id:guid}/events", (HttpContext context, Guid id, LedgerStore store) =>

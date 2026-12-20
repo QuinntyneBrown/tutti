@@ -76,12 +76,23 @@ export const KEY_JOB = {
   receivedAt: [at(14, 17), at(14, 17, 4)],
 };
 
+/** A job no computer in Studio can take: none has Xcode (L2-069, MP job b4e0). */
+const XCODE_WAITING = {
+  reason: 'missing-capabilities', capabilities: ['tool:xcode'],
+  message: 'No computer can take this job. None has tool:xcode. It stays queued until a computer with tool:xcode joins Studio, or you cancel it.',
+};
+export const WAITING_JOB = job({
+  jobId: 'n4', kind: 'test', title: 'Run iOS snapshot tests', status: 'Queued', node: null, startedAt: null, completedAt: null,
+  repository: { url: 'https://github.com/harbourlabs/ledger-ios.git', ref: 'main' }, requiredCapabilities: ['tool:xcode'],
+  client: { id: CLIENT_TOKENS[1].id, name: 'Release bot', kind: 'cli' }, waiting: XCODE_WAITING,
+});
+
 /** The token POST /api/client-tokens hands out, once. */
 export const NEW_TOKEN = 'tutti_4b7e9c21Qm8xV2kR5nL0pZ3aW7yD1sH6jF9tB4cE9xY';
 
 /** Answers the node's API the way a member of Studio with one peer and seven jobs, two from clients, sees it. */
 export async function stubApi(page: Page, options: { jobs?: typeof JOBS; factory?: object | null; clientTokens?: object[] } = {}) {
-  const jobs: (typeof JOBS[number] & { draft?: object })[] = options.jobs ?? [...JOBS, ...CLIENT_JOBS, SCHEMA_JOB, KEY_JOB];
+  const jobs: (typeof JOBS[number] & { draft?: object })[] = options.jobs ?? [...JOBS, ...CLIENT_JOBS, SCHEMA_JOB, KEY_JOB, WAITING_JOB];
   await page.route('**/api/**', async (route) => {
     const url = new URL(route.request().url());
     const path = url.pathname;

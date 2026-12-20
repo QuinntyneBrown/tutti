@@ -1,6 +1,6 @@
 # 100 — Epic: Client jobs API
 
-**Status:** Open · **Type:** Epic · **Journey:** J19 · **Effort:** 13 days
+**Status:** Completed · **Type:** Epic · **Journey:** J19 · **Effort:** 13 days
 
 Parent epic: [093 — Epic: Client programs run jobs on Tutti](093-epic-client-programs.md)
 
@@ -23,7 +23,7 @@ Tick a slice when its issue is Completed. Each slice ships on its own and can be
 - [x] [103 — Check JSON output against a schema before finishing](103-json-output-schema.md) — 2.5 days
 - [x] [104 — Clients cancel their own jobs](104-clients-cancel-own-jobs.md) — 1 day
 - [x] [105 — One idempotency key, one job](105-one-key-one-job.md) — 2.5 days
-- [ ] [106 — Say plainly when no computer can take a job](106-no-computer-can-take-job.md) — 2.5 days
+- [x] [106 — Say plainly when no computer can take a job](106-no-computer-can-take-job.md) — 2.5 days
 
 ## Requirements
 

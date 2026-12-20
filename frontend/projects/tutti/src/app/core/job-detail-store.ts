@@ -2,7 +2,7 @@ import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { filter, forkJoin } from 'rxjs';
 import { EVENT_SOURCE, EventSourceLike, RealtimeEvents } from './realtime-events';
-import type { JobClient, JobStatus } from './jobs-store';
+import type { JobClient, JobStatus, JobWaiting } from './jobs-store';
 
 /** What the user asked for (L2-020), as GET /api/jobs/{id} returns it. */
 export interface JobDraftDetail {
@@ -61,6 +61,8 @@ export interface JobDetail {
   /** The client's Idempotency-Key, and each time it arrived, creation first (L2-068). */
   idempotencyKey?: string | null;
   receivedAt?: string[] | null;
+  /** Why no computer has taken it, while it is queued (L2-069). */
+  waiting?: JobWaiting | null;
 }
 
 /** One ledger event of the job (L2-053), as GET /api/jobs/{id}/events returns it. */
@@ -111,7 +113,14 @@ export class JobDetailStore {
 
   constructor() {
     const sub = inject(RealtimeEvents)
-      .changes.pipe(filter((scopes) => this.id() !== null && scopes.has(`job:${this.id()}`)))
+      // L2-069 AC6: a queued job's reason follows the computers, so it is read again when they or this one's settings change.
+      .changes.pipe(
+        filter(
+          (scopes) =>
+            this.id() !== null &&
+            (scopes.has(`job:${this.id()}`) || (this.job()?.status === 'Queued' && (scopes.has('peers') || scopes.has('node')))),
+        ),
+      )
       .subscribe(() => this.reload());
     inject(DestroyRef).onDestroy(() => {
       sub.unsubscribe();

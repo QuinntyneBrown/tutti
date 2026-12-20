@@ -26,8 +26,8 @@ export interface JobRow {
   readonly sender?: JobSender | null;
   /** Joined after the source with " · ": "Waits for: …", "Attempt 2 of 3 · queued 3 min", "exit code 1". */
   readonly note?: string;
-  /** `failed` sets the note in Signal ink. */
-  readonly noteTone?: 'failed';
+  /** `failed` sets the note in Signal ink; `warning`, in the warning colour and the sans face (L2-069). */
+  readonly noteTone?: 'failed' | 'warning';
   /** How many times its Idempotency-Key arrived, when more than once: "sent 2×" after the title (L2-068). */
   readonly sentTimes?: number;
   /** The computer running or that ran it; null when not claimed. */

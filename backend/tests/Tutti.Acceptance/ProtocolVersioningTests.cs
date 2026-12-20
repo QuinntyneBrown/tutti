@@ -1,4 +1,4 @@
-// Traces to: L2-013
+// Traces to: L2-013, L2-069
 using System.Net;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
@@ -144,6 +144,20 @@ public sealed class ProtocolVersioningTests : IAsyncDisposable
     {
         var codec = new EnvelopeCodec(MeshKey.Derive(_studio.Secret));
         var announce = SomeAnnounce("Newer build");
+        byte[] body = [.. MessageBodies.Write(announce), 0xAB, 0xCD, 0xEF];
+
+        var opened = codec.Open(codec.SealBody(Header(Guid.NewGuid(), 1), MeshMessageType.Announce, body));
+
+        Assert.True(opened.Accepted, opened.Rejection);
+        Assert.Equal(announce, opened.Message);
+    }
+
+    // L2-013 with L2-069: a newer build's fields after the accepted kinds are ignored, and the kinds still read.
+    [Fact]
+    public void Fields_after_the_kinds_are_ignored()
+    {
+        var codec = new EnvelopeCodec(MeshKey.Derive(_studio.Secret));
+        var announce = SomeAnnounce("Newer build") with { Kinds = ["review"] };
         byte[] body = [.. MessageBodies.Write(announce), 0xAB, 0xCD, 0xEF];
 
         var opened = codec.Open(codec.SealBody(Header(Guid.NewGuid(), 1), MeshMessageType.Announce, body));

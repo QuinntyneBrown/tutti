@@ -16,7 +16,7 @@ public sealed record JobSummary(
     Guid? Node, int AttemptCount, int MaxAttempts, bool CancelRequested, string? Reason,
     DateTimeOffset CreatedAt, DateTimeOffset? StartedAt, DateTimeOffset? CompletedAt, IReadOnlyList<Guid> DependsOn,
     IReadOnlyList<string>? MissingCapabilities = null, JobRepository? Repository = null, Jobs.JobClient? Client = null,
-    bool? OutputMismatched = null, Jobs.JobClient? CancelledBy = null, int? Received = null)
+    bool? OutputMismatched = null, Jobs.JobClient? CancelledBy = null, int? Received = null, Scheduling.JobWaiting? Waiting = null)
 {
     /// <summary>The row for <paramref name="s"/>; <see cref="Client"/> is the client that sent it, for the Jobs page (L2-063 AC1).</summary>
     public static JobSummary From(JobState s) => new(

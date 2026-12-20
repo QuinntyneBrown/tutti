@@ -13,6 +13,13 @@ export interface JobClient {
 }
 
 /** A row of GET /api/jobs. The API leaves null fields out, so they are optional here. */
+/** Why no computer has taken a queued job (L2-069): the node's plain sentence, and the missing capabilities for `missing-capabilities`. */
+export interface JobWaiting {
+  reason: 'no-computer-accepting' | 'kind-not-accepted' | 'missing-capabilities' | 'no-agent' | 'all-busy';
+  message: string;
+  capabilities?: string[] | null;
+}
+
 export interface JobSummary {
   jobId: string;
   kind: string;
@@ -30,6 +37,8 @@ export interface JobSummary {
   dependsOn: string[];
   /** For a queued job no online computer can run, what the closest one lacks (L2-022 AC2). */
   missingCapabilities?: string[] | null;
+  /** Why no computer has taken this queued job (L2-069). */
+  waiting?: JobWaiting | null;
   /** Where it runs (L2-036 AC7): shown as repo@ref under the title. */
   repository?: { url: string; ref?: string | null } | null;
   /** The client that sent it; none for a job queued in the Tutti app (L2-063). */
@@ -76,7 +85,7 @@ export class JobsStore {
   constructor() {
     const sub = inject(RealtimeEvents)
       // `peers`: a computer coming or going changes which queued jobs can run (L2-022 AC2).
-      .changes.pipe(filter((scopes) => scopes.has('jobs') || scopes.has('peers')))
+      .changes.pipe(filter((scopes) => scopes.has('jobs') || scopes.has('peers') || scopes.has('node')))
       .subscribe(() => this.load());
     inject(DestroyRef).onDestroy(() => sub.unsubscribe());
   }

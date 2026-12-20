@@ -27,7 +27,8 @@ public sealed record Peer(
     IReadOnlyList<Guid> RunningJobs,
     DateTimeOffset LastSeen,
     bool ClockSkew,
-    bool Unreachable = false);
+    bool Unreachable = false,
+    IReadOnlyList<Tutti.Node.Jobs.JobKind>? Kinds = null);
 
 /// <summary>The peers of the current factory and their liveness (L2-009).</summary>
 public sealed class PeerTable(TimeProvider time, IRealtimeNotifier notifier)
@@ -47,7 +48,8 @@ public sealed class PeerTable(TimeProvider time, IRealtimeNotifier notifier)
     {
         var endpoint = announce.Endpoint.Address.Equals(IPAddress.Any) ? new IPEndPoint(from.Address, announce.Endpoint.Port) : announce.Endpoint;
         var peer = new Peer(sender, announce.NodeName, PeerStatus.Online, endpoint.Address.ToString(), endpoint.Port, announce.ProtocolVersion,
-            announce.Capabilities, announce.TotalSlots, announce.FreeSlots, announce.Accepting, announce.RunningJobs, time.GetUtcNow(), false);
+            announce.Capabilities, announce.TotalSlots, announce.FreeSlots, announce.Accepting, announce.RunningJobs, time.GetUtcNow(), false,
+            Kinds: KindsOf(announce.Kinds));
         bool changed;
         lock (_gate)
         {
@@ -139,10 +141,16 @@ public sealed class PeerTable(TimeProvider time, IRealtimeNotifier notifier)
                 .ToList();
     }
 
+    /// <summary>The kinds a peer accepts (L2-069), unknown names left out; null for a peer that predates them, which counts as all.</summary>
+    private static IReadOnlyList<Tutti.Node.Jobs.JobKind>? KindsOf(IReadOnlyList<string>? names) =>
+        names?.Select(n => Enum.TryParse<Tutti.Node.Jobs.JobKind>(n, ignoreCase: true, out var k) ? k : (Tutti.Node.Jobs.JobKind?)null)
+            .OfType<Tutti.Node.Jobs.JobKind>().ToList();
+
     private static bool SameView(Peer a, Peer b) =>
         a.Status == b.Status && a.Name == b.Name && a.Address == b.Address && a.Port == b.Port
         && a.ProtocolVersion == b.ProtocolVersion && a.TotalSlots == b.TotalSlots && a.FreeSlots == b.FreeSlots
-        && a.Accepting == b.Accepting && a.Capabilities.SequenceEqual(b.Capabilities) && a.RunningJobs.SequenceEqual(b.RunningJobs);
+        && a.Accepting == b.Accepting && a.Capabilities.SequenceEqual(b.Capabilities) && a.RunningJobs.SequenceEqual(b.RunningJobs)
+        && (a.Kinds ?? []).SequenceEqual(b.Kinds ?? []);
 }
 
 /// <summary>Builds this node's Announce from its current state (L2-008).</summary>
@@ -166,7 +174,8 @@ public sealed class LocalAnnouncement(CurrentNode current, Settings.NodeCapabili
             Math.Max(0, slots - running.Count),
             settings.Current.Accepting, // L2-024 AC1
             running,
-            Digest: NextDigest()); // L2-017
+            Digest: NextDigest(), // L2-017
+            Kinds: [.. settings.Current.Kinds.Select(k => k.ToString().ToLowerInvariant())]); // L2-069
     }
 
     private IReadOnlyList<DigestEntry> NextDigest()

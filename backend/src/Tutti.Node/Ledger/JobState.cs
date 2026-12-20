@@ -41,6 +41,12 @@ public sealed record JobState
 
     /// <summary>Each time the key arrived, creation first (L2-068); null for a job sent without a key.</summary>
     public IReadOnlyList<DateTimeOffset>? ReceivedAt { get; init; }
+
+    /// <summary>
+    /// Why no computer has taken this queued job (L2-069): set only on <c>GET /api/jobs/{id}</c>'s answer, worked out
+    /// as it is read, never by the reducer, so it is neither stored nor replicated.
+    /// </summary>
+    public Scheduling.JobWaiting? Waiting { get; init; }
     public long CreatedTimestamp { get; init; }
     public long UpdatedTimestamp { get; init; }
     public DateTimeOffset CreatedAt { get; init; }

@@ -33,6 +33,12 @@ public static class MessageBodies
                 foreach (var j in a.RunningJobs) w.Guid(j);
                 w.UInt16(a.Digest.Count);
                 foreach (var d in a.Digest) { w.Guid(d.Origin); w.Int64(d.Sequence); }
+                // L2-069: the job kinds the node accepts, after the digest, so a node that predates them reads the rest and stops.
+                if (a.Kinds is { } kinds)
+                {
+                    w.UInt16(kinds.Count);
+                    foreach (var k in kinds) w.String(k);
+                }
                 break;
             case Leave:
                 break;
@@ -87,6 +93,25 @@ public static class MessageBodies
         return w.ToArray();
     }
 
+    /// <summary>
+    /// An Announce's accepted kinds (L2-069), the first field after the digest. A node that predates them sends none, and
+    /// what follows cannot be read as kinds is a field this node does not know (L2-013): either way null, which counts as every kind.
+    /// </summary>
+    private static List<string>? ReadKinds(ref BodyReader r)
+    {
+        if (r.Remaining == 0) return null;
+        try
+        {
+            var kinds = new List<string>();
+            for (int i = 0, n = r.Count(2); i < n; i++) kinds.Add(r.String());
+            return kinds;
+        }
+        catch (MalformedBodyException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>Reads a body; returns null for a type this node does not know.</summary>
     public static MeshMessage? Read(MeshMessageType type, ReadOnlySpan<byte> body)
     {
@@ -107,7 +132,7 @@ public static class MessageBodies
                 for (int i = 0, n = r.Count(16); i < n; i++) jobs.Add(r.Guid());
                 var digest = new List<DigestEntry>();
                 for (int i = 0, n = r.Count(24); i < n; i++) digest.Add(new DigestEntry(r.Guid(), r.Int64()));
-                return new Announce(name, version, endpoint, capabilities, total, free, accepting, jobs, digest);
+                return new Announce(name, version, endpoint, capabilities, total, free, accepting, jobs, digest, ReadKinds(ref r));
             }
             case MeshMessageType.Leave:
                 return new Leave();

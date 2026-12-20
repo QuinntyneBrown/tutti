@@ -66,6 +66,20 @@ describe('JobList', () => {
     expect(none.querySelector('.job-list__sent')).toBeNull();
   });
 
+  // L2-069 (MP JobRow stuck): the note of a job no computer can take is in the warning colour.
+  it('sets a warning note apart from a failed one', async () => {
+    const fixture = TestBed.createComponent(JobList);
+    fixture.componentRef.setInput('jobs', [
+      { ...JOBS[1], id: 'w1', note: 'No computer can take this job', noteTone: 'warning' },
+      { ...JOBS[1], id: 'f1', note: 'exit code 1', noteTone: 'failed' },
+    ]);
+    await fixture.whenStable();
+    const [warning, failed] = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.job-list__sub > span:last-child')] as HTMLElement[];
+    expect(warning.className).toBe('job-list__note--warning');
+    expect(warning.textContent).toBe(' · No computer can take this job');
+    expect(failed.className).toBe('job-list__note--failed');
+  });
+
   it('has decorative column heads and a list labelled "Jobs"', async () => {
     const { root, items } = await render();
     const heads = root.querySelector('.job-list__columns')!;
