@@ -52,5 +52,5 @@ See [the definition of done](../definition-of-done.md). Mark steps that don't ap
 ## Notes
 
 - 2026-12-19: completed. Acceptance tests: `backend/tests/Tutti.Acceptance/OwnerConsentTests.cs` (AC1: a joined node claims nothing until `accepting: true`, which records `consentedAt`; a node on its own still runs its own jobs; AC3: the agent's start info has no shell, verb or user name) and `settings-drawer.spec.ts` (AC2: consent dialog, Not now, failure, and the busy state). The AC3 test passed on first run: the runner already met it, and the test now guards it.
-- Opening the dialog from the computers strip belongs to slice 051 (stream C), which renders the strip.
+- Scope said the dialog also opens from the computers strip, but the Magic Patterns design and the mocks open it only from the Settings drawer (`opens_from: node-settings`); the computers panel (051) has no accept control, so nothing was added there.
 - `PresenceTests` and `NodeSettingsTests` that run jobs on factory members now turn accepting on first, as an owner would.
