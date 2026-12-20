@@ -1,4 +1,4 @@
-// Traces to: L2-024 (AC1-AC4), L2-022 AC3, L2-040 (settings fields)
+// Traces to: L2-024 (AC1-AC4), L2-022 AC3, L2-040 (settings fields, AC1)
 using System.Net;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
@@ -231,5 +231,21 @@ public sealed class NodeSettingsTests : IAsyncDisposable
         Assert.Contains("label:gpu", capabilities);
         var settings = await Settings(a);
         Assert.Contains("label:gpu", settings.GetProperty("capabilities").EnumerateArray().Select(c => c.GetString()));
+    }
+
+    // L2-040 AC1: peers show the new computer name within 3 s of saving it.
+    [Fact]
+    public async Task A_new_name_reaches_peers_within_three_seconds()
+    {
+        var a = Node("a", Studio);
+        var b = Node("b", Studio);
+        await Advance(TimeSpan.FromSeconds(3));
+        Assert.NotEqual("Render box", (await PeerOf(b, a)).GetProperty("name").GetString());
+
+        var saved = await Put(a, new JsonObject { ["name"] = "Render box" });
+        Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+        await Advance(TimeSpan.FromSeconds(3));
+
+        Assert.Equal("Render box", (await PeerOf(b, a)).GetProperty("name").GetString());
     }
 }

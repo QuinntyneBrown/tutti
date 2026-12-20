@@ -1,6 +1,3 @@
-import type { NodeInfo } from './node-info';
-import { JOB_KINDS } from './job-view';
-
 /** One agent profile's editable settings (L2-040). */
 export interface AgentSettings {
   name: string;
@@ -18,21 +15,6 @@ export interface NodeSettings {
   kinds: string[];
   labels: string[];
   agents: AgentSettings[];
-}
-
-/**
- * The spec's defaults for a computer whose node has no settings API yet (issue 047): its
- * name and agents from GET /api/node, not accepting, one slot, every kind, no labels.
- */
-export function defaultSettingsOf(node: NodeInfo | null): NodeSettings {
-  return {
-    name: node?.name ?? '',
-    accepting: false,
-    slots: 1,
-    kinds: [...JOB_KINDS],
-    labels: [],
-    agents: (node?.agents ?? []).map((a) => ({ name: a.name, defaultModel: null, timeoutSeconds: null })),
-  };
 }
 
 /** Maps an API error key (L2-020 style) to the settings field it belongs to. */

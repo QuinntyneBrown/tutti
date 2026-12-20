@@ -94,7 +94,7 @@
   </form>
 
   <button tutti-button tuttiDrawerFooter variant="ghost" [disabled]="busy()" (click)="close()">Cancel</button>
-  <button tutti-button tuttiDrawerFooter variant="primary" [busy]="busy()" (click)="save()">
+  <button tutti-button tuttiDrawerFooter variant="primary" [busy]="busy()" [disabled]="!loaded()" (click)="save()">
     {{ busy() ? 'Saving…' : 'Save' }}
   </button>
 </tutti-drawer>

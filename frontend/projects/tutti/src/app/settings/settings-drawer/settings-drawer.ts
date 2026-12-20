@@ -37,7 +37,8 @@ import { FactoryStore } from '../../core/factory-store';
 import { JOB_KINDS, clockTime } from '../../core/job-view';
 import { JobsStore } from '../../core/jobs-store';
 import { NodeInfoStore, type AgentStatus } from '../../core/node-info';
-import { defaultSettingsOf, settingsFieldOf, type NodeSettings, type SettingsField } from '../../core/node-settings';
+import { settingsFieldOf, type NodeSettings, type SettingsField } from '../../core/node-settings';
+import { PeersStore } from '../../core/peers-store';
 import { AcceptJobsDialog } from '../accept-jobs-dialog/accept-jobs-dialog';
 import { LeaveFactoryDialog } from '../leave-factory-dialog/leave-factory-dialog';
 
@@ -93,6 +94,7 @@ export class SettingsDrawer {
   private readonly router = inject(Router);
   private readonly toasts = inject(ToastService);
   private readonly jobs = inject(JobsStore);
+  private readonly peers = inject(PeersStore);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   protected readonly node = inject(NodeInfoStore);
@@ -109,6 +111,8 @@ export class SettingsDrawer {
   protected readonly agents = signal<AgentForm[]>([]);
 
   protected readonly busy = signal(false);
+  /** False until GET /api/node/settings answers; Save is held back so defaults never overwrite real settings. */
+  protected readonly loaded = signal(false);
   protected readonly errors = signal<Partial<Record<SettingsField, string>>>({});
   /** The failed state: its lead and text, or null. */
   protected readonly failed = signal<{ lead: string; text: string } | null>(null);
@@ -128,8 +132,11 @@ export class SettingsDrawer {
     const name = this.factory()?.name;
     return name ? `Other computers in ${name} see this name.` : 'Other computers see this name.';
   });
-  /** TODO(issues 032, 051): every member once presence reports peers; this computer until then. */
-  protected readonly members = computed(() => '1 computer');
+  /** This computer and every peer it knows, online or not (L2-008). */
+  protected readonly members = computed(() => {
+    const count = 1 + this.peers.peers().length;
+    return count === 1 ? '1 computer' : `${count} computers`;
+  });
   protected readonly running = computed(() => {
     const self = this.node.node()?.nodeId;
     return this.jobs.items().filter((j) => j.status === 'Running' && j.node === self).map((j) => j.title);
@@ -137,9 +144,15 @@ export class SettingsDrawer {
 
   constructor() {
     this.http.get<NodeSettings>('/api/node/settings').subscribe({
-      next: (settings) => this.fill(settings),
-      // TODO(issue 047): the node has no settings API yet; start from its identity and the spec's defaults.
-      error: () => this.fill(defaultSettingsOf(this.node.node())),
+      next: (settings) => {
+        this.fill(settings);
+        this.loaded.set(true);
+      },
+      error: () =>
+        this.failed.set({
+          lead: "Settings didn't load.",
+          text: "Tutti on this computer didn't answer. Close the drawer and try again.",
+        }),
     });
     // The probe results come from GET /api/node; keep a row for every agent it reports.
     effect(() => {
@@ -186,7 +199,7 @@ export class SettingsDrawer {
     this.http.put<NodeSettings>('/api/node/settings', { accepting: false }).subscribe({
       next: () => this.accepting.set(false),
       error: (error: HttpErrorResponse) =>
-        this.failed.set({ lead: 'Accepting is still on.', text: cannot(error.status, 'change it yet.') }),
+        this.failed.set({ lead: 'Accepting is still on.', text: NO_ANSWER }),
     });
   }
 
@@ -196,7 +209,7 @@ export class SettingsDrawer {
 
   protected save(event?: Event): void {
     event?.preventDefault();
-    if (this.busy()) return;
+    if (this.busy() || !this.loaded()) return;
     const name = this.name().trim();
     const errors: Partial<Record<SettingsField, string>> = {};
     if (!name || name.length > 64) errors.name = 'Use 1 to 64 characters.';
@@ -232,10 +245,7 @@ export class SettingsDrawer {
         } else {
           this.failed.set({
             lead: "Settings weren't saved.",
-            text:
-              error.status === 404
-                ? "This version of Tutti can't change these settings yet. Your changes are still here."
-                : "This computer couldn't write them. Your changes are still here; try again.",
+            text: "This computer couldn't write them. Your changes are still here; try again.",
           });
         }
       },
@@ -262,7 +272,10 @@ export class SettingsDrawer {
         this.toasts.show({
           tone: 'danger',
           title: "The secret wasn't rotated",
-          text: cannot(error.status, 'rotate the factory secret yet.'),
+          text:
+            error.status === 409
+              ? 'The factory secret has changed. Enter a new join code before rotating.'
+              : NO_ANSWER,
         });
       },
     });
@@ -318,9 +331,7 @@ function mergeAgents(rows: AgentForm[], probed: readonly AgentStatus[], previous
   return out;
 }
 
-function cannot(status: number, what: string): string {
-  return status === 404 ? `This version of Tutti can't ${what}` : "Tutti on this computer didn't answer. Try again.";
-}
+const NO_ANSWER = "Tutti on this computer didn't answer. Try again.";
 
 function serverErrors(raw: unknown): Partial<Record<SettingsField, string>> {
   const out: Partial<Record<SettingsField, string>> = {};

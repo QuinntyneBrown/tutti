@@ -1,4 +1,4 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, input, model, output, signal } from '@angular/core';
 import { Button, ConsentList, Dialog, DialogFooter, InlineMessage, type ConsentItem } from '@tutti/components';
 import type { NodeSettings } from '../../core/node-settings';
@@ -54,13 +54,9 @@ export class AcceptJobsDialog {
         this.accepted.emit();
         this.open.set(false);
       },
-      error: (error: HttpErrorResponse) => {
+      error: () => {
         this.busy.set(false);
-        this.failed.set(
-          error.status === 404
-            ? "This version of Tutti can't change it yet."
-            : "Tutti on this computer didn't answer. Try again.",
-        );
+        this.failed.set("Tutti on this computer didn't answer. Try again.");
       },
     });
   }

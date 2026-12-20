@@ -29,11 +29,13 @@ class NodeInfoStore {
 }
 class FactoryStore
 class JobsStore
+class PeersStore
 SettingsDrawer *-- AcceptJobsDialog
 SettingsDrawer *-- LeaveFactoryDialog
 SettingsDrawer --> NodeInfoStore
 SettingsDrawer --> FactoryStore
 SettingsDrawer --> JobsStore : running jobs here
+SettingsDrawer --> PeersStore : members
 LeaveFactoryDialog --> FactoryStore : left()
 note right of SettingsDrawer: composed from @tutti/components:\nDrawer, DrawerSection, FormField, TextField, SettingRow,\nSegmentedControl, ToggleTags, TagInput, AgentCheck,\nDescriptionList/Fact, JoinCode, Dialog, ConsentList
 @enduml

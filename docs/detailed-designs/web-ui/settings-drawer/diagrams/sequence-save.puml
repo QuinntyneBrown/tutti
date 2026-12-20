@@ -20,8 +20,9 @@ Owner -> D: open /settings
 D -> A: GET
 alt 200
   A --> D: NodeSettings
-else 404 (issue 047 not served)
-  D -> D: name and agents from /api/node, spec defaults
+  D -> D: fill the form, enable Save
+else error
+  D -> D: "Settings didn't load." Save stays disabled
 end
 Owner -> D: Accept jobs switch on
 D -> C: open (switch stays off)

@@ -46,21 +46,24 @@ export class LeaveFactoryDialog {
     this.busy.set(true);
     this.failed.set(null);
     this.http.post('/api/factory/leave', { runningJobs: 'requeue' }).subscribe({
-      next: () => {
-        this.store.left();
-        this.toasts.show({ tone: 'success', title: `Left ${name}` });
-        this.busy.set(false);
-        this.open.set(false);
-        void this.router.navigateByUrl('/welcome');
-      },
+      next: () => this.left(name),
+      // 404: this computer isn't in a factory any more, which is what leaving asks for.
       error: (error: HttpErrorResponse) => {
+        if (error.status === 404) {
+          this.left(name);
+          return;
+        }
         this.busy.set(false);
-        this.failed.set(
-          error.status === 404
-            ? "This version of Tutti can't leave a factory yet."
-            : "Tutti on this computer didn't answer. Try again.",
-        );
+        this.failed.set("Tutti on this computer didn't answer. Try again.");
       },
     });
+  }
+
+  private left(name: string): void {
+    this.store.left();
+    this.toasts.show({ tone: 'success', title: `Left ${name}` });
+    this.busy.set(false);
+    this.open.set(false);
+    void this.router.navigateByUrl('/welcome');
   }
 }

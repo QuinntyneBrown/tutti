@@ -2,7 +2,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ToastService } from '@tutti/components';
 import { buttonNamed, renderApp, type RenderedApp } from '../../testing/render-app';
-import { FACTORY, JOIN_CODE, at } from '../../testing/fixtures';
+import { FACTORY, JOIN_CODE, at, peer } from '../../testing/fixtures';
 import { control, dialogTitled, field, text, type } from '../../testing/dom';
 
 const SETTINGS = {
@@ -14,14 +14,15 @@ const SETTINGS = {
   agents: [{ name: 'claude', defaultModel: 'sonnet', timeoutSeconds: 1800 }],
 };
 
-const notFound = { status: 404, statusText: 'Not Found' };
+const unavailable = { status: 503, statusText: 'Service Unavailable' };
 
 /** /settings over the factory page of a member of Studio, every request answered. */
-async function settings(opts: { settings?: object | null; factory?: object | null | 'unavailable' } = {}) {
+async function settings(opts: { settings?: object | null; factory?: object | null | 'unavailable'; peers?: object[] } = {}) {
   const factory = opts.factory === undefined ? FACTORY : opts.factory;
   const app = await renderApp('/settings', { factory });
   await app.node();
   await app.jobs();
+  await app.peers(opts.peers ?? []);
   answerSettings(app, opts.settings === undefined ? SETTINGS : opts.settings);
   app.pending('/api/factory/join-code').forEach((r) => r.flush({ joinCode: JOIN_CODE }));
   await app.stable();
@@ -29,7 +30,7 @@ async function settings(opts: { settings?: object | null; factory?: object | nul
 }
 
 function answerSettings(app: RenderedApp, body: object | null) {
-  app.pending('/api/node/settings').forEach((r) => (body ? r.flush(body) : r.flush(null, notFound)));
+  app.pending('/api/node/settings').forEach((r) => (body ? r.flush(body) : r.flush(null, unavailable)));
 }
 
 const switchNamed = (root: ParentNode, name: string) =>
@@ -76,13 +77,21 @@ describe('Settings drawer', () => {
     expect(buttonNamed(drawer, 'Leave factory')).toBeTruthy();
   });
 
-  // Until the node serves GET /api/node/settings (issue 047), the drawer starts from /api/node and the spec's defaults.
-  it("starts from this computer's identity and the defaults when the node has no settings API", async () => {
-    const { drawer } = await settings({ settings: null });
-    expect(control(drawer, 'Computer name').value).toBe("Ada's MacBook Pro");
-    expect(switchNamed(drawer, 'Accept jobs from Studio').getAttribute('aria-checked')).toBe('false');
-    expect(text(control(drawer, 'Jobs at the same time').querySelector('[aria-checked="true"]'))).toBe('1');
-    expect([...control(drawer, 'Kinds of job').querySelectorAll('[aria-pressed="true"]')].length).toBe(6);
+  // L2-040: the members are this computer and every peer it knows, online or not.
+  it('counts this computer and its peers as members', async () => {
+    const { drawer } = await settings({ peers: [peer(), peer({ nodeId: 'c0ffee00-0000-4000-8000-000000000003', status: 'offline' })] });
+    const members = [...drawer.querySelectorAll('dl > div')].find((d) => text(d.querySelector('dt')) === 'Members');
+    expect(text(members!.querySelector('dd'))).toBe('3 computers');
+  });
+
+  // Failed state: the settings didn't load, so nothing is shown as if it were saved and Save is held back.
+  it("says so and doesn't save when this computer's settings didn't load", async () => {
+    const { app, drawer } = await settings({ settings: null });
+    expect(text(drawer.querySelector('.inline-message--danger'))).toBe(
+      "Settings didn't load. Tutti on this computer didn't answer. Close the drawer and try again.",
+    );
+    expect((buttonNamed(drawer, 'Save') as HTMLButtonElement).disabled).toBe(true);
+    expect(app.pending('/api/node/settings', 'PUT')).toEqual([]);
   });
 
   // L2-040 (1-64 characters), invalid state
@@ -121,16 +130,16 @@ describe('Settings drawer', () => {
     expect(app.pending('/api/node').length).toBe(1);
   });
 
-  // Failed state, never a fake success: the node does not serve the API yet (issue 047).
-  it('keeps the changes and says so honestly when the node cannot save settings yet', async () => {
-    const { app, drawer } = await settings({ settings: null });
+  // Failed state, never a fake success: the node couldn't write the settings.
+  it('keeps the changes and says so when this computer cannot save them', async () => {
+    const { app, drawer } = await settings();
     type(control(drawer, 'Computer name'), 'Ada');
     buttonNamed(drawer, 'Save').click();
     await app.stable();
-    app.pending('/api/node/settings', 'PUT')[0].flush(null, notFound);
+    app.pending('/api/node/settings', 'PUT')[0].flush(null, unavailable);
     await app.stable();
     expect(text(drawer.querySelector('.inline-message--danger'))).toBe(
-      "Settings weren't saved. This version of Tutti can't change these settings yet. Your changes are still here.",
+      "Settings weren't saved. This computer couldn't write them. Your changes are still here; try again.",
     );
     expect(control(drawer, 'Computer name').value).toBe('Ada');
     expect(app.router.url).toBe('/settings');
@@ -196,17 +205,17 @@ describe('Settings drawer', () => {
       expect(switchNamed(drawer, 'Accept jobs from Studio').getAttribute('aria-checked')).toBe('false');
     });
 
-    it('stays off and says so when the node cannot turn accepting on yet', async () => {
+    it('stays off and says so when the node cannot turn accepting on', async () => {
       const { app, drawer } = await settings();
       switchNamed(drawer, 'Accept jobs from Studio').click();
       await app.stable();
       const consent = dialogTitled('Let Studio run jobs on this computer?')!;
       buttonNamed(consent, 'I understand, accept jobs').click();
       await app.stable();
-      app.pending('/api/node/settings', 'PUT')[0].flush(null, notFound);
+      app.pending('/api/node/settings', 'PUT')[0].flush(null, unavailable);
       await app.stable();
       expect(text(consent.querySelector('.inline-message--danger'))).toBe(
-        "Accepting is still off. This version of Tutti can't change it yet.",
+        "Accepting is still off. Tutti on this computer didn't answer. Try again.",
       );
       expect(switchNamed(drawer, 'Accept jobs from Studio').getAttribute('aria-checked')).toBe('false');
     });
@@ -261,14 +270,24 @@ describe('Settings drawer', () => {
       expect(app.text('tutti-toast-region .toast__title')).toBe('Left Studio');
     });
 
-    it('stays in the factory and says so when the node cannot leave yet', async () => {
+    // 404 from leave: this computer is in no factory any more, which is what leaving asks for.
+    it('treats a computer that is no longer in the factory as having left', async () => {
       const { app, leave } = await openLeave();
       buttonNamed(leave, 'Leave factory').click();
       await app.stable();
-      app.pending('/api/factory/leave', 'POST')[0].flush(null, notFound);
+      app.pending('/api/factory/leave', 'POST')[0].flush(null, { status: 404, statusText: 'Not Found' });
+      await app.stable();
+      expect(app.router.url).toBe('/welcome');
+    });
+
+    it('stays in the factory and says so when the node cannot leave', async () => {
+      const { app, leave } = await openLeave();
+      buttonNamed(leave, 'Leave factory').click();
+      await app.stable();
+      app.pending('/api/factory/leave', 'POST')[0].flush(null, unavailable);
       await app.stable();
       expect(text(leave.querySelector('.inline-message--danger'))).toBe(
-        "This computer is still in Studio. This version of Tutti can't leave a factory yet.",
+        "This computer is still in Studio. Tutti on this computer didn't answer. Try again.",
       );
       expect(app.router.url).toBe('/settings');
     });
@@ -285,14 +304,26 @@ describe('Settings drawer', () => {
     expect(app.pending('/api/factory/join-code').length).toBe(1);
   });
 
-  it('says so when the node cannot rotate the secret yet', async () => {
+  it('says so when the node cannot rotate the secret', async () => {
     const { app, drawer } = await settings();
     buttonNamed(drawer, 'Rotate secret').click();
     await app.stable();
-    app.pending('/api/factory/rotate-secret', 'POST')[0].flush(null, notFound);
+    app.pending('/api/factory/rotate-secret', 'POST')[0].flush(null, unavailable);
     await app.stable();
     expect(app.text('tutti-toast-region .toast__title')).toBe("The secret wasn't rotated");
-    expect(app.text('tutti-toast-region .toast__text')).toBe("This version of Tutti can't rotate the factory secret yet.");
+    expect(app.text('tutti-toast-region .toast__text')).toBe("Tutti on this computer didn't answer. Try again.");
+  });
+
+  // L2-007 AC3: a computer whose secret has changed can't rotate it.
+  it('asks for a new join code when the secret has changed since this computer joined', async () => {
+    const { app, drawer } = await settings();
+    buttonNamed(drawer, 'Rotate secret').click();
+    await app.stable();
+    app.pending('/api/factory/rotate-secret', 'POST')[0].flush(null, { status: 409, statusText: 'Conflict' });
+    await app.stable();
+    expect(app.text('tutti-toast-region .toast__text')).toBe(
+      'The factory secret has changed. Enter a new join code before rotating.',
+    );
   });
 
   // When the node doesn't say which factory it is in, there is nothing to share or leave.

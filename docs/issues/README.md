@@ -130,7 +130,7 @@ Work the epics in this order:
 | 049 | [Capability matching and eligibility](049-capability-matching.md) | Slice | Completed |
 | 050 | [Claim protocol](050-claim-protocol.md) | Slice | Open |
 | 051 | [Computers strip](051-computers-strip.md) | Slice | Completed |
-| 052 | [Node settings drawer](052-node-settings-drawer.md) | Slice | Open |
+| 052 | [Node settings drawer](052-node-settings-drawer.md) | Slice | Completed |
 | 053 | [Epic: Job control and recovery](053-epic-lifecycle-and-recovery.md) | Epic | Open |
 | 054 | [Cancel jobs across the factory](054-cancel-jobs.md) | Slice | Open |
 | 055 | [Retry failed and cancelled jobs](055-retry-jobs.md) | Slice | Open |
