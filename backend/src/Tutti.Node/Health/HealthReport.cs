@@ -40,12 +40,13 @@ public sealed class HealthReport(NodeHealth health, MeshNetworkStatus network, F
         return new MeshHealth(status, current.Mode, current.Interfaces.Select(i => new MeshInterface(i.Name, i.Address.ToString())).ToList(), online, current.Error, $"{options.Group}:{options.MulticastPort}");
     }
 
-    /// <summary>Each profile's probe: healthy when all are installed, degraded when some are, unhealthy when none is.</summary>
+    /// <summary>Missing optional CLIs do not degrade a node with a working agent (L2-054 AC4).</summary>
     private AgentsHealth Agents()
     {
         var statuses = agents.Statuses;
-        var installed = statuses.Count(s => s.Installed);
-        var status = installed == 0 ? HealthState.Unhealthy : installed < statuses.Count ? HealthState.Degraded : HealthState.Healthy;
+        var status = !statuses.Any(s => s.Installed) ? HealthState.Unhealthy
+            : statuses.Any(s => !s.Installed && (s.Reason != "not-found" || agents.IsConfigured(s.Name)))
+                ? HealthState.Degraded : HealthState.Healthy;
         return new AgentsHealth(status, statuses.Select(s => new AgentHealth(s.Name, s.Installed, s.Version, s.Reason)).ToList());
     }
 

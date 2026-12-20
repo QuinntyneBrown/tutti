@@ -5,7 +5,7 @@ title System context — Agent profiles and CLI probe
 
 Person(owner, "Node owner", "Installs agent CLIs")
 System(node, "Tutti node", "Finds, probes and runs agent CLIs")
-System_Ext(agent, "Agent CLI", "e.g. claude")
+System_Ext(agent, "Agent CLI", "Claude Code, Codex CLI or configured agent")
 Rel(owner, agent, "Installs")
 Rel(node, agent, "--version probe; runs jobs", "child process")
 @enduml

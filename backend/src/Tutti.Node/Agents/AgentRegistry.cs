@@ -26,6 +26,10 @@ public sealed class AgentRegistry(IConfiguration configuration, AgentResolver re
     /// <summary><c>agent:&lt;name&gt;</c> for each installed profile only (L2-028 AC2).</summary>
     public IReadOnlyList<string> Capabilities => Statuses.Where(s => s.Installed).Select(s => $"agent:{s.Name}").ToList();
 
+    /// <summary>Unconfigured built-ins are alternatives. An explicit configuration makes a profile expected.</summary>
+    public bool IsConfigured(string name) =>
+        configuration.GetSection($"Tutti:Agents:{name}").Exists() || !string.IsNullOrEmpty(resolver.EnvironmentPath(name));
+
     public bool AnyInstalled => Statuses.Any(s => s.Installed);
 
     public async Task<IReadOnlyList<AgentStatus>> ProbeAllAsync(CancellationToken cancellationToken)

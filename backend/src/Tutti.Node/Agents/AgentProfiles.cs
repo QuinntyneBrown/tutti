@@ -25,10 +25,21 @@ public sealed record AgentProfile(string Name, IReadOnlyList<string> ArgumentTem
         "sonnet",
         TimeSpan.FromSeconds(DefaultTimeoutSeconds));
 
+    /// <summary>Codex can work in a scratch directory as well as a cloned repository.</summary>
+    public static AgentProfile Codex { get; } = new(
+        "codex",
+        ["exec", "-c", "approval_policy=\"never\"", "--sandbox", "workspace-write", "--skip-git-repo-check", "--model={model}", "--", "{prompt}"],
+        null,
+        TimeSpan.FromSeconds(DefaultTimeoutSeconds));
+
     public static IReadOnlyList<AgentProfile> FromConfiguration(IConfiguration configuration)
     {
         var section = configuration.GetSection("Tutti:Agents");
-        var profiles = new Dictionary<string, AgentProfile>(StringComparer.OrdinalIgnoreCase) { [Claude.Name] = Claude };
+        var profiles = new Dictionary<string, AgentProfile>(StringComparer.OrdinalIgnoreCase)
+        {
+            [Claude.Name] = Claude,
+            [Codex.Name] = Codex,
+        };
         foreach (var child in section.GetChildren())
         {
             var o = child.Get<AgentProfileOptions>() ?? new AgentProfileOptions();
@@ -53,14 +64,20 @@ public static class AgentArguments
     /// Each template entry becomes exactly one argument, with placeholders substituted as literal text,
     /// so a prompt like <c>; rm -rf ~</c> reaches the agent unchanged and never meets a shell.
     /// </summary>
-    public static IReadOnlyList<string> Build(AgentProfile profile, string prompt, string? model, string workspace) =>
-        profile.ArgumentTemplate
+    public static IReadOnlyList<string> Build(AgentProfile profile, string prompt, string? model, string workspace)
+    {
+        model ??= profile.DefaultModel;
+        // Let Codex choose its own model. Configured argument lists always pass through as supplied.
+        var omitModel = profile.ArgumentTemplate == AgentProfile.Codex.ArgumentTemplate && string.IsNullOrWhiteSpace(model);
+        return profile.ArgumentTemplate
+            .Where(entry => !omitModel || entry != "--model={model}")
             .Select(entry => entry
                 .Replace("{prompt}", "\u0000P\u0000", StringComparison.Ordinal)
-                .Replace("{model}", model ?? profile.DefaultModel ?? "", StringComparison.Ordinal)
+                .Replace("{model}", model ?? "", StringComparison.Ordinal)
                 .Replace("{workspace}", workspace, StringComparison.Ordinal)
                 .Replace("\u0000P\u0000", prompt, StringComparison.Ordinal))
             .ToList();
+    }
 }
 
 /// <summary>
@@ -70,10 +87,12 @@ public static class AgentArguments
 /// </summary>
 public sealed class AgentResolver(IProcessEnvironment env)
 {
+    public string? EnvironmentPath(string name) => env.Get($"TUTTI_AGENT_{name.ToUpperInvariant()}_BIN");
+
     public string? Resolve(AgentProfile profile)
     {
         if (profile.ConfiguredPath is { } configured) return Existing(configured);
-        if (env.Get($"TUTTI_AGENT_{profile.Name.ToUpperInvariant()}_BIN") is { Length: > 0 } fromEnv) return Existing(fromEnv);
+        if (EnvironmentPath(profile.Name) is { Length: > 0 } fromEnv) return Existing(fromEnv);
         foreach (var dir in WellKnownFolders(profile.Name).Concat(PathFolders()))
             foreach (var candidate in Candidates(dir, profile.Name))
                 if (File.Exists(candidate)) return Path.GetFullPath(candidate);

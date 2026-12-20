@@ -1,9 +1,10 @@
-// Traces to: L2-030, L2-010
+// Traces to: L2-030, L2-010, L2-028, L2-054
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
 using Tutti.Acceptance.Support;
+using Tutti.Node.Agents;
 using Tutti.Node.Ledger;
 using Tutti.Node.Seams;
 using Tutti.Testing;
@@ -33,6 +34,79 @@ public class JobWorkerTests
     {
         await TestNode.Eventually(() => Job(node, id).Status.IsTerminal());
         return Job(node, id);
+    }
+
+    private static async Task<AgentRegistry> ProbeCodex(TestNode node, bool withClaude, bool probeFails = false)
+    {
+        var bin = Directory.CreateDirectory(Path.Combine(node.DataDirectory, "bin"));
+        string PathTo(string name) => Path.Combine(bin.FullName, OperatingSystem.IsWindows() ? name + ".exe" : name);
+        File.WriteAllText(PathTo("codex"), "");
+        if (withClaude) File.WriteAllText(PathTo("claude"), "");
+        node.Services.GetRequiredService<FakeEnvironment>().Variables["PATH"] = bin.FullName;
+        node.Services.GetRequiredService<FakeProcessRunner>().Script = (spec, _) =>
+            Task.FromResult(FakeProcessRunner.Exit(probeFails && spec.FileName == PathTo("codex") ? 1 : 0, "1.0"));
+        var registry = node.Services.GetRequiredService<AgentRegistry>();
+        await registry.ProbeAllAsync(CancellationToken.None);
+        return registry;
+    }
+
+    // L2-028 AC5
+    [Fact]
+    public async Task Codex_alone_runs_an_untargeted_job_with_its_own_model()
+    {
+        await using var node = new TestNode();
+        var agents = await ProbeCodex(node, withClaude: false);
+        Assert.Contains("agent:codex", agents.Capabilities);
+        var job = await Finished(node, await Submit(node, Draft()));
+        Assert.Equal(JobStatus.Succeeded, job.Status);
+        var run = Assert.Single(node.Services.GetRequiredService<FakeAgentRunner>().Runs);
+        Assert.Equal(agents.StatusOf("codex")!.Path, run.Executable);
+        Assert.EndsWith(job.JobId.ToString("N"), run.WorkingDirectory);
+        Assert.Equal(TimeSpan.FromSeconds(1800), run.Timeout);
+        Assert.Equal(["exec", "-c", "approval_policy=\"never\"", "--sandbox", "workspace-write", "--skip-git-repo-check", "--"], run.Arguments.SkipLast(1));
+        Assert.EndsWith(job.Draft.Prompt, run.Arguments[^1]);
+    }
+
+    // L2-028 AC6
+    [Fact]
+    public async Task Codex_can_be_requested_alongside_Claude_with_independent_settings()
+    {
+        await using var node = new TestNode();
+        var agents = await ProbeCodex(node, withClaude: true);
+        var client = await node.CreateSessionClientAsync();
+        var response = await client.PutAsJsonAsync("/api/node/settings", new
+        {
+            agents = new[] { new { name = "codex", defaultModel = "test-model", timeoutSeconds = 240 } },
+        });
+        response.EnsureSuccessStatusCode();
+        var runner = node.Services.GetRequiredService<FakeAgentRunner>();
+        Assert.Equal(JobStatus.Succeeded, (await Finished(node, await Submit(node, Draft()))).Status);
+        Assert.True(runner.Runs.TryDequeue(out var first));
+        Assert.Equal(agents.StatusOf("claude")!.Path, first.Executable);
+        Assert.Contains("sonnet", first.Arguments);
+
+        var draft = Draft();
+        draft["requiredCapabilities"] = new JsonArray("agent:codex");
+        draft["prompt"] = "Check {model}; echo $HOME";
+        var job = await Finished(node, await Submit(node, draft));
+        Assert.Equal(JobStatus.Succeeded, job.Status);
+        var run = Assert.Single(runner.Runs);
+        Assert.Equal(agents.StatusOf("codex")!.Path, run.Executable);
+        Assert.Equal(TimeSpan.FromSeconds(240), run.Timeout);
+        Assert.Equal(["exec", "-c", "approval_policy=\"never\"", "--sandbox", "workspace-write", "--skip-git-repo-check", "--model=test-model", "--"], run.Arguments.SkipLast(1));
+        Assert.EndsWith(job.Draft.Prompt, run.Arguments[^1]);
+    }
+
+    // L2-028 AC7, L2-054 AC4
+    [Fact]
+    public async Task A_failed_Codex_probe_leaves_Claude_available()
+    {
+        await using var node = new TestNode();
+        var agents = await ProbeCodex(node, withClaude: true, probeFails: true);
+        Assert.Equal("probe-failed", agents.StatusOf("codex")?.Reason);
+        Assert.Equal(["agent:claude"], agents.Capabilities);
+        var health = await node.CreateClient().GetFromJsonAsync<JsonElement>("/api/health");
+        Assert.Equal("degraded", health.GetProperty("agents").GetProperty("status").GetString());
     }
 
     // L2-030 AC1 and L2-010 AC3: with no mesh, a submitted job runs on this node and succeeds.

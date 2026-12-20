@@ -1,0 +1,31 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Run a Codex job
+box "Backend — Tutti.Node" #D1FADF
+  participant JobWorker as worker
+  participant AgentRegistry as registry
+  participant NodeSettingsStore as settings
+  participant AgentArguments as args
+  participant AgentRunner as runner
+end box
+participant "Codex CLI" as cli
+worker -> registry : Find installed profile (L2-028 AC5, AC6)
+registry --> worker : codex profile and path
+worker -> settings : Apply(profile)
+settings --> worker : effective model and timeout
+worker -> args : Build(profile, prompt, null, workspace)
+args --> worker : exec options and one prompt argument
+worker -> runner : RunAsync(request)
+runner -> cli : exec in workspace via ProcessRunner
+cli --> runner : output and exit code
+runner --> worker : AgentRunResult
+@enduml

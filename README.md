@@ -21,7 +21,7 @@
 Tutti turns the computers on one local network into a single software factory.
 Each computer runs a Tutti **node**: a .NET background service with a local API,
 an encrypted peer-to-peer mesh over UDP multicast, a job worker that drives a
-local agent CLI (for example `claude`), and an Angular web UI. Nodes pool their
+local agent CLI (for example `claude` or `codex`), and an Angular web UI. Nodes pool their
 capacity to run coding-agent jobs (specify, design, implement, test, review).
 There is no central server and no shared database: the nodes together hold the
 factory's state in a replicated job ledger.
@@ -51,7 +51,7 @@ factory's state in a replicated job ledger.
 
 - [Node.js](https://nodejs.org/) 20 or later
 - [.NET SDK](https://dotnet.microsoft.com/download) (version in [`backend/global.json`](backend/global.json))
-- An agent CLI such as [Claude Code](https://claude.com/claude-code)
+- [Claude Code](https://claude.com/claude-code) or [Codex CLI](https://developers.openai.com/codex/cli/), installed and signed in as the user running Tutti
 
 ### Install and test
 
@@ -64,6 +64,25 @@ node scripts/test.mjs dotnet      # one suite, filtered by name
 ```
 
 ## Usage
+
+### Run a job with Codex
+
+In **Settings**, use **Check again** to verify that Tutti finds `codex`. If the
+node cannot find it on its PATH, set `TUTTI_AGENT_CODEX_BIN` to the executable
+path in the node's environment and restart it. On Windows use a native `.exe`.
+Leave the model blank to use Codex's own default or set a model and timeout
+for the Codex profile.
+
+Enter `agent:codex` under **Required capabilities** when creating a job,
+or send `"requiredCapabilities": ["agent:codex"]` in the job request.
+A node with only Codex can also run jobs without an agent requirement.
+With both built-ins installed, Claude remains first for those jobs.
+
+Tutti runs [Codex non-interactively](https://developers.openai.com/codex/noninteractive/)
+with the `workspace-write` sandbox. The version check confirms installation.
+It does not check whether the account can run a model.
+
+### Issues Viewer
 
 ```bash
 npm run issues      # Issues Viewer on http://127.0.0.1:4321

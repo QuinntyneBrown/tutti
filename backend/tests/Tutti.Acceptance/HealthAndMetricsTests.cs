@@ -83,6 +83,23 @@ public sealed class HealthAndMetricsTests : IAsyncDisposable
         Assert.False(claude.GetProperty("installed").GetBoolean());
     }
 
+    // L2-054 AC4: an absent built-in is optional unless explicitly configured.
+    [Theory]
+    [InlineData(false, "healthy")]
+    [InlineData(true, "degraded")]
+    public async Task Codex_only_health_reflects_whether_Claude_was_configured(bool configured, string expected)
+    {
+        await using var node = new TestNode();
+        if (configured) node.WithSetting("Tutti:Agents:claude:Path", Path.Combine(node.DataDirectory, "missing"));
+        var path = Path.Combine(node.DataDirectory, OperatingSystem.IsWindows() ? "codex.exe" : "codex");
+        File.WriteAllText(path, "");
+        node.Services.GetRequiredService<FakeEnvironment>().Variables["TUTTI_AGENT_CODEX_BIN"] = path;
+        await node.Services.GetRequiredService<Tutti.Node.Agents.AgentRegistry>().ProbeAllAsync(CancellationToken.None);
+
+        var (_, body) = await Health(node);
+        Assert.Equal(expected, body.GetProperty("agents").GetProperty("status").GetString());
+    }
+
     // L2-054: with an agent, storage and a mesh with a peer online, every part is healthy.
     [Fact]
     public async Task A_member_with_an_agent_and_a_peer_is_healthy()
