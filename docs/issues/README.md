@@ -168,3 +168,4 @@ Work the epics in this order:
 | 087 | [Remaining to-dos at wrap-up](087-wrap-up-todos.md) | Slice | Open |
 | 088 | [Install Tutti on this Mac at https://tutti.local](088-local-install-tutti-local.md) | Slice | Completed |
 | 089 | [New job does nothing in a tab opened before a redeploy](089-new-job-dead-after-redeploy.md) | Slice | Completed |
+| 090 | [Accept jobs and Save fail in a tab opened before the node restarted](090-settings-fail-after-node-restart.md) | Slice | Completed |

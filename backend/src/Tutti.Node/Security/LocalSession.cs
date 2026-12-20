@@ -8,15 +8,34 @@ namespace Tutti.Node.Security;
 /// Browser sessions for the local UI (L2-047). The session cookie is HttpOnly; the CSRF
 /// cookie holds an HMAC of the session ID under a key that lives only in this process, and
 /// the UI echoes it in <c>X-CSRF-Token</c>. A restart issues new cookies on the next page load
-/// or <c>GET /api/session</c>.
+/// or <c>GET /api/session</c>. The key is kept in the secret store, so sessions survive a restart (090).
 /// </summary>
 public sealed class LocalSession
 {
+    /// <summary>Name of the HMAC key in <see cref="Tutti.Node.Seams.ISecretStore"/>.</summary>
+    public const string KeyName = "local-session-key";
+
     public const string SessionCookie = "__Host-Tutti";
     public const string CsrfCookie = "__Host-Tutti-CSRF";
     public const string CsrfHeader = "X-CSRF-Token";
 
-    private readonly byte[] _key = RandomNumberGenerator.GetBytes(32);
+    private readonly byte[] _key;
+
+    /// <summary>A key for this process only (tests).</summary>
+    public LocalSession() => _key = RandomNumberGenerator.GetBytes(32);
+
+    /// <summary>The key from the secret store, created there once, so open tabs keep working across restarts (090).</summary>
+    public LocalSession(Tutti.Node.Seams.ISecretStore secrets)
+    {
+        var stored = secrets.ReadAsync(KeyName, CancellationToken.None).GetAwaiter().GetResult();
+        if (stored is { Length: 32 })
+        {
+            _key = stored;
+            return;
+        }
+        _key = RandomNumberGenerator.GetBytes(32);
+        secrets.WriteAsync(KeyName, _key, CancellationToken.None).GetAwaiter().GetResult();
+    }
 
     /// <summary>Keeps a valid session, or starts a new one, and (re)sets both cookies.</summary>
     public void Issue(HttpContext context)

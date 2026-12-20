@@ -52,7 +52,7 @@ public static class NodeApp
             logging, sp.GetRequiredService<IAppDataPaths>(), sp.GetRequiredService<CurrentNode>(), sp.GetRequiredService<TimeProvider>(), jsonConsole ? Console.Out : null));
         builder.Services.AddSingleton<NodeHealth>();
         builder.Services.AddHostedService<StorageStartup>();
-        builder.Services.AddSingleton<LocalSession>();
+        builder.Services.AddSingleton(sp => new LocalSession(sp.GetRequiredService<ISecretStore>()));
         // L2-016: the job ledger.
         builder.Services.AddSingleton<LedgerClock>();
         builder.Services.AddSingleton<LedgerStore>();
