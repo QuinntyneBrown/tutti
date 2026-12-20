@@ -1,15 +1,15 @@
 # 06 · Consent to accept jobs
 
-Joining a factory doesn't let it run work on your computer. You decide. That's journey six.
+Joining a factory lets you see the work. Running someone else’s jobs on your computer takes a separate decision.
 
-A computer that has just joined accepts no jobs. Queued work waits for other computers.
+A newly joined computer starts with accepting turned off. You can leave it that way and still send work to other computers.
 
-When you're ready, turn on Accept jobs in Settings.
+The agent runs under your account. Depending on the tools you have installed, a job can use your local Git, GitHub and agent sign-ins.
 
-The first time, Tutti explains the risk. Agents start in your user account, and can use your Git, GitHub and agent sign-ins.
+In Settings, turn on Accept jobs. The first time, read the warning and choose I understand, accept jobs. Save your settings.
 
-They work in their own job folder. Your keys never leave this computer, and you can pause at any time.
+Consent does not mean unlimited capacity. One slot lets a single job run here. Job kinds and required capabilities still apply.
 
-Under the hood, an agent starts directly as your user. No shell, no elevation, and no other account.
+To pause, turn off acceptance and save. The computer stops taking new jobs. Anything already running can finish.
 
-That's journey six. Your computer, your consent.
+Stay joined, choose when to accept work, and check which credentials the agent can use.

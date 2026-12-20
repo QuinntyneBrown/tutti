@@ -19,32 +19,32 @@ window.FILM_TIMING = {
   {
    "id": "off",
    "start": 10.0,
+   "length": 12.0,
+   "bars": 6
+  },
+  {
+   "id": "risk",
+   "start": 22.0,
+   "length": 12.0,
+   "bars": 6
+  },
+  {
+   "id": "allow",
+   "start": 34.0,
    "length": 10.0,
    "bars": 5
   },
   {
-   "id": "toggle",
-   "start": 20.0,
-   "length": 8.0,
-   "bars": 4
+   "id": "limit",
+   "start": 44.0,
+   "length": 10.0,
+   "bars": 5
   },
   {
-   "id": "dialog",
-   "start": 28.0,
-   "length": 12.0,
-   "bars": 6
-  },
-  {
-   "id": "promise",
-   "start": 40.0,
-   "length": 12.0,
-   "bars": 6
-  },
-  {
-   "id": "process",
-   "start": 52.0,
-   "length": 12.0,
-   "bars": 6
+   "id": "pause",
+   "start": 54.0,
+   "length": 10.0,
+   "bars": 5
   },
   {
    "id": "close",
@@ -56,10 +56,10 @@ window.FILM_TIMING = {
  "lines": [
   {
    "scene": "open",
-   "text": "Joining a factory doesn't let it run work on your computer. You decide. That's journey six.",
-   "caption": "Joining a factory doesn't let it run work on your computer. You decide. That's journey six.",
+   "text": "Joining a factory lets you see the work. Running someone else’s jobs on your computer takes a separate decision.",
+   "caption": "Joining a factory lets you see the work. Running someone else’s jobs on your computer takes a separate decision.",
    "start": 2.0,
-   "end": 7.042,
+   "end": 8.424,
    "speed": 1.0,
    "window": [
     2.0,
@@ -68,70 +68,70 @@ window.FILM_TIMING = {
   },
   {
    "scene": "off",
-   "text": "A computer that has just joined accepts no jobs. Queued work waits for other computers.",
-   "caption": "A computer that has just joined accepts no jobs. Queued work waits for other computers.",
+   "text": "A newly joined computer starts with accepting turned off. You can leave it that way and still send work to other computers.",
+   "caption": "A newly joined computer starts with accepting turned off. You can leave it that way and still send work to other computers.",
    "start": 10.0,
-   "end": 15.297,
+   "end": 17.19,
    "speed": 1.0,
    "window": [
     10.0,
-    19.5
+    21.5
    ]
   },
   {
-   "scene": "toggle",
-   "text": "When you're ready, turn on Accept jobs in Settings.",
-   "caption": "When you're ready, turn on Accept jobs in Settings.",
-   "start": 20.0,
-   "end": 22.77,
+   "scene": "risk",
+   "text": "The agent runs under your account. Depending on the tools you have installed, a job can use your local Git, GitHub and agent sign-ins.",
+   "caption": "The agent runs under your account. Depending on the tools you have installed, a job can use your local Git, GitHub and agent sign-ins.",
+   "start": 22.0,
+   "end": 30.362,
    "speed": 1.0,
    "window": [
-    20.0,
-    27.5
+    22.0,
+    33.5
    ]
   },
   {
-   "scene": "dialog",
-   "text": "The first time, Tutti explains the risk. Agents start in your user account, and can use your Git, GitHub and agent sign-ins.",
-   "caption": "The first time, Tutti explains the risk. Agents start in your user account, and can use your Git, GitHub and agent sign-ins.",
-   "start": 28.0,
-   "end": 35.66,
+   "scene": "allow",
+   "text": "In Settings, turn on Accept jobs. The first time, read the warning and choose I understand, accept jobs. Save your settings.",
+   "caption": "In Settings, turn on Accept jobs. The first time, read the warning and choose I understand, accept jobs. Save your settings.",
+   "start": 34.0,
+   "end": 41.827,
    "speed": 1.0,
    "window": [
-    28.0,
-    39.5
+    34.0,
+    43.5
    ]
   },
   {
-   "scene": "promise",
-   "text": "They work in their own job folder. Your keys never leave this computer, and you can pause at any time.",
-   "caption": "They work in their own job folder. Your keys never leave this computer, and you can pause at any time.",
-   "start": 40.0,
-   "end": 45.45,
+   "scene": "limit",
+   "text": "Consent does not mean unlimited capacity. One slot lets a single job run here. Job kinds and required capabilities still apply.",
+   "caption": "Consent does not mean unlimited capacity. One slot lets a single job run here. Job kinds and required capabilities still apply.",
+   "start": 44.0,
+   "end": 52.898,
    "speed": 1.0,
    "window": [
-    40.0,
-    51.5
+    44.0,
+    53.5
    ]
   },
   {
-   "scene": "process",
-   "text": "Under the hood, an agent starts directly as your user. No shell, no elevation, and no other account.",
-   "caption": "Under the hood, an agent starts directly as your user. No shell, no elevation, and no other account.",
-   "start": 52.0,
-   "end": 58.271,
+   "scene": "pause",
+   "text": "To pause, turn off acceptance and save. The computer stops taking new jobs. Anything already running can finish.",
+   "caption": "To pause, turn off acceptance and save. The computer stops taking new jobs. Anything already running can finish.",
+   "start": 54.0,
+   "end": 60.852,
    "speed": 1.0,
    "window": [
-    52.0,
+    54.0,
     63.5
    ]
   },
   {
    "scene": "close",
-   "text": "That's journey six. Your computer, your consent.",
-   "caption": "That's journey six. Your computer, your consent.",
+   "text": "Stay joined, choose when to accept work, and check which credentials the agent can use.",
+   "caption": "Stay joined, choose when to accept work, and check which credentials the agent can use.",
    "start": 64.0,
-   "end": 66.417,
+   "end": 69.129,
    "speed": 1.0,
    "window": [
     64.0,
@@ -142,63 +142,73 @@ window.FILM_TIMING = {
  "captions": [
   {
    "start": 2.0,
-   "end": 6.37,
-   "text": "Joining a factory doesn't let it run work on your computer. You decide. That's"
+   "end": 6.398,
+   "text": "Joining a factory lets you see the work. Running someone else’s jobs on your"
   },
   {
-   "start": 6.37,
-   "end": 7.342,
-   "text": "journey six."
+   "start": 6.398,
+   "end": 8.724,
+   "text": "computer takes a separate decision."
   },
   {
    "start": 10.0,
-   "end": 14.681,
-   "text": "A computer that has just joined accepts no jobs. Queued work waits for other"
+   "end": 14.892,
+   "text": "A newly joined computer starts with accepting turned off. You can leave it that way"
   },
   {
-   "start": 14.681,
-   "end": 15.597,
-   "text": "computers."
+   "start": 14.892,
+   "end": 17.49,
+   "text": "and still send work to other computers."
   },
   {
-   "start": 20.0,
-   "end": 23.07,
-   "text": "When you're ready, turn on Accept jobs in Settings."
+   "start": 22.0,
+   "end": 27.218,
+   "text": "The agent runs under your account. Depending on the tools you have installed, a job"
   },
   {
-   "start": 28.0,
-   "end": 33.169,
-   "text": "The first time, Tutti explains the risk. Agents start in your user account, and can"
+   "start": 27.218,
+   "end": 30.662,
+   "text": "can use your local Git, GitHub and agent sign-ins."
   },
   {
-   "start": 33.169,
-   "end": 35.96,
-   "text": "use your Git, GitHub and agent sign-ins."
+   "start": 34.0,
+   "end": 39.027,
+   "text": "In Settings, turn on Accept jobs. The first time, read the warning and choose I"
   },
   {
-   "start": 40.0,
-   "end": 44.479,
-   "text": "They work in their own job folder. Your keys never leave this computer, and you can"
+   "start": 39.027,
+   "end": 42.127,
+   "text": "understand, accept jobs. Save your settings."
   },
   {
-   "start": 44.479,
-   "end": 45.75,
-   "text": "pause at any time."
+   "start": 44.0,
+   "end": 49.791,
+   "text": "Consent does not mean unlimited capacity. One slot lets a single job run here. Job"
   },
   {
-   "start": 52.0,
-   "end": 57.194,
-   "text": "Under the hood, an agent starts directly as your user. No shell, no elevation, and"
+   "start": 49.791,
+   "end": 53.198,
+   "text": "kinds and required capabilities still apply."
   },
   {
-   "start": 57.194,
-   "end": 58.571,
-   "text": "no other account."
+   "start": 54.0,
+   "end": 59.185,
+   "text": "To pause, turn off acceptance and save. The computer stops taking new jobs. Anything"
+  },
+  {
+   "start": 59.185,
+   "end": 61.152,
+   "text": "already running can finish."
   },
   {
    "start": 64.0,
-   "end": 66.717,
-   "text": "That's journey six. Your computer, your consent."
+   "end": 68.89,
+   "text": "Stay joined, choose when to accept work, and check which credentials the agent can"
+  },
+  {
+   "start": 68.89,
+   "end": 69.429,
+   "text": "use."
   }
  ]
 };

@@ -1,30 +1,29 @@
 # 06 · Consent to accept jobs (J06)
 
-> **Runtime:** 1:14 · **Audience:** Tutti users and contributors · **Journey:** J06, 100% complete
+> **Runtime** 1:14 · **Audience** Tutti users and contributors · [J06](../../journeys.md) · [Issue 140](../../issues/140-film-j06.md)
 
-**Video:** [06-consent-to-accept-jobs.mp4](06-consent-to-accept-jobs.mp4) · [Film page](slides.html) · **Audio:** [MP3](06-consent-to-accept-jobs.mp3) · [Transcript](script.md) · [Captions](captions.vtt)
+[Watch the video](06-consent-to-accept-jobs.mp4) · [Film page](slides.html) · [Audio](06-consent-to-accept-jobs.mp3) · [Transcript](script.md) · [Captions](captions.vtt)
 
 ## What it shows
 
-Owner consent to run work ([L2-049](../../specs/L2.md#l2-049-owner-consent-to-run-work), issue
-[048](../../issues/048-owner-consent.md)): a new member accepts no jobs until its owner turns accepting on
-and confirms the risk, and agents run as the owner's own user.
+Decide whether a newly joined computer should run work. The recording shows a computer that already granted consent. The first confirmation is explained without changing that decision.
 
 ## Run sheet
 
 | Time | Scene | On screen |
-|------|-------|-----------|
-| 0:00–0:10 | open | The 3D ring |
-| 0:10–0:20 | off | This computer greyed out; 3D jobs pass it by |
-| 0:20–0:28 | toggle | Settings drawer; cursor on Accept jobs |
-| 0:28–0:40 | dialog | "Let Studio run jobs on this computer?" zooms in; cursor on I understand, accept jobs |
-| 0:40–0:52 | promise | Job folder, keys stay here, pause at any time |
-| 0:52–1:04 | process | `ProcessRunner.StartInfo`: no shell, no elevation |
-| 1:04–1:14 | close | The ring |
+| --- | --- | --- |
+| 0:00–0:10 | Journey 06 | Consent to accept jobs |
+| 0:10–0:22 | After joining · illustrated | Choose a role |
+| 0:22–0:34 | Before you agree | Whose access does a job use? |
+| 0:34–0:44 | Settings · consent already granted | Accept jobs on this computer |
+| 0:44–0:54 | Capacity | Limit simultaneous work |
+| 0:54–1:04 | Settings · pause | Keep the current job running |
+| 1:04–1:14 | Journey 06 · remember | You control when this computer takes work. |
 
-## Sources on screen
+## Sources
 
-| File | What |
-|------|------|
-| `docs/mocks/dialogs/node-settings/default.html`, `docs/mocks/dialogs/accept-jobs/default.html` | Screens (dark theme) |
-| `backend/src/Tutti.Node/Adapters/ProcessRunner.cs` | `StartInfo` |
+[Live installation](https://tutti.local) · [Capture instructions](shots.mjs) · [Series build](../README.md#making-one)
+
+[accept](shots/accept.png) · [slots](shots/slots.png)
+
+- [L2-049 · Owner consent to run work](../../specs/L2.md#l2-049-owner-consent-to-run-work)

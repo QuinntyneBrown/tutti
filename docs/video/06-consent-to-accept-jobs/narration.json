@@ -4,14 +4,62 @@
   "beatsPerBar": 4,
   "gapBeats": 1,
   "outroSeconds": 3,
-  "music": { "file": "../assets/music/en-la-playa-soca.mp3", "offset": 0.27, "duckDb": 16, "betweenDb": 5, "fadeSeconds": 2 },
+  "music": {
+    "file": "../assets/music/en-la-playa-soca.mp3",
+    "offset": 0.27,
+    "duckDb": 16,
+    "betweenDb": 5,
+    "fadeSeconds": 2
+  },
   "scenes": [
-    { "id": "open", "bars": 5, "lines": ["Joining a factory doesn't let it run work on your computer. You decide. That's journey six."] },
-    { "id": "off", "bars": 5, "lines": ["A computer that has just joined accepts no jobs. Queued work waits for other computers."] },
-    { "id": "toggle", "bars": 4, "lines": ["When you're ready, turn on Accept jobs in Settings."] },
-    { "id": "dialog", "bars": 6, "lines": ["The first time, Tutti explains the risk. Agents start in your user account, and can use your Git, GitHub and agent sign-ins."] },
-    { "id": "promise", "bars": 6, "lines": ["They work in their own job folder. Your keys never leave this computer, and you can pause at any time."] },
-    { "id": "process", "bars": 6, "lines": ["Under the hood, an agent starts directly as your user. No shell, no elevation, and no other account."] },
-    { "id": "close", "bars": 5, "lines": ["That's journey six. Your computer, your consent."] }
+    {
+      "id": "open",
+      "bars": 5,
+      "lines": [
+        "Joining a factory lets you see the work. Running someone else’s jobs on your computer takes a separate decision."
+      ]
+    },
+    {
+      "id": "off",
+      "bars": 6,
+      "lines": [
+        "A newly joined computer starts with accepting turned off. You can leave it that way and still send work to other computers."
+      ]
+    },
+    {
+      "id": "risk",
+      "bars": 6,
+      "lines": [
+        "The agent runs under your account. Depending on the tools you have installed, a job can use your local Git, GitHub and agent sign-ins."
+      ]
+    },
+    {
+      "id": "allow",
+      "bars": 5,
+      "lines": [
+        "In Settings, turn on Accept jobs. The first time, read the warning and choose I understand, accept jobs. Save your settings."
+      ]
+    },
+    {
+      "id": "limit",
+      "bars": 5,
+      "lines": [
+        "Consent does not mean unlimited capacity. One slot lets a single job run here. Job kinds and required capabilities still apply."
+      ]
+    },
+    {
+      "id": "pause",
+      "bars": 5,
+      "lines": [
+        "To pause, turn off acceptance and save. The computer stops taking new jobs. Anything already running can finish."
+      ]
+    },
+    {
+      "id": "close",
+      "bars": 5,
+      "lines": [
+        "Stay joined, choose when to accept work, and check which credentials the agent can use."
+      ]
+    }
   ]
 }

@@ -1,37 +1,43 @@
 WEBVTT
 
-00:00:02.000 --> 00:00:06.370
-Joining a factory doesn't let it run work on your computer. You decide. That's
+00:00:02.000 --> 00:00:06.398
+Joining a factory lets you see the work. Running someone else’s jobs on your
 
-00:00:06.370 --> 00:00:07.342
-journey six.
+00:00:06.398 --> 00:00:08.724
+computer takes a separate decision.
 
-00:00:10.000 --> 00:00:14.681
-A computer that has just joined accepts no jobs. Queued work waits for other
+00:00:10.000 --> 00:00:14.892
+A newly joined computer starts with accepting turned off. You can leave it that way
 
-00:00:14.681 --> 00:00:15.597
-computers.
+00:00:14.892 --> 00:00:17.490
+and still send work to other computers.
 
-00:00:20.000 --> 00:00:23.070
-When you're ready, turn on Accept jobs in Settings.
+00:00:22.000 --> 00:00:27.218
+The agent runs under your account. Depending on the tools you have installed, a job
 
-00:00:28.000 --> 00:00:33.169
-The first time, Tutti explains the risk. Agents start in your user account, and can
+00:00:27.218 --> 00:00:30.662
+can use your local Git, GitHub and agent sign-ins.
 
-00:00:33.169 --> 00:00:35.960
-use your Git, GitHub and agent sign-ins.
+00:00:34.000 --> 00:00:39.027
+In Settings, turn on Accept jobs. The first time, read the warning and choose I
 
-00:00:40.000 --> 00:00:44.479
-They work in their own job folder. Your keys never leave this computer, and you can
+00:00:39.027 --> 00:00:42.127
+understand, accept jobs. Save your settings.
 
-00:00:44.479 --> 00:00:45.750
-pause at any time.
+00:00:44.000 --> 00:00:49.791
+Consent does not mean unlimited capacity. One slot lets a single job run here. Job
 
-00:00:52.000 --> 00:00:57.194
-Under the hood, an agent starts directly as your user. No shell, no elevation, and
+00:00:49.791 --> 00:00:53.198
+kinds and required capabilities still apply.
 
-00:00:57.194 --> 00:00:58.571
-no other account.
+00:00:54.000 --> 00:00:59.185
+To pause, turn off acceptance and save. The computer stops taking new jobs. Anything
 
-00:01:04.000 --> 00:01:06.717
-That's journey six. Your computer, your consent.
+00:00:59.185 --> 00:01:01.152
+already running can finish.
+
+00:01:04.000 --> 00:01:08.890
+Stay joined, choose when to accept work, and check which credentials the agent can
+
+00:01:08.890 --> 00:01:09.429
+use.
