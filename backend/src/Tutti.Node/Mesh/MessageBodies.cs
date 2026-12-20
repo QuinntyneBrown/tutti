@@ -44,6 +44,25 @@ public static class MessageBodies
                 w.Int64(e.FromSeq);
                 w.Int64(e.ToSeq);
                 break;
+            case TransferChunk c:
+                if (c.Sha256.Length != 32) throw new ArgumentException("SHA-256 must be 32 bytes.", nameof(message));
+                w.Guid(c.TransferId);
+                w.Byte((byte)c.Kind);
+                w.UInt32((uint)c.TotalLength);
+                w.UInt16(c.ChunkCount);
+                w.Raw(c.Sha256);
+                w.UInt16(c.Index);
+                w.Bytes(c.Data);
+                break;
+            case Nack n:
+                w.Guid(n.TransferId);
+                w.Byte(n.Whole ? (byte)1 : (byte)0);
+                w.UInt16(n.Missing.Count);
+                foreach (var i in n.Missing) w.UInt16(i);
+                break;
+            case TransferComplete t:
+                w.Guid(t.TransferId);
+                break;
             default:
                 throw new ArgumentException($"No body codec for {message.GetType().Name}.", nameof(message));
         }
@@ -76,6 +95,22 @@ public static class MessageBodies
                 return new Leave();
             case MeshMessageType.Ack:
                 return new Ack(r.UInt64());
+            case MeshMessageType.TransferChunk:
+                return new TransferChunk(r.Guid(), (TransferKind)r.Byte(), (int)Math.Min(r.UInt32(), int.MaxValue), r.UInt16(), r.Raw(32), r.UInt16(), r.Bytes());
+            case MeshMessageType.Nack:
+            {
+                var id = r.UInt64();
+                var transfer = r.Guid();
+                var whole = r.Byte() != 0;
+                var missing = new List<int>();
+                for (int i = 0, n = r.Count(2); i < n; i++) missing.Add(r.UInt16());
+                return new Nack(transfer, whole, missing) { MessageId = id };
+            }
+            case MeshMessageType.TransferComplete:
+            {
+                var id = r.UInt64();
+                return new TransferComplete(r.Guid()) { MessageId = id };
+            }
             case MeshMessageType.EventsRequest:
             {
                 var id = r.UInt64();
@@ -109,6 +144,16 @@ public sealed class BodyWriter
     }
 
     public void Int64(long value) => UInt64((ulong)value);
+
+    public void UInt32(uint value)
+    {
+        Span<byte> b = stackalloc byte[4];
+        BinaryPrimitives.WriteUInt32BigEndian(b, value);
+        _stream.Write(b);
+    }
+
+    /// <summary>Fixed-size bytes, with no length prefix.</summary>
+    public void Raw(ReadOnlySpan<byte> value) => _stream.Write(value);
 
     public void Guid(Guid value)
     {
@@ -169,6 +214,10 @@ public ref struct BodyReader(ReadOnlySpan<byte> body)
     public ulong UInt64() => BinaryPrimitives.ReadUInt64BigEndian(Take(8));
 
     public long Int64() => (long)UInt64();
+
+    public uint UInt32() => BinaryPrimitives.ReadUInt32BigEndian(Take(4));
+
+    public byte[] Raw(int count) => Take(count).ToArray();
 
     public Guid Guid() => new(Take(16), bigEndian: true);
 

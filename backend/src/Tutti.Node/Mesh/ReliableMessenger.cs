@@ -89,6 +89,11 @@ public sealed class ReliableMessenger(
         }
     }
 
+    public bool IsUnreachable(Guid peer)
+    {
+        lock (_gate) return _unreachable.Contains(peer);
+    }
+
     /// <summary>The peer announced itself again: directed traffic may be tried again.</summary>
     public void MarkReachable(Guid peer)
     {
@@ -97,7 +102,7 @@ public sealed class ReliableMessenger(
 }
 
 /// <summary>The current membership's mesh pipeline, while presence runs (L2-014).</summary>
-public sealed record ActiveMesh(Guid FactoryId, Guid NodeId, MeshSender Sender, ReliableMessenger Messenger, IMeshTransport Transport);
+public sealed record ActiveMesh(Guid FactoryId, Guid NodeId, MeshSender Sender, ReliableMessenger Messenger, TransferService Transfers, IMeshTransport Transport);
 
 public sealed class MeshSession
 {

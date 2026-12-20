@@ -1,0 +1,52 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Chunked payload transfer
+
+class TransferChunk {
+  +TransferId: Guid
+  +Kind: TransferKind
+  +TotalLength: int
+  +ChunkCount: int
+  +Sha256: byte[32]
+  +Index: int
+  +Data: byte[<=1000]
+}
+class Nack <<directed>> {
+  +TransferId: Guid
+  +Whole: bool
+  +Missing: ushort[]
+}
+class TransferComplete <<directed>> {
+  +TransferId: Guid
+}
+enum TransferKind {
+  Prompt
+  Result
+  LedgerBatch
+  Output
+}
+class TransferService {
+  +MaxPayload = 4 MiB
+  +ChunkSize = 1000
+  +Timeout = 30 s
+  +SendAsync(peer, to, kind, payload, ct): TransferOutcome
+  +HandleChunk(received)
+  +Tick()
+  +ActiveIncoming: int
+  +ReservedBytes: long
+  +Completed: event
+}
+TransferService ..> TransferChunk
+TransferService ..> Nack
+TransferService ..> TransferComplete
+TransferChunk --> TransferKind
+@enduml

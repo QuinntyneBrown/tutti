@@ -9,6 +9,9 @@ public enum MeshMessageType : byte
     Leave = 2,
     Ack = 3,
     EventsRequest = 10,
+    TransferChunk = 11,
+    Nack = 12,
+    TransferComplete = 13,
 }
 
 /// <summary>A typed message body. Equality is by value, including list contents.</summary>
@@ -74,4 +77,36 @@ public abstract record DirectedMessage : MeshMessage
 public sealed record EventsRequest(Guid Origin, long FromSeq, long ToSeq) : DirectedMessage
 {
     public override MeshMessageType Type => MeshMessageType.EventsRequest;
+}
+
+/// <summary>What a transfer carries, so the receiver knows where to hand it (L2-015).</summary>
+public enum TransferKind : byte { Prompt = 1, Result = 2, LedgerBatch = 3, Output = 4 }
+
+/// <summary>One chunk of a transfer, with the whole transfer header so any chunk can open it (L2-015).</summary>
+public sealed record TransferChunk(Guid TransferId, TransferKind Kind, int TotalLength, int ChunkCount, byte[] Sha256, int Index, byte[] Data) : MeshMessage
+{
+    public override MeshMessageType Type => MeshMessageType.TransferChunk;
+
+    public bool Equals(TransferChunk? other) =>
+        other is not null && TransferId == other.TransferId && Kind == other.Kind && TotalLength == other.TotalLength
+        && ChunkCount == other.ChunkCount && Index == other.Index && Sha256.AsSpan().SequenceEqual(other.Sha256) && Data.AsSpan().SequenceEqual(other.Data);
+
+    public override int GetHashCode() => HashCode.Combine(TransferId, Index);
+}
+
+/// <summary>Asks the sender for missing chunks, or for the whole transfer again (L2-015).</summary>
+public sealed record Nack(Guid TransferId, bool Whole, IReadOnlyList<int> Missing) : DirectedMessage
+{
+    public override MeshMessageType Type => MeshMessageType.Nack;
+
+    public bool Equals(Nack? other) =>
+        other is not null && MessageId == other.MessageId && TransferId == other.TransferId && Whole == other.Whole && Missing.SequenceEqual(other.Missing);
+
+    public override int GetHashCode() => HashCode.Combine(TransferId, Whole, Missing.Count);
+}
+
+/// <summary>The receiver rebuilt the payload and its hash matched (L2-015).</summary>
+public sealed record TransferComplete(Guid TransferId) : DirectedMessage
+{
+    public override MeshMessageType Type => MeshMessageType.TransferComplete;
 }

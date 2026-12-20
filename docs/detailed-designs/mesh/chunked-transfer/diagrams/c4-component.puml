@@ -1,0 +1,20 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Chunked payload transfer
+
+Container_Boundary(n, "Tutti node") {
+  Component(svc, "TransferService", "Service", "Outgoing and incoming transfers")
+  Component(out, "OutgoingTransfer", "Class", "Chunks kept for resends until complete or 30 s")
+  Component(in, "IncomingTransfer", "Class", "Buffer, received map, hash check")
+  Component(messenger, "ReliableMessenger", "Service", "Nack and TransferComplete")
+  Component(app, "Callers", "Later slices", "Ledger batches, prompts, results, output")
+}
+System_Ext(net, "IMeshTransport", "Seam")
+Rel(app, svc, "SendAsync(peer, kind, payload)")
+Rel(svc, out, "")
+Rel(svc, in, "")
+Rel(svc, net, "chunks")
+Rel(svc, messenger, "Nack, TransferComplete")
+Rel(svc, app, "Completed(sender, kind, payload)")
+@enduml

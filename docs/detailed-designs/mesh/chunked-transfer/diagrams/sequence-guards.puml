@@ -1,0 +1,27 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — Refusals, mismatch and timeout — Chunked payload transfer
+
+participant "Peer" as p
+box "Backend — Tutti.Node" #D1FADF
+  participant "TransferService" as b
+end box
+p -> b : chunk declaring 5 MiB
+b -> b : refuse, remember ID, reserve nothing
+p -> b : all chunks, hash does not match
+b -> b : throw payload away
+b -> p : Nack(Whole) (once)
+p -> b : all chunks again, hash still wrong
+b -> b : drop the transfer
+p -> b : 3 of 66 chunks, then silence
+b -> b : Tick at 30 s after the first chunk: free the buffer
+@enduml

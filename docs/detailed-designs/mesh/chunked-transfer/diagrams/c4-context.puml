@@ -1,0 +1,10 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Chunked payload transfer
+
+System(a, "Tutti node A", "Sends prompts, results, ledger batches and output")
+System(b, "Tutti node B", "Rebuilds and checks the payload")
+Rel(a, b, "TransferChunk x N", "UDP unicast")
+Rel(b, a, "Nack, TransferComplete", "directed, acknowledged")
+@enduml

@@ -216,13 +216,15 @@ public sealed class PresenceService(
             peers.Skewed = () => guard.SkewedPeers;
             var inbox = new MeshInbox(codec, metrics, guard, clock);
             var messenger = new ReliableMessenger(sender, transport, sequences, time, peers.Unreachable);
-            session.Set(new ActiveMesh(membership.FactoryId, self, sender, messenger, transport));
+            var transfers = new TransferService(sender, transport, messenger, time, metrics);
+            session.Set(new ActiveMesh(membership.FactoryId, self, sender, messenger, transfers, transport));
             logger.LogInformation("Presence started in factory {Factory} ({FactoryId})", membership.Name, membership.FactoryId);
 
             async ValueTask Handle(ReceivedMessage m)
             {
                 if (m.Header.Sender == self || m.Header.FactoryId != membership.FactoryId) return;
                 if (await messenger.HandleAsync(m)) return; // Acks and directed messages (L2-014)
+                if (await transfers.HandleAsync(m)) return; // chunks (L2-015)
                 switch (m.Message)
                 {
                     case Announce announce:
@@ -246,6 +248,7 @@ public sealed class PresenceService(
                     return ValueTask.CompletedTask;
                 }),
                 LivenessLoopAsync(token),
+                transfers.RunAsync(token),
             };
             try { await Task.WhenAll(loops); }
             catch (OperationCanceledException) { }
