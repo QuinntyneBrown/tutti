@@ -1,6 +1,6 @@
 # 061 — Epic: Live job output
 
-**Status:** Open · **Type:** Epic · **Journey:** J10 · **Effort:** 6.5 days
+**Status:** Completed · **Type:** Epic · **Journey:** J10 · **Effort:** 6.5 days
 
 ## Goal
 

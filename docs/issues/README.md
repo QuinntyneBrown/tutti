@@ -97,7 +97,7 @@ Work the epics in this order:
 | 016 | [Run the agent with a local worker](016-local-worker-runs-agent.md) | Slice | Completed |
 | 017 | [Redact credentials from output and logs](017-redact-credentials.md) | Slice | Completed |
 | 018 | [Push the job branch](018-push-job-branch.md) | Slice | Completed |
-| 019 | [Epic: Factory page and real-time UI](019-epic-factory-page.md) | Epic | Open |
+| 019 | [Epic: Factory page and real-time UI](019-epic-factory-page.md) | Epic | Completed |
 | 020 | [Angular shell, tokens and theming](020-angular-shell-and-tokens.md) | Slice | Completed |
 | 021 | [Real-time event stream](021-realtime-event-stream.md) | Slice | Completed |
 | 022 | [Client real-time service and stores](022-client-realtime-service.md) | Slice | Completed |
@@ -131,7 +131,7 @@ Work the epics in this order:
 | 050 | [Claim protocol](050-claim-protocol.md) | Slice | Completed |
 | 051 | [Computers strip](051-computers-strip.md) | Slice | Completed |
 | 052 | [Node settings drawer](052-node-settings-drawer.md) | Slice | Completed |
-| 053 | [Epic: Job control and recovery](053-epic-lifecycle-and-recovery.md) | Epic | Open |
+| 053 | [Epic: Job control and recovery](053-epic-lifecycle-and-recovery.md) | Epic | Completed |
 | 054 | [Cancel jobs across the factory](054-cancel-jobs.md) | Slice | Completed |
 | 055 | [Retry failed and cancelled jobs](055-retry-jobs.md) | Slice | Completed |
 | 056 | [Lease, heartbeat and requeue](056-lease-and-heartbeat.md) | Slice | Completed |
@@ -139,7 +139,7 @@ Work the epics in this order:
 | 058 | [Epic: Pipelines](058-epic-pipelines.md) | Epic | Completed |
 | 059 | [Job dependencies](059-job-dependencies.md) | Slice | Completed |
 | 060 | [Dependency results downstream and the dependency picker](060-pipeline-context-and-picker.md) | Slice | Completed |
-| 061 | [Epic: Live job output](061-epic-live-output.md) | Epic | Open |
+| 061 | [Epic: Live job output](061-epic-live-output.md) | Epic | Completed |
 | 062 | [Output log and local output stream](062-output-log-and-local-stream.md) | Slice | Completed |
 | 063 | [Stream output from remote computers](063-remote-output-stream.md) | Slice | Completed |
 | 064 | [Epic: Network resilience](064-epic-network-resilience.md) | Epic | Completed |
@@ -153,7 +153,7 @@ Work the epics in this order:
 | 072 | [macOS LaunchAgent install](072-macos-launch-agent.md) | Slice | Completed |
 | 073 | [Linux systemd user unit](073-linux-systemd-user-unit.md) | Slice | Completed |
 | 074 | [Windows per-user logon task](074-windows-logon-task.md) | Slice | Completed |
-| 075 | [Epic: Observability, performance and accessibility](075-epic-quality-and-observability.md) | Epic | Open |
+| 075 | [Epic: Observability, performance and accessibility](075-epic-quality-and-observability.md) | Epic | Completed |
 | 076 | [Structured logs and job audit](076-structured-logs-and-audit.md) | Slice | Completed |
 | 077 | [Health and metrics](077-health-and-metrics.md) | Slice | Completed |
 | 078 | [Latency and idle resource benchmarks](078-latency-and-idle-benchmarks.md) | Slice | Completed |

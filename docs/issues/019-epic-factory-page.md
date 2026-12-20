@@ -1,6 +1,6 @@
 # 019 — Epic: Factory page and real-time UI
 
-**Status:** Open · **Type:** Epic · **Journey:** J09 · **Effort:** 25 days
+**Status:** Completed · **Type:** Epic · **Journey:** J09 · **Effort:** 25 days
 
 ## Goal
 

@@ -1,6 +1,6 @@
 # 075 — Epic: Observability, performance and accessibility
 
-**Status:** Open · **Type:** Epic · **Journey:** J17 · **Effort:** 15 days
+**Status:** Completed · **Type:** Epic · **Journey:** J17 · **Effort:** 15 days
 
 ## Goal
 

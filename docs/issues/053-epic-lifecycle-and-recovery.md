@@ -1,6 +1,6 @@
 # 053 — Epic: Job control and recovery
 
-**Status:** Open · **Type:** Epic · **Journey:** J11 · **Effort:** 10.5 days
+**Status:** Completed · **Type:** Epic · **Journey:** J11 · **Effort:** 10.5 days
 
 ## Goal
 
