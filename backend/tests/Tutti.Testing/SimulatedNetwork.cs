@@ -27,6 +27,15 @@ public sealed class SimulatedNetwork(TimeProvider time, int seed)
     public TimeSpan Latency { get; set; }
     public int DeliveredCount => Volatile.Read(ref _delivered);
 
+    /// <summary>Every member has read every datagram delivered to it: nothing waits in an inbox.</summary>
+    public bool InboxesEmpty
+    {
+        get
+        {
+            lock (_gate) return _members.Values.All(m => m.Inbox.Reader.Count == 0);
+        }
+    }
+
     /// <summary>How many datagrams have been delivered to one member.</summary>
     public int DeliveredTo(string name)
     {

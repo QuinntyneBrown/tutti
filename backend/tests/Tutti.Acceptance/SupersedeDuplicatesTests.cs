@@ -45,6 +45,22 @@ public sealed class SupersedeDuplicatesTests : IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// Like <see cref="Drive"/>, but waits up to 100 ms of real time for the nodes' work before each 20 ms step, so a
+    /// real stall is not charged to node time (084, 130). Replication needs no node time; without this a loaded machine
+    /// lets the claim timers fire before the two nodes have heard of each other's job, and the later job runs.
+    /// </summary>
+    private async Task DriveSettled(Func<bool> condition, int stepMs = 20, int maxMs = 30_000)
+    {
+        for (var moved = 0; !condition(); moved += stepMs)
+        {
+            if (moved > maxMs) throw new TimeoutException("Nothing happened in 30 s of node time.");
+            for (var waited = 0; waited < 100 && !condition(); waited += 5) await Task.Delay(5);
+            if (condition()) break;
+            _time.Advance(TimeSpan.FromMilliseconds(stepMs));
+        }
+    }
+
     private static LedgerStore Store(TestNode node) => node.Services.GetRequiredService<LedgerStore>();
 
     private static async Task<HttpClient> AcceptingClientAsync(TestNode node)
@@ -65,13 +81,17 @@ public sealed class SupersedeDuplicatesTests : IAsyncDisposable
         var (ca, cb) = (await AcceptingClientAsync(a), await AcceptingClientAsync(b));
         var draft = new JsonObject { ["kind"] = "implement", ["title"] = "Fix the login bug", ["prompt"] = "Fix the login bug in auth.ts" };
 
-        // Both nodes accept the draft before either hears of the other's job (no clock moves between them).
+        // Both nodes accept the draft before either hears of the other's job. Replication needs no node time, so on a
+        // loaded machine one post could reach the other node first and be deduplicated (L2-021); a 40 ms latency, well
+        // inside the 300 ms claim window, holds the datagrams until the clock moves (130).
+        _network.Latency = TimeSpan.FromMilliseconds(40);
         var posts = await Task.WhenAll(ca.PostAsJsonAsync("/api/jobs", draft), cb.PostAsJsonAsync("/api/jobs", draft.DeepClone()));
+        _network.Latency = TimeSpan.Zero;
         var ids = new List<Guid>();
         foreach (var p in posts) ids.Add((await p.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid());
         Assert.NotEqual(ids[0], ids[1]);
 
-        await Drive(() => ids.All(id => Store(a).GetJob(id) is not null && Store(b).GetJob(id) is not null));
+        await DriveSettled(() => ids.All(id => Store(a).GetJob(id) is not null && Store(b).GetJob(id) is not null));
         var first = ids.Select(id => Store(a).GetJob(id)!).OrderBy(j => j.CreatedTimestamp).ThenBy(j => j.JobId).First().JobId;
         var later = ids.Single(id => id != first);
 

@@ -49,18 +49,59 @@ public sealed class ReliableMessagesTests : IDisposable
         return new End(id, transport, messenger, received, unreachable);
     }
 
-    /// <summary>Advances the fake clock in 100 ms steps until the task completes, returning the fake time it took.</summary>
+    /// <summary>
+    /// Advances the fake clock in 100 ms steps until the task completes, returning the fake time it took. Before each
+    /// step it lets the real work settle (<see cref="SettleAsync"/>), so a stall on a loaded machine is not charged to
+    /// node time as a lost Ack (130).
+    /// </summary>
     private async Task<(T Result, TimeSpan Elapsed)> Drive<T>(Task<T> task)
     {
         var started = _time.GetUtcNow();
         while (!task.IsCompleted)
         {
-            await Task.Delay(1);
+            await SettleAsync(task);
             if (task.IsCompleted) break;
             _time.Advance(TimeSpan.FromMilliseconds(100));
             Assert.True(_time.GetUtcNow() - started < TimeSpan.FromSeconds(10), "the send never finished");
         }
         return (await task, _time.GetUtcNow() - started);
+    }
+
+    /// <summary>
+    /// The one message <paramref name="end"/> acted on. The receiver acknowledges a copy before its handlers run
+    /// (<see cref="ReliableMessenger.HandleAsync"/>), so the sender can see Delivered a moment before the handler has
+    /// recorded it (130): wait for it in real time, briefly, without moving the clock.
+    /// </summary>
+    private static async Task<ReceivedMessage> OnlyReceivedAsync(End end)
+    {
+        var waited = Stopwatch.StartNew();
+        while (waited.Elapsed < TimeSpan.FromMilliseconds(500))
+        {
+            lock (end.Received) if (end.Received.Count > 0) break;
+            await Task.Delay(1);
+        }
+        await Task.Delay(5); // a second handling, if there were one, would land here
+        lock (end.Received) return Assert.Single(end.Received);
+    }
+
+    /// <summary>
+    /// Waits, for at most 50 ms of real time, until every datagram sent has been read and nothing new has been delivered
+    /// for two polls. When the protocol is only waiting on its own timer this takes a few milliseconds, so the whole
+    /// retry ladder still runs in well under a second (L2-014 AC3).
+    /// </summary>
+    private async Task SettleAsync(Task task)
+    {
+        var waited = Stopwatch.StartNew();
+        var last = _network.DeliveredCount;
+        var quiet = 0;
+        while (!task.IsCompleted && waited.ElapsedMilliseconds < 50)
+        {
+            await Task.Delay(1);
+            var now = _network.DeliveredCount;
+            quiet = _network.InboxesEmpty && now == last ? quiet + 1 : 0;
+            last = now;
+            if (quiet >= 2) return;
+        }
     }
 
     private static Func<string, string, bool> DropFirst(string from, string to, int count)
@@ -81,7 +122,7 @@ public sealed class ReliableMessagesTests : IDisposable
 
         Assert.Equal(Delivery.Delivered, result);
         Assert.InRange(elapsed, TimeSpan.FromMilliseconds(600), TimeSpan.FromMilliseconds(1400)); // third attempt at 600 ms
-        var got = Assert.Single(b.Received);
+        var got = await OnlyReceivedAsync(b);
         Assert.Equal(a.Id, got.Header.Sender);
         Assert.Equal(500, Assert.IsType<EventsRequest>(got.Message).ToSeq);
     }
@@ -97,7 +138,7 @@ public sealed class ReliableMessagesTests : IDisposable
         var (result, _) = await Drive(a.Messenger.SendAsync(b.Id, b.Transport.LocalEndpoint, new EventsRequest(Guid.NewGuid(), 1, 2), _stop.Token));
 
         Assert.Equal(Delivery.Delivered, result);
-        Assert.Single(b.Received);
+        await OnlyReceivedAsync(b);
         Assert.True(_network.DeliveredTo("b") >= 2, "the retry reached b");
     }
 
