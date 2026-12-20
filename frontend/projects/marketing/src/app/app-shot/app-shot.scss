@@ -1,0 +1,157 @@
+// MP AppShot: the Factory screen in a 16px-radius dark frame with a deep shadow.
+.app-shot {
+  // --color-brand-ink resolves at :root, so re-derive it inside this dark subtree.
+  --color-brand-ink: var(--color-fg-default);
+
+  margin: 0;
+  overflow: hidden;
+  border: var(--border-width-hairline) solid var(--color-border-default);
+  border-radius: 1rem;
+  background-color: var(--color-bg-canvas);
+  color: var(--color-fg-default);
+  font-size: var(--font-size-sm);
+  box-shadow: 0 30px 80px -30px rgb(14 13 18 / 0.45);
+
+  &__frame {
+    pointer-events: none;
+  }
+
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border-block-end: var(--border-width-hairline) solid var(--color-border-default);
+
+    @media (min-width: 640px) {
+      padding-inline: var(--space-5);
+    }
+  }
+
+  &__divider {
+    display: none;
+    inline-size: 1px;
+    block-size: var(--space-4);
+    background-color: var(--color-border-default);
+
+    @media (min-width: 640px) {
+      display: block;
+    }
+  }
+
+  &__factory {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-inline-size: 0;
+  }
+
+  &__wifi {
+    color: var(--color-fg-muted);
+  }
+
+  &__network {
+    display: none;
+    color: var(--color-fg-muted);
+
+    @media (min-width: 640px) {
+      display: inline;
+    }
+  }
+
+  &__right {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-inline-start: auto;
+  }
+
+  &__sync {
+    display: none;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-3);
+    border: var(--border-width-hairline) solid var(--color-border-default);
+    border-radius: var(--radius-full);
+    background-color: var(--color-bg-surface);
+    color: var(--color-fg-muted);
+    font: var(--font-size-xs) var(--font-family-mono);
+    white-space: nowrap;
+
+    @media (min-width: 768px) {
+      display: inline-flex;
+    }
+  }
+
+  &__sync-strong {
+    color: var(--color-fg-default);
+  }
+
+  &__new {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--space-1) + var(--space-0-5));
+    block-size: var(--control-height-sm);
+    padding-inline: var(--space-3);
+    border-radius: var(--radius-md);
+    background-color: var(--color-accent);
+    color: var(--color-fg-on-accent);
+    font-weight: var(--font-weight-semibold);
+    white-space: nowrap;
+  }
+
+  &__grid {
+    display: grid;
+    gap: 1px;
+    background-color: var(--color-border-default);
+
+    @media (min-width: 1024px) {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    }
+  }
+
+  &__panel {
+    min-inline-size: 0;
+    background-color: var(--color-bg-canvas);
+  }
+
+  &__panel-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-4) var(--space-4) var(--space-2);
+
+    @media (min-width: 640px) {
+      padding-inline: var(--space-5);
+    }
+  }
+
+  &__panel-title {
+    font-weight: var(--font-weight-semibold);
+  }
+
+  &__panel-meta {
+    margin-inline-start: auto;
+    color: var(--color-fg-muted);
+    font-size: var(--font-size-xs);
+
+    &--mono {
+      color: var(--color-fg-subtle);
+      font-family: var(--font-family-mono);
+    }
+  }
+
+  &__marker {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--space-5);
+    block-size: var(--space-5);
+    border-radius: var(--radius-full);
+    background-color: var(--color-fg-default);
+    color: var(--color-bg-canvas);
+    font: var(--font-weight-medium) var(--font-size-2xs) var(--font-family-mono);
+  }
+}

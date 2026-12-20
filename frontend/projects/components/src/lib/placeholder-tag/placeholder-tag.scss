@@ -1,0 +1,13 @@
+// A dashed 10px mono tag in the subtle colour.
+:host {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: var(--space-2);
+  padding: 1px calc(var(--space-1) + var(--space-0-5));
+  border: var(--border-width-hairline) dashed var(--color-fg-subtle);
+  border-radius: var(--radius-xs);
+  color: var(--color-fg-subtle);
+  font: var(--font-weight-medium) 0.625rem / 1.4 var(--font-family-mono);
+  vertical-align: middle;
+  transform: translateY(-1px);
+}

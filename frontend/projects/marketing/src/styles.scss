@@ -1,0 +1,16 @@
+// Marketing site styles. Tokens, fonts and base styles come from
+// @tutti/components (projects/components/src/styles/tutti.scss).
+html {
+  scroll-behavior: smooth;
+  scroll-padding-block-start: 3.5rem; // under the sticky header
+}
+
+body {
+  font-size: var(--font-size-md);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

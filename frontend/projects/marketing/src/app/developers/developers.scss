@@ -1,0 +1,82 @@
+@use '../page';
+
+.developers {
+  display: block;
+  background-color: var(--color-bg-canvas);
+  color: var(--color-fg-default);
+
+  &__inner {
+    @include page.section(var(--space-20), var(--space-24));
+
+    display: grid;
+    gap: var(--space-12);
+
+    @media (min-width: 1024px) {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-16);
+    }
+  }
+
+  &__intro {
+    min-inline-size: 0;
+  }
+
+  &__title {
+    font-size: var(--font-size-3xl);
+    font-weight: var(--font-weight-semibold);
+    line-height: 1.05;
+    letter-spacing: -0.035em;
+
+    @media (min-width: 640px) {
+      font-size: var(--font-size-4xl);
+    }
+  }
+
+  &__lead {
+    max-inline-size: 28rem;
+    margin-block-start: var(--space-4);
+    color: var(--color-fg-muted);
+    line-height: var(--line-height-relaxed);
+  }
+
+  &__install {
+    margin-block-start: var(--space-8);
+  }
+
+  &__facts {
+    display: grid;
+    gap: 1px;
+    min-inline-size: 0;
+    margin: 0;
+    overflow: hidden;
+    border: var(--border-width-hairline) solid var(--color-border-default);
+    border-radius: var(--radius-xl);
+    background-color: var(--color-border-default);
+
+    @media (min-width: 640px) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  &__fact {
+    padding: var(--space-5);
+    background-color: var(--color-bg-canvas);
+  }
+
+  &__term {
+    color: var(--color-fg-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  &__value {
+    margin: calc(var(--space-1) + var(--space-0-5)) 0 0;
+    font: 0.9375rem var(--font-family-mono);
+  }
+
+  &__note {
+    margin: var(--space-2) 0 0;
+    color: var(--color-fg-subtle);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-relaxed);
+  }
+}

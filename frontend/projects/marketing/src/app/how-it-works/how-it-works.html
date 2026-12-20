@@ -1,0 +1,19 @@
+<section id="how" class="how" aria-labelledby="how-title">
+  <div class="how__inner">
+    <tutti-section-head
+      headingId="how-title"
+      heading="three steps, and only one of them is yours."
+      lead="There is nothing to host and nothing to point at. Install Tutti on each computer and the network does the rest."
+    />
+    <ol class="how__steps">
+      @for (step of steps; track step.title; let i = $index) {
+        <li class="how__step">
+          <span class="how__number">{{ i + 1 }}</span>
+          <h3 class="how__title">{{ step.title }}</h3>
+          <p class="how__body">{{ step.body }}</p>
+          <p class="how__detail">{{ step.detail }}</p>
+        </li>
+      }
+    </ol>
+  </div>
+</section>

@@ -1,0 +1,11 @@
+:host {
+  display: block;
+}
+
+.page {
+  display: block;
+
+  &:focus {
+    outline: none;
+  }
+}

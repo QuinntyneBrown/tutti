@@ -1,0 +1,17 @@
+<nav class="site-header__nav" aria-label="Main">
+  <a class="site-header__home" [attr.href]="homeHref()" aria-label="tutti home">
+    <tutti-lockup />
+  </a>
+  <ul class="site-header__links">
+    @for (link of links(); track link.href) {
+      <li><a class="site-header__link" [attr.href]="link.href">{{ link.label }}</a></li>
+    }
+  </ul>
+  <div class="site-header__actions">
+    <tutti-theme-toggle />
+    <a tutti-button variant="primary" class="site-header__download" [attr.href]="downloadHref()">
+      <tutti-icon name="download" />
+      {{ downloadLabel() }}
+    </a>
+  </div>
+</nav>

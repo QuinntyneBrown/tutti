@@ -1,0 +1,10 @@
+/* The marketing site (issue 093). No ATDD: it has no unit or acceptance tests. */
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "types": []
+  },
+  "include": [
+    "src/**/*.ts"
+  ]
+}

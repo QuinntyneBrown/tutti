@@ -1,0 +1,88 @@
+@use '../page';
+
+.why {
+  @include page.ruled;
+
+  &__inner {
+    @include page.section;
+
+    display: grid;
+    gap: var(--space-12);
+
+    @media (min-width: 1024px) {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-16);
+    }
+  }
+
+  &__scroll {
+    min-inline-size: 0;
+    overflow-x: auto;
+  }
+
+  &__table {
+    inline-size: 100%;
+    min-inline-size: 30rem;
+    border-collapse: collapse;
+    font-size: var(--font-size-sm);
+    text-align: start;
+  }
+
+  &__head-row {
+    border-block-end: var(--border-width-hairline) solid color-mix(in srgb, var(--color-fg-default) 80%, transparent);
+  }
+
+  &__head {
+    padding-block-end: var(--space-3);
+    color: var(--color-fg-muted);
+    font-weight: var(--font-weight-medium);
+    text-align: start;
+
+    &--question {
+      inline-size: 34%;
+    }
+
+    &--tutti {
+      inline-size: 33%;
+      color: var(--color-fg-default);
+      font-weight: var(--font-weight-semibold);
+    }
+  }
+
+  &__row {
+    border-block-end: var(--border-width-hairline) solid var(--color-border-default);
+    vertical-align: top;
+  }
+
+  &__question,
+  &__tutti,
+  &__farm {
+    padding-block: var(--space-4);
+    text-align: start;
+  }
+
+  &__question,
+  &__tutti {
+    padding-inline-end: var(--space-4);
+  }
+
+  &__question {
+    color: var(--color-fg-muted);
+    font-weight: var(--font-weight-medium);
+  }
+
+  &__answer {
+    display: flex;
+    gap: var(--space-2);
+    font-weight: var(--font-weight-medium);
+  }
+
+  &__check {
+    margin-block-start: 2px;
+    color: var(--color-success-icon);
+  }
+
+  &__farm {
+    color: var(--color-fg-muted);
+  }
+}

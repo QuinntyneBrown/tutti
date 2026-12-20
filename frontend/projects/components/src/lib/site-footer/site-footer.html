@@ -1,0 +1,13 @@
+<footer class="site-footer__inner">
+  <tutti-lockup class="site-footer__lockup" />
+  @if (domain()) {
+    <span>{{ domain() }}</span>
+  }
+  <nav class="site-footer__nav" aria-label="Footer">
+    <ul class="site-footer__links">
+      @for (link of links(); track link.label) {
+        <li><a class="site-footer__link" [attr.href]="link.href">{{ link.label }}</a></li>
+      }
+    </ul>
+  </nav>
+</footer>

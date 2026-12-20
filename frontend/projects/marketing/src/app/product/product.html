@@ -1,0 +1,23 @@
+<section id="product" class="product" aria-labelledby="product-title">
+  <div class="product__inner">
+    <tutti-section-head
+      headingId="product-title"
+      heading="the whole factory, on every screen."
+      lead="Every computer runs the same app and sees the same thing: who is in, what is running where, and what is waiting on what."
+    />
+    <div class="product__shot">
+      <app-app-shot />
+    </div>
+    <ol class="product__callouts">
+      @for (callout of callouts; track callout.title; let i = $index) {
+        <li class="product__callout">
+          <span class="product__number" aria-hidden="true">{{ i + 1 }}</span>
+          <div class="product__text">
+            <h3 class="product__title">{{ callout.title }}</h3>
+            <p class="product__body">{{ callout.body }}</p>
+          </div>
+        </li>
+      }
+    </ol>
+  </div>
+</section>

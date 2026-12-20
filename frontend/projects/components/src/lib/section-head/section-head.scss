@@ -1,0 +1,26 @@
+// MP SectionHead: 36px → 48px semibold, -0.04em, over an 18px muted lead.
+:host {
+  display: block;
+  min-inline-size: 0;
+  max-inline-size: 42rem;
+}
+
+.section-head {
+  &__title {
+    font-size: var(--font-size-4xl);
+    font-weight: var(--font-weight-semibold);
+    line-height: 1.02;
+    letter-spacing: -0.04em;
+
+    @media (min-width: 640px) {
+      font-size: var(--font-size-5xl);
+    }
+  }
+
+  &__lead {
+    margin-block-start: var(--space-5);
+    color: var(--color-fg-muted);
+    font-size: var(--font-size-lg);
+    line-height: var(--line-height-relaxed);
+  }
+}

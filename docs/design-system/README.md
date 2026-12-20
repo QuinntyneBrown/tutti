@@ -121,6 +121,7 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 | [Settings parts](components/settings-parts.html) | Setting row, toggle tags, agent check, join code | setting row, toggle tags, agent check, join code | on/off, masked/revealed |
 | [Consent list](components/consent-list.html) | What accepting jobs means, item by item | three items | — |
 | [Welcome parts](components/welcome-parts.html) | Choice cards and Factories on this network | choice cards, nearby list, empty | — |
+| [Marketing parts](components/marketing-parts.html) | Site header, hero ring, section head, install command, placeholder tag, site footer (issue 093) | ring joining, closed, flowing; Copied | — |
 
 ## Patterns
 

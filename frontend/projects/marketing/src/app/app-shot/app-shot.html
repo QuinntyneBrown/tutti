@@ -1,0 +1,39 @@
+<figure class="app-shot" data-theme="dark" role="img" aria-label="The Tutti app's Factory screen: five computers and a shared queue of jobs">
+  <div class="app-shot__frame" inert>
+    <div class="app-shot__header">
+      <tutti-lockup />
+      <span class="app-shot__divider"></span>
+      <span class="app-shot__factory">
+        <b>{{ site.factory }}</b>
+        <tutti-icon class="app-shot__wifi" name="wifi" />
+        <span class="app-shot__network">{{ site.wifi }}</span>
+      </span>
+      <span class="app-shot__right">
+        <span class="app-shot__sync">
+          <tutti-status-dot state="ok" size="sm" />
+          multicast {{ site.multicast }} · <span class="app-shot__sync-strong">3 peers in sync</span>
+        </span>
+        <span class="app-shot__new"><tutti-icon name="plus" /> New job</span>
+      </span>
+    </div>
+    <div class="app-shot__grid">
+      <div class="app-shot__panel">
+        <div class="app-shot__panel-head">
+          <span class="app-shot__marker">1</span>
+          <span class="app-shot__panel-title">Computers</span>
+          <span class="app-shot__panel-meta">4 of 5 online · 2 running</span>
+        </div>
+        <tutti-computers-table [computers]="computers" caption="Computers in the factory" />
+      </div>
+      <div class="app-shot__panel">
+        <div class="app-shot__panel-head">
+          <span class="app-shot__marker">2</span>
+          <span class="app-shot__panel-title">Jobs</span>
+          <span class="app-shot__marker">3</span>
+          <span class="app-shot__panel-meta app-shot__panel-meta--mono">2 running · 1 queued · 2 blocked</span>
+        </div>
+        <tutti-job-list [jobs]="jobs" />
+      </div>
+    </div>
+  </div>
+</figure>

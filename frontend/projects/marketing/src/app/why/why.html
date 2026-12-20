@@ -1,0 +1,35 @@
+<section id="why" class="why" aria-labelledby="why-title">
+  <div class="why__inner">
+    <tutti-section-head
+      headingId="why-title"
+      heading="no cloud. no server. no config."
+      lead="Build farms ask you to rent machines, run a coordinator and upload your code. Tutti uses the computers you already have, where they already are."
+    />
+    <div class="why__scroll">
+      <table class="why__table">
+        <caption class="visually-hidden">Tutti compared with a hosted build farm</caption>
+        <thead>
+          <tr class="why__head-row">
+            <th scope="col" class="why__head why__head--question"><span class="visually-hidden">Question</span></th>
+            <th scope="col" class="why__head why__head--tutti">Tutti</th>
+            <th scope="col" class="why__head">A hosted build farm</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows; track row.q) {
+            <tr class="why__row">
+              <th scope="row" class="why__question">{{ row.q }}</th>
+              <td class="why__tutti">
+                <span class="why__answer">
+                  <tutti-icon class="why__check" name="check" />
+                  {{ row.tutti }}
+                </span>
+              </td>
+              <td class="why__farm">{{ row.farm }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>

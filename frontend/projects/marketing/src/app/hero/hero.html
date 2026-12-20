@@ -1,0 +1,23 @@
+<section id="top" class="hero" aria-labelledby="hero-title">
+  <div class="hero__grid">
+    <div class="hero__copy">
+      <h1 id="hero-title" class="hero__title">every computer in the room, building as one.</h1>
+      <p class="hero__lead">
+        Tutti turns the computers on your Wi‑Fi into one software factory. They find each other on their own,
+        share one queue of agent jobs, and hand each job to whichever machine is free.
+      </p>
+      <div class="hero__actions">
+        <a tutti-button variant="primary" size="lg" class="hero__cta" href="#get">
+          <tutti-icon name="download" />
+          Download tutti
+        </a>
+        <a class="hero__link" href="#how">
+          How it works
+          <tutti-icon name="arrow-down" />
+        </a>
+      </div>
+      <p class="hero__note">No cloud · no server · no config. Your code never leaves the LAN.</p>
+    </div>
+    <tutti-hero-ring [factory]="site.factory" [multicast]="site.multicast" />
+  </div>
+</section>

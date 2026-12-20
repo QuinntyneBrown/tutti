@@ -1,0 +1,100 @@
+<div class="hero-ring__stage">
+  <svg class="hero-ring__svg" viewBox="-90 -10 580 420" role="img" [attr.aria-label]="ariaLabel()">
+    <!-- The network the computers share -->
+    <circle class="hero-ring__network" [attr.cx]="centre" [attr.cy]="centre" [attr.r]="radius" />
+
+    <!-- The ring closes into the mark -->
+    @if (formed()) {
+      <circle
+        class="hero-ring__closed"
+        [class.hero-ring__closed--still]="reduce"
+        [attr.cx]="centre"
+        [attr.cy]="centre"
+        [attr.r]="radius"
+        pathLength="1"
+        [attr.transform]="'rotate(-90 ' + centre + ' ' + centre + ')'"
+      />
+    }
+
+    <!-- Multicast announcements from this computer -->
+    @if (announcing()) {
+      @for (delay of [0, 0.55, 1.1]; track delay) {
+        <circle
+          class="hero-ring__pulse"
+          [attr.cx]="self().x"
+          [attr.cy]="self().y"
+          r="26"
+          [style.animation-delay.s]="delay"
+          [style.transform-origin]="self().x + 'px ' + self().y + 'px'"
+        />
+      }
+    }
+
+    <!-- Handshake: a line from the newcomer to this computer -->
+    @if (handshakePath(); as h) {
+      @for (line of [h]; track line.id) {
+        <path class="hero-ring__handshake" [attr.d]="line.d" pathLength="1" />
+      }
+    }
+
+    <!-- A job travelling round the ring -->
+    @if (hop(); as hop) {
+      @if (hopRotation() !== null) {
+        @for (h of [hop]; track h.id) {
+          <g class="hero-ring__hop" [style.transform]="'rotate(' + (hopRotation()! + 90) + 'deg)'">
+            <circle class="hero-ring__job" [attr.cx]="centre" [attr.cy]="centre - radius" r="7" />
+          </g>
+        }
+      }
+    }
+
+    <!-- The computers -->
+    @for (c of computers(); track c.name) {
+      <g class="hero-ring__computer" [class.hero-ring__computer--still]="reduce" [style.transform]="c.transform" [style.--from]="c.from">
+        @if (c.busy && formed()) {
+          <circle class="hero-ring__busy" r="33" />
+        }
+        <circle class="hero-ring__node" r="25" />
+        <g class="hero-ring__glyph">
+          <rect x="-9.5" y="-8" width="19" height="12.5" rx="2" stroke-width="2.2" />
+          <path d="M-13 8 H13" stroke-width="2.6" />
+        </g>
+        <text class="hero-ring__name" [attr.x]="c.labelX" [attr.y]="c.labelY" [attr.text-anchor]="c.anchor">
+          {{ c.name }}
+          @if (c.self) {
+            <tspan class="hero-ring__self"> (this one)</tspan>
+          }
+        </text>
+      </g>
+    }
+  </svg>
+</div>
+
+<!-- Live log and controls -->
+<div class="hero-ring__panel">
+  <div class="hero-ring__bar">
+    <span class="hero-ring__factory">
+      <span class="hero-ring__dot" [class.hero-ring__dot--ok]="formed()" aria-hidden="true"></span>
+      <span class="hero-ring__factory-name">{{ factory() }}</span>
+      <span class="hero-ring__count">{{ joined() }}/{{ total() }} in</span>
+    </span>
+    <span class="hero-ring__sample">sample network</span>
+    <div class="hero-ring__controls">
+      <button type="button" class="hero-ring__add" [disabled]="!canAdd()" (click)="add()">
+        <tutti-icon class="hero-ring__icon" name="plus" />
+        {{ addLabel() }}
+      </button>
+      <button type="button" class="hero-ring__replay" aria-label="Replay" title="Replay" (click)="replay()">
+        <tutti-icon class="hero-ring__icon" name="rotate-ccw" />
+      </button>
+    </div>
+  </div>
+  <ol class="hero-ring__log" aria-label="Network log">
+    @for (line of lines(); track line.id) {
+      <li class="hero-ring__line" [class.hero-ring__line--still]="reduce">
+        <span class="hero-ring__time">{{ line.time }}</span>
+        <span class="hero-ring__text">{{ line.text }}</span>
+      </li>
+    }
+  </ol>
+</div>

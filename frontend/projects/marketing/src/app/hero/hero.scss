@@ -1,0 +1,79 @@
+@use '../page';
+
+// MP Hero: 44px → 72px → 84px lowercase headline, 18–20px lead, Signal CTA.
+.hero {
+  @include page.container;
+
+  display: block;
+  padding-block: var(--space-12) var(--space-20);
+
+  @media (min-width: 640px) {
+    padding-block-start: var(--space-20);
+  }
+
+  @media (min-width: 1024px) {
+    padding-block-end: 7rem;
+  }
+
+  &__grid {
+    display: grid;
+    align-items: center;
+    gap: var(--space-12);
+
+    @media (min-width: 1024px) {
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+      gap: var(--space-10);
+    }
+  }
+
+  &__copy {
+    min-inline-size: 0;
+  }
+
+  &__title {
+    font-size: 2.75rem;
+    font-weight: var(--font-weight-semibold);
+    line-height: 0.98;
+    letter-spacing: -0.045em;
+
+    @media (min-width: 640px) {
+      font-size: 4.5rem;
+    }
+
+    @media (min-width: 1024px) {
+      font-size: 5.25rem;
+    }
+  }
+
+  &__lead {
+    max-inline-size: 36rem;
+    margin-block-start: var(--space-6);
+    color: var(--color-fg-muted);
+    font-size: var(--font-size-lg);
+    line-height: var(--line-height-relaxed);
+
+    @media (min-width: 640px) {
+      font-size: var(--font-size-xl);
+    }
+  }
+
+  &__actions {
+    @include page.cta-row;
+  }
+
+  &__cta {
+    border-radius: var(--radius-xl);
+    font-size: var(--font-size-md);
+    padding-inline: var(--space-6);
+  }
+
+  &__link {
+    @include page.text-link;
+  }
+
+  &__note {
+    margin-block-start: var(--space-6);
+    color: var(--color-fg-subtle);
+    font: var(--font-size-xs) var(--font-family-mono);
+  }
+}

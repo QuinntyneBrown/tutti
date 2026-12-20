@@ -1,0 +1,20 @@
+@if (version()) {
+  <div class="install-command__label">
+    Install {{ version() }}
+    @if (placeholder()) {
+      <tutti-placeholder-tag />
+    }
+  </div>
+}
+<div class="install-command__line">
+  <span class="install-command__prompt" aria-hidden="true">$</span>
+  <code class="install-command__code">{{ command() }}</code>
+  <button type="button" class="install-command__copy" (click)="copy()">
+    @if (copied()) {
+      <tutti-icon class="install-command__icon install-command__icon--ok" name="check" />
+    } @else {
+      <tutti-icon class="install-command__icon" name="copy" />
+    }
+    <span aria-live="polite">{{ copied() ? 'Copied' : 'Copy' }}</span>
+  </button>
+</div>

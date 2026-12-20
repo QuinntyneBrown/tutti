@@ -4,7 +4,9 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve tutti",
+    "start:marketing": "ng serve marketing",
     "build": "ng build tutti && node ../scripts/check-bundle.mjs",
+    "build:marketing": "ng build marketing",
     "build:components": "ng build components",
     "watch": "ng build tutti --watch --configuration development",
     "test": "node scripts/sync-tokens.mjs --check && ng test tutti --watch=false && ng test components --watch=false",

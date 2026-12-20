@@ -1,0 +1,26 @@
+<section id="developers" class="developers" data-theme="dark" aria-labelledby="developers-title">
+  <div class="developers__inner">
+    <div class="developers__intro">
+      <h2 id="developers-title" class="developers__title">for the people who want to know how.</h2>
+      <p class="developers__lead">
+        Tutti is a small peer-to-peer protocol on top of plain UDP multicast. Every computer holds the whole state;
+        none of them is in charge.
+      </p>
+      <tutti-install-command
+        class="developers__install"
+        [command]="site.installCommand"
+        [version]="site.version"
+        [placeholder]="true"
+      />
+    </div>
+    <dl class="developers__facts">
+      @for (fact of facts; track fact.term) {
+        <div class="developers__fact">
+          <dt class="developers__term">{{ fact.term }}</dt>
+          <dd class="developers__value">{{ fact.value }}</dd>
+          <dd class="developers__note">{{ fact.note }}</dd>
+        </div>
+      }
+    </dl>
+  </div>
+</section>
