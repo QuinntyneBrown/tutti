@@ -1,6 +1,6 @@
 # 030 — Replay protection and hybrid logical clock
 
-**Status:** Open · **Type:** Slice · **Journey:** J03 · **Effort:** 3 days
+**Status:** Open · **Claimed by:** stream A · **Type:** Slice · **Journey:** J03 · **Effort:** 3 days
 
 Epic: [028 — Mesh protocol](028-epic-mesh-protocol.md)
 
