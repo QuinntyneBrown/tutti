@@ -33,6 +33,12 @@ public sealed class SimulatedNetwork(TimeProvider time, int seed)
         lock (_gate) return _members.TryGetValue(name, out var m) ? Volatile.Read(ref m.Delivered) : 0;
     }
 
+    /// <summary>Bytes one member has put on the wire; a multicast counts once, as on a real network (L2-051).</summary>
+    public long SentBytes(string name)
+    {
+        lock (_gate) return _members.TryGetValue(name, out var m) ? Interlocked.Read(ref m.SentBytes) : 0;
+    }
+
     public IMeshTransport Join(string name)
     {
         lock (_gate)
@@ -96,6 +102,7 @@ public sealed class SimulatedNetwork(TimeProvider time, int seed)
         lock (_gate)
         {
             if (from.Stale || from.Asleep) return;
+            Interlocked.Add(ref from.SentBytes, payload.Length);
             receivers = _members.Values
                 .Where(m => !m.Stale && !m.Asleep)
                 .Where(m => m != from && (to is null || m.LocalEndpoint.Equals(to)) && CanReach(from.Name, m.Name))
@@ -149,6 +156,7 @@ public sealed class SimulatedNetwork(TimeProvider time, int seed)
         }
         public Channel<ReceivedDatagram> Inbox { get; } = Channel.CreateUnbounded<ReceivedDatagram>();
         public int Delivered;
+        public long SentBytes;
 
         public ValueTask SendMulticastAsync(ReadOnlyMemory<byte> datagram, CancellationToken cancellationToken = default)
         {

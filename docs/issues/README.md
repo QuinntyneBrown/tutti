@@ -156,7 +156,7 @@ Work the epics in this order:
 | 075 | [Epic: Observability, performance and accessibility](075-epic-quality-and-observability.md) | Epic | Open |
 | 076 | [Structured logs and job audit](076-structured-logs-and-audit.md) | Slice | Completed |
 | 077 | [Health and metrics](077-health-and-metrics.md) | Slice | Completed |
-| 078 | [Latency and idle resource benchmarks](078-latency-and-idle-benchmarks.md) | Slice | Open |
+| 078 | [Latency and idle resource benchmarks](078-latency-and-idle-benchmarks.md) | Slice | Completed |
 | 079 | [Responsive layouts](079-responsive-layouts.md) | Slice | Completed |
 | 080 | [Accessibility audit](080-accessibility-audit.md) | Slice | Completed |
 | 081 | [Frontend Angular workspace with an app and a component library](081-frontend-angular-workspace.md) | Slice | Completed |

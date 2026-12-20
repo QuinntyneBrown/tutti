@@ -1,0 +1,19 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Performance benchmarks
+
+Container_Boundary(b, "Tutti.Benchmarks") {
+  Component(lat, "LatencyBenchmarks", "xUnit", "Mesh propagation, claim-to-start; list query")
+  Component(idle, "IdleBenchmarks", "xUnit", "CPU, memory, traffic for 5 minutes")
+}
+Container_Boundary(n, "Tutti.Node (each node)") {
+  Component(worker, "JobWorker", "C#", "Picks jobs with ClaimStagger; early withdraw")
+  Component(repl, "LedgerReplicator", "C#", "Each event twice; claims three times")
+}
+Component(sim, "SimulatedNetwork", "Tutti.Testing", "Latency, loss, SentBytes")
+Rel(lat, worker, "through the HTTP API")
+Rel(worker, repl, "ledger events")
+Rel(repl, sim, "multicast")
+Rel(idle, sim, "SentBytes")
+@enduml

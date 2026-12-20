@@ -1,0 +1,39 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Structure — Performance benchmarks
+
+class ClaimStagger {
+  +Step = 50 ms
+  +MaxDelay = 1 s
+  +Rank(job, me, rivals) : int
+  +Delay(rank) : TimeSpan
+  +Score(job, node) : ulong
+}
+class JobWorker {
+  +ClaimWindow = 300 ms
+  +LoserCheck = 20 ms
+  -PickNext(settings)
+  -DecideAsync(intent)
+  -WakeAfter(delay)
+}
+class LedgerReplicator {
+  +ClaimCopies = 3
+  +EventCopies = 2
+  +RepeatEvery = 60 ms
+}
+class SimulatedNetwork {
+  +Latency
+  +LossRate
+  +SentBytes(name) : long
+}
+JobWorker ..> ClaimStagger
+@enduml

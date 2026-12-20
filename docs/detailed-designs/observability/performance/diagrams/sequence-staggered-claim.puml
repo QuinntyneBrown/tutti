@@ -1,0 +1,25 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — A staggered claim — Performance benchmarks
+
+participant "Origin node" as o
+participant "Rank 0 node" as r0
+participant "Rank 1 node" as r1
+o -> r0 : JobCreated (twice, 60 ms apart)
+o -> r1 : JobCreated
+r0 -> r0 : rank 0: try now
+r0 -> r1 : JobClaimIntent (three copies)
+r1 -> r1 : rank 1: eligible after 50 ms; sees the rival intent, picks another job
+r0 -> r0 : 300 ms claim window, no earlier intent
+r0 -> o : JobClaimed, JobStarted
+note over r1 : had it sent an intent too, it would withdraw\nwithin 20 ms of seeing the earlier one
+@enduml

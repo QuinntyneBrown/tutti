@@ -6,6 +6,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Tutti.Acceptance/Tutti.Acceptance.csproj" />
+    <Project Path="tests/Tutti.Benchmarks/Tutti.Benchmarks.csproj" />
     <Project Path="tests/Tutti.Integration/Tutti.Integration.csproj" />
     <Project Path="tests/Tutti.Node.Tests/Tutti.Node.Tests.csproj" />
     <Project Path="tests/Tutti.Testing/Tutti.Testing.csproj" />

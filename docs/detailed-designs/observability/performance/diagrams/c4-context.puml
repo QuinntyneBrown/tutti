@@ -1,0 +1,11 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Performance benchmarks
+
+Person(dev, "Developer", "Runs npm run bench")
+System(bench, "Tutti.Benchmarks", "32 in-process nodes on a simulated network")
+System_Ext(results, "bench-results/*.json", "Figures quoted in this design")
+Rel(dev, bench, "TUTTI_BENCH=1")
+Rel(bench, results, "writes")
+@enduml
