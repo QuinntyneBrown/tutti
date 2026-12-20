@@ -18,4 +18,4 @@
 | J14 | Recover interrupted jobs | Jobs on crashed or vanished computers retry within attempt limit | 5.5 | 100% |
 | J15 | Stay in sync through network drops | Keep working offline, sleep or partitioned; reconcile on reconnect | 19 | 100% |
 | J16 | Install the node service | Run Tutti as a background service on Windows, macOS, Linux | 16 | 81% |
-| J17 | Diagnose the factory | Read structured logs, job audit, health and metrics | 9 | 28% |
+| J17 | Diagnose the factory | Read structured logs, job audit, health and metrics | 9 | 56% |

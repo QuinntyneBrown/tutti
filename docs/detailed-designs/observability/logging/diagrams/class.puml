@@ -1,0 +1,34 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Structure — Structured logs
+
+class LogOptions {
+  +File : bool = true
+  +Console : auto | json | text
+  +RetentionDays : int = 14
+  +JsonConsole(redirected) : bool
+}
+class JsonLogProvider {
+  +Folder : string
+  +CreateLogger(category)
+  +SetScopeProvider(scopes)
+  -Write(...)
+  -Roll(day)
+}
+class CurrentNode {
+  +Identity : NodeIdentity?
+}
+JsonLogProvider --> LogOptions
+JsonLogProvider --> CurrentNode
+JsonLogProvider ..|> ILoggerProvider
+JsonLogProvider ..|> ISupportExternalScope
+@enduml

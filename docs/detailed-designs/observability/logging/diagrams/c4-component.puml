@@ -1,0 +1,15 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Structured logs
+
+Container_Boundary(n, "Tutti.Node") {
+  Component(worker, "JobWorker", "C#", "Job scope; claim, start, exit code, completion lines")
+  Component(redact, "RedactingLoggerFactory", "C#", "Masks secrets first (017)")
+  Component(json, "JsonLogProvider", "ILoggerProvider", "Formats, rolls, prunes")
+  Component(current, "CurrentNode", "C#", "Node ID once storage is ready")
+}
+Rel(worker, redact, "ILogger")
+Rel(redact, json, "redacted state")
+Rel(json, current, "nodeId")
+@enduml

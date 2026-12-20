@@ -44,6 +44,12 @@ public static class NodeApp
         builder.Services.AddSingleton<NodeDatabase>();
         builder.Services.AddSingleton<NodeIdentityStore>();
         builder.Services.AddSingleton<CurrentNode>();
+        // L2-053: JSON logs in <data>/logs, rolled daily and kept 14 days; JSON on the console too when it is redirected.
+        var logging = builder.Configuration.GetSection(Observability.LogOptions.Section).Get<Observability.LogOptions>() ?? new Observability.LogOptions();
+        var jsonConsole = logging.JsonConsole(Console.IsOutputRedirected);
+        if (jsonConsole) builder.Logging.ClearProviders();
+        builder.Services.AddSingleton<ILoggerProvider>(sp => new Observability.JsonLogProvider(
+            logging, sp.GetRequiredService<IAppDataPaths>(), sp.GetRequiredService<CurrentNode>(), sp.GetRequiredService<TimeProvider>(), jsonConsole ? Console.Out : null));
         builder.Services.AddSingleton<NodeHealth>();
         builder.Services.AddHostedService<StorageStartup>();
         builder.Services.AddSingleton<LocalSession>();

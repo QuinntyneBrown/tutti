@@ -1,0 +1,13 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Structured logs
+
+Person(op, "Operator", "Diagnoses a job or the factory")
+System(node, "Tutti node", "Writes JSON logs")
+System_Ext(fs, "Data folder", "logs/tutti-yyyyMMdd.jsonl, 14 days")
+System_Ext(sm, "Service manager journal", "journald, launchd log, or a collector")
+Rel(node, fs, "one JSON object per line")
+Rel(node, sm, "the same lines on stdout, when redirected")
+Rel(op, fs, "filter by jobId, peerId, nodeId")
+@enduml

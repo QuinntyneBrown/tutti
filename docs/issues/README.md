@@ -154,7 +154,7 @@ Work the epics in this order:
 | 073 | [Linux systemd user unit](073-linux-systemd-user-unit.md) | Slice | Completed |
 | 074 | [Windows per-user logon task](074-windows-logon-task.md) | Slice | Completed |
 | 075 | [Epic: Observability, performance and accessibility](075-epic-quality-and-observability.md) | Epic | Open |
-| 076 | [Structured logs and job audit](076-structured-logs-and-audit.md) | Slice | Open |
+| 076 | [Structured logs and job audit](076-structured-logs-and-audit.md) | Slice | Completed |
 | 077 | [Health and metrics](077-health-and-metrics.md) | Slice | Completed |
 | 078 | [Latency and idle resource benchmarks](078-latency-and-idle-benchmarks.md) | Slice | Open |
 | 079 | [Responsive layouts](079-responsive-layouts.md) | Slice | Completed |

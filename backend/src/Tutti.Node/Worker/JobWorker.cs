@@ -252,6 +252,7 @@ public sealed class JobWorker(
     {
         var claimed = ledger.Record(new JobClaimed { JobId = job.JobId, Node = ledger.NodeId });
         if (store.GetJob(claimed.JobId) is not { Status: JobStatus.Running } running || running.Node != ledger.NodeId) return false;
+        logger.LogInformation("Job {JobId}: claimed by this node (attempt {Attempt})", running.JobId, running.AttemptCount + 1);
         lock (_gate)
         {
             var run = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
@@ -341,6 +342,7 @@ public sealed class JobWorker(
     private async Task RunAsync(JobState job, CancellationToken runToken, CancellationToken stoppingToken)
     {
         var nodeId = ledger.NodeId;
+        using var scope = logger.BeginScope(new Dictionary<string, object?> { ["JobId"] = job.JobId }); // L2-053: every line of the run
         output.Begin(job.JobId); // L2-038: live subscribers get lines until End
         using var beating = CancellationTokenSource.CreateLinkedTokenSource(runToken);
         var heartbeat = HeartbeatAsync(job.JobId, nodeId, beating.Token); // L2-025: from the claim, so a long clone keeps the lease
@@ -460,6 +462,8 @@ public sealed class JobWorker(
         });
         // L2-054: job_duration_seconds, from JobStarted to now, for runs that started.
         if (store.GetJob(job.JobId) is { StartedAt: { } started }) metrics.JobFinished(time.GetUtcNow() - started);
+        logger.LogInformation("Job {JobId}: {Outcome}{ExitCode}", job.JobId, outcome == JobOutcome.Succeeded ? "succeeded" : "failed",
+            exitCode is { } code ? $" with exit code {code}" : "");
     }
 
     /// <summary>

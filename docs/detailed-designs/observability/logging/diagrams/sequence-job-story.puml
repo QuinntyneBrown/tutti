@@ -1,0 +1,29 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — A job's story in the logs — Structured logs
+
+participant JobWorker as w
+participant RedactingLoggerFactory as r
+participant JsonLogProvider as j
+database "tutti-yyyyMMdd.jsonl" as f
+w -> r : "Job {JobId}: claimed by this node"
+r -> j : redacted message and values
+j -> j : day changed? roll, delete files over 14 days
+j -> f : {timestamp, level, category, message, nodeId, jobId}
+w -> w : BeginScope(JobId) for the run
+w -> r : starting agent / heartbeat failure / exited with code N
+r -> j : jobId from the scope
+j -> f : lines with jobId
+w -> r : "Job {JobId}: failed with exit code N"
+r -> j
+j -> f
+@enduml
