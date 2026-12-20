@@ -157,6 +157,17 @@ export class JobDetail implements OnDestroy {
     if (j.result?.exitCode != null) return `${attempt} · the agent exited with code ${j.result.exitCode}. ${again}`;
     return j.reason ? `${attempt} · ${j.reason}. ${again}` : `${attempt}. ${again}`;
   });
+  /** L2-068: the times the key arrived, as clock times, when it arrived more than once. */
+  protected readonly arrivals = computed(() => {
+    const at = this.job()?.receivedAt ?? [];
+    return at.length > 1 ? at.map((t) => clockTimeSeconds(t)) : null;
+  });
+  /** L2-068 AC7: "Sent 2 times, kept as one job.", naming the client that sent it again. */
+  protected readonly sentAgain = computed(() => {
+    const j = this.job();
+    const times = j?.receivedAt?.length ?? 0;
+    return j && times > 1 ? { times, client: j.client?.name ?? 'The client' } : null;
+  });
   /** The Output schema section (L2-066 AC6): whether the output matched the schema the job asked for. */
   protected readonly schemaCheck = computed(() => {
     const j = this.job();
@@ -267,6 +278,8 @@ export class JobDetail implements OnDestroy {
         const code = e.exitCode != null ? ` · exit code ${e.exitCode}` : '';
         return e.outcome === 'succeeded' ? { text: `Succeeded${code}`, tone: 'succeeded' } : { text: `Failed${code}`, tone: 'failed' };
       }
+      case 'JobKeyReceived':
+        return { text: `Sent again by ${this.job()?.client?.name ?? 'the client'} with the same key`, tone: '' };
       case 'JobCancelRequested':
         // L2-067: a client that cancelled its job is named, not the computer it asked.
         return { text: `Cancel requested by ${e.client?.name ?? this.computer(e.origin)}`, tone: '' };

@@ -50,6 +50,22 @@ describe('JobList', () => {
     expect(ui.querySelector('.job-list__sender')).toBeNull();
   });
 
+  // L2-068 AC7 (MP JobRow intake): a job whose key arrived twice reads "sent 2×" after its title and priority.
+  it('says when one key sent a job more than once', async () => {
+    const fixture = TestBed.createComponent(JobList);
+    fixture.componentRef.setInput('jobs', [{ ...JOBS[1], id: 's2', sentTimes: 2 }, { ...JOBS[1], id: 's1', sentTimes: 1 }, JOBS[0]]);
+    await fixture.whenStable();
+    const [twice, once, none] = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.job-list__title-line')] as HTMLElement[];
+
+    const tag = twice.querySelector('.job-list__sent')!;
+    expect(tag.textContent).toBe('sent 2× with one key, kept as one job');
+    expect(tag.querySelector('.visually-hidden')?.textContent).toBe(' with one key, kept as one job');
+    expect(tag.getAttribute('title')).toBe('Sent 2 times with one key; kept as one job');
+    expect(twice.lastElementChild).toBe(tag);
+    expect(once.querySelector('.job-list__sent')).toBeNull();
+    expect(none.querySelector('.job-list__sent')).toBeNull();
+  });
+
   it('has decorative column heads and a list labelled "Jobs"', async () => {
     const { root, items } = await render();
     const heads = root.querySelector('.job-list__columns')!;

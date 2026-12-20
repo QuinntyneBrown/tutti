@@ -182,6 +182,27 @@ describe('JobDetail page', () => {
     expect(text(el.querySelector('.job-detail__failure'))).toBe('Failed on attempt 3 of 3 · the agent exited with code 1. Retry queues it again from attempt 1.');
   });
 
+  // L2-068 AC7: the Key fact, both arrival times, the note, and the repeat in History.
+  it('shows the key, when it arrived, and that the job was kept as one', async () => {
+    const bot = { id: 'c1', name: 'Invoice bot', kind: 'cli' };
+    const twice = job({ client: bot, idempotencyKey: 'inv-2041', receivedAt: [at(5), at(4.9)] });
+    const again = { type: 'JobKeyReceived', jobId: ID, origin: HERE, sequence: 4, timestamp: 5, at: at(4.9), key: 'inv-2041' };
+    const { el } = await load(twice, [...events, again]);
+    const [first, second] = [at(5), at(4.9)].map((t) => new Date(t).toTimeString().slice(0, 8));
+    expect(text(el.querySelector('.job-detail__key'))).toBe('inv-2041');
+    expect(text(el.querySelector('.job-detail__key-note'))).toBe(`Received 2× at ${first} and ${second} · one job`);
+    expect(text(el.querySelector('.job-detail__sent-again'))).toBe(
+      'Sent 2 times, kept as one job. Invoice bot sent it again with the same key, so Tutti answered both requests with this job instead of running it twice.',
+    );
+    expect([...el.querySelectorAll('.job-detail__history li')].map(text)).toContainEqual(expect.stringContaining('Sent again by Invoice bot with the same key'));
+  });
+
+  it('shows the key alone when it arrived once, with no note', async () => {
+    const { el } = await load(job({ client: { id: 'c1', name: 'Invoice bot', kind: 'cli' }, idempotencyKey: 'inv-2041', receivedAt: [at(5)] }));
+    expect(fact(el, 'Key')).toBe('inv-2041');
+    expect(el.querySelector('.job-detail__sent-again')).toBeNull();
+  });
+
   // L2-067: a job its client cancelled says so, and History names the client.
   it('names the client that cancelled the job', async () => {
     const bot = { id: 'c1', name: 'Invoice bot', kind: 'cli' };

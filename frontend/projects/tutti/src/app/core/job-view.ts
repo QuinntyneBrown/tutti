@@ -174,6 +174,7 @@ export function jobRowOf(job: JobSummary, ctx: RowContext): JobRow {
     computer: computerName(job.node, ctx.names),
     status: job.status,
     hasDependencies: job.dependsOn.length > 0,
+    sentTimes: job.received && job.received > 1 ? job.received : undefined,
   };
   const join = (...parts: (string | null)[]) => parts.filter(Boolean).join(' · ') || undefined;
 

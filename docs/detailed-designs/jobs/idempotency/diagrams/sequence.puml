@@ -1,0 +1,33 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — A repeat with the same key — One idempotency key, one job
+
+actor "Invoice bot" as C
+participant JobEndpoints as E
+participant JobSubmission as S
+participant IdempotencyKeys as K
+participant LocalLedger as L
+C -> E: POST /api/jobs, Idempotency-Key: inv-2041
+E -> E: key format, body hash
+E -> S: Submit(draft, client, (client, key, hash))
+activate S
+S -> K: Find(client, key)
+K --> S: none
+S -> L: JobCreated(IdempotencyKey = inv-2041)
+S -> K: Remember(client, key, hash, job)
+deactivate S
+E --> C: 202 { jobId }
+... the answer is lost; the client sends it again ...
+C -> E: POST /api/jobs, Idempotency-Key: inv-2041
+E -> S: Submit(...)
+activate S
+S -> K: Find(client, key)
+K --> S: job, same hash
+S -> L: JobKeyReceived
+deactivate S
+E --> C: 202 { jobId, deduplicated: true }, Idempotency-Replayed: true
+@enduml

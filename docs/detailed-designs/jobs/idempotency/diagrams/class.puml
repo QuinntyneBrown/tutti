@@ -1,0 +1,54 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — One idempotency key, one job
+
+class JobEndpoints {
+  +POST /api/jobs
+}
+class IdempotencyRequest <<record>> {
+  +ClientId: Guid
+  +Key: string
+  +BodyHash: string
+}
+class JobSubmission {
+  -_gate: Lock
+  +Submit(draft, retryOf, client, idempotency): SubmitResult
+}
+class SubmitResult <<record>> {
+  +JobId
+  +Deduplicated
+  +Replayed
+  +Code
+}
+class IdempotencyKeys {
+  +Ttl = 24 h
+  +Find(clientId, key): KeyRecord?
+  +Remember(clientId, key, hash, jobId)
+}
+class JobCreated {
+  +IdempotencyKey: string?
+}
+class JobKeyReceived {
+  +Key: string
+}
+class JobState {
+  +IdempotencyKey: string?
+  +ReceivedAt: DateTimeOffset[]?
+}
+JobEndpoints --> JobSubmission
+JobEndpoints ..> IdempotencyRequest
+JobSubmission --> IdempotencyKeys : under _gate
+JobSubmission ..> JobCreated : records
+JobSubmission ..> JobKeyReceived : records a replay
+JobSubmission ..> SubmitResult
+JobKeyReceived ..> JobState : adds an arrival
+@enduml

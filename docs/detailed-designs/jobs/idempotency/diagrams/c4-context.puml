@@ -1,0 +1,11 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — One idempotency key, one job
+
+Person_Ext(client, "Client program", "Sends a job, loses the answer, sends it again")
+System(a, "Tutti node A", "Took the job; keeps the key for 24 h")
+System(b, "Tutti node B", "Shows the key and its arrivals")
+Rel(client, a, "POST /api/jobs with Idempotency-Key, twice")
+Rel(a, b, "JobCreated, JobKeyReceived (ledger)")
+@enduml

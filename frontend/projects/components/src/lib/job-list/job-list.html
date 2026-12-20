@@ -30,6 +30,11 @@
       <span class="job-list__title-line">
         <span class="job-list__title">{{ job.title }}</span>
         <tutti-priority-tag [priority]="job.priority" />
+        @if (job.sentTimes && job.sentTimes > 1) {
+          <span class="job-list__sent" [title]="'Sent ' + job.sentTimes + ' times with one key; kept as one job'"
+            >sent {{ job.sentTimes }}×<span class="visually-hidden"> with one key, kept as one job</span></span
+          >
+        }
       </span>
       <span class="job-list__sub"
         >@if (job.sender; as sender) {<span class="job-list__sender"

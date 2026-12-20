@@ -28,6 +28,8 @@ export interface JobRow {
   readonly note?: string;
   /** `failed` sets the note in Signal ink. */
   readonly noteTone?: 'failed';
+  /** How many times its Idempotency-Key arrived, when more than once: "sent 2×" after the title (L2-068). */
+  readonly sentTimes?: number;
   /** The computer running or that ran it; null when not claimed. */
   readonly computer: string | null;
   readonly status: JobStatus;

@@ -38,6 +38,8 @@ export interface JobSummary {
   outputMismatched?: boolean | null;
   /** The client that cancelled it, when a client did (L2-067). */
   cancelledBy?: JobClient | null;
+  /** How many times its Idempotency-Key arrived, when more than once (L2-068). */
+  received?: number | null;
 }
 
 export interface JobPage {

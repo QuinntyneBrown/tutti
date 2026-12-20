@@ -1092,3 +1092,10 @@ a.clients__name:hover, button.clients__name:hover { text-decoration: underline; 
 
 /* Job page: the output and the Output schema section share the wide column, 40px apart (103). */
 .job-detail__side { display: flex; flex-direction: column; gap: var(--space-10); min-width: 0; }
+
+/* Sent twice (MP JobRow intake and Job Detail Key fact, 105, L2-068): a job whose Idempotency-Key arrived more than once.
+   The row's tag is an outlined 11px pill in muted ink after the title; the Key fact is the key in mono, with the
+   arrival times on a small subtle line under it. */
+.job-list__sent { display: inline-flex; flex: none; align-items: center; height: 1.25rem; padding: 0 calc(var(--space-1) * 1.5); border-radius: var(--radius-sm); font: var(--font-weight-medium) var(--font-size-2xs) / 1 var(--font-family-sans); color: var(--color-fg-muted); box-shadow: inset 0 0 0 1px var(--color-border-default); white-space: nowrap; }
+.job-detail__key { font: var(--font-weight-regular) var(--font-size-xs-plus) / var(--line-height-normal) var(--font-family-mono); overflow-wrap: anywhere; }
+.job-detail__key-note { display: block; margin-top: var(--space-1); font: var(--font-weight-regular) var(--font-size-xs) / var(--line-height-normal) var(--font-family-sans); color: var(--color-fg-subtle); }

@@ -21,6 +21,7 @@ namespace Tutti.Node.Ledger;
 [JsonDerivedType(typeof(JobRequeued), nameof(JobRequeued))]
 [JsonDerivedType(typeof(JobSuperseded), nameof(JobSuperseded))]
 [JsonDerivedType(typeof(JobSnapshot), nameof(JobSnapshot))]
+[JsonDerivedType(typeof(JobKeyReceived), nameof(JobKeyReceived))]
 public abstract record LedgerEvent
 {
     public Guid JobId { get; init; }
@@ -41,6 +42,14 @@ public sealed record JobCreated : LedgerEvent
     public Guid? RetryOf { get; init; }
     /// <summary>The client program that sent the job (L2-062), or null for a job from the UI.</summary>
     public JobClient? Client { get; init; }
+    /// <summary>The client's Idempotency-Key (L2-068), or null.</summary>
+    public string? IdempotencyKey { get; init; }
+}
+
+/// <summary>The job's Idempotency-Key arrived again and was answered with this job (L2-068); at its timestamp.</summary>
+public sealed record JobKeyReceived : LedgerEvent
+{
+    public string? Key { get; init; }
 }
 
 /// <summary>A node wants to run a queued job; the claim window decides between intents (L2-023).</summary>

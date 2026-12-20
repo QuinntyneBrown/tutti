@@ -61,6 +61,7 @@ public static class NodeApp
         builder.Services.AddSingleton<LocalLedger>();
         builder.Services.AddSingleton<JobQueries>();
         builder.Services.AddSingleton<JobSubmission>();
+        builder.Services.AddSingleton<IdempotencyKeys>();
         // L2-028: agent profiles; ADR-0002: every child process goes through IProcessRunner.
         builder.Services.AddSingleton<IProcessRunner, ProcessRunner>();
         builder.Services.AddSingleton<IProcessEnvironment, SystemEnvironment>();

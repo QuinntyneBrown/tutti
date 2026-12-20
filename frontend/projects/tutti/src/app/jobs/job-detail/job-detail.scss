@@ -262,3 +262,16 @@
   font-family: var(--font-family-mono);
   color: var(--color-fg-default);
 }
+
+// L2-068: the Key fact: the key in mono, and the arrivals on a small subtle line under it.
+.job-detail__key {
+  font: var(--font-weight-regular) var(--font-size-xs-plus) / var(--line-height-normal) var(--font-family-mono);
+  overflow-wrap: anywhere;
+}
+
+.job-detail__key-note {
+  display: block;
+  margin-block-start: var(--space-1);
+  font: var(--font-weight-regular) var(--font-size-xs) / var(--line-height-normal) var(--font-family-sans);
+  color: var(--color-fg-subtle);
+}

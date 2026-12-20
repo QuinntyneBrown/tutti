@@ -1,6 +1,6 @@
 # 105 — One idempotency key, one job
 
-**Status:** Open · **Type:** Slice · **Journey:** J19 · **Effort:** 2.5 days
+**Status:** Completed · **Type:** Slice · **Journey:** J19 · **Effort:** 2.5 days
 
 Epic: [100 — Client jobs API](100-epic-client-jobs-api.md)
 
@@ -52,15 +52,21 @@ Write each test first and watch it fail for the expected reason. Each test file 
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI) — designed in [Job Detail](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=sRXcE1dL4XW8zx9mDjcG9V) and [Factory](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=nYebts8Y4KGQHa4cuTVSVK); confirm it against the acceptance tests
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated — L2-068 Implemented
+- [x] 2. Journeys updated at start — J19 stays 19 days; 87% when this is done
+- [x] 3. Magic Patterns design confirmed (UI) — Job Detail `sent-twice` (job e510: the Key fact with both arrival times, and the info note) and the Factory row's "sent 2×" match AC7
+- [x] 4. HTML mocks match the design (UI) — new `pages/job/sent-twice`, and "sent 2×" on Invoice bot's row in `pages/factory/clients`; differences in [docs/mocks/README.md](../mocks/README.md)
+- [x] 5. Design system updated (UI) — the [job list](../design-system/components/job-list.html) page shows the "sent 2×" tag; `JobRow.sentTimes` in `@tutti/components`
+- [x] 6. Detailed design written — [jobs/idempotency](../detailed-designs/jobs/idempotency/README.md)
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green — `IdempotencyKeyTests.cs` (13 tests, two nodes for AC7): first the table did not exist and the header was ignored; the library row, row view and job page specs; e2e axe on a job sent twice
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
 - Unlike `dedupKey` (L2-021), which only finds active jobs, a key returns its job whatever the job's status, for 24 h.
+- Decisions made while building it:
+  - The key is checked and the job made under the lock that already serialises submissions and deduplication, so ten requests at once make one job without a database constraint race.
+  - The body hash is SHA-256 of the body's JSON text as sent: the same bytes are the same request.
+  - `JobKeyReceived` applies to a finished job too, so a repeat after `Succeeded` still shows as an arrival.
+  - Only a client token's key is used; the app's session never sends one.
+  - Error code `idempotency-key-invalid` for a malformed key (AC6 asks only for `400`).

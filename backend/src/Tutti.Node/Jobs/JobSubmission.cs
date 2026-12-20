@@ -6,7 +6,7 @@ namespace Tutti.Node.Jobs;
 /// The answer to a submission: the job that will run and whether it already existed (L2-020, L2-021), or, when the
 /// draft's dependencies are refused (L2-032), an error <see cref="Code"/> and <see cref="Message"/> for <c>dependsOn</c>.
 /// </summary>
-public sealed record SubmitResult(Guid JobId, JobStatus Status, bool Deduplicated, string? Code = null, string? Message = null)
+public sealed record SubmitResult(Guid JobId, JobStatus Status, bool Deduplicated, string? Code = null, string? Message = null, bool Replayed = false)
 {
     public bool Refused => Code is not null;
 
@@ -14,36 +14,57 @@ public sealed record SubmitResult(Guid JobId, JobStatus Status, bool Deduplicate
 }
 
 /// <summary>Turns a validated draft into a durable <c>JobCreated</c> event (L2-020).</summary>
-public sealed class JobSubmission(LocalLedger ledger, LedgerStore store)
+public sealed class JobSubmission(LocalLedger ledger, LedgerStore store, IdempotencyKeys keys)
 {
     public const string UnknownDependency = "unknown-dependency";
     public const string DependencyCycle = "dependency-cycle";
+    public const string IdempotencyKeyReused = "idempotency-key-reused";
 
     private readonly Lock _gate = new();
 
     /// <param name="client">The client program that sent the draft (L2-062), or null for the UI.</param>
-    public SubmitResult Submit(JobDraft draft, Guid? retryOf = null, JobClient? client = null)
+    /// <param name="idempotency">The client's Idempotency-Key and body hash (L2-068), checked under the same lock, so requests sent at once make one job.</param>
+    public SubmitResult Submit(JobDraft draft, Guid? retryOf = null, JobClient? client = null, IdempotencyRequest? idempotency = null)
     {
         lock (_gate)
         {
-            // L2-032 AC3: every dependency must already exist. L2-062 AC5: for a client, only its own jobs exist.
-            foreach (var dependency in draft.DependsOn)
-                if (store.GetJob(dependency) is not { } needed || (client is not null && needed.Client?.Id != client.Id))
-                    return SubmitResult.Refuse(UnknownDependency, $"There is no job {dependency}.");
-
-            // L2-021: an active job with the same identity is returned instead of a second run; a client's identity names it.
-            if (store.FindActiveDuplicate(DedupIdentity.Of(draft, client?.Id)) is { } existing)
+            // L2-068: a live key returns its job, whatever its status; with another body it is refused.
+            if (idempotency is not null && keys.Find(idempotency.ClientId, idempotency.Key) is { } record)
             {
-                // L2-032 AC4: the draft names that job, so waiting on it (directly or through others) would be a cycle.
-                if (Reaches(draft.DependsOn, existing.JobId))
-                    return SubmitResult.Refuse(DependencyCycle, $"Job {existing.JobId} would wait on itself.");
-                return new SubmitResult(existing.JobId, existing.Status, Deduplicated: true);
+                if (record.BodyHash != idempotency.BodyHash)
+                    return SubmitResult.Refuse(IdempotencyKeyReused, $"The key {idempotency.Key} was used for another request.");
+                if (store.GetJob(record.JobId) is not null)
+                {
+                    ledger.Record(new JobKeyReceived { JobId = record.JobId, Key = idempotency.Key });
+                    return new SubmitResult(record.JobId, store.GetJob(record.JobId)!.Status, Deduplicated: true, Replayed: true);
+                }
             }
 
-            var created = ledger.Record(new JobCreated { JobId = Guid.NewGuid(), Draft = draft, RetryOf = retryOf, Client = client });
-            var status = store.GetJob(created.JobId)?.Status ?? (draft.DependsOn.Count > 0 ? JobStatus.Blocked : JobStatus.Queued);
-            return new SubmitResult(created.JobId, status, Deduplicated: false);
+            var result = SubmitDraft(draft, retryOf, client, idempotency?.Key);
+            if (idempotency is not null && !result.Refused) keys.Remember(idempotency.ClientId, idempotency.Key, idempotency.BodyHash, result.JobId);
+            return result;
         }
+    }
+
+    private SubmitResult SubmitDraft(JobDraft draft, Guid? retryOf, JobClient? client, string? key)
+    {
+        // L2-032 AC3: every dependency must already exist. L2-062 AC5: for a client, only its own jobs exist.
+        foreach (var dependency in draft.DependsOn)
+            if (store.GetJob(dependency) is not { } needed || (client is not null && needed.Client?.Id != client.Id))
+                return SubmitResult.Refuse(UnknownDependency, $"There is no job {dependency}.");
+
+        // L2-021: an active job with the same identity is returned instead of a second run; a client's identity names it.
+        if (store.FindActiveDuplicate(DedupIdentity.Of(draft, client?.Id)) is { } existing)
+        {
+            // L2-032 AC4: the draft names that job, so waiting on it (directly or through others) would be a cycle.
+            if (Reaches(draft.DependsOn, existing.JobId))
+                return SubmitResult.Refuse(DependencyCycle, $"Job {existing.JobId} would wait on itself.");
+            return new SubmitResult(existing.JobId, existing.Status, Deduplicated: true);
+        }
+
+        var created = ledger.Record(new JobCreated { JobId = Guid.NewGuid(), Draft = draft, RetryOf = retryOf, Client = client, IdempotencyKey = key });
+        var status = store.GetJob(created.JobId)?.Status ?? (draft.DependsOn.Count > 0 ? JobStatus.Blocked : JobStatus.Queued);
+        return new SubmitResult(created.JobId, status, Deduplicated: false);
     }
 
     /// <summary>Whether <paramref name="target"/> is one of the jobs or among what they wait on, transitively.</summary>

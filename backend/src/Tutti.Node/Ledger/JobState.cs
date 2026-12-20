@@ -35,6 +35,12 @@ public sealed record JobState
 
     /// <summary>The client that cancelled the job, when a client did (L2-067).</summary>
     public JobClient? CancelledBy { get; init; }
+
+    /// <summary>The client's Idempotency-Key the job was sent with (L2-068).</summary>
+    public string? IdempotencyKey { get; init; }
+
+    /// <summary>Each time the key arrived, creation first (L2-068); null for a job sent without a key.</summary>
+    public IReadOnlyList<DateTimeOffset>? ReceivedAt { get; init; }
     public long CreatedTimestamp { get; init; }
     public long UpdatedTimestamp { get; init; }
     public DateTimeOffset CreatedAt { get; init; }
@@ -133,6 +139,19 @@ public static class JobReducer
                 CreatedTimestamp = created.Timestamp,
                 UpdatedTimestamp = created.Timestamp,
                 CreatedAt = HybridTimestamp.ToDateTime(created.Timestamp),
+                IdempotencyKey = created.IdempotencyKey,
+                ReceivedAt = created.IdempotencyKey is null ? null : [HybridTimestamp.ToDateTime(created.Timestamp)],
+            };
+        }
+
+        // L2-068: a repeat of the key is recorded whatever the job's status, even after it finished.
+        if (e is JobKeyReceived)
+        {
+            if (state is null) return state;
+            return state with
+            {
+                ReceivedAt = [.. state.ReceivedAt ?? [state.CreatedAt], HybridTimestamp.ToDateTime(e.Timestamp)],
+                UpdatedTimestamp = Math.Max(state.UpdatedTimestamp, e.Timestamp),
             };
         }
 

@@ -15,6 +15,16 @@ public static class JobEndpoints
             if (health.Storage.Status == HealthState.Unhealthy)
                 return Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: "Storage is unavailable");
 
+            // L2-068 AC6: a client's Idempotency-Key is checked before the body is read; the app's session sends none.
+            string? key = null;
+            if (context.Client() is not null && context.Request.Headers.TryGetValue(IdempotencyKeys.Header, out var keyValues))
+            {
+                key = keyValues.ToString();
+                if (!IdempotencyKeys.IsValid(key))
+                    return Invalid(new Dictionary<string, string[]> { [IdempotencyKeys.Header] = ["Use 1 to 128 characters: letters, digits and . _ : -"] },
+                        "idempotency-key-invalid");
+            }
+
             var (document, error) = await JsonBody.ReadAsync(context);
             if (error is not null) return error;
             using (document)
@@ -22,8 +32,15 @@ public static class JobEndpoints
                 var validation = JobDraftParser.Parse(document!.RootElement);
                 if (!validation.IsValid) return Invalid(validation.Errors, validation.Code);
 
-                var result = submission.Submit(validation.Draft!, client: JobClientOf(context));
+                var client = JobClientOf(context);
+                var idempotency = key is null ? null : new IdempotencyRequest(client!.Id, key, BodyHash(document.RootElement));
+                var result = submission.Submit(validation.Draft!, client: client, idempotency: idempotency);
+                // L2-068 AC3: the same key with another body.
+                if (result.Code == JobSubmission.IdempotencyKeyReused)
+                    return Results.Problem(statusCode: StatusCodes.Status422UnprocessableEntity, title: "The Idempotency-Key was used for another request",
+                        detail: result.Message, extensions: new Dictionary<string, object?> { ["code"] = result.Code });
                 if (result.Refused) return Invalid(new Dictionary<string, string[]> { ["dependsOn"] = [result.Message!] }, result.Code);
+                if (result.Replayed) context.Response.Headers[IdempotencyKeys.ReplayedHeader] = "true";
                 return Results.Accepted($"/api/jobs/{result.JobId}", new
                 {
                     jobId = result.JobId,
@@ -106,6 +123,10 @@ public static class JobEndpoints
 
         return api;
     }
+
+    /// <summary>SHA-256 of the body's JSON text as sent, so the same bytes give the same hash (L2-068).</summary>
+    private static string BodyHash(System.Text.Json.JsonElement body) =>
+        Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(body.GetRawText())));
 
     /// <summary>The client that sent this request, as a job records it (L2-062): its token's name now, and its kind.</summary>
     private static JobClient? JobClientOf(HttpContext context) => context.Client() is { } c

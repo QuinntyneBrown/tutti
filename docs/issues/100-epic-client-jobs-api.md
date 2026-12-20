@@ -22,7 +22,7 @@ Tick a slice when its issue is Completed. Each slice ships on its own and can be
 - [x] [102 — Choose a job's output format and read its output](102-output-format-and-read-output.md) — 3 days
 - [x] [103 — Check JSON output against a schema before finishing](103-json-output-schema.md) — 2.5 days
 - [x] [104 — Clients cancel their own jobs](104-clients-cancel-own-jobs.md) — 1 day
-- [ ] [105 — One idempotency key, one job](105-one-key-one-job.md) — 2.5 days
+- [x] [105 — One idempotency key, one job](105-one-key-one-job.md) — 2.5 days
 - [ ] [106 — Say plainly when no computer can take a job](106-no-computer-can-take-job.md) — 2.5 days
 
 ## Requirements

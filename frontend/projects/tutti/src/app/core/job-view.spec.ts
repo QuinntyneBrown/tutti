@@ -62,6 +62,13 @@ describe('job view', () => {
     expect(jobRowOf(job({ jobId: 'q', status: 'Cancelled', reason: 'cancelled' }), ctx).note).toBe('Cancelled');
   });
 
+  // L2-068 AC7: a job whose key arrived twice carries "sent 2×".
+  it('counts the times one key sent a job', () => {
+    const ctx = { names, now, titles: new Map<string, string>() };
+    expect(jobRowOf(job({ jobId: 't', received: 2 }), ctx).sentTimes).toBe(2);
+    expect(jobRowOf(job({ jobId: 'o' }), ctx).sentTimes).toBeUndefined();
+  });
+
   // L2-022 AC2 (MP job row "Needs os:macos"): after 10 s, a job no online computer can run says what it needs.
   it('says what a queued job needs once it has waited 10 s and no online computer can run it', () => {
     const titles = new Map<string, string>();

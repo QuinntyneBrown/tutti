@@ -58,6 +58,9 @@ export interface JobDetail {
   client?: JobClient | null;
   /** The client that cancelled it, when a client did (L2-067). */
   cancelledBy?: JobClient | null;
+  /** The client's Idempotency-Key, and each time it arrived, creation first (L2-068). */
+  idempotencyKey?: string | null;
+  receivedAt?: string[] | null;
 }
 
 /** One ledger event of the job (L2-053), as GET /api/jobs/{id}/events returns it. */

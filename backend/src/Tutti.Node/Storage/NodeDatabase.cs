@@ -139,6 +139,18 @@ public sealed class NodeDatabase(IAppDataPaths paths)
         ALTER TABLE jobs ADD COLUMN client_id TEXT;
         CREATE INDEX ix_jobs_client ON jobs (client_id, created_hlc);
         """,
+        // L2-068: each client's Idempotency-Keys for 24 h, with the job each made and a hash of the request body.
+        """
+        CREATE TABLE idempotency_keys (
+            client_id  TEXT    NOT NULL,
+            key        TEXT    NOT NULL,
+            body_hash  TEXT    NOT NULL,
+            job_id     TEXT    NOT NULL,
+            created_at INTEGER NOT NULL,
+            PRIMARY KEY (client_id, key)
+        );
+        CREATE INDEX ix_idempotency_keys_created ON idempotency_keys (created_at);
+        """,
     ];
 
     public SqliteConnection Open()

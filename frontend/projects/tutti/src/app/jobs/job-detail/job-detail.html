@@ -57,7 +57,7 @@
           [hasDependencies]="j.draft.dependsOn.length > 0"
         />
 
-        @if (failure() || unrunnable() || (j.status === 'Cancelled' && j.reason)) {
+        @if (failure() || unrunnable() || (j.status === 'Cancelled' && j.reason) || sentAgain()) {
           <div class="job-detail__messages">
             @if (failure(); as f) {
               <tutti-inline-message tone="danger" class="job-detail__failure">{{
@@ -71,6 +71,11 @@
               >
                 It needs <span class="job-detail__mono">{{ needs }}</span>, and stays queued until a
                 computer that has it is online.
+              </tutti-inline-message>
+            } @else if (sentAgain(); as again) {
+              <tutti-inline-message tone="info" class="job-detail__sent-again" [lead]="'Sent ' + again.times + ' times, kept as one job.'">
+                {{ again.client }} sent it again with the same key, so Tutti answered both requests with this job instead of
+                running it twice.
               </tutti-inline-message>
             } @else if (j.status === 'Cancelled' && j.cancelledBy) {
               <tutti-inline-message tone="warning" class="job-detail__cancelled" [lead]="'Cancelled by ' + j.cancelledBy.name">
@@ -104,6 +109,14 @@
                     Tutti app<span class="facts__aside"> on {{ computer(j.createdBy) }}</span>
                   }
                 </div>
+                @if (j.idempotencyKey) {
+                  <div tutti-fact term="Key">
+                    <span class="job-detail__key">{{ j.idempotencyKey }}</span>
+                    @if (arrivals(); as a) {
+                      <span class="job-detail__key-note">Received {{ a.length }}× at {{ a.join(' and ') }} · one job</span>
+                    }
+                  </div>
+                }
                 <div tutti-fact term="Computer" mono>{{ computer(j.node) }}</div>
                 @if (timing(); as t) {
                   <div tutti-fact [term]="t.term">

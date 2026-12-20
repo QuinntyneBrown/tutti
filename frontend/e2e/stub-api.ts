@@ -65,12 +65,23 @@ export const SCHEMA_JOB = {
   },
 };
 
+/** A job Release bot sent twice with one Idempotency-Key (L2-068, MP job e510). */
+export const KEY_JOB = {
+  ...job({
+    jobId: 'i9', kind: 'test', title: 'Run the nightly sync tests', status: 'Succeeded', node: PEER_ID, attemptCount: 1,
+    startedAt: at(14, 18), completedAt: at(14, 24), repository: LEDGER, received: 2,
+    client: { id: CLIENT_TOKENS[1].id, name: 'Release bot', kind: 'cli' },
+  }),
+  idempotencyKey: 'nightly-2026-12-19-flaky-retry',
+  receivedAt: [at(14, 17), at(14, 17, 4)],
+};
+
 /** The token POST /api/client-tokens hands out, once. */
 export const NEW_TOKEN = 'tutti_4b7e9c21Qm8xV2kR5nL0pZ3aW7yD1sH6jF9tB4cE9xY';
 
 /** Answers the node's API the way a member of Studio with one peer and seven jobs, two from clients, sees it. */
 export async function stubApi(page: Page, options: { jobs?: typeof JOBS; factory?: object | null; clientTokens?: object[] } = {}) {
-  const jobs: (typeof JOBS[number] & { draft?: object })[] = options.jobs ?? [...JOBS, ...CLIENT_JOBS, SCHEMA_JOB];
+  const jobs: (typeof JOBS[number] & { draft?: object })[] = options.jobs ?? [...JOBS, ...CLIENT_JOBS, SCHEMA_JOB, KEY_JOB];
   await page.route('**/api/**', async (route) => {
     const url = new URL(route.request().url());
     const path = url.pathname;
