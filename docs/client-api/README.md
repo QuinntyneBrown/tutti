@@ -399,6 +399,28 @@ https.get('https://my-mac.local:7443/api/client', {
 }, (response) => response.pipe(process.stdout));
 ```
 
+### Python
+
+Give the standard library a context that trusts the authority; with `cafile`, it trusts only Tutti's:
+
+```python
+import ssl, urllib.request
+
+context = ssl.create_default_context(cafile="tutti-ca.pem")
+request = urllib.request.Request("https://my-mac.local:7443/api/client", headers={"Authorization": f"Bearer {token}"})
+print(urllib.request.urlopen(request, context=context).read().decode())
+```
+
+With `requests`, pass the file as `verify=`, or set `REQUESTS_CA_BUNDLE`, which replaces the usual authorities for every request:
+
+```python
+requests.get("https://my-mac.local:7443/api/client", headers={"Authorization": f"Bearer {token}"}, verify="tutti-ca.pem")
+```
+
+```sh
+export REQUESTS_CA_BUNDLE="$PWD/tutti-ca.pem"
+```
+
 ## Errors
 
 Tutti answers errors as [problem details](https://www.rfc-editor.org/rfc/rfc9457) in `application/problem+json`: `title` and `detail` in plain words, `errors` for invalid fields, and `code` for some. Only the gateway's `502` is plain text.
@@ -500,6 +522,26 @@ node submit-and-wait.mjs "Summarise README.md in five lines."
 | [`submit-and-wait.mjs`](examples/node/submit-and-wait.mjs) `[--schema <file>] [--callback <url>] "<prompt>"` | Sends a job with a 10-minute time limit and an `Idempotency-Key`, tries again after a lost connection, and waits for the job to end. With `--callback`, the secret comes from `TUTTI_CALLBACK_SECRET`. | `Sent job <job ID>` and each status on standard error, then the output: text as it is, JSON indented, such as with [`total.schema.json`](examples/node/total.schema.json). If the job fails, it says why; if it fails or is cancelled, it exits 1. |
 | [`follow.mjs`](examples/node/follow.mjs) `<job ID>` | Follows the job event stream; after a dropped connection, or a minute without a word, it connects again with `Last-Event-ID` | Each line the agent prints, once, and each status, such as `[Running]`, on standard error |
 | [`callback-server.mjs`](examples/node/callback-server.mjs) `[port]` | Receives callbacks on port 8787 and checks each signature with `crypto.timingSafeEqual`, with your secret in `TUTTI_CALLBACK_SECRET`; a retry of a callback already handled is answered but not handled again | `Listening on port 8787`, then `<type> <job ID> <status>`, such as `job.succeeded … Succeeded`, for each callback. One that does not check out gets `401`, and it prints `bad signature`. |
+
+### Python
+
+[`examples/python/`](examples/python/) holds examples for Python 3.9 or later that use only the standard library. Set `TUTTI_URL` and `TUTTI_TOKEN`, and `TUTTI_CA_CERT` unless this Python trusts Tutti's authority:
+
+```sh
+export TUTTI_URL=https://my-mac.local:7443
+export TUTTI_TOKEN=tutti_…
+export TUTTI_CA_CERT=~/Downloads/tutti-ca.pem
+cd docs/client-api/examples/python
+python3 submit_and_wait.py "Summarise README.md in five lines."
+```
+
+| Example | What it does | What it prints |
+| --- | --- | --- |
+| [`tutti.py`](examples/python/tutti.py) | Imported by the others: reads the variables and makes an SSL context with `TUTTI_CA_CERT`; `api()` calls Tutti with `urllib.request` and raises Tutti's own words when it refuses; `run()` turns an error into one line and exit code 1 | Nothing |
+| [`whoami.py`](examples/python/whoami.py) | Checks the token | `Signed in as Invoice bot`. If Python does not trust Tutti's certificate, it says to set `TUTTI_CA_CERT` and exits 1. |
+| [`submit_and_wait.py`](examples/python/submit_and_wait.py) `[--schema <file>] [--callback <url>] "<prompt>"` | Sends a job with a 10-minute time limit and an `Idempotency-Key`, tries again after a lost connection, and waits for the job to end. With `--callback`, the secret comes from `TUTTI_CALLBACK_SECRET`. | `Sent job <job ID>` and each status on standard error, then the output: text as it is, JSON indented, such as with [`total.schema.json`](examples/python/total.schema.json). If the job fails, it says why; if it fails or is cancelled, it exits 1. |
+| [`follow.py`](examples/python/follow.py) `<job ID>` | Follows the job event stream; after a dropped connection, or a minute without a word, it connects again with `Last-Event-ID` | Each line the agent prints, once, and each status, such as `[Running]`, on standard error |
+| [`callback_server.py`](examples/python/callback_server.py) `[port]` | An `http.server` handler on port 8787 that checks each callback's signature with `hmac.compare_digest`, with your secret in `TUTTI_CALLBACK_SECRET`; a retry of a callback already handled is answered but not handled again | `Listening on port 8787`, then `<type> <job ID> <status>`, such as `job.succeeded … Succeeded`, for each callback. One that does not check out gets `401`, and it prints `bad signature`. |
 
 ## The tutti command
 

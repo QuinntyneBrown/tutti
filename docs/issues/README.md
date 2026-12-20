@@ -218,6 +218,6 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 125 | [Client API reference and OpenAPI document](125-client-api-reference.md) | Slice | Completed |
 | 126 | [curl examples](126-curl-examples.md) | Slice | Completed |
 | 127 | [Node.js examples](127-node-examples.md) | Slice | Completed |
-| 128 | [Python examples](128-python-examples.md) | Slice | Open |
+| 128 | [Python examples](128-python-examples.md) | Slice | Completed |
 | 129 | [Web app example for a phone, tablet or computer](129-web-app-example.md) | Slice | Open |
 | 130 | [Steady the reliable-message and supersede acceptance tests](130-flaky-messaging-and-supersede-tests.md) | Slice | Completed |
