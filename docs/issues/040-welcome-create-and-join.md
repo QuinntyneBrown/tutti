@@ -1,6 +1,6 @@
 # 040 — Welcome state with create and join dialogs
 
-**Status:** Open · **Type:** Slice · **Journey:** J02 · **Effort:** 3.5 days
+**Status:** Open · **Claimed by:** stream C · **Type:** Slice · **Journey:** J02 · **Effort:** 3.5 days
 
 Epic: [037 — Factory membership](037-epic-factory-membership.md)
 
