@@ -1,0 +1,28 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Packet-loss tolerance
+
+class LedgerReplicator {
+  +ClaimCopies = 3
+  +RepeatEvery = 60 ms
+  -PublishAsync(e)
+  -RepeatAsync(mesh, payload)
+}
+class SimulatedNetwork {
+  +LossRate: double
+}
+class PacketLossConvergenceTests {
+  Submissions: 25, or 100 with TUTTI_LONG=1
+  Seed: TUTTI_SEED, default 68
+}
+PacketLossConvergenceTests ..> SimulatedNetwork
+@enduml

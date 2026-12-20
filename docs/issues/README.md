@@ -142,11 +142,11 @@ Work the epics in this order:
 | 061 | [Epic: Live job output](061-epic-live-output.md) | Epic | Open |
 | 062 | [Output log and local output stream](062-output-log-and-local-stream.md) | Slice | Completed |
 | 063 | [Stream output from remote computers](063-remote-output-stream.md) | Slice | Completed |
-| 064 | [Epic: Network resilience](064-epic-network-resilience.md) | Epic | Open |
+| 064 | [Epic: Network resilience](064-epic-network-resilience.md) | Epic | Completed |
 | 065 | [Partition tolerance and claim conflicts](065-partition-tolerance.md) | Slice | Completed |
 | 066 | [Interface changes, sleep and wake](066-interface-changes-and-sleep.md) | Slice | Completed |
 | 067 | [Mesh banners and the offline state](067-mesh-banners.md) | Slice | Completed |
-| 068 | [Convergence under packet loss](068-packet-loss-convergence.md) | Slice | Open |
+| 068 | [Convergence under packet loss](068-packet-loss-convergence.md) | Slice | Completed |
 | 069 | [Ledger retention and compaction](069-ledger-retention.md) | Slice | Completed |
 | 070 | [Epic: Node service and installation](070-epic-node-service.md) | Epic | Open |
 | 071 | [Service lifecycle: single instance and graceful stop](071-service-lifecycle.md) | Slice | Completed |

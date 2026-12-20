@@ -1,0 +1,15 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Packet-loss tolerance
+
+Container_Boundary(n, "Tutti node") {
+  Component(claims, "ClaimProtocol / JobWorker", "Service", "Intent, 300 ms window, claim")
+  Component(rep, "LedgerReplicator", "Hosted service", "Multicasts events; repeats claim events")
+  Component(ae, "AntiEntropy", "Hosted service", "Repairs any other loss at the next Announce")
+  ComponentDb(store, "LedgerStore", "SQLite", "Stores each event once")
+}
+Rel(claims, rep, "Recorded events")
+Rel(rep, store, "Admits peers' copies (idempotent)")
+Rel(ae, store, "Digest, Range")
+@enduml

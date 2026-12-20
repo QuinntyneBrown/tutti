@@ -160,8 +160,8 @@ public sealed class PartitionToleranceTests : IAsyncDisposable
         }
 
         finish.SetResult();
-        await Drive(() => Store(a).GetJob(id)?.Status == JobStatus.Succeeded && Store(c).GetJob(id)?.Status == JobStatus.Succeeded);
-        Assert.Equal(Json(Store(a).GetJob(id)), Json(Store(c).GetJob(id)));
+        // Anti-entropy brings each side the other's events from the partition; then both hold the same state.
+        await Drive(() => Store(a).GetJob(id)?.Status == JobStatus.Succeeded && Json(Store(a).GetJob(id)) == Json(Store(c).GetJob(id)));
         Assert.Equal(IdOf(winner), Store(a).GetJob(id)!.Node);
     }
 }

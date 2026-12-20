@@ -1,0 +1,10 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Packet-loss tolerance
+
+System(node, "Tutti node", "Claims and replicates over a lossy LAN")
+System_Ext(peers, "Seven peer nodes", "Same factory, 20 % loss each way")
+Rel(node, peers, "Claim events x3; other events once; Announce digests")
+Rel(peers, node, "Same")
+@enduml

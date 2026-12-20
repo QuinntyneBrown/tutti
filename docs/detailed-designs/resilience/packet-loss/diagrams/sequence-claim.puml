@@ -1,0 +1,23 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title UML sequence behaviour — A claim under loss — Packet-loss tolerance
+
+participant "Node A" as a
+participant "Node B" as b
+a -> b : JobClaimIntent (copy 1) — lost
+b -> a : JobClaimIntent (copy 1)
+a -> b : JobClaimIntent (copy 2, +60 ms)
+b -> a : copy 2 — lost
+a -> b : copy 3 (+120 ms)
+note over a, b : at 300 ms both hold both intents:\nthe lowest (HLC, node) wins on both
+a -> b : JobClaimed x3
+@enduml
