@@ -1085,6 +1085,19 @@ a.clients__name:hover, button.clients__name:hover { text-decoration: underline; 
 .access-list__answer { display: inline-flex; flex: none; align-items: center; gap: calc(var(--space-1) * 1.5); font: var(--font-weight-semibold) var(--font-size-sm) / var(--space-5) var(--font-family-sans); color: var(--color-fg-muted); }
 @media (prefers-reduced-motion: reduce) { .access-list__progress .icon { animation: none; } }
 
+/* Steps (MP TrustGuide Steps, L2-077): numbered steps, each number in a small round tile, and a note under them. */
+.steps { display: flex; flex-direction: column; gap: var(--space-3); }
+.steps__list { display: flex; flex-direction: column; gap: var(--space-3); margin: 0; padding: 0; list-style: none; counter-reset: steps; }
+.steps__item { display: flex; gap: var(--space-3); min-width: 0; font: var(--font-weight-regular) var(--font-size-sm) / var(--space-5) var(--font-family-sans); color: var(--color-fg-default); counter-increment: steps; }
+.steps__item::before { content: counter(steps); display: flex; flex: none; align-items: center; justify-content: center; width: var(--space-5); height: var(--space-5); border-radius: var(--radius-full); background: var(--color-bg-subtle); font: var(--font-weight-medium) 0.6875rem / 1 var(--font-family-mono); color: var(--color-fg-muted); }
+.steps__text { min-width: 0; }
+.steps__note { margin: 0; padding-inline-start: var(--space-8); font: var(--font-weight-regular) var(--font-size-xs) / var(--space-4) var(--font-family-sans); color: var(--color-fg-muted); }
+
+/* Code block with Copy (MP TrustGuide Code, L2-077): a compact Copy in the top right corner. */
+.code-block { position: relative; display: block; }
+.code-block--copy .output { padding-inline-end: calc(var(--space-1) * 11); color: var(--color-fg-default); white-space: pre; overflow-wrap: normal; font-variant-ligatures: none; }
+.code-block__copy { position: absolute; top: var(--space-2); right: var(--space-2); border-radius: var(--radius-md); background: var(--color-bg-canvas); }
+
 /* Network section page (MP Settings Network, L2-076). */
 .network__fallback { margin: var(--space-3) 0 0; font: var(--font-weight-regular) var(--font-size-xs) / var(--space-4) var(--font-family-sans); color: var(--color-fg-muted); }
 .network__fallback-name { font-family: var(--font-family-mono); }
@@ -1094,6 +1107,27 @@ a.clients__name:hover, button.clients__name:hover { text-decoration: underline; 
 .network__skeleton-hint { width: 10rem; height: 0.75rem; }
 .network__skeleton-box { width: 100%; height: 3.5rem; border-radius: var(--radius-lg); }
 .network__skeleton-box--tall { height: 8rem; }
+
+/* The Certificate and Trust the certificate parts (MP Settings Network, TrustGuide, L2-077). */
+.certificate { display: flex; flex-direction: column; gap: var(--space-4); }
+.certificate__fingerprint { display: flex; align-items: flex-start; gap: var(--space-2); min-width: 0; }
+.certificate__fingerprint-value { flex: 1; min-width: 0; padding: 0; border: 0; border-radius: 0; background: none; font: var(--font-weight-regular) var(--font-size-xs) / var(--space-5) var(--font-family-mono); color: var(--color-fg-muted); word-break: break-all; }
+.certificate__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+.certificate__advice { margin: 0; font: var(--font-weight-regular) var(--font-size-xs) / var(--space-4) var(--font-family-sans); color: var(--color-fg-muted); }
+.trust { display: flex; flex-direction: column; gap: var(--space-8); }
+.trust__heading { margin: 0; font: var(--font-weight-semibold) var(--font-size-sm) / var(--space-5) var(--font-family-sans); color: var(--color-fg-default); }
+.trust__lead { margin: var(--space-0-5) 0 0; font: var(--font-weight-regular) var(--font-size-sm) / var(--space-5) var(--font-family-sans); color: var(--color-fg-muted); }
+.trust__tabs { margin-top: var(--space-3); }
+.trust__panel { display: flex; flex-direction: column; gap: var(--space-3); padding-top: var(--space-4); }
+.trust__text { margin: 0; font: var(--font-weight-regular) var(--font-size-sm) / var(--space-5) var(--font-family-sans); color: var(--color-fg-muted); }
+.trust__platforms { display: flex; flex-direction: column; gap: var(--space-5); }
+.trust__platform { display: grid; gap: calc(var(--space-1) * 1.5); font: var(--font-weight-regular) var(--font-size-sm) / var(--space-5) var(--font-family-sans); }
+.trust__platform-name { margin: 0; font-weight: var(--font-weight-semibold); }
+.trust__platform-body { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; margin: 0; }
+.trust__platform-text { margin: 0; }
+.trust__file, .trust__mono { font: var(--font-weight-regular) var(--font-size-xs-plus) / var(--space-5) var(--font-family-mono); color: var(--color-fg-default); overflow-wrap: anywhere; }
+.trust__path { font-weight: var(--font-weight-medium); color: var(--color-fg-default); }
+@media (min-width: 36rem) { .trust__platform { grid-template-columns: 5.5rem minmax(0, 1fr); gap: var(--space-4); } }
 
 /* Page layout (MP Job Detail, 099, L2-038): a page of its own under the factory. The app bar puts the back link
    first ("← Jobs"), then the lockup from 576 px, the factory name and the theme toggle; the content is at most 72rem. */

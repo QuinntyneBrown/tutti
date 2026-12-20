@@ -221,10 +221,16 @@
         "empty",
         "error",
         "busy",
-        "saved"
+        "saved",
+        "trust-ios",
+        "trust-computers",
+        "trust-node",
+        "trust-python",
+        "no-certificate"
       ],
       "requirements": [
         "L2-076",
+        "L2-077",
         "L2-059",
         "L2-055",
         "L2-056"

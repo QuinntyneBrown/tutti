@@ -67,6 +67,7 @@ public static class NodeApp
         // L2-076: the Network section's address and the switch for home network access.
         builder.Services.AddSingleton<Settings.HostNetwork>();
         builder.Services.AddSingleton<Settings.HomeNetworkStore>();
+        builder.Services.AddSingleton<Settings.LocalAuthority>(); // L2-077
         builder.Services.AddSingleton<ICallbackTransport, Adapters.HttpCallbackTransport>();
         builder.Services.AddSingleton<Callbacks.CallbackDispatcher>();
         builder.Services.AddHostedService(sp => sp.GetRequiredService<Callbacks.CallbackDispatcher>());

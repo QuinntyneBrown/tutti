@@ -5,6 +5,9 @@ import {
   AccessList,
   AddressField,
   Button,
+  CopyButton,
+  DescriptionList,
+  Fact,
   Icon,
   InlineMessage,
   SettingsLayout,
@@ -17,16 +20,33 @@ import { FactoryStore } from '../../core/factory-store';
 import { HomeNetworkStore, clientAddress } from '../../core/home-network';
 import { NodeInfoStore } from '../../core/node-info';
 import { SETTINGS_SECTIONS, backToJobs, goToSection } from '../settings-sections';
+import { TrustGuide } from './trust-guide/trust-guide';
 
 /**
  * The Network section of the Settings page (L2-076, MP Settings Network) at /settings/network: the Address client
  * programs use, with Copy address and the IP fallback, and Who can connect: the Home network switch, off until the
  * owner turns it on, and the Internet, always refused. The switch shows the wanted state at once, "Turning on…"
- * while it saves, then "Saved. …"; if saving fails it goes back and a toast says so. Loading and error states.
+ * while it saves, then "Saved. …"; if saving fails it goes back and a toast says so. Then the Certificate (L2-077): the
+ * authority's name, file, expiry and fingerprint with Copy fingerprint and Download certificate, and Trust the
+ * certificate, the steps for each device and command-line client. Loading and error states.
  */
 @Component({
   selector: 'app-network-page',
-  imports: [SettingsLayout, SettingsSection, AddressField, AccessList, AccessItem, InlineMessage, Button, Icon, Skeleton],
+  imports: [
+    SettingsLayout,
+    SettingsSection,
+    AddressField,
+    AccessList,
+    AccessItem,
+    InlineMessage,
+    Button,
+    Icon,
+    Skeleton,
+    DescriptionList,
+    Fact,
+    CopyButton,
+    TrustGuide,
+  ],
   templateUrl: './network-page.html',
   styleUrl: './network-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -47,6 +67,31 @@ export class NetworkPage {
   protected readonly fallback = computed(() => {
     const network = this.store.network();
     return network?.hostname && network.address ? { hostname: network.hostname, address: `${network.address}:${network.port}` } : null;
+  });
+
+  /** The Certificate part: "<authority> · <name>.local", and the expiry as "19 December 2028". */
+  protected readonly certificate = computed(() => {
+    const network = this.store.network();
+    const ca = network?.certificate;
+    if (!ca) return null;
+    const validUntil = new Date(ca.validUntil).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+    return {
+      authority: ca.name,
+      name: network.hostname ? `${ca.name} · ${network.hostname}` : ca.name,
+      file: ca.file,
+      validUntil,
+      fingerprint: ca.fingerprint,
+    };
+  });
+  /** The address the commands call: the client address, or the network name with the port while there is no address. */
+  protected readonly trustAddress = computed(() => {
+    const network = this.store.network();
+    return this.address() ?? `https://${network?.hostname ?? 'your-mac.local'}:${network?.port ?? 7443}`;
+  });
+  /** Where a device downloads the authority over plain HTTP, before it trusts Tutti (L2-077 AC2). */
+  protected readonly download = computed(() => {
+    const network = this.store.network();
+    return `http://${network?.hostname ?? network?.address ?? 'your-mac.local'}/tutti-ca.crt`;
   });
 
   /** While saving, the switch shows what the owner asked for. */

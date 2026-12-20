@@ -1,5 +1,6 @@
 // Design system .output: the plain mono block for docs and code.
 :host {
+  position: relative;
   display: block;
 }
 
@@ -15,4 +16,23 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   color: var(--color-fg-muted);
+}
+
+// With Copy: room on the right for the button; the lines keep their breaks and scroll sideways inside the block.
+:host(.code-block--copy) .output {
+  padding-inline-end: calc(var(--space-1) * 11);
+  white-space: pre;
+  overflow-wrap: normal;
+  // What is copied must look like what runs: no "=>" drawn as an arrow.
+  font-variant-ligatures: none;
+  color: var(--color-fg-default);
+}
+
+.code-block__copy {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline-end: var(--space-2);
+  // Text scrolled under the button doesn't show through it.
+  border-radius: var(--radius-md);
+  background: var(--color-bg-canvas);
 }

@@ -67,11 +67,11 @@ never needs a restart.
 | --- | --- | --- |
 | `TUTTI_API_URL` | `http://127.0.0.1:5000` | Tutti.Api upstream |
 | `TUTTI_HTTPS_PORT` | `443` | HTTPS listener on `127.0.0.1` |
-| `TUTTI_HTTP_PORT` | `80` | HTTP listener on `127.0.0.1` (308 to HTTPS) |
+| `TUTTI_HTTP_PORT` | `80` | HTTP listener on the bind address: `/tutti-ca.crt` (DER) and `/tutti-ca.pem`, the local CA, to this computer and, while home network access is on, the home network (L2-077); a 308 to HTTPS for everything else, the network name and address to port 7443 |
 | `TUTTI_TLS_CERT`, `TUTTI_TLS_KEY` | — | certificate and key paths |
 | `TUTTI_ISSUES_HOSTNAME` | — | `issues.<hostname>`; with `TUTTI_ISSUES_ROOT`, enables the issues virtual host |
 | `TUTTI_ISSUES_ROOT` | — | `<host-root>/data/issues-site` |
-| `TUTTI_TLS_DIR` | — | Tutti's local CA folder; the gateway keeps `network.pem`, naming `tutti.local`, `<name>.local` and the Mac's address, there and serves it on every HTTPS listener (L2-075) |
+| `TUTTI_TLS_DIR` | — | Tutti's local CA folder; the gateway keeps `network.pem`, naming `tutti.local`, `<name>.local` and the Mac's address, there and serves it on every HTTPS listener (L2-075), and serves `ca.pem`, never its key, as `tutti-ca.crt` over HTTP (L2-077) |
 | `TUTTI_CA_SCRIPT` | — | `installer/macos/local-ca.sh`, copied beside the gateway; issues that certificate |
 | `TUTTI_NETWORK_PORT` | `7443` | listener for `https://<name>.local:7443` and `https://<address>:7443`; the name and address are checked every 15 s. This Mac may always connect; the home network only while the switch is on (L2-076) |
 | `TUTTI_NETWORK_STATE` | — | the switch for home network access, `~/Library/Application Support/Tutti/home-network.json`, which the node writes from Settings > Network; missing means off |

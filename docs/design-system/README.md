@@ -86,12 +86,13 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 | [Kind tag](components/kind-tag.html) | The job's kind as a quiet mono tag | spec, design, implement, test, review, custom | — |
 | [Priority tag](components/priority-tag.html) | High or Low priority; hidden for normal | high, low | — |
 | [Status label](components/status-label.html) | A job's status in toned words | blocked, queued, running, succeeded, failed, cancelled, cancelling | — |
+| [Steps](components/steps.html) | Numbered steps for a task done once, with a note | with or without a note | — |
 | [Status track](components/status-track.html) | Four segments: Blocked, Queued, Running, Done | blocked, queued, running, succeeded, failed, cancelled; with or without dependencies | running sheen |
 | [Status dot](components/status-dot.html) | A computer's state as a 10px dot | running, idle, paused, offline, incompatible | — |
 | [Meter](components/meter.html) | CPU as a thin bar and a mono percentage | normal, hot, none | — |
 | [Slots](components/slots.html) | One pip per job slot, filled when busy | 1–8 slots | — |
 | [Latency](components/latency.html) | Three rising bars and the round trip in ms | 3, 2, 1 bars; local; none | — |
-| [Code block and output](components/code-block.html) | Inline code and preformatted output | inline, block, output | — |
+| [Code block and output](components/code-block.html) | Inline code and preformatted output | inline, block, output, with Copy | — |
 
 ### Feedback
 

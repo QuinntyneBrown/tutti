@@ -14,6 +14,12 @@
         <section tutti-settings-section loading>
           <tutti-skeleton class="network__skeleton-box" />
         </section>
+        <section tutti-settings-section loading>
+          <tutti-skeleton class="network__skeleton-box network__skeleton-box--tall" />
+        </section>
+        <section tutti-settings-section loading>
+          <tutti-skeleton class="network__skeleton-box" />
+        </section>
         <section tutti-settings-section loading last>
           <tutti-skeleton class="network__skeleton-box network__skeleton-box--tall" />
         </section>
@@ -39,7 +45,7 @@
           </p>
         }
       </section>
-      <section tutti-settings-section heading="Who can connect" hint="Every request also needs a client token." last>
+      <section tutti-settings-section heading="Who can connect" hint="Every request also needs a client token.">
         <ul tutti-access-list>
           <li
             tutti-access-item
@@ -59,6 +65,39 @@
           </li>
         </ul>
       </section>
+      @let ca = certificate();
+      <section tutti-settings-section heading="Certificate" hint="Devices check this to know they're talking to this computer." [last]="!ca">
+        @if (ca) {
+          <div class="certificate">
+            <dl tutti-description-list>
+              <div tutti-fact term="Name">{{ ca.name }}</div>
+              <div tutti-fact term="File" mono>{{ ca.file }}</div>
+              <div tutti-fact term="Valid until">{{ ca.validUntil }}</div>
+              <div tutti-fact term="SHA-256">
+                <span class="certificate__fingerprint">
+                  <code class="certificate__fingerprint-value">{{ ca.fingerprint }}</code>
+                  <tutti-copy-button [text]="ca.fingerprint" label="Copy fingerprint" announce="Fingerprint copied to the clipboard" compact />
+                </span>
+              </div>
+            </dl>
+            <div class="certificate__actions">
+              <a tutti-button variant="primary" href="/api/node/network/certificate" download="tutti-ca.crt">
+                <tutti-icon name="download" aria-hidden="true" />Download certificate
+              </a>
+              <p class="certificate__advice">Before you trust it on a device, check the fingerprint matches the one shown here.</p>
+            </div>
+          </div>
+        } @else {
+          <tutti-inline-message lead="No certificate yet.">
+            Tutti's certificate authority isn't on this computer. Run the installer again to make one.
+          </tutti-inline-message>
+        }
+      </section>
+      @if (ca) {
+        <section tutti-settings-section heading="Trust the certificate" hint="Do this once on each device or program that sends jobs." last>
+          <app-trust-guide [address]="trustAddress()" [download]="download()" [authority]="ca.authority" [homeNetwork]="on()" />
+        </section>
+      }
     }
   }
 </tutti-settings-layout>

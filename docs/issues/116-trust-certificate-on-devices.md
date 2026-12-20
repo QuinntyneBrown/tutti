@@ -1,6 +1,6 @@
 # 116 — Show the owner how to trust the certificate on each device
 
-**Status:** Open · **Type:** Slice · **Journey:** J21 · **Effort:** 3 days
+**Status:** Completed · **Type:** Slice · **Journey:** J21 · **Effort:** 3 days
 
 Epic: [113 — Client programs on the home network](113-epic-home-network.md)
 
@@ -52,16 +52,23 @@ Write each test first and watch it fail for the expected reason. Each test file 
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI) — designed in [Settings Network](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=qYW9eiR8ZHu4Qpq2VDmAL5); confirm it against the acceptance tests
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated — L2-077 Implemented: the authority's real name in the Name row and the steps, the owner's download route, the redirect to port 7443, the advice while home network access is off, and a computer with no authority
+- [x] 2. Journeys updated at start — J21 stays 14 days; 68% when this is done
+- [x] 3. Magic Patterns design confirmed (UI) — designed in [Settings Network](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=qYW9eiR8ZHu4Qpq2VDmAL5); its Certificate and Trust the certificate parts, with `TrustGuide`, cover AC1, AC4 and AC6
+- [x] 4. HTML mocks match the design (UI) — `pages/settings-network` gains the two parts and the states `trust-ios`, `trust-computers`, `trust-node`, `trust-python` and `no-certificate`; differences in the mocks' README, note 10
+- [x] 5. Design system updated (UI) — a new Steps page; the Code block page's With Copy variant; `.certificate` and `.trust` styles; each in `@tutti/components` (`tutti-steps`, `tutti-code-block` `copy`, `tutti-tabs` `idPrefix`, the download icon)
+- [x] 6. Detailed design written — [home-network/device-trust](../detailed-designs/home-network/device-trust/README.md)
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green — `tests/device-trust.test.mjs` (the gateway: DER and PEM with the right fingerprint, the switch, the internet, redirects, no key), `DeviceTrustTests` (the Certificate fields and the owner's download), the Network page's spec, and axe, keyboard and 320 px checks in Playwright
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
 - The device steps come from the design: Android (Settings > Security > Encryption & credentials > Install a certificate > CA certificate), iPhone and iPad (install the profile, then turn on full trust in Settings > General > About > Certificate Trust Settings, the step that is easy to miss), Mac (System keychain, Always Trust), Windows (Local Machine, Trusted Root Certification Authorities), Linux (`/usr/local/share/ca-certificates/` and `sudo update-ca-certificates`) and Firefox (its own list). Check them on real devices at step 7.
 - The design's curl, Node and Python samples call `/v1/jobs`; the specs keep the existing `/api/jobs`, as the request asked, and the mocks use it.
+- Decisions made while building it:
+  - The Name row and the steps use the authority's common name ("Tutti Local CA (quinn)"), because that is what a phone lists; the design's "Tutti local CA" is not what the device would show.
+  - The owner downloads the file from the node (`/api/node/network/certificate`), through `tutti.local`, which works even while home network access is off; devices use the gateway's plain-HTTP address.
+  - Port 80 now admits the same peers as port 7443, and both check the peer again on every request, so turning the switch off ends a device's kept-alive connection at its next request.
+  - A plain-HTTP request to the network name or address redirects to port 7443, since a device cannot use `tutti.local`.
+  - The Node tab's command fetches `/api/jobs` itself (`node -e`), so it works as pasted; the design ran a `send-job.js` the reader doesn't have.
+- Manual check on a real iPhone and a real Android phone (AC5): not yet made. It is the owner's to make, with home network access on: follow the steps, then open `https://<name>.local:7443/api/ping`.

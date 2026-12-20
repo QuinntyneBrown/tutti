@@ -32,6 +32,18 @@ function key(target: HTMLElement, key: string) {
 describe('Tabs', () => {
   afterEach(() => document.body.replaceChildren());
 
+  it('names its tabs from idPrefix, so a panel can say which tab labels it', async () => {
+    const fixture = TestBed.createComponent(Tabs);
+    fixture.componentRef.setInput('tabs', [{ id: 'curl', label: 'curl', controls: 'cli-panel' }, { id: 'node', label: 'Node' }]);
+    fixture.componentRef.setInput('label', 'Command-line client');
+    fixture.componentRef.setInput('idPrefix', 'cli-tab');
+    fixture.componentRef.setInput('selected', 'curl');
+    await fixture.whenStable();
+    const tabs = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('[role="tab"]'));
+    expect(tabs.map((t) => t.id)).toEqual(['cli-tab-curl', 'cli-tab-node']);
+    expect(tabs[0].getAttribute('aria-controls')).toBe('cli-panel');
+  });
+
   it('is a labelled tablist of .tab buttons with one selected', async () => {
     const { el, tabs } = await render();
     const list = el.querySelector('[role="tablist"]') as HTMLElement;

@@ -1,0 +1,17 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Trust the certificate on devices
+
+Person(owner, "Owner", "Settings > Network in the Tutti app on this Mac")
+Person_Ext(phone, "Phone on the home Wi-Fi", "Safari or Chrome, before it trusts Tutti")
+Person_Ext(cli, "Command-line client", "curl, Node or Python with tutti-ca.crt")
+System(gw, "Tutti gateway", "Port 80: the authority and redirects; port 7443: the API")
+System(node, "Tutti node", "127.0.0.1:7700 only")
+SystemDb(tls, "tls/ca.pem", "Tutti's local certificate authority; its key never leaves the folder")
+Rel(owner, node, "GET /api/node/network, /api/node/network/certificate", "via tutti.local:443")
+Rel(node, tls, "reads ca.pem only")
+Rel(gw, tls, "reads ca.pem only")
+Rel(phone, gw, "http://<name>.local/tutti-ca.crt", "port 80")
+Rel(cli, gw, "https://<name>.local:7443/api/jobs, trusting tutti-ca.crt")
+@enduml

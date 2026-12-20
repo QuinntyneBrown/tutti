@@ -204,6 +204,29 @@ describe('home network access through the gateway', posixOnly, () => {
     assert.equal(hits[0].headers['tutti-network'], undefined);
   });
 
+  test('a connection kept open ends with its next request once the switch is off', async () => {
+    homeNetwork(true);
+    const agent = new https.Agent({ keepAlive: true, maxSockets: 1 });
+    const send = () =>
+      new Promise((resolve) => {
+        const req = https.request(
+          { host: '127.0.0.1', port, servername: 'quinns-mac.local', path: '/api/client', agent, rejectUnauthorized: false,
+            headers: { host: `quinns-mac.local:${port}`, authorization: `Bearer ${TOKEN}` } },
+          (res) => {
+            res.resume();
+            res.on('end', () => resolve(res.statusCode));
+          },
+        );
+        req.on('error', (err) => resolve(err.code ?? err.message));
+        req.end();
+      });
+    assert.equal(await send(), 200);
+    homeNetwork(false);
+    assert.notEqual(await send(), 200);
+    assert.equal(hits.length, 1);
+    agent.destroy();
+  });
+
   test('the switch is followed for the next connection', async () => {
     homeNetwork(true);
     assert.equal(await handshake(), 'handshake');

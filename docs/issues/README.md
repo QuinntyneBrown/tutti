@@ -206,7 +206,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 113 | [Epic: Client programs on the home network](113-epic-home-network.md) | Epic | Open |
 | 114 | [A certificate for the Mac's network name](114-certificate-for-network-name.md) | Slice | Completed |
 | 115 | [Accept client calls from the home network, and refuse the internet](115-home-network-access.md) | Slice | Completed |
-| 116 | [Show the owner how to trust the certificate on each device](116-trust-certificate-on-devices.md) | Slice | Open |
+| 116 | [Show the owner how to trust the certificate on each device](116-trust-certificate-on-devices.md) | Slice | Completed |
 | 117 | [Allow each web app's origin, set per client token (CORS)](117-cors-per-client-token.md) | Slice | Open |
 | 118 | [Epic: The tutti command](118-epic-tutti-command.md) | Epic | Open |
 | 119 | [tutti submit and tutti jobs](119-tutti-submit-and-jobs.md) | Slice | Open |

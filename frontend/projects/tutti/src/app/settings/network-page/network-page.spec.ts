@@ -1,9 +1,11 @@
-// Traces to: L2-076 (AC2, AC7: the Network section), L2-059 (the Settings page's sections)
+// Traces to: L2-076 (AC2, AC7: the Network section), L2-077 (AC1, AC4: Certificate and Trust the certificate), L2-059 (the Settings page's sections)
 import { buttonNamed, renderApp, type RenderedApp } from '../../testing/render-app';
 import { text } from '../../testing/dom';
 
 const unavailable = { status: 503, statusText: 'Service Unavailable' };
-const NETWORK = { hostname: 'quinns-mac.local', address: '192.168.1.24', port: 7443, wifi: 'Harbour Labs 5G', homeNetwork: false };
+const FINGERPRINT = '4F:A2:91:0C:7E:D3:58:B6:21:9A:E0:44:C7:1F:83:6D:2B:95:E8:0A:73:CC:16:D9:5F:38:A4:E2:0B:67:C1:9D';
+const CERTIFICATE = { name: 'Tutti Local CA (quinn)', file: 'tutti-ca.crt', validUntil: '2028-12-19T12:00:00Z', fingerprint: FINGERPRINT };
+const NETWORK = { hostname: 'quinns-mac.local', address: '192.168.1.24', port: 7443, wifi: 'Harbour Labs 5G', homeNetwork: false, certificate: CERTIFICATE };
 
 /** /settings/network for a member of Studio, with the network settings answered (null: the node didn't answer). */
 async function network(body: object | null = NETWORK) {
@@ -49,7 +51,7 @@ describe('Network settings page', () => {
       "If a device can't find quinns-mac.local, use 192.168.1.24:7443 instead. That number can change when the router restarts.",
     );
     const sections = [...app.el.querySelectorAll('section[tutti-settings-section] h2')].map((h) => text(h));
-    expect(sections).toEqual(['Address', 'Who can connect']);
+    expect(sections).toEqual(['Address', 'Who can connect', 'Certificate', 'Trust the certificate']);
   });
 
   // L2-076 AC2: off until the owner turns it on; the Internet is always refused.
@@ -142,5 +144,117 @@ describe('Network settings page', () => {
     answer(app, NETWORK);
     await app.stable();
     expect(text(app.el.querySelector('tutti-address-field code'))).toBe('https://quinns-mac.local:7443');
+  });
+
+  describe('Certificate and Trust the certificate (L2-077)', () => {
+    const certificatePart = (app: RenderedApp) => app.el.querySelector('section[aria-labelledby] .certificate')!;
+    const facts = (app: RenderedApp) =>
+      Object.fromEntries(
+        [...certificatePart(app).querySelectorAll('dl div[tutti-fact], dl > div')].map((row) => [text(row.querySelector('dt')), text(row.querySelector('dd'))]),
+      );
+    const tablist = (app: RenderedApp, name: string) => app.el.querySelector<HTMLElement>(`[role="tablist"][aria-label="${name}"]`)!;
+    const tab = (app: RenderedApp, list: string, name: string) =>
+      [...tablist(app, list).querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((t) => text(t) === name)!;
+    const panelOf = (app: RenderedApp, list: string) => {
+      const selected = tablist(app, list).querySelector('[aria-selected="true"]')!;
+      return app.el.querySelector<HTMLElement>(`[role="tabpanel"][aria-labelledby="${selected.id}"]`)!;
+    };
+    const press = async (app: RenderedApp, target: HTMLElement, key: string) => {
+      target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+      await app.stable();
+    };
+
+    // L2-077 AC1
+    it("shows the authority's name, file, expiry and fingerprint, with Copy fingerprint and Download certificate", async () => {
+      const app = await network();
+      const shown = facts(app);
+      expect(shown['Name']).toBe('Tutti Local CA (quinn) · quinns-mac.local');
+      expect(shown['File']).toBe('tutti-ca.crt');
+      expect(shown['Valid until']).toBe('19 December 2028');
+      expect(shown['SHA-256']).toContain(FINGERPRINT);
+      expect(buttonNamed(certificatePart(app), 'Copy fingerprint')).toBeTruthy();
+      const download = [...certificatePart(app).querySelectorAll<HTMLAnchorElement>('a')].find((a) => text(a) === 'Download certificate')!;
+      expect(download.getAttribute('href')).toBe('/api/node/network/certificate');
+      expect(download.getAttribute('download')).toBe('tutti-ca.crt');
+      expect(text(certificatePart(app))).toContain('Before you trust it on a device, check the fingerprint matches the one shown here.');
+    });
+
+    it('says to run the installer when this computer has no certificate authority, and shows no steps', async () => {
+      const app = await network({ ...NETWORK, certificate: null });
+      expect(text(app.el.querySelector('section tutti-inline-message'))).toContain("Tutti's certificate authority isn't on this computer. Run the installer again to make one.");
+      expect(app.el.querySelector('[role="tablist"]')).toBeNull();
+      const sections = [...app.el.querySelectorAll('section[tutti-settings-section] h2')].map((h) => text(h));
+      expect(sections).toEqual(['Address', 'Who can connect', 'Certificate']);
+    });
+
+    // L2-077 AC4: numbered device steps that give the download address.
+    it('shows numbered steps for Android, iPhone and iPad, and Computers, with the download address', async () => {
+      const app = await network();
+      const devices = [...tablist(app, 'Device').querySelectorAll('[role="tab"]')].map((t) => text(t));
+      expect(devices).toEqual(['Android', 'iPhone and iPad', 'Computers']);
+
+      const android = [...panelOf(app, 'Device').querySelectorAll('ol li')].map((li) => text(li));
+      expect(android.length).toBe(4);
+      expect(android[0]).toContain('http://quinns-mac.local/tutti-ca.crt');
+      expect(android[3]).toContain('It shows as “Tutti Local CA (quinn)”');
+
+      tab(app, 'Device', 'iPhone and iPad').click();
+      await app.stable();
+      const ios = [...panelOf(app, 'Device').querySelectorAll('ol li')].map((li) => text(li));
+      expect(ios.length).toBe(3);
+      expect(ios[0]).toContain('http://quinns-mac.local/tutti-ca.crt');
+      expect(ios[2]).toContain('Settings → General → About → Certificate Trust Settings');
+      expect(ios[2]).toContain('turn on “Tutti Local CA (quinn)”');
+      expect(text(panelOf(app, 'Device'))).toContain("Step 3 is easy to miss. Without it, the web app won't connect.");
+
+      tab(app, 'Device', 'Computers').click();
+      await app.stable();
+      const platforms = [...panelOf(app, 'Device').querySelectorAll('.trust__platform-name')].map((p) => text(p));
+      expect(platforms).toEqual(['Mac', 'Windows', 'Linux', 'Firefox']);
+      expect(buttonNamed(panelOf(app, 'Device'), 'Copy Linux commands')).toBeTruthy();
+    });
+
+    // L2-077 AC4: each command names tutti-ca.crt, calls /api/jobs and has Copy.
+    it('shows a command to copy for curl, Node and Python, each trusting tutti-ca.crt and calling /api/jobs', async () => {
+      const app = await network();
+      const commands: Record<string, string> = { curl: 'Copy curl command', Node: 'Copy Node command', Python: 'Copy Python code' };
+      for (const [name, copy] of Object.entries(commands)) {
+        tab(app, 'Command-line client', name).click();
+        await app.stable();
+        const panel = panelOf(app, 'Command-line client');
+        const code = panel.querySelector('pre')!.textContent!;
+        expect(code).toContain('tutti-ca.crt');
+        expect(code).toContain('https://quinns-mac.local:7443/api/jobs');
+        expect(code).toContain('TUTTI_TOKEN');
+        expect(buttonNamed(panel, copy)).toBeTruthy();
+      }
+      expect(panelOf(app, 'Command-line client').querySelector('pre')!.textContent).toContain('verify="tutti-ca.crt"');
+      expect(text(app.el.querySelector('.trust'))).toContain("Don't turn certificate checks off.");
+    });
+
+    // L2-077 AC6: the tabs work with the arrow keys.
+    it('moves between tabs with the arrow keys, Home and End', async () => {
+      const app = await network();
+      const android = tab(app, 'Device', 'Android');
+      android.focus();
+      await press(app, android, 'ArrowRight');
+      expect(tab(app, 'Device', 'iPhone and iPad').getAttribute('aria-selected')).toBe('true');
+      expect(document.activeElement).toBe(tab(app, 'Device', 'iPhone and iPad'));
+      await press(app, tab(app, 'Device', 'iPhone and iPad'), 'End');
+      expect(tab(app, 'Device', 'Computers').getAttribute('aria-selected')).toBe('true');
+      await press(app, tab(app, 'Device', 'Computers'), 'ArrowRight');
+      expect(tab(app, 'Device', 'Android').getAttribute('aria-selected')).toBe('true');
+      expect(tab(app, 'Command-line client', 'curl').getAttribute('aria-selected')).toBe('true');
+    });
+
+    it('asks to turn on Home network first while it is off, so a device can download the certificate', async () => {
+      const app = await network();
+      expect(text(app.el.querySelector('.trust__lead'))).toBe('For web apps opened in a browser. Turn on Home network first, so the device can download the certificate.');
+    });
+
+    it('drops that advice while home network access is on', async () => {
+      const app = await network({ ...NETWORK, homeNetwork: true });
+      expect(text(app.el.querySelector('.trust__lead'))).toBe('For web apps opened in a browser.');
+    });
   });
 });

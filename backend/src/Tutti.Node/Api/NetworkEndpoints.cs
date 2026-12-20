@@ -11,15 +11,26 @@ namespace Tutti.Node.Api;
 public static class NetworkEndpoints
 {
     /// <summary>What the Network section shows. <c>hostname</c> is <c>&lt;name&gt;.local</c>; <c>address</c> the IPv4 fallback.</summary>
-    public sealed record NetworkBody(string? Hostname, string? Address, int Port, string? Wifi, bool HomeNetwork);
+    public sealed record NetworkBody(string? Hostname, string? Address, int Port, string? Wifi, bool HomeNetwork, CertificateBody? Certificate);
+
+    /// <summary>The Certificate part (L2-077): the authority's name, its file, when it expires and its SHA-256 fingerprint.</summary>
+    public sealed record CertificateBody(string Name, string File, DateTimeOffset ValidUntil, string Fingerprint);
 
     public static RouteGroupBuilder MapNetworkEndpoints(this RouteGroupBuilder api)
     {
         var network = api.MapGroup("/node/network").RequireOwner();
 
-        network.MapGet("", async (HostNetwork host, HomeNetworkStore store, CancellationToken ct) => Results.Ok(await BodyAsync(host, store, ct)));
+        network.MapGet("", async (HostNetwork host, HomeNetworkStore store, LocalAuthority authority, CancellationToken ct) =>
+            Results.Ok(await BodyAsync(host, store, authority, ct)));
 
-        network.MapPut("", async (HttpContext context, HostNetwork host, HomeNetworkStore store, CancellationToken ct) =>
+        // L2-077 AC1: Download certificate saves tutti-ca.crt in DER.
+        network.MapGet("/certificate", (LocalAuthority authority) =>
+            authority.Read() is { } ca
+                ? Results.File(ca.Der, "application/x-x509-ca-cert", LocalAuthority.FileName)
+                : Results.Problem(statusCode: StatusCodes.Status404NotFound, title: "No certificate authority",
+                    detail: "Run the installer to make Tutti's local certificate authority."));
+
+        network.MapPut("", async (HttpContext context, HostNetwork host, HomeNetworkStore store, LocalAuthority authority, CancellationToken ct) =>
         {
             var (document, error) = await JsonBody.ReadAsync(context);
             if (error is not null) return error;
@@ -37,16 +48,18 @@ public static class NetworkEndpoints
                 }
                 if (errors.Count > 0) return Results.ValidationProblem(errors, title: "The network settings are not valid");
                 store.Set(root.GetProperty("homeNetwork").GetBoolean());
-                return Results.Ok(await BodyAsync(host, store, ct));
+                return Results.Ok(await BodyAsync(host, store, authority, ct));
             }
         });
 
         return api;
     }
 
-    private static async Task<NetworkBody> BodyAsync(HostNetwork host, HomeNetworkStore store, CancellationToken ct)
+    private static async Task<NetworkBody> BodyAsync(HostNetwork host, HomeNetworkStore store, LocalAuthority authority, CancellationToken ct)
     {
         var info = await host.ReadAsync(ct);
-        return new NetworkBody(info.Name is null ? null : $"{info.Name}.local", info.Address?.ToString(), HostNetwork.Port, info.WifiName, store.On);
+        var ca = authority.Read();
+        return new NetworkBody(info.Name is null ? null : $"{info.Name}.local", info.Address?.ToString(), HostNetwork.Port, info.WifiName, store.On,
+            ca is null ? null : new CertificateBody(ca.Name, LocalAuthority.FileName, ca.ValidUntil, ca.Fingerprint));
     }
 }

@@ -1,4 +1,6 @@
 using System.Net;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Tutti.Node.Seams;
@@ -114,5 +116,36 @@ public sealed class HomeNetworkStore(IAppDataPaths paths, ILogger<HomeNetworkSto
             File.Move(temp, FilePath, overwrite: true);
         }
         logger.LogInformation("Home network access turned {State}", on ? "on" : "off");
+    }
+}
+
+/// <summary>Tutti's local certificate authority, as the Network section shows it (L2-077): its name, expiry, fingerprint and DER.</summary>
+public sealed record AuthorityInfo(string Name, DateTimeOffset ValidUntil, string Fingerprint, byte[] Der);
+
+/// <summary>
+/// Reads Tutti's local CA, which the installer keeps as <c>tls/ca.pem</c> in the data folder (installer/macos/local-ca.sh),
+/// for devices to trust (L2-077). Only the certificate is ever read: never <c>ca-key.pem</c> beside it.
+/// </summary>
+public sealed class LocalAuthority(IAppDataPaths paths)
+{
+    /// <summary>The name devices see for the file, here and at the gateway's <c>http://&lt;name&gt;.local/tutti-ca.crt</c>.</summary>
+    public const string FileName = "tutti-ca.crt";
+
+    public string PemPath => Path.Combine(paths.DataDirectory, "tls", "ca.pem");
+
+    /// <summary>The authority, or null when this computer has none (an install without the gateway).</summary>
+    public AuthorityInfo? Read()
+    {
+        try
+        {
+            using var ca = X509Certificate2.CreateFromPem(File.ReadAllText(PemPath));
+            var fingerprint = string.Join(':', SHA256.HashData(ca.RawData).Select(b => b.ToString("X2")));
+            return new AuthorityInfo(ca.GetNameInfo(X509NameType.SimpleName, forIssuer: false), new DateTimeOffset(ca.NotAfter.ToUniversalTime(), TimeSpan.Zero),
+                fingerprint, ca.RawData);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or CryptographicException or ArgumentException)
+        {
+            return null;
+        }
     }
 }

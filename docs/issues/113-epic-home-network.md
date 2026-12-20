@@ -20,7 +20,7 @@ Tick a slice when its issue is Completed. Each slice ships on its own and can be
 
 - [x] [114 — A certificate for the Mac's network name](114-certificate-for-network-name.md) — 2.5 days
 - [x] [115 — Accept client calls from the home network, and refuse the internet](115-home-network-access.md) — 4 days
-- [ ] [116 — Show the owner how to trust the certificate on each device](116-trust-certificate-on-devices.md) — 3 days
+- [x] [116 — Show the owner how to trust the certificate on each device](116-trust-certificate-on-devices.md) — 3 days
 - [ ] [117 — Allow each web app's origin, set per client token (CORS)](117-cors-per-client-token.md) — 2.5 days
 
 ## Requirements

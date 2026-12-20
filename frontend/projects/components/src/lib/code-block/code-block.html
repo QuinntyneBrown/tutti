@@ -1,1 +1,4 @@
 <pre class="output" tabindex="0" [attr.aria-label]="label() ?? null">{{ code() }}</pre>
+@if (copy(); as name) {
+  <div class="code-block__copy"><tutti-copy-button [text]="code()" [label]="name" compact /></div>
+}

@@ -1,0 +1,5 @@
+<!-- role="list" keeps the list role in Safari, which drops it when list-style is none. -->
+<ol class="steps__list" role="list"><ng-content /></ol>
+@if (note()) {
+  <p class="steps__note">{{ note() }}</p>
+}

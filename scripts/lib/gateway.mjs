@@ -33,6 +33,11 @@
 //   token and 403 for the app. Every other connection, and every connection while the switch is off, is closed
 //   before the TLS handshake. tutti.local, on 443, still answers only this computer.
 //
+// - The certificate authority (L2-077): the HTTP listener serves Tutti's local CA, the one public file in
+//   TUTTI_TLS_DIR, as /tutti-ca.crt (DER) and /tutti-ca.pem, so a device can fetch it before it trusts Tutti. It
+//   accepts the same peers as the network listener; every other plain-HTTP request redirects, the network name and
+//   address to port 7443. No other file is ever served, and never a key.
+//
 // Every listener binds TUTTI_GATEWAY_BIND (default 127.0.0.1). macOS lets a
 // user bind port 443 only on the wildcard address, so with "::" or "0.0.0.0"
 // every connection whose peer is not this computer is dropped before it is read:
@@ -41,6 +46,7 @@
 
 import http from 'node:http';
 import https from 'node:https';
+import { X509Certificate } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -118,6 +124,9 @@ export function fromHostCookies(cookieHeader) {
  *   upstreamHost?: string,
  *   peerOf?: (socket: import('node:net').Socket) => string | undefined,
  *   fromThisComputer?: (peer: string) => boolean,
+ *   caFile?: string,
+ *   admits?: (peer: string) => boolean,
+ *   networkPort?: number,
  * }} options
  */
 export function createGateway(options = {}) {
@@ -132,6 +141,12 @@ export function createGateway(options = {}) {
   const publicOrigin = `https://${publicHostname}${httpsPort === 443 ? '' : `:${httpsPort}`}`;
   const peerOf = options.peerOf ?? ((socket) => socket.remoteAddress);
   const fromThisComputer = options.fromThisComputer ?? isLoopbackPeer;
+  const caFile = options.caFile || '';
+  // Whether another device may still connect: checked again for each request, so a kept-alive connection from the
+  // home network ends with the next request once the owner turns home network access off (L2-076).
+  const admits = options.admits ?? (() => true);
+  // The port devices use for the network name, which a redirect names; a test's port 0 stands for the usual one.
+  const networkPort = options.networkPort || NETWORK_PORT;
 
   const isIssuesRequest = (req) => issuesHandler !== null && requestHostname(req) === issuesHostname;
 
@@ -242,6 +257,7 @@ export function createGateway(options = {}) {
     if (req.headers.origin && req.headers.origin !== origin) return refuse(res, 403, 'Forbidden');
     const peer = normalizePeer(peerOf(req.socket));
     const home = !fromThisComputer(peer);
+    if (home && !admits(peer)) return req.socket.destroy();
     if (home) {
       const url = new URL(req.url || '/', 'https://device');
       if (!url.pathname.startsWith('/api/')) return refuse(res, 403, "Forbidden: the Tutti app opens only on the computer it runs on.");
@@ -260,7 +276,29 @@ export function createGateway(options = {}) {
     network = { name: next.name || '', address: next.address || '' };
   }
 
-  /** HTTP listener handler: 308 to HTTPS for every host, issues host included. */
+  /** The local CA, DER for `.crt` and PEM for `.pem` (L2-077); 404 when there is none. */
+  function serveAuthority(req, res, der) {
+    let ca;
+    try {
+      ca = new X509Certificate(readFileSync(caFile));
+    } catch {
+      return refuse(res, 404, 'Not Found');
+    }
+    const body = der ? ca.raw : Buffer.from(ca.toString());
+    res.writeHead(200, {
+      'Content-Type': der ? 'application/x-x509-ca-cert' : 'application/x-pem-file',
+      'Content-Disposition': `attachment; filename="${der ? 'tutti-ca.crt' : 'tutti-ca.pem'}"`,
+      'Content-Length': body.length,
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    res.end(req.method === 'HEAD' ? undefined : body);
+  }
+
+  /**
+   * HTTP listener handler: the CA at exactly /tutti-ca.crt and /tutti-ca.pem (L2-077), and a 308 to HTTPS for
+   * everything else, issues host included: the network name and address to port 7443, other names to 443.
+   */
   function handleHttpRedirect(req, res) {
     const hostname = requestHostname(req);
     if (!hostname) {
@@ -268,7 +306,15 @@ export function createGateway(options = {}) {
       res.end('Bad Request');
       return;
     }
-    const portSuffix = httpsPort === 443 ? '' : `:${httpsPort}`;
+    const peer = normalizePeer(peerOf(req.socket));
+    if (!fromThisComputer(peer) && !admits(peer)) return req.socket.destroy();
+    const pathname = String(req.url || '/').split('?')[0];
+    if (caFile && (req.method === 'GET' || req.method === 'HEAD') && (pathname === '/tutti-ca.crt' || pathname === '/tutti-ca.pem')) {
+      return serveAuthority(req, res, pathname === '/tutti-ca.crt');
+    }
+    const networkNames = [network.name && `${network.name}.local`, network.address].filter(Boolean);
+    const port = networkNames.includes(hostname) ? networkPort : httpsPort;
+    const portSuffix = port === 443 ? '' : `:${port}`;
     const location = `https://${hostname}${portSuffix}${req.url || '/'}`;
     res.writeHead(308, { Location: location, 'Content-Length': 0, 'Cache-Control': 'no-store' });
     res.end();
@@ -314,7 +360,13 @@ export function startGateway(config = configFromEnv(), deps = {}) {
   const own = deps.ownAddresses ?? (() => ownAddresses(interfaces()));
   const peerOf = deps.peerAddress ?? ((socket) => socket.remoteAddress);
   const fromThisComputer = (peer) => isLoopbackPeer(peer) || own().has(normalizePeer(peer));
-  const gateway = createGateway({ ...config, peerOf, fromThisComputer });
+  const gateway = createGateway({
+    ...config,
+    peerOf,
+    fromThisComputer,
+    admits: (peer) => fromHomeNetwork(peer),
+    caFile: config.tlsDir ? path.join(config.tlsDir, 'ca.pem') : '',
+  });
   const servers = [];
   const keeper = config.tlsDir
     ? createCertificateKeeper({
@@ -335,11 +387,18 @@ export function startGateway(config = configFromEnv(), deps = {}) {
   const httpServer = http.createServer(gateway.handleHttpRedirect);
   servers.push(httpsServer);
   const bind = config.bindAddress || LOOPBACK;
-  for (const server of [httpsServer, httpServer]) {
-    server.on('connection', (socket) => {
-      if (!isLoopbackPeer(peerOf(socket))) socket.destroy();
-    });
-  }
+  // L2-076: this Mac, and the home network only while the owner has turned it on.
+  const fromHomeNetwork = (peer) =>
+    Boolean(keeper?.current) &&
+    acceptsPeer(peer, { homeNetwork: readHomeNetwork(config.networkStateFile), interfaces: interfaces(), address: keeper.current.address });
+  httpsServer.on('connection', (socket) => {
+    if (!isLoopbackPeer(peerOf(socket))) socket.destroy();
+  });
+  // L2-077: devices fetch the CA over plain HTTP; everything else there only redirects.
+  httpServer.on('connection', (socket) => {
+    const peer = peerOf(socket);
+    if (!fromThisComputer(peer) && !fromHomeNetwork(peer)) socket.destroy();
+  });
   httpsServer.listen(config.httpsPort, bind);
   httpServer.listen(config.httpPort, bind);
 
@@ -350,10 +409,8 @@ export function startGateway(config = configFromEnv(), deps = {}) {
     servers.push(networkServer);
     networkServer.on('connection', (socket) => {
       const peer = peerOf(socket);
-      if (fromThisComputer(peer)) return;
       // L2-076: the home network only while the owner has turned it on; closed before the TLS handshake otherwise.
-      const homeNetwork = readHomeNetwork(config.networkStateFile);
-      if (!acceptsPeer(peer, { homeNetwork, interfaces: interfaces(), address: keeper.current.address })) socket.destroy();
+      if (!fromThisComputer(peer) && !fromHomeNetwork(peer)) socket.destroy();
     });
     networkServer.listen(config.networkPort, bind);
     timer = setInterval(() => {

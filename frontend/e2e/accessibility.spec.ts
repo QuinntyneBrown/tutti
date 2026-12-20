@@ -1,4 +1,4 @@
-// Traces to: L2-056 (AC1, AC2, AC4, AC5), L2-063 (AC6, AC7), L2-073 AC8, L2-074 (AC6, AC7), L2-076 (AC7, AC8). axe-core, the keyboard and reduced motion in the real app in Chromium.
+// Traces to: L2-056 (AC1, AC2, AC4, AC5), L2-063 (AC6, AC7), L2-073 AC8, L2-074 (AC6, AC7), L2-076 (AC7, AC8), L2-077 (AC1, AC4, AC6). axe-core, the keyboard and reduced motion in the real app in Chromium.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { stubApi } from './stub-api';
@@ -9,6 +9,8 @@ interface State {
   options?: Parameters<typeof stubApi>[1];
   ready: (page: Page) => Locator;
   open?: (page: Page) => Promise<void>;
+  /** A tab to choose once the page is ready, such as "iPhone and iPad". */
+  tab?: string;
 }
 
 const STATES: State[] = [
@@ -31,6 +33,11 @@ const STATES: State[] = [
   { name: 'the Network settings page with home network access on', url: '/settings/network', options: { network: { homeNetwork: true } }, ready: (p) => p.getByText('Harbour Labs 5G can send jobs') },
   { name: 'the Network settings page with no network', url: '/settings/network', options: { network: { address: undefined, wifi: undefined } }, ready: (p) => p.getByText('No address yet') },
   { name: "the Network settings page when it can't load", url: '/settings/network', options: { network: 'error' }, ready: (p) => p.getByRole('button', { name: 'Try again' }) },
+  // L2-077 AC4, AC6: the Certificate part and each Trust the certificate tab, and a computer without the authority.
+  { name: 'the Network settings page on the iPhone and iPad steps', url: '/settings/network', tab: 'iPhone and iPad', ready: (p) => p.getByText('Certificate Trust Settings') },
+  { name: 'the Network settings page on the Computers steps', url: '/settings/network', tab: 'Computers', ready: (p) => p.getByRole('button', { name: 'Copy Linux commands' }) },
+  { name: 'the Network settings page on the Python command', url: '/settings/network', tab: 'Python', ready: (p) => p.getByRole('button', { name: 'Copy Python code' }) },
+  { name: 'the Network settings page with no certificate', url: '/settings/network', options: { network: { certificate: null } }, ready: (p) => p.getByText('No certificate yet.') },
   {
     name: 'the New job dialog',
     url: '/jobs',
@@ -96,6 +103,7 @@ test.describe('Accessibility (L2-056)', () => {
           await expect(page.getByRole('button', { name: /^New (job|client)$/ }).first()).toBeEnabled();
           await state.open(page);
         }
+        if (state.tab) await page.getByRole('tab', { name: state.tab, exact: true }).click();
         await expect(state.ready(page)).toBeVisible();
         expect(await seriousViolations(page)).toEqual([]);
       });
@@ -256,6 +264,34 @@ test.describe('Accessibility (L2-056)', () => {
       await expect(toggle).toHaveAttribute('aria-checked', 'true');
       await expect(toggle).toBeFocused();
       await expect(page.getByText('Phones, tablets and computers on Harbour Labs 5G can send jobs.')).toBeVisible();
+    });
+
+    // L2-077 AC6: the device and command-line tabs work with the arrow keys; Download certificate from the keyboard.
+    test('the Trust the certificate tabs move with the arrow keys, and Download certificate saves tutti-ca.crt', async ({ page }) => {
+      await page.goto('/settings/network');
+      await expect(page.getByRole('tab', { name: 'Android', exact: true })).toBeVisible();
+      await tabTo(page, (el) => el.textContent?.trim() === 'Download certificate');
+      await expectVisibleFocus(page);
+      const download = page.waitForEvent('download');
+      await page.keyboard.press('Enter');
+      expect((await download).suggestedFilename()).toBe('tutti-ca.crt');
+
+      await tabTo(page, (el) => el.getAttribute('role') === 'tab' && el.textContent?.trim() === 'Android');
+      await expectVisibleFocus(page);
+      await page.keyboard.press('ArrowRight');
+      const ios = page.getByRole('tab', { name: 'iPhone and iPad' });
+      await expect(ios).toBeFocused();
+      await expect(ios).toHaveAttribute('aria-selected', 'true');
+      await expect(page.getByRole('tabpanel', { name: 'iPhone and iPad' })).toContainText('Certificate Trust Settings');
+      await page.keyboard.press('End');
+      await expect(page.getByRole('tab', { name: 'Computers' })).toBeFocused();
+
+      await tabTo(page, (el) => el.getAttribute('role') === 'tab' && el.textContent?.trim() === 'curl');
+      await page.keyboard.press('ArrowLeft');
+      await expect(page.getByRole('tab', { name: 'Python' })).toBeFocused();
+      await expect(page.getByRole('tabpanel', { name: 'Python' })).toContainText('verify="tutti-ca.crt"');
+      await page.keyboard.press('Tab');
+      await expectVisibleFocus(page);
     });
 
     test('the status tabs move with the arrow keys', async ({ page }) => {

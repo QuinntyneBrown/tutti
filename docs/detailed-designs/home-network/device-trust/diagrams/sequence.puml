@@ -1,0 +1,32 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — An iPhone trusts Tutti — Trust the certificate on devices
+
+actor Owner as o
+participant "Network section" as ui
+participant "Node" as n
+participant "iPhone\n192.168.1.50" as p
+participant "Gateway :80" as g80
+participant "Gateway :7443" as g
+
+o -> ui : open Settings > Network
+ui -> n : GET /api/node/network
+n --> ui : { ..., certificate: { name, file, validUntil, fingerprint } }
+ui --> o : Certificate part, iPhone and iPad steps
+o -> p : follow step 1
+p -> g80 : GET http://quinns-mac.local/tutti-ca.crt
+g80 -> g80 : peer on the home network and the switch on
+g80 --> p : 200 application/x-x509-ca-cert (DER of ca.pem)
+p -> p : install the profile; turn on full trust (step 3)
+p -> g : GET https://quinns-mac.local:7443/api/ping
+g --> p : 200, no certificate warning
+== Any other plain-HTTP address ==
+p -> g80 : GET http://quinns-mac.local/api/jobs
+g80 --> p : 308 https://quinns-mac.local:7443/api/jobs
+p -> g80 : GET http://quinns-mac.local/ca-key.pem
+g80 --> p : 308 to HTTPS; the key is never served
+@enduml

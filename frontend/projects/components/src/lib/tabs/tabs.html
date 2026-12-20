@@ -4,7 +4,7 @@
       class="tab"
       type="button"
       role="tab"
-      [id]="idPrefix + '-' + tab.id"
+      [id]="idPrefix() + '-' + tab.id"
       [attr.aria-selected]="tab.id === selected()"
       [attr.aria-controls]="tab.controls ?? null"
       [tabIndex]="tabIndexOf(tab, i, tabs(), selected())"

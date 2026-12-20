@@ -36,7 +36,8 @@ export class Tabs {
   readonly label = input.required<string>();
   readonly selected = model('');
 
-  protected readonly idPrefix = `tutti-tabs-${nextId++}`;
+  /** The start of each tab's id (`<idPrefix>-<tab id>`), so a tab panel can name the tab that labels it. */
+  readonly idPrefix = input(`tutti-tabs-${nextId++}`);
   protected readonly tabIndexOf = tabIndexOf;
 
   protected onKeydown(event: KeyboardEvent): void {

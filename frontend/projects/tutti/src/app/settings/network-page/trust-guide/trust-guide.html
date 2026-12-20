@@ -1,0 +1,100 @@
+<div>
+  <h3 class="trust__heading">Phones, tablets and computers</h3>
+  <p class="trust__lead">
+    For web apps opened in a browser.@if (!homeNetwork()) {
+      Turn on Home network first, so the device can download the certificate.
+    }
+  </p>
+  <tutti-tabs class="trust__tabs" label="Device" idPrefix="device-tab" [tabs]="deviceTabs" [(selected)]="device" />
+  <div class="trust__panel" role="tabpanel" id="device-panel" [attr.aria-labelledby]="'device-tab-' + device()">
+    @switch (device()) {
+      @case ('android') {
+        <tutti-steps note="Menu names differ a little between phone makers. Search Settings for “CA certificate” if you can't find it.">
+          <li tuttiStep>On the phone or tablet, open <span class="trust__mono">{{ download() }}</span> to download <span class="trust__file">{{ file }}</span>.</li>
+          <li tuttiStep>Open <span class="trust__path">Settings → Security and privacy → More security settings → Encryption and credentials</span>.</li>
+          <li tuttiStep>Tap <span class="trust__path">Install a certificate → CA certificate</span>, then <span class="trust__path">Install anyway</span>.</li>
+          <li tuttiStep>
+            Choose <span class="trust__file">{{ file }}</span>. It shows as “{{ authority() }}” under <span class="trust__path">Trusted credentials → User</span>.
+          </li>
+        </tutti-steps>
+      }
+      @case ('ios') {
+        <tutti-steps note="Step 3 is easy to miss. Without it, the web app won't connect.">
+          <li tuttiStep>In Safari, open <span class="trust__mono">{{ download() }}</span> and tap <span class="trust__path">Allow</span>.</li>
+          <li tuttiStep>
+            Open <span class="trust__path">Settings → General → VPN and Device Management</span>, tap “{{ authority() }}”, then
+            <span class="trust__path">Install</span>.
+          </li>
+          <li tuttiStep>
+            Open <span class="trust__path">Settings → General → About → Certificate Trust Settings</span> and turn on “{{ authority() }}”.
+          </li>
+        </tutti-steps>
+      }
+      @default {
+        <p class="trust__text">Download <span class="trust__file">{{ file }}</span> from <span class="trust__mono">{{ download() }}</span>, then:</p>
+        <div class="trust__platforms">
+          <div class="trust__platform">
+            <p class="trust__platform-name">Mac</p>
+            <div class="trust__platform-body">
+              <p class="trust__platform-text">
+                Double-click <span class="trust__file">{{ file }}</span>, add it to the System keychain, open “{{ authority() }}” and set
+                <span class="trust__path">Trust → When using this certificate</span> to <span class="trust__path">Always Trust</span>.
+              </p>
+            </div>
+          </div>
+          <div class="trust__platform">
+            <p class="trust__platform-name">Windows</p>
+            <div class="trust__platform-body">
+              <p class="trust__platform-text">
+                Double-click <span class="trust__file">{{ file }}</span>, choose <span class="trust__path">Install Certificate → Local Machine</span> and
+                place it in <span class="trust__path">Trusted Root Certification Authorities</span>.
+              </p>
+            </div>
+          </div>
+          <div class="trust__platform">
+            <p class="trust__platform-name">Linux</p>
+            <div class="trust__platform-body">
+              <p class="trust__platform-text">Copy it into the system store:</p>
+              <tutti-code-block [code]="linux" label="Linux commands" copy="Copy Linux commands" />
+            </div>
+          </div>
+          <div class="trust__platform">
+            <p class="trust__platform-name">Firefox</p>
+            <div class="trust__platform-body">
+              <p class="trust__platform-text">
+                Firefox keeps its own list. Open
+                <span class="trust__path">Settings → Privacy and Security → Certificates → View Certificates → Authorities</span> and import
+                <span class="trust__file">{{ file }}</span>.
+              </p>
+            </div>
+          </div>
+        </div>
+      }
+    }
+  </div>
+</div>
+
+<div>
+  <h3 class="trust__heading">Command-line clients</h3>
+  <p class="trust__lead">Point the program at <span class="trust__file">{{ file }}</span>. Don't turn certificate checks off.</p>
+  <tutti-tabs class="trust__tabs" label="Command-line client" idPrefix="cli-tab" [tabs]="cliTabs" [(selected)]="cli" />
+  <div class="trust__panel" role="tabpanel" id="cli-panel" [attr.aria-labelledby]="'cli-tab-' + cli()">
+    @switch (cli()) {
+      @case ('curl') {
+        <p class="trust__text">Pass the file with <span class="trust__mono">--cacert</span>.</p>
+        <tutti-code-block [code]="curl()" label="curl command" copy="Copy curl command" />
+      }
+      @case ('node') {
+        <p class="trust__text">
+          Set <span class="trust__mono">NODE_EXTRA_CA_CERTS</span> before Node starts. It covers <span class="trust__mono">fetch</span> and
+          <span class="trust__mono">https</span>.
+        </p>
+        <tutti-code-block [code]="node()" label="Node command" copy="Copy Node command" />
+      }
+      @default {
+        <p class="trust__text">With <span class="trust__mono">requests</span>, pass the file as <span class="trust__mono">verify</span>.</p>
+        <tutti-code-block [code]="python()" label="Python code" copy="Copy Python code" />
+      }
+    }
+  </div>
+</div>

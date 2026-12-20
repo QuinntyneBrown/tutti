@@ -1,4 +1,4 @@
-// Traces to: L2-055 (AC1-AC6), L2-063 AC6, L2-059 AC8, L2-076 AC8. The real app in Chromium at each breakpoint, with the node's API stubbed.
+// Traces to: L2-055 (AC1-AC6), L2-063 AC6, L2-059 AC8, L2-076 AC8, L2-077 AC6. The real app in Chromium at each breakpoint, with the node's API stubbed.
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { CLIENT_JOBS, stubApi } from './stub-api';
@@ -243,6 +243,31 @@ test.describe('Responsive layouts (L2-055)', () => {
       expect(copy.x + copy.width).toBeLessThanOrEqual(320);
       expect(toggle.x + toggle.width).toBeLessThanOrEqual(320);
       await expect(page.getByRole('tab', { name: 'Network' }).or(page.getByRole('link', { name: 'Network' })).first()).toBeVisible();
+    });
+  }
+
+  // L2-077 AC6: under 576 px the trust tabs scroll sideways inside their bar, and nothing else does.
+  for (const scheme of ['dark', 'light'] as const) {
+    test(`under 576 px the Trust the certificate tabs scroll inside their bar and the page doesn't (${scheme})`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.setViewportSize({ width: 320, height: 700 });
+      await stubApi(page);
+      await page.goto('/settings/network');
+      const devices = page.getByRole('tablist', { name: 'Device' });
+      await expect(devices).toBeVisible();
+      const bar = await devices.evaluate((el) => ({ scroll: el.scrollWidth, width: el.clientWidth, overflow: getComputedStyle(el).overflowX }));
+      expect(bar.scroll).toBeGreaterThan(bar.width);
+      expect(bar.overflow).toBe('auto');
+      await expectNoPageScroll(page);
+      await page.getByRole('tab', { name: 'Computers' }).click();
+      await expect(page.getByRole('button', { name: 'Copy Linux commands' })).toBeVisible();
+      await expectNoPageScroll(page);
+      await page.getByRole('tab', { name: 'Python' }).click();
+      const copyCode = (await page.getByRole('button', { name: 'Copy Python code' }).boundingBox())!;
+      expect(copyCode.x + copyCode.width).toBeLessThanOrEqual(320);
+      await expectNoPageScroll(page);
+      const fingerprint = (await page.getByRole('button', { name: 'Copy fingerprint' }).boundingBox())!;
+      expect(fingerprint.x + fingerprint.width).toBeLessThanOrEqual(320);
     });
   }
 

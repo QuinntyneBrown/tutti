@@ -147,7 +147,20 @@ export const FAILED_CALLBACK_JOB = {
 };
 
 /** The Network section (L2-076): this Mac's name and address, the Wi-Fi it is on, and the switch, off until turned on. */
-export const NETWORK = { hostname: 'adas-macbook-pro.local', address: '192.168.1.24', port: 7443, wifi: 'Harbour Labs 5G', homeNetwork: false };
+const CERTIFICATE = {
+  name: 'Tutti Local CA (ada)',
+  file: 'tutti-ca.crt',
+  validUntil: '2028-12-19T12:00:00Z',
+  fingerprint: '4F:A2:91:0C:7E:D3:58:B6:21:9A:E0:44:C7:1F:83:6D:2B:95:E8:0A:73:CC:16:D9:5F:38:A4:E2:0B:67:C1:9D',
+};
+export const NETWORK: {
+  hostname?: string;
+  address?: string;
+  port: number;
+  wifi?: string;
+  homeNetwork: boolean;
+  certificate: typeof CERTIFICATE | null;
+} = { hostname: 'adas-macbook-pro.local', address: '192.168.1.24', port: 7443, wifi: 'Harbour Labs 5G', homeNetwork: false, certificate: CERTIFICATE };
 
 /** The token POST /api/client-tokens hands out, once. */
 export const NEW_TOKEN = 'tutti_4b7e9c21Qm8xV2kR5nL0pZ3aW7yD1sH6jF9tB4cE9xY';
@@ -172,6 +185,14 @@ export async function stubApi(
     if (path === '/api/node') return json(NODE);
     if (path === '/api/node/settings') return json(SETTINGS);
     // L2-076: the switch takes a moment to save, so "Turning on…" shows.
+    // L2-077 AC1: Download certificate saves the authority in DER.
+    if (path === '/api/node/network/certificate') {
+      return route.fulfill({
+        status: 200,
+        headers: { 'Content-Type': 'application/x-x509-ca-cert', 'Content-Disposition': 'attachment; filename="tutti-ca.crt"' },
+        body: Buffer.from([0x30, 0x82, 0x01, 0x0a, 0x02, 0x01, 0x01]),
+      });
+    }
     if (path === '/api/node/network') {
       if (!network) return route.fulfill({ status: 503, json: { status: 503, title: 'Service unavailable' } });
       if (route.request().method() === 'PUT') {

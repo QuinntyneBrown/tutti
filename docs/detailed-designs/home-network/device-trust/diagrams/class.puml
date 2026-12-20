@@ -1,0 +1,62 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title Class structure — Trust the certificate on devices
+
+package "Gateway (scripts/lib)" {
+  class "gateway.mjs" as gw <<module>> {
+    +handleHttpRedirect(req, res)
+    -serveAuthority(req, res, der)
+    +startGateway(config, deps)
+  }
+  class "home-network.mjs" as hn <<module>> {
+    +acceptsPeer(peer, { homeNetwork, interfaces, address })
+    +readHomeNetwork(file)
+  }
+}
+
+package "Node (backend)" {
+  class LocalAuthority {
+    +FileName = "tutti-ca.crt"
+    +Read() : AuthorityInfo?
+  }
+  class AuthorityInfo <<record>> {
+    +Name : string
+    +ValidUntil : DateTimeOffset
+    +Fingerprint : string
+    +Der : byte[]
+  }
+  class NetworkEndpoints <<static>> {
+    +GET /api/node/network
+    +GET /api/node/network/certificate
+  }
+}
+
+package "App (frontend)" {
+  class NetworkPage <<component>> {
+    #certificate : Signal
+    #download : Signal<string>
+    #trustAddress : Signal<string>
+  }
+  class TrustGuide <<component>> {
+    +address, download, authority, homeNetwork
+    #device : 'android' | 'ios' | 'computers'
+    #cli : 'curl' | 'node' | 'python'
+  }
+  class "Steps / StepItem" as steps <<library>>
+  class "CodeBlock (copy)" as code <<library>>
+  class "Tabs (idPrefix)" as tabs <<library>>
+}
+
+gw ..> hn : admits the peer
+LocalAuthority ..> AuthorityInfo : reads tls/ca.pem
+NetworkEndpoints ..> LocalAuthority
+NetworkPage ..> NetworkEndpoints : HTTP
+NetworkPage *-- TrustGuide
+TrustGuide ..> steps
+TrustGuide ..> code
+TrustGuide ..> tabs
+@enduml
