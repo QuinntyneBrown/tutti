@@ -1,0 +1,72 @@
+{
+  "voice": "af_heart",
+  "bpm": 120,
+  "beatsPerBar": 4,
+  "gapBeats": 1,
+  "outroSeconds": 3,
+  "music": {
+    "file": "../assets/music/en-la-playa-soca.mp3",
+    "offset": 0.27,
+    "duckDb": 16,
+    "betweenDb": 5,
+    "fadeSeconds": 2
+  },
+  "scenes": [
+    {
+      "id": "open",
+      "bars": 5,
+      "lines": [
+        "A job is taking longer than expected. Start with the node, then narrow the search to a single run."
+      ]
+    },
+    {
+      "id": "health",
+      "bars": 6,
+      "lines": [
+        "Ask the local node for its health report. Read storage, mesh and agents separately. A successful request can still report degraded health."
+      ]
+    },
+    {
+      "id": "mesh",
+      "bars": 5,
+      "lines": [
+        "A lone factory member can report a degraded mesh. If storage is unhealthy, the endpoint returns service unavailable. Investigate that first."
+      ]
+    },
+    {
+      "id": "profiles",
+      "bars": 6,
+      "lines": [
+        "Compare the agent report with Settings. Here one optional provider is missing. An unused built in profile can be absent without degrading health."
+      ]
+    },
+    {
+      "id": "counts",
+      "bars": 6,
+      "lines": [
+        "For a wider view, inspect metrics. Compare job counts by status with peer counts, then look at the duration of jobs this node finished."
+      ]
+    },
+    {
+      "id": "audit",
+      "bars": 5,
+      "lines": [
+        "Open the job history for the sequence of events. Match its time and job identifier to the node’s daily logs."
+      ]
+    },
+    {
+      "id": "logs",
+      "bars": 6,
+      "lines": [
+        "The node keeps fourteen days of structured logs. Filter by job, then compare the node and peer identifiers around the time of the delay."
+      ]
+    },
+    {
+      "id": "close",
+      "bars": 5,
+      "lines": [
+        "Check health for the cause, metrics for the scale, and history for the individual run."
+      ]
+    }
+  ]
+}

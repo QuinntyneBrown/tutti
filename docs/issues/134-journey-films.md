@@ -24,7 +24,7 @@ Give every [journey](../journeys.md) a film in the [video library](../video/READ
 - [x] [148 — J14 · Recover interrupted jobs](148-film-j14.md)
 - [x] [149 — J15 · Stay in sync through network drops](149-film-j15.md)
 - [x] [150 — J16 · Install the node service](150-film-j16.md)
-- [ ] [151 — J17 · Diagnose the factory](151-film-j17.md)
+- [x] [151 — J17 · Diagnose the factory](151-film-j17.md)
 - [ ] [152 — J18 · Connect a client program](152-film-j18.md)
 - [ ] [153 — J19 · Run jobs from a client program](153-film-j19.md)
 - [ ] [154 — J20 · Follow a client's job live](154-film-j20.md)
