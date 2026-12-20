@@ -82,8 +82,9 @@ if [ -n "$host" ]; then
   trust_local_ca "$app/tls" "$host"
   mkdir -p "$app/gateway"
   # L2-075: the gateway also answers the Mac's network name on port 7443, and keeps its certificate with local-ca.sh.
+  # L2-076: home-network.mjs decides which devices on the home network may connect there.
   cp "$repo/scripts/lib/gateway.mjs" "$repo/scripts/lib/issues-viewer-handler.mjs" "$repo/scripts/lib/network-cert.mjs" \
-    "$here/local-ca.sh" "$app/gateway/"
+    "$repo/scripts/lib/home-network.mjs" "$here/local-ca.sh" "$app/gateway/"
   node_bin="$(PATH="$path" command -v node || echo /opt/homebrew/bin/node)"
   render_gateway_plist "$app" "$logs" "$host" "$port" "$node_bin" > "$agents/$TUTTI_GATEWAY_LABEL.plist"
   bootstrap_agent "$TUTTI_GATEWAY_LABEL" "$agents/$TUTTI_GATEWAY_LABEL.plist"
@@ -99,6 +100,13 @@ for _ in $(seq 1 "$wait"); do
     [ -n "$host" ] && echo "Open https://$host/"
     if [ -n "$host" ] && name="$(scutil --get LocalHostName 2>/dev/null)" && [ -n "$name" ]; then
       echo "On this Mac it also answers https://$(printf %s "$name" | tr '[:upper:]' '[:lower:]').local:7443/"
+      # L2-076: other devices reach that address once the owner turns on home network access in Settings > Network.
+      # With the macOS firewall on, macOS asks once whether node may accept incoming connections.
+      fw=/usr/libexec/ApplicationFirewall/socketfilterfw
+      if [ -x "$fw" ] && "$fw" --getglobalstate 2>/dev/null | grep -q "enabled"; then
+        echo "The macOS firewall is on: when a phone or another computer first connects, choose Allow for node."
+        echo "Or allow it now: sudo $fw --add $node_bin --unblockapp $node_bin"
+      fi
     fi
     echo "It starts when you sign in and restarts if it stops. Logs: $logs/node.log"
     exit 0

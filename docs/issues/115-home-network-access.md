@@ -1,6 +1,6 @@
 # 115 — Accept client calls from the home network, and refuse the internet
 
-**Status:** Open · **Type:** Slice · **Journey:** J21 · **Effort:** 4 days
+**Status:** Completed · **Type:** Slice · **Journey:** J21 · **Effort:** 4 days
 
 Epic: [113 — Client programs on the home network](113-epic-home-network.md)
 
@@ -59,16 +59,21 @@ Write each test first and watch it fail for the expected reason. Each test file 
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI) — designed in [Settings Network](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=qYW9eiR8ZHu4Qpq2VDmAL5); confirm it against the acceptance tests
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated — L2-076 Implemented, with how the switch, the mark and the Wi-Fi name work; L2-042 and L2-047 note the gateway's port 7443 and the home network mark
+- [x] 2. Journeys updated at start — J21 stays 14 days; 46% when this is done
+- [x] 3. Magic Patterns design confirmed (UI) — designed in [Settings Network](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=qYW9eiR8ZHu4Qpq2VDmAL5); its Address and Who can connect parts and their states cover AC2 and AC7
+- [x] 4. HTML mocks match the design (UI) — `pages/settings-network` in seven states; differences in the mocks' README, note 9
+- [x] 5. Design system updated (UI) — new Settings section, Address field and Access list pages; Copy button's `name`; each in `@tutti/components` with the house, globe and lock icons
+- [x] 6. Detailed design written — [home-network/lan-access](../detailed-designs/home-network/lan-access/README.md); `docs/hosting-macos.md` lists `TUTTI_NETWORK_STATE`
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green — `tests/home-network.test.mjs` (the gateway with fake peers: public, another subnet, the same subnet, IPv6), `HomeNetworkTests` (the owner routes and the mark), the Network page's spec, and axe, keyboard and 320 px checks in Playwright
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
 - The macOS firewall may ask once to allow incoming connections for the gateway; the design says how the installer handles it.
 - The switch starts off, so a new install accepts nothing from other devices until the owner chooses to. The design's demo shows it on.
+- Decisions made while building it:
+  - The switch is a file in the node's data folder, which the gateway reads for every connection: no second API between them, and a change applies to the next connection.
+  - The gateway checks the token's presence, the node checks the token: a device without one never reaches the node, and one with a bad token gets the node's `401` and counts against that device alone.
+  - Under the firewall the installer only explains: allowing node needs `sudo`, which it never runs.
+- Manual check from a phone: not yet made. It needs the certificate trusted on the phone, which [116](116-trust-certificate-on-devices.md) shows how to do. On this Mac, `https://<name>.local:7443/api/ping` answers `200` over the trusted certificate.

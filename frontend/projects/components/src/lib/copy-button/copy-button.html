@@ -1,7 +1,7 @@
 <button
   type="button"
   class="copy-button__button"
-  [attr.aria-label]="done() ? 'Copied' : compact() ? label() : null"
+  [attr.aria-label]="done() ? 'Copied' : compact() ? label() : name() || null"
   [attr.title]="compact() ? label() : null"
   (click)="copy()"
 >

@@ -1,4 +1,4 @@
-// Traces to: L2-055 (AC1-AC6), L2-063 AC6. The real app in Chromium at each breakpoint, with the node's API stubbed.
+// Traces to: L2-055 (AC1-AC6), L2-063 AC6, L2-059 AC8, L2-076 AC8. The real app in Chromium at each breakpoint, with the node's API stubbed.
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { CLIENT_JOBS, stubApi } from './stub-api';
@@ -226,6 +226,23 @@ test.describe('Responsive layouts (L2-055)', () => {
       expect(value.height).toBeGreaterThan(24); // it wraps onto more lines rather than overflowing
       await expect(dialog.getByRole('button', { name: 'Copy' })).toBeInViewport();
       await expectNoPageScroll(page);
+    });
+  }
+
+  // L2-076 AC8: the Network section under 576 px, in either theme.
+  for (const scheme of ['dark', 'light'] as const) {
+    test(`under 576 px the Network section wraps the address and keeps Copy and the switch on screen (${scheme})`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.setViewportSize({ width: 320, height: 700 });
+      await stubApi(page, { network: { homeNetwork: true } });
+      await page.goto('/settings/network');
+      await expect(page.getByText('Harbour Labs 5G can send jobs')).toBeVisible();
+      await expectNoPageScroll(page);
+      const copy = (await page.getByRole('button', { name: 'Copy address' }).boundingBox())!;
+      const toggle = (await page.getByRole('switch', { name: 'Home-network access' }).boundingBox())!;
+      expect(copy.x + copy.width).toBeLessThanOrEqual(320);
+      expect(toggle.x + toggle.width).toBeLessThanOrEqual(320);
+      await expect(page.getByRole('tab', { name: 'Network' }).or(page.getByRole('link', { name: 'Network' })).first()).toBeVisible();
     });
   }
 

@@ -1,0 +1,10 @@
+@if (address(); as value) {
+  <code class="address-field__value">{{ value }}</code>
+  <tutti-copy-button [text]="value" [name]="copyName()" [announce]="announce()" />
+} @else {
+  <tutti-icon class="address-field__empty-icon" name="wifi-off" aria-hidden="true" />
+  <div class="address-field__empty-text">
+    <p class="address-field__empty-title">{{ emptyTitle() }}</p>
+    <p class="address-field__empty-help"><ng-content /></p>
+  </div>
+}

@@ -154,6 +154,8 @@ render_gateway_plist() {
     <string>${app}/gateway/local-ca.sh</string>
     <key>TUTTI_NETWORK_PORT</key>
     <string>7443</string>
+    <key>TUTTI_NETWORK_STATE</key>
+    <string>${app}/home-network.json</string>
   </dict>
   <key>LimitLoadToSessionType</key>
   <string>Aqua</string>

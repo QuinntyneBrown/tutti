@@ -146,11 +146,18 @@ export const FAILED_CALLBACK_JOB = {
   },
 };
 
+/** The Network section (L2-076): this Mac's name and address, the Wi-Fi it is on, and the switch, off until turned on. */
+export const NETWORK = { hostname: 'adas-macbook-pro.local', address: '192.168.1.24', port: 7443, wifi: 'Harbour Labs 5G', homeNetwork: false };
+
 /** The token POST /api/client-tokens hands out, once. */
 export const NEW_TOKEN = 'tutti_4b7e9c21Qm8xV2kR5nL0pZ3aW7yD1sH6jF9tB4cE9xY';
 
 /** Answers the node's API the way a member of Studio with one peer and seven jobs, two from clients, sees it. */
-export async function stubApi(page: Page, options: { jobs?: typeof JOBS; factory?: object | null; clientTokens?: object[] } = {}) {
+export async function stubApi(
+  page: Page,
+  options: { jobs?: typeof JOBS; factory?: object | null; clientTokens?: object[]; network?: Partial<typeof NETWORK> | 'error' } = {},
+) {
+  const network = options.network === 'error' ? null : { ...NETWORK, ...options.network };
   const jobs: (typeof JOBS[number] & { draft?: object })[] = options.jobs ?? [...JOBS, ...CLIENT_JOBS, SCHEMA_JOB, KEY_JOB, WAITING_JOB, CALLBACK_JOB, RETRYING_CALLBACK_JOB, FAILED_CALLBACK_JOB];
   await page.route('**/api/**', async (route) => {
     const url = new URL(route.request().url());
@@ -164,6 +171,15 @@ export async function stubApi(page: Page, options: { jobs?: typeof JOBS; factory
         : json(options.factory ?? { ...FACTORY, status: 'member' });
     if (path === '/api/node') return json(NODE);
     if (path === '/api/node/settings') return json(SETTINGS);
+    // L2-076: the switch takes a moment to save, so "Turning on…" shows.
+    if (path === '/api/node/network') {
+      if (!network) return route.fulfill({ status: 503, json: { status: 503, title: 'Service unavailable' } });
+      if (route.request().method() === 'PUT') {
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        network.homeNetwork = route.request().postDataJSON().homeNetwork === true;
+      }
+      return json(network);
+    }
     if (path === '/api/factory/join-code') return json({ joinCode: JOIN_CODE });
     if (path === '/api/peers') return json([peer()]);
     if (path === '/api/health') return json({ status: 'Healthy', mesh: { status: 'Healthy', mode: 'connected', onlinePeers: 1, group: '239.255.77.77:47700' } });

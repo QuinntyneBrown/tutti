@@ -52,6 +52,17 @@ describe('CopyButton', () => {
     expect(live.textContent?.trim()).toBe('');
   });
 
+  it('a fuller name starts with the visible label, and gives way to "Copied"', async () => {
+    const { fixture } = await render();
+    const named = (fixture.nativeElement.querySelectorAll('tutti-copy-button')[2] as HTMLElement).querySelector('button')!;
+    expect(named.textContent?.trim()).toBe('Copy');
+    expect(named.getAttribute('aria-label')).toBe('Copy token');
+
+    named.click();
+    fixture.detectChanges();
+    expect(named.getAttribute('aria-label')).toBe('Copied');
+  });
+
   it('compact is an icon button named by its label', async () => {
     const { compact } = await render();
     const button = compact.querySelector('button')!;

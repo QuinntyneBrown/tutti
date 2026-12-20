@@ -1,0 +1,29 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — The owner turns home network access on — Home network access
+
+actor Owner as o
+participant "NetworkPage" as page
+participant "HomeNetworkStore (app)" as s
+participant "PUT /api/node/network" as api
+participant "HomeNetworkStore (node)" as n
+participant "home-network.json" as f
+participant "Gateway :7443" as g
+
+o -> page : presses the Home-network access switch
+page -> page : on = true, saving: "Turning on…", aria-busy
+page -> s : setHomeNetwork(true)
+s -> api : { homeNetwork: true }
+api -> n : Set(true)
+n -> f : write temp file, move into place
+n -> n : log "Home network access turned on"
+api --> s : 200 { hostname, address, port, wifi, homeNetwork: true }
+s --> page : network
+page -> page : "Saved. Home-network access is on."
+...the next connection from the home network...
+g -> f : readHomeNetwork() = true
+@enduml

@@ -6,7 +6,7 @@ import { FactoryPage } from './factory/factory-page/factory-page';
  * /welcome is the onboarding page (L2-035) for a computer in no factory; every other route
  * redirects there until it is in one. /jobs is the factory page, with /settings the settings
  * drawer (L2-040) over it, loaded lazily (L2-052). /jobs/:id is the job's own page (L2-038) and
- * /settings/clients the Settings page (L2-059), pages of their own.
+ * /settings/clients and /settings/network the Settings page (L2-059, L2-076), pages of their own.
  */
 export const routes: Routes = [
   {
@@ -21,6 +21,13 @@ export const routes: Routes = [
     title: 'Clients · Settings · Tutti',
     canActivate: [memberGuard],
     loadComponent: () => import('./settings/clients-page/clients-page').then((m) => m.ClientsPage),
+  },
+  {
+    // The Network section (L2-076): the address client programs use, and who may connect.
+    path: 'settings/network',
+    title: 'Network · Settings · Tutti',
+    canActivate: [memberGuard],
+    loadComponent: () => import('./settings/network-page/network-page').then((m) => m.NetworkPage),
   },
   {
     // The job's own page (L2-038): its own page, not a drawer over the factory page.

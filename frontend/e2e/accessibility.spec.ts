@@ -1,4 +1,4 @@
-// Traces to: L2-056 (AC1, AC2, AC4, AC5), L2-063 (AC6, AC7), L2-073 AC8, L2-074 (AC6, AC7). axe-core, the keyboard and reduced motion in the real app in Chromium.
+// Traces to: L2-056 (AC1, AC2, AC4, AC5), L2-063 (AC6, AC7), L2-073 AC8, L2-074 (AC6, AC7), L2-076 (AC7, AC8). axe-core, the keyboard and reduced motion in the real app in Chromium.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { stubApi } from './stub-api';
@@ -26,6 +26,11 @@ const STATES: State[] = [
   { name: 'a missing job', url: '/jobs/zz', ready: (p) => p.getByRole('heading', { name: 'Job not found' }) },
   { name: 'the job board filtered by sender', url: '/jobs?sender=0f8c1c1e-0000-4000-8000-000000000002', ready: (p) => p.locator('.job-filters__sender') },
   { name: 'the settings drawer', url: '/settings', ready: (p) => p.getByRole('dialog', { name: 'This computer' }) },
+  // L2-076 AC8: the Network section with home network access off and on, with no network, and when it can't load.
+  { name: 'the Network settings page', url: '/settings/network', ready: (p) => p.getByRole('switch', { name: 'Home-network access' }) },
+  { name: 'the Network settings page with home network access on', url: '/settings/network', options: { network: { homeNetwork: true } }, ready: (p) => p.getByText('Harbour Labs 5G can send jobs') },
+  { name: 'the Network settings page with no network', url: '/settings/network', options: { network: { address: undefined, wifi: undefined } }, ready: (p) => p.getByText('No address yet') },
+  { name: "the Network settings page when it can't load", url: '/settings/network', options: { network: 'error' }, ready: (p) => p.getByRole('button', { name: 'Try again' }) },
   {
     name: 'the New job dialog',
     url: '/jobs',
@@ -235,6 +240,22 @@ test.describe('Accessibility (L2-056)', () => {
       await expect(page.locator('.callback-status__action button')).toHaveText('Sending…');
       await expect(page.getByRole('status').filter({ hasText: 'Callback sent.' })).toContainText('nightly-build confirmed it at');
       await expect(page.locator('.callback-status__attempt')).toHaveCount(6);
+    });
+
+    // L2-076 AC2, AC7: off until the owner turns it on, from the keyboard; focus stays on the switch.
+    test('Home-network access turns on from the keyboard', async ({ page }) => {
+      await page.goto('/settings/network');
+      const toggle = page.getByRole('switch', { name: 'Home-network access' });
+      await expect(toggle).toHaveAttribute('aria-checked', 'false');
+      await expect(page.getByText('Only programs on this computer can send jobs. Other devices are refused.')).toBeVisible();
+      await tabTo(page, (el) => el.getAttribute('role') === 'switch');
+      await expectVisibleFocus(page);
+      await page.keyboard.press('Space');
+      await expect(page.getByText('Turning on…')).toBeVisible();
+      await expect(page.getByText('Saved. Home-network access is on.')).toBeVisible();
+      await expect(toggle).toHaveAttribute('aria-checked', 'true');
+      await expect(toggle).toBeFocused();
+      await expect(page.getByText('Phones, tablets and computers on Harbour Labs 5G can send jobs.')).toBeVisible();
     });
 
     test('the status tabs move with the arrow keys', async ({ page }) => {

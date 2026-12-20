@@ -15,6 +15,13 @@ export const NAVIGATION_ICONS = {
     { path: 'M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3' },
     { path: 'M12 12V8' },
   ],
+  // The Network section's Who can connect (MP Settings Network): home network, internet, refused.
+  house: [
+    { path: 'M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8' },
+    { path: 'M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z' },
+  ],
+  globe: [{ circle: [12, 12, 10] }, { path: 'M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20' }, { path: 'M2 12h20' }],
+  lock: [{ rect: [3, 11, 18, 11, 2] }, { path: 'M7 11V7a5 5 0 0 1 10 0v4' }],
   'chevron-left': [{ path: 'm15 18-6-6 6-6' }],
   'chevron-right': [{ path: 'm9 18 6-6-6-6' }],
   'key-round': [

@@ -1,0 +1,18 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System context — Home network access
+
+Person(owner, "Owner", "Settings > Network in the Tutti app on this Mac")
+Person_Ext(phone, "Phone on the home Wi-Fi", "A client program with a token")
+Person_Ext(internet, "Anyone on the internet", "A forwarded port, another network")
+System(gw, "Tutti gateway", "Port 7443: this Mac always, the home network while the switch is on")
+System(node, "Tutti node", "127.0.0.1:7700 only")
+SystemDb(file, "home-network.json", "The switch, in the node's data folder")
+Rel(owner, node, "PUT /api/node/network { homeNetwork }", "via tutti.local:443")
+Rel(node, file, "writes")
+Rel(gw, file, "reads for each connection")
+Rel(phone, gw, "https://<name>.local:7443/api/... Bearer token")
+Rel(gw, node, "Tutti-Network: home, X-Forwarded-For")
+Rel(internet, gw, "closed before the TLS handshake")
+@enduml

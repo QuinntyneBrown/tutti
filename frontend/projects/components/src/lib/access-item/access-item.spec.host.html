@@ -1,0 +1,16 @@
+<ul tutti-access-list>
+  <li
+    tutti-access-item
+    icon="house"
+    heading="Home network"
+    switchLabel="Home-network access"
+    [on]="on()"
+    [busy]="busy()"
+    progress="Turning on…"
+    [saved]="saved()"
+    (toggleRequest)="requests.push($event)"
+  >
+    Only programs on this computer can send jobs. Other devices are refused.
+  </li>
+  <li tutti-access-item icon="globe" heading="Internet" answer="Refused">Always refused.</li>
+</ul>

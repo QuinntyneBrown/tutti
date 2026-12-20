@@ -64,6 +64,9 @@ public static class NodeApp
         builder.Services.AddSingleton<IdempotencyKeys>();
         builder.Services.AddSingleton<Callbacks.CallbackSecrets>(); // L2-073
         builder.Services.AddSingleton<IHostResolver, Adapters.SystemHostResolver>();
+        // L2-076: the Network section's address and the switch for home network access.
+        builder.Services.AddSingleton<Settings.HostNetwork>();
+        builder.Services.AddSingleton<Settings.HomeNetworkStore>();
         builder.Services.AddSingleton<ICallbackTransport, Adapters.HttpCallbackTransport>();
         builder.Services.AddSingleton<Callbacks.CallbackDispatcher>();
         builder.Services.AddHostedService(sp => sp.GetRequiredService<Callbacks.CallbackDispatcher>());
@@ -155,12 +158,14 @@ public static class NodeApp
         var files = new PhysicalFileProvider(webRoot);
         var shell = new AppShell(files, app.Services.GetRequiredService<LocalSession>());
 
-        // L2-047: Host, Origin and CSRF checks plus security headers, before anything else.
+        // L2-076: what the gateway passes on from the home network never has a session, and needs a token.
+        app.UseMiddleware<HomeNetworkGuard>();
+        // L2-047: Host, Origin and CSRF checks plus security headers.
         app.UseMiddleware<LocalApiProtection>();
         app.UseMiddleware<ClientAuthentication>(); // L2-060: Bearer tokens for client programs
         app.UseStaticFiles(new StaticFileOptions { FileProvider = new ShellHidingFileProvider(files) });
 
-        app.MapGroup("/api").MapNodeEndpoints().MapJobEndpoints().MapEventEndpoints().MapFactoryEndpoints().MapClientTokenEndpoints().MapClientEndpoints();
+        app.MapGroup("/api").MapNodeEndpoints().MapJobEndpoints().MapEventEndpoints().MapFactoryEndpoints().MapClientTokenEndpoints().MapClientEndpoints().MapNetworkEndpoints();
         app.MapFallback("/api/{**path}", () => Results.NotFound());
 
         // L2-042 AC2: "/" and any other path is a client-side route, so it gets the app shell.

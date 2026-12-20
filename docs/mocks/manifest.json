@@ -210,6 +210,27 @@
       ]
     },
     {
+      "id": "settings-network",
+      "kind": "page",
+      "title": "Settings · Network",
+      "route": "/settings/network",
+      "states": [
+        "default",
+        "off",
+        "loading",
+        "empty",
+        "error",
+        "busy",
+        "saved"
+      ],
+      "requirements": [
+        "L2-076",
+        "L2-059",
+        "L2-055",
+        "L2-056"
+      ]
+    },
+    {
       "id": "job",
       "kind": "page",
       "title": "Job",

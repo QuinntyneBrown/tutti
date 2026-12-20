@@ -1,0 +1,22 @@
+<tutti-icon class="access-list__icon" [name]="icon()" aria-hidden="true" />
+<div class="access-list__text">
+  <p class="access-list__heading">{{ heading() }}</p>
+  <p class="access-list__description"><ng-content /></p>
+  @if (!answer()) {
+    <div class="access-list__status" aria-live="polite">
+      @if (busy() && progress()) {
+        <span class="access-list__progress"><tutti-icon name="loader" aria-hidden="true" />{{ progress() }}</span>
+      } @else if (!busy() && saved()) {
+        <span class="access-list__saved"><tutti-icon name="circle-check" aria-hidden="true" />{{ saved() }}</span>
+      }
+    </div>
+  }
+</div>
+@if (answer()) {
+  <span class="access-list__answer"><tutti-icon name="lock" aria-hidden="true" />{{ answer() }}</span>
+} @else {
+  <div class="access-list__control" [class.access-list__control--busy]="busy()" [attr.aria-busy]="busy() || null">
+    <span class="access-list__state" [class.access-list__state--on]="on()" aria-hidden="true">{{ on() ? 'On' : 'Off' }}</span>
+    <tutti-switch class="access-list__switch" [label]="switchLabel() || heading()" manual [checked]="on()" (toggleRequest)="request($event)" />
+  </div>
+}

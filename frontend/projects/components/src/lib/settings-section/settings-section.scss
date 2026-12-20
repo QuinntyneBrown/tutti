@@ -1,0 +1,50 @@
+// One part of a Settings section: a 1px line, 24px above and below, the heading column from 768 px.
+:host {
+  display: grid;
+  gap: var(--space-3) var(--space-10);
+  padding-block: var(--space-6);
+  border-block-start: var(--border-width-hairline) solid var(--color-border-default);
+}
+
+:host(.settings-section--last) {
+  padding-block-end: 0;
+}
+
+.settings-section__intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.settings-section__heading {
+  margin: 0;
+  // MP text-sm font-semibold: 14px on 20px.
+  font: var(--font-weight-semibold) var(--font-size-sm) / var(--space-5) var(--font-family-sans);
+  color: var(--color-fg-default);
+}
+
+.settings-section__hint {
+  margin: 0;
+  font: var(--font-weight-regular) var(--font-size-sm) / var(--space-5) var(--font-family-sans);
+  color: var(--color-fg-muted);
+}
+
+.settings-section__body {
+  min-inline-size: 0;
+}
+
+.settings-section__skeleton-heading {
+  inline-size: 6rem;
+}
+
+.settings-section__skeleton-hint {
+  inline-size: 10rem;
+  block-size: 0.75rem;
+}
+
+// From 768 px (--layout-breakpoint-md): the heading and hint in a 13rem column on the left.
+@media (min-width: 48rem) {
+  :host {
+    grid-template-columns: 13rem minmax(0, 1fr);
+  }
+}

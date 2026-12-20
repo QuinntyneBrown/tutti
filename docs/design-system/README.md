@@ -120,6 +120,9 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 | [Output log](components/output-log.html) | Live agent output with clock times | live, finished, failed | streaming, scrolled up |
 | [Settings parts](components/settings-parts.html) | Setting row, toggle tags, agent check, join code | setting row, toggle tags, agent check, join code | on/off, masked/revealed |
 | [Settings layout](components/settings-layout.html) | The Settings page frame: back link, sections, heading | side nav, tabs | current section |
+| [Settings section](components/settings-section.html) | A part of a section: heading and hint beside the content | last | loading |
+| [Address field](components/address-field.html) | The address a client uses, in mono, with Copy | empty | copied |
+| [Access list](components/access-list.html) | Who may reach Tutti: a switch or a fixed answer | switch row, fixed row | off, on, busy, saved |
 | [Page layout](components/page-layout.html) | A page of its own under the factory: the Jobs link back and one column | — | back link hover |
 | [Schema check](components/schema-check.html) | Whether a job's JSON output matched the schema it asked for | — | no schema, not checked yet, matched, didn't match, not checked |
 | [Callback status](components/callback-status.html) | Where a job sends its signed callback, and whether the client heard | — | no callback, not sent yet, sent, failed, failed without sending |

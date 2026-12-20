@@ -1,0 +1,64 @@
+<tutti-settings-layout
+  [sections]="sections"
+  current="network"
+  [factoryName]="factoryName()"
+  [description]="description"
+  backHref="/jobs"
+  brandHref="/jobs"
+  (navigate)="go($event)"
+  (back)="back($event)"
+>
+  @switch (store.state()) {
+    @case ('loading') {
+      <div aria-busy="true" aria-label="Loading network settings" role="status">
+        <section tutti-settings-section loading>
+          <tutti-skeleton class="network__skeleton-box" />
+        </section>
+        <section tutti-settings-section loading last>
+          <tutti-skeleton class="network__skeleton-box network__skeleton-box--tall" />
+        </section>
+      </div>
+    }
+    @case ('error') {
+      <div class="network__error">
+        <tutti-inline-message tone="danger" lead="Couldn't read this computer's network settings.">
+          Tutti's local service didn't answer. Nothing has changed; clients keep working as before.
+        </tutti-inline-message>
+        <button tutti-button variant="secondary" (click)="store.load()"><tutti-icon name="refresh-cw" aria-hidden="true" />Try again</button>
+      </div>
+    }
+    @default {
+      <section tutti-settings-section heading="Address" hint="Put this in a client's settings, with its token.">
+        <tutti-address-field [address]="address()">
+          This computer isn't on a network. Connect it to Wi-Fi or Ethernet and its address appears here.
+        </tutti-address-field>
+        @if (fallback(); as fallback) {
+          <p class="network__fallback">
+            If a device can't find <span class="network__fallback-name">{{ fallback.hostname }}</span>, use
+            <span class="network__fallback-address">{{ fallback.address }}</span> instead. That number can change when the router restarts.
+          </p>
+        }
+      </section>
+      <section tutti-settings-section heading="Who can connect" hint="Every request also needs a client token." last>
+        <ul tutti-access-list>
+          <li
+            tutti-access-item
+            icon="house"
+            heading="Home network"
+            switchLabel="Home-network access"
+            [on]="on()"
+            [busy]="saving()"
+            [progress]="progress()"
+            [saved]="saved()"
+            (toggleRequest)="turn($event)"
+          >
+            {{ homeText() }}
+          </li>
+          <li tutti-access-item icon="globe" heading="Internet" answer="Refused">
+            Always refused. Requests from outside your home network never reach Tutti, and there's no setting to change that.
+          </li>
+        </ul>
+      </section>
+    }
+  }
+</tutti-settings-layout>

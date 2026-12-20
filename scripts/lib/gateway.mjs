@@ -26,10 +26,17 @@
 //   TUTTI_TLS_DIR by network-cert.mjs, names tutti.local, <name>.local and the
 //   address; both HTTPS listeners serve it and take a new one without a restart.
 //
+// - Home network access (L2-076): while the switch in TUTTI_NETWORK_STATE (the node's home-network.json) is on,
+//   the network listener also accepts devices on the home network (home-network.mjs). From them it passes on only
+//   /api/ requests that carry a token, marked "Tutti-Network: home" with the device's address in
+//   X-Forwarded-For, replacing whatever the request said; it drops their cookies both ways, answers 401 without a
+//   token and 403 for the app. Every other connection, and every connection while the switch is off, is closed
+//   before the TLS handshake. tutti.local, on 443, still answers only this computer.
+//
 // Every listener binds TUTTI_GATEWAY_BIND (default 127.0.0.1). macOS lets a
 // user bind port 443 only on the wildcard address, so with "::" or "0.0.0.0"
 // every connection whose peer is not this computer is dropped before it is read:
-// loopback, and on the network listener also the Mac's own network addresses.
+// loopback, and on the network listener also the Mac's own network addresses and the home network.
 // TLS material comes from TUTTI_TLS_DIR, or TUTTI_TLS_CERT and TUTTI_TLS_KEY (see docs/hosting-macos.md).
 
 import http from 'node:http';
@@ -40,6 +47,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createIssuesViewerHandler } from './issues-viewer-handler.mjs';
 import { NETWORK_CHECK_MS, NETWORK_PORT, createCertificateKeeper, readNetwork } from './network-cert.mjs';
+import { acceptsPeer, normalizePeer, readHomeNetwork } from './home-network.mjs';
 
 export const LOOPBACK = '127.0.0.1';
 export const COOKIE_PREFIX = '__Host-Tutti';
@@ -108,6 +116,8 @@ export function fromHostCookies(cookieHeader) {
  *   httpsPort?: number,
  *   publicHostname?: string,
  *   upstreamHost?: string,
+ *   peerOf?: (socket: import('node:net').Socket) => string | undefined,
+ *   fromThisComputer?: (peer: string) => boolean,
  * }} options
  */
 export function createGateway(options = {}) {
@@ -120,14 +130,19 @@ export function createGateway(options = {}) {
   const upstreamHost = (options.upstreamHost || '').trim();
   const appHost = Boolean(publicHostname && upstreamHost);
   const publicOrigin = `https://${publicHostname}${httpsPort === 443 ? '' : `:${httpsPort}`}`;
+  const peerOf = options.peerOf ?? ((socket) => socket.remoteAddress);
+  const fromThisComputer = options.fromThisComputer ?? isLoopbackPeer;
 
   const isIssuesRequest = (req) => issuesHandler !== null && requestHostname(req) === issuesHostname;
 
   // L2-075: the Mac's network name and address, answered on the network listener.
   let network = { name: '', address: '' };
 
-  /** `origin` is the public origin the request came to, for an app-host or network request; null otherwise. */
-  function proxyToApi(req, res, origin = appHost ? publicOrigin : null) {
+  /**
+   * `origin` is the public origin the request came to, for an app-host or network request; null otherwise. `via`
+   * says who sent it on the network listener: the device's address, and whether it is on the home network (L2-076).
+   */
+  function proxyToApi(req, res, origin = appHost ? publicOrigin : null, via = {}) {
     const headers = {};
     for (const [k, v] of Object.entries(req.headers)) {
       if (!HOP_BY_HOP.has(k.toLowerCase())) headers[k] = v;
@@ -141,7 +156,13 @@ export function createGateway(options = {}) {
     }
     headers['x-forwarded-proto'] = 'https';
     headers['x-forwarded-host'] = req.headers.host || '';
-    headers['x-forwarded-for'] = req.socket.remoteAddress || LOOPBACK;
+    headers['x-forwarded-for'] = via.peer || req.socket.remoteAddress || LOOPBACK;
+    // L2-076 AC6: only the gateway says a request comes from the home network, and it never sends on a device's cookie.
+    delete headers['tutti-network'];
+    if (via.home) {
+      headers['tutti-network'] = 'home';
+      delete headers.cookie;
+    }
 
     const client = apiUrl.protocol === 'https:' ? https : http;
     const upstream = client.request(
@@ -158,7 +179,9 @@ export function createGateway(options = {}) {
         for (const [k, v] of Object.entries(up.headers)) {
           if (HOP_BY_HOP.has(k.toLowerCase())) continue;
           const name = k.toLowerCase();
-          if (name === 'set-cookie') out[k] = origin ? v : [].concat(v).map(toHostCookie);
+          if (name === 'set-cookie') {
+            if (!via.home) out[k] = origin ? v : [].concat(v).map(toHostCookie);
+          }
           else if (origin && name === 'location') out[k] = String(v).replace(`http://${upstreamHost}`, origin);
           else out[k] = v;
         }
@@ -173,7 +196,7 @@ export function createGateway(options = {}) {
       const retries = req.gatewayRetries ?? 0;
       if (err.code === 'ECONNREFUSED' && (req.method === 'GET' || req.method === 'HEAD') && retries < 120 && !res.headersSent) {
         req.gatewayRetries = retries + 1;
-        setTimeout(() => proxyToApi(req, res, origin), 500);
+        setTimeout(() => proxyToApi(req, res, origin, via), 500);
         return;
       }
       if (!res.headersSent) {
@@ -208,7 +231,8 @@ export function createGateway(options = {}) {
 
   /**
    * Network listener handler (L2-075): only the Mac's network name and address (421 otherwise), and only an Origin
-   * that is the address the request came to (403 otherwise), proxied as the app host is.
+   * that is the address the request came to (403 otherwise), proxied as the app host is. From another device on
+   * the home network (L2-076) only an /api/ request with a token gets through, marked as from the home network.
    */
   function handleNetworkRequest(req, res) {
     const hostname = requestHostname(req);
@@ -216,7 +240,19 @@ export function createGateway(options = {}) {
     if (!upstreamHost || !names.includes(hostname)) return refuse(res, 421, 'Misdirected Request');
     const origin = `https://${req.headers.host}`;
     if (req.headers.origin && req.headers.origin !== origin) return refuse(res, 403, 'Forbidden');
-    proxyToApi(req, res, origin);
+    const peer = normalizePeer(peerOf(req.socket));
+    const home = !fromThisComputer(peer);
+    if (home) {
+      const url = new URL(req.url || '/', 'https://device');
+      if (!url.pathname.startsWith('/api/')) return refuse(res, 403, "Forbidden: the Tutti app opens only on the computer it runs on.");
+      const bearer = /^bearer\s+\S/i.test(String(req.headers.authorization || ''));
+      if (!bearer && !url.searchParams.has('access_token')) {
+        res.writeHead(401, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'WWW-Authenticate': 'Bearer realm="tutti"' });
+        res.end('Send a client token: Authorization: Bearer <token>.');
+        return;
+      }
+    }
+    proxyToApi(req, res, origin, { peer, home });
   }
 
   /** The name and address the network listener answers. */
@@ -258,6 +294,7 @@ export function configFromEnv(env = process.env) {
     caScript: env.TUTTI_CA_SCRIPT || '',
     networkPort: Number(env.TUTTI_NETWORK_PORT || NETWORK_PORT),
     networkCheckMs: NETWORK_CHECK_MS,
+    networkStateFile: env.TUTTI_NETWORK_STATE || '',
   };
 }
 
@@ -268,11 +305,16 @@ export function ownAddresses(interfaces = os.networkInterfaces()) {
 
 /**
  * Start the HTTPS and HTTP listeners on the bind address, accepting loopback peers only, and with TUTTI_TLS_DIR
- * the network listener, which also accepts the Mac's own addresses (L2-075). `deps` lets tests stand in for the
- * network name and address and for this computer's addresses.
+ * the network listener, which also accepts the Mac's own addresses (L2-075) and, while the switch is on, the home
+ * network (L2-076). `deps` lets tests stand in for the network name and address, the Mac's interfaces and
+ * addresses, and the address a connection comes from.
  */
 export function startGateway(config = configFromEnv(), deps = {}) {
-  const gateway = createGateway(config);
+  const interfaces = deps.interfaces ?? (() => os.networkInterfaces());
+  const own = deps.ownAddresses ?? (() => ownAddresses(interfaces()));
+  const peerOf = deps.peerAddress ?? ((socket) => socket.remoteAddress);
+  const fromThisComputer = (peer) => isLoopbackPeer(peer) || own().has(normalizePeer(peer));
+  const gateway = createGateway({ ...config, peerOf, fromThisComputer });
   const servers = [];
   const keeper = config.tlsDir
     ? createCertificateKeeper({
@@ -295,7 +337,7 @@ export function startGateway(config = configFromEnv(), deps = {}) {
   const bind = config.bindAddress || LOOPBACK;
   for (const server of [httpsServer, httpServer]) {
     server.on('connection', (socket) => {
-      if (!isLoopbackPeer(socket.remoteAddress)) socket.destroy();
+      if (!isLoopbackPeer(peerOf(socket))) socket.destroy();
     });
   }
   httpsServer.listen(config.httpsPort, bind);
@@ -304,13 +346,14 @@ export function startGateway(config = configFromEnv(), deps = {}) {
   let networkServer = null;
   let timer = null;
   if (keeper?.current && Number.isInteger(config.networkPort)) {
-    const own = deps.ownAddresses ?? (() => ownAddresses());
     networkServer = https.createServer({ cert: tls.cert, key: tls.key }, gateway.handleNetworkRequest);
     servers.push(networkServer);
     networkServer.on('connection', (socket) => {
-      const peer = String(socket.remoteAddress || '').replace(/^::ffff:/i, '').toLowerCase();
-      // Only this Mac for now: calls from the home network arrive with L2-076.
-      if (!isLoopbackPeer(peer) && !own().has(peer)) socket.destroy();
+      const peer = peerOf(socket);
+      if (fromThisComputer(peer)) return;
+      // L2-076: the home network only while the owner has turned it on; closed before the TLS handshake otherwise.
+      const homeNetwork = readHomeNetwork(config.networkStateFile);
+      if (!acceptsPeer(peer, { homeNetwork, interfaces: interfaces(), address: keeper.current.address })) socket.destroy();
     });
     networkServer.listen(config.networkPort, bind);
     timer = setInterval(() => {

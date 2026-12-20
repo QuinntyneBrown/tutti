@@ -1045,6 +1045,56 @@ a.clients__name:hover, button.clients__name:hover { text-decoration: underline; 
 .revoke-client__name { color: var(--color-fg-default); font-weight: var(--font-weight-semibold); }
 @media (min-width: 62rem) { .clients__col-status { width: 10rem; } }
 
+/* Settings section (MP Settings Network Section, L2-076): a heading and hint beside the content from 768 px, under a 1px line. */
+.settings-section { display: grid; gap: var(--space-3) var(--space-10); padding-block: var(--space-6); border-top: 1px solid var(--color-border-default); }
+.settings-section--last { padding-block-end: 0; }
+.settings-section__heading { margin: 0; font: var(--font-weight-semibold) var(--font-size-sm) / var(--space-5) var(--font-family-sans); color: var(--color-fg-default); }
+.settings-section__hint { margin: var(--space-1) 0 0; font: var(--font-weight-regular) var(--font-size-sm) / var(--space-5) var(--font-family-sans); color: var(--color-fg-muted); }
+.settings-section__body { min-width: 0; }
+.settings-section--loading .settings-section__intro { display: flex; flex-direction: column; gap: var(--space-2); }
+@media (min-width: 48rem) { .settings-section { grid-template-columns: 13rem minmax(0, 1fr); } }
+
+/* Address field (MP Settings Network Address, L2-076): the address a client uses, in mono, with Copy; dashed with a note when there is none. */
+.address-field { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: calc(var(--space-1) * 2.5) calc(var(--space-1) * 2.5) calc(var(--space-1) * 2.5) var(--space-4); border: 1px solid var(--color-border-default); border-radius: var(--radius-lg); background: var(--color-bg-surface); }
+.address-field__value { flex: 1; min-width: 0; padding: 0; background: none; border: 0; font: var(--font-weight-regular) var(--font-size-md) / var(--space-6) var(--font-family-mono); color: var(--color-fg-default); word-break: break-all; }
+.address-field--empty { flex-wrap: nowrap; align-items: flex-start; gap: var(--space-3); padding: var(--space-4); border-style: dashed; background: none; }
+.address-field__empty-icon { flex: none; width: 1rem; height: 1rem; margin-top: var(--space-0-5); color: var(--color-fg-muted); }
+.address-field__empty-text { min-width: 0; font: var(--font-weight-regular) var(--font-size-sm) / var(--space-5) var(--font-family-sans); color: var(--color-fg-muted); }
+.address-field__empty-title { margin: 0 0 var(--space-0-5); font-weight: var(--font-weight-semibold); color: var(--color-fg-default); }
+@media (min-width: 36rem) { .address-field__value { font-size: var(--font-size-lg); line-height: calc(var(--space-1) * 7); } }
+
+/* Access list (MP Settings Network Who can connect, L2-076): who may reach Tutti, one row each, with a switch or a fixed answer. */
+.access-list { margin: 0; padding: 0; overflow: hidden; list-style: none; border: 1px solid var(--color-border-default); border-radius: var(--radius-lg); }
+.access-list__item { display: flex; align-items: flex-start; gap: var(--space-3); padding: calc(var(--space-1) * 3.5) var(--space-4); }
+.access-list__item + .access-list__item { border-top: 1px solid var(--color-border-default); }
+.access-list__item--fixed { background: var(--color-bg-surface); }
+.access-list__icon { flex: none; width: 1rem; height: 1rem; margin-top: var(--space-0-5); color: var(--color-fg-muted); }
+.access-list__text { flex: 1; min-width: 0; }
+.access-list__heading { margin: 0; font: var(--font-weight-semibold) var(--font-size-sm) / var(--space-5) var(--font-family-sans); color: var(--color-fg-default); }
+.access-list__description { margin: var(--space-0-5) 0 0; font: var(--font-weight-regular) var(--font-size-sm) / var(--space-5) var(--font-family-sans); color: var(--color-fg-muted); }
+.access-list__status { min-height: var(--space-5); margin-top: calc(var(--space-1) * 1.5); font: var(--font-weight-regular) var(--font-size-xs) / var(--space-5) var(--font-family-sans); }
+.access-list__progress, .access-list__saved { display: inline-flex; align-items: center; gap: calc(var(--space-1) * 1.5); }
+.access-list__progress { color: var(--color-fg-muted); }
+.access-list__saved { color: var(--color-success-fg); }
+.access-list__progress .icon, .access-list__saved .icon, .access-list__answer .icon { width: 0.875rem; height: 0.875rem; }
+.access-list__progress .icon { animation: spin 0.8s linear infinite; }
+.access-list__control { display: flex; flex: none; align-items: center; gap: calc(var(--space-1) * 2.5); }
+.access-list__control--busy .switch__control { opacity: 0.6; }
+.access-list__state { width: var(--space-6); text-align: end; font: var(--font-weight-semibold) var(--font-size-sm) / var(--space-5) var(--font-family-sans); color: var(--color-fg-muted); }
+.access-list__state--on { color: var(--color-fg-default); }
+.access-list__answer { display: inline-flex; flex: none; align-items: center; gap: calc(var(--space-1) * 1.5); font: var(--font-weight-semibold) var(--font-size-sm) / var(--space-5) var(--font-family-sans); color: var(--color-fg-muted); }
+@media (prefers-reduced-motion: reduce) { .access-list__progress .icon { animation: none; } }
+
+/* Network section page (MP Settings Network, L2-076). */
+.network__fallback { margin: var(--space-3) 0 0; font: var(--font-weight-regular) var(--font-size-xs) / var(--space-4) var(--font-family-sans); color: var(--color-fg-muted); }
+.network__fallback-name { font-family: var(--font-family-mono); }
+.network__fallback-address { font-family: var(--font-family-mono); color: var(--color-fg-default); }
+.network__error { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-4); padding-top: var(--space-6); border-top: 1px solid var(--color-border-default); }
+.network__skeleton-heading { width: 6rem; }
+.network__skeleton-hint { width: 10rem; height: 0.75rem; }
+.network__skeleton-box { width: 100%; height: 3.5rem; border-radius: var(--radius-lg); }
+.network__skeleton-box--tall { height: 8rem; }
+
 /* Page layout (MP Job Detail, 099, L2-038): a page of its own under the factory. The app bar puts the back link
    first ("← Jobs"), then the lockup from 576 px, the factory name and the theme toggle; the content is at most 72rem. */
 .page-layout { display: flex; flex-direction: column; min-height: 100dvh; background-color: var(--color-bg-canvas); color: var(--color-fg-default); }

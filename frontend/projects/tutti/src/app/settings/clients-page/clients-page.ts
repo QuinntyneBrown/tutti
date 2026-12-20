@@ -10,7 +10,6 @@ import {
   TokenStatus,
   ToastService,
   type SettingsNavigateEvent,
-  type SettingsSectionLink,
 } from '@tutti/components';
 import { Clock } from '../../core/clock';
 import {
@@ -28,11 +27,7 @@ import { ClientDrawer } from '../client-drawer/client-drawer';
 import { ClientTokenDialog } from '../client-token-dialog/client-token-dialog';
 import { RevokeClientDialog } from '../revoke-client-dialog/revoke-client-dialog';
 import { NewClientDialog } from '../new-client-dialog/new-client-dialog';
-
-/** The Settings page's sections (L2-059). Network joins with issue 115. */
-export const SETTINGS_SECTIONS: readonly SettingsSectionLink[] = [
-  { id: 'clients', label: 'Clients', hint: 'Tokens for programs that send jobs', icon: 'plug', href: '/settings/clients' },
-];
+import { SETTINGS_SECTIONS, backToJobs, goToSection } from '../settings-sections';
 
 /** One row of the clients table, ready to show. */
 interface ClientRow {
@@ -141,14 +136,10 @@ export class ClientsPage {
   }
 
   protected go(event: SettingsNavigateEvent): void {
-    if (event.event.metaKey || event.event.ctrlKey || event.event.shiftKey) return;
-    event.event.preventDefault();
-    void this.router.navigateByUrl(event.section.href);
+    goToSection(this.router, event);
   }
 
   protected back(event: MouseEvent): void {
-    if (event.metaKey || event.ctrlKey || event.shiftKey) return;
-    event.preventDefault();
-    void this.router.navigateByUrl('/jobs');
+    backToJobs(this.router, event);
   }
 }

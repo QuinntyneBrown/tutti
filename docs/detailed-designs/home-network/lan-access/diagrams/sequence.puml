@@ -1,0 +1,33 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — A phone sends a job — Home network access
+
+participant "Phone\n192.168.1.50" as p
+participant "Gateway :7443" as g
+participant "home-network.json" as f
+participant "HomeNetworkGuard" as h
+participant "ClientAuthentication" as c
+participant "Jobs API" as j
+
+p -> g : TCP connect
+g -> f : readHomeNetwork()
+f --> g : true
+g -> g : acceptsPeer: private, same /24 as en0
+p -> g : TLS handshake (network.pem)
+p -> g : POST /api/jobs, Authorization: Bearer <token>
+g -> g : drop Cookie and any Tutti-Network
+g -> h : Tutti-Network: home, X-Forwarded-For: 192.168.1.50
+h -> h : no cookies, token present, under /api
+h -> c : next
+c -> c : token valid, a client route; limiter keyed by 192.168.1.50
+c -> j : next
+j --> p : 202 { jobId } (no Set-Cookie)
+== The same phone without a token, or from the internet ==
+p -> g : GET /api/jobs (no token)
+g --> p : 401 WWW-Authenticate: Bearer realm="tutti"
+note over g : 203.0.113.9 connects:\nsocket destroyed before TLS
+@enduml

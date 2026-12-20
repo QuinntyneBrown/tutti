@@ -1,0 +1,60 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title Class structure — Home network access
+
+package "Gateway (scripts/lib)" {
+  class "home-network.mjs" as hn <<module>> {
+    +acceptsPeer(peer, { homeNetwork, interfaces, address })
+    +readHomeNetwork(file)
+    +normalizePeer(address)
+  }
+  class "gateway.mjs" as gw <<module>> {
+    +handleNetworkRequest(req, res)
+    -proxyToApi(req, res, origin, via)
+    +startGateway(config, deps)
+  }
+}
+package "Node (backend)" {
+  class HomeNetworkGuard <<middleware>> {
+    +Header = "Tutti-Network"
+    +InvokeAsync(context)
+    +IsFromHomeNetwork(context)
+    +ClientAddress(context)
+  }
+  class NetworkEndpoints <<owner routes>> {
+    +GET /api/node/network
+    +PUT /api/node/network
+  }
+  class HostNetwork {
+    +Port = 7443
+    +ReadAsync(ct): HostNetworkInfo
+  }
+  class HomeNetworkStore {
+    +On: bool
+    +Set(on)
+  }
+  class ClientAuthentication <<middleware>>
+}
+package "App (frontend)" {
+  class NetworkPage <<component>> {
+    +turn(on)
+  }
+  class "HomeNetworkStore (core)" as fstore {
+    +load()
+    +setHomeNetwork(on)
+  }
+}
+gw --> hn
+NetworkEndpoints --> HostNetwork
+NetworkEndpoints --> HomeNetworkStore
+HostNetwork ..> "IProcessRunner, INetworkInterfaces" : seams
+ClientAuthentication ..> HomeNetworkGuard : ClientAddress
+NetworkPage --> fstore
+fstore ..> NetworkEndpoints : HTTP
+gw ..> HomeNetworkGuard : marks requests
+HomeNetworkStore ..> hn : home-network.json
+@enduml

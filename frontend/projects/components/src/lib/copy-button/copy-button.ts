@@ -26,8 +26,10 @@ import { Icon } from '../icon/icon';
 })
 export class CopyButton {
   readonly text = input.required<string>();
-  /** The button's accessible name before it is pressed. */
+  /** The button's visible label, and a compact one's accessible name, before it is pressed. */
   readonly label = input('Copy');
+  /** A fuller accessible name that starts with the visible label, such as "Copy address" (WCAG 2.5.3). */
+  readonly name = input('');
   readonly compact = input(false, { transform: booleanAttribute });
   /** What the live region says once copied. */
   readonly announce = input('Copied to the clipboard');

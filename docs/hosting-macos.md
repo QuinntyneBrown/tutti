@@ -73,7 +73,8 @@ never needs a restart.
 | `TUTTI_ISSUES_ROOT` | — | `<host-root>/data/issues-site` |
 | `TUTTI_TLS_DIR` | — | Tutti's local CA folder; the gateway keeps `network.pem`, naming `tutti.local`, `<name>.local` and the Mac's address, there and serves it on every HTTPS listener (L2-075) |
 | `TUTTI_CA_SCRIPT` | — | `installer/macos/local-ca.sh`, copied beside the gateway; issues that certificate |
-| `TUTTI_NETWORK_PORT` | `7443` | listener for `https://<name>.local:7443` and `https://<address>:7443`; the name and address are checked every 15 s |
+| `TUTTI_NETWORK_PORT` | `7443` | listener for `https://<name>.local:7443` and `https://<address>:7443`; the name and address are checked every 15 s. This Mac may always connect; the home network only while the switch is on (L2-076) |
+| `TUTTI_NETWORK_STATE` | — | the switch for home network access, `~/Library/Application Support/Tutti/home-network.json`, which the node writes from Settings > Network; missing means off |
 
 Requests for the issues host are answered by
 `scripts/lib/issues-viewer-handler.mjs`. They are never proxied to Tutti.Api
