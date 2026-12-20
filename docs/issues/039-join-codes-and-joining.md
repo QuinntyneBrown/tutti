@@ -1,6 +1,6 @@
 # 039 — Join codes and joining a factory
 
-**Status:** Open · **Type:** Slice · **Journey:** J03 · **Effort:** 3 days
+**Status:** Open · **Claimed by:** stream A · **Type:** Slice · **Journey:** J03 · **Effort:** 3 days
 
 Epic: [037 — Factory membership](037-epic-factory-membership.md)
 
