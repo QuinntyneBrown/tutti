@@ -43,8 +43,16 @@ public sealed class LedgerReplicator(
     PeerTable peers,
     RemoteEventGate gate,
     MeshMetrics metrics,
+    TimeProvider time,
     ILogger<LedgerReplicator> logger) : BackgroundService
 {
+    /// <summary>
+    /// Claim intents and claims are sent this many times in all, <see cref="RepeatEvery"/> apart, inside the 300 ms claim
+    /// window: a lost one would let two nodes each think they won (L2-045). Copies are stored once.
+    /// </summary>
+    public const int ClaimCopies = 3;
+    public static readonly TimeSpan RepeatEvery = TimeSpan.FromMilliseconds(60);
+
     private readonly Channel<LedgerEvent> _outbox = Channel.CreateUnbounded<LedgerEvent>(new UnboundedChannelOptions { SingleReader = true });
     private readonly Lock _gate = new();
     private ActiveMesh? _attached;
@@ -102,6 +110,7 @@ public sealed class LedgerReplicator(
         try
         {
             await mesh.Transport.SendMulticastAsync(mesh.Sender.Seal(new LedgerEvents(payload)), ct);
+            if (e is JobClaimIntent or JobClaimed) _ = RepeatAsync(mesh, payload, ct);
             return;
         }
         catch (MessageTooLargeException) { }
@@ -118,6 +127,21 @@ public sealed class LedgerReplicator(
             if (!IPAddress.TryParse(peer.Address, out var address)) continue;
             _ = SendAsync(mesh, peer.NodeId, new IPEndPoint(address, peer.Port), payload, e);
         }
+    }
+
+    // Each copy is sealed afresh, so the replay guard takes it as a new datagram.
+    private async Task RepeatAsync(ActiveMesh mesh, byte[] payload, CancellationToken ct)
+    {
+        try
+        {
+            for (var copy = 1; copy < ClaimCopies; copy++)
+            {
+                await Task.Delay(RepeatEvery, time, ct);
+                await mesh.Transport.SendMulticastAsync(mesh.Sender.Seal(new LedgerEvents(payload)), ct);
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { logger.LogDebug(ex, "Could not repeat a claim event"); }
     }
 
     private async Task SendAsync(ActiveMesh mesh, Guid peer, IPEndPoint to, byte[] payload, LedgerEvent e)
