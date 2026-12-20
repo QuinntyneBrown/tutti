@@ -9,7 +9,7 @@ Give every [journey](../journeys.md) a film in the [video library](../video/READ
 ## Films
 
 - [x] [135 — J13 · See the factory's computers](135-film-j13.md)
-- [ ] [136 — J02 · Create a factory](136-film-j02.md)
+- [x] [136 — J02 · Create a factory](136-film-j02.md)
 - [ ] [137 — J03 · Join a factory](137-film-j03.md)
 - [ ] [138 — J04 · Leave a factory or rotate its secret](138-film-j04.md)
 - [ ] [139 — J05 · Configure this computer](139-film-j05.md)

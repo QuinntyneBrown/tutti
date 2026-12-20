@@ -1,43 +1,43 @@
 WEBVTT
 
-00:00:02.000 --> 00:00:06.705
-A Tutti factory starts with one computer and one name. Here's what happens when you
+00:00:02.000 --> 00:00:06.635
+Your first computer can start a factory on its own. Pick a name the whole team will
 
-00:00:06.705 --> 00:00:07.628
-create one.
+00:00:06.635 --> 00:00:07.493
+recognize.
 
-00:00:10.000 --> 00:00:14.926
-On the welcome page, choose Create a factory, type a name, and press Create factory.
+00:00:10.000 --> 00:00:14.708
+On a computer without a factory, open Tutti. Choose Create a factory, enter the
 
-00:00:20.000 --> 00:00:24.867
-The name must be one to sixty-four characters. An empty name is flagged under the
+00:00:14.708 --> 00:00:16.915
+name, then press Create factory.
 
-00:00:24.867 --> 00:00:26.969
-field, and nothing is created.
+00:00:20.000 --> 00:00:25.032
+Suppose you choose Studio. Tutti trims spaces at both ends. The name must contain
 
-00:00:30.000 --> 00:00:35.489
-Tutti generates a two hundred fifty six bit secret from a secure random source, and
+00:00:25.032 --> 00:00:29.121
+one to sixty-four characters, and you cannot rename it later.
 
-00:00:35.489 --> 00:00:38.632
-derives the factory's ID from it with HKDF.
+00:00:32.000 --> 00:00:36.825
+Two groups can pick the same name. Each gets its own random secret and a different
 
-00:00:42.000 --> 00:00:46.973
-The secret lives only in the computer's credential store, like the Keychain or
+00:00:36.825 --> 00:00:38.125
+factory identity.
 
-00:00:46.973 --> 00:00:52.055
-Windows Credential Manager. Never in the database, the logs, or the config.
+00:00:42.000 --> 00:00:46.913
+On the live Jobs page, the ring shows one computer. No peers found yet is normal
 
-00:00:54.000 --> 00:00:58.896
-Open Settings to find the join code. It carries the factory's name and secret, so
+00:00:46.913 --> 00:00:49.056
+when you are the first member.
 
-00:00:58.896 --> 00:01:01.372
-share it only with people you trust.
+00:00:54.000 --> 00:00:58.637
+Open Settings and scroll to Factory. You can copy the join code here. Share it
 
-00:01:06.000 --> 00:01:11.353
-On the API, a new factory answers two oh one, Created. A computer already in a
+00:00:58.637 --> 00:01:01.850
+privately because it contains the factory secret.
 
-00:01:11.353 --> 00:01:14.124
-factory gets four oh nine, Conflict.
+00:01:06.000 --> 00:01:10.599
+For the second computer, use the join code. Creating another factory would start a
 
-00:01:16.000 --> 00:01:19.685
-That's journey two. Next, other computers join with the code.
+00:01:10.599 --> 00:01:11.740
+separate group.

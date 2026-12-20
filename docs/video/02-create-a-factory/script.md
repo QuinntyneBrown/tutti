@@ -1,17 +1,15 @@
 # 02 · Create a factory
 
-A Tutti factory starts with one computer and one name. Here's what happens when you create one.
+Your first computer can start a factory on its own. Pick a name the whole team will recognize.
 
-On the welcome page, choose Create a factory, type a name, and press Create factory.
+On a computer without a factory, open Tutti. Choose Create a factory, enter the name, then press Create factory.
 
-The name must be one to sixty-four characters. An empty name is flagged under the field, and nothing is created.
+Suppose you choose Studio. Tutti trims spaces at both ends. The name must contain one to sixty-four characters, and you cannot rename it later.
 
-Tutti generates a two hundred fifty six bit secret from a secure random source, and derives the factory's ID from it with HKDF.
+Two groups can pick the same name. Each gets its own random secret and a different factory identity.
 
-The secret lives only in the computer's credential store, like the Keychain or Windows Credential Manager. Never in the database, the logs, or the config.
+On the live Jobs page, the ring shows one computer. No peers found yet is normal when you are the first member.
 
-Open Settings to find the join code. It carries the factory's name and secret, so share it only with people you trust.
+Open Settings and scroll to Factory. You can copy the join code here. Share it privately because it contains the factory secret.
 
-On the API, a new factory answers two oh one, Created. A computer already in a factory gets four oh nine, Conflict.
-
-That's journey two. Next, other computers join with the code.
+For the second computer, use the join code. Creating another factory would start a separate group.

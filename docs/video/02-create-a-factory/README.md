@@ -1,39 +1,30 @@
 # 02 · Create a factory (J02)
 
-> **Runtime:** 1:30 · **Audience:** Tutti users and contributors · **Journey:** J02, 100% complete
+> **Runtime** 1:16 · **Audience** Tutti users and contributors · [J02](../../journeys.md) · [Issue 136](../../issues/136-film-j02.md)
 
-**Video:** [02-create-a-factory.mp4](02-create-a-factory.mp4) · [Film page](slides.html) · **Audio:** [MP3](02-create-a-factory.mp3) · [Transcript](script.md) · [Captions](captions.vtt)
+[Watch the video](02-create-a-factory.mp4) · [Film page](slides.html) · [Audio](02-create-a-factory.mp3) · [Transcript](script.md) · [Captions](captions.vtt)
 
 ## What it shows
 
-Creating a factory ([L2-004](../../specs/L2.md#l2-004-create-a-factory), issues
-[038](../../issues/038-create-factory.md) and [040](../../issues/040-welcome-create-and-join.md)),
-then finding the join code ([L2-005](../../specs/L2.md#l2-005-show-and-use-a-join-code)).
+Create a named factory and verify membership. The node is already a member, so the welcome steps are illustrated. The Computers panel and Factory settings show the live result.
 
 ## Run sheet
 
 | Time | Scene | On screen |
-|------|-------|-----------|
-| 0:00–0:10 | open | 3D ring with only this computer; the other places appear |
-| 0:10–0:20 | welcome | Click-through: Create a factory, name "Studio", Create factory |
-| 0:20–0:30 | invalid | The empty-name error: "Enter a name of 1 to 64 characters." |
-| 0:30–0:42 | secret | 3D lattice for the 256-bit secret; `DeriveId` with HKDF typed in |
-| 0:42–0:54 | keychain | 3D vault blocks; where the secret is and isn't stored |
-| 0:54–1:06 | joincode | Settings drawer zooms to the join code; cursor on Reveal |
-| 1:06–1:16 | api | `FactoryEndpoints.cs`: 400, 409 Conflict, 201 Created |
-| 1:16–1:26 | close | The ring fills with computers |
+| --- | --- | --- |
+| 0:00–0:10 | Journey 02 | Create a factory |
+| 0:10–0:20 | Welcome · illustrated | Start on one computer |
+| 0:20–0:32 | Factory name · example | Choose a name that will last |
+| 0:32–0:42 | Behind the name | Two factories named Studio |
+| 0:42–0:54 | Jobs · Computers | Look for your computer |
+| 0:54–1:06 | Settings · Factory | Invite a trusted peer |
+| 1:06–1:16 | Journey 02 · next step | One factory, one invitation to share |
 
-## Sources on screen
+## Sources
 
-| File | What |
-|------|------|
-| `docs/mocks/pages/welcome/default.html`, `docs/mocks/dialogs/create-factory/default.html`, `invalid.html`, `docs/mocks/dialogs/node-settings/default.html` | Screens (dark theme) |
-| `backend/src/Tutti.Node/Factory/FactoryService.cs` | `DeriveId` (HKDF-SHA256, `tutti-factory-id`) |
-| `backend/src/Tutti.Node/Api/FactoryEndpoints.cs` | `POST /api/factory` results |
+[Live installation](https://tutti.local) · [Capture instructions](shots.mjs) · [Series build](../README.md#making-one)
 
-## Notes
+[computers](shots/computers.png) · [factory](shots/factory.png)
 
-- The screens come from the HTML mocks, which match the Magic Patterns design. The 3D scenes are
-  illustrations, not product UI.
-- L2-004 says the macOS Keychain and Linux Secret Service stores aren't run on those systems yet;
-  the narration names the stores, not a tested status.
+- [L2-004 · Create a factory](../../specs/L2.md#l2-004-create-a-factory)
+- [L2-035 · Factory onboarding page](../../specs/L2.md#l2-035-factory-onboarding-page)

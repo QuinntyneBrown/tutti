@@ -7,7 +7,7 @@ window.FILM_TIMING = {
  "beatsPerBar": 4,
  "beat": 0.5,
  "bar": 2.0,
- "duration": 86.0,
+ "duration": 76.0,
  "music": "en-la-playa-soca.mp3",
  "scenes": [
   {
@@ -23,38 +23,32 @@ window.FILM_TIMING = {
    "bars": 5
   },
   {
-   "id": "invalid",
+   "id": "name",
    "start": 20.0,
-   "length": 10.0,
-   "bars": 5
-  },
-  {
-   "id": "secret",
-   "start": 30.0,
    "length": 12.0,
    "bars": 6
   },
   {
-   "id": "keychain",
+   "id": "identity",
+   "start": 32.0,
+   "length": 10.0,
+   "bars": 5
+  },
+  {
+   "id": "check",
    "start": 42.0,
    "length": 12.0,
    "bars": 6
   },
   {
-   "id": "joincode",
+   "id": "invite",
    "start": 54.0,
    "length": 12.0,
    "bars": 6
   },
   {
-   "id": "api",
-   "start": 66.0,
-   "length": 10.0,
-   "bars": 5
-  },
-  {
    "id": "close",
-   "start": 76.0,
+   "start": 66.0,
    "length": 10.0,
    "bars": 5
   }
@@ -62,10 +56,10 @@ window.FILM_TIMING = {
  "lines": [
   {
    "scene": "open",
-   "text": "A Tutti factory starts with one computer and one name. Here's what happens when you create one.",
-   "caption": "A Tutti factory starts with one computer and one name. Here's what happens when you create one.",
+   "text": "Your first computer can start a factory on its own. Pick a name the whole team will recognize.",
+   "caption": "Your first computer can start a factory on its own. Pick a name the whole team will recognize.",
    "start": 2.0,
-   "end": 7.328,
+   "end": 7.193,
    "speed": 1.0,
    "window": [
     2.0,
@@ -74,10 +68,10 @@ window.FILM_TIMING = {
   },
   {
    "scene": "welcome",
-   "text": "On the welcome page, choose Create a factory, type a name, and press Create factory.",
-   "caption": "On the welcome page, choose Create a factory, type a name, and press Create factory.",
+   "text": "On a computer without a factory, open Tutti. Choose Create a factory, enter the name, then press Create factory.",
+   "caption": "On a computer without a factory, open Tutti. Choose Create a factory, enter the name, then press Create factory.",
    "start": 10.0,
-   "end": 14.626,
+   "end": 16.615,
    "speed": 1.0,
    "window": [
     10.0,
@@ -85,35 +79,35 @@ window.FILM_TIMING = {
    ]
   },
   {
-   "scene": "invalid",
-   "text": "The name must be one to sixty-four characters. An empty name is flagged under the field, and nothing is created.",
-   "caption": "The name must be one to sixty-four characters. An empty name is flagged under the field, and nothing is created.",
+   "scene": "name",
+   "text": "Suppose you choose Studio. Tutti trims spaces at both ends. The name must contain one to sixty-four characters, and you cannot rename it later.",
+   "caption": "Suppose you choose Studio. Tutti trims spaces at both ends. The name must contain one to sixty-four characters, and you cannot rename it later.",
    "start": 20.0,
-   "end": 26.669,
+   "end": 28.821,
    "speed": 1.0,
    "window": [
     20.0,
-    29.5
+    31.5
    ]
   },
   {
-   "scene": "secret",
-   "text": "Tutti generates a two hundred fifty six bit secret from a secure random source, and derives the factory's ID from it with HKDF.",
-   "caption": "Tutti generates a two hundred fifty six bit secret from a secure random source, and derives the factory's ID from it with HKDF.",
-   "start": 30.0,
-   "end": 38.332,
+   "scene": "identity",
+   "text": "Two groups can pick the same name. Each gets its own random secret and a different factory identity.",
+   "caption": "Two groups can pick the same name. Each gets its own random secret and a different factory identity.",
+   "start": 32.0,
+   "end": 37.825,
    "speed": 1.0,
    "window": [
-    30.0,
+    32.0,
     41.5
    ]
   },
   {
-   "scene": "keychain",
-   "text": "The secret lives only in the computer's credential store, like the Keychain or Windows Credential Manager. Never in the database, the logs, or the config.",
-   "caption": "The secret lives only in the computer's credential store, like the Keychain or Windows Credential Manager. Never in the database, the logs, or the config.",
+   "scene": "check",
+   "text": "On the live Jobs page, the ring shows one computer. No peers found yet is normal when you are the first member.",
+   "caption": "On the live Jobs page, the ring shows one computer. No peers found yet is normal when you are the first member.",
    "start": 42.0,
-   "end": 51.755,
+   "end": 48.756,
    "speed": 1.0,
    "window": [
     42.0,
@@ -121,11 +115,11 @@ window.FILM_TIMING = {
    ]
   },
   {
-   "scene": "joincode",
-   "text": "Open Settings to find the join code. It carries the factory's name and secret, so share it only with people you trust.",
-   "caption": "Open Settings to find the join code. It carries the factory's name and secret, so share it only with people you trust.",
+   "scene": "invite",
+   "text": "Open Settings and scroll to Factory. You can copy the join code here. Share it privately because it contains the factory secret.",
+   "caption": "Open Settings and scroll to Factory. You can copy the join code here. Share it privately because it contains the factory secret.",
    "start": 54.0,
-   "end": 61.072,
+   "end": 61.55,
    "speed": 1.0,
    "window": [
     54.0,
@@ -133,100 +127,88 @@ window.FILM_TIMING = {
    ]
   },
   {
-   "scene": "api",
-   "text": "On the API, a new factory answers two oh one, Created. A computer already in a factory gets four oh nine, Conflict.",
-   "caption": "On the API, a new factory answers two oh one, Created. A computer already in a factory gets four oh nine, Conflict.",
+   "scene": "close",
+   "text": "For the second computer, use the join code. Creating another factory would start a separate group.",
+   "caption": "For the second computer, use the join code. Creating another factory would start a separate group.",
    "start": 66.0,
-   "end": 73.824,
+   "end": 71.44,
    "speed": 1.0,
    "window": [
     66.0,
-    75.5
-   ]
-  },
-  {
-   "scene": "close",
-   "text": "That's journey two. Next, other computers join with the code.",
-   "caption": "That's journey two. Next, other computers join with the code.",
-   "start": 76.0,
-   "end": 79.385,
-   "speed": 1.0,
-   "window": [
-    76.0,
-    83.0
+    73.0
    ]
   }
  ],
  "captions": [
   {
    "start": 2.0,
-   "end": 6.705,
-   "text": "A Tutti factory starts with one computer and one name. Here's what happens when you"
+   "end": 6.635,
+   "text": "Your first computer can start a factory on its own. Pick a name the whole team will"
   },
   {
-   "start": 6.705,
-   "end": 7.628,
-   "text": "create one."
+   "start": 6.635,
+   "end": 7.493,
+   "text": "recognize."
   },
   {
    "start": 10.0,
-   "end": 14.926,
-   "text": "On the welcome page, choose Create a factory, type a name, and press Create factory."
+   "end": 14.708,
+   "text": "On a computer without a factory, open Tutti. Choose Create a factory, enter the"
+  },
+  {
+   "start": 14.708,
+   "end": 16.915,
+   "text": "name, then press Create factory."
   },
   {
    "start": 20.0,
-   "end": 24.867,
-   "text": "The name must be one to sixty-four characters. An empty name is flagged under the"
+   "end": 25.032,
+   "text": "Suppose you choose Studio. Tutti trims spaces at both ends. The name must contain"
   },
   {
-   "start": 24.867,
-   "end": 26.969,
-   "text": "field, and nothing is created."
+   "start": 25.032,
+   "end": 29.121,
+   "text": "one to sixty-four characters, and you cannot rename it later."
   },
   {
-   "start": 30.0,
-   "end": 35.489,
-   "text": "Tutti generates a two hundred fifty six bit secret from a secure random source, and"
+   "start": 32.0,
+   "end": 36.825,
+   "text": "Two groups can pick the same name. Each gets its own random secret and a different"
   },
   {
-   "start": 35.489,
-   "end": 38.632,
-   "text": "derives the factory's ID from it with HKDF."
+   "start": 36.825,
+   "end": 38.125,
+   "text": "factory identity."
   },
   {
    "start": 42.0,
-   "end": 46.973,
-   "text": "The secret lives only in the computer's credential store, like the Keychain or"
+   "end": 46.913,
+   "text": "On the live Jobs page, the ring shows one computer. No peers found yet is normal"
   },
   {
-   "start": 46.973,
-   "end": 52.055,
-   "text": "Windows Credential Manager. Never in the database, the logs, or the config."
+   "start": 46.913,
+   "end": 49.056,
+   "text": "when you are the first member."
   },
   {
    "start": 54.0,
-   "end": 58.896,
-   "text": "Open Settings to find the join code. It carries the factory's name and secret, so"
+   "end": 58.637,
+   "text": "Open Settings and scroll to Factory. You can copy the join code here. Share it"
   },
   {
-   "start": 58.896,
-   "end": 61.372,
-   "text": "share it only with people you trust."
+   "start": 58.637,
+   "end": 61.85,
+   "text": "privately because it contains the factory secret."
   },
   {
    "start": 66.0,
-   "end": 71.353,
-   "text": "On the API, a new factory answers two oh one, Created. A computer already in a"
+   "end": 70.599,
+   "text": "For the second computer, use the join code. Creating another factory would start a"
   },
   {
-   "start": 71.353,
-   "end": 74.124,
-   "text": "factory gets four oh nine, Conflict."
-  },
-  {
-   "start": 76.0,
-   "end": 79.685,
-   "text": "That's journey two. Next, other computers join with the code."
+   "start": 70.599,
+   "end": 71.74,
+   "text": "separate group."
   }
  ]
 };
