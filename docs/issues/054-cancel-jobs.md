@@ -1,6 +1,6 @@
 # 054 — Cancel jobs across the factory
 
-**Status:** Open · **Type:** Slice · **Journey:** J11 · **Effort:** 3.5 days
+**Status:** Open · **Claimed by:** stream B · **Type:** Slice · **Journey:** J11 · **Effort:** 3.5 days
 
 Epic: [053 — Job control and recovery](053-epic-lifecycle-and-recovery.md)
 
