@@ -62,10 +62,10 @@ window.FILM_TIMING = {
  "lines": [
   {
    "scene": "open",
-   "text": "Every computer in a Tutti factory, in one place. This is the Computers panel, on the factory page.",
-   "caption": "Every computer in a Tutti factory, in one place. This is the Computers panel, on the factory page.",
+   "text": "How much work can your factory take on? Open the Computers panel and look at the ring.",
+   "caption": "How much work can your factory take on? Open the Computers panel and look at the ring.",
    "start": 2.0,
-   "end": 7.969,
+   "end": 6.46,
    "speed": 1.0,
    "window": [
     2.0,
@@ -74,10 +74,10 @@ window.FILM_TIMING = {
   },
   {
    "scene": "ring",
-   "text": "A network ring draws each computer as a node around the count of running jobs, with lines from this computer to the peers running work.",
-   "caption": "A network ring draws each computer as a node around the count of running jobs, with lines from this computer to the peers running work.",
+   "text": "Each dot represents a computer. In this example, three jobs are running. Lines connect you to the peers doing the work.",
+   "caption": "Each dot represents a computer. In this example, three jobs are running. Lines connect you to the peers doing the work.",
    "start": 10.0,
-   "end": 17.968,
+   "end": 17.254,
    "speed": 1.0,
    "window": [
     10.0,
@@ -86,10 +86,10 @@ window.FILM_TIMING = {
   },
   {
    "scene": "table",
-   "text": "Under the ring, a table lists each computer: its name, its status, what it's running, and the slots in use.",
-   "caption": "Under the ring, a table lists each computer: its name, its status, what it's running, and the slots in use.",
+   "text": "Here is the live panel with just one computer. Zero out of one means the slot is free. Idle tells you nothing is running.",
+   "caption": "Here is the live panel with just one computer. Zero out of one means the slot is free. Idle tells you nothing is running.",
    "start": 22.0,
-   "end": 28.28,
+   "end": 29.307,
    "speed": 1.0,
    "window": [
     22.0,
@@ -122,10 +122,10 @@ window.FILM_TIMING = {
   },
   {
    "scene": "code",
-   "text": "In the browser, the peers store reloads whenever the peers scope changes, so the panel follows every peer live, without a reload.",
-   "caption": "In the browser, the peers store reloads whenever the peers scope changes, so the panel follows every peer live, without a reload.",
+   "text": "The panel updates as peers appear or go quiet. Tutti listens for changes and fetches the latest list in the background.",
+   "caption": "The panel updates as peers appear or go quiet. Tutti listens for changes and fetches the latest list in the background.",
    "start": 58.0,
-   "end": 65.532,
+   "end": 65.281,
    "speed": 1.0,
    "window": [
     58.0,
@@ -134,10 +134,10 @@ window.FILM_TIMING = {
   },
   {
    "scene": "click",
-   "text": "Click a running job's title, and its detail opens.",
-   "caption": "Click a running job's title, and its detail opens.",
+   "text": "To inspect a job, select its title in the Jobs list. The job opens on its own page.",
+   "caption": "To inspect a job, select its title in the Jobs list. The job opens on its own page.",
    "start": 70.0,
-   "end": 73.075,
+   "end": 75.808,
    "speed": 1.0,
    "window": [
     70.0,
@@ -146,10 +146,10 @@ window.FILM_TIMING = {
   },
   {
    "scene": "close",
-   "text": "That's journey thirteen. Tutti: a software factory of computers on your local network.",
-   "caption": "That's journey thirteen. Tutti: a software factory of computers on your local network.",
+   "text": "Start with the ring for the big picture. Read the table for available slots.",
+   "caption": "Start with the ring for the big picture. Read the table for available slots.",
    "start": 80.0,
-   "end": 84.989,
+   "end": 84.293,
    "speed": 1.0,
    "window": [
     80.0,
@@ -160,33 +160,33 @@ window.FILM_TIMING = {
  "captions": [
   {
    "start": 2.0,
-   "end": 7.169,
-   "text": "Every computer in a Tutti factory, in one place. This is the Computers panel, on the"
+   "end": 6.198,
+   "text": "How much work can your factory take on? Open the Computers panel and look at the"
   },
   {
-   "start": 7.169,
-   "end": 8.269,
-   "text": "factory page."
+   "start": 6.198,
+   "end": 6.76,
+   "text": "ring."
   },
   {
    "start": 10.0,
-   "end": 14.935,
-   "text": "A network ring draws each computer as a node around the count of running jobs, with"
+   "end": 14.795,
+   "text": "Each dot represents a computer. In this example, three jobs are running. Lines"
   },
   {
-   "start": 14.935,
-   "end": 18.268,
-   "text": "lines from this computer to the peers running work."
+   "start": 14.795,
+   "end": 17.554,
+   "text": "connect you to the peers doing the work."
   },
   {
    "start": 22.0,
-   "end": 26.503,
-   "text": "Under the ring, a table lists each computer: its name, its status, what it's"
+   "end": 26.871,
+   "text": "Here is the live panel with just one computer. Zero out of one means the slot is"
   },
   {
-   "start": 26.503,
-   "end": 28.58,
-   "text": "running, and the slots in use."
+   "start": 26.871,
+   "end": 29.607,
+   "text": "free. Idle tells you nothing is running."
   },
   {
    "start": 34.0,
@@ -210,28 +210,23 @@ window.FILM_TIMING = {
   },
   {
    "start": 58.0,
-   "end": 62.707,
-   "text": "In the browser, the peers store reloads whenever the peers scope changes, so the"
+   "end": 63.183,
+   "text": "The panel updates as peers appear or go quiet. Tutti listens for changes and fetches"
   },
   {
-   "start": 62.707,
-   "end": 65.832,
-   "text": "panel follows every peer live, without a reload."
+   "start": 63.183,
+   "end": 65.581,
+   "text": "the latest list in the background."
   },
   {
    "start": 70.0,
-   "end": 73.375,
-   "text": "Click a running job's title, and its detail opens."
+   "end": 76.108,
+   "text": "To inspect a job, select its title in the Jobs list. The job opens on its own page."
   },
   {
    "start": 80.0,
-   "end": 84.519,
-   "text": "That's journey thirteen. Tutti: a software factory of computers on your local"
-  },
-  {
-   "start": 84.519,
-   "end": 85.289,
-   "text": "network."
+   "end": 84.593,
+   "text": "Start with the ring for the big picture. Read the table for available slots."
   }
  ]
 };

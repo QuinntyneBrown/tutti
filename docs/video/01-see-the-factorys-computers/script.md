@@ -1,17 +1,17 @@
-# 01 · See the factory's computers
+# 01 · See the factory’s computers
 
-Every computer in a Tutti factory, in one place. This is the Computers panel, on the factory page.
+How much work can your factory take on? Open the Computers panel and look at the ring.
 
-A network ring draws each computer as a node around the count of running jobs, with lines from this computer to the peers running work.
+Each dot represents a computer. In this example, three jobs are running. Lines connect you to the peers doing the work.
 
-Under the ring, a table lists each computer: its name, its status, what it's running, and the slots in use.
+Here is the live panel with just one computer. Zero out of one means the slot is free. Idle tells you nothing is running.
 
 Every two seconds, each node announces itself over encrypted multicast. Seven seconds of silence makes a peer suspect. Fifteen makes it offline.
 
 An offline peer shows when it was last seen. A paused peer isn't taking new jobs, and an incompatible one is asked to update Tutti.
 
-In the browser, the peers store reloads whenever the peers scope changes, so the panel follows every peer live, without a reload.
+The panel updates as peers appear or go quiet. Tutti listens for changes and fetches the latest list in the background.
 
-Click a running job's title, and its detail opens.
+To inspect a job, select its title in the Jobs list. The job opens on its own page.
 
-That's journey thirteen. Tutti: a software factory of computers on your local network.
+Start with the ring for the big picture. Read the table for available slots.

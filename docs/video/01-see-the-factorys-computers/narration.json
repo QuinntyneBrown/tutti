@@ -4,15 +4,69 @@
   "beatsPerBar": 4,
   "gapBeats": 1,
   "outroSeconds": 3,
-  "music": { "file": "../assets/music/en-la-playa-soca.mp3", "offset": 0.27, "duckDb": 16, "betweenDb": 5, "fadeSeconds": 2 },
+  "music": {
+    "file": "../assets/music/en-la-playa-soca.mp3",
+    "offset": 0.27,
+    "duckDb": 16,
+    "betweenDb": 5,
+    "fadeSeconds": 2
+  },
   "scenes": [
-    { "id": "open", "bars": 5, "lines": ["Every computer in a Tutti factory, in one place. This is the Computers panel, on the factory page."] },
-    { "id": "ring", "bars": 6, "lines": ["A network ring draws each computer as a node around the count of running jobs, with lines from this computer to the peers running work."] },
-    { "id": "table", "bars": 6, "lines": ["Under the ring, a table lists each computer: its name, its status, what it's running, and the slots in use."] },
-    { "id": "presence", "bars": 6, "lines": ["Every two seconds, each node announces itself over encrypted multicast. Seven seconds of silence makes a peer suspect. Fifteen makes it offline."] },
-    { "id": "states", "bars": 6, "lines": ["An offline peer shows when it was last seen. A paused peer isn't taking new jobs, and an incompatible one is asked to update Tutti."] },
-    { "id": "code", "bars": 6, "lines": ["In the browser, the peers store reloads whenever the peers scope changes, so the panel follows every peer live, without a reload."] },
-    { "id": "click", "bars": 5, "lines": ["Click a running job's title, and its detail opens."] },
-    { "id": "close", "bars": 5, "lines": ["That's journey thirteen. Tutti: a software factory of computers on your local network."] }
+    {
+      "id": "open",
+      "bars": 5,
+      "lines": [
+        "How much work can your factory take on? Open the Computers panel and look at the ring."
+      ]
+    },
+    {
+      "id": "ring",
+      "bars": 6,
+      "lines": [
+        "Each dot represents a computer. In this example, three jobs are running. Lines connect you to the peers doing the work."
+      ]
+    },
+    {
+      "id": "table",
+      "bars": 6,
+      "lines": [
+        "Here is the live panel with just one computer. Zero out of one means the slot is free. Idle tells you nothing is running."
+      ]
+    },
+    {
+      "id": "presence",
+      "bars": 6,
+      "lines": [
+        "Every two seconds, each node announces itself over encrypted multicast. Seven seconds of silence makes a peer suspect. Fifteen makes it offline."
+      ]
+    },
+    {
+      "id": "states",
+      "bars": 6,
+      "lines": [
+        "An offline peer shows when it was last seen. A paused peer isn't taking new jobs, and an incompatible one is asked to update Tutti."
+      ]
+    },
+    {
+      "id": "code",
+      "bars": 6,
+      "lines": [
+        "The panel updates as peers appear or go quiet. Tutti listens for changes and fetches the latest list in the background."
+      ]
+    },
+    {
+      "id": "click",
+      "bars": 5,
+      "lines": [
+        "To inspect a job, select its title in the Jobs list. The job opens on its own page."
+      ]
+    },
+    {
+      "id": "close",
+      "bars": 5,
+      "lines": [
+        "Start with the ring for the big picture. Read the table for available slots."
+      ]
+    }
   ]
 }

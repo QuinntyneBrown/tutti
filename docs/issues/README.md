@@ -224,3 +224,27 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 131 | [Serve the Issues Viewer at issues.tutti.local from the installed gateway](131-issues-host-on-installed-gateway.md) | Slice | Completed |
 | 132 | [Support Codex CLI alongside Claude Code](132-codex-agent.md) | Slice | Completed |
 | 133 | [Support Google Antigravity and GitHub Copilot CLI](133-agy-copilot.md) | Slice | Completed |
+| 134 | [Refresh and complete the Tutti journey films](134-journey-films.md) | Epic | Open |
+| 135 | [Film J13 · See the factory's computers](135-film-j13.md) | Slice | Completed |
+| 136 | [Film J02 · Create a factory](136-film-j02.md) | Slice | Open |
+| 137 | [Film J03 · Join a factory](137-film-j03.md) | Slice | Open |
+| 138 | [Film J04 · Leave a factory or rotate its secret](138-film-j04.md) | Slice | Open |
+| 139 | [Film J05 · Configure this computer](139-film-j05.md) | Slice | Open |
+| 140 | [Film J06 · Consent to accept jobs](140-film-j06.md) | Slice | Open |
+| 141 | [Film J08 · Run a job on a free computer](141-film-j08.md) | Slice | Open |
+| 142 | [Film J01 · Track implementation progress](142-film-j01.md) | Slice | Open |
+| 143 | [Film J07 · Submit a job](143-film-j07.md) | Slice | Open |
+| 144 | [Film J09 · Watch the job board live](144-film-j09.md) | Slice | Open |
+| 145 | [Film J10 · Follow a job's live output](145-film-j10.md) | Slice | Open |
+| 146 | [Film J11 · Cancel or retry a job](146-film-j11.md) | Slice | Open |
+| 147 | [Film J12 · Run a multi-stage pipeline](147-film-j12.md) | Slice | Open |
+| 148 | [Film J14 · Recover interrupted jobs](148-film-j14.md) | Slice | Open |
+| 149 | [Film J15 · Stay in sync through network drops](149-film-j15.md) | Slice | Open |
+| 150 | [Film J16 · Install the node service](150-film-j16.md) | Slice | Open |
+| 151 | [Film J17 · Diagnose the factory](151-film-j17.md) | Slice | Open |
+| 152 | [Film J18 · Connect a client program](152-film-j18.md) | Slice | Open |
+| 153 | [Film J19 · Run jobs from a client program](153-film-j19.md) | Slice | Open |
+| 154 | [Film J20 · Follow a client's job live](154-film-j20.md) | Slice | Open |
+| 155 | [Film J21 · Use Tutti from a phone, tablet or another computer](155-film-j21.md) | Slice | Open |
+| 156 | [Film J22 · Run jobs with the tutti command](156-film-j22.md) | Slice | Open |
+| 157 | [Film J23 · Build a client from the docs](157-film-j23.md) | Slice | Open |

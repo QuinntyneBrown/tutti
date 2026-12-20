@@ -1,6 +1,6 @@
 # Tutti videos
 
-One narrated explainer film for each completed journey in [`docs/journeys.md`](../journeys.md).
+[Journey films](../issues/134-journey-films.md) follow [the product journeys](../journeys.md).
 The text files are the source; the media is generated from them.
 
 | # | Journey | Video | Runtime |
@@ -26,8 +26,11 @@ The text files are the source; the media is generated from them.
   in from the real source, and labels and cards.
 - **Swipe transitions** on the bar grid of the music. Every frame is a pure function of film time,
   so the builder can seek any frame.
-- **True.** Screens are the HTML mocks in `docs/mocks/`, which match the Magic Patterns design the
-  app implements. Code is copied from the repository, and claims follow `docs/specs/`.
+- **Live captures.** Films refreshed for [134](../issues/134-journey-films.md) use the installed
+  [Tutti app](https://tutti.local) and its [Issues Viewer](https://issues.tutti.local).
+  The live node was already in a factory with one computer. The films use diagrams for other
+  states, including onboarding, active jobs, failures and network partitions. Private values are
+  concealed. Terminal and API examples illustrate the documented commands and responses.
 - **No captions burned in.** `captions.vtt` sits beside the MP4.
 
 1920×1080, 30 fps, H.264 with AAC audio.
@@ -45,6 +48,13 @@ docs/video/NN-journey-name/
   timing.js, captions.vtt, NN-journey-name.mp3/.mp4           (generated)
 ```
 
+## Recording the app
+
+Use a trusted local installation with a joined node and a completed job. The capture scripts
+open real pages and may fill unsent forms. They never submit a job or change membership.
+Review every PNG for private information before publishing. Each film uses its own recorded
+snapshot, so a later recording may show a different version or job count.
+
 ## Making one
 
 Needs Node (root `npm ci` installs Playwright and Three.js; then `npx playwright install chromium`),
@@ -59,6 +69,6 @@ node tools/video-build/build.mjs docs/video/NN-journey-name --crf 25 # the MP4
 ```
 
 To preview, serve the repository (any static server) and open `slides.html`, then click Play.
-None of these tools runs in `npm test`.
+Remove the intermediate `narration.wav` after mixing. None of these tools runs in `npm test`.
 
 Three.js (MIT, [licence](assets/vendor/THREE-LICENSE)) is vendored in `assets/vendor/`.

@@ -3,7 +3,7 @@ import { film, cursor, cursorHtml, typeCode, ease, easeOut, span, lerp, mark } f
 
 const S = window.FILM_SHOTS;
 /** A browser window showing a screenshot at `scale`, cropped to w×h at (x, y). */
-const win = (shot, { x, y, w, h, scale = 1, title = 'tutti · Factory', cls = '', at = 0.1 }) =>
+const win = (shot, { x, y, w, h, scale = 1, title = 'tutti.local / jobs', cls = '', at = 0.1 }) =>
   `<div class="window ${cls}" data-at="${at}" style="left:${x}px;top:${y}px;width:${w}px">
      <div class="window__bar"><i class="window__dot"></i><i class="window__dot"></i><i class="window__dot"></i><span class="window__title">${title}</span></div>
      <div class="window__view" style="height:${h}px"><img class="window__shot" src="shots/${shot}.png" style="width:${S[shot].width * scale}px"></div>
@@ -25,7 +25,7 @@ film({
       html: `<div class="block" style="left:140px;top:330px">
           <div class="kicker rise" data-at="0.3">Journey 13</div>
           <h1 class="headline rise" data-at="0.6">See the factory's<br><span class="accent">computers</span></h1>
-          <p class="lead rise" data-at="1.4">This computer and every peer: on a ring, in a table, live.</p>
+          <p class="lead rise" data-at="1.4">Find a free slot on your network.</p>
         </div>`,
       world(w, s) {
         const x = easeOut(span(s.local, 0, 2));
@@ -35,7 +35,7 @@ film({
     },
     ring: {
       html: `<div class="block" style="left:1080px;top:300px">
-          <div class="kicker rise" data-at="0.4">The network ring</div>
+          <div class="kicker rise" data-at="0.4">The network ring · example</div>
           <h2 class="headline headline--md rise" data-at="0.8">One node per<br><span class="accent">computer</span></h2>
           <div class="rise" data-at="3.4" style="margin-top:40px"><span class="stat">3</span><span class="stat__unit">jobs running</span></div>
           <p class="lead rise" data-at="6.5">Lines run from this computer to the peers running work.</p>
@@ -48,19 +48,19 @@ film({
       },
     },
     table: {
-      html: `${win('computers', { x: 120, y: 110, w: 1000, h: 820, scale: 1.25, cls: 'rise' })}
+      html: `${win('computers', { x: 120, y: 110, w: 1000, h: 736, scale: 1.25, cls: 'rise' })}
         <div class="block" style="left:1220px;top:320px">
           <div class="kicker rise" data-at="0.4">The computers table</div>
-          <h2 class="headline headline--md rise" data-at="0.8">Name, status,<br><span class="accent">work, slots</span></h2>
+          <h2 class="headline headline--md rise" data-at="0.8">One computer<br><span class="accent">One free slot</span></h2>
         </div>
-        <div class="label rise" data-at="3.2" style="left:740px;top:180px">1/2 slots</div>
+        <div class="label rise" data-at="3.2" style="left:725px;top:713px">0/1 slots used</div>
         ${cursorHtml}`,
       update(el, s) {
         const img = el.querySelector('.window__shot');
         const z = ease(span(s.local, 1.2, 3));
-        img.style.transform = `translateY(${-z * 420}px)`;
-        cursor(el, s.local, [700, 980], [330, 310], 2.6, 4.2);
-        if (s.local > 5.5) cursor(el, s.local, [330, 310], [330, 700], 5.6, 9);
+        img.style.transform = `translateY(${-z * 72}px)`;
+        cursor(el, s.local, [700, 980], [350, 630], 2.6, 4.2);
+        if (s.local > 5.5) cursor(el, s.local, [350, 630], [790, 630], 5.6, 9);
       },
       world(w, s) { w.ico.visible = true; w.ico.material.opacity = 0.18; w.ico.position.set(7, -2, -4); w.ico.rotation.set(s.t * 0.2, s.t * 0.3, 0); },
     },
@@ -93,16 +93,15 @@ film({
       },
     },
     states: {
-      html: `${win('computers-edge', { x: 110, y: 120, w: 900, h: 800, scale: 1.12, cls: 'rise' })}
+      html: `<div class="block rise" data-at="0.4" style="left:130px;top:160px"><div class="kicker">Peer status</div><h2 class="headline headline--md">Who can take<br><span class="accent">new work?</span></h2></div>
         <div class="card rise" data-at="1.0" style="left:1150px;top:170px"><div class="card__title"><i class="card__dot" style="background:#55525e"></i>Offline</div><div class="card__text">Last seen 2 h ago</div></div>
         <div class="card rise" data-at="4.0" style="left:1250px;top:420px"><div class="card__title"><i class="card__dot" style="background:#d9a23a"></i>Paused</div><div class="card__text">Not taking new jobs</div></div>
         <div class="card rise" data-at="6.5" style="left:1150px;top:670px"><div class="card__title"><i class="card__dot" style="border:3px solid #d9a23a;box-sizing:border-box"></i>Incompatible</div><div class="card__text">Incompatible version 2 - update Tutti on this computer</div></div>`,
       update(el, s) {
-        el.querySelector('.window__shot').style.transform = `translateY(${-ease(span(s.local, 5.5, 7.5)) * 340}px)`;
         el.querySelectorAll('.card').forEach((c, i) => { c.style.transform += ` perspective(900px) rotateY(${-12 + Math.sin(s.t + i) * 4}deg)`; });
       },
       world(w, s) {
-        w.slots.visible = true; w.slots.position.set(7.5, -3.6, -3); w.slots.rotation.y = s.t * 0.5;
+        w.slots.visible = true; w.slots.position.set(-5, -2, -3); w.slots.rotation.y = s.t * 0.5;
         w.slots.children.forEach((b, i) => { b.material.opacity = easeOut(span(s.local, 0.5 + i * 0.3, 1.2 + i * 0.3)); });
       },
     },
@@ -130,21 +129,18 @@ load(): <span class="code__k">void</span> {
       world(w, s) { w.ico.visible = true; w.ico.material.opacity = 0.45; w.ico.position.set(6.2, -2.4, 0); w.ico.scale.setScalar(0.8); w.ico.rotation.set(s.t * 0.4, s.t * 0.6, 0); },
     },
     click: {
-      html: `${win('factory', { x: 160, y: 90, w: 1600, h: 880, scale: 0.82, cls: 'rise' })}
-        <div class="label rise" data-at="5.2" style="left:640px;top:420px">Opens the job's detail</div>
+      html: `<div class="block" style="left:150px;top:235px">
+          <div class="kicker rise" data-at="0.4">Jobs · title hidden</div>
+          <h2 class="headline headline--md rise" data-at="0.8">Open the <span class="accent">job page</span></h2>
+        </div>
+        ${win('jobs', { x: 150, y: 500, w: 1620, h: S.jobs.height * 1620 / S.jobs.width, scale: 1620 / S.jobs.width })}
         ${cursorHtml}`,
-      update(el, s) {
-        const z = ease(span(s.local, 1.2, 3.2));
-        const img = el.querySelector('.window__shot');
-        img.style.transformOrigin = '0 0';
-        img.style.transform = `translate(${-z * 40}px, ${-z * 420}px) scale(${1 + z * 0.9})`;
-        cursor(el, s.local, [1200, 900], [400, 516], 3, 4.6);
-      },
+      update(el, s) { cursor(el, s.local, [1350, 830], [475, 580], 1.5, 4.5); },
     },
     close: {
       html: `<div class="block" style="left:0;right:0;top:640px;text-align:center">
           <div class="kicker rise" data-at="0.6">Journey 13 · complete</div>
-          <h2 class="headline headline--md rise" data-at="1">A software factory of computers<br>on your <span class="accent">local network</span></h2>
+          <h2 class="headline headline--md rise" data-at="1">Read the ring.<br>Count the <span class="accent">free slots.</span></h2>
         </div>`,
       world(w, s) {
         const x = easeOut(span(s.local, 0, 2));
