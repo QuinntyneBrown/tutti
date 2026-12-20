@@ -44,7 +44,11 @@
           </div>
         </td>
         <td class="computers-table__cell">
-          <tutti-slots [used]="row.busy" [total]="row.slots" />
+          @if (offline) {
+            <span class="computers-table__none">—</span>
+          } @else {
+            <tutti-slots [used]="row.busy" [total]="row.slots" />
+          }
         </td>
         <td class="computers-table__cell computers-table__cell--cpu">
           <tutti-meter [value]="offline ? null : row.cpu" [label]="row.name + ' CPU'" />

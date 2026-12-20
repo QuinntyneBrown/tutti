@@ -61,6 +61,9 @@ describe('ComputersTable', () => {
     expect(lena.classList).toContain('computers-table__row--offline');
     expect(lena.querySelector('.computers-table__name')?.classList).toContain('computers-table__name--offline');
     expect(lena.querySelector('.computers-table__cell--latency')?.textContent?.trim()).toBe('—');
+    // MP ComputerRow: an offline computer shows a dash for slots, not its pips.
+    expect(lena.querySelector('tutti-slots')).toBeNull();
+    expect(lena.querySelector('.computers-table__none')?.textContent?.trim()).toBe('—');
     expect(lena.hasAttribute('tabindex')).toBe(false);
     lena.click();
     await fixture.whenStable();

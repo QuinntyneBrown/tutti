@@ -154,3 +154,9 @@
 .computers-table__status--warning {
   color: var(--color-warning-fg);
 }
+
+// MP: an offline computer's slots read as a subtle mono dash.
+.computers-table__none {
+  font: var(--font-weight-regular) var(--font-size-xs) / 1 var(--font-family-mono);
+  color: var(--color-fg-subtle);
+}
