@@ -261,5 +261,5 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 169 | [Parameterize workflow templates and jobs](169-workflow-parameters.md) | Slice | Completed |
 | 170 | [Save the Software Development workflow template](170-software-development-template.md) | Slice | Completed |
 | 171 | [Edit long workflow parameters with Gemini Nano](171-workflow-text-editor.md) | Slice | Completed |
-| 172 | [Rerun Software Development for Twirl & Learn](172-rerun-twirl-learn.md) | Slice | Open |
+| 172 | [Rerun Software Development for Twirl & Learn](172-rerun-twirl-learn.md) | Slice | Completed |
 | 173 | [Report incomplete workflow jobs as failures](173-workflow-failures.md) | Slice | Completed |
