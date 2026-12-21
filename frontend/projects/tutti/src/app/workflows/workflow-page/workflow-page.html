@@ -59,6 +59,14 @@
       {{ unavailable() }} <button tutti-button (click)="load()">Try again</button>
     </div>
   } @else if (listing) {
+    @if (loops().length) {
+      <section class="workflow__stack workflow__before">
+        <h2 class="workflow__heading">Active loops</h2>
+        @for (schedule of loops(); track schedule.id) {
+          <app-workflow-loop-status [schedule]="schedule" [listing]="true" (stopped)="load(true)" />
+        }
+      </section>
+    }
     <app-workflow-templates />
     @if (runs().length) {
       <section class="workflow__stack">
@@ -103,6 +111,9 @@
         />
       </tutti-form-field>
     }
+    @if (run()?.schedule; as schedule) {
+      <app-workflow-loop-status [schedule]="schedule" (stopped)="load(true)" />
+    }
     <div class="workflow__panel">
       <section class="workflow__graph" aria-label="Workflow graph">
         <div class="workflow__bar">
@@ -116,6 +127,16 @@
               (click)="add()"
             >
               <tutti-icon name="plus" />Job
+            </button>
+            <button
+              tutti-button
+              aria-label="Add loop"
+              [disabled]="busy() || !!loop() || cards().length >= maxCards"
+              [draggable]="!loop() && !busy()"
+              (dragstart)="$event.dataTransfer?.setData('application/x-tutti-job', 'loop')"
+              (click)="add(undefined, true)"
+            >
+              <tutti-icon name="plus" />Loop
             </button>
           }
           <span class="workflow__count"
@@ -131,7 +152,7 @@
         </div>
         @if (canvas()?.from(); as id) {
           <div class="workflow__bar" role="status">
-            Connect job {{ id }} to another job
+            Connect {{ loop()?.id === id ? 'loop' : 'job' }} {{ id }} to another job
             <button tutti-button size="sm" (click)="canvas()?.cancel()">Cancel</button>
           </div>
         }
@@ -149,9 +170,14 @@
       <aside class="workflow__details" aria-label="Job details">
         @if (card(); as c) {
           <div class="workflow__heading">
-            <h2 class="workflow__heading">Job {{ c.id }}</h2>
+            <h2 class="workflow__heading">{{ c.loop ? 'Loop' : 'Job' }} {{ c.id }}</h2>
             @if (!run()) {
-              <button tutti-icon-button label="Remove job" [disabled]="busy()" (click)="remove()">
+              <button
+                tutti-icon-button
+                [label]="c.loop ? 'Remove loop' : 'Remove job'"
+                [disabled]="busy()"
+                (click)="remove()"
+              >
                 <tutti-icon name="trash-2" />
               </button>
             }
@@ -200,6 +226,36 @@
               [maxlength]="65536"
             />
           </tutti-form-field>
+          @if (c.loop; as config) {
+            <tutti-form-field
+              label="Interval"
+              aria-live="polite"
+              [help]="intervalHelp()"
+              [error]="
+                intervalState() === 'error'
+                  ? intervalMessage
+                  : error?.field === 'interval'
+                    ? error!.message
+                    : ''
+              "
+            >
+              <tutti-text-field
+                [value]="config.interval"
+                (valueChange)="setIntervalText($event)"
+                placeholder="Every 30 minutes"
+                [readonly]="busy() || !!run()"
+                [maxlength]="160"
+              />
+            </tutti-form-field>
+            <tutti-form-field label="Repeat">
+              <tutti-select
+                [options]="scopes"
+                [value]="config.scope"
+                (valueChange)="setScope($event)"
+                [disabled]="busy() || !!run()"
+              />
+            </tutti-form-field>
+          }
           @if (run() ? c.after.length : others().length) {
             <fieldset class="workflow__deps">
               <legend>Runs after</legend>
@@ -256,7 +312,7 @@
         } @else {
           <button tutti-button [disabled]="busy()" (click)="add()">Add the first job</button>
         }
-        @if (!run() && metadata.automatic()) {
+        @if (!run() && (metadata.automatic() || (loop() && metadata.state() === 'downloadable'))) {
           <div class="workflow__source" role="status">
             {{ busy() && metadata.state() === 'available' ? 'Using Prompt API…' : source() }}
             @if (metadata.state() === 'downloadable') {
@@ -265,7 +321,7 @@
                 variant="ghost"
                 size="sm"
                 [disabled]="busy()"
-                (click)="metadata.setup()"
+                (click)="setupModel()"
               >
                 Set up Prompt API
               </button>

@@ -1,0 +1,22 @@
+@startuml
+!include <C4/C4_Component>
+Container(web,"WorkflowPage","Angular")
+Container_Boundary(origin,"Tutti.Node") {
+ Component(api,"WorkflowEndpoints","Owner API","Checks session and request size")
+ Component(service,"WorkflowService","C#","Validates and starts runs")
+ Component(timer,"WorkflowScheduler","Hosted service","Checks deadlines on node time")
+ Component(schedules,"WorkflowSchedules","C#","Reads and updates persistent deadlines")
+ Component(store,"WorkflowStore","C#","Run graph and current job states")
+ Component(ledger,"LocalLedger","C#","Batches generated jobs")
+}
+ContainerDb(db,"tutti.db","SQLite")
+Rel(web,api,"Start, inspect and stop")
+Rel(api,service,"Start and stop")
+Rel(timer,service,"Process deadlines")
+Rel(service,schedules,"Choose due loops and advance")
+Rel(service,store,"Check prior run and resolve IDs")
+Rel(service,ledger,"Create next batch")
+Rel(schedules,db,"Read and save deadlines")
+Rel(store,db,"Read and save runs")
+Rel(ledger,db,"Commit jobs and schedule together")
+@enduml

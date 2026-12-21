@@ -61,6 +61,7 @@ public static class NodeApp
         builder.Services.AddSingleton<LocalLedger>();
         builder.Services.AddSingleton<JobQueries>();
         builder.Services.AddSingleton<JobSubmission>();
+        builder.Services.AddSingleton<Workflows.WorkflowSchedules>();
         builder.Services.AddSingleton<Workflows.WorkflowStore>();
         builder.Services.AddSingleton<Workflows.WorkflowTemplates>();
         builder.Services.AddSingleton<Workflows.WorkflowService>();
@@ -145,6 +146,7 @@ public static class NodeApp
         builder.Services.AddSingleton<LedgerReplicator>();
         builder.Services.AddHostedService(sp => sp.GetRequiredService<LedgerReplicator>());
         builder.Services.AddHostedService<AntiEntropy>(); // L2-017
+        builder.Services.AddHostedService<Workflows.WorkflowScheduler>();
         builder.Services.AddHostedService<LedgerCompaction>(); // L2-019
         builder.Services.AddHostedService<Tutti.Node.Presence.PresenceService>();
         // L2-041: one node per user, and a graceful stop. NodeShutdown is registered last so the host stops it first,

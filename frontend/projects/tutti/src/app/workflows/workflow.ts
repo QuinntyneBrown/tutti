@@ -1,6 +1,7 @@
 import type { JobStatus } from '../core/jobs-store';
 
 export interface WorkflowCard {
+  loop?: WorkflowLoop;
   id: number;
   x: number;
   y: number;
@@ -23,6 +24,7 @@ export interface WorkflowSummary {
   status: string;
 }
 export interface WorkflowRun {
+  schedule?: WorkflowSchedule;
   id: string;
   definition: WorkflowDefinition;
   createdAt: string;
@@ -94,3 +96,19 @@ export interface WorkflowTemplateSummary {
 }
 
 export const templatesUrl = '/api/workflows/templates';
+
+export interface WorkflowLoop {
+  interval: string;
+  seconds: number;
+  scope: 'prompt' | 'branch' | 'workflow';
+}
+export interface WorkflowSchedule {
+  id: string;
+  title: string;
+  lastRunId: string;
+  seconds: number;
+  nextAt: string;
+  stopped: boolean;
+}
+
+export const loopsUrl = '/api/workflows/loops';

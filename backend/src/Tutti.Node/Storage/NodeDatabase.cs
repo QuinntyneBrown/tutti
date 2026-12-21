@@ -179,6 +179,18 @@ public sealed class NodeDatabase(IAppDataPaths paths)
             revision    INTEGER NOT NULL
         );
         """,
+        // L2-092: one schedule per original run. Later runs point back to the same schedule.
+        """
+        ALTER TABLE workflow_runs ADD COLUMN loop_id TEXT;
+        CREATE TABLE workflow_loops (
+            id           TEXT PRIMARY KEY,
+            last_run_id  TEXT NOT NULL,
+            seconds      INTEGER NOT NULL,
+            next_at      INTEGER NOT NULL,
+            stopped      INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE INDEX ix_workflow_loops_due ON workflow_loops (next_at) WHERE stopped = 0;
+        """,
     ];
 
     public SqliteConnection Open()

@@ -1,0 +1,32 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor Owner
+box "Frontend — Tutti" #E0F2FE
+ participant WorkflowPage as page
+ participant JobMetadataGenerator as model
+end box
+box "Backend — Node API" #D1FADF
+ participant WorkflowEndpoints as api
+end box
+box "Backend — Workflows and jobs" #ECFDF3
+ participant WorkflowService as service
+ participant WorkflowScheduler as timer
+ participant WorkflowSchedules as schedules
+ participant LocalLedger as ledger
+end box
+box "Backend — Storage" #FFF4E5
+ database "tutti.db" as db
+end box
+
+Owner -> page: Enter interval and select repeat scope
+page -> model: Debounced text (L2-092 AC2)
+model -> model: Prompt API, bounded local fallback
+model --> page: Seconds and source, or unresolved
+alt Response for current edit
+ page --> Owner: Display duration or field error
+else Superseded
+ page -> page: Discard stale result
+end
+@enduml

@@ -1,4 +1,4 @@
-// Traces to: L2-090 AC4–6. Owner API with the real job ledger and a private data directory.
+// Traces to: L2-090 AC4–6, L2-092 AC3. Owner API with the real job ledger and a private data directory.
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -151,7 +151,7 @@ public sealed partial class WorkflowTests
         var ledger = node.Services.GetRequiredService<LocalLedger>();
         var store = node.Services.GetRequiredService<LedgerStore>();
         var service = node.Services.GetRequiredService<WorkflowService>();
-        var request = Request(Card(1), Card(2, 1)).Deserialize<WorkflowRequest>(WorkflowDefinition.Json)!;
+        var request = Request(Loop(1), Card(2, 1)).Deserialize<WorkflowRequest>(WorkflowDefinition.Json)!;
         var seq = store.MaxSequence(ledger.NodeId);
         NodeDatabase.Execute(connection, """
             CREATE TRIGGER workflow_failure BEFORE INSERT ON ledger_events
@@ -160,6 +160,7 @@ public sealed partial class WorkflowTests
             """);
         Assert.Throws<SqliteException>(() => service.Start(request));
         Assert.Null(node.Services.GetRequiredService<WorkflowStore>().Get(request.Id));
+        Assert.Empty(node.Services.GetRequiredService<WorkflowSchedules>().Active());
         Assert.Equal(seq, store.MaxSequence(ledger.NodeId));
         NodeDatabase.Execute(connection, "DROP TRIGGER workflow_failure;");
         var run = service.Start(request);

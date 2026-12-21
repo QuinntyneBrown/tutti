@@ -112,6 +112,25 @@ the original and **Save as new** keeps both. Deleting a template leaves
 previous runs intact. Templates stay on this computer until you delete
 them or leave the factory.
 
+### Repeat work on a schedule
+
+Add a **Loop** card and enter a prompt and an interval such as
+`every half hour`. Check the duration and source shown below the field.
+Tutti asks [Chrome’s Prompt API](https://developer.chrome.com/docs/ai/prompt-api)
+for the duration and can parse common durations locally. Use a fixed
+interval from one minute to 365 days. Calendar dates and times of day
+are unsupported.
+
+**Repeat** defaults to the loop and the jobs connected after it. You can
+also repeat only the loop prompt or the entire workflow. **Run workflow**
+runs the full graph immediately. Later runs keep the original results for
+prerequisites outside the repeated group. Each workflow can have one loop.
+
+The originating computer keeps time while the browser is closed. It skips
+ticks while a previous run is active and makes at most one catch-up run
+after downtime. Use **Stop loop** on the run or in **Active loops** to end
+the schedule. Jobs already in the queue can still finish.
+
 ### Choose an agent for a job
 
 In **Settings**, use **Check again** to see which CLIs Tutti can run. The

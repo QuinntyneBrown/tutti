@@ -1,0 +1,30 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor Owner
+box "Frontend — Tutti" #E0F2FE
+ participant WorkflowPage as page
+ participant JobMetadataGenerator as model
+end box
+box "Backend — Node API" #D1FADF
+ participant WorkflowEndpoints as api
+end box
+box "Backend — Workflows and jobs" #ECFDF3
+ participant WorkflowService as service
+ participant WorkflowScheduler as timer
+ participant WorkflowSchedules as schedules
+ participant LocalLedger as ledger
+end box
+box "Backend — Storage" #FFF4E5
+ database "tutti.db" as db
+end box
+
+Owner -> page: Run workflow
+page -> api: Validated graph
+api -> service: Start (L2-092 AC3)
+service -> service: Validate one loop, duration and scope
+service -> ledger: Create first run
+ledger -> db: Save deadline, run and all jobs atomically
+api --> page: Run with next time
+@enduml

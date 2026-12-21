@@ -1,0 +1,34 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor Owner
+box "Frontend — Tutti" #E0F2FE
+ participant WorkflowPage as page
+ participant JobMetadataGenerator as model
+end box
+box "Backend — Node API" #D1FADF
+ participant WorkflowEndpoints as api
+end box
+box "Backend — Workflows and jobs" #ECFDF3
+ participant WorkflowService as service
+ participant WorkflowScheduler as timer
+ participant WorkflowSchedules as schedules
+ participant LocalLedger as ledger
+end box
+box "Backend — Storage" #FFF4E5
+ database "tutti.db" as db
+end box
+
+timer -> service: Tick (L2-092 AC4)
+service -> schedules: Due active loops
+schedules -> db: Compare deadlines to node time
+service -> db: Read last run and original graph
+alt Prior execution is active
+ service -> schedules: Advance deadline without dispatch
+else Ready
+ service -> service: Select cards and map dependencies
+ service -> ledger: Create new jobs
+ ledger -> db: Commit jobs, next deadline and run together
+end
+@enduml

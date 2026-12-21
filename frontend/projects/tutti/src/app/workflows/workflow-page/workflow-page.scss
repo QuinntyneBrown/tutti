@@ -138,3 +138,7 @@
   color: var(--color-danger-fg);
   margin-bottom: var(--space-4);
 }
+.workflow__stack.workflow__before {
+  display: grid;
+  margin-bottom: var(--space-6);
+}

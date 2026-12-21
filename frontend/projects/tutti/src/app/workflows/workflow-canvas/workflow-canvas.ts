@@ -12,6 +12,7 @@ import {
   signal,
 } from '@angular/core';
 import { Icon } from '@tutti/components';
+import { duration } from '../interval';
 import { CARD_HEIGHT, CARD_WIDTH, type WorkflowCard, type WorkflowRun } from '../workflow';
 
 interface Point {
@@ -56,7 +57,8 @@ export class WorkflowCanvas implements OnInit {
   readonly pick = output<number>();
   readonly move = output<Point & { id: number }>();
   readonly link = output<{ from: number; to: number }>();
-  readonly add = output<Point>();
+  readonly add = output<Point & { loop: boolean }>();
+  protected readonly duration = duration;
   readonly from = signal(0);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
@@ -204,6 +206,10 @@ export class WorkflowCanvas implements OnInit {
       return;
     e.preventDefault();
     const point = this.point(e);
-    this.add.emit({ x: point.x - CARD_WIDTH / 2, y: point.y - CARD_HEIGHT / 2 });
+    this.add.emit({
+      x: point.x - CARD_WIDTH / 2,
+      y: point.y - CARD_HEIGHT / 2,
+      loop: e.dataTransfer.getData('application/x-tutti-job') === 'loop',
+    });
   }
 }

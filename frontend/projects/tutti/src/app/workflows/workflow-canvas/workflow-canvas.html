@@ -43,7 +43,14 @@
         (click)="choose($event, card.id, false)"
       >
         <span class="workflow-card__label">
-          <tutti-icon name="git-branch" />Job {{ card.id }}
+          @if (card.loop; as loop) {
+            <tutti-icon name="clock" />Loop {{ card.id }}
+            @if (loop.seconds && !run()) {
+              <span class="workflow-card__time">· {{ duration(loop.seconds, true) }}</span>
+            }
+          } @else {
+            <tutti-icon name="git-branch" />Job {{ card.id }}
+          }
           @if (status().get(card.id); as state) {
             <span>{{ state }}</span>
           } @else {
@@ -60,7 +67,7 @@
           class="workflow-card__port"
           [disabled]="busy()"
           [attr.aria-pressed]="from() === card.id"
-          [attr.aria-label]="'Connect from job ' + card.id"
+          [attr.aria-label]="(card.loop ? 'Connect from loop ' : 'Connect from job ') + card.id"
           title="Connect to another job"
           (pointerdown)="start($event, card, true)"
           (click)="choose($event, card.id, true)"

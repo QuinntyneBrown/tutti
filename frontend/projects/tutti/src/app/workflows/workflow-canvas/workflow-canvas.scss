@@ -128,3 +128,10 @@
     flex: 1 1 auto;
   }
 }
+.workflow-card__time {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}

@@ -1,0 +1,40 @@
+.loop,
+.loop__link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.loop {
+  flex-wrap: wrap;
+  padding: var(--space-4);
+  margin-bottom: var(--space-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface);
+  font: var(--text-body-sm);
+}
+.loop--listing {
+  padding: var(--space-5);
+  font: inherit;
+  margin-bottom: 0;
+}
+.loop__link {
+  min-width: 0;
+  flex: 1 1 12rem;
+  text-decoration: none;
+  color: inherit;
+}
+.loop__text {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.loop__next {
+  display: block;
+  color: var(--color-fg-muted);
+  font: var(--text-caption);
+}
+.loop__error {
+  font: var(--text-body-sm);
+  color: var(--color-danger-fg);
+}

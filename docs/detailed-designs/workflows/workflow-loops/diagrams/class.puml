@@ -1,0 +1,36 @@
+@startuml
+skinparam classAttributeIconSize 0
+class WorkflowLoop {
+ interval: string
+ seconds: int
+ scope: string
+}
+class WorkflowSchedule {
+ id: Guid
+ lastRunId: Guid
+ seconds: int
+ nextAt: DateTimeOffset
+ stopped: bool
+}
+class WorkflowScheduler {
+ ExecuteAsync()
+}
+class WorkflowService {
+ Start()
+ Tick()
+ Stop()
+}
+class WorkflowSchedules {
+ Active()
+ Get()
+ Save()
+}
+WorkflowDefinition *-- "1..32" WorkflowCard
+WorkflowCard *-- "0..1" WorkflowLoop
+WorkflowRun --> "0..1" WorkflowSchedule
+WorkflowScheduler --> WorkflowService
+WorkflowService --> WorkflowSchedules
+WorkflowService --> WorkflowStore
+WorkflowSchedules ..> WorkflowSchedule
+WorkflowService --> LocalLedger
+@enduml

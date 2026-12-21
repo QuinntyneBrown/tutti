@@ -1285,3 +1285,4 @@ a.clients__name:hover, button.clients__name:hover { text-decoration: underline; 
 }
 .workflow__link { display: flex; align-items: center; gap: var(--space-4); min-width: 0; flex: 1 1 9rem; text-decoration: none; color: inherit; }
 .workflow__stack.workflow__before { display: grid; margin-bottom: var(--space-6); }
+.workflow__schedule { margin-bottom: var(--space-4); padding: var(--space-4); font: var(--text-body-sm); }

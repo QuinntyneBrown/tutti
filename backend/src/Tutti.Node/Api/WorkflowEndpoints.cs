@@ -31,6 +31,10 @@ public static class WorkflowEndpoints
                 return Results.Accepted($"/api/workflows/{run.Id}", run);
             }));
 
+        routes.MapGet("/loops", (WorkflowSchedules schedules) => Results.Ok(schedules.Active()));
+        routes.MapPost("/loops/{id:guid}/stop", (Guid id, WorkflowService service) =>
+            service.Stop(id) ? Results.NoContent() : Results.NotFound());
+
         var templates = routes.MapGroup("/templates");
         templates.MapGet("", (WorkflowTemplates store) => Results.Ok(store.List()));
         templates.MapGet("/{id:guid}", (Guid id, WorkflowTemplates store) =>

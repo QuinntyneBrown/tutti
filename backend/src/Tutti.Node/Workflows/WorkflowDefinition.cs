@@ -7,7 +7,18 @@ namespace Tutti.Node.Workflows;
 // Deliberately narrower than a job draft. The node owns IDs, dependencies and deduplication keys.
 public sealed record WorkflowRequest(Guid Id, WorkflowDefinition Definition);
 public sealed record WorkflowCard(int Id, int X, int Y, string Title, string Prompt, string Kind, int[] After,
-    JobRepository? Repository = null, bool PushBranch = false);
+    JobRepository? Repository = null, bool PushBranch = false, WorkflowLoop? Loop = null);
+
+public sealed record WorkflowLoop(string Interval, int Seconds, string Scope)
+{
+    public void Validate()
+    {
+        if (string.IsNullOrWhiteSpace(Interval) || Interval.Length > 160 || Seconds is < 60 or > 31_536_000)
+            throw new WorkflowException("Enter a duration from 1 minute to 365 days.");
+        if (Scope is not ("prompt" or "branch" or "workflow"))
+            throw new WorkflowException("Choose which jobs to repeat.");
+    }
+}
 
 public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards)
 {
@@ -27,6 +38,10 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards)
             throw new WorkflowException("Use between 1 and 32 cards.");
         if (Cards.Any(c => c is null || c.Id < 1) || Cards.DistinctBy(c => c.Id).Count() != Cards.Length)
             throw new WorkflowException("Each card needs its own positive ID.");
+
+        if (Cards.Count(c => c.Loop is not null) > 1)
+            throw new WorkflowException("Use one loop per workflow.");
+        foreach (var card in Cards) card.Loop?.Validate();
 
         var byId = Cards.ToDictionary(c => c.Id);
         var plan = new List<(WorkflowCard, JobDraft)>();

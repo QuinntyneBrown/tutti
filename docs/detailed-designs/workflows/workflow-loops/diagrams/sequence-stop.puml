@@ -1,0 +1,31 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor Owner
+box "Frontend — Tutti" #E0F2FE
+ participant WorkflowPage as page
+ participant JobMetadataGenerator as model
+end box
+box "Backend — Node API" #D1FADF
+ participant WorkflowEndpoints as api
+end box
+box "Backend — Workflows and jobs" #ECFDF3
+ participant WorkflowService as service
+ participant WorkflowScheduler as timer
+ participant WorkflowSchedules as schedules
+ participant LocalLedger as ledger
+end box
+box "Backend — Storage" #FFF4E5
+ database "tutti.db" as db
+end box
+
+Owner -> page: Stop loop
+page -> api: POST stop (L2-092 AC5)
+api -> service: Stop by original run ID
+service -> schedules: Mark stopped
+schedules -> db: Persist stop without changing jobs
+api --> page: Refresh schedule
+timer -> service: Tick
+service -> schedules: Exclude stopped loops
+@enduml

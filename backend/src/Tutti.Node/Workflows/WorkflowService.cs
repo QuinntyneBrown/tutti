@@ -1,11 +1,13 @@
 using System.Text.Json;
 using Tutti.Node.Factory;
+using Tutti.Node.Jobs;
 using Tutti.Node.Ledger;
 
 namespace Tutti.Node.Workflows;
 
-/// <summary>Starts an owner-requested graph exactly once on this node (L2-090).</summary>
-public sealed class WorkflowService(WorkflowStore store, LocalLedger ledger, CurrentFactory factory, TimeProvider time)
+/// <summary>Coordinates owner actions and scheduled runs on this node (L2-090, L2-092).</summary>
+public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules schedules, LocalLedger ledger,
+    CurrentFactory factory, TimeProvider time, ILogger<WorkflowService> logger)
 {
     private readonly Lock _gate = new();
 
@@ -23,24 +25,86 @@ public sealed class WorkflowService(WorkflowStore store, LocalLedger ledger, Cur
                     throw new WorkflowException("This run ID was already used for another workflow.", conflict: true);
                 return existing;
             }
-            var ids = plan.ToDictionary(p => p.Card.Id, _ => Guid.NewGuid());
-            var jobs = plan.Select(p => new WorkflowJob(p.Card.Id, ids[p.Card.Id])).ToArray();
-            var run = new WorkflowRun(request.Id, request.Definition, time.GetUtcNow(), jobs);
-            var events = plan.Select(p => new JobCreated
-            {
-                JobId = ids[p.Card.Id],
-                Draft = p.Draft with
-                {
-                    DependsOn = p.Card.After.Select(id => ids[id]).ToArray(),
-                    DedupKey = $"workflow:{ids[p.Card.Id]:N}",
-                },
-            }).ToArray();
-            ledger.RecordBatch(events, (connection, tx) =>
-            {
-                if (factory.Membership != member) throw new WorkflowException("Factory membership changed.", conflict: true);
-                store.Insert(connection, tx, run);
-            });
-            return store.Get(run.Id)!;
+            var loop = request.Definition.Cards.FirstOrDefault(c => c.Loop is not null)?.Loop;
+            var now = time.GetUtcNow();
+            var schedule = loop is null ? null :
+                new WorkflowSchedule(request.Id, request.Definition.Title, request.Id, loop.Seconds, now.AddSeconds(loop.Seconds));
+            Dispatch(member, request.Id, request.Definition, now, plan, schedule);
+            return store.Get(request.Id)!;
         }
+    }
+
+    public bool Stop(Guid id)
+    {
+        lock (_gate) return schedules.Stop(id);
+    }
+
+    public void Tick()
+    {
+        lock (_gate)
+        {
+            if (factory.Membership is not { } member) return;
+            var now = time.GetUtcNow();
+            foreach (var schedule in schedules.Active(now))
+            {
+                try { Repeat(member, schedule, now); }
+                catch (Exception ex) { logger.LogWarning(ex, "Could not start a repeat of workflow {Id}", schedule.Id); }
+            }
+        }
+    }
+
+    private void Repeat(FactoryMembership member, WorkflowSchedule schedule, DateTimeOffset now)
+    {
+        var last = store.Get(schedule.LastRunId);
+        if (last is null) return;
+        var next = schedule.Advance(now);
+        if (last.Status is "Queued" or "Running")
+        {
+            schedules.Skip(next);
+            return;
+        }
+
+        var original = last.Id == schedule.Id ? last : store.Get(schedule.Id)!;
+        var loop = original.Definition.Cards.Single(c => c.Loop is not null);
+        var selected = new HashSet<int> { loop.Id };
+        var plan = original.Definition.Plan();
+        // The plan visits each prerequisite before its consumers, so one pass finds the whole branch.
+        foreach (var (card, _) in plan)
+            if (loop.Loop!.Scope == "workflow" || (loop.Loop.Scope == "branch" && card.After.Any(selected.Contains)))
+                selected.Add(card.Id);
+
+        var definition = original.Definition with
+        {
+            Cards = original.Definition.Cards.Where(c => selected.Contains(c.Id))
+                .Select(c => c with { After = c.After.Where(selected.Contains).ToArray() }).ToArray(),
+        };
+        var id = Guid.NewGuid();
+        Dispatch(member, id, definition, now, plan.Where(p => selected.Contains(p.Card.Id)).ToArray(),
+            next with { LastRunId = id }, original.Jobs);
+    }
+
+    private void Dispatch(FactoryMembership member, Guid id, WorkflowDefinition definition, DateTimeOffset now,
+        IReadOnlyList<(WorkflowCard Card, JobDraft Draft)> plan, WorkflowSchedule? schedule, WorkflowJob[]? original = null)
+    {
+        // Edges to cards outside a repeated branch reuse their original results.
+        var ids = original?.ToDictionary(j => j.CardId, j => j.JobId) ?? [];
+        foreach (var (card, _) in plan) ids[card.Id] = Guid.NewGuid();
+        var jobs = plan.Select(p => new WorkflowJob(p.Card.Id, ids[p.Card.Id])).ToArray();
+        var run = new WorkflowRun(id, definition, now, jobs, schedule);
+        var events = plan.Select(p => new JobCreated
+        {
+            JobId = ids[p.Card.Id],
+            Draft = p.Draft with
+            {
+                DependsOn = p.Card.After.Select(previous => ids[previous]).ToArray(),
+                DedupKey = $"workflow:{ids[p.Card.Id]:N}",
+            },
+        }).ToArray();
+        ledger.RecordBatch(events, (connection, tx) =>
+        {
+            if (factory.Membership != member) throw new WorkflowException("Factory membership changed.", conflict: true);
+            store.Insert(connection, tx, run);
+            if (schedule is not null) WorkflowSchedules.Save(connection, tx, schedule);
+        });
     }
 }

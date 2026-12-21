@@ -25,7 +25,9 @@ async function setup(page: Page) {
       };
       return route.fulfill({ status: 202, json: run });
     }
-    return route.fulfill({ json: /\/workflows(\/templates)?$/.test(req.url()) ? [] : (run ?? {}) });
+    return route.fulfill({
+      json: /\/workflows(\/(templates|loops))?$/.test(req.url()) ? [] : (run ?? {}),
+    });
   });
   return requests;
 }

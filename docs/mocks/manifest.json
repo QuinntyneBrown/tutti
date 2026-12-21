@@ -81,11 +81,20 @@
         "saving",
         "save-error",
         "delete-template",
-        "delete-error"
+        "delete-error",
+        "loop",
+        "loop-local",
+        "loop-checking",
+        "loop-invalid",
+        "loops",
+        "loop-active",
+        "loop-stopped",
+        "loop-error"
       ],
       "requirements": [
         "L2-090",
         "L2-091",
+        "L2-092",
         "L2-055",
         "L2-056"
       ]

@@ -13,7 +13,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, forkJoin, type Observable } from 'rxjs';
 import {
   Button,
   Checkbox,
@@ -30,6 +30,8 @@ import {
 import { FactoryStore } from '../../core/factory-store';
 import { JobMetadataGenerator } from '../../core/job-metadata-generator';
 import { JOB_KINDS } from '../../core/job-view';
+import { WorkflowLoopStatus } from '../workflow-loop-status/workflow-loop-status';
+import { cadence, intervalError, resolveInterval } from '../interval';
 import { WorkflowTemplates } from '../workflow-templates/workflow-templates';
 import { WorkflowCanvas } from '../workflow-canvas/workflow-canvas';
 import {
@@ -41,13 +43,18 @@ import {
   type WorkflowDefinition,
   type WorkflowRun,
   type WorkflowTemplate,
+  type WorkflowSchedule,
+  loopsUrl,
   templatesUrl,
   type WorkflowSummary,
 } from '../workflow';
 
 const url = '/api/workflows';
 const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
-type Problem = { message: string; field?: 'workflow' | 'title' | 'prompt' | 'repository' };
+type Problem = {
+  message: string;
+  field?: 'workflow' | 'title' | 'prompt' | 'repository' | 'interval';
+};
 type Action = 'run' | 'save' | 'update';
 type Submission = { id: string; definition: WorkflowDefinition; revision?: number };
 
@@ -67,6 +74,7 @@ type Submission = { id: string; definition: WorkflowDefinition; revision?: numbe
     RouterLink,
     WorkflowCanvas,
     WorkflowTemplates,
+    WorkflowLoopStatus,
   ],
   styleUrl: './workflow-page.scss',
   templateUrl: './workflow-page.html',
@@ -85,12 +93,16 @@ export class WorkflowPage {
   private readonly templateId = this.route.queryParamMap.get('template');
   private readonly pending = new Map<Action, { body: Submission; source: string }>();
   private refresh?: ReturnType<typeof setTimeout>;
+  private intervalTimer?: ReturnType<typeof setTimeout>;
+  private intervalVersion = 0;
+  private requestVersion = 0;
 
   protected readonly factory = inject(FactoryStore);
   protected readonly metadata = inject(JobMetadataGenerator);
   protected readonly canvas = viewChild(WorkflowCanvas);
   protected readonly listing = this.route.routeConfig?.path === 'workflows';
   protected readonly runs = signal<(WorkflowSummary & { started: string })[]>([]);
+  protected readonly loops = signal<WorkflowSchedule[]>([]);
   protected readonly run = signal<WorkflowRun | undefined>(undefined);
   protected readonly loading = signal(false);
   protected readonly unavailable = signal('');
@@ -100,6 +112,20 @@ export class WorkflowPage {
   protected readonly problem = signal<Problem | undefined>(undefined);
   protected readonly cards = signal<WorkflowCard[]>([newCard(1)]);
   protected readonly selected = signal(1);
+  protected readonly loop = computed(() => this.cards().find((c) => !!c.loop));
+  protected readonly intervalSource = signal('Saved interval');
+  protected readonly intervalState = signal<'idle' | 'checking' | 'error'>('idle');
+  protected readonly intervalMessage = intervalError;
+  protected readonly intervalHelp = computed(() => {
+    const loop = this.loop()?.loop;
+    if (this.intervalState() === 'checking') return 'Checking interval…';
+    return loop?.seconds ? cadence(loop.seconds) + ' · ' + this.intervalSource() : '';
+  });
+  protected readonly scopes = [
+    { value: 'branch', label: 'Loop and downstream jobs' },
+    { value: 'prompt', label: 'Loop prompt only' },
+    { value: 'workflow', label: 'Entire workflow' },
+  ];
   protected readonly card = computed(() => this.cards().find((c) => c.id === this.selected()));
   protected readonly others = computed(() => this.cards().filter((c) => c.id !== this.selected()));
   protected readonly title = signal('');
@@ -121,7 +147,10 @@ export class WorkflowPage {
 
   constructor() {
     if (!this.listing && !this.runId && this.metadata.automatic()) void this.metadata.check();
-    this.destroy.onDestroy(() => clearTimeout(this.refresh));
+    this.destroy.onDestroy(() => {
+      clearTimeout(this.refresh);
+      clearTimeout(this.intervalTimer);
+    });
     this.load();
   }
 
@@ -132,38 +161,54 @@ export class WorkflowPage {
     this.loading.set(!poll);
     this.unavailable.set('');
     const base = this.templateId && !this.runId ? templatesUrl : url;
-    const request = this.listing ? url : base + '/' + encodeURIComponent(id!);
-    this.http
-      .get<WorkflowSummary[] | WorkflowRun | WorkflowTemplate>(request)
-      .pipe(takeUntilDestroyed(this.destroy))
-      .subscribe({
-        next: (data) => {
-          this.loading.set(false);
-          if (Array.isArray(data)) {
-            this.runs.set(data.map((r) => ({ ...r, started: date.format(new Date(r.createdAt)) })));
-          } else {
-            if ('revision' in data) this.template.set(data);
-            else if (this.runId) this.run.set(data);
-            if (!poll) {
-              this.cards.set(data.definition.cards);
-              this.selected.set(data.definition.cards[0].id);
-              this.title.set(data.definition.title);
-            }
-          }
-          const active = (Array.isArray(data) ? data : [data]).some(
-            (r) => 'status' in r && ['Running', 'Queued'].includes(r.status),
+    const version = ++this.requestVersion;
+    const request: Observable<
+      WorkflowRun | WorkflowTemplate | { runs: WorkflowSummary[]; loops: WorkflowSchedule[] }
+    > = this.listing
+      ? forkJoin({
+          runs: this.http.get<WorkflowSummary[]>(url),
+          loops: this.http.get<WorkflowSchedule[]>(loopsUrl),
+        })
+      : this.http.get<WorkflowRun | WorkflowTemplate>(base + '/' + encodeURIComponent(id!));
+    request.pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      next: (data) => {
+        if (version !== this.requestVersion) return;
+        this.loading.set(false);
+        let active = false;
+        if ('runs' in data) {
+          this.runs.set(
+            data.runs.map((r) => ({ ...r, started: date.format(new Date(r.createdAt)) })),
           );
-          if ((this.listing || this.runId) && active) {
-            this.refresh = setTimeout(() => this.load(true), 3000);
+          this.loops.set(data.loops);
+          active =
+            data.loops.length > 0 ||
+            data.runs.some((r) => ['Running', 'Queued'].includes(r.status));
+        } else {
+          if ('revision' in data) this.template.set(data);
+          else if (this.runId) {
+            this.run.set(data);
+            active =
+              ['Running', 'Queued'].includes(data.status) ||
+              (!!data.schedule && !data.schedule.stopped);
           }
-        },
-        error: (error: HttpErrorResponse) => {
-          this.loading.set(false);
-          this.unavailable.set(
-            error.status === 404 ? 'Workflow not found.' : 'Couldn’t load workflows.',
-          );
-        },
-      });
+          if (!poll) {
+            this.cards.set(data.definition.cards);
+            this.selected.set(data.definition.cards[0].id);
+            this.title.set(data.definition.title);
+            if (!this.runId && this.loop() && !this.metadata.automatic())
+              void this.metadata.check();
+          }
+        }
+        if (active) this.refresh = setTimeout(() => this.load(true), 3000);
+      },
+      error: (error: HttpErrorResponse) => {
+        if (version !== this.requestVersion) return;
+        this.loading.set(false);
+        this.unavailable.set(
+          error.status === 404 ? 'Workflow not found.' : 'Couldn’t load workflows.',
+        );
+      },
+    });
   }
 
   protected back(event: MouseEvent): void {
@@ -173,7 +218,9 @@ export class WorkflowPage {
   }
 
   protected copy(): void {
-    void this.router.navigate(['/workflows/new'], { queryParams: { from: this.runId } });
+    void this.router.navigate(['/workflows/new'], {
+      queryParams: { from: this.run()?.schedule?.id ?? this.runId },
+    });
   }
 
   private changed(): void {
@@ -192,6 +239,43 @@ export class WorkflowPage {
     this.cards.update((cards) => cards.map((c) => (c.id === id ? { ...c, ...patch } : c)));
   }
 
+  protected setScope(scope: string): void {
+    const loop = this.card()?.loop;
+    if (loop && (scope === 'prompt' || scope === 'branch' || scope === 'workflow'))
+      this.edit({ loop: { ...loop, scope } });
+  }
+
+  protected setIntervalText(interval: string): void {
+    const card = this.loop();
+    if (!card?.loop || this.busy() || this.run()) return;
+    const version = ++this.intervalVersion;
+    clearTimeout(this.intervalTimer);
+    this.edit({ loop: { ...card.loop, interval, seconds: 0 } }, card.id);
+    this.intervalState.set(interval.trim() ? 'checking' : 'idle');
+    if (!interval.trim()) return;
+    this.intervalTimer = setTimeout(async () => {
+      const result = await resolveInterval(interval, this.metadata);
+      if (this.destroy.destroyed || version !== this.intervalVersion) return;
+      this.intervalState.set(result ? 'idle' : 'error');
+      if (result) {
+        this.intervalSource.set(result.source);
+        this.cards.update((cards) =>
+          cards.map((c) =>
+            c.id === card.id && c.loop ? { ...c, loop: { ...c.loop, seconds: result.seconds } } : c,
+          ),
+        );
+        if (this.problem()?.field === 'interval') this.problem.set(undefined);
+      }
+    }, 350);
+  }
+
+  protected async setupModel(): Promise<void> {
+    await this.metadata.setup();
+    const loop = this.loop()?.loop;
+    if (!this.destroy.destroyed && loop?.interval && this.intervalSource() !== 'Saved interval')
+      this.setIntervalText(loop.interval);
+  }
+
   protected repository(url: string, ref: string): void {
     this.edit({ repository: { url, ref } });
   }
@@ -201,7 +285,8 @@ export class WorkflowPage {
     this.selected.set(id);
   }
 
-  protected add(position?: { x: number; y: number }): void {
+  protected add(position?: { x: number; y: number; loop?: boolean }, loop = position?.loop): void {
+    if (loop && this.loop()) return;
     const cards = this.cards();
     if (cards.length >= MAX_CARDS || this.busy() || this.run()) return;
     this.changed();
@@ -210,6 +295,12 @@ export class WorkflowPage {
     const parent = cards.find((c) => c.id === from);
     const last = parent ?? cards.at(-1);
     const next = newCard(id);
+    if (loop) {
+      next.loop = { interval: '', seconds: 0, scope: 'branch' };
+      this.intervalSource.set('');
+      this.intervalState.set('idle');
+      void this.metadata.check();
+    }
     if (last) {
       next.x = last.x + 308;
       next.y = last.y;
@@ -247,6 +338,11 @@ export class WorkflowPage {
     this.changed();
     this.canvas()?.cancel();
     const id = this.selected();
+    if (this.card()?.loop) {
+      clearTimeout(this.intervalTimer);
+      this.intervalVersion++;
+      this.intervalState.set('idle');
+    }
     this.cards.update((cards) =>
       cards
         .filter((c) => c.id !== id)
@@ -301,6 +397,12 @@ export class WorkflowPage {
         return this.invalid(`Enter a title for job ${card.id}.`, 'title', card.id);
       if (!card.prompt.trim())
         return this.invalid(`Enter a prompt for job ${card.id}.`, 'prompt', card.id);
+      if (card.loop && !card.loop.seconds)
+        return this.invalid(
+          this.intervalState() === 'checking' ? 'Checking interval…' : intervalError,
+          'interval',
+          card.id,
+        );
       const repo = card.repository?.url.trim();
       if (repo && !/^(https:\/\/|ssh:\/\/|git@)/i.test(repo))
         return this.invalid(
