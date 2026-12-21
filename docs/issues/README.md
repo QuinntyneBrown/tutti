@@ -265,3 +265,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 173 | [Report incomplete workflow jobs as failures](173-workflow-failures.md) | Slice | Completed |
 | 174 | [Default Software Development to public kebab-case repositories](174-repository-defaults.md) | Slice | Completed |
 | 175 | [Require /engineering-requirements in Software Development](175-workflow-requirements-skill.md) | Slice | Completed |
+| 176 | [Extract the design system after HTML mocks](176-workflow-design-system.md) | Slice | Completed |
