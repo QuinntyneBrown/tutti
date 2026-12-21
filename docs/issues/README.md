@@ -267,6 +267,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 175 | [Require /engineering-requirements in Software Development](175-workflow-requirements-skill.md) | Slice | Completed |
 | 176 | [Extract the design system after HTML mocks](176-workflow-design-system.md) | Slice | Completed |
 | 177 | [Create and run Family Day Planning](177-family-day-planning.md) | Slice | Completed |
+| 178 | [Check Family Day Planning for missing outings](178-family-day-coverage.md) | Slice | Completed |
 | 179 | [Store and download job artifacts](179-job-artifacts.md) | Slice | Completed |
 | 180 | [Keep long job results and prompts within the page](180-wrap-job-results-and-prompts.md) | Slice | Completed |
 | 181 | [Upload and download workflows](181-workflow-files.md) | Slice | Completed |

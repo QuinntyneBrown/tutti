@@ -13,7 +13,15 @@ These files contain the two reusable workflows saved in Tutti. Choose a file and
 2. Review the draft. Inspect prompts, parameter defaults, repository access, branch pushes, loops and any jobs that generate more jobs. Opening the file starts nothing.
 3. Choose **Save as template** for a new copy, even if a template has the same title. To start immediately, choose **Run workflow**, check the parameter values and confirm the run.
 
-Family Day Planning uses the local date at the supplied postal code by default. The shared copy omits the household postal code. Change the search radii, ages or interests as needed. Set `DayTripKm` to `0` to skip day trips. Job 10 accepts optional prior listings. Download the finished inventory under **Artifacts** on that job or its run. Review the coverage gaps and availability checks before travelling.
+## Family Day Planning
+
+Enter a postal code. The shared copy omits the household default. Use `today` for the date at that location or enter a date as `YYYY-MM-DD`. Change the search radii, ages or interests as needed. Set `DayTripKm` to `0` to skip day trips.
+
+Leave `PriorListings` at `[]` for a fresh search. To check earlier finds, choose **Open editor** beside that field in job 10 and paste a JSON list of candidates. Give each one an ID, title, venue, city and source link. Use a short list if the previous report is large. The entire job prompt, including the inserted text, must fit in 65,536 characters. Check **Preview prompts** before starting.
+
+Download `family-day.json` under **Artifacts** on the run or its final job. Check `checkedAt`, booking notes and coverage gaps before travelling. Restricted, uncertain and excluded listings have their own sections. The last job receives a short summary from each search. If a venue or activity is missing, check the full research files under **Artifacts**. A venue can list several activities with different age or booking rules.
+
+## Software Development
 
 Software Development defaults to a **public** repository with a kebab-case name. Set `repoVisibility` to `private` for a private repository. Supply a project brief or keep `AUTO` for drafting. The jobs use GitHub, Magic Patterns, the repository skills and a checkout under `~/projects`. Running this workflow can create external resources, push code and queue more jobs. Check the account and access first.
 

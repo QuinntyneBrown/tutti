@@ -32,7 +32,7 @@ See [the definition of done](../definition-of-done.md). Mark steps that don't ap
 
 ## Notes
 
-The [shared workflows](../workflows/README.md) match the two templates on the node except for the household postal code. The local default is unchanged. Past runs and their artifacts stay on the node.
+The [shared workflows](https://github.com/QuinntyneBrown/tutti/tree/main/docs/workflows) match the two templates on the node except for the household postal code. The local default is unchanged. Past runs and their artifacts stay on the node.
 
 The mock gallery simulates the native file chooser and browser download. The review notice and paired row actions reuse the existing tokens. Playwright checked 592 workflow layouts and 28 design system layouts. The checks covered 193 mocks, 96 design system pages and 156 contrast pairs.
 
