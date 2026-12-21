@@ -1290,3 +1290,23 @@ a.clients__name:hover, button.clients__name:hover { text-decoration: underline; 
 .workflow-tasks__title { display:flex; align-items:center; gap:var(--space-2); font:var(--text-label); font-weight:var(--font-weight-semibold); }
 .workflow-tasks__entry { margin-top: var(--space-4); border-top:1px solid var(--color-border-default); padding-top:var(--space-4); overflow-wrap:anywhere; }
 .workflow-tasks p { margin-top:var(--space-2); }
+.workflow-params, .workflow-values { min-width: 0; font: var(--text-body-sm); }
+.workflow-params--shared { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--color-border-default); }
+.workflow-params summary, .workflow-values summary { cursor: pointer; font: var(--text-label); }
+.workflow-params__fields, .workflow-values__group { display: grid; min-width: 0; gap: var(--space-3); }
+.workflow-params__fields { margin-top: var(--space-3); }
+.workflow-params__row { display: grid; gap: var(--space-2); grid-template-columns: minmax(0,1fr) auto; align-items: start; }
+.workflow-params__row > :nth-child(2) { grid-column: 1; }
+.workflow-params__remove { grid-column: 2; grid-row: 1; margin-top: var(--space-6); }
+@media (min-width: 40rem) {
+  .workflow-params--shared .workflow-params__row { grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto; }
+  .workflow-params--shared .workflow-params__row > :nth-child(2) { grid-column: 2; }
+  .workflow-params--shared .workflow-params__remove { grid-column: 3; }
+}
+.workflow-param-insert { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font: var(--text-caption); color: var(--color-fg-muted); margin-top: calc(-1 * var(--space-3)); }
+.workflow-param-insert__token { min-width: 0; max-width: 100%; min-height: var(--control-height-sm); border: 1px solid var(--color-border-default); border-radius: var(--radius-md); background: transparent; color: var(--color-fg-default); padding-inline: var(--space-2); overflow-wrap: anywhere; font: inherit; font-family: var(--font-family-mono); cursor: pointer; }
+.workflow-param-insert__token:hover { background: var(--color-bg-subtle); }
+.workflow-values { display: grid; grid-template-columns: minmax(0,1fr); gap: var(--space-5); overflow-wrap: anywhere; }
+.workflow-values__group + .workflow-values__group { border-top: 1px solid var(--color-border-default); padding-top: var(--space-4); }
+.workflow-values__job { background: var(--color-bg-subtle); padding: var(--space-3); border-radius: var(--radius-md); margin-top: var(--space-3); }
+.workflow-values__job p { white-space: pre-wrap; }

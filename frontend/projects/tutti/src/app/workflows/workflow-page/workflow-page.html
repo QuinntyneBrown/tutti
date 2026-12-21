@@ -99,7 +99,7 @@
       <p class="workflow__error" role="alert">Couldn’t refresh the run. Retrying…</p>
     }
     @let error = problem();
-    @if (error && !error.field) {
+    @if (error && !error.field && !prompting()) {
       <p class="workflow__error" role="alert">{{ error.message }}</p>
     }
     @if (!run() && metadata.manualTitle()) {
@@ -122,6 +122,16 @@
     }
     <div class="workflow__panel">
       <section class="workflow__graph" aria-label="Workflow graph">
+        @if (!run()) {
+          <app-workflow-parameters-editor
+            [shared]="true"
+            [parameters]="parameters()"
+            [busy]="busy()"
+            [problem]="error?.parameter?.cardId === undefined ? error?.parameter : undefined"
+            (renamed)="rename($event)"
+            (changed)="editParameters($event)"
+          />
+        }
         <div class="workflow__bar">
           @if (!run()) {
             <button
@@ -231,6 +241,31 @@
               [maxlength]="65536"
             />
           </tutti-form-field>
+          @if (!run()) {
+            @if (tokens().length) {
+              <div class="workflow-param-insert">
+                <span>Insert</span>
+                @for (name of tokens(); track name) {
+                  <button
+                    type="button"
+                    class="workflow-param-insert__token"
+                    [disabled]="busy()"
+                    [attr.aria-label]="'Insert ' + name"
+                    (click)="insert(name)"
+                  >
+                    {{ '{{' + name + '}}' }}
+                  </button>
+                }
+              </div>
+            }
+            <app-workflow-parameters-editor
+              [parameters]="c.parameters ?? []"
+              [busy]="busy()"
+              [problem]="error?.parameter?.cardId === c.id ? error?.parameter : undefined"
+              (renamed)="rename($event, c.id)"
+              (changed)="edit({ parameters: $event.length ? $event : undefined })"
+            />
+          }
           @if (c.loop; as config) {
             <tutti-form-field
               label="Interval"
@@ -353,6 +388,18 @@
         }
       </aside>
     </div>
+    @if (!run()) {
+      <app-workflow-parameter-dialog
+        [open]="prompting()"
+        [groups]="groups()"
+        [cards]="cards()"
+        [busy]="busy()"
+        [error]="prompting() ? (error?.message ?? '') : ''"
+        (changed)="problem.set(undefined)"
+        (cancel)="closeParameters()"
+        (confirm)="submit('run', $event)"
+      />
+    }
     @if (run(); as current) {
       @for (batch of current.taskLists ?? []; track batch.parentId) {
         <app-workflow-task-list

@@ -1,6 +1,16 @@
 import type { JobStatus } from '../core/jobs-store';
 
+export interface WorkflowParameter {
+  name: string;
+  defaultValue?: string;
+}
+export interface WorkflowParameterValue {
+  name: string;
+  value: string;
+  cardId?: number;
+}
 export interface WorkflowCard {
+  parameters?: WorkflowParameter[];
   loop?: WorkflowLoop;
   generation?: 'auto' | 'review';
   id: number;
@@ -14,6 +24,7 @@ export interface WorkflowCard {
   pushBranch?: boolean;
 }
 export interface WorkflowDefinition {
+  parameters?: WorkflowParameter[];
   title: string;
   cards: WorkflowCard[];
 }
@@ -31,6 +42,7 @@ export interface WorkflowTaskBatch {
   tasks: { title: string; kind: string; prompt: string; jobId?: string; status?: JobStatus }[];
 }
 export interface WorkflowRun {
+  source?: WorkflowDefinition;
   taskLists?: WorkflowTaskBatch[];
   count?: number;
   schedule?: WorkflowSchedule;

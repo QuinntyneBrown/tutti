@@ -34,6 +34,17 @@ import { WorkflowTaskList } from '../workflow-task-list/workflow-task-list';
 import { WorkflowLoopStatus } from '../workflow-loop-status/workflow-loop-status';
 import { cadence, intervalError, resolveInterval } from '../interval';
 import { WorkflowTemplates } from '../workflow-templates/workflow-templates';
+import { WorkflowParameterDialog } from '../workflow-parameter-dialog/workflow-parameter-dialog';
+import { WorkflowParametersEditor } from '../workflow-parameters-editor/workflow-parameters-editor';
+import {
+  renameReferences,
+  type ParameterRename,
+  parameterGroups,
+  parameterProblem,
+  parameterTokens,
+  type ParameterProblem,
+  type ParameterLaunch,
+} from '../parameters';
 import { WorkflowCanvas } from '../workflow-canvas/workflow-canvas';
 import {
   MAX_CARDS,
@@ -41,6 +52,7 @@ import {
   checkLink,
   newCard,
   type WorkflowCard,
+  type WorkflowParameter,
   type WorkflowDefinition,
   type WorkflowRun,
   type WorkflowTemplate,
@@ -53,11 +65,17 @@ import {
 const url = '/api/workflows';
 const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 type Problem = {
+  parameter?: ParameterProblem;
   message: string;
-  field?: 'workflow' | 'title' | 'prompt' | 'repository' | 'interval';
+  field?: 'workflow' | 'title' | 'prompt' | 'repository' | 'interval' | 'parameter';
 };
 type Action = 'run' | 'save' | 'update';
-type Submission = { id: string; definition: WorkflowDefinition; revision?: number };
+type Submission = {
+  id: string;
+  definition: WorkflowDefinition;
+  revision?: number;
+  values?: ParameterLaunch['values'];
+};
 
 @Component({
   selector: 'app-workflow-page',
@@ -74,6 +92,8 @@ type Submission = { id: string; definition: WorkflowDefinition; revision?: numbe
     Textarea,
     RouterLink,
     WorkflowCanvas,
+    WorkflowParametersEditor,
+    WorkflowParameterDialog,
     WorkflowTemplates,
     WorkflowLoopStatus,
     WorkflowTaskList,
@@ -115,6 +135,12 @@ export class WorkflowPage {
   protected readonly problem = signal<Problem | undefined>(undefined);
   protected readonly cards = signal<WorkflowCard[]>([newCard(1)]);
   protected readonly selected = signal(1);
+  protected readonly prompting = signal(false);
+  protected readonly parameters = signal<WorkflowParameter[]>([]);
+  protected readonly groups = computed(() => parameterGroups(this.parameters(), this.cards()));
+  protected readonly tokens = computed(() =>
+    parameterTokens(this.parameters(), this.card()?.parameters),
+  );
   protected readonly loop = computed(() => this.cards().find((c) => !!c.loop));
   protected readonly intervalSource = signal('Saved interval');
   protected readonly intervalState = signal<'idle' | 'checking' | 'error'>('idle');
@@ -203,9 +229,14 @@ export class WorkflowPage {
               (!!data.schedule && !data.schedule.stopped);
           }
           if (!poll) {
-            this.cards.set(data.definition.cards);
-            this.selected.set(data.definition.cards[0].id);
-            this.title.set(data.definition.title);
+            const definition =
+              this.copyId && !this.runId && 'source' in data && data.source
+                ? data.source
+                : data.definition;
+            this.parameters.set(definition.parameters ?? []);
+            this.cards.set(definition.cards);
+            this.selected.set(definition.cards[0].id);
+            this.title.set(definition.title);
             if (!this.runId && this.loop() && !this.metadata.automatic())
               void this.metadata.check();
           }
@@ -249,6 +280,40 @@ export class WorkflowPage {
   private changed(): void {
     this.pending.clear();
     this.problem.set(undefined);
+  }
+
+  protected editParameters(parameters: WorkflowParameter[]): void {
+    this.changed();
+    this.parameters.set(parameters);
+  }
+
+  protected rename(change: ParameterRename, cardId?: number): void {
+    for (const card of this.cards()) {
+      if (cardId !== undefined && card.id !== cardId) continue;
+      const prompt = renameReferences(card, change, cardId);
+      if (prompt !== card.prompt) this.edit({ prompt }, card.id);
+    }
+  }
+
+  protected insert(name: string): void {
+    const input = this.host.nativeElement.querySelector('textarea');
+    if (!input || this.busy() || this.run()) return;
+    const token = '{{' + name + '}}';
+    const prompt =
+      input.value.slice(0, input.selectionStart) + token + input.value.slice(input.selectionEnd);
+    if (prompt.length > input.maxLength) {
+      this.invalid('Keep the prompt within 65,536 characters.', 'prompt');
+      return;
+    }
+    const cursor = input.selectionStart + token.length;
+    this.edit({ prompt });
+    afterNextRender(
+      () => {
+        input.focus();
+        input.setSelectionRange(cursor, cursor);
+      },
+      { injector: this.injector },
+    );
   }
 
   protected editTitle(title: string): void {
@@ -398,12 +463,17 @@ export class WorkflowPage {
     );
   });
 
-  private invalid(message: string, field?: Problem['field'], id?: number): false {
+  private invalid(
+    message: string,
+    field?: Problem['field'],
+    id?: number,
+    parameter?: ParameterProblem,
+  ): false {
     if (id) {
       this.select(id);
       this.canvas()?.reveal(id);
     }
-    this.problem.set({ message, field });
+    this.problem.set({ message, field, parameter });
     afterNextRender(
       () => this.host.nativeElement.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
       { injector: this.injector },
@@ -418,6 +488,8 @@ export class WorkflowPage {
     for (const card of this.cards()) {
       if (this.metadata.manualTitle() && !card.title.trim())
         return this.invalid(`Enter a title for job ${card.id}.`, 'title', card.id);
+      if (card.prompt.length > 65536)
+        return this.invalid('Keep the prompt within 65,536 characters.', 'prompt', card.id);
       if (!card.prompt.trim())
         return this.invalid(`Enter a prompt for job ${card.id}.`, 'prompt', card.id);
       if (card.loop && !card.loop.seconds)
@@ -434,23 +506,46 @@ export class WorkflowPage {
           card.id,
         );
     }
+    const issue = parameterProblem(this.groups(), this.cards());
+    if (issue)
+      return this.invalid(
+        issue.message,
+        issue.index === undefined ? 'prompt' : 'parameter',
+        issue.cardId,
+        issue,
+      );
     return true;
   }
 
-  protected async submit(action: Action): Promise<void> {
+  protected closeParameters(): void {
+    this.problem.set(undefined);
+    this.prompting.set(false);
+  }
+
+  protected async submit(action: Action, launch?: ParameterLaunch): Promise<void> {
     if (this.busy() || this.run() || !this.valid()) return;
     this.problem.set(undefined);
     this.canvas()?.cancel();
+    if (action === 'run' && !launch && this.groups().length) {
+      this.prompting.set(true);
+      return;
+    }
     this.operation.set(action);
     try {
       // Retain the ID and resolved fields on transport failure so Retry is safe.
       let submission = this.pending.get(action);
-      if (!submission) {
+      if (
+        !submission ||
+        JSON.stringify(submission.body.values) !== JSON.stringify(launch?.values)
+      ) {
         const cards = this.cards();
-        const generated = await this.metadata.workflow(cards.map((c) => c.prompt));
+        const generated = await this.metadata.workflow(
+          launch?.prompts ?? cards.map((c) => c.prompt),
+        );
         if (this.destroy.destroyed) return;
         const definition: WorkflowDefinition = {
           title: generated.title ?? this.title().trim(),
+          parameters: this.parameters().length ? this.parameters() : undefined,
           cards: cards.map((card, i) => {
             const repo = card.repository;
             return {
@@ -468,6 +563,7 @@ export class WorkflowPage {
         const body = {
           id: original?.id ?? crypto.randomUUID(),
           definition,
+          ...(launch && { values: launch.values }),
           ...(action !== 'run' && { revision: original?.revision ?? 0 }),
         };
         submission = { body, source: generated.source };

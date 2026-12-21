@@ -100,13 +100,25 @@
         "tasks-invalid",
         "tasks-error",
         "tasks-busy",
-        "tasks-list"
+        "tasks-list",
+        "parameters-empty",
+        "parameters",
+        "parameters-invalid",
+        "parameters-reference",
+        "parameters-template",
+        "parameters-run",
+        "parameters-preview",
+        "parameters-required",
+        "parameters-busy",
+        "parameters-error",
+        "parameters-finished"
       ],
       "requirements": [
         "L2-090",
         "L2-091",
         "L2-092",
         "L2-093",
+        "L2-094",
         "L2-055",
         "L2-056"
       ]

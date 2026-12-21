@@ -1,0 +1,39 @@
+@startuml
+skinparam classAttributeIconSize 0
+class WorkflowDefinition {
+ title: string
+ Plan()
+}
+class WorkflowCard {
+ id: int
+ prompt: string
+}
+class WorkflowParameter {
+ name: string
+ defaultValue: string?
+}
+class WorkflowParameterValue {
+ name: string
+ value: string
+ cardId: int?
+}
+class WorkflowRequest {
+ id: Guid
+}
+class WorkflowRun {
+ id: Guid
+}
+class WorkflowParameters {
+ Validate()
+ Resolve()
+}
+WorkflowRequest *-- "1" WorkflowDefinition
+WorkflowRequest *-- "0..*" WorkflowParameterValue
+WorkflowDefinition *-- "1..32" WorkflowCard
+WorkflowDefinition *-- "0..*" WorkflowParameter : shared
+WorkflowCard *-- "0..*" WorkflowParameter : local
+WorkflowRun --> "1" WorkflowDefinition : resolved
+WorkflowRun --> "0..1" WorkflowDefinition : source
+WorkflowParameters ..> WorkflowRequest
+WorkflowParameters ..> WorkflowDefinition
+@enduml

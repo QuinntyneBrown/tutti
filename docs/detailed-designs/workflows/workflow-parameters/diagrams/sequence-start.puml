@@ -1,0 +1,40 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor Owner
+box "Frontend — Tutti" #E0F2FE
+ participant WorkflowPage as page
+ participant JobMetadataGenerator as model
+end box
+box "Backend — Node API" #D1FADF
+ participant WorkflowEndpoints as api
+end box
+box "Backend — Workflows and jobs" #ECFDF3
+ participant WorkflowService as service
+ participant WorkflowTemplates as templates
+ participant WorkflowParameters as params
+ participant LocalLedger as ledger
+end box
+box "Backend — Storage" #FFF4E5
+ database "tutti.db" as db
+end box
+
+Owner -> page: Start run
+page -> model: Resolve automatic metadata from filled prompts
+model --> page: Titles, kinds and source
+page -> api: Run ID, source graph and scoped values
+api -> service: Check owner and start
+service -> params: Resolve and validate (L2-094 AC4-5)
+alt invalid
+ params --> api: Validation error
+ api --> page: Retain values and show error
+else existing request
+ service -> db: Compare source and resolved graph
+ service --> api: Original run or conflict
+else fresh run
+ service -> ledger: Record resolved jobs
+ ledger -> db: Commit events, both graphs and registrations
+ api --> page: Run with resolved prompts
+end
+@enduml

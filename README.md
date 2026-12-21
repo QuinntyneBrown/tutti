@@ -112,6 +112,24 @@ the original and **Save as new** keeps both. Deleting a template leaves
 previous runs intact. Templates stay on this computer until you delete
 them or leave the factory.
 
+### Choose values for each run
+
+Open **Workflow parameters** above the canvas for a shared input, or
+**Job parameters** on a card for an input specific to that job. Select
+**Add parameter**, enter a name and optionally give it a default. Select a
+name below the prompt to insert it at the cursor. For example, a prompt
+can read `Test {{project}} downloads as {{job.format}}`. Renaming a
+parameter updates its references.
+
+**Run workflow** asks for each value once. Keep or replace the defaults,
+fill in any blanks, then select **Preview prompts** or **Start run**.
+A loop keeps the values for that run. **Use as draft** restores the
+placeholders and saved defaults. With no parameters, **Run workflow**
+starts immediately.
+
+Values become ordinary text in job prompts and can reach other computers
+in the factory. Keep secrets out of these fields.
+
 ### Repeat work on a schedule
 
 Add a **Loop** card and enter a prompt and an interval such as

@@ -1,0 +1,32 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor Owner
+box "Frontend — Tutti" #E0F2FE
+ participant WorkflowPage as page
+ participant JobMetadataGenerator as model
+end box
+box "Backend — Node API" #D1FADF
+ participant WorkflowEndpoints as api
+end box
+box "Backend — Workflows and jobs" #ECFDF3
+ participant WorkflowService as service
+ participant WorkflowTemplates as templates
+ participant WorkflowParameters as params
+ participant LocalLedger as ledger
+end box
+box "Backend — Storage" #FFF4E5
+ database "tutti.db" as db
+end box
+
+service -> db: Read original run on the next deadline
+db --> service: Resolved definition (L2-094 AC6)
+service -> ledger: Repeat selected jobs
+ledger -> db: Commit iteration
+Owner -> page: Use as draft
+page -> api: Read original run
+api -> db: Read both graphs
+api --> page: Original placeholders and defaults
+page --> Owner: Editable draft
+@enduml

@@ -205,6 +205,8 @@ public sealed class NodeDatabase(IAppDataPaths paths)
         CREATE INDEX ix_workflow_generators_pending ON workflow_generators (parent_id) WHERE state = 'Waiting';
         CREATE INDEX ix_workflow_generators_review ON workflow_generators (run_id) WHERE state = 'Review';
         """,
+        // L2-094. Only a parameterized launch needs a separate reusable definition.
+        "ALTER TABLE workflow_runs ADD COLUMN source TEXT;",
     ];
 
     public SqliteConnection Open()

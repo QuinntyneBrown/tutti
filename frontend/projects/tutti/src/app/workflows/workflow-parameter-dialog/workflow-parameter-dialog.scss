@@ -1,0 +1,39 @@
+.workflow-values {
+  min-width: 0;
+  font: var(--text-body-sm);
+  overflow-wrap: anywhere;
+}
+.workflow-values summary {
+  cursor: pointer;
+  font: var(--text-label);
+}
+.workflow-values__group {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-3);
+}
+.workflow-values__group h3 {
+  font: var(--text-label);
+  font-weight: var(--font-weight-semibold);
+}
+.workflow-values__job strong {
+  font: var(--text-caption);
+  color: var(--color-fg-muted);
+}
+.workflow-values__error {
+  font: var(--text-label);
+  color: var(--color-danger-fg);
+}
+.workflow-values__group + .workflow-values__group {
+  border-top: 1px solid var(--color-border-default);
+  padding-top: var(--space-4);
+}
+.workflow-values__job {
+  background: var(--color-bg-subtle);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  margin-top: var(--space-3);
+}
+.workflow-values__job p {
+  white-space: pre-wrap;
+}

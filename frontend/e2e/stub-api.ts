@@ -78,14 +78,17 @@ export const KEY_JOB = {
 
 /** A job no computer in Studio can take: none has Xcode (L2-069, MP job b4e0). */
 const XCODE_WAITING = {
-  reason: 'missing-capabilities', capabilities: ['tool:xcode'],
+  reason: 'missing-capabilities' as const, capabilities: ['tool:xcode'],
   message: 'No computer can take this job. None has tool:xcode. It stays queued until a computer with tool:xcode joins Studio, or you cancel it.',
 };
-export const WAITING_JOB = job({
-  jobId: 'n4', kind: 'test', title: 'Run iOS snapshot tests', status: 'Queued', node: null, startedAt: null, completedAt: null,
-  repository: { url: 'https://github.com/harbourlabs/ledger-ios.git', ref: 'main' }, requiredCapabilities: ['tool:xcode'],
-  client: { id: CLIENT_TOKENS[1].id, name: 'Release bot', kind: 'cli' }, waiting: XCODE_WAITING,
-});
+export const WAITING_JOB = {
+  ...job({
+    jobId: 'n4', kind: 'test', title: 'Run iOS snapshot tests', status: 'Queued', node: null, startedAt: null, completedAt: null,
+    repository: { url: 'https://github.com/harbourlabs/ledger-ios.git', ref: 'main' },
+    client: { id: CLIENT_TOKENS[1].id, name: 'Release bot', kind: 'cli' }, waiting: XCODE_WAITING,
+  }),
+  requiredCapabilities: ['tool:xcode'],
+};
 
 /** A job a client sent with a callback that was delivered (L2-073, MP job a9d4). */
 export const CALLBACK_JOB = {

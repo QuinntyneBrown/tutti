@@ -1,0 +1,23 @@
+@startuml
+!include <C4/C4_Component>
+Container(web,"WorkflowPage","Angular")
+Container_Boundary(origin,"Tutti.Node") {
+ Component(api,"WorkflowEndpoints","Owner API","Checks session and request size")
+ Component(service,"WorkflowService","C#","Validates and starts runs")
+ Component(parameters,"WorkflowParameters","C#","Validates scopes and binds text once")
+ Component(templates,"WorkflowTemplates","C#","Stores reusable parameter definitions")
+ Component(runs,"WorkflowStore","C#","Reads and writes resolved and reusable graphs")
+ Component(ledger,"LocalLedger","C#","Records the batch with the run")
+}
+ContainerDb(db,"tutti.db","SQLite")
+Rel(web,api,"Save a definition or launch with values")
+Rel(api,templates,"Save or open")
+Rel(api,service,"Start")
+Rel(templates,parameters,"Check definitions")
+Rel(service,parameters,"Resolve values")
+Rel(service,ledger,"Record job events")
+Rel(service,runs,"Save in the ledger transaction")
+Rel(ledger,db,"Commit")
+Rel(runs,db,"Store run graphs")
+Rel(templates,db,"Store reusable graph")
+@enduml

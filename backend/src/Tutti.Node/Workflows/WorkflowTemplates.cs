@@ -50,6 +50,7 @@ public sealed class WorkflowTemplates(NodeDatabase database, CurrentFactory fact
         if (template.Id == Guid.Empty || template.Definition is null || template.Revision < 0)
             throw new WorkflowException("Check the template ID, definition and revision.");
         template.Definition.Plan();
+        WorkflowParameters.Validate(template.Definition);
         var json = JsonSerializer.Serialize(template.Definition, WorkflowDefinition.Json);
         using var connection = database.Open();
         using var tx = connection.BeginTransaction();

@@ -1,0 +1,35 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor Owner
+box "Frontend — Tutti" #E0F2FE
+ participant WorkflowPage as page
+ participant JobMetadataGenerator as model
+end box
+box "Backend — Node API" #D1FADF
+ participant WorkflowEndpoints as api
+end box
+box "Backend — Workflows and jobs" #ECFDF3
+ participant WorkflowService as service
+ participant WorkflowTemplates as templates
+ participant WorkflowParameters as params
+ participant LocalLedger as ledger
+end box
+box "Backend — Storage" #FFF4E5
+ database "tutti.db" as db
+end box
+
+Owner -> page: Add parameters and insert references (L2-094 AC1-2)
+Owner -> page: Save template
+page -> api: Definition and revision
+api -> templates: Save
+templates -> params: Validate names and references
+alt invalid
+ params --> api: Invalid definition
+ api --> page: Show error and retain edits
+else valid
+ templates -> db: Store definition and advance revision
+ api --> page: Template saved
+end
+@enduml

@@ -1,0 +1,47 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+.workflow-params {
+  min-width: 0;
+  font: var(--text-body-sm);
+}
+.workflow-params--shared {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border-default);
+}
+.workflow-params summary {
+  cursor: pointer;
+  font: var(--text-label);
+}
+.workflow-params__fields {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+.workflow-params__row {
+  display: grid;
+  gap: var(--space-2);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+}
+.workflow-params__row > :nth-child(2) {
+  grid-column: 1;
+}
+.workflow-params__remove {
+  grid-column: 2;
+  grid-row: 1;
+  margin-top: var(--space-6);
+}
+@media (min-width: 40rem) {
+  .workflow-params--shared .workflow-params__row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  }
+  .workflow-params--shared .workflow-params__row > :nth-child(2) {
+    grid-column: 2;
+  }
+  .workflow-params--shared .workflow-params__remove {
+    grid-column: 3;
+  }
+}

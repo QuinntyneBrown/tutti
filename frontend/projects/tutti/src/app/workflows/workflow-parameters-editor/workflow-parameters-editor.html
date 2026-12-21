@@ -1,0 +1,50 @@
+<details #panel class="workflow-params" [class.workflow-params--shared]="shared()">
+  <summary>
+    {{ shared() ? 'Workflow' : 'Job' }} parameters{{
+      parameters().length ? ' (' + parameters().length + ')' : ''
+    }}
+  </summary>
+  <div class="workflow-params__fields">
+    @for (field of parameters(); track $index; let i = $index) {
+      @let error = problem()?.index === i ? (problem()?.message ?? '') : '';
+      <div class="workflow-params__row">
+        <tutti-form-field label="Name" [error]="error" [attr.role]="error ? 'alert' : null">
+          <tutti-text-field
+            #name
+            (focusin)="originalName = name.value()"
+            (touch)="rename(i, name.value())"
+            required
+            autocomplete="off"
+            [value]="field.name"
+            [readonly]="busy()"
+            [maxlength]="64"
+            (valueChange)="edit(i, { name: $event })"
+          />
+        </tutti-form-field>
+        <tutti-form-field label="Default value" optional>
+          <tutti-text-field
+            autocomplete="off"
+            [value]="field.defaultValue ?? ''"
+            [readonly]="busy()"
+            [maxlength]="65536"
+            (valueChange)="edit(i, { defaultValue: $event || undefined })"
+          />
+        </tutti-form-field>
+        <button
+          tutti-icon-button
+          class="workflow-params__remove"
+          [label]="'Remove ' + (field.name || 'parameter ' + (i + 1))"
+          [disabled]="busy()"
+          (click)="remove(i)"
+        >
+          <tutti-icon name="trash-2" />
+        </button>
+      </div>
+    }
+    <div>
+      <button #addButton tutti-button [disabled]="busy()" (click)="add()">
+        <tutti-icon name="plus" />Add parameter
+      </button>
+    </div>
+  </div>
+</details>

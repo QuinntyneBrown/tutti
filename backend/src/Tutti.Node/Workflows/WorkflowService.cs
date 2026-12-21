@@ -16,20 +16,24 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
         if (request.Id == Guid.Empty || request.Definition is null)
             throw new WorkflowException("A run ID and a workflow are required.");
         var plan = request.Definition.Plan();
+        var definition = WorkflowParameters.Resolve(request.Definition, request.Values);
+        var source = ReferenceEquals(definition, request.Definition) ? null : request.Definition;
+        if (source is not null) plan = definition.Plan();
         lock (_gate)
         {
             var member = factory.Membership ?? throw new WorkflowException("Join a factory first.", conflict: true);
             if (store.Get(request.Id) is { } existing)
             {
-                if (JsonSerializer.Serialize(existing.Definition) != JsonSerializer.Serialize(request.Definition))
+                if (JsonSerializer.Serialize(existing.Definition) != JsonSerializer.Serialize(definition) ||
+                    JsonSerializer.Serialize(existing.Source) != JsonSerializer.Serialize(source))
                     throw new WorkflowException("This run ID was already used for another workflow.", conflict: true);
                 return existing;
             }
-            var loop = request.Definition.Cards.FirstOrDefault(c => c.Loop is not null)?.Loop;
+            var loop = definition.Cards.FirstOrDefault(c => c.Loop is not null)?.Loop;
             var now = time.GetUtcNow();
             var schedule = loop is null ? null :
-                new WorkflowSchedule(request.Id, request.Definition.Title, request.Id, loop.Seconds, now.AddSeconds(loop.Seconds));
-            Dispatch(member, request.Id, request.Definition, now, plan, schedule);
+                new WorkflowSchedule(request.Id, definition.Title, request.Id, loop.Seconds, now.AddSeconds(loop.Seconds));
+            Dispatch(member, request.Id, definition, now, plan, schedule, source: source);
             return store.Get(request.Id)!;
         }
     }
@@ -94,13 +98,14 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
     }
 
     private void Dispatch(FactoryMembership member, Guid id, WorkflowDefinition definition, DateTimeOffset now,
-        IReadOnlyList<(WorkflowCard Card, JobDraft Draft)> plan, WorkflowSchedule? schedule, WorkflowJob[]? original = null)
+        IReadOnlyList<(WorkflowCard Card, JobDraft Draft)> plan, WorkflowSchedule? schedule, WorkflowJob[]? original = null,
+        WorkflowDefinition? source = null)
     {
         // Edges to cards outside a repeated branch reuse their original results.
         var ids = original?.ToDictionary(j => j.CardId, j => j.JobId) ?? [];
         foreach (var (card, _) in plan) ids[card.Id] = Guid.NewGuid();
         var jobs = plan.Select(p => new WorkflowJob(p.Card.Id, ids[p.Card.Id])).ToArray();
-        var run = new WorkflowRun(id, definition, now, jobs, schedule);
+        var run = new WorkflowRun(id, definition, now, jobs, schedule, Source: source);
         var events = plan.Select(p => new JobCreated
         {
             JobId = ids[p.Card.Id],

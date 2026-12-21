@@ -5,9 +5,10 @@ using Tutti.Node.Jobs;
 namespace Tutti.Node.Workflows;
 
 // Deliberately narrower than a job draft. The node owns IDs, dependencies and deduplication keys.
-public sealed record WorkflowRequest(Guid Id, WorkflowDefinition Definition);
+public sealed record WorkflowRequest(Guid Id, WorkflowDefinition Definition, WorkflowParameterValue[]? Values = null);
 public sealed record WorkflowCard(int Id, int X, int Y, string Title, string Prompt, string Kind, int[] After,
-    JobRepository? Repository = null, bool PushBranch = false, WorkflowLoop? Loop = null, string? Generation = null);
+    JobRepository? Repository = null, bool PushBranch = false, WorkflowLoop? Loop = null, string? Generation = null,
+    WorkflowParameter[]? Parameters = null);
 
 public sealed record WorkflowLoop(string Interval, int Seconds, string Scope)
 {
@@ -20,7 +21,7 @@ public sealed record WorkflowLoop(string Interval, int Seconds, string Scope)
     }
 }
 
-public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards)
+public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, WorkflowParameter[]? Parameters = null)
 {
     public const int MaxCards = 32;
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)

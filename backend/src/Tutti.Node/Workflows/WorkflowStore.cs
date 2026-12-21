@@ -7,7 +7,7 @@ namespace Tutti.Node.Workflows;
 public sealed record WorkflowJob(int CardId, Guid JobId, string Status = "Queued");
 public sealed record WorkflowSummary(Guid Id, string Title, DateTimeOffset CreatedAt, int Count, string Status);
 public sealed record WorkflowRun(Guid Id, WorkflowDefinition Definition, DateTimeOffset CreatedAt, WorkflowJob[] Jobs,
-    WorkflowSchedule? Schedule = null, WorkflowTaskBatch[]? TaskLists = null)
+    WorkflowSchedule? Schedule = null, WorkflowTaskBatch[]? TaskLists = null, WorkflowDefinition? Source = null)
 {
     private IEnumerable<WorkflowTaskItem> Children =>
         (TaskLists ?? []).SelectMany(b => b.Tasks).Where(t => t.JobId is not null);
@@ -35,13 +35,15 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
         using var cmd = connection.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText = """
-            INSERT INTO workflow_runs (id, title, created_at, definition, jobs, loop_id)
-            VALUES ($id, $title, $created, $definition, $jobs, $loop);
+            INSERT INTO workflow_runs (id, title, created_at, definition, jobs, loop_id, source)
+            VALUES ($id, $title, $created, $definition, $jobs, $loop, $source);
             """;
         cmd.Parameters.AddWithValue("$id", run.Id.ToString());
         cmd.Parameters.AddWithValue("$title", run.Definition.Title);
         cmd.Parameters.AddWithValue("$created", run.CreatedAt.ToUnixTimeMilliseconds());
         cmd.Parameters.AddWithValue("$definition", JsonSerializer.Serialize(run.Definition, WorkflowDefinition.Json));
+        cmd.Parameters.AddWithValue("$source", run.Source is null ? DBNull.Value :
+            JsonSerializer.Serialize(run.Source, WorkflowDefinition.Json));
         cmd.Parameters.AddWithValue("$loop", (object?)run.Schedule?.Id.ToString() ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$jobs", JsonSerializer.Serialize(run.Jobs, WorkflowDefinition.Json));
         cmd.ExecuteNonQuery();
@@ -52,7 +54,7 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
         using var connection = database.Open();
         using var cmd = connection.CreateCommand();
         cmd.CommandText = """
-            SELECT r.definition, r.created_at, json_extract(link.value, '$.cardId'), j.job_id, j.status, r.loop_id
+            SELECT r.definition, r.created_at, json_extract(link.value, '$.cardId'), j.job_id, j.status, r.loop_id, r.source
             FROM workflow_runs r, json_each(r.jobs) link
             JOIN jobs j ON j.job_id = json_extract(link.value, '$.jobId')
             WHERE r.id = $id ORDER BY link.key;
@@ -63,12 +65,14 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
         var definition = JsonSerializer.Deserialize<WorkflowDefinition>(reader.GetString(0), WorkflowDefinition.Json)!;
         var created = DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(1));
         var schedule = reader.IsDBNull(5) ? null : schedules.Get(Guid.Parse(reader.GetString(5)));
+        var source = reader.IsDBNull(6) ? null :
+            JsonSerializer.Deserialize<WorkflowDefinition>(reader.GetString(6), WorkflowDefinition.Json);
         var jobs = new List<WorkflowJob>();
         do
         {
             jobs.Add(new(reader.GetInt32(2), Guid.Parse(reader.GetString(3)), reader.GetString(4)));
         } while (reader.Read());
-        return new(id, definition, created, jobs.ToArray(), schedule, tasks.ForRun(id));
+        return new(id, definition, created, jobs.ToArray(), schedule, tasks.ForRun(id), source);
     }
 
     // Avoid shipping prompts or materialising every job draft to draw the recent list.
