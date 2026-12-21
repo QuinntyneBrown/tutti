@@ -4,5 +4,6 @@ Person(owner,"Factory owner")
 System(tutti,"Tutti","Parameterize workflow templates and jobs")
 System_Ext(model,"Browser model","On-device Prompt API")
 Rel(owner,tutti,"Parameterize workflow templates and jobs")
-Rel(tutti,model,"Resolve automatic fields locally")
+Rel(tutti,model,"Draft inputs and resolve automatic fields locally")
+
 @enduml

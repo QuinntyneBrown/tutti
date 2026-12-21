@@ -20,4 +20,8 @@ Rel(service,runs,"Save in the ledger transaction")
 Rel(ledger,db,"Commit")
 Rel(runs,db,"Store run graphs")
 Rel(templates,db,"Store reusable graph")
+Component(editor,"WorkflowTextEditor","Angular and Monaco","Edits an isolated run value")
+System_Ext(model,"Gemini Nano")
+Rel(web,editor,"Open from WorkflowParameterDialog")
+Rel(editor,model,"Request text on device")
 @enduml

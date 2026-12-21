@@ -11,4 +11,6 @@ Rel(owner,web,"Parameterize workflow templates and jobs")
 Rel(web,node,"Read and change workflows","Owner API")
 Rel(node,db,"Store definitions and job references")
 Rel(node,peers,"Share job events only","Mesh")
+System_Ext(model,"Gemini Nano","Browser Prompt API")
+Rel(web,model,"Draft a value locally")
 @enduml

@@ -10,12 +10,21 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { Button, Dialog, DialogFooter, Form, FormField, TextField } from '@tutti/components';
+import {
+  Button,
+  Dialog,
+  DialogFooter,
+  Form,
+  FormField,
+  TextField,
+  Textarea,
+} from '@tutti/components';
+import { WorkflowTextEditor } from '../workflow-text-editor/workflow-text-editor';
 import { resolvePrompts, type ParameterGroup, type ParameterLaunch } from '../parameters';
 import type { WorkflowCard, WorkflowParameterValue } from '../workflow';
 
 @Component({
-  imports: [Button, Dialog, DialogFooter, Form, FormField, TextField],
+  imports: [Button, Dialog, DialogFooter, Form, FormField, TextField, Textarea, WorkflowTextEditor],
   selector: 'app-workflow-parameter-dialog',
   styleUrl: './workflow-parameter-dialog.scss',
   templateUrl: './workflow-parameter-dialog.html',
@@ -35,9 +44,27 @@ export class WorkflowParameterDialog {
   protected readonly inputs = linkedSignal(() => (this.open() ? this.groups() : []));
   protected readonly preview = computed(() => resolvePrompts(this.cards(), this.inputs()));
 
+  protected readonly editing = signal<{
+    group: ParameterGroup;
+    field: WorkflowParameterValue;
+    opener: HTMLButtonElement;
+  } | null>(null);
+  private restore?: HTMLButtonElement;
+
+  protected finish(value?: string): void {
+    const current = this.editing();
+    if (!current) return;
+    if (value !== undefined) this.edit(current.group, current.field, value);
+    this.restore = current.opener;
+    this.editing.set(null);
+  }
+
   constructor() {
     afterRenderEffect(() => {
-      if (this.error()) this.alert()?.nativeElement.focus();
+      if (!this.editing() && this.restore) {
+        this.restore.focus();
+        this.restore = undefined;
+      } else if (this.error() && !this.editing()) this.alert()?.nativeElement.focus();
     });
   }
 
@@ -59,7 +86,7 @@ export class WorkflowParameterDialog {
   }
 
   protected start(): void {
-    if (this.busy() || !this.open()) return;
+    if (this.busy() || this.editing() || !this.open()) return;
     const values = this.inputs().flatMap((group) => group.fields);
     const missing = values.find((field) => !field.value.trim());
     this.missing.set(missing);

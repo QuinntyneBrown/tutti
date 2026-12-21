@@ -37,3 +37,30 @@
 .workflow-values__job p {
   white-space: pre-wrap;
 }
+.workflow-values__field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  row-gap: calc(var(--space-1) * 1.5);
+  min-width: 0;
+
+  tutti-form-field {
+    display: contents;
+  }
+  tutti-text-field,
+  tutti-textarea {
+    grid-column: 1 / -1;
+  }
+}
+.workflow-values__open {
+  grid-area: 1 / 2;
+  align-self: start;
+  margin-left: var(--space-2);
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--color-fg-muted);
+  font: var(--text-caption);
+  line-height: var(--space-5);
+  text-decoration: underline;
+  cursor: pointer;
+}

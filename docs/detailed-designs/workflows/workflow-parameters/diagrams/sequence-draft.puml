@@ -1,0 +1,40 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor Owner
+box "Frontend — Tutti" #E0F2FE
+ participant WorkflowParameterDialog as dialog
+ participant WorkflowTextEditor as editor
+ participant Monaco
+end box
+box "Browser — on device" #FFF4E5
+ participant LanguageModel as nano
+end box
+box "Backend — Node API" #D1FADF
+ participant WorkflowEndpoints as api
+end box
+Owner -> dialog: Open editor (L2-095 AC1)
+dialog -> editor: Copy current value
+editor -> Monaco: Load and wrap text
+opt Prompt API available
+ Owner -> editor: Request draft (AC2)
+ editor -> nano: Create session and prompt
+ alt success
+  nano --> editor: Draft
+  editor -> Monaco: Replace with undo
+ else stopped or failed
+  editor -> editor: Preserve value
+ end
+ editor -> nano: Release session
+end
+Owner -> Monaco: Edit text
+alt cancel
+ editor --> dialog: Discard edits
+else apply (AC3)
+ editor --> dialog: Validated value
+ dialog --> Owner: Preview
+ Owner -> dialog: Start run
+ dialog -> api: Submit original definition and bindings
+end
+@enduml

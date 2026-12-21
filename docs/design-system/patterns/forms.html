@@ -58,6 +58,18 @@
     <section class="ds-section" id="do-dont"><h2><a href="#do-dont">Do and don't</a></h2>
       <div class="ds-dodont"><div class="ds-do"><div class="ds-example__canvas ds-example__canvas--stack"><div class="field"><label class="field__label" for="f26">Repository</label><input class="input input--mono" id="f26" value="ledger api" aria-describedby="f26-help" aria-invalid="true"><p class="field__error" id="f26-help"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>Use owner/name, like harbourlabs/ledger-api.</p></div></div><p><b>Do.</b> Say how to fix it.</p></div><div class="ds-dont"><div class="ds-example__canvas ds-example__canvas--stack"><div class="field"><label class="field__label" for="f27">Repository</label><input class="input input--mono" id="f27" value="ledger api" aria-describedby="f27-help" aria-invalid="true"><p class="field__error" id="f27-help"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>Invalid input.</p></div></div><p><b>Don't.</b> Name the problem only.</p></div></div>
     </section>
+    <section class="ds-section" id="long-inputs">
+      <h2><a href="#long-inputs">Long workflow inputs</a></h2>
+      <p>Place Open editor beside the parameter label. Use the large dialog for composition. Keep Cancel and Apply in the footer while the body scrolls.</p>
+      <div class="ds-example__canvas"><div class="brief">
+        <label class="field"><span class="field__label">Ask Gemini Nano</span><textarea class="textarea" rows="2">Draft a product brief for an online store.</textarea></label>
+        <div class="brief__actions"><span class="field__help">Runs on this device.</span><button class="btn btn--secondary">Draft</button></div>
+        <label class="field"><span class="field__label">Value</span><textarea class="textarea brief__value"># Online store</textarea></label>
+        <span class="brief__count">14 / 65,536</span>
+      </div></div>
+      <p>Wrap prose in a monospace editor. Use the danger color for errors and an over-limit count. While generating, replace Draft with Stop. Keep manual entry available without AI.</p>
+      <a href="../../mocks/pages/workflows/brief-draft.html">Draft</a> · <a href="../../mocks/pages/workflows/brief-unavailable.html">Manual entry</a>
+    </section>
     <section class="ds-section" id="sources"><h2><a href="#sources">Sources</a></h2>
       <p>Magic Patterns source: file "Tutti Peer Network Branding", design "Tutti App", shared primitives in <code>shared/tutti/ui.tsx</code> and the Factory and Welcome screens. Mocks that use it:</p><ul><li><a href="../../mocks/dialogs/new-job/default.html">dialogs/new-job/default</a></li><li><a href="../../mocks/dialogs/new-job/invalid.html">dialogs/new-job/invalid</a></li><li><a href="../../mocks/dialogs/new-job/busy.html">dialogs/new-job/busy</a></li><li><a href="../../mocks/dialogs/new-job/failed.html">dialogs/new-job/failed</a></li><li><a href="../../mocks/dialogs/create-factory/default.html">dialogs/create-factory/default</a></li><li><a href="../../mocks/dialogs/join-factory/invalid.html">dialogs/join-factory/invalid</a></li><li><a href="../../mocks/dialogs/node-settings/default.html">dialogs/node-settings/default</a></li></ul><p><b>Deviation from Magic Patterns:</b> none</p>
       <a href="../../mocks/pages/workflows/new.html">New workflow</a> · <a href="../../mocks/pages/workflows/connecting.html">Connect jobs</a>

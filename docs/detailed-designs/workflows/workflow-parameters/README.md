@@ -16,13 +16,22 @@ Each workflow and each card may define named inputs. Definitions belong to the e
 
 **Execution.** WorkflowService validates the complete request before writing any ledger events. It records the resolved definition, the reusable source, the job events and any loop or task generator registrations in the original transaction. The node compares the resolved graph and its source on a retry. Changing inputs that affect a prompt requires a fresh run ID. Repeats use the original resolved graph. Run pages show resolved prompts and Use as draft restores the original names, placeholders and defaults. Template updates and deletion leave earlier runs intact. Existing membership, session, mutation and request size checks apply.
 
+**Long inputs.** WorkflowParameterDialog keeps the launch values while WorkflowTextEditor edits a private copy in a large dialog while the launch dialog is hidden. Opening this view loads Monaco from local assets and expands the panel. The frontend install bundles the pinned Monaco core and worker separately. The editor uses the shell style nonce for theme styles. The build script adapts the line renderer to set numeric layout properties through the DOM under the existing content security policy. Review these integration points on a Monaco upgrade and rerun the installed style policy test. Plain text remains editable if loading fails. A compact textarea preserves line breaks after Apply. Count UTF-16 units before applying. The assembled prompt still has its own size check.
+
+**Drafting.** Check LanguageModel availability on opening. A direct user action starts a fresh on-device session, including any required download. Send the drafting instruction alone with a fixed system message. Lock editing during generation and make replacement undoable. Stop, cancellation and teardown abort the operation and release its session. Ignore results after cancellation. No draft, instruction or workflow request is persisted by this step. Applied values are ordinary job data and may be visible to peers after launch.
+
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |
 | --- | --- | --- |
 | [L2-094](../../../specs/L2.md#l2-094-workflow-parameters) | [L1-026](../../../specs/L1.md#l1-026-workflows) | The owner shall be able to give a workflow template and each of its jobs zero or more named text parameters and supply values before running it. |
+| [L2-095](../../../specs/L2.md#l2-095-long-workflow-inputs) | [L1-026](../../../specs/L1.md#l1-026-workflows) | The owner shall be able to edit long run values in Monaco and request a draft from Gemini Nano using the browser Prompt API. |
 
 ## Diagrams
+
+The browser keeps edits separate until Apply. Starting the run remains a separate decision.
+
+![Compose and apply a run value](diagrams/sequence-draft.png)
 
 The factory owner decides which values to use for a run.
 

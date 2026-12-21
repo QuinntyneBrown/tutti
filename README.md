@@ -127,6 +127,17 @@ A loop keeps the values for that run. **Use as draft** restores the
 placeholders and saved defaults. With no parameters, **Run workflow**
 starts immediately.
 
+For a long value, select **Open editor** beside its name. Type or paste
+into Monaco, or use **Ask Gemini Nano** to request a draft. For example,
+enter “Draft a product brief for an online store selling handmade pottery.”
+Select **Draft** or **Download and draft**, then edit the result. Drafting
+uses the browser’s [Prompt API](https://developer.chrome.com/docs/ai/prompt-api)
+on this device. You can still edit manually when the model is unavailable.
+
+**Apply** updates just this run’s input. **Cancel** discards the editor
+changes. Check **Preview prompts** before starting. Each completed prompt,
+including all inserted text, must fit within 65,536 characters.
+
 Values become ordinary text in job prompts and can reach other computers
 in the factory. Keep secrets out of these fields.
 

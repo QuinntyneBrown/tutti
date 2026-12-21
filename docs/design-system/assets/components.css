@@ -1310,3 +1310,11 @@ a.clients__name:hover, button.clients__name:hover { text-decoration: underline; 
 .workflow-values__group + .workflow-values__group { border-top: 1px solid var(--color-border-default); padding-top: var(--space-4); }
 .workflow-values__job { background: var(--color-bg-subtle); padding: var(--space-3); border-radius: var(--radius-md); margin-top: var(--space-3); }
 .workflow-values__job p { white-space: pre-wrap; }
+
+/* Long workflow inputs */
+.brief { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+.brief__open { float: right; font: var(--text-caption); color: var(--color-fg-muted); }
+.brief__actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }
+.brief__value { font-family: var(--font-family-mono); height: clamp(10rem, 34vh, 24rem); }
+.brief__count { justify-self: end; font: var(--text-caption); }
+.dialog--lg .dialog__title { overflow-wrap: anywhere; }

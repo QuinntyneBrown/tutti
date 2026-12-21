@@ -1,50 +1,78 @@
-<tutti-dialog heading="Run workflow" [open]="open()" [busy]="busy()" (closed)="close()">
-  @if (open()) {
-    <form tutti-form class="workflow-values" id="workflow-values" (submit)="start()">
-      @for (group of inputs(); track group.cardId) {
-        <section class="workflow-values__group" role="group" [attr.aria-label]="group.label">
-          <h3>{{ group.label }}</h3>
-          @for (field of group.fields; track field.name) {
-            <tutti-form-field
-              [label]="field.name"
-              [attr.role]="missing() === field ? 'alert' : null"
-              [error]="missing() === field ? 'Enter a value for ' + field.name + '.' : ''"
-            >
-              <tutti-text-field
-                required
-                autocomplete="off"
-                [maxlength]="65536"
-                [readonly]="busy()"
-                [value]="field.value"
-                (valueChange)="edit(group, field, $event)"
-              />
-            </tutti-form-field>
-          }
-        </section>
-      }
-      <details class="workflow-values__preview">
-        <summary>Preview prompts</summary>
-        @for (prompt of preview().prompts; track $index) {
-          <div class="workflow-values__job">
-            <strong>Job {{ cards()[$index].id }}</strong>
-            <p>{{ prompt }}</p>
-          </div>
+<div [hidden]="!!editing()">
+  <tutti-dialog heading="Run workflow" [open]="open()" [busy]="busy()" (closed)="close()">
+    @if (open()) {
+      <form tutti-form class="workflow-values" id="workflow-values" (submit)="start()">
+        @for (group of inputs(); track group.cardId) {
+          <section class="workflow-values__group" role="group" [attr.aria-label]="group.label">
+            <h3>{{ group.label }}</h3>
+            @for (field of group.fields; track field.name) {
+              <div class="workflow-values__field">
+                <button
+                  #opener
+                  type="button"
+                  class="workflow-values__open"
+                  [attr.aria-label]="'Open editor for ' + field.name"
+                  [disabled]="busy()"
+                  (click)="editing.set({ group, field, opener })"
+                >
+                  Open editor
+                </button>
+                <tutti-form-field
+                  [label]="field.name"
+                  [attr.role]="missing() === field ? 'alert' : null"
+                  [error]="missing() === field ? 'Enter a value for ' + field.name + '.' : ''"
+                >
+                  @if (field.value.includes('\n')) {
+                    <tutti-textarea
+                      required
+                      [rows]="3"
+                      [maxlength]="65536"
+                      [readonly]="busy()"
+                      [value]="field.value"
+                      (valueChange)="edit(group, field, $event)"
+                    />
+                  } @else {
+                    <tutti-text-field
+                      required
+                      autocomplete="off"
+                      [maxlength]="65536"
+                      [readonly]="busy()"
+                      [value]="field.value"
+                      (valueChange)="edit(group, field, $event)"
+                    />
+                  }
+                </tutti-form-field>
+              </div>
+            }
+          </section>
         }
-      </details>
-      @if (preview().error || error(); as message) {
-        <p class="workflow-values__error" #alert role="alert" tabindex="-1">{{ message }}</p>
-      }
-    </form>
-  }
-  <button tutti-button tuttiDialogFooter [disabled]="busy()" (click)="close()">Cancel</button>
-  <button
-    tutti-button
-    tuttiDialogFooter
-    type="submit"
-    form="workflow-values"
-    variant="primary"
-    [busy]="busy()"
-  >
-    {{ busy() ? 'Starting…' : 'Start run' }}
-  </button>
-</tutti-dialog>
+        <details class="workflow-values__preview">
+          <summary>Preview prompts</summary>
+          @for (prompt of preview().prompts; track $index) {
+            <div class="workflow-values__job">
+              <strong>Job {{ cards()[$index].id }}</strong>
+              <p>{{ prompt }}</p>
+            </div>
+          }
+        </details>
+        @if (preview().error || error(); as message) {
+          <p class="workflow-values__error" #alert role="alert" tabindex="-1">{{ message }}</p>
+        }
+      </form>
+    }
+    <button tutti-button tuttiDialogFooter [disabled]="busy()" (click)="close()">Cancel</button>
+    <button
+      tutti-button
+      tuttiDialogFooter
+      type="submit"
+      form="workflow-values"
+      variant="primary"
+      [busy]="busy()"
+    >
+      {{ busy() ? 'Starting…' : 'Start run' }}
+    </button>
+  </tutti-dialog>
+</div>
+@if (editing(); as current) {
+  <app-workflow-text-editor [field]="current.field" (finished)="finish($event)" />
+}

@@ -260,3 +260,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 168 | [Create jobs from a task list](168-workflow-generated-jobs.md) | Slice | Completed |
 | 169 | [Parameterize workflow templates and jobs](169-workflow-parameters.md) | Slice | Completed |
 | 170 | [Save the Software Development workflow template](170-software-development-template.md) | Slice | Completed |
+| 171 | [Edit long workflow parameters with Gemini Nano](171-workflow-text-editor.md) | Slice | Completed |

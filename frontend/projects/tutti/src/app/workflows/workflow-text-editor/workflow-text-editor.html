@@ -1,0 +1,80 @@
+<tutti-dialog
+  size="lg"
+  [open]="true"
+  [heading]="'Edit ' + field().name"
+  (closed)="finished.emit(undefined)"
+>
+  <div class="brief">
+    <tutti-form-field label="Ask Gemini Nano">
+      <tutti-textarea
+        [rows]="2"
+        placeholder="Draft a product brief for an online store."
+        [(value)]="instruction"
+        [readonly]="busy()"
+        [disabled]="available() === 'unavailable'"
+      />
+    </tutti-form-field>
+    <div class="brief__actions">
+      <p role="status" [class.brief__error]="failed()">
+        @if (busy()) {
+          {{ available() === 'available' ? 'Drafting on this device…' : 'Preparing Gemini Nano…' }}
+        } @else if (failed()) {
+          Couldn’t draft. Try again.
+        } @else {
+          @switch (available()) {
+            @case ('checking') {
+              Checking Gemini Nano…
+            }
+            @case ('unavailable') {
+              Gemini Nano is unavailable. Enter text manually.
+            }
+            @case ('downloadable') {
+              Model download required.
+            }
+            @case ('downloading') {
+              Downloading Gemini Nano…
+            }
+            @default {
+              Runs on this device.
+            }
+          }
+        }
+      </p>
+      @if (busy()) {
+        <button tutti-button (click)="stop()">Stop</button>
+      } @else {
+        <button
+          tutti-button
+          (click)="draft()"
+          [disabled]="
+            !ready() ||
+            !instruction().trim() ||
+            available() === 'checking' ||
+            available() === 'unavailable'
+          "
+        >
+          {{ available() === 'downloadable' ? 'Download and draft' : 'Draft' }}
+        </button>
+      }
+    </div>
+    <div class="brief__label">Value</div>
+    @if (!ready()) {
+      <p role="status">Loading editor…</p>
+    }
+    <div #host class="brief__value" [hidden]="fallback()" [attr.aria-busy]="!ready()"></div>
+    @if (fallback()) {
+      <tutti-textarea ariaLabel="Value" mono [rows]="10" [(value)]="value" [readonly]="busy()" />
+    }
+    <p class="brief__count" [class.brief__error]="value().length > 65536">{{ count() }} / 65,536</p>
+  </div>
+  <button tutti-button tuttiDialogFooter (click)="finished.emit(undefined)">Cancel</button>
+  <button
+    tutti-button
+    tuttiDialogFooter
+    variant="primary"
+    [disabled]="!valid() || busy() || !ready()"
+    (click)="finished.emit(value())"
+  >
+    Apply
+  </button>
+</tutti-dialog>

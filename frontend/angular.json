@@ -25,6 +25,11 @@
             "assets": [
               {
                 "glob": "**/*",
+                "input": "node_modules/.cache/tutti-monaco",
+                "output": "monaco"
+              },
+              {
+                "glob": "**/*",
                 "input": "projects/tutti/public"
               }
             ],

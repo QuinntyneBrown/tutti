@@ -471,3 +471,158 @@ test('an oversized parameter expansion can be corrected before any work starts',
   expect(api.requests).toHaveLength(1);
   expect(api.requests[0].values).toEqual([{ name: 'project', value: 'Sales' }]);
 });
+
+// L2-095 AC1–3. Exercise real Monaco and isolate only the device model.
+test('draft a multiline brief, edit in Monaco and apply only to this run', async ({ page }) => {
+  const api = await setup(page, example);
+  await page.addInitScript(() =>
+    Object.defineProperty(window, 'LanguageModel', {
+      value: {
+        availability: async () => 'available',
+        create: async () => ({
+          prompt: async (text: string) => {
+            sessionStorage.setItem('instruction', text);
+            return '# Store\nGuest checkout';
+          },
+          destroy() {
+            sessionStorage.setItem('released', 'yes');
+          },
+        }),
+      },
+    }),
+  );
+  await page.goto(open);
+  await button(page, 'Run workflow').click();
+  await field(group(dialog(page), 'Job 2'), 'format').fill('CSV');
+  await button(page, 'Open editor for project').click({ timeout: 3000 });
+  const panel = page.getByRole('dialog', { name: 'Edit project' });
+  await expect(panel.locator('.monaco-editor')).toBeVisible();
+  const instruction = 'Draft a product brief for an online store';
+  await field(panel, 'Ask Gemini Nano').fill(instruction);
+  await button(panel, 'Draft').click();
+  await expect(panel.getByText('22 / 65,536')).toBeVisible();
+  expect(
+    await page.evaluate(() => [
+      sessionStorage.getItem('instruction'),
+      sessionStorage.getItem('released'),
+    ]),
+  ).toEqual([instruction, 'yes']);
+  await field(panel, 'Value').focus();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('End');
+  await page.keyboard.press('Enter');
+  await page.keyboard.insertText('No account required.');
+  await button(panel, 'Apply').click();
+  const brief = '# Store\nGuest checkout\nNo account required.';
+  await expect(field(dialog(page), 'project')).toHaveValue(brief);
+  await dialog(page).getByText('Preview prompts').click();
+  await expect(dialog(page).locator('.workflow-values__job p').first()).toHaveText(
+    'Build ' + brief + ' as PDF',
+  );
+  expect(api.requests).toHaveLength(0);
+  await button(page, 'Start run').click();
+  await expect.poll(() => api.requests.length).toBe(1);
+  expect(api.requests[0].values).toContainEqual({ name: 'project', value: brief });
+  expect(api.requests[0].definition.parameters).toEqual(example.parameters);
+});
+
+test('manual Monaco editing on a phone preserves local scope, focus and cancellation', async ({
+  page,
+}) => {
+  await setup(page, example);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() =>
+    Object.defineProperty(window, 'LanguageModel', { value: undefined }),
+  );
+  await page.goto(open);
+  await button(page, 'Run workflow').click();
+  const first = group(dialog(page), 'Job 1');
+  const second = group(dialog(page), 'Job 2');
+  const launch = button(second, 'Open editor for format');
+  await launch.click({ timeout: 3000 });
+  const panel = page.getByRole('dialog', { name: 'Edit format' });
+  await expect(panel.getByText(/Gemini Nano is unavailable/)).toBeVisible();
+  await expect(button(panel, 'Apply')).toBeDisabled();
+  await expect(panel.locator('.monaco-editor')).toBeVisible();
+  expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await field(panel, 'Value').focus();
+  await page.keyboard.insertText('Discard');
+  await page.keyboard.press('Escape');
+  await expect(launch).toBeFocused();
+  await expect(field(second, 'format')).toHaveValue('');
+  await launch.click();
+  await field(panel, 'Value').focus();
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.evaluate(() => navigator.clipboard.writeText('Product details\n'.repeat(4096) + 'x'));
+  await page.keyboard.press('ControlOrMeta+v');
+  await expect(button(panel, 'Apply')).toBeDisabled();
+  await expect(panel.getByText('65,537 / 65,536')).toBeVisible();
+  await page.keyboard.press('Backspace');
+  await expect(panel.getByText('65,536 / 65,536')).toBeVisible();
+  await button(panel, 'Apply').click();
+  await expect(field(first, 'format')).toHaveValue('PDF');
+  await expect(field(second, 'format')).toHaveValue('Product details\n'.repeat(4096));
+});
+
+test('Gemini Nano download, stop and failure leave a manually entered value intact', async ({
+  page,
+}) => {
+  const api = await setup(page, example);
+  await page.addInitScript(() =>
+    Object.defineProperty(window, 'LanguageModel', {
+      value: {
+        availability: async () => 'downloadable',
+        create: async () => ({
+          prompt: async (_: string, { signal }: { signal: AbortSignal }) => {
+            if (sessionStorage.getItem('released')) throw new Error('model failed');
+            return new Promise<string>((resolve) =>
+              signal.addEventListener('abort', () => resolve('obsolete')),
+            );
+          },
+          destroy() {
+            sessionStorage.setItem('released', 'yes');
+          },
+        }),
+      },
+    }),
+  );
+  await page.goto(open);
+  await button(page, 'Run workflow').click();
+  await button(page, 'Open editor for project').click();
+  const panel = page.getByRole('dialog', { name: 'Edit project' });
+  await field(panel, 'Ask Gemini Nano').fill('Describe an online shop');
+  await button(panel, 'Download and draft').click();
+  await expect(button(panel, 'Apply')).toBeDisabled();
+  await button(panel, 'Stop').click();
+  await button(panel, 'Download and draft').click();
+  await expect(panel.getByText('Couldn’t draft. Try again.')).toBeVisible();
+  await button(panel, 'Apply').click();
+  await expect(field(dialog(page), 'project')).toHaveValue('Invoices');
+  expect(api.requests).toHaveLength(0);
+});
+
+test('Monaco positions multiple lines under the installed style policy', async ({ page }) => {
+  await setup(page, example);
+  await page.route('**/workflows/new?template=example', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      headers: { ...response.headers(), 'content-security-policy': "style-src-attr 'none'" },
+    });
+  });
+  await page.goto(open);
+  await button(page, 'Run workflow').click();
+  await button(group(dialog(page), 'Job 2'), 'Open editor for format').click();
+  const panel = page.getByRole('dialog', { name: 'Edit format' });
+  await field(panel, 'Value').focus();
+  await page.keyboard.type('Online shop');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Checkout');
+  const lines = panel.locator('.view-line');
+  await expect(lines).toHaveCount(2);
+  await expect
+    .poll(() =>
+      lines.evaluateAll(([a, b]) => b.getBoundingClientRect().top - a.getBoundingClientRect().top),
+    )
+    .toBeGreaterThan(10);
+});

@@ -36,4 +36,11 @@ WorkflowRun --> "1" WorkflowDefinition : resolved
 WorkflowRun --> "0..1" WorkflowDefinition : source
 WorkflowParameters ..> WorkflowRequest
 WorkflowParameters ..> WorkflowDefinition
+class WorkflowTextEditor {
+ value: string
+ draft()
+ stop()
+}
+WorkflowParameterDialog *-- "0..1" WorkflowTextEditor
+WorkflowTextEditor ..> WorkflowParameterValue : apply
 @enduml

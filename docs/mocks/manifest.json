@@ -111,7 +111,14 @@
         "parameters-required",
         "parameters-busy",
         "parameters-error",
-        "parameters-finished"
+        "parameters-finished",
+        "brief-edit",
+        "brief-download",
+        "brief-busy",
+        "brief-error",
+        "brief-unavailable",
+        "brief-limit",
+        "brief-draft"
       ],
       "requirements": [
         "L2-090",
@@ -119,6 +126,7 @@
         "L2-092",
         "L2-093",
         "L2-094",
+        "L2-095",
         "L2-055",
         "L2-056"
       ]
