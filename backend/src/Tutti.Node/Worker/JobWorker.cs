@@ -374,8 +374,8 @@ public sealed class JobWorker(
     private AgentProfile? ProfileFor(JobState job)
     {
         var wanted = job.Draft.RequiredCapabilities.FirstOrDefault(c => c.StartsWith("agent:", StringComparison.Ordinal))?["agent:".Length..];
-        var installed = agents.Statuses.Where(s => s.Installed && (wanted is null || s.Name == wanted)).Select(s => agents.Find(s.Name));
-        return installed.FirstOrDefault();
+        var name = wanted ?? settings.Current.Agents.FirstOrDefault(a => agents.StatusOf(a.Name)?.Installed == true)?.Name;
+        return name is not null && agents.StatusOf(name)?.Installed == true ? agents.Find(name) : null;
     }
 
     /// <summary>

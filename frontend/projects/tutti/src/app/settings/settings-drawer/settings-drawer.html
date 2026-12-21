@@ -42,25 +42,48 @@
     </tutti-form-field>
 
     @if (agents().length) {
-      <tutti-drawer-section [heading]="agents().length === 1 ? 'Agent' : 'Agents'">
-        @for (agent of agents(); track agent.name) {
-          <tutti-agent-check
-            [name]="agent.name"
-            [installed]="probe(agent.name)?.installed ?? false"
-            [status]="agentStatus(probe(agent.name))"
-            [detail]="agentDetail(probe(agent.name))"
-            [checking]="node.probing()"
-            (checkAgain)="node.probeAgents()"
-          />
-          <tutti-form-row>
-            <tutti-form-field label="Default model" [error]="errors().model ?? ''">
-              <tutti-text-field mono autocomplete="off" [readonly]="busy()" [value]="agent.model" (valueChange)="setAgent(agent.name, 'model', $event)" />
-            </tutti-form-field>
-            <tutti-form-field label="Timeout (seconds)" [error]="errors().timeout ?? ''">
-              <tutti-text-field mono autocomplete="off" [readonly]="busy()" [value]="agent.timeout" (valueChange)="setAgent(agent.name, 'timeout', $event)" />
-            </tutti-form-field>
-          </tutti-form-row>
+      <tutti-drawer-section [heading]="agents().length === 1 ? 'Agent' : 'Agent priority'">
+        @if (agents().length > 1) {
+          <p class="settings__factory-note">Jobs without a required agent use the first installed agent. Drag or use the arrows to reorder.</p>
         }
+        <div class="settings__agents" cdkDropList [cdkDropListDisabled]="busy() || agents().length < 2"
+          (cdkDropListDropped)="moveAgent($event.previousIndex, $event.currentIndex)">
+          @for (agent of agents(); track agent.name; let i = $index) {
+            <div class="settings__agent" role="group" [attr.aria-label]="agent.name" cdkDrag cdkDragLockAxis="y">
+              @if (agents().length > 1) {
+                <div class="agent-priority">
+                  <span class="agent-priority__handle" cdkDragHandle aria-hidden="true"><tutti-icon name="grip-vertical" /></span>
+                  <span class="agent-priority__name">{{ i + 1 }}. {{ agent.name }}</span>
+                  <button tutti-button variant="ghost" size="sm" [attr.aria-label]="'Move ' + agent.name + ' up'"
+                    [disabled]="busy() || $first" (click)="moveAgent(i, i - 1, $event.currentTarget)">
+                    <tutti-icon name="chevron-up" />
+                  </button>
+                  <button tutti-button variant="ghost" size="sm" [attr.aria-label]="'Move ' + agent.name + ' down'"
+                    [disabled]="busy() || $last" (click)="moveAgent(i, i + 1, $event.currentTarget)">
+                    <tutti-icon name="chevron-down" />
+                  </button>
+                </div>
+              }
+              <tutti-agent-check
+                [name]="agent.name"
+                [showName]="agents().length === 1"
+                [installed]="probe(agent.name)?.installed ?? false"
+                [status]="agentStatus(probe(agent.name))"
+                [detail]="agentDetail(probe(agent.name))"
+                [checking]="node.probing()"
+                (checkAgain)="node.probeAgents()"
+              />
+              <tutti-form-row>
+                <tutti-form-field label="Default model" [error]="errors().model ?? ''">
+                  <tutti-text-field mono autocomplete="off" [readonly]="busy()" [value]="agent.model" (valueChange)="setAgent(agent.name, 'model', $event)" />
+                </tutti-form-field>
+                <tutti-form-field label="Timeout (seconds)" [error]="errors().timeout ?? ''">
+                  <tutti-text-field mono autocomplete="off" [readonly]="busy()" [value]="agent.timeout" (valueChange)="setAgent(agent.name, 'timeout', $event)" />
+                </tutti-form-field>
+              </tutti-form-row>
+            </div>
+          }
+        </div>
       </tutti-drawer-section>
     }
 

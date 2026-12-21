@@ -81,8 +81,11 @@ already provides a `copilot` launcher.
 
 Enter one capability under **Required capabilities** when creating a job,
 or send `"requiredCapabilities": ["agent:agy"]` in the job request.
-With no agent requirement, a node tries installed profiles in name order
-among Claude, Codex and custom profiles, followed by Antigravity and Copilot.
+Without a required agent, this computer uses the first installed profile in
+**Settings → Agent priority**. Codex comes first by default, followed by Claude
+and custom profiles in name order, then Antigravity and Copilot. Drag the grip
+or use the arrows and select **Save** to change the order on this computer.
+An explicit requirement such as `agent:claude` always takes precedence.
 If a CLI is missing from the node's PATH, set its override to the executable
 path and restart the node. On Windows use a native `.exe`.
 

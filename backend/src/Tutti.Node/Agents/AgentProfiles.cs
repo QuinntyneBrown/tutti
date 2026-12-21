@@ -71,8 +71,9 @@ public sealed record AgentProfile(string Name, IReadOnlyList<string> ArgumentTem
                 ConfiguredPath = string.IsNullOrWhiteSpace(o.Path) ? null : o.Path,
             };
         }
-        // The worker takes the first installed profile for jobs without an agent requirement.
-        return profiles.Values.OrderBy(p => p.Name is "agy" or "copilot")
+        // Default priority before the owner ranks the profiles.
+        return profiles.Values.OrderByDescending(p => p.Name == Codex.Name)
+            .ThenBy(p => p.Name is "agy" or "copilot")
             .ThenBy(p => p.Name, StringComparer.Ordinal).ToList();
     }
 }

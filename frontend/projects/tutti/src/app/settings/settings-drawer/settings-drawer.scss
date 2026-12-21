@@ -21,3 +21,41 @@
 .settings__version {
   font-family: var(--font-family-mono);
 }
+
+.settings__agents,
+.settings__agent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.settings__agent.cdk-drag-preview {
+  background: var(--color-bg-canvas);
+  color: var(--color-fg-default);
+}
+
+.settings__agent.cdk-drag-placeholder {
+  opacity: 0.3;
+}
+
+.agent-priority {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font: var(--text-body-sm);
+  color: var(--color-fg-muted);
+}
+
+.agent-priority__handle {
+  display: flex;
+  cursor: grab;
+  padding: var(--space-2);
+  touch-action: none;
+}
+
+.agent-priority__name {
+  flex: 1;
+  font-family: var(--font-family-mono);
+  overflow-wrap: anywhere;
+}

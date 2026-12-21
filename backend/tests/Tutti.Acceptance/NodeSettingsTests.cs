@@ -105,6 +105,9 @@ public sealed class NodeSettingsTests : IAsyncDisposable
     [InlineData("""{ "labels": ["Bad Label"] }""", "labels[0]")]
     [InlineData("""{ "agents": [{ "name": "claude", "timeoutSeconds": 30 }] }""", "agents[0].timeoutSeconds")]
     [InlineData("""{ "agents": [{ "name": "nope" }] }""", "agents[0].name")]
+    [InlineData("""{ "slots": 2, "agentPriority": ["codex"] }""", "agentPriority")]
+    [InlineData("""{ "slots": 2, "agentPriority": ["codex","codex","agy","copilot"] }""", "agentPriority")]
+    [InlineData("""{ "slots": 2, "agentPriority": ["codex","unknown","agy","copilot"] }""", "agentPriority")]
     [InlineData("""{ "colour": "red" }""", "colour")]
     public async Task Invalid_settings_are_rejected(string body, string field)
     {
@@ -124,6 +127,10 @@ public sealed class NodeSettingsTests : IAsyncDisposable
     {
         var data = TestNode.NewDataDirectory();
         var node = Node(data: data);
+        (await Put(node, new JsonObject
+        {
+            ["agentPriority"] = new JsonArray("copilot", "agy", "claude", "codex"),
+        })).EnsureSuccessStatusCode();
         var response = await Put(node, new JsonObject
         {
             ["name"] = "  Ada's Mac mini  ", ["slots"] = 3, ["kinds"] = new JsonArray("review", "test"), ["labels"] = new JsonArray("gpu", "fast-disk"),
@@ -141,6 +148,8 @@ public sealed class NodeSettingsTests : IAsyncDisposable
         Assert.Equal(3, settings.GetProperty("slots").GetInt32());
         Assert.Equal(["test", "review"], settings.GetProperty("kinds").EnumerateArray().Select(k => k.GetString()));
         Assert.Equal(["gpu", "fast-disk"], settings.GetProperty("labels").EnumerateArray().Select(k => k.GetString()));
+        Assert.Equal(["copilot", "agy", "claude", "codex"], settings.GetProperty("agentPriority").EnumerateArray().Select(a => a.GetString()));
+        Assert.Equal("copilot", settings.GetProperty("agents")[0].GetProperty("name").GetString());
         var claude = settings.GetProperty("agents").EnumerateArray().Single(a => a.GetProperty("name").GetString() == "claude");
         Assert.Equal("opus", claude.GetProperty("defaultModel").GetString());
         Assert.Equal(600, claude.GetProperty("timeoutSeconds").GetInt32());

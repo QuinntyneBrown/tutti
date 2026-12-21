@@ -724,6 +724,11 @@ legend { font: var(--text-label); padding: 0; margin-bottom: calc(var(--space-1)
 .setting-row__help { margin-top: var(--space-0-5); font: var(--text-caption); color: var(--color-fg-subtle); }
 
 /* Agent check (MP Agent): the probe result in one bordered row. */
+.agent-priority { display: flex; align-items: center; gap: var(--space-2); color: var(--color-fg-muted); font: var(--text-body-sm); }
+.agent-priority__handle { cursor: grab; padding: var(--space-2); }
+.agent-priority__name { flex: 1; font-family: var(--font-family-mono); overflow-wrap: anywhere; }
+.agent-priority__help { margin: 0; font: var(--text-body-sm); color: var(--color-fg-muted); }
+.agent-check__status.agent-check__status--missing { color: var(--color-warning-fg); }
 .agent-check { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--color-border-default); border-radius: var(--radius-md); }
 .agent-check__name { font-family: var(--font-family-mono); }
 .agent-check__status { display: inline-flex; align-items: center; gap: var(--space-1); font: var(--font-weight-medium) var(--font-size-xs) / 1 var(--font-family-sans); color: var(--color-success-fg); }

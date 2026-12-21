@@ -1,4 +1,4 @@
-<span class="agent-check__name">{{ name() }}</span>
+@if (showName()) { <span class="agent-check__name">{{ name() }}</span> }
 <span class="agent-check__status" [class.agent-check__status--missing]="!installed()"
   ><tutti-icon
     class="agent-check__status-icon"

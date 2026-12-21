@@ -1,0 +1,22 @@
+@startuml
+title Agent priority (L2-040 AC5, L2-028 AC10–11)
+actor Owner
+participant SettingsDrawer
+participant NodeEndpoints
+participant NodeSettingsStore
+database SQLite
+participant JobWorker
+participant AgentRegistry
+Owner -> SettingsDrawer : Drag or move by one position
+SettingsDrawer -> NodeEndpoints : Save agents and agentPriority
+alt invalid order
+ NodeEndpoints --> SettingsDrawer : 400, retain edits
+else valid
+ NodeEndpoints -> NodeSettingsStore : Save settings
+ NodeSettingsStore -> SQLite : Commit overrides and order
+ NodeEndpoints --> SettingsDrawer : 200, ordered profiles
+end
+JobWorker -> NodeSettingsStore : Read current order for next job
+JobWorker -> AgentRegistry : Check required profile or first installed in order
+AgentRegistry --> JobWorker : Profile or none
+@enduml

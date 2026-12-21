@@ -54,7 +54,7 @@ public static partial class NodeSettingsParser
     [GeneratedRegex("^[a-z0-9][a-z0-9._-]{0,57}$")]
     public static partial Regex LabelPattern();
 
-    private static readonly HashSet<string> Known = ["name", "accepting", "slots", "kinds", "labels", "agents", "retentionDays"];
+    private static readonly HashSet<string> Known = ["name", "accepting", "slots", "kinds", "labels", "agents", "agentPriority", "retentionDays"];
 
     public static (NodeSettings? Settings, Dictionary<string, string[]> Errors) Parse(JsonElement root, NodeSettings current, IReadOnlyList<string> agentNames)
     {
@@ -121,20 +121,28 @@ public static partial class NodeSettingsParser
             if (parsed is not null) labels = parsed.Select(x => x!).Distinct().ToList();
         }
 
-        var agents = current.Agents.ToList();
+        var priority = current.Agents.Select(a => a.Name).ToList();
+        if (Present(root, "agentPriority", out var order))
+        {
+            if (order.ValueKind != JsonValueKind.Array || order.GetArrayLength() != agentNames.Count
+                || order.EnumerateArray().Any(e => e.ValueKind != JsonValueKind.String)
+                || !agentNames.ToHashSet().SetEquals(order.EnumerateArray().Select(e => e.GetString()!)))
+                Error("agentPriority", "List each configured agent exactly once.");
+            else
+                priority = order.EnumerateArray().Select(e => e.GetString()!).ToList();
+        }
+
+        var agents = current.Agents.ToDictionary(a => a.Name);
         if (Present(root, "agents", out var ag))
         {
             var parsed = Items(ag, "agents", agentNames.Count + 8, Error, (e, field) => ParseAgent(e, field, agentNames, Error));
             if (parsed is not null)
                 foreach (var agent in parsed)
-                {
-                    agents.RemoveAll(x => x.Name.Equals(agent!.Name, StringComparison.OrdinalIgnoreCase));
-                    agents.Add(agent!);
-                }
+                    agents[agent!.Name] = agent;
         }
 
         if (errors.Count > 0) return (null, errors);
-        return (new NodeSettings(name, accepting, slots, kinds, labels, agents.OrderBy(x => x.Name, StringComparer.Ordinal).ToList(), current.ConsentedAt, retention), errors);
+        return (new NodeSettings(name, accepting, slots, kinds, labels, priority.Select(n => agents[n]).ToList(), current.ConsentedAt, retention), errors);
     }
 
     private static AgentSettings? ParseAgent(JsonElement e, string field, IReadOnlyList<string> agentNames, Action<string, string> error)
@@ -218,9 +226,12 @@ public sealed class NodeSettingsStore(
         get
         {
             var stored = Load();
+            var names = agents.Profiles.Select(p => p.Name).ToList();
+            // Ignore removed profiles and append new ones in default order.
+            var priority = stored.AgentPriority?.Intersect(names).Union(names) ?? names;
             return new NodeSettings(current.Identity?.Name ?? Environment.MachineName, stored.Accepting ?? factory.Membership is null,
                 stored.Slots, stored.Kinds, stored.Labels,
-                agents.Profiles.Select(p => stored.Agents.FirstOrDefault(a => a.Name == p.Name) ?? new AgentSettings(p.Name)).ToList(),
+                priority.Select(name => stored.Agents.FirstOrDefault(a => a.Name == name) ?? new AgentSettings(name)).ToList(),
                 stored.ConsentedAt, stored.RetentionDays ?? NodeSettings.DefaultRetentionDays);
         }
     }
@@ -248,7 +259,8 @@ public sealed class NodeSettingsStore(
             var consentedAt = before.ConsentedAt ?? (accepting == true ? time.GetUtcNow() : null);
             var stored = new Stored(accepting, settings.Slots, settings.Kinds, settings.Labels,
                 settings.Agents.Where(a => a.DefaultModel is not null || a.TimeoutSeconds is not null).ToList(), consentedAt,
-                settings.RetentionDays == NodeSettings.DefaultRetentionDays ? null : settings.RetentionDays);
+                settings.RetentionDays == NodeSettings.DefaultRetentionDays ? null : settings.RetentionDays,
+                settings.Agents.Select(a => a.Name).ToList());
             using var connection = database.Open();
             using var tx = connection.BeginTransaction();
             using (var write = connection.CreateCommand())
@@ -293,7 +305,8 @@ public sealed class NodeSettingsStore(
 
     /// <summary>What is saved. <see cref="Accepting"/> is null until the owner chooses.</summary>
     private sealed record Stored(bool? Accepting, int Slots, IReadOnlyList<JobKind> Kinds, IReadOnlyList<string> Labels,
-        IReadOnlyList<AgentSettings> Agents, DateTimeOffset? ConsentedAt = null, int? RetentionDays = null);
+        IReadOnlyList<AgentSettings> Agents, DateTimeOffset? ConsentedAt = null, int? RetentionDays = null,
+        IReadOnlyList<string>? AgentPriority = null);
 }
 
 /// <summary>

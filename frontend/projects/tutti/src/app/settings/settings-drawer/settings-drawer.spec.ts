@@ -105,6 +105,25 @@ describe('Settings drawer', () => {
     expect(document.activeElement).toBe(control(drawer, 'Computer name'));
   });
 
+  // L2-040 AC5
+  it('moves a profile with its edits and saves priority only on Save', async () => {
+    const { app, drawer } = await settings({
+      settings: { ...SETTINGS, agents: [{ name: 'codex' }, ...SETTINGS.agents] },
+    });
+    type(control(drawer, 'Default model'), 'test-model');
+    drawer.querySelector<HTMLButtonElement>('[aria-label="Move codex down"]')!.click();
+    await app.stable();
+    expect(app.pending('/api/node/settings', 'PUT')).toHaveLength(0);
+    expect(drawer.querySelector<HTMLButtonElement>('[aria-label="Move codex down"]')!.disabled).toBe(true);
+    buttonNamed(drawer, 'Save').click();
+    await app.stable();
+    const [req] = app.pending('/api/node/settings', 'PUT');
+    expect(req.request.body.agentPriority).toEqual(['claude', 'codex']);
+    expect(req.request.body.agents).toEqual([...SETTINGS.agents, { name: 'codex', defaultModel: 'test-model', timeoutSeconds: null }]);
+    req.flush(SETTINGS);
+    await app.stable();
+  });
+
   // L2-040 AC1, L2-024: busy, then saved
   it('saves the settings with PUT /api/node/settings and closes', async () => {
     const { app, drawer } = await settings();
@@ -120,6 +139,7 @@ describe('Settings drawer', () => {
       slots: 4,
       kinds: ['spec', 'design', 'implement', 'test'],
       labels: ['label:large-disk'],
+      agentPriority: ['claude'],
       agents: [{ name: 'claude', defaultModel: 'opus', timeoutSeconds: 1800 }],
     });
     expect(text(drawer.querySelector('.drawer__footer .button--primary'))).toBe('Saving…');

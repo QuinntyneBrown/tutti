@@ -22,6 +22,13 @@ export const NAVIGATION_ICONS = {
   ],
   globe: [{ circle: [12, 12, 10] }, { path: 'M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20' }, { path: 'M2 12h20' }],
   lock: [{ rect: [3, 11, 18, 11, 2] }, { path: 'M7 11V7a5 5 0 0 1 10 0v4' }],
+  'chevron-up': [{ path: 'm18 15-6-6-6 6' }],
+  'chevron-down': [{ path: 'm6 9 6 6 6-6' }],
+  'grip-vertical': [
+    { circle: [9, 5, 1] }, { circle: [15, 5, 1] },
+    { circle: [9, 12, 1] }, { circle: [15, 12, 1] },
+    { circle: [9, 19, 1] }, { circle: [15, 19, 1] },
+  ],
   'chevron-left': [{ path: 'm15 18-6-6 6-6' }],
   'chevron-right': [{ path: 'm9 18 6-6-6-6' }],
   'key-round': [

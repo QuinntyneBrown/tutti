@@ -20,6 +20,7 @@ import { Icon } from '../icon/icon';
 export class AgentCheck {
   readonly name = input.required<string>();
   /** Version · path · checked time, e.g. "2.1.4 · /opt/homebrew/bin/claude · checked 14:02". */
+  readonly showName = input(true);
   readonly detail = input('');
   readonly status = input('Installed');
   /** False when the probe found no working agent: a warning icon instead of the check. */

@@ -1,3 +1,5 @@
+import { LiveAnnouncer } from '@angular/cdk/a11y';
+import { CdkDrag, CdkDragHandle, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -76,6 +78,9 @@ const NOT_INSTALLED: Record<string, string> = {
     ToggleTags,
     TagInput,
     AgentCheck,
+    CdkDrag,
+    CdkDragHandle,
+    CdkDropList,
     DescriptionList,
     Fact,
     JoinCode,
@@ -185,6 +190,24 @@ export class SettingsDrawer {
     if (value !== null) this.slots.set(Number(value));
   }
 
+  private readonly announcer = inject(LiveAnnouncer);
+
+  protected moveAgent(from: number, to: number, source?: EventTarget | null): void {
+    const rows = [...this.agents()];
+    if (this.busy() || from === to || !rows[from] || !rows[to]) return;
+    const button = source instanceof HTMLButtonElement ? source : null;
+    const header = button?.closest('.agent-priority');
+    moveItemInArray(rows, from, to);
+    this.agents.set(rows);
+    void this.announcer.announce(`${rows[to].name} moved to position ${to + 1} of ${rows.length}.`);
+    if (header && button) {
+      afterNextRender(() => {
+        const target = button.disabled ? header.querySelector<HTMLButtonElement>('button:enabled') : button;
+        target?.focus();
+      }, { injector: this.injector });
+    }
+  }
+
   protected setAgent(name: string, key: 'model' | 'timeout', value: string): void {
     this.agents.update((rows) => rows.map((r) => (r.name === name ? { ...r, [key]: value } : r)));
   }
@@ -228,7 +251,14 @@ export class SettingsDrawer {
       return;
     }
     this.busy.set(true);
-    const body = { name, slots: this.slots(), kinds: [...this.kinds()], labels: [...this.labels()], agents };
+    const body = {
+      name,
+      slots: this.slots(),
+      kinds: [...this.kinds()],
+      labels: [...this.labels()],
+      agents,
+      agentPriority: agents.map((a) => a.name),
+    };
     this.http.put<NodeSettings>('/api/node/settings', body).subscribe({
       next: () => {
         this.busy.set(false);

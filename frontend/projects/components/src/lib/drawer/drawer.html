@@ -23,7 +23,7 @@
           <tutti-icon name="x" />
         </button>
       </header>
-      <div class="drawer__body">
+      <div class="drawer__body" cdkScrollable>
         <div [class.drawer__content]="padded()"><ng-content /></div>
       </div>
       <footer class="drawer__footer"><ng-content select="[tuttiDrawerFooter]" /></footer>

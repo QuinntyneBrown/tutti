@@ -15,7 +15,7 @@ A node runs jobs by invoking a local agent CLI such as `claude` or `codex`. Befo
 - **Codex CLI** runs [non-interactively](https://developers.openai.com/codex/noninteractive/) as `codex exec -c approval_policy="never" --sandbox workspace-write --skip-git-repo-check [--model={model}] -- {prompt}`. The worker sets the working directory. The Git check is skipped because a job without a repository gets an empty directory. The separator keeps the prompt positional. The built-in template omits the model option when the owner leaves it blank so Codex uses its local default.
 - **[Antigravity](https://antigravity.google/docs/cli/headless/)** uses `agy --sandbox --mode auto --print {prompt}`. **[GitHub Copilot](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-programmatic-reference)** uses `copilot --sandbox --assisted-approval --allow-tool=write --no-ask-user --silent --prompt {prompt}`. Each uses the CLI default unless the owner supplies a model. As for Codex, the optional `--model={model}` precedes the prompt. Custom templates keep every argument.
 - **`AgentRegistry`** treats exit 127 from the VS Code `copilot-shim` launcher as a missing CLI. Other probe failures retain their diagnostics.
-- **`JobWorker.ProfileFor`** selects the installed agent named in the job capabilities or the first installed profile in registry order. Existing profiles stay in name order before Antigravity and Copilot. The worker applies the selected profile's settings and uses the existing output, cancellation and timeout handling.
+- **`JobWorker.ProfileFor`** selects the installed agent named in the job capabilities or the first installed profile in node priority order. Codex leads by default, followed by the other profiles alphabetically with Antigravity and Copilot last. The worker applies the selected profile's settings and uses the existing output, cancellation and timeout handling.
 - **`AgentResolver`** — finds the executable in this order: `Tutti:Agents:<name>:Path`, `TUTTI_AGENT_<NAME>_BIN`, well-known folders (`~/.local/bin`, `~/.<name>/local`, `%LOCALAPPDATA%\Programs\<name>` on Windows, `/opt/homebrew/bin` and `/usr/local/bin` elsewhere), then each `PATH` folder. It returns an absolute path or nothing. On Windows only `.exe` and `.com` files are used, because a `.cmd` or `.bat` wrapper would run through `cmd.exe`, which parses arguments.
 - **`AgentRegistry`** — holds the profiles and the latest `AgentStatus` for each (`installed`, `path`, `version`, `reason`: `not-found`, `probe-timeout` or `probe-failed`, `checkedAt`). `Capabilities` lists `agent:<name>` for installed profiles only, so scheduling (slice 049) never claims a job for a missing agent. `AgentProbeService` probes at start-up and every 10 minutes on the injected clock; `POST /api/node/agents/probe` probes now (the Settings page's **Check again**).
 - **`AgentArguments.Build`** — substitutes placeholders into each template entry as literal text (the prompt last, so text inside it is never re-substituted) and returns a list. `ProcessRunner` passes it through `ProcessStartInfo.ArgumentList`, so no shell parses it.
@@ -26,7 +26,7 @@ A node runs jobs by invoking a local agent CLI such as `claude` or `codex`. Befo
 
 | L2 ID | Refines (L1) | Requirement |
 | --- | --- | --- |
-| [`L2-028`](../../../../docs/specs/L2.md#l2-028-agent-profiles-and-cli-resolution) | [`L1-008`](../../../../docs/specs/L1.md#l1-008-agent-execution-on-a-node) | A node has one or more agent profiles. The built-in profiles are Claude Code, Codex CLI, Google Antigravity and GitHub Copilot. A job can require `agent:claude`, `agent:codex`, `agent:agy` or `agent:copilot`. Without an agent requirement, existing profiles keep name order, followed by `agy` then `copilot`. Each has a name, an executable, an argument template using `{prompt}`, `{model}` and `{workspace}` placeholders, a default model and a timeout. The executable is looked up in this order: `Tutti:Agents:<name>:Path`, the environment variable `TUTTI_AGENT_<NAME>_BIN`, the well-known install locations for the operating system, then `PATH`. At start-up and every 10 minutes, the node runs `<executable> --version` with an 8 s timeout and records whether it is installed, the path it resolved and the version. |
+| [`L2-028`](../../../../docs/specs/L2.md#l2-028-agent-profiles-and-cli-resolution) | [`L1-008`](../../../../docs/specs/L1.md#l1-008-agent-execution-on-a-node) | A node has one or more agent profiles. The built-in profiles are Claude Code, Codex CLI, Google Antigravity and GitHub Copilot. A job can require `agent:claude`, `agent:codex`, `agent:agy` or `agent:copilot`. Without an agent requirement, Codex leads by default, then other profiles in name order, followed by `agy` then `copilot`. Each has a name, an executable, an argument template using `{prompt}`, `{model}` and `{workspace}` placeholders, a default model and a timeout. The executable is looked up in this order: `Tutti:Agents:<name>:Path`, the environment variable `TUTTI_AGENT_<NAME>_BIN`, the well-known install locations for the operating system, then `PATH`. At start-up and every 10 minutes, the node runs `<executable> --version` with an 8 s timeout and records whether it is installed, the path it resolved and the version. |
 
 ## Diagrams
 
@@ -59,6 +59,14 @@ Profiles are immutable; statuses are replaced as a whole after each probe.
 A missing executable is never started; a slow one is stopped after 8 s (L2-028 AC2, AC3).
 
 ![Probe an agent — Agent profiles and CLI probe](diagrams/sequence-probe.png)
+
+### Rank agents on this computer
+
+[L2-040 AC5](../../../specs/L2.md#l2-040-settings-drawer) and L2-028 AC10–11. GET /api/node/settings returns agents in priority order and their names as `agentPriority`. The drawer tracks rows by name so drag and arrow moves keep edits together. Only Save sends the complete ordered names alongside the overrides. Reject any list that is not a permutation of configured names before writing. Keep the order on partial updates.
+
+Store the names separately from sparse model and timeout overrides in the existing SQLite settings JSON. On load ignore removed names and append new ones in default order. Older records have no priority and use the default. Probe status affects eligibility only. Running jobs keep their selected process.
+
+![Save priority and select an agent](diagrams/sequence-priority.png)
 
 ### Run a Codex job
 

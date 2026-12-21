@@ -132,8 +132,18 @@ public class JobWorkerTests
         var runner = node.Services.GetRequiredService<FakeAgentRunner>();
         Assert.Equal(JobStatus.Succeeded, (await Finished(node, await Submit(node, Draft()))).Status);
         Assert.True(runner.Runs.TryDequeue(out var first));
-        Assert.Equal(agents.StatusOf("claude")!.Path, first.Executable);
-        Assert.Contains("sonnet", first.Arguments);
+        Assert.Equal(agents.StatusOf("codex")!.Path, first.Executable);
+        Assert.Contains("--model=test-model", first.Arguments);
+
+        // L2-028 AC10: skip an unavailable first choice, then respect a required agent.
+        (await client.PutAsJsonAsync("/api/node/settings", new
+        {
+            agentPriority = new[] { "agy", "claude", "codex", "copilot" },
+        })).EnsureSuccessStatusCode();
+        Assert.Equal(JobStatus.Succeeded, (await Finished(node, await Submit(node, Draft()))).Status);
+        Assert.True(runner.Runs.TryDequeue(out var next));
+        Assert.Equal(agents.StatusOf("claude")!.Path, next.Executable);
+        Assert.Contains("sonnet", next.Arguments);
 
         var draft = Draft();
         draft["requiredCapabilities"] = new JsonArray("agent:codex");

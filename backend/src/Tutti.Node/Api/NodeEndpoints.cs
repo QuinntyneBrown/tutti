@@ -83,6 +83,7 @@ public static class NodeEndpoints
         slots = s.Slots,
         kinds = s.Kinds.Select(k => k.ToString().ToLowerInvariant()),
         labels = s.Labels,
+        agentPriority = s.Agents.Select(a => a.Name),
         agents = s.Agents.Select(a => new { name = a.Name, defaultModel = a.DefaultModel, timeoutSeconds = a.TimeoutSeconds }),
         capabilities = capabilities.All,
         consentedAt = s.ConsentedAt, // L2-049: when the owner first turned accepting on

@@ -12,6 +12,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { CdkScrollable } from '@angular/cdk/scrolling';
 import { Icon } from '../icon/icon';
 import { IconButton } from '../icon-button/icon-button';
 import { restoreFocus, trapTab } from '../dialog/focus';
@@ -38,7 +39,7 @@ export class DrawerFooter {}
   selector: 'tutti-drawer',
   templateUrl: './drawer.html',
   styleUrl: './drawer.scss',
-  imports: [Icon, IconButton],
+  imports: [Icon, IconButton, CdkScrollable],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Drawer {
