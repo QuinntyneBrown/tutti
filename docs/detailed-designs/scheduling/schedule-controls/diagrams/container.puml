@@ -1,0 +1,8 @@
+@startuml
+!include <C4/C4_Container>
+Person(owner,"Owner")
+Container(app,"Tutti App","Angular")
+Container(node,"Owner API",".NET")
+Rel(owner,app,"Manages upcoming work")
+Rel(app,node,"Sends schedules","HTTPS")
+@enduml

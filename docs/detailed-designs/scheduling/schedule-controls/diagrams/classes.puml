@@ -1,0 +1,27 @@
+@startuml
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+class ScheduleFields {
+ +enabled: Signal<boolean>
+ +timing(): Timing
+}
+class Timing {
+ +startAt: string
+ +weeklyZone: string
+ +everySeconds: number
+}
+class SchedulesDialog {
+ +load(): void
+ +stop(id: string): void
+}
+class ScheduleSummary {
+ +id: string
+ +nextAt: string
+}
+NewJobDialog --> ScheduleFields
+WorkflowPage --> ScheduleFields
+ScheduleFields ..> Timing
+SchedulesDialog o-- ScheduleSummary
+@enduml

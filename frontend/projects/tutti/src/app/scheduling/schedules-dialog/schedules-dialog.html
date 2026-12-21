@@ -1,0 +1,67 @@
+<button tutti-button (click)="load()"><tutti-icon name="clock" />Schedules</button>
+<tutti-dialog heading="Schedules" [(open)]="open" [busy]="stopping()">
+  @if (loading()) {
+    <p role="status">Loading schedules…</p>
+  } @else if (failed()) {
+    <p class="schedule-item__error" role="alert">Couldn’t load schedules.</p>
+  } @else {
+    @if (stopped()) {
+      <p role="status">Schedule stopped</p>
+    }
+    @for (item of entries(); track item.id) {
+      <article class="schedule-item">
+        <div class="schedule-item__head">
+          <strong>{{ item.title }}</strong>
+          <button
+            tutti-button
+            [attr.data-stop]="item.id"
+            [disabled]="stopping() || confirming() === item.id"
+            (click)="confirm(item.id)"
+          >
+            Stop
+          </button>
+        </div>
+        <p class="schedule-item__meta">
+          {{ item.kind === 'job' ? 'Job' : 'Workflow' }} · {{ recurrence(item) }}
+        </p>
+        <p>
+          Next · <time [attr.datetime]="item.nextAt">{{ next(item) }}</time> · {{ zone }}
+        </p>
+        @if (item.lastId) {
+          <a
+            tutti-button
+            variant="link"
+            [routerLink]="[item.kind === 'job' ? '/jobs' : '/workflows', item.lastId]"
+            (click)="open.set(false)"
+            >View latest {{ item.kind === 'job' ? 'job' : 'run' }}</a
+          >
+        }
+        @if (confirming() === item.id) {
+          <p role="status">Stop future launches? Existing work will continue.</p>
+          @if (stopError()) {
+            <p class="schedule-item__error" role="alert">Couldn’t stop this schedule. Try again.</p>
+          }
+          <div class="schedule-item__actions">
+            <button tutti-button data-keep [disabled]="stopping()" (click)="confirm('')">
+              Keep schedule
+            </button>
+            <button tutti-button variant="primary" [busy]="stopping()" (click)="stop(item.id)">
+              {{ stopping() ? 'Stopping…' : 'Stop schedule' }}
+            </button>
+          </div>
+        }
+      </article>
+    } @empty {
+      <p>No upcoming schedules. Choose Schedule for later in New job or a workflow draft.</p>
+    }
+  }
+  <button
+    tutti-button
+    data-refresh
+    tuttiDialogFooter
+    [disabled]="loading() || stopping()"
+    (click)="load()"
+  >
+    <tutti-icon name="refresh-cw" />{{ failed() ? 'Try again' : 'Refresh' }}
+  </button>
+</tutti-dialog>

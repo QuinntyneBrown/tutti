@@ -1,0 +1,22 @@
+@startuml
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor Owner
+box "Frontend — Tutti App" #E0F2FE
+participant SchedulesDialog as List
+end box
+box "Backend — Tutti node" #D1FADF
+participant API
+end box
+Owner -> List: Open Schedules (L2-100)
+List -> API: GET /api/schedules
+API --> List: Pending summaries
+Owner -> List: Stop
+List -> Owner: Confirm future launches only
+Owner -> List: Stop schedule
+List -> API: DELETE /api/schedules/{id}
+API --> List: Removed or error
+List -> Owner: Update rows or offer retry
+@enduml

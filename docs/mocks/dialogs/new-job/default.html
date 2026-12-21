@@ -7,7 +7,7 @@
 <meta name="mock:kind" content="dialog">
 <meta name="mock:screen" content="new-job">
 <meta name="mock:state" content="default">
-<meta name="mock:requirements" content="L2-020 L2-021 L2-022 L2-032 L2-037">
+<meta name="mock:requirements" content="L2-020 L2-021 L2-022 L2-032 L2-037 L2-100">
 <meta name="description" content="New job · default.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -73,6 +73,7 @@
 
   <div class="field"><label class="field__label" for="nj-prompt">Prompt</label><textarea class="textarea" id="nj-prompt" autofocus rows="4">Add an &quot;Export CSV&quot; button above the invoices table that downloads GET /api/invoices/export.csv for the current filters. Cover it with a component test.</textarea><span class="field__counter">152 / 65,536</span></div>
 <div class="job-options__source"><p role="status" class="field__help">Prompt API ready.</p></div>
+<div class="schedule-fields"><label class="switch"><input type="checkbox" role="switch" >Schedule for later</label></div>
 <button type="button" class="btn btn--link job-options__toggle" aria-expanded="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>More options</button>
 </form></div>
     <div class="dialog__footer"><a class="btn btn--ghost" href="../../pages/factory/default.html">Cancel</a><button class="btn btn--primary" type="button">Queue job</button></div>
@@ -82,7 +83,7 @@
 <nav class="mock-bar" aria-label="Mock navigation">
   <a class="mock-bar__home" href="../../index.html" aria-label="All mocks">⌂</a>
   <span class="mock-bar__screen">New job</span>
-  <ul class="mock-bar__states"><li><a href="default.html" aria-current="page">default</a></li><li><a href="failed.html">failed</a></li><li><a href="busy.html">busy</a></li><li><a href="downloading.html">downloading</a></li><li><a href="fallback.html">fallback</a></li><li><a href="invalid.html">invalid</a></li><li><a href="checking.html">checking</a></li><li><a href="setup.html">setup</a></li><li><a href="generating.html">generating</a></li><li><a href="automatic.html">automatic</a></li><li><a href="manual.html">manual</a></li><li><a href="expanded.html">expanded</a></li></ul>
+  <ul class="mock-bar__states"><li><a href="default.html" aria-current="page">default</a></li><li><a href="busy.html">busy</a></li><li><a href="invalid.html">invalid</a></li><li><a href="failed.html">failed</a></li><li><a href="automatic.html">automatic</a></li><li><a href="setup.html">setup</a></li><li><a href="downloading.html">downloading</a></li><li><a href="generating.html">generating</a></li><li><a href="fallback.html">fallback</a></li><li><a href="checking.html">checking</a></li><li><a href="manual.html">manual</a></li><li><a href="expanded.html">expanded</a></li><li><a href="schedule-once.html">schedule-once</a></li><li><a href="schedule-hourly.html">schedule-hourly</a></li><li><a href="schedule-weekly.html">schedule-weekly</a></li><li><a href="schedule-invalid.html">schedule-invalid</a></li><li><a href="schedule-dependency.html">schedule-dependency</a></li><li><a href="schedule-busy.html">schedule-busy</a></li><li><a href="schedule-error.html">schedule-error</a></li></ul>
   <button type="button" data-theme-toggle aria-pressed="true">☀ Light</button>
   <button type="button" data-chrome-toggle aria-label="Hide mock chrome">×</button>
 </nav>

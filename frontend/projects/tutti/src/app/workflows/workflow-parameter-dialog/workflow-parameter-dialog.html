@@ -1,5 +1,10 @@
 <div [hidden]="!!editing()">
-  <tutti-dialog heading="Run workflow" [open]="open()" [busy]="busy()" (closed)="close()">
+  <tutti-dialog
+    [heading]="scheduled() ? 'Schedule workflow' : 'Run workflow'"
+    [open]="open()"
+    [busy]="busy()"
+    (closed)="close()"
+  >
     @if (open()) {
       <form tutti-form class="workflow-values" id="workflow-values" (submit)="start()">
         @for (group of inputs(); track group.cardId) {
@@ -69,7 +74,15 @@
       variant="primary"
       [busy]="busy()"
     >
-      {{ busy() ? 'Starting…' : 'Start run' }}
+      {{
+        scheduled()
+          ? busy()
+            ? 'Scheduling…'
+            : 'Schedule workflow'
+          : busy()
+            ? 'Starting…'
+            : 'Start run'
+      }}
     </button>
   </tutti-dialog>
 </div>

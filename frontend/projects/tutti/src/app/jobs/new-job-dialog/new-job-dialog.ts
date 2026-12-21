@@ -10,7 +10,10 @@ import {
   inject,
   model,
   signal,
+  viewChild,
 } from '@angular/core';
+import { schedulesUrl, scheduleFailure } from '../../scheduling/schedule';
+import { ScheduleFields } from '../../scheduling/schedule-fields/schedule-fields';
 import { Router } from '@angular/router';
 import {
   Button,
@@ -68,6 +71,7 @@ export function fieldOf(key: string): Field | null {
 @Component({
   selector: 'app-new-job-dialog',
   imports: [
+    ScheduleFields,
     Dialog,
     DialogFooter,
     Form,
@@ -99,6 +103,8 @@ export class NewJobDialog {
   private readonly jobs = inject(JobsStore);
 
   readonly open = model(false);
+  protected readonly schedule = viewChild(ScheduleFields);
+  protected readonly scheduleError = signal('');
 
   protected readonly metadata = inject(JobMetadataGenerator);
   protected readonly generating = signal(false);
@@ -116,6 +122,7 @@ export class NewJobDialog {
   constructor() {
     effect(() => {
       if (!this.open()) {
+        this.scheduleError.set('');
         this.expanded.set(false);
         this.errors.set({});
         this.failed.set(false);
@@ -170,6 +177,12 @@ export class NewJobDialog {
 
   protected async submit(): Promise<void> {
     if (this.busy()) return;
+    this.scheduleError.set('');
+    const timing = this.schedule()?.timing();
+    if (timing === null) {
+      this.focusFirstError();
+      return;
+    }
     const value = this.v();
     const errors: Partial<Record<Field, string>> = {};
     if (this.metadata.manualTitle() && !value.title.trim()) errors.title = 'Enter a title for the job.';
@@ -189,7 +202,23 @@ export class NewJobDialog {
       this.generating.set(false);
     }
     const title = generated?.title ?? value.title.trim();
-    this.http.post<Submitted>('/api/jobs', this.body({ ...value, title, kind: generated?.kind ?? value.kind })).subscribe({
+    const job = this.body({ ...value, title, kind: generated?.kind ?? value.kind });
+    if (timing) {
+      this.http.post(schedulesUrl, { ...timing, job }).subscribe({
+        next: () => {
+          this.busy.set(false);
+          this.toasts.show({ tone: 'success', title: 'Job scheduled', text: title });
+          this.draft.reset();
+          this.open.set(false);
+        },
+        error: (err: HttpErrorResponse) => {
+          this.busy.set(false);
+          this.scheduleError.set(scheduleFailure(err));
+        },
+      });
+      return;
+    }
+    this.http.post<Submitted>('/api/jobs', job).subscribe({
       next: (result) => {
         this.busy.set(false);
         this.toasts.show({

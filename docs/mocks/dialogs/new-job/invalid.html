@@ -7,7 +7,7 @@
 <meta name="mock:kind" content="dialog">
 <meta name="mock:screen" content="new-job">
 <meta name="mock:state" content="invalid">
-<meta name="mock:requirements" content="L2-020 L2-021 L2-022 L2-032 L2-037">
+<meta name="mock:requirements" content="L2-020 L2-021 L2-022 L2-032 L2-037 L2-100">
 <meta name="description" content="New job · invalid.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -74,6 +74,7 @@
 <div class="field"><span class="field__label">Kind</span><div class="segmented" role="radiogroup" aria-label="Kind"><button class="segmented__option" type="button" role="radio" aria-checked="false">spec</button><button class="segmented__option" type="button" role="radio" aria-checked="false">design</button><button class="segmented__option" type="button" role="radio" aria-checked="true">implement</button><button class="segmented__option" type="button" role="radio" aria-checked="false">test</button><button class="segmented__option" type="button" role="radio" aria-checked="false">review</button><button class="segmented__option" type="button" role="radio" aria-checked="false">custom</button></div></div>
   <div class="field"><label class="field__label" for="nj-title">Title</label><input class="input" id="nj-title" value="" maxlength="200" aria-describedby="nj-title-help" autofocus aria-invalid="true"><p class="field__error" id="nj-title-help"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>Enter a title for the job.</p></div>
   <div class="field"><label class="field__label" for="nj-prompt">Prompt</label><textarea class="textarea" id="nj-prompt" rows="4" aria-describedby="nj-prompt-help" aria-invalid="true"></textarea><span class="field__counter">0 / 65,536</span><p class="field__error" id="nj-prompt-help"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>Tell the agent what to do.</p></div>
+<div class="schedule-fields"><label class="switch"><input type="checkbox" role="switch" >Schedule for later</label></div>
 <button type="button" class="btn btn--link job-options__toggle" aria-expanded="true"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></svg>More options</button>
     <div class="field"><span class="field__label">Priority</span><div class="segmented" role="radiogroup" aria-label="Priority"><button class="segmented__option" type="button" role="radio" aria-checked="false">low</button><button class="segmented__option" type="button" role="radio" aria-checked="true">normal</button><button class="segmented__option" type="button" role="radio" aria-checked="false">high</button></div></div>
   <div class="form-row form-row--fill-12">

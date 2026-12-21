@@ -1351,3 +1351,46 @@ a.clients__name:hover, button.clients__name:hover { text-decoration: underline; 
 .artifacts__size { margin-top: calc(var(--space-1) / 2); }
 .artifacts__error { color: var(--color-danger-fg); margin: 0; }
 .artifacts__file .artifacts__error { padding-bottom: var(--space-3); }
+.schedule-fields {
+  display: grid;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  font: var(--text-body-sm);
+}
+.schedule-fields__row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: var(--space-3);
+}
+.schedule-fields__help {
+  color: var(--color-fg-muted);
+  font: var(--text-caption);
+  overflow-wrap: anywhere;
+}
+.schedule-fields__error {
+  color: var(--color-danger-fg);
+  font: var(--text-caption);
+}
+.schedule-item {
+  display: grid;
+  gap: var(--space-2);
+  font: var(--text-body-sm);
+  overflow-wrap: anywhere;
+}
+.schedule-item + .schedule-item {
+  margin-block-start: var(--space-4);
+  border-block-start: var(--border-width-hairline) solid var(--color-border-default);
+  padding-block-start: var(--space-4);
+}
+.schedule-item__head, .schedule-item__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.schedule-item__head { justify-content: space-between; }
+.schedule-item__meta { font: var(--text-caption); color: var(--color-fg-muted); }
+.schedule-item__error { color: var(--color-danger-fg); }
+.schedule-item p { margin: 0; }
+.schedule-item a { justify-self: start; }
+.schedule-fields:has(+ .workflow__panel) { margin-block-end: var(--space-4); }

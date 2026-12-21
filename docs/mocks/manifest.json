@@ -132,7 +132,12 @@
         "file-downloading",
         "file-error",
         "file-run-busy",
-        "file-run-error"
+        "file-run-error",
+        "schedule-weekly",
+        "schedule-loop",
+        "schedule-review",
+        "schedule-error",
+        "schedule-busy"
       ],
       "requirements": [
         "L2-090",
@@ -145,7 +150,8 @@
         "L2-056",
         "L2-096",
         "L2-097",
-        "L2-098"
+        "L2-098",
+        "L2-100"
       ]
     },
     {
@@ -216,14 +222,22 @@
         "fallback",
         "checking",
         "manual",
-        "expanded"
+        "expanded",
+        "schedule-once",
+        "schedule-hourly",
+        "schedule-weekly",
+        "schedule-invalid",
+        "schedule-dependency",
+        "schedule-busy",
+        "schedule-error"
       ],
       "requirements": [
         "L2-020",
         "L2-021",
         "L2-022",
         "L2-032",
-        "L2-037"
+        "L2-037",
+        "L2-100"
       ]
     },
     {
@@ -529,6 +543,29 @@
         "L2-055",
         "L2-056"
       ]
+    },
+    {
+      "id": "schedules",
+      "kind": "dialog",
+      "title": "Schedules",
+      "opens_from": "factory",
+      "states": [
+        "default",
+        "loading",
+        "empty",
+        "error",
+        "success",
+        "confirm",
+        "busy",
+        "failed",
+        "stopped"
+      ],
+      "requirements": [
+        "L2-100"
+      ],
+      "not_applicable": {
+        "invalid": "The list has no editable fields."
+      }
     }
   ]
 }

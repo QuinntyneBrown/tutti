@@ -1,0 +1,13 @@
+@startuml
+!include <C4/C4_Component>
+Component(job,"NewJobDialog","Angular")
+Component(editor,"WorkflowPage","Angular")
+Component(fields,"ScheduleFields","Angular")
+Component(list,"SchedulesDialog","Angular")
+Container_Ext(node,"Owner API",".NET")
+Rel(job,fields,"Reads timing")
+Rel(editor,fields,"Reads timing")
+Rel(job,node,"Schedules job")
+Rel(editor,node,"Schedules graph")
+Rel(list,node,"Lists and stops")
+@enduml

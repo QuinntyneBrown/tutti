@@ -32,6 +32,7 @@ import type { WorkflowCard, WorkflowParameterValue } from '../workflow';
 })
 export class WorkflowParameterDialog {
   readonly open = input.required<boolean>();
+  readonly scheduled = input(false);
   readonly busy = input(false);
   readonly error = input('');
   readonly cards = input.required<WorkflowCard[]>();

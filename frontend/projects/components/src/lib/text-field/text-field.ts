@@ -15,7 +15,7 @@ import { Icon } from '../icon/icon';
 import { TUTTI_FORM_FIELD, uniqueId } from '../form-field/form-field-context';
 
 export type TextFieldSize = 'sm' | 'md' | 'lg';
-export type TextFieldType = 'text' | 'email' | 'url' | 'password' | 'tel' | 'search';
+export type TextFieldType = 'text' | 'email' | 'url' | 'password' | 'tel' | 'search' | 'date' | 'time';
 
 /**
  * Magic Patterns input: a native <input class="input">, 36px on the canvas

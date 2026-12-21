@@ -7,7 +7,7 @@
 <meta name="mock:kind" content="page">
 <meta name="mock:screen" content="workflows">
 <meta name="mock:state" content="invalid">
-<meta name="mock:requirements" content="L2-090 L2-091 L2-092 L2-093 L2-094 L2-095 L2-055 L2-056 L2-096 L2-097 L2-098">
+<meta name="mock:requirements" content="L2-090 L2-091 L2-092 L2-093 L2-094 L2-095 L2-055 L2-056 L2-096 L2-097 L2-098 L2-100">
 <meta name="description" content="Build and run connected jobs in Studio.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -27,6 +27,7 @@
 </header>
 <main id="main" class="page-layout__main" tabindex="-1"><div class="page-layout__content">
 <div class="workflow__head"><h1 class="workflow__title">New workflow</h1><div class="workflow__actions"><a class="btn btn--secondary" href="file-downloading.html"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Download workflow</a><a class="btn btn--secondary" href="templates.html">Save as template</a><a class="btn btn--primary" href="running.html"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4v16l15-8Z"/></svg>Run workflow</a></div></div>
+<div class="schedule-fields"><label class="switch"><input type="checkbox" role="switch" >Schedule for later</label></div>
 <div class="workflow__panel"><section class="workflow__graph" aria-label="Workflow graph"><details class="workflow-params workflow-params--shared"><summary>Workflow parameters</summary><div class="workflow-params__fields"><div><a class="btn btn--secondary" href="parameters.html"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add parameter</a></div></div></details><div class="workflow__bar"><a class="btn btn--secondary" href="default.html"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Job</a><a class="btn btn--secondary" href="loop.html"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Loop</a><span class="workflow__count">1 job</span><button class="btn btn--ghost">Arrange</button></div><div class="workflow-canvas" role="region" aria-label="Job cards" tabindex="0"><div class="workflow-canvas__plane" style="width:280px;height:240px"><div class="workflow-card workflow-card--selected" style="left:48px;top:60px">
 <span class="workflow-card__input"></span>
 <button class="workflow-card__face" aria-pressed="true"><span class="workflow-card__label"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3v12M18 9a9 9 0 0 1-9 9"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/></svg> Job 1 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/></svg></span><span class="workflow-card__text">Add a prompt</span></button>

@@ -1,0 +1,26 @@
+@startuml
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor Owner
+box "Frontend — Tutti App" #E0F2FE
+participant Editor
+participant ScheduleFields as Fields
+end box
+box "Backend — Tutti node" #D1FADF
+participant API
+end box
+Owner -> Editor: Schedule for later (L2-100)
+Editor -> Fields: Validate local time
+opt Workflow inputs
+Editor -> Owner: Request values and preview
+Owner -> Editor: Confirm schedule
+end
+Editor -> API: POST /api/schedules
+alt Created
+Editor -> Owner: Confirm and close
+else Error
+Editor -> Owner: Keep edits and show failure
+end
+@enduml

@@ -1,0 +1,40 @@
+<div class="schedule-fields">
+  <tutti-switch
+    label="Schedule for later"
+    [disabled]="busy()"
+    [(checked)]="enabled"
+    (checkedChange)="error.set('')"
+    >Schedule for later</tutti-switch
+  >
+  @if (enabled()) {
+    <div class="schedule-fields__row">
+      <tutti-form-field label="Start date">
+        <tutti-text-field
+          type="date"
+          [disabled]="busy()"
+          [invalid]="!!error()"
+          [(value)]="date"
+          (valueChange)="error.set('')"
+        />
+      </tutti-form-field>
+      <tutti-form-field label="Start time">
+        <tutti-text-field
+          type="time"
+          [disabled]="busy()"
+          [invalid]="!!error()"
+          [(value)]="time"
+          (valueChange)="error.set('')"
+        />
+      </tutti-form-field>
+      <tutti-form-field label="Repeat">
+        <tutti-select [options]="options" [disabled]="busy()" [(value)]="repeat" />
+      </tutti-form-field>
+    </div>
+    <p class="schedule-fields__help" aria-live="polite">
+      {{ repeat() === 'Weekly' && weekday() ? 'Weekly on ' + weekday() + ' · ' : '' }}{{ zone }}
+    </p>
+    @if (conflict() || error(); as message) {
+      <p class="schedule-fields__error" role="alert">{{ message }}</p>
+    }
+  }
+</div>

@@ -1,3 +1,4 @@
+import { SchedulesDialog } from '../../scheduling/schedules-dialog/schedules-dialog';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -26,6 +27,8 @@ import {
   TextField,
   Textarea,
 } from '@tutti/components';
+import { schedulesUrl, scheduleFailure } from '../../scheduling/schedule';
+import { ScheduleFields } from '../../scheduling/schedule-fields/schedule-fields';
 import { FactoryStore } from '../../core/factory-store';
 import { JobMetadataGenerator } from '../../core/job-metadata-generator';
 import { JOB_KINDS } from '../../core/job-view';
@@ -83,6 +86,7 @@ type Submission = {
   selector: 'app-workflow-page',
   providers: [WorkflowFiles],
   imports: [
+    SchedulesDialog,
     Button,
     Checkbox,
     FormField,
@@ -94,6 +98,7 @@ type Submission = {
     TextField,
     Textarea,
     RouterLink,
+    ScheduleFields,
     WorkflowCanvas,
     WorkflowParametersEditor,
     WorkflowParameterDialog,
@@ -129,6 +134,7 @@ export class WorkflowPage {
   protected readonly imported: boolean;
   protected readonly manualTitle = computed(() => this.imported || this.metadata.manualTitle());
   protected readonly manualKind = computed(() => this.imported || this.metadata.manualKind());
+  protected readonly schedule = viewChild(ScheduleFields);
   protected readonly canvas = viewChild(WorkflowCanvas);
   protected readonly listing = this.route.routeConfig?.path === 'workflows';
   protected readonly runs = signal<(WorkflowSummary & { started: string })[]>([]);
@@ -589,7 +595,14 @@ export class WorkflowPage {
   }
 
   protected async submit(action: Action, launch?: ParameterLaunch): Promise<void> {
-    if (this.busy() || this.run() || !this.valid()) return;
+    if (this.busy() || this.run()) return;
+    const timing = action === 'run' ? this.schedule()?.timing() : undefined;
+    if (timing === null) {
+      if (this.prompting())
+        this.problem.set({ message: 'Go back and choose a future date and time.' });
+      return;
+    }
+    if (!this.valid()) return;
     this.problem.set(undefined);
     this.files.error.set('');
     this.canvas()?.cancel();
@@ -617,6 +630,14 @@ export class WorkflowPage {
         submission = { body, source };
         this.pending.set(action, submission);
       }
+      if (timing) {
+        const { definition, values } = submission.body;
+        await firstValueFrom(this.http.post(schedulesUrl, { ...timing, definition, values }));
+        if (this.destroy.destroyed) return;
+        this.confirmation.show('Workflow scheduled', definition.title);
+        await this.router.navigate(['/workflows'], { replaceUrl: true });
+        return;
+      }
       const running = action === 'run';
       const saved = await firstValueFrom(
         this.http.post<WorkflowRun | WorkflowTemplate>(
@@ -636,7 +657,7 @@ export class WorkflowPage {
       const message = err instanceof HttpErrorResponse ? err.error?.title : undefined;
       this.problem.set({
         message:
-          message ||
+          (timing ? scheduleFailure(err) : message) ||
           (action === 'run'
             ? 'Couldn’t start the workflow. Try again.'
             : 'Couldn’t save the template. Try again.'),

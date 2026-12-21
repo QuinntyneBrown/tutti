@@ -41,6 +41,12 @@
       </div>
     }
 
+    @if (open()) {
+      <app-schedule-fields [busy]="busy()" [conflict]="v().dependsOn.length ? 'Remove Runs after dependencies to schedule this job.' : ''" />
+      @if (schedule()?.enabled() && scheduleError()) {
+        <p class="new-job__error" role="alert">{{ scheduleError() }}</p>
+      }
+    }
     <button tutti-button variant="link" class="job-options__toggle" [disabled]="busy()"
       [attr.aria-expanded]="expanded()" (click)="expanded.set(!expanded())">
       <tutti-icon [name]="expanded() ? 'chevron-up' : 'chevron-down'" />More options
@@ -91,6 +97,6 @@
 
   <button tutti-button tuttiDialogFooter variant="ghost" [disabled]="busy()" (click)="cancel()">Cancel</button>
   <button tutti-button tuttiDialogFooter variant="primary" [busy]="busy()" (click)="submit()">
-    {{ generating() ? 'Generating…' : busy() ? 'Queuing…' : 'Queue job' }}
+    {{ generating() ? 'Generating…' : schedule()?.enabled() ? (busy() ? 'Scheduling…' : 'Schedule job') : busy() ? 'Queuing…' : 'Queue job' }}
   </button>
 </tutti-dialog>
