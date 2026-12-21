@@ -24,10 +24,19 @@ The web UI implements the Magic Patterns design system from the file **Tutti Pee
 - **App shell** — `projects/tutti/src/app/app.{ts,html,scss}`: a skip link, then `header.app-header` laid out as in the Magic Patterns Factory screen (wrapping row, 12px/20px gaps, 1px bottom line, 16px side padding growing to 24px), holding the lockup, a 1px divider, the factory name, and the actions Settings, theme toggle and New job (primary, with a plus icon). `main#main` holds the router outlet. The factory name is a placeholder ("Factory"), and Settings and New job have no action yet: the name, Wi-Fi, sync pill, settings drawer and New job dialog arrive with their own slices.
 - **Rules** — no inline `template:` or `styles:`; class names are BEM (`app-header__actions`, `button--primary`) on design tokens; no utility-class frameworks. The workspace's component schematics default to SCSS and both projects set `inlineStyleLanguage: scss`.
 
+### Supporting text
+
+Use the existing optional description and help inputs. Omit the input when its text would repeat a heading or label. Dialog keeps its title as the accessible name. FormField associates errors with their controls even when there is no help text. Leave no empty caption or extra gap.
+
+New job keeps title source status, keyboard instructions for tags and dependency conditions. Factory setup keeps the naming constraint and join code location. Settings keeps browser scope, pause behaviour and agent selection. Clients and Network keep individual token states, one-time token warnings and certificate verification instructions.
+
+![Choosing supporting text](diagrams/supporting-text.png)
+
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |
 | --- | --- | --- |
+| [L2-089](../../../specs/L2.md#l2-089-concise-interface-copy) | [L1-012](../../../specs/L1.md#l1-012-web-user-interface) | Omit redundant captions and retain actionable instructions, status and accessible errors. |
 | [`L2-036`](../../../specs/L2.md#l2-036-factory-page-and-jobs-list) | [`L1-012`](../../../specs/L1.md#l1-012-web-user-interface) | The factory header shows the Tutti lockup, the factory name, Settings, the theme toggle and New job. This slice delivers the header frame; the factory name, Wi-Fi and sync pill follow with the factory data. |
 | [`L2-056`](../../../specs/L2.md#l2-056-accessibility) | [`L1-018`](../../../specs/L1.md#l1-018-accessibility-and-responsive-design) | Dark is the default look, the theme follows `prefers-color-scheme`, and the header's theme toggle overrides it and is remembered on this computer (AC6). Focus is always visible and reduced motion turns animation off (AC2, AC4). |
 

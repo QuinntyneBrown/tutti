@@ -1,8 +1,4 @@
-<tutti-dialog
-  [(open)]="open"
-  [heading]="heading()"
-  description="Put this token in the program's settings. It sends it with every job."
->
+<tutti-dialog [(open)]="open" [heading]="heading()">
   @if (token(); as token) {
     <div class="client-token">
       <tutti-inline-message tone="warning">

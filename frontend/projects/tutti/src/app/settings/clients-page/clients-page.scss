@@ -139,13 +139,6 @@
   &__manage {
     color: var(--color-fg-subtle);
   }
-
-  &__note {
-    max-inline-size: 42rem;
-    margin: var(--space-4) 0 0;
-    color: var(--color-fg-subtle);
-    font: var(--text-caption);
-  }
 }
 
 // Cells sit at the top of their row, as in the design; the Manage button sits a little higher.

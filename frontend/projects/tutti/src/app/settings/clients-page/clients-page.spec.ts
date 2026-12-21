@@ -59,7 +59,7 @@ describe('Clients settings page', () => {
   it('reads "No clients yet" with New client when there are no tokens', async () => {
     const app = await clients([]);
     expect(app.text('.clients__message-title')).toBe('No clients yet');
-    expect(app.text('.clients__message-text')).toContain('Create a token for each program that should send jobs to Studio.');
+    expect(app.text('.clients__message-text')).toContain('Create a token for each program that sends jobs.');
     expect(app.el.querySelectorAll('.clients__message button').length).toBe(1);
     expect(text(app.el.querySelector('.clients__message button'))).toBe('New client');
     expect(app.el.querySelector('table')).toBeNull();
@@ -79,9 +79,7 @@ describe('Clients settings page', () => {
     buttonNamed(app.el, 'New client').click();
     await app.stable();
     const dialog = dialogTitled('New client')!;
-    expect(text(dialog.querySelector('.dialog__description'))).toBe(
-      'Name the program this token is for. Tutti shows the token once, right after you create it.',
-    );
+    expect(dialog.querySelector('.dialog__description, .field__help')).toBeNull();
     type(control(dialog, 'Name'), 'Invoice bot');
     buttonNamed(dialog, 'Create token').click();
     await app.stable();
@@ -97,6 +95,7 @@ describe('Clients settings page', () => {
 
     expect(dialogTitled('New client')).toBeNull();
     const shown = dialogTitled('Token for “Invoice bot”')!;
+    expect(shown.querySelector('.dialog__description')).toBeNull();
     expect(text(shown.querySelector('.client-token__value'))).toBe(TOKEN);
     expect(text(shown.querySelector('tutti-inline-message'))).toContain("This token won't be shown again.");
     expect(text(buttonNamed(shown, 'Copy'))).toBe('Copy');
@@ -384,11 +383,9 @@ describe('Clients settings page', () => {
       expect(dialogTitled('Invoice bot')).toBeNull();
     });
 
-    it('says that revoked tokens stay listed', async () => {
+    it('shows the client list without a page summary or revocation footer', async () => {
       const app = await clients([invoice()]);
-      expect(app.text('.clients__note')).toBe(
-        'Revoked tokens stay listed so you can see what stopped working and when. Requests that use them are refused.',
-      );
+      expect(app.el.querySelector('.settings-layout__description, .clients__note')).toBeNull();
     });
 
     describe('Allowed web origins (L2-078)', () => {

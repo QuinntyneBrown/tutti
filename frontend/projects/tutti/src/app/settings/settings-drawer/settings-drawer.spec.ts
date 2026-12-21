@@ -58,7 +58,8 @@ describe('Settings drawer', () => {
   it("shows this computer's settings and its factory", async () => {
     const { drawer } = await settings();
     expect(control(drawer, 'Computer name').value).toBe("Ada's MacBook Pro");
-    expect(text(field(drawer, 'Computer name').querySelector('.field__help'))).toBe('Other computers in Studio see this name.');
+    expect(field(drawer, 'Computer name').querySelector('.field__help')).toBeNull();
+    expect(field(drawer, 'Jobs at the same time').querySelector('.field__help')).toBeNull();
     expect(switchNamed(drawer, 'Accept jobs from Studio').getAttribute('aria-checked')).toBe('false');
     expect(text(drawer.querySelector('.setting-row__help'))).toBe('Pausing never stops a running job.');
     expect(text(control(drawer, 'Jobs at the same time').querySelector('[aria-checked="true"]'))).toBe('2');

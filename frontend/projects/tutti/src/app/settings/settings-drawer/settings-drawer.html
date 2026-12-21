@@ -4,7 +4,7 @@
       <tutti-inline-message tone="danger" [lead]="f.lead"> {{ f.text }}</tutti-inline-message>
     }
 
-    <tutti-form-field label="Computer name" [help]="nameHelp()" [error]="errors().name ?? ''">
+    <tutti-form-field label="Computer name" [error]="errors().name ?? ''">
       <tutti-text-field autocomplete="off" [maxlength]="64" [readonly]="busy()" [value]="name()" (valueChange)="name.set($event)" />
     </tutti-form-field>
 
@@ -20,13 +20,13 @@
     <tutti-drawer-section heading="New jobs">
       <tutti-setting-row
         title="Enter my own title"
-        help="Require a title for every new job in this browser. Otherwise, Tutti generates one from the prompt."
+        help="Applies to this browser."
         [disabled]="busy()"
         [(checked)]="manualTitle"
       />
     </tutti-drawer-section>
 
-    <tutti-form-field label="Jobs at the same time" help="Each running job uses one slot." [error]="errors().slots ?? ''">
+    <tutti-form-field label="Jobs at the same time" [error]="errors().slots ?? ''">
       <tutti-segmented-control
         ariaLabel="Jobs at the same time"
         [options]="slotOptions"
@@ -53,7 +53,7 @@
     @if (agents().length) {
       <tutti-drawer-section [heading]="agents().length === 1 ? 'Agent' : 'Agent priority'">
         @if (agents().length > 1) {
-          <p class="settings__factory-note">Jobs without a required agent use the first installed agent. Drag or use the arrows to reorder.</p>
+          <p class="settings__factory-note">The first installed agent runs unless the job specifies one.</p>
         }
         <div class="settings__agents" cdkDropList [cdkDropListDisabled]="busy() || agents().length < 2"
           (cdkDropListDropped)="moveAgent($event.previousIndex, $event.currentIndex)">

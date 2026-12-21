@@ -2,7 +2,6 @@
   [sections]="sections"
   current="network"
   [factoryName]="factoryName()"
-  [description]="description"
   backHref="/jobs"
   brandHref="/jobs"
   (navigate)="go($event)"
@@ -66,7 +65,7 @@
         </ul>
       </section>
       @let ca = certificate();
-      <section tutti-settings-section heading="Certificate" hint="Devices check this to know they're talking to this computer." [last]="!ca">
+      <section tutti-settings-section heading="Certificate" [last]="!ca">
         @if (ca) {
           <div class="certificate">
             <dl tutti-description-list>

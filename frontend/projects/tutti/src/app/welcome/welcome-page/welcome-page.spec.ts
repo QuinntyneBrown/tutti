@@ -84,9 +84,7 @@ describe('Welcome page', () => {
 
     it('asks for the factory name, with focus on it', async () => {
       const { dialog } = await openCreate();
-      expect(text(dialog.querySelector('.dialog__description'))).toBe(
-        "Start a factory on this computer. You'll get a join code for the others.",
-      );
+      expect(dialog.querySelector('.dialog__description')).toBeNull();
       expect(text(field(dialog, 'Factory name').querySelector('.field__help'))).toBe(
         "Everyone who joins sees this name. You can't rename it later.",
       );
@@ -153,6 +151,8 @@ describe('Welcome page', () => {
     it('asks for the join code in a mono field, with focus on it', async () => {
       const { dialog } = await openJoin();
       const code = control<HTMLTextAreaElement>(dialog, 'Join code');
+      expect(dialog.querySelector('.dialog__description')).toBeNull();
+      expect(text(field(dialog, 'Join code'))).toContain('Settings → Factory');
       expect(code.tagName).toBe('TEXTAREA');
       expect(document.activeElement).toBe(code);
     });

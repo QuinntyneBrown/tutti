@@ -65,6 +65,23 @@ describe('NewJobDialog', () => {
   const button = (el: HTMLElement, name: string) =>
     [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => text(b) === name || b.getAttribute('aria-label') === name)!;
 
+  // L2-089 AC1, AC4
+  it('keeps the prompt counter and validation without a subtitle or prompt caption', async () => {
+    const { el, fixture } = await render();
+    const dialog = el.querySelector('[role="dialog"]')!;
+    expect(dialog.querySelector('.dialog__description')).toBeNull();
+    expect(dialog.hasAttribute('aria-describedby')).toBe(false);
+    const prompt = control(el, 'Prompt');
+    expect(field(el, 'Prompt').querySelector('.field__help')).toBeNull();
+    const counter = field(el, 'Prompt').querySelector('.field__counter')!;
+    expect(prompt.getAttribute('aria-describedby')).toBe(counter.id);
+    button(el, 'Queue job').click();
+    await fixture.whenStable();
+    const error = field(el, 'Prompt').querySelector('.field__error')!;
+    expect(text(error)).toBe('Tell the agent what to do.');
+    expect(prompt.getAttribute('aria-describedby')?.split(' ')).toContain(error.id);
+  });
+
   // L2-037 AC5, AC8
   it('opens with only Kind and Prompt and keeps optional changes across collapse and reopen', async () => {
     const { el, fixture } = await render();

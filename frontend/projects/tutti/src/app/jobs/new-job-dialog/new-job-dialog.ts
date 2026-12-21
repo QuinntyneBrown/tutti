@@ -106,7 +106,7 @@ export class NewJobDialog {
     if (this.generating()) return 'Generating title with the Prompt API…';
     return {
       checking: 'Checking Prompt API availability…',
-      available: 'Prompt API ready. Titles are generated on this device.',
+      available: 'Prompt API ready.',
       unavailable: 'Prompt API unavailable. Using a prompt excerpt.',
       downloadable: 'Download the browser model or use a prompt excerpt.',
       downloading: 'Downloading the browser model. You can queue with a prompt excerpt.',

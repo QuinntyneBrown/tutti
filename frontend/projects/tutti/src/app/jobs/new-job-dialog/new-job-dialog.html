@@ -1,6 +1,5 @@
 <tutti-dialog
   heading="New job"
-  description="Queued jobs run on the first free computer that can take them."
   size="lg"
   [busy]="busy()"
   [(open)]="open"
@@ -26,7 +25,6 @@
 
     <tutti-form-field
       label="Prompt"
-      help="What the agent should do. It also gets the job ID, its workspace and the results of any jobs this one depends on."
       [error]="errors().prompt ?? ''"
     >
       <tutti-textarea counter [rows]="4" [maxlength]="65536" [readonly]="busy()" [value]="v().prompt" (valueChange)="set('prompt', $event)" />
@@ -62,7 +60,7 @@
       <tutti-form-field
         label="Required capabilities"
         optional
-        help="Only computers with every one of these can run the job. Press Enter after each."
+        help="Press Enter after each."
         [error]="errors().caps ?? ''"
         [warning]="capabilityWarning()"
       >

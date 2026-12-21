@@ -137,10 +137,6 @@ export class SettingsDrawer {
     const name = this.factory()?.name;
     return name ? `Accept jobs from ${name}` : 'Accept jobs from other computers';
   });
-  protected readonly nameHelp = computed(() => {
-    const name = this.factory()?.name;
-    return name ? `Other computers in ${name} see this name.` : 'Other computers see this name.';
-  });
   /** This computer and every peer it knows, online or not (L2-008). */
   protected readonly members = computed(() => {
     const count = 1 + this.peers.peers().length;

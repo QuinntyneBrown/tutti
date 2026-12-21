@@ -2,7 +2,6 @@
   [sections]="sections"
   current="clients"
   [factoryName]="factoryName()"
-  [description]="description()"
   backHref="/jobs"
   brandHref="/jobs"
   (navigate)="go($event)"
@@ -40,10 +39,7 @@
       @if (rows().length === 0) {
         <div class="clients__message">
           <p class="clients__message-title">No clients yet</p>
-          <p class="clients__message-text">
-            Create a token for each program that should send jobs to {{ factoryName() ?? 'this factory' }}. Name it after the program so you can tell
-            them apart — Tutti only knows the name you give it.
-          </p>
+          <p class="clients__message-text">Create a token for each program that sends jobs.</p>
           <button tutti-button variant="primary" (click)="openNewClient()"><tutti-icon name="plus" aria-hidden="true" />New client</button>
         </div>
       } @else {
@@ -86,7 +82,6 @@
             }
           </tbody>
         </tutti-table>
-        <p class="clients__note">Revoked tokens stay listed so you can see what stopped working and when. Requests that use them are refused.</p>
       }
     }
   }

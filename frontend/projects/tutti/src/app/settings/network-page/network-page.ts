@@ -60,7 +60,6 @@ export class NetworkPage {
 
   protected readonly sections = SETTINGS_SECTIONS;
   protected readonly factoryName = computed(() => this.factory.factory()?.name ?? this.node.node()?.name ?? null);
-  protected readonly description = "How client programs reach this computer, and how they know it's really Tutti.";
 
   protected readonly address = computed(() => clientAddress(this.store.network()));
   /** "If a device can't find <name>.local, use <address>:7443 instead.": only when there are both. */

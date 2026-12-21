@@ -35,7 +35,7 @@
         <div class="settings-layout__titles">
           <p class="settings-layout__kicker">Settings</p>
           <h1 class="settings-layout__title" id="settings-title" tabindex="-1">Clients</h1>
-          <p class="settings-layout__description">Programs that send jobs to Studio — command-line tools, or web apps on a phone, tablet or computer. Each one uses its own token.</p>
+
         </div>
         <div class="settings-layout__actions"><a class="btn btn--primary" href="../../dialogs/new-client/default.html"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>New client</a></div>
       </div>
@@ -60,9 +60,9 @@
 </div>
 </div>
 <div class="dialog">
-  <div class="dialog__panel dialog__panel--sm" role="dialog" aria-modal="true" aria-labelledby="dialog-title" aria-describedby="dialog-description">
-    <div class="dialog__header"><div class="dialog__heading"><h2 id="dialog-title" class="dialog__title">New client</h2><p class="dialog__description" id="dialog-description">Name the program this token is for. Tutti shows the token once, right after you create it.</p></div><a class="dialog__close" href="../../pages/settings-clients/default.html" aria-label="Close"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></a></div>
-    <div class="dialog__body"><form class="new-client" action="../client-token/default.html"><div class="field"><label class="field__label" for="client-name">Name</label><input class="input" id="client-name" value="Build script" aria-describedby="client-name-help" disabled><p class="field__help" id="client-name-help">Only you see this, e.g. “Build script” or “Kitchen tablet app”.</p></div></form></div>
+  <div class="dialog__panel dialog__panel--sm" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+    <div class="dialog__header"><div class="dialog__heading"><h2 id="dialog-title" class="dialog__title">New client</h2></div><a class="dialog__close" href="../../pages/settings-clients/default.html" aria-label="Close"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></a></div>
+    <div class="dialog__body"><form class="new-client" action="../client-token/default.html"><div class="field"><label class="field__label" for="client-name">Name</label><input class="input" id="client-name" value="Build script" disabled></div></form></div>
     <div class="dialog__footer"><button class="btn btn--ghost" type="button" disabled>Cancel</button><button class="btn btn--primary" type="button" aria-busy="true" disabled><span class="spinner" aria-hidden="true"></span>Creating…</button></div>
   </div>
 </div>

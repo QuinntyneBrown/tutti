@@ -1,6 +1,5 @@
 <tutti-dialog
   heading="Join a factory"
-  description="Paste the join code from a computer that's already in the factory."
   [busy]="busy()"
   [(open)]="open"
 >
@@ -10,7 +9,7 @@
     }
     <tutti-form-field
       label="Join code"
-      help="Find it on any computer in the factory under Settings, Factory. Letters and digits only; dashes are optional."
+      help="On a member computer, open Settings → Factory. Dashes are optional."
       [error]="error()"
     >
       <tutti-textarea

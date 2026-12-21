@@ -1,16 +1,11 @@
 <tutti-dialog
   [(open)]="open"
   heading="New client"
-  description="Name the program this token is for. Tutti shows the token once, right after you create it."
   size="sm"
   [busy]="busy()"
 >
   <form id="new-client-form" class="new-client" novalidate (submit)="submit($event)">
-    <tutti-form-field
-      label="Name"
-      help="Only you see this, e.g. “Build script” or “Kitchen tablet app”."
-      [error]="error()"
-    >
+    <tutti-form-field label="Name" [error]="error()">
       <tutti-text-field [(value)]="name" [maxlength]="64" autocomplete="off" />
     </tutti-form-field>
     @if (failure(); as failure) {

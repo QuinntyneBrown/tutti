@@ -52,6 +52,9 @@ describe('Network settings page', () => {
     );
     const sections = [...app.el.querySelectorAll('section[tutti-settings-section] h2')].map((h) => text(h));
     expect(sections).toEqual(['Address', 'Who can connect', 'Certificate', 'Trust the certificate']);
+    expect(app.el.querySelector('.settings-layout__description')).toBeNull();
+    expect(app.el.querySelectorAll('section[tutti-settings-section]')[2].querySelector('.settings-section__hint')).toBeNull();
+    expect(app.text('.certificate__advice')).toContain('fingerprint');
   });
 
   // L2-076 AC2: off until the owner turns it on; the Internet is always refused.

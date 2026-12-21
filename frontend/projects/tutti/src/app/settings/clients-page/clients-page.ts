@@ -63,10 +63,6 @@ export class ClientsPage {
 
   protected readonly sections = SETTINGS_SECTIONS;
   protected readonly factoryName = computed(() => this.factory.factory()?.name ?? this.node.node()?.name ?? null);
-  protected readonly description = computed(
-    () =>
-      `Programs that send jobs to ${this.factoryName() ?? 'this factory'} — command-line tools, or web apps on a phone, tablet or computer. Each one uses its own token.`,
-  );
 
   protected readonly rows = computed<ClientRow[]>(() =>
     this.store.tokens().map((token) => ({

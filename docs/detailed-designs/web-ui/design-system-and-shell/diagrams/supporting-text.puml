@@ -1,0 +1,13 @@
+@startuml
+title Supporting text in forms and dialogs
+start
+:Render the label or heading;
+if (Validation failed?) then (yes)
+  :Show the associated error;
+elseif (Does the user need a constraint, action, warning or status?) then (yes)
+  :Show only the relevant detail;
+else (no)
+  :Omit the caption and its description reference;
+endif
+stop
+@enduml
