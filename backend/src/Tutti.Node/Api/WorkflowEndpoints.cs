@@ -24,20 +24,37 @@ public static class WorkflowEndpoints
         routes.MapGet("", (WorkflowStore store) => Results.Ok(store.Recent()));
         routes.MapGet("/{id:guid}", (Guid id, WorkflowStore store) =>
             store.Get(id) is { } run ? Results.Ok(run) : Results.NotFound());
-        routes.MapPost("", async (HttpContext context, WorkflowService service) =>
-        {
-            var (document, error) = await JsonBody.ReadAsync(context, 1024 * 1024);
-            if (error is not null) return error;
-            using (document)
+        routes.MapPost("", (HttpContext context, WorkflowService service) =>
+            Read<WorkflowRequest>(context, request =>
             {
-                WorkflowRequest? request;
-                try { request = document!.Deserialize<WorkflowRequest>(WorkflowDefinition.Json); }
-                catch (JsonException) { return Results.Problem(statusCode: 400, title: "Check the workflow fields."); }
-                if (request is null) return Results.BadRequest();
                 var run = service.Start(request);
                 return Results.Accepted($"/api/workflows/{run.Id}", run);
-            }
+            }));
+
+        var templates = routes.MapGroup("/templates");
+        templates.MapGet("", (WorkflowTemplates store) => Results.Ok(store.List()));
+        templates.MapGet("/{id:guid}", (Guid id, WorkflowTemplates store) =>
+            store.Get(id) is { } item ? Results.Ok(item) : Results.NotFound());
+        templates.MapPost("", (HttpContext context, WorkflowTemplates store) =>
+            Read<WorkflowTemplate>(context, item => Results.Ok(store.Save(item))));
+        templates.MapDelete("/{id:guid}", (Guid id, int revision, WorkflowTemplates store) =>
+        {
+            store.Delete(id, revision);
+            return Results.NoContent();
         });
         return api;
+    }
+
+    private static async Task<IResult> Read<T>(HttpContext context, Func<T, IResult> submit)
+    {
+        var (document, error) = await JsonBody.ReadAsync(context, 1024 * 1024);
+        if (error is not null) return error;
+        using (document)
+        {
+            T? request;
+            try { request = document!.Deserialize<T>(WorkflowDefinition.Json); }
+            catch (JsonException) { return Results.Problem(statusCode: 400, title: "Check the workflow fields."); }
+            return request is null ? Results.BadRequest() : submit(request);
+        }
     }
 }

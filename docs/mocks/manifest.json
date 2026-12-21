@@ -75,10 +75,17 @@
         "fallback",
         "running",
         "finished",
-        "failed"
+        "failed",
+        "templates",
+        "template",
+        "saving",
+        "save-error",
+        "delete-template",
+        "delete-error"
       ],
       "requirements": [
         "L2-090",
+        "L2-091",
         "L2-055",
         "L2-056"
       ]

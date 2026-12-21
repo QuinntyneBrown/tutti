@@ -1,0 +1,17 @@
+@startuml
+!include <C4/C4_Component>
+Container(web,"WorkflowPage","Angular")
+Container_Boundary(origin,"Tutti.Node") {
+ Component(api,"WorkflowEndpoints","Owner API","Checks session and request size")
+ Component(service,"WorkflowService","C#","Validates and starts runs")
+ Component(templates,"WorkflowTemplates","C#","Validates, saves and lists templates")
+ Component(graph,"WorkflowDefinition","C#","Checks graph and job fields")
+}
+ContainerDb(db,"tutti.db","SQLite")
+Rel(web,api,"Open, save or delete")
+Rel(api,templates,"Template operations")
+Rel(templates,graph,"Validate before saving")
+Rel(templates,db,"Compare and store revision")
+Rel(api,service,"Run a draft")
+Rel(service,graph,"Validate before dispatch")
+@enduml

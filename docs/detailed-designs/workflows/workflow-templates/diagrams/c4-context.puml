@@ -1,0 +1,8 @@
+@startuml
+!include <C4/C4_Context>
+Person(owner,"Factory owner")
+System(tutti,"Tutti","Save and reuse workflow templates")
+System_Ext(model,"Browser model","On-device Prompt API")
+Rel(owner,tutti,"Save and reuse workflow templates")
+Rel(tutti,model,"Resolve automatic fields locally")
+@enduml

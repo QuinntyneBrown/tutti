@@ -79,3 +79,18 @@ export function arrange(cards: WorkflowCard[]): WorkflowCard[] {
     return { ...card, x: 40 + depth(card) * (CARD_WIDTH + 100), y: 60 + row * (CARD_HEIGHT + 96) };
   });
 }
+
+export interface WorkflowTemplate {
+  id: string;
+  revision: number;
+  definition: WorkflowDefinition;
+}
+
+export interface WorkflowTemplateSummary {
+  id: string;
+  revision: number;
+  title: string;
+  count: number;
+}
+
+export const templatesUrl = '/api/workflows/templates';

@@ -9,7 +9,7 @@ Build a workflow visually, run connected jobs, repeat work on an interval and tu
 ## Slices
 
 - [x] [165 — Build and run a visual workflow](165-visual-workflows.md) — 3 days
-- [ ] [166 — Save and reuse workflow templates](166-workflow-templates.md) — 2 days
+- [x] [166 — Save and reuse workflow templates](166-workflow-templates.md) — 2 days
 - [ ] [167 — Repeat work on a natural-language interval](167-workflow-loops.md) — 3 days
 - [ ] [168 — Create jobs from a task list](168-workflow-generated-jobs.md) — 3 days
 

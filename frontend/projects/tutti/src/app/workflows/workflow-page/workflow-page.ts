@@ -30,6 +30,7 @@ import {
 import { FactoryStore } from '../../core/factory-store';
 import { JobMetadataGenerator } from '../../core/job-metadata-generator';
 import { JOB_KINDS } from '../../core/job-view';
+import { WorkflowTemplates } from '../workflow-templates/workflow-templates';
 import { WorkflowCanvas } from '../workflow-canvas/workflow-canvas';
 import {
   MAX_CARDS,
@@ -39,13 +40,16 @@ import {
   type WorkflowCard,
   type WorkflowDefinition,
   type WorkflowRun,
+  type WorkflowTemplate,
+  templatesUrl,
   type WorkflowSummary,
 } from '../workflow';
 
 const url = '/api/workflows';
 const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 type Problem = { message: string; field?: 'workflow' | 'title' | 'prompt' | 'repository' };
-type Submission = { id: string; definition: WorkflowDefinition };
+type Action = 'run' | 'save' | 'update';
+type Submission = { id: string; definition: WorkflowDefinition; revision?: number };
 
 @Component({
   selector: 'app-workflow-page',
@@ -62,6 +66,7 @@ type Submission = { id: string; definition: WorkflowDefinition };
     Textarea,
     RouterLink,
     WorkflowCanvas,
+    WorkflowTemplates,
   ],
   styleUrl: './workflow-page.scss',
   templateUrl: './workflow-page.html',
@@ -77,8 +82,8 @@ export class WorkflowPage {
   private readonly toasts = inject(ToastService);
   private readonly runId = this.route.paramMap.get('id');
   private readonly copyId = this.route.queryParamMap.get('from');
-  private pending?: Submission;
-  private usedSource = '';
+  private readonly templateId = this.route.queryParamMap.get('template');
+  private readonly pending = new Map<Action, { body: Submission; source: string }>();
   private refresh?: ReturnType<typeof setTimeout>;
 
   protected readonly factory = inject(FactoryStore);
@@ -89,7 +94,9 @@ export class WorkflowPage {
   protected readonly run = signal<WorkflowRun | undefined>(undefined);
   protected readonly loading = signal(false);
   protected readonly unavailable = signal('');
-  protected readonly busy = signal(false);
+  protected readonly template = signal<WorkflowTemplate | undefined>(undefined);
+  protected readonly operation = signal<Action | undefined>(undefined);
+  protected readonly busy = computed(() => !!this.operation());
   protected readonly problem = signal<Problem | undefined>(undefined);
   protected readonly cards = signal<WorkflowCard[]>([newCard(1)]);
   protected readonly selected = signal(1);
@@ -120,29 +127,31 @@ export class WorkflowPage {
 
   protected load(poll = false): void {
     clearTimeout(this.refresh);
-    const id = this.runId ?? this.copyId;
+    const id = this.runId ?? this.templateId ?? this.copyId;
     if (!this.listing && !id) return;
     this.loading.set(!poll);
     this.unavailable.set('');
-    const request = this.listing ? url : url + '/' + encodeURIComponent(id!);
+    const base = this.templateId && !this.runId ? templatesUrl : url;
+    const request = this.listing ? url : base + '/' + encodeURIComponent(id!);
     this.http
-      .get<WorkflowSummary[] | WorkflowRun>(request)
+      .get<WorkflowSummary[] | WorkflowRun | WorkflowTemplate>(request)
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe({
         next: (data) => {
           this.loading.set(false);
           if (Array.isArray(data)) {
-            this.runs.set(data.map(r => ({ ...r, started: date.format(new Date(r.createdAt)) })));
+            this.runs.set(data.map((r) => ({ ...r, started: date.format(new Date(r.createdAt)) })));
           } else {
-            if (this.runId) this.run.set(data);
+            if ('revision' in data) this.template.set(data);
+            else if (this.runId) this.run.set(data);
             if (!poll) {
               this.cards.set(data.definition.cards);
               this.selected.set(data.definition.cards[0].id);
               this.title.set(data.definition.title);
             }
           }
-          const active = (Array.isArray(data) ? data : [data]).some((r) =>
-            ['Running', 'Queued'].includes(r.status),
+          const active = (Array.isArray(data) ? data : [data]).some(
+            (r) => 'status' in r && ['Running', 'Queued'].includes(r.status),
           );
           if ((this.listing || this.runId) && active) {
             this.refresh = setTimeout(() => this.load(true), 3000);
@@ -168,7 +177,7 @@ export class WorkflowPage {
   }
 
   private changed(): void {
-    this.pending = undefined;
+    this.pending.clear();
     this.problem.set(undefined);
   }
 
@@ -303,14 +312,15 @@ export class WorkflowPage {
     return true;
   }
 
-  protected async start(): Promise<void> {
+  protected async submit(action: Action): Promise<void> {
     if (this.busy() || this.run() || !this.valid()) return;
     this.problem.set(undefined);
     this.canvas()?.cancel();
-    this.busy.set(true);
+    this.operation.set(action);
     try {
       // Retain the ID and resolved fields on transport failure so Retry is safe.
-      if (!this.pending) {
+      let submission = this.pending.get(action);
+      if (!submission) {
         const cards = this.cards();
         const generated = await this.metadata.workflow(cards.map((c) => c.prompt));
         if (this.destroy.destroyed) return;
@@ -329,22 +339,42 @@ export class WorkflowPage {
             };
           }),
         };
-        this.pending = { id: crypto.randomUUID(), definition };
-        this.usedSource = generated.source;
+        const original = action === 'update' ? this.template() : undefined;
+        const body = {
+          id: original?.id ?? crypto.randomUUID(),
+          definition,
+          ...(action !== 'run' && { revision: original?.revision ?? 0 }),
+        };
+        submission = { body, source: generated.source };
+        this.pending.set(action, submission);
       }
-      const run = await firstValueFrom(this.http.post<WorkflowRun>(url, this.pending));
+      const running = action === 'run';
+      const saved = await firstValueFrom(
+        this.http.post<WorkflowRun | WorkflowTemplate>(
+          running ? url : templatesUrl,
+          submission.body,
+        ),
+      );
       if (this.destroy.destroyed) return;
       this.toasts.show({
         tone: 'success',
-        title: 'Workflow started',
-        text: [run.definition.title, this.usedSource].filter(Boolean).join(' · '),
+        title: running ? 'Workflow started' : 'Template saved',
+        text: [saved.definition.title, submission.source].filter(Boolean).join(' · '),
       });
-      await this.router.navigate(['/workflows', run.id], { replaceUrl: true });
+      await this.router.navigate(running ? ['/workflows', saved.id] : ['/workflows'], {
+        replaceUrl: true,
+      });
     } catch (err) {
       const message = err instanceof HttpErrorResponse ? err.error?.title : undefined;
-      this.problem.set({ message: message || 'Couldn’t start the workflow. Try again.' });
+      this.problem.set({
+        message:
+          message ||
+          (action === 'run'
+            ? 'Couldn’t start the workflow. Try again.'
+            : 'Couldn’t save the template. Try again.'),
+      });
     } finally {
-      this.busy.set(false);
+      this.operation.set(undefined);
     }
   }
 }

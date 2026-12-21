@@ -1,0 +1,32 @@
+@startuml
+skinparam classAttributeIconSize 0
+class WorkflowPage {
+  templates: WorkflowTemplateSummary[]
+  submit()
+}
+class WorkflowTemplates {
+  Save()
+  List()
+  Get()
+  Delete()
+}
+class WorkflowTemplate {
+ id: Guid
+ revision: int
+}
+class WorkflowTemplateSummary {
+ title: string
+ count: int
+ revision: int
+}
+class WorkflowDefinition {
+ title: string
+ Plan()
+}
+WorkflowPage ..> WorkflowTemplate
+WorkflowTemplates ..> WorkflowTemplateSummary
+WorkflowTemplates ..> WorkflowTemplate
+WorkflowTemplate *-- WorkflowDefinition
+WorkflowDefinition *-- "1..32" WorkflowCard
+WorkflowService ..> WorkflowDefinition
+@enduml

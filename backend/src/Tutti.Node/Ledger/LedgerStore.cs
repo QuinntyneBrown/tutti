@@ -117,6 +117,7 @@ public sealed class LedgerStore(NodeDatabase database)
                 DELETE FROM jobs;
                 DELETE FROM job_dependencies;
                 DELETE FROM workflow_runs;
+                DELETE FROM workflow_templates;
                 """, tx);
             tx.Commit();
             Interlocked.Increment(ref _version);

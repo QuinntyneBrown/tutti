@@ -1,0 +1,31 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor Owner
+box "Frontend — Tutti" #E0F2FE
+ participant WorkflowPage as page
+ participant JobMetadataGenerator as model
+end box
+box "Backend — Node API" #D1FADF
+ participant WorkflowEndpoints as api
+end box
+box "Backend — Workflows and jobs" #ECFDF3
+ participant WorkflowService as service
+ participant WorkflowTemplates as templates
+ participant LocalLedger as ledger
+end box
+box "Backend — Storage" #FFF4E5
+ database "tutti.db" as db
+end box
+
+Owner -> page: Delete template
+alt Cancel
+ page --> Owner: Keep row
+else Confirm (L2-091 AC4)
+ page -> api: DELETE by ID and revision
+ api -> templates: Delete
+ templates -> db: Remove only the matching row
+ templates --> page: Removed or conflict
+end
+@enduml

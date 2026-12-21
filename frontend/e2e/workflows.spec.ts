@@ -25,7 +25,7 @@ async function setup(page: Page) {
       };
       return route.fulfill({ status: 202, json: run });
     }
-    return route.fulfill({ json: req.url().endsWith('/workflows') ? [] : (run ?? {}) });
+    return route.fulfill({ json: /\/workflows(\/templates)?$/.test(req.url()) ? [] : (run ?? {}) });
   });
   return requests;
 }
@@ -288,4 +288,149 @@ test('a reopened run and its copy show the selected card even far from the origi
   await button(page, 'Use as draft').click();
   await expect(prompt(page)).toBeEditable();
   await expect(card).toBeInViewport({ ratio: 0.95 });
+});
+
+// L2-091 AC1–5. Templates stay separate from runs, even across retries and edits.
+async function templates(page: Page) {
+  const runs = await setup(page);
+  type Saved = { id: string; definition: WorkflowDefinition; revision: number };
+  const saved = new Map<string, Saved>();
+  const requests: Saved[] = [];
+  await page.addInitScript(() =>
+    Object.defineProperty(window, 'LanguageModel', { value: undefined }),
+  );
+  await page.route('**/api/workflows/templates**', (route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    const id = url.pathname.split('/').pop()!;
+    if (req.method() === 'DELETE') {
+      if (Number(url.searchParams.get('revision')) !== saved.get(id)?.revision) {
+        return route.fulfill({
+          status: 409,
+          json: { title: 'This template changed. Reload the list.' },
+        });
+      }
+      saved.delete(id);
+      return route.fulfill({ status: 204 });
+    }
+    if (req.method() === 'POST') {
+      const body = req.postDataJSON() as Saved;
+      requests.push(body);
+      const item = { ...body, revision: body.revision + 1 };
+      saved.set(item.id, item);
+      return route.fulfill({ json: item });
+    }
+    if (id !== 'templates') return route.fulfill({ json: saved.get(id) });
+    return route.fulfill({
+      json: [...saved.values()].map((item) => ({
+        id: item.id,
+        title: item.definition.title,
+        count: item.definition.cards.length,
+        revision: item.revision,
+      })),
+    });
+  });
+  return { runs, saved, requests };
+}
+
+test('template from a draft can be reused, updated, copied and deleted without losing a run', async ({
+  page,
+}) => {
+  const { runs, saved, requests } = await templates(page);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/workflows/new');
+  await prompt(page).fill('Review export');
+  await button(page, 'Connect from job 1').click();
+  await button(page, 'Add job').click();
+  await expect(page.getByRole('heading', { name: 'Job 2' })).toBeVisible();
+  await prompt(page).fill('Test export');
+  await button(page, 'Save as template').click({ timeout: 2200 });
+  await expect(page.getByRole('heading', { name: 'Templates' })).toBeVisible();
+  expect(runs).toHaveLength(0);
+  expect(requests[0].definition).toMatchObject({
+    title: 'Review export',
+    cards: [{ kind: 'review' }, { kind: 'test', after: [1] }],
+  });
+  const link = page.getByRole('link', { name: /Review export/ });
+  await link.press('Enter');
+  await expect(page.locator('.workflow-canvas__edge')).toHaveCount(1);
+  await prompt(page).fill('Audit permissions');
+  await button(page, 'Update template').click();
+  const updated = page.getByRole('link', { name: /Audit permissions/ });
+  await updated.click();
+  await expect(prompt(page)).toHaveValue('Audit permissions');
+  expect(saved.size).toBe(1);
+  expect(requests[1]).toMatchObject({ id: requests[0].id, revision: 1 });
+  await prompt(page).fill('Design permission groups');
+  await button(page, 'Save as new').click();
+  await page.getByRole('link', { name: /Design permission/ }).click();
+  expect(saved.size).toBe(2);
+  await expect(prompt(page)).toHaveValue('Design permission groups');
+  await prompt(page).fill('Rework this run');
+  await button(page, 'Run workflow').click();
+  await expect(button(page, 'Use as draft')).toBeVisible();
+  expect(runs[0].id).not.toBe(requests[2].id);
+  expect(requests[2].definition.cards[0].prompt).toBe('Design permission groups');
+  await page.getByRole('link', { name: 'Workflows' }).click();
+  const remove = button(page, 'Delete template Audit permissions');
+  await remove.press('Enter');
+  await button(page, 'Cancel').click();
+  expect(saved.size).toBe(2);
+  await remove.click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await button(page, 'Delete').click();
+  await expect(updated).toHaveCount(0);
+  expect(saved.size).toBe(1);
+  expect(runs).toHaveLength(1);
+});
+
+test('template save errors retain edits and reuse the original save ID', async ({ page }) => {
+  const { requests } = await templates(page);
+  let failed: unknown;
+  await page.route('**/api/workflows/templates', (route) => {
+    if (route.request().method() !== 'POST' || failed) return route.fallback();
+    failed = route.request().postDataJSON();
+    return route.fulfill({ status: 503, json: { title: 'Storage is unavailable' } });
+  });
+  await page.goto('/workflows/new');
+  await prompt(page).fill('Test this change');
+  await button(page, 'Save as template').click({ timeout: 2200 });
+  await expect(page.getByRole('alert')).toHaveText('Storage is unavailable');
+  await expect(prompt(page)).toHaveValue('Test this change');
+  await button(page, 'Save as template').click();
+  await expect(page.getByRole('heading', { name: 'Templates' })).toBeVisible();
+  expect(requests[0]).toEqual(failed);
+});
+
+test('a newer template version survives a stale delete, then reloads in place', async ({
+  page,
+}) => {
+  const { saved } = await templates(page);
+  const item = {
+    id: 'invoice',
+    revision: 1,
+    definition: {
+      title: 'Invoice export',
+      cards: [
+        { id: 1, x: 40, y: 60, title: 'Export', prompt: 'Export', kind: 'implement', after: [] },
+      ],
+    },
+  };
+  saved.set(item.id, item);
+  await page.goto('/workflows');
+  await button(page, 'Delete template Invoice export').click();
+  saved.set(item.id, {
+    ...item,
+    revision: 2,
+    definition: { ...item.definition, title: 'Updated export' },
+  });
+  await button(page, 'Delete').click();
+  await expect(page.getByRole('alert')).toContainText('This template changed.');
+  await button(page, 'Reload templates').click();
+  await expect(page.getByRole('link', { name: /Updated export/ })).toBeVisible();
+  const axe = await new AxeBuilder({ page }).analyze();
+  expect(axe.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious')).toEqual(
+    [],
+  );
+  expect(saved.size).toBe(1);
 });

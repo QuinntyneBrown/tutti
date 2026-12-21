@@ -15,7 +15,7 @@ using Tutti.Node.Ledger;
 
 namespace Tutti.Acceptance;
 
-public sealed class WorkflowTests
+public sealed partial class WorkflowTests
 {
     private const string Url = "/api/workflows";
     private static readonly FactoryMembership Factory = new(Guid.NewGuid(), "Studio", new byte[32]);

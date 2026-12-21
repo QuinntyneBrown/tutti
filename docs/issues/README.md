@@ -255,6 +255,6 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 163 | [Infer job kind from the prompt](163-automatic-job-kind.md) | Slice | Completed |
 | 164 | [Workflows](164-epic-workflows.md) | Epic | Open |
 | 165 | [Build and run a visual workflow](165-visual-workflows.md) | Slice | Completed |
-| 166 | [Save and reuse workflow templates](166-workflow-templates.md) | Slice | Open |
+| 166 | [Save and reuse workflow templates](166-workflow-templates.md) | Slice | Completed |
 | 167 | [Repeat work on a natural-language interval](167-workflow-loops.md) | Slice | Open |
 | 168 | [Create jobs from a task list](168-workflow-generated-jobs.md) | Slice | Open |

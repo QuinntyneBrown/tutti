@@ -1,0 +1,54 @@
+@if (loading()) {
+  <tutti-skeleton width="fill" />
+} @else if (templates().length || error()) {
+  <section class="templates" aria-labelledby="template-heading">
+    <h2 id="template-heading" class="templates__heading">Templates</h2>
+    @for (item of templates(); track item.id) {
+      <div class="templates__row">
+        <a
+          class="templates__link"
+          routerLink="/workflows/new"
+          [queryParams]="{ template: item.id }"
+        >
+          <tutti-icon name="workflow" />
+          <span class="templates__summary">
+            <strong>{{ item.title }}</strong>
+            <span class="templates__count"
+              >{{ item.count }} {{ item.count === 1 ? 'job' : 'jobs' }}</span
+            >
+          </span>
+          <tutti-icon name="arrow-right" />
+        </a>
+        @if (confirming() === item.id) {
+          <div
+            class="templates__actions"
+            role="group"
+            [attr.aria-label]="'Delete template ' + item.title"
+          >
+            <span role="status">Delete template?</span>
+            <button tutti-button [disabled]="deleting()" (click)="confirming.set('')">
+              Cancel
+            </button>
+            <button tutti-button variant="danger" [busy]="deleting()" (click)="remove(item)">
+              Delete
+            </button>
+          </div>
+        } @else {
+          <button
+            tutti-icon-button
+            [label]="'Delete template ' + item.title"
+            [disabled]="deleting() || !!error()"
+            (click)="confirming.set(item.id)"
+          >
+            <tutti-icon name="trash-2" />
+          </button>
+        }
+      </div>
+    }
+    @if (error()) {
+      <div class="templates__actions" role="alert">
+        {{ error() }} <button tutti-button (click)="load()">Reload templates</button>
+      </div>
+    }
+  </section>
+}

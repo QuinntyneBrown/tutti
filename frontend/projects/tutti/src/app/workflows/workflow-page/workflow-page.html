@@ -6,7 +6,11 @@
 >
   <div class="workflow__head">
     <h1 class="workflow__title">
-      {{ listing ? 'Workflows' : run()?.definition?.title || 'New workflow' }}
+      {{
+        listing
+          ? 'Workflows'
+          : run()?.definition?.title || template()?.definition?.title || 'New workflow'
+      }}
     </h1>
     <div class="workflow__actions">
       @if (listing) {
@@ -16,8 +20,32 @@
       } @else if (run()) {
         <button tutti-button (click)="copy()">Use as draft</button>
       } @else if (!loading() && !unavailable()) {
-        <button tutti-button variant="primary" [busy]="busy()" (click)="start()">
-          <tutti-icon name="play" />{{ busy() ? 'Starting…' : 'Run workflow' }}
+        @if (template()) {
+          <button
+            tutti-button
+            [disabled]="busy()"
+            [busy]="operation() === 'update'"
+            (click)="submit('update')"
+          >
+            Update template
+          </button>
+        }
+        <button
+          tutti-button
+          [disabled]="busy()"
+          [busy]="operation() === 'save'"
+          (click)="submit('save')"
+        >
+          {{ operation() === 'save' ? 'Saving…' : template() ? 'Save as new' : 'Save as template' }}
+        </button>
+        <button
+          tutti-button
+          variant="primary"
+          [disabled]="busy()"
+          [busy]="operation() === 'run'"
+          (click)="submit('run')"
+        >
+          <tutti-icon name="play" />{{ operation() === 'run' ? 'Starting…' : 'Run workflow' }}
         </button>
       }
     </div>
@@ -31,6 +59,7 @@
       {{ unavailable() }} <button tutti-button (click)="load()">Try again</button>
     </div>
   } @else if (listing) {
+    <app-workflow-templates />
     @if (runs().length) {
       <section class="workflow__stack">
         <h2 class="workflow__heading">Recent runs</h2>

@@ -62,6 +62,7 @@ public static class NodeApp
         builder.Services.AddSingleton<JobQueries>();
         builder.Services.AddSingleton<JobSubmission>();
         builder.Services.AddSingleton<Workflows.WorkflowStore>();
+        builder.Services.AddSingleton<Workflows.WorkflowTemplates>();
         builder.Services.AddSingleton<Workflows.WorkflowService>();
         builder.Services.AddSingleton<IdempotencyKeys>();
         builder.Services.AddSingleton<Callbacks.CallbackSecrets>(); // L2-073

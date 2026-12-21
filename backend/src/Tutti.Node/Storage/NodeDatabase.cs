@@ -171,6 +171,14 @@ public sealed class NodeDatabase(IAppDataPaths paths)
         );
         CREATE INDEX ix_workflow_runs_recent ON workflow_runs (created_at DESC);
         """,
+        // L2-091: a reusable template contains no execution state.
+        """
+        CREATE TABLE workflow_templates (
+            id          TEXT PRIMARY KEY,
+            definition  TEXT NOT NULL,
+            revision    INTEGER NOT NULL
+        );
+        """,
     ];
 
     public SqliteConnection Open()

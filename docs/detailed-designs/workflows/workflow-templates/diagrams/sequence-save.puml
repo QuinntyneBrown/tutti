@@ -1,0 +1,36 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor Owner
+box "Frontend — Tutti" #E0F2FE
+ participant WorkflowPage as page
+ participant JobMetadataGenerator as model
+end box
+box "Backend — Node API" #D1FADF
+ participant WorkflowEndpoints as api
+end box
+box "Backend — Workflows and jobs" #ECFDF3
+ participant WorkflowService as service
+ participant WorkflowTemplates as templates
+ participant LocalLedger as ledger
+end box
+box "Backend — Storage" #FFF4E5
+ database "tutti.db" as db
+end box
+
+Owner -> page: Save as template or update
+page -> model: Resolve automatic fields (L2-091 AC1)
+model --> page: Values and source
+page -> api: POST template with expected revision
+api -> templates: Check membership and validate graph (AC5)
+templates -> db: Read current revision in transaction
+alt Same definition
+ db --> templates: Reuse current revision
+else Revision matches
+ templates -> db: Store definition at next revision
+else Stale revision
+ templates --> page: Conflict, preserve edits (AC3)
+end
+templates --> page: Saved template
+@enduml

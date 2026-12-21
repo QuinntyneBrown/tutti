@@ -103,6 +103,15 @@ computer keeps the workflow and its layout until it leaves the factory.
 Jobs use the usual factory queue. A workflow accepts up to 32 cards and a
 1 MiB submission.
 
+### Save a workflow template
+
+Choose **Save as template** to keep the prompts, settings, layout and
+connections without queuing work. Open a template from **Workflows** to
+edit a copy. **Run workflow** starts fresh jobs, **Update template** replaces
+the original and **Save as new** keeps both. Deleting a template leaves
+previous runs intact. Templates stay on this computer until you delete
+them or leave the factory.
+
 ### Choose an agent for a job
 
 In **Settings**, use **Check again** to see which CLIs Tutti can run. The
