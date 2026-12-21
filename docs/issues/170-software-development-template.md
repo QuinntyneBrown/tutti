@@ -42,3 +42,5 @@ Playwright CLI reopened the saved template, compared each of 11 prompts and all 
 The existing dialog accepts literal defaults only. Leave repo-name and completeProjectBrief at AUTO to request Prompt API generation in job 1. The browser reported the API unavailable during setup. The prompt specifies a deterministic snake_case name and a locally drafted brief as fallbacks. The brief lives in the repository so parallel jobs can share it. The generator has a 20-task batch limit and must report remaining work.
 
 Both full npm test runs passed tooling, Angular and Playwright. The first had a late-subscriber output failure and the second a JSON output failure. All 631 acceptance tests and the other enabled .NET tests passed on rerun with DOTNET_PROCESSOR_COUNT=4 npm test -- .NET. No product or test code changed.
+
+On 2026-12-21, corrected all four template references in jobs 1, 6 and 8 to `QuinntyneBrown/bozza`. Reopened the saved template in Playwright and compared its full definition with the expected changes. All other fields matched. No run started.

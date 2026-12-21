@@ -439,7 +439,9 @@ public sealed class JobWorker(
             else
             {
                 // L2-065: an exit with 0 still fails when the output is too large, missing or not JSON; the push is skipped.
-                var read = JobOutputReader.Read(outputFile, job.Draft.Output?.Format ?? OutputFormat.Text, tail.ToString(), redactor);
+                var read = JobOutputReader.Read(outputFile, job.Draft.Output?.Format ?? OutputFormat.Text, tail.ToString(), redactor, IsWorkflow(job));
+                var summary = IsWorkflow(job) && read.Output is { ValueKind: System.Text.Json.JsonValueKind.String } answer
+                    ? JobOutputReader.Bound(answer.GetString()!) : tail.ToString();
                 // L2-066: JSON output that doesn't match its schema fails the job, keeping the output; the push is skipped.
                 var mismatch = read.Failure is null && read.Output is { } json && job.Draft.Output?.Schema is { } schema
                     ? OutputSchemas.Check(json, schema) : [];
@@ -452,10 +454,10 @@ public sealed class JobWorker(
                     var push = await workspaces.PushBranchAsync(job.JobId, workspace.Path!, baseCommit, runToken);
                     if (push.Error is not null) logger.LogWarning("Job {JobId}: {Error}", job.JobId, push.Error);
                     else if (push.Branch is not null) logger.LogInformation("Job {JobId}: pushed {Branch} at {Commit}", job.JobId, push.Branch, push.HeadCommit);
-                    Complete(job, nodeId, push.Error is null ? JobOutcome.Succeeded : JobOutcome.Failed, push.Error ?? tail.ToString(), result.ExitCode,
+                    Complete(job, nodeId, push.Error is null ? JobOutcome.Succeeded : JobOutcome.Failed, push.Error ?? summary, result.ExitCode,
                         push.Branch, push.HeadCommit, push.Error is null ? read.Output : null);
                 }
-                else Complete(job, nodeId, JobOutcome.Succeeded, tail.ToString(), result.ExitCode, output: read.Output);
+                else Complete(job, nodeId, JobOutcome.Succeeded, summary, result.ExitCode, output: read.Output);
             }
         }
         catch (OperationCanceledException) when (StopEvent(job.JobId) is { } stop)
@@ -531,6 +533,8 @@ public sealed class JobWorker(
             exitCode is { } code ? $" with exit code {code}" : "");
     }
 
+    private static bool IsWorkflow(JobState job) => job.Draft.DedupKey == $"workflow:{job.JobId:N}";
+
     /// <summary>
     /// The standard preamble (L2-030): job ID, workspace and the closing-summary instruction, then, for a job with
     /// dependencies, each one's job ID, title, branch and result summary (L2-032 AC5), in the order of <c>dependsOn</c>.
@@ -546,6 +550,10 @@ public sealed class JobWorker(
         // L2-065: where the answer goes, and for json that it is one JSON value.
         text.Append($"Write your final answer to the file named by the environment variable {JobOutputReader.EnvironmentVariable} ({JobOutputReader.PathIn(workspace)}).");
         if (job.Draft.Output?.Format == OutputFormat.Json) text.Append(" Write exactly one JSON value to it, and nothing else.");
+        if (IsWorkflow(job))
+            text.Append(job.Draft.Output?.Format == OutputFormat.Json
+                ? " On failure instead write {\"failure\":\"specific blocker\"}. Never substitute empty tasks for blocked work."
+                : " Mandatory workflow file format: first line exactly TUTTI_OK followed on a new line by evidence of completed work. For blocked, failed or incomplete work use TUTTI_FAILED instead, then the specific reason on the next line.");
         // L2-066 AC5: the agent is given the schema its answer must match.
         if (job.Draft.Output?.Schema is { } outputSchema)
             text.Append("\n\nYour answer must match this JSON Schema:\n\n").Append(System.Text.Json.JsonSerializer.Serialize(outputSchema, PrettyJson));

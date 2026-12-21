@@ -95,7 +95,8 @@ public sealed partial class WorkflowTests
         await node.InstallFakeAgentAsync();
         var owner = await node.CreateSessionClientAsync();
         var runner = node.Services.GetRequiredService<FakeAgentRunner>();
-        runner.Script = JobOutputTests.Writes(Tasks(1).GetRawText());
+        runner.Script = (request, ct) => JobOutputTests.Writes(
+            runner.Runs.Count == 1 ? Tasks(1).GetRawText() : "TUTTI_OK\nBuilt export")(request, ct);
         var run = await Start(owner, Request(Generator()));
         var runs = node.Services.GetRequiredService<WorkflowStore>();
         (await owner.PutAsJsonAsync("/api/node/settings", new { accepting = true })).EnsureSuccessStatusCode();
@@ -232,7 +233,8 @@ public sealed partial class WorkflowTests
         await using var peer = new TestNode().OnNetwork(network, time, "peer").JoinFactory(Factory);
         await peer.InstallFakeAgentAsync();
         var runner = peer.Services.GetRequiredService<FakeAgentRunner>();
-        runner.Script = JobOutputTests.Writes(Tasks(1).GetRawText());
+        runner.Script = (request, ct) => JobOutputTests.Writes(
+            runner.Runs.Count == 1 ? Tasks(1).GetRawText() : "TUTTI_OK\nBuilt export")(request, ct);
         var worker = await peer.CreateSessionClientAsync();
         (await worker.PutAsJsonAsync("/api/node/settings", new { accepting = true })).EnsureSuccessStatusCode();
         var owner = await origin.CreateSessionClientAsync();

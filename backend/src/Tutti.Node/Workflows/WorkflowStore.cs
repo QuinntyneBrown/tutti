@@ -23,10 +23,10 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
     public static string StatusOf(IEnumerable<string> statuses)
     {
         var states = statuses.ToHashSet();
+        if (states.Contains("Failed")) return "Failed";
         if (states.Contains("Review")) return "Needs review";
         if (states.Contains("Running")) return "Running";
         if (states.Overlaps(["Queued", "Blocked", "Waiting"])) return "Queued";
-        if (states.Contains("Failed")) return "Failed";
         return states.Contains("Cancelled") ? "Cancelled" : "Succeeded";
     }
 

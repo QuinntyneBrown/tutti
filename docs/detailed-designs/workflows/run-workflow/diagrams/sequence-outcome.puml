@@ -1,0 +1,20 @@
+@startuml
+box "Execution" #LightBlue
+participant Worker
+participant Agent
+end box
+box "Factory" #LightGreen
+participant Ledger
+participant Scheduler
+end box
+Worker -> Agent : Require completion evidence
+Agent --> Worker : Exit 0 and answer file
+Worker -> Worker : Redact and validate
+alt Incomplete
+Worker -> Ledger : Failed with explanation
+Ledger -> Scheduler : Cancel dependants
+else Confirmed
+Worker -> Worker : Publish if requested
+Worker -> Ledger : Record final result
+end
+@enduml

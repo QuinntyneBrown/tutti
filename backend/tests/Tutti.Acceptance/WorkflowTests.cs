@@ -120,12 +120,41 @@ public sealed partial class WorkflowTests
         Assert.Empty((await client.GetFromJsonAsync<JsonArray>(Url))!);
     }
 
+    // L2-090 AC7
+    [Theory]
+    [InlineData("Repository creation blocked", "creation blocked", false)]
+    [InlineData("TUTTI_FAILED\nMissing template", "Missing template", false)]
+    [InlineData(null, "no output", false)]
+    [InlineData("TUTTI_OK\n ", "completion", false)]
+    [InlineData("{\"failure\":\"No implementation plan\"}", "No implementation plan", true)]
+    public async Task Incomplete_work_fails_despite_zero_exit(string? answer, string reason, bool generator)
+    {
+        await using var node = new TestNode().JoinFactory(Factory);
+        await node.InstallFakeAgentAsync();
+        var agent = node.Services.GetRequiredService<FakeAgentRunner>();
+        agent.Script = JobOutputTests.Writes(answer, "TUTTI_OK\npretend success");
+        var client = await node.CreateSessionClientAsync();
+        var store = node.Services.GetRequiredService<LedgerStore>();
+        var run = await Start(client, Request(generator ? Generator() : Card(1), Card(2, 1)));
+        (await client.PutAsJsonAsync("/api/node/settings", new { accepting = true })).EnsureSuccessStatusCode();
+        await TestNode.Eventually(() => store.GetJob(JobId(run, 2))!.Status.IsTerminal(),
+            node.Services.GetRequiredService<FakeTimeProvider>());
+        var job = store.GetJob(JobId(run, 1))!;
+        Assert.Equal(JobStatus.Failed, job.Status);
+        Assert.Contains(reason, job.Result!.Summary);
+        Assert.Equal(JobStatus.Cancelled, store.GetJob(JobId(run, 2))!.Status);
+        Assert.Equal("Failed", (await ReadRun(client, run))["status"]!.ToString());
+        Assert.Equal("Failed", node.Services.GetRequiredService<WorkflowStore>().Recent().Single().Status);
+        Assert.Single(agent.Runs);
+    }
+
     // L2-090 AC4–5. Exercise the real worker, including prerequisites and the join point.
     [Fact]
     public async Task The_join_waits_for_both_branches_and_receives_their_results()
     {
         await using var node = new TestNode().JoinFactory(Factory);
         await node.InstallFakeAgentAsync();
+        node.Services.GetRequiredService<FakeAgentRunner>().Script = JobOutputTests.Writes("TUTTI_OK\nVerified output");
         var client = await node.CreateSessionClientAsync();
         var store = node.Services.GetRequiredService<LedgerStore>();
         var clock = node.Services.GetRequiredService<FakeTimeProvider>();
@@ -135,6 +164,7 @@ public sealed partial class WorkflowTests
         await TestNode.Eventually(() => store.GetJob(JobId(run, 4))!.Status == JobStatus.Succeeded, clock);
         var calls = node.Services.GetRequiredService<FakeAgentRunner>().Runs.ToArray();
         Assert.Equal(4, calls.Length);
+        Assert.Contains("Verified output", string.Join(" ", calls[^1].Arguments));
         var last = string.Join("\n", calls[^1].Arguments);
         Assert.Contains(JobId(run, 2).ToString(), last);
         Assert.Contains(JobId(run, 3).ToString(), last);

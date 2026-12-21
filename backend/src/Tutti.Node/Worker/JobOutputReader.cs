@@ -22,9 +22,11 @@ public static class JobOutputReader
     public const string Missing = "The agent wrote no output";
     public const string NotJson = "The output is not valid JSON: ";
 
+    internal static string Bound(string value) => value[..Math.Min(value.Length, JobWorker.SummaryLength)];
+
     public static string PathIn(string workspace) => Path.Combine(workspace, FileName);
 
-    public static OutputRead Read(string path, OutputFormat format, string? summary, Redactor redactor)
+    public static OutputRead Read(string path, OutputFormat format, string? summary, Redactor redactor, bool workflow = false)
     {
         var file = new FileInfo(path);
         if (file.Exists && file.Length > MaxBytes) return new OutputRead(null, TooLarge);
@@ -32,6 +34,18 @@ public static class JobOutputReader
 
         if (format == OutputFormat.Text)
         {
+            if (workflow)
+            {
+                if (string.IsNullOrWhiteSpace(text)) return new(null, Missing);
+                var lines = redactor.Redact(text).Split('\n', 2);
+                var evidence = lines.Length == 2 ? lines[1].Trim() : "";
+                if (evidence.Length > 0)
+                {
+                    if (lines[0].Trim() == "TUTTI_OK") return new(JsonSerializer.SerializeToElement(evidence), null);
+                    if (lines[0].Trim() == "TUTTI_FAILED") return new(null, Bound(evidence));
+                }
+                return new(null, Bound("Missing workflow completion evidence. " + redactor.Redact(text).Trim()));
+            }
             var content = text.Length > 0 ? redactor.Redact(text) : redactor.RedactOrNull(summary) ?? "";
             return new OutputRead(JsonSerializer.SerializeToElement(content), null);
         }
@@ -40,6 +54,10 @@ public static class JobOutputReader
         try
         {
             using var document = JsonDocument.Parse(redactor.Redact(text));
+            if (workflow && document.RootElement.ValueKind == JsonValueKind.Object &&
+                document.RootElement.TryGetProperty("failure", out var reason))
+                return new(null, reason.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(reason.GetString())
+                    ? Bound(reason.GetString()!) : "Workflow generator failed without a reason");
             return new OutputRead(document.RootElement.Clone(), null);
         }
         catch (JsonException ex)

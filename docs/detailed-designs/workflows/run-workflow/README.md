@@ -51,3 +51,10 @@ One transaction makes a complete run visible.
 The run view uses current job state on each visit.
 
 ![Follow a run](diagrams/sequence-follow.png)
+
+## Workflow outcomes (L2-090 AC7)
+
+The executing worker recognizes the workflow job key on any peer. Its preamble requires a first line of TUTTI_OK followed by nonblank evidence or TUTTI_FAILED followed by the blocker. Read only the fresh redacted file, strip the protocol line and bound summaries to 4,000 characters. Reject ambiguous text before branch publication. Generators retain schema validation for success and may instead return a JSON object with a failure string. The ledger propagates normal failure and cancellation. This checks an agent declaration. External side effects still need verification.
+
+![Outcome handling](diagrams/sequence-outcome.png)
+The list and detail projections share StatusOf. Failure takes precedence over pending task lists and parallel work.
