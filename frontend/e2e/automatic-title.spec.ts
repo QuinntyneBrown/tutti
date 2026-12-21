@@ -24,8 +24,13 @@ test('automatic titles survive reload, hide Title and offer local model setup', 
   await open.click();
   const dialog = page.getByRole('dialog', { name: 'New job' });
   const title = dialog.getByRole('textbox', { name: 'Title', exact: true });
-  await expect(title).toBeVisible();
-  await dialog.getByRole('switch', { name: 'Enter my own title' }).click();
+  await expect(dialog.getByRole('switch', { name: 'Enter my own title' })).toHaveCount(0);
+  const more = dialog.getByRole('button', { name: 'More options' });
+  await expect(more).toHaveAttribute('aria-expanded', 'false');
+  await more.press('Enter');
+  await expect(dialog.getByRole('textbox', { name: 'Repository address' })).toBeVisible();
+  await more.press('Space');
+  await expect(more).toHaveAttribute('aria-expanded', 'false');
   await expect(title).toHaveCount(0);
   await page.reload();
   await open.click();
@@ -39,4 +44,35 @@ test('automatic titles survive reload, hide Title and offer local model setup', 
   await dialog.getByRole('button', { name: 'Queue job' }).click();
   expect((await posted).postDataJSON()).toMatchObject({ title: 'Export invoices to CSV', prompt: 'Support CSV for filtered invoices.' });
   await expect(page.getByText('“Export invoices to CSV” · Prompt API')).toBeVisible();
+});
+
+// L2-040 AC6
+test('Settings controls manual titles across jobs in this browser', async ({ page }) => {
+  await stubApi(page);
+  await page.goto('/settings');
+  const toggle = page.getByRole('switch', { name: 'Enter my own title' });
+  await expect(toggle).not.toBeChecked();
+  await toggle.click();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.getByRole('button', { name: 'Settings for this computer' }).click();
+  await expect(toggle).not.toBeChecked();
+  await toggle.click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page).toHaveURL(/\/jobs$/);
+  await page.reload();
+  await page.getByRole('button', { name: 'New job' }).click();
+  const title = page.getByRole('textbox', { name: 'Title', exact: true });
+  await expect(title).toBeFocused();
+  await expect(toggle).toHaveCount(0);
+  await page.getByRole('button', { name: 'Queue job' }).click();
+  await expect(title).toHaveAttribute('aria-invalid', 'true');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Settings for this computer' }).click();
+  await expect(toggle).toBeChecked();
+  await toggle.click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page).toHaveURL(/\/jobs$/);
+  await page.getByRole('button', { name: 'New job' }).click();
+  await expect(page.getByRole('textbox', { name: 'Prompt' })).toBeFocused();
+  await expect(title).toHaveCount(0);
 });

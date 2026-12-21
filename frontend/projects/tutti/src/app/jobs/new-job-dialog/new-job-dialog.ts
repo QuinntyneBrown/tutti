@@ -22,7 +22,7 @@ import {
   InlineMessage,
   JobPicker,
   SegmentedControl,
-  SettingRow,
+  Icon,
   Switch,
   TagInput,
   TextField,
@@ -78,7 +78,7 @@ export function fieldOf(key: string): Field | null {
     SegmentedControl,
     TagInput,
     JobPicker,
-    SettingRow,
+    Icon,
     Switch,
     InlineMessage,
     Button,
@@ -103,7 +103,6 @@ export class NewJobDialog {
   protected readonly titles = inject(JobTitleGenerator);
   protected readonly generating = signal(false);
   protected readonly titleHelp = computed(() => {
-    if (this.titles.manual()) return 'Required for each job in this browser.';
     if (this.generating()) return 'Generating title with the Prompt API…';
     return {
       checking: 'Checking Prompt API availability…',
@@ -116,15 +115,17 @@ export class NewJobDialog {
 
   constructor() {
     effect(() => {
-      if (this.open() && !this.titles.manual()) void this.titles.check();
+      if (!this.open()) {
+        this.expanded.set(false);
+        this.errors.set({});
+        this.failed.set(false);
+      } else if (!this.titles.manual()) {
+        void this.titles.check();
+      }
     });
   }
 
-  protected setManual(manual: boolean): void {
-    this.titles.setManual(manual);
-    const { title, ...other } = this.errors();
-    this.errors.set(other);
-  }
+  protected readonly expanded = signal(false);
 
   protected readonly kinds = [...JOB_KINDS];
   protected readonly priorities = ['low', 'normal', 'high'];
@@ -205,10 +206,13 @@ export class NewJobDialog {
         this.busy.set(false);
         const fieldErrors = error.status === 400 ? serverErrors(error.error?.errors) : {};
         if (generated && fieldErrors.title) {
-          fieldErrors.prompt = 'Could not use the generated title. Edit the prompt or enter your own title.';
+          fieldErrors.prompt = 'Could not use the generated title. Edit the prompt or enable manual titles in Settings.';
           delete fieldErrors.title;
         }
         if (Object.keys(fieldErrors).length) {
+          if (Object.keys(fieldErrors).some(key => !['kind', 'prompt', 'title'].includes(key))) {
+            this.expanded.set(true);
+          }
           this.errors.set(fieldErrors);
           this.focusFirstError();
         } else {

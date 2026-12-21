@@ -16,9 +16,13 @@ New job, in the top bar or the empty job list, opens a dialog to queue a job on 
 - **`Toasts` and `ToastRegion`** (`src/app/core/toasts.ts`, `src/app/shell/toast-region/`) — a polite live region at the bottom; at most three toasts, each dismissed after six seconds or by its close button.
 - **`App`** — opens the dialog from the top bar and the job list's empty state, loads it lazily with `@defer` (its own 7 KB chunk, L2-052), marks the page `inert` while open and returns focus to the opener on close.
 
+### Optional fields (L2-037 AC8)
+
+Each opening resets the More options disclosure to collapsed. Keep Kind, Prompt and any required manual Title outside it. The link-style button exposes aria-expanded. Priority, repository, ref, capabilities, dependencies, attempts and push branch live in the draft store independently of their controls. Keep the existing UI defaults, including normal priority, three attempts and push enabled. Expand before focusing an invalid optional control on a 400 response. Clear stale errors on close.
+
 ### Automatic titles (L2-037 AC5–7)
 
-The New job switch stores only the manual/automatic preference in browser local storage. Blocked storage keeps the preference in memory. Hide Title in automatic mode and remove stale title errors. Preserve any typed title in the unsent draft for switching back.
+The Settings drawer stores the manual/automatic preference in browser local storage after Save. Only an explicit true enables manual titles. New job reads the same service and shows automatic title status below Prompt. Blocked storage keeps the preference in memory. Hide Title in automatic mode and remove stale title errors. Preserve any typed title in the unsent draft for switching back.
 
 Check the [Prompt API](https://developer.chrome.com/docs/ai/prompt-api) when automatic mode opens. Use the browser model (Gemini Nano in Chrome) when ready. Offer an explicit setup button for a downloadable model. Setup runs from a user gesture and never blocks submission. Show API availability in the setting row and announce changes.
 

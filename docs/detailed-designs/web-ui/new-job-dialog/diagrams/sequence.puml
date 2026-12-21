@@ -15,6 +15,12 @@ actor User
 participant NewJobDialog as D
 participant "/api/jobs" as A
 participant Toasts as T
+User -> D: Open with options collapsed
+D -> JobTitleGenerator: Read manual preference (default off)
+opt More options
+  User -> D: Change optional fields
+  D -> JobDraftStore: Keep values even when collapsed
+end
 User -> D: Queue job
 D -> D: validate prompt and any required manual title
 opt automatic title
@@ -32,7 +38,7 @@ end
 D -> A: POST draft
 alt 400
   A --> D: errors {repository.url: [...]}
-  D -> D: errors next to fields, focus first
+  D -> D: expand for optional errors, focus first invalid field
 else 202
   A --> D: {jobId, deduplicated}
   D -> T: Job queued / Already queued, title and source

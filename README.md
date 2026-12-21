@@ -67,8 +67,13 @@ node scripts/test.mjs dotnet      # one suite, filtered by name
 
 ### Generate job titles
 
-In **New job**, turn off **Enter my own title** to hide the Title field.
-This browser remembers the switch. When you queue a job, Tutti uses the
+**New job** starts with Kind and Prompt. Expand **More options** to change
+priority, repository, branch or tag, required capabilities, dependencies,
+attempts or branch publishing. Collapsing the options keeps your edits.
+
+Titles are automatic by default. To require a title, turn on **Settings →
+New jobs → Enter my own title** and select **Save**. This preference applies
+to all new jobs in this browser. For automatic titles, Tutti uses the
 [Prompt API](https://developer.chrome.com/docs/ai/prompt-api) on your device
 (Gemini Nano in Chrome) if ready. If offered, choose **Set up Prompt API**
 to download the browser model. You can keep queuing jobs during setup.

@@ -250,3 +250,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 157 | [Film J23 · Build a client from the docs](157-film-j23.md) | Slice | Completed |
 | 159 | [Prioritize Codex and let owners reorder agents](159-agent-priority.md) | Slice | Completed |
 | 160 | [Make manual job titles optional](160-automatic-job-titles.md) | Slice | Completed |
+| 161 | [Collapse optional job fields and move manual titles to Settings](161-simplify-new-job.md) | Slice | Completed |

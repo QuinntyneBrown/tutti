@@ -118,7 +118,9 @@
         "downloading",
         "generating",
         "fallback",
-        "checking"
+        "checking",
+        "manual",
+        "expanded"
       ],
       "requirements": [
         "L2-020",

@@ -105,6 +105,25 @@ describe('Settings drawer', () => {
     expect(document.activeElement).toBe(control(drawer, 'Computer name'));
   });
 
+  // L2-040 AC6
+  it('defaults manual titles off and applies the choice only after a successful Save', async () => {
+    const { app, drawer } = await settings();
+    const toggle = switchNamed(drawer, 'Enter my own title');
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
+    toggle.click();
+    await app.stable();
+    buttonNamed(drawer, 'Save').click();
+    await app.stable();
+    app.pending('/api/node/settings', 'PUT')[0].flush(null, unavailable);
+    await app.stable();
+    expect(localStorage.getItem('tutti.manualJobTitle')).toBeNull();
+    buttonNamed(drawer, 'Save').click();
+    await app.stable();
+    app.pending('/api/node/settings', 'PUT')[0].flush(SETTINGS);
+    await app.stable();
+    expect(localStorage.getItem('tutti.manualJobTitle')).toBe('true');
+  });
+
   // L2-040 AC5
   it('moves a profile with its edits and saves priority only on Save', async () => {
     const { app, drawer } = await settings({

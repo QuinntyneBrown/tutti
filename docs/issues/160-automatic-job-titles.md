@@ -33,4 +33,4 @@ See [the definition of done](../definition-of-done.md). Mark steps that don't ap
 
 ## Notes
 
-Manual entry stays on by default. The job API still receives a nonempty title.
+Manual entry was on by default in this release. [161](161-simplify-new-job.md) changes the default and moves the switch to Settings. The job API still receives a nonempty title.

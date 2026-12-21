@@ -51,6 +51,7 @@ test.describe('Visual parity with Magic Patterns', () => {
   test('the New job dialog stacks its fields 20 px apart', async ({ page }) => {
     await open(page, '/jobs');
     await page.getByRole('button', { name: 'New job' }).click();
+    await page.getByRole('button', { name: 'More options' }).click();
     const fields = page.locator('.dialog form.form > tutti-form-field');
     await expect(fields.first()).toBeVisible();
     await expect.poll(async () => Math.round((await top(fields.nth(1))) - (await bottom(fields.nth(0))))).toBe(20);

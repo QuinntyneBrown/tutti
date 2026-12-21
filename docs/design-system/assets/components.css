@@ -209,6 +209,7 @@ hr, .divider { border: 0; border-top: 1px solid var(--color-border-default); mar
 .switch input:disabled, .switch__control:disabled { opacity: 0.6; cursor: not-allowed; }
 fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 legend { font: var(--text-label); padding: 0; margin-bottom: calc(var(--space-1) * 1.5); }
+.job-options__toggle { align-self: flex-start; }
 .form { display: flex; flex-direction: column; gap: var(--space-5); }
 /* MP Create and Join dialogs (gap-4): fields 16px apart. */
 .form--compact { gap: var(--space-4); }

@@ -39,12 +39,17 @@ describe('NewJobDialog', () => {
     vi.unstubAllGlobals();
   });
 
-  async function render() {
+  async function render(manual = false, expanded = false) {
+    if (manual) localStorage.setItem('tutti.manualJobTitle', 'true');
     const fixture = TestBed.createComponent(NewJobDialog);
     document.body.appendChild(fixture.nativeElement);
     fixture.componentRef.setInput('open', true);
     fixture.autoDetectChanges();
     await fixture.whenStable();
+    if (expanded) {
+      button(fixture.nativeElement, 'More options').click();
+      await fixture.whenStable();
+    }
     return { fixture, el: fixture.nativeElement as HTMLElement, open: () => fixture.componentInstance.open() };
   }
   const text = (e: Element | null | undefined) => e?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
@@ -60,23 +65,38 @@ describe('NewJobDialog', () => {
   const button = (el: HTMLElement, name: string) =>
     [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => text(b) === name || b.getAttribute('aria-label') === name)!;
 
-  // L2-037 AC5–7
-  it('removes Title and its errors, still requires Prompt and restores the manual draft', async () => {
+  // L2-037 AC5, AC8
+  it('opens with only Kind and Prompt and keeps optional changes across collapse and reopen', async () => {
     const { el, fixture } = await render();
-    button(el, 'Queue job').click();
-    await fixture.whenStable();
-    type(control(el, 'Title'), 'My draft');
-    button(el, 'Enter my own title').click();
-    await fixture.whenStable();
-    expect(field(el, 'Title')).toBeUndefined();
-    expect(text(el)).not.toContain('Enter a title for the job.');
-    button(el, 'Queue job').click();
-    await fixture.whenStable();
+    expect(field(el, 'Kind')).toBeTruthy();
     expect(document.activeElement).toBe(control(el, 'Prompt'));
-    http.expectNone('/api/jobs');
-    button(el, 'Enter my own title').click();
+    expect(field(el, 'Title')).toBeUndefined();
+    expect(button(el, 'Enter my own title')).toBeUndefined();
+    const optional = ['Priority', 'Repository address', 'Branch or tag', 'Required capabilities', 'Runs after', 'Attempts'];
+    for (const label of optional) expect(field(el, label)).toBeUndefined();
+    expect(button(el, 'Push commits to a branch')).toBeUndefined();
+    const toggle = button(el, 'More options');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    toggle.click();
     await fixture.whenStable();
-    expect(control<HTMLInputElement>(el, 'Title').value).toBe('My draft');
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    for (const label of optional) expect(field(el, label)).toBeTruthy();
+    type(control(el, 'Branch or tag'), 'release');
+    toggle.click();
+    await fixture.whenStable();
+    expect(field(el, 'Branch or tag')).toBeUndefined();
+    toggle.click();
+    await fixture.whenStable();
+    expect(control<HTMLInputElement>(el, 'Branch or tag').value).toBe('release');
+    button(el, 'Cancel').click();
+    await fixture.whenStable();
+    fixture.componentRef.setInput('open', false);
+    fixture.componentRef.setInput('open', true);
+    await fixture.whenStable();
+    expect(button(el, 'More options').getAttribute('aria-expanded')).toBe('false');
+    button(el, 'More options').click();
+    await fixture.whenStable();
+    expect(control<HTMLInputElement>(el, 'Branch or tag').value).toBe('release');
   });
 
   it('uses the ready Prompt API once and identifies it after submission', async () => {
@@ -85,8 +105,7 @@ describe('NewJobDialog', () => {
     vi.stubGlobal('LanguageModel', api);
     const { el, fixture } = await render();
     expect(api.create).not.toHaveBeenCalled();
-    type(control(el, 'Title'), 'Ignored manual title');
-    button(el, 'Enter my own title').click();
+    TestBed.inject(JobDraftStore).update({ title: 'Ignored manual title' });
     await vi.waitFor(() => expect(text(el)).toContain('Prompt API ready'));
     const prompt = 'Add a CSV export.\nKeep filters.';
     type(control(el, 'Prompt'), prompt);
@@ -109,7 +128,6 @@ describe('NewJobDialog', () => {
       availability: async () => 'available', create: async () => session,
     });
     const { el, fixture } = await render();
-    button(el, 'Enter my own title').click();
     await vi.waitFor(() => expect(text(el)).toContain(reason === 'unsupported' ? 'Prompt API unavailable' : 'Prompt API ready'));
     type(control(el, 'Prompt'), '  Fix   the login form\nKeep the labels.');
     button(el, 'Queue job').click();
@@ -125,7 +143,7 @@ describe('NewJobDialog', () => {
     TestBed.inject(NodeInfoStore).node.set({ nodeId: 'self', name: 'Here', capabilities: ['os:macos', 'agent:claude'] });
     const peer = (status: PeerInfo['status'], capabilities: string[]) => ({ nodeId: status, name: status, status, capabilities }) as PeerInfo;
     TestBed.inject(PeersStore).peers.set([peer('online', ['os:linux', 'tool:node']), peer('offline', ['label:gpu'])]);
-    const { el, fixture } = await render();
+    const { el, fixture } = await render(false, true);
     const caps = field(el, 'Required capabilities');
     const tags = caps.querySelector<HTMLInputElement>('input')!;
     for (const tag of ['os:macos', 'tool:node']) {
@@ -143,7 +161,7 @@ describe('NewJobDialog', () => {
 
   // L2-037, L2-032: Runs after picks jobs by title and sends their IDs as dependsOn.
   it('picks the jobs it runs after by title and sends them as dependsOn', async () => {
-    const { el, fixture } = await render();
+    const { el, fixture } = await render(true, true);
     const deps = field(el, 'Runs after');
     expect(text(deps.querySelector('.field__help'))).toBe('The job stays blocked until these succeed.');
     const search = deps.querySelector<HTMLInputElement>('input[role="combobox"]')!;
@@ -171,7 +189,7 @@ describe('NewJobDialog', () => {
   });
 
   it('opens as a modal dialog with focus on the title', async () => {
-    const { el } = await render();
+    const { el } = await render(true);
     const dialog = el.querySelector('[role="dialog"]')!;
     expect(dialog.getAttribute('aria-modal')).toBe('true');
     expect(text(dialog.querySelector('.dialog__title'))).toBe('New job');
@@ -180,7 +198,7 @@ describe('NewJobDialog', () => {
 
   // L2-037 AC2
   it('keeps an empty title from being sent and moves focus to it', async () => {
-    const { el, fixture } = await render();
+    const { el, fixture } = await render(true);
     type(control(el, 'Prompt'), 'Do the thing');
     control(el, 'Prompt').focus();
     button(el, 'Queue job').click();
@@ -195,7 +213,7 @@ describe('NewJobDialog', () => {
 
   // L2-037 AC1
   it('shows a busy button, closes on 202 and confirms with a toast linking to the job', async () => {
-    const { el, fixture, open } = await render();
+    const { el, fixture, open } = await render(true, true);
     type(control(el, 'Title'), 'Add CSV export');
     type(control(el, 'Prompt'), 'Add an Export CSV button.');
     type(control(el, 'Repository address'), 'https://github.com/acme/web.git');
@@ -235,7 +253,7 @@ describe('NewJobDialog', () => {
   });
 
   it('says when the job was already queued', async () => {
-    const { el, fixture } = await render();
+    const { el, fixture } = await render(true);
     type(control(el, 'Title'), 'Same');
     type(control(el, 'Prompt'), 'Same prompt');
     button(el, 'Queue job').click();
@@ -246,10 +264,13 @@ describe('NewJobDialog', () => {
 
   // L2-037 AC3
   it('shows each server error next to its field', async () => {
-    const { el, fixture, open } = await render();
+    const { el, fixture, open } = await render(true, true);
     type(control(el, 'Title'), 'Repo job');
     type(control(el, 'Prompt'), 'Use the repo');
     type(control(el, 'Repository address'), 'http://example.com/x.git');
+    button(el, 'More options').click();
+    await fixture.whenStable();
+    expect(field(el, 'Repository address')).toBeUndefined();
     button(el, 'Queue job').click();
     await fixture.whenStable();
     http.expectOne('/api/jobs').flush(
@@ -267,7 +288,7 @@ describe('NewJobDialog', () => {
   });
 
   it('keeps the draft when the service does not answer', async () => {
-    const { el, fixture } = await render();
+    const { el, fixture } = await render(true);
     type(control(el, 'Title'), 'Kept');
     type(control(el, 'Prompt'), 'Kept prompt');
     button(el, 'Queue job').click();
@@ -279,7 +300,7 @@ describe('NewJobDialog', () => {
   });
 
   it('keeps the draft when closed and reopened', async () => {
-    const { el, fixture } = await render();
+    const { el, fixture } = await render(true);
     type(control(el, 'Title'), 'Half-written');
     button(el, 'Cancel').click();
     await fixture.whenStable();
@@ -291,7 +312,7 @@ describe('NewJobDialog', () => {
   });
 
   it('closes on Escape and Cancel', async () => {
-    const { el, fixture, open } = await render();
+    const { el, fixture, open } = await render(true);
     el.querySelector('[role="dialog"]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await fixture.whenStable();
     expect(open()).toBe(false);

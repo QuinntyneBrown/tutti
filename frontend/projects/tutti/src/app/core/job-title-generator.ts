@@ -21,9 +21,9 @@ interface PromptApi {
 const preference = 'tutti.manualJobTitle';
 function manualPreference(): boolean {
   try {
-    return localStorage.getItem(preference) !== 'false';
+    return localStorage.getItem(preference) === 'true';
   } catch {
-    return true;
+    return false;
   }
 }
 

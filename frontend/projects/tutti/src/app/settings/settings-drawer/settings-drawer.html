@@ -17,6 +17,15 @@
       (toggleRequest)="requestAccepting($event)"
     />
 
+    <tutti-drawer-section heading="New jobs">
+      <tutti-setting-row
+        title="Enter my own title"
+        help="Require a title for every new job in this browser. Otherwise, Tutti generates one from the prompt."
+        [disabled]="busy()"
+        [(checked)]="manualTitle"
+      />
+    </tutti-drawer-section>
+
     <tutti-form-field label="Jobs at the same time" help="Each running job uses one slot." [error]="errors().slots ?? ''">
       <tutti-segmented-control
         ariaLabel="Jobs at the same time"
