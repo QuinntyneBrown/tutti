@@ -7,7 +7,7 @@ namespace Tutti.Node.Seams;
 // Each interface holds only what the slices built so far need; later slices extend them.
 
 /// <summary>One datagram received from the mesh.</summary>
-public readonly record struct ReceivedDatagram(IPEndPoint From, ReadOnlyMemory<byte> Payload);
+public readonly record struct ReceivedDatagram(IPEndPoint From, ReadOnlyMemory<byte> Payload, bool ViaGroup = false);
 
 /// <summary>UDP multicast and unicast between nodes (L1-004).</summary>
 public interface IMeshTransport

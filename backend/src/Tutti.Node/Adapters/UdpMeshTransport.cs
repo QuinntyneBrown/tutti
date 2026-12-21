@@ -89,8 +89,8 @@ public sealed class UdpMeshTransport : IMeshTransport, IDisposable
         }
 
         var binding = new Binding(group, unicast, interfaces, local);
-        _ = ReceiveLoopAsync(group, binding.Stop.Token);
-        _ = ReceiveLoopAsync(unicast, binding.Stop.Token);
+        _ = ReceiveLoopAsync(group, true, binding.Stop.Token);
+        _ = ReceiveLoopAsync(unicast, false, binding.Stop.Token);
         return binding;
     }
 
@@ -168,7 +168,7 @@ public sealed class UdpMeshTransport : IMeshTransport, IDisposable
         }
     }
 
-    private async Task ReceiveLoopAsync(Socket socket, CancellationToken stop)
+    private async Task ReceiveLoopAsync(Socket socket, bool viaGroup, CancellationToken stop)
     {
         var buffer = new byte[65_536];
         var any = new IPEndPoint(IPAddress.Any, 0);
@@ -177,7 +177,7 @@ public sealed class UdpMeshTransport : IMeshTransport, IDisposable
             try
             {
                 var result = await socket.ReceiveFromAsync(buffer, SocketFlags.None, any, stop);
-                _inbox.Writer.TryWrite(new ReceivedDatagram((IPEndPoint)result.RemoteEndPoint, buffer.AsSpan(0, result.ReceivedBytes).ToArray()));
+                _inbox.Writer.TryWrite(new ReceivedDatagram((IPEndPoint)result.RemoteEndPoint, buffer.AsSpan(0, result.ReceivedBytes).ToArray(), viaGroup));
             }
             catch (OperationCanceledException) { break; }
             catch (ObjectDisposedException) { break; }

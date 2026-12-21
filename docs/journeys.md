@@ -14,7 +14,7 @@
 | J10 | Follow a job's live output | Stream output and read job details and prompts on any screen | 10 | 100% |
 | J11 | Cancel or retry a job | Stop a queued or running job, or rerun a failed one | 5 | 100% |
 | J12 | Run a multi-stage pipeline | Spec, design, implement, test, review run in order unattended | 6 | 100% |
-| J13 | See the factory's computers | View computers on the network ring and table: capabilities, load, latency, online status | 7.5 | 100% |
+| J13 | See the factory's computers | View computers on the network ring and table: capabilities, load, latency, online status even with one-way multicast | 8.5 | 100% |
 | J14 | Recover interrupted jobs | Jobs on crashed or vanished computers retry within attempt limit | 5.5 | 100% |
 | J15 | Stay in sync through network drops | Keep working offline, sleep or partitioned; reconcile on reconnect | 19 | 100% |
 | J16 | Install the node service | Run Tutti as a background service on Windows, macOS and Linux and restart it while following jobs | 17.5 | 100% |

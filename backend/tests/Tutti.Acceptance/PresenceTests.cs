@@ -77,6 +77,50 @@ public sealed class PresenceTests : IAsyncDisposable
         Assert.DoesNotContain(await Peers(a), p => p.GetProperty("nodeId").GetGuid() == IdOf(a)); // never itself
     }
 
+    // L2-008 AC5
+    [Fact]
+    public async Task One_way_multicast_keeps_both_peers_visible_without_a_reply_loop()
+    {
+        _network.DropMulticastWhen = (from, to) => from == "b" && to == "a";
+        var a = Node("a", Studio);
+        var b = Node("b", Studio);
+        for (var i = 0; i < 5; i++)
+        {
+            await Advance(TimeSpan.FromSeconds(5));
+            Assert.Equal("online", await StatusOf(a, b));
+            Assert.Equal("online", await StatusOf(b, a));
+        }
+
+        _network.DropMulticastWhen = (_, _) => true;
+        await Advance(TimeSpan.FromSeconds(16));
+        Assert.Equal("offline", await StatusOf(a, b));
+        Assert.Equal("offline", await StatusOf(b, a));
+    }
+
+    // L2-008 AC5
+    [Fact]
+    public async Task Direct_announcements_stop_once_both_multicast_paths_work()
+    {
+        var codec = new EnvelopeCodec(MeshKey.Derive(Studio.Secret));
+        var replies = 0;
+        _network.ObserveUnicast = data =>
+        {
+            if (codec.Open(data.Span).Message is Announce) Interlocked.Increment(ref replies);
+        };
+        _network.DropMulticastWhen = (from, _) => from == "b";
+        var a = Node("a", Studio);
+        var b = Node("b", Studio);
+        await Advance(TimeSpan.FromSeconds(5));
+        Assert.True(Volatile.Read(ref replies) > 0);
+        _network.DropMulticastWhen = null;
+        await Advance(TimeSpan.FromSeconds(6));
+        Interlocked.Exchange(ref replies, 0);
+        await Advance(TimeSpan.FromSeconds(10));
+        Assert.Equal(0, Volatile.Read(ref replies));
+        Assert.Equal("online", await StatusOf(a, b));
+        Assert.Equal("online", await StatusOf(b, a));
+    }
+
     // L2-008 AC2: a node sends between 8 and 12 announcements in 20 s.
     [Fact]
     public async Task A_node_announces_every_two_seconds_with_jitter()

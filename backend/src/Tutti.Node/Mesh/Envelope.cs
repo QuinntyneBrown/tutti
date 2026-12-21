@@ -245,7 +245,7 @@ public sealed class EnvelopeCodec
 }
 
 /// <summary>An authenticated message and where it came from.</summary>
-public sealed record ReceivedMessage(IPEndPoint From, EnvelopeHeader Header, MeshMessage Message);
+public sealed record ReceivedMessage(IPEndPoint From, EnvelopeHeader Header, MeshMessage Message, bool ViaGroup = false);
 
 /// <summary>The only path from the transport to the application: rejected datagrams are counted and dropped.</summary>
 public sealed class MeshInbox(
@@ -304,7 +304,7 @@ public sealed class MeshInbox(
             var replayed = replay?.Check(header.Sender, header.Sequence, header.Timestamp);
             if (replayed is not null) { metrics.Rejected(replayed); return; }
             clock?.Receive(header.Timestamp);
-            await handler(new ReceivedMessage(datagram.From, header, opened.Message!));
+            await handler(new ReceivedMessage(datagram.From, header, opened.Message!, datagram.ViaGroup));
         }
         // L2-013: an unknown type within the same version is ignored, not counted as an attack.
         else if (opened.Rejection != RejectionReasons.UnknownType)

@@ -1,0 +1,10 @@
+@startuml
+participant Mac
+participant Peer
+Mac -> Peer : Group Announce without Peer prefix
+Peer ->x Mac : Group Announce lost
+Peer -> Mac : Direct Announce to observed endpoint
+Mac -> Mac : Record Peer online without replying
+Mac -> Peer : Group Announce still missing Peer prefix
+Peer -> Mac : Direct Announce
+@enduml

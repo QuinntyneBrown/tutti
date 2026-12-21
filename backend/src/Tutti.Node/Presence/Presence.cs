@@ -258,6 +258,7 @@ public sealed class PresenceService(
             var transfers = new TransferService(sender, transport, messenger, time, metrics);
             session.Set(new ActiveMesh(membership.FactoryId, self, sender, messenger, transfers, transport, codec));
             var rotation = services.GetRequiredService<SecretRotationService>();
+            var receipts = new GroupReceipts(time);
             var answeredStale = new Dictionary<Guid, DateTimeOffset>();
             // L2-007 AC1: a new secret from a peer, under the current key.
             messenger.Received += async m =>
@@ -276,6 +277,18 @@ public sealed class PresenceService(
                     case Announce announce:
                         messenger.MarkReachable(m.Header.Sender);
                         peers.Seen(m.Header.Sender, m.From, announce);
+                        if (m.ViaGroup && receipts.ShouldReply(m.Header.Sender, announce, self))
+                        {
+                            try
+                            {
+                                var reply = sender.Seal(local.Build(transport.LocalEndpoint));
+                                await transport.SendUnicastAsync(m.From, reply, scope.Token);
+                            }
+                            catch (MessageTooLargeException ex)
+                            {
+                                logger.LogWarning("Presence reply too large: {Error}", ex.Message);
+                            }
+                        }
                         await session.RaiseBroadcastAsync(m); // its digest drives anti-entropy (L2-017)
                         break;
                     case Leave:
@@ -298,7 +311,7 @@ public sealed class PresenceService(
             var token = scope.Token;
             var loops = new[]
             {
-                AnnounceLoopAsync(transport, sender, new Random(self.GetHashCode()), token),
+                AnnounceLoopAsync(transport, sender, receipts, new Random(self.GetHashCode()), token),
                 inbox.RunAsync(transport, Handle, token, (from, header) =>
                 {
                     if (header.Sender != self && codec.Knows(header.FactoryId))
@@ -337,7 +350,7 @@ public sealed class PresenceService(
         }
     }
 
-    private async Task AnnounceLoopAsync(IMeshTransport transport, MeshSender sender, Random random, CancellationToken token)
+    private async Task AnnounceLoopAsync(IMeshTransport transport, MeshSender sender, GroupReceipts receipts, Random random, CancellationToken token)
     {
         try
         {
@@ -346,7 +359,11 @@ public sealed class PresenceService(
                 var now = announceNow.Next;
                 try
                 {
-                    await transport.SendMulticastAsync(sender.Seal(local.Build(transport.LocalEndpoint)), token);
+                    var announcement = local.Build(transport.LocalEndpoint);
+                    var heard = receipts.Recent();
+                    if (heard.Length > 0 && MessageBodies.Write(announcement).Length + 2 + 4 * heard.Length <= EnvelopeLayout.DefaultMaxDatagram - EnvelopeLayout.Overhead)
+                        announcement = announcement with { HeardPrefixes = heard };
+                    await transport.SendMulticastAsync(sender.Seal(announcement), token);
                 }
                 catch (MessageTooLargeException ex)
                 {

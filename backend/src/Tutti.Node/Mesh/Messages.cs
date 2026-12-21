@@ -39,7 +39,8 @@ public sealed record Announce(
     bool Accepting,
     IReadOnlyList<Guid> RunningJobs,
     IReadOnlyList<DigestEntry> Digest,
-    IReadOnlyList<string>? Kinds = null) : MeshMessage
+    IReadOnlyList<string>? Kinds = null,
+    IReadOnlyList<uint>? HeardPrefixes = null) : MeshMessage
 {
     public override MeshMessageType Type => MeshMessageType.Announce;
 
@@ -54,6 +55,7 @@ public sealed record Announce(
         && Accepting == other.Accepting
         && RunningJobs.SequenceEqual(other.RunningJobs)
         && Digest.SequenceEqual(other.Digest)
+        && (HeardPrefixes ?? []).SequenceEqual(other.HeardPrefixes ?? [])
         && (Kinds ?? []).SequenceEqual(other.Kinds ?? []) && (Kinds is null) == (other.Kinds is null);
 
     public override int GetHashCode() => HashCode.Combine(NodeName, Endpoint, TotalSlots, FreeSlots, Accepting, RunningJobs.Count, Digest.Count, Kinds?.Count);

@@ -24,6 +24,9 @@ public sealed class SimulatedNetwork(TimeProvider time, int seed)
 
     /// <summary>Scripted loss: return true to drop the datagram from one member to another.</summary>
     public Func<string, string, bool>? DropWhen { get; set; }
+    /// <summary>Drop only group traffic, preserving directed messages between the same peers.</summary>
+    public Func<string, string, bool>? DropMulticastWhen { get; set; }
+    public Action<ReadOnlyMemory<byte>>? ObserveUnicast { get; set; }
     public TimeSpan Latency { get; set; }
     public int DeliveredCount => Volatile.Read(ref _delivered);
 
@@ -115,15 +118,17 @@ public sealed class SimulatedNetwork(TimeProvider time, int seed)
             receivers = _members.Values
                 .Where(m => !m.Stale && !m.Asleep)
                 .Where(m => m != from && (to is null || m.LocalEndpoint.Equals(to)) && CanReach(from.Name, m.Name))
+                .Where(m => to is not null || DropMulticastWhen?.Invoke(from.Name, m.Name) != true)
                 .Where(m => DropWhen is null || !DropWhen(from.Name, m.Name))
                 .Where(_ => LossRate <= 0 || _random.NextDouble() >= LossRate)
                 .ToList();
         }
 
+        if (to is not null) ObserveUnicast?.Invoke(payload);
         var copy = payload.ToArray();
         foreach (var receiver in receivers)
         {
-            var datagram = new ReceivedDatagram(from.LocalEndpoint, copy);
+            var datagram = new ReceivedDatagram(from.LocalEndpoint, copy, to is null);
             if (Latency <= TimeSpan.Zero) Deliver(receiver, datagram);
             else
             {

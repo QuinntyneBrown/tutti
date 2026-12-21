@@ -38,6 +38,11 @@ public static class MessageBodies
                 {
                     w.UInt16(kinds.Count);
                     foreach (var k in kinds) w.String(k);
+                    if (a.HeardPrefixes is { Count: > 0 } heard)
+                    {
+                        w.UInt16(heard.Count);
+                        foreach (var prefix in heard) w.UInt32(prefix);
+                    }
                 }
                 break;
             case Leave:
@@ -132,7 +137,18 @@ public static class MessageBodies
                 for (int i = 0, n = r.Count(16); i < n; i++) jobs.Add(r.Guid());
                 var digest = new List<DigestEntry>();
                 for (int i = 0, n = r.Count(24); i < n; i++) digest.Add(new DigestEntry(r.Guid(), r.Int64()));
-                return new Announce(name, version, endpoint, capabilities, total, free, accepting, jobs, digest, ReadKinds(ref r));
+                var kinds = ReadKinds(ref r);
+                List<uint>? heard = null;
+                if (kinds is not null && r.Remaining >= 2)
+                {
+                    var count = r.UInt16();
+                    if (count <= 64 && r.Remaining >= count * 4)
+                    {
+                        heard = new(count);
+                        for (int i = 0; i < count; i++) heard.Add(r.UInt32());
+                    }
+                }
+                return new Announce(name, version, endpoint, capabilities, total, free, accepting, jobs, digest, kinds, heard);
             }
             case MeshMessageType.Leave:
                 return new Leave();
