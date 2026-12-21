@@ -7,19 +7,25 @@ namespace Tutti.Node.Workflows;
 public sealed record WorkflowJob(int CardId, Guid JobId, string Status = "Queued");
 public sealed record WorkflowSummary(Guid Id, string Title, DateTimeOffset CreatedAt, int Count, string Status);
 public sealed record WorkflowRun(Guid Id, WorkflowDefinition Definition, DateTimeOffset CreatedAt, WorkflowJob[] Jobs,
-    WorkflowSchedule? Schedule = null)
+    WorkflowSchedule? Schedule = null, WorkflowTaskBatch[]? TaskLists = null)
 {
-    public string Status => WorkflowStore.StatusOf(Jobs.Select(j => j.Status));
+    private IEnumerable<WorkflowTaskItem> Children =>
+        (TaskLists ?? []).SelectMany(b => b.Tasks).Where(t => t.JobId is not null);
+    public int Count => Jobs.Length + Children.Count();
+    public string Status => WorkflowStore.StatusOf(Jobs.Select(j => j.Status)
+        .Concat(Children.Select(t => t.Status ?? "Queued"))
+        .Concat((TaskLists ?? []).Where(b => b.State != "Queued").Select(b => b.State)));
 }
 
 /// <summary>Local run definitions with job statuses read from the current ledger projection (L2-090).</summary>
-public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules schedules)
+public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules schedules, WorkflowTaskStore tasks)
 {
     public static string StatusOf(IEnumerable<string> statuses)
     {
         var states = statuses.ToHashSet();
+        if (states.Contains("Review")) return "Needs review";
         if (states.Contains("Running")) return "Running";
-        if (states.Overlaps(["Queued", "Blocked"])) return "Queued";
+        if (states.Overlaps(["Queued", "Blocked", "Waiting"])) return "Queued";
         if (states.Contains("Failed")) return "Failed";
         return states.Contains("Cancelled") ? "Cancelled" : "Succeeded";
     }
@@ -62,7 +68,7 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
         {
             jobs.Add(new(reader.GetInt32(2), Guid.Parse(reader.GetString(3)), reader.GetString(4)));
         } while (reader.Read());
-        return new(id, definition, created, jobs.ToArray(), schedule);
+        return new(id, definition, created, jobs.ToArray(), schedule, tasks.ForRun(id));
     }
 
     // Avoid shipping prompts or materialising every job draft to draw the recent list.
@@ -71,11 +77,25 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
         using var connection = database.Open();
         using var cmd = connection.CreateCommand();
         cmd.CommandText = """
-            SELECT r.id, r.title, r.created_at, COUNT(*), group_concat(j.status)
-            FROM (SELECT id, title, created_at, jobs FROM workflow_runs ORDER BY created_at DESC LIMIT 100) r,
-                 json_each(r.jobs) link
-            JOIN jobs j ON j.job_id = json_extract(link.value, '$.jobId')
-            GROUP BY r.id ORDER BY r.created_at DESC;
+            WITH latest AS (
+                SELECT id FROM workflow_runs ORDER BY created_at DESC LIMIT 100
+            ), included AS (
+                SELECT id FROM latest UNION SELECT run_id FROM workflow_generators WHERE state = 'Review'
+            ), recent AS (
+                SELECT r.id, r.title, r.created_at, r.jobs FROM included JOIN workflow_runs r USING(id)
+            ), states(id, status, job_count) AS (
+                SELECT r.id, j.status, 1 FROM recent r, json_each(r.jobs) link
+                JOIN jobs j ON j.job_id = json_extract(link.value, '$.jobId')
+                UNION ALL
+                SELECT r.id, j.status, 1 FROM recent r JOIN workflow_generators g ON g.run_id = r.id,
+                    json_each(g.tasks) t JOIN jobs j ON j.job_id = json_extract(t.value, '$.jobId')
+                UNION ALL
+                SELECT r.id, g.state, 0 FROM recent r JOIN workflow_generators g ON g.run_id = r.id
+                WHERE g.state IN ('Waiting','Review','Failed')
+            )
+            SELECT r.id, r.title, r.created_at, SUM(s.job_count), group_concat(s.status)
+            FROM recent r JOIN states s ON r.id = s.id GROUP BY r.id
+            ORDER BY MAX(s.status = 'Review') DESC, r.created_at DESC;
             """;
         using var reader = cmd.ExecuteReader();
         var runs = new List<WorkflowSummary>();

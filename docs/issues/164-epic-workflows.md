@@ -1,6 +1,6 @@
 # 164 — Epic: Workflows
 
-**Status:** Open · **Type:** Epic · **Journey:** J24 · **Effort:** 11 days
+**Status:** Completed · **Type:** Epic · **Journey:** J24 · **Effort:** 11 days
 
 ## Goal
 
@@ -11,7 +11,7 @@ Build a workflow visually, run connected jobs, repeat work on an interval and tu
 - [x] [165 — Build and run a visual workflow](165-visual-workflows.md) — 3 days
 - [x] [166 — Save and reuse workflow templates](166-workflow-templates.md) — 2 days
 - [x] [167 — Repeat work on a natural-language interval](167-workflow-loops.md) — 3 days
-- [ ] [168 — Create jobs from a task list](168-workflow-generated-jobs.md) — 3 days
+- [x] [168 — Create jobs from a task list](168-workflow-generated-jobs.md) — 3 days
 
 ## Done when
 

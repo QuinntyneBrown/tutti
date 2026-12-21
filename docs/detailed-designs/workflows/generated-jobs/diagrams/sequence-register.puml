@@ -1,0 +1,31 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor Owner
+box "Frontend — Tutti" #E0F2FE
+ participant WorkflowPage as page
+ participant JobMetadataGenerator as model
+end box
+box "Backend — Node API" #D1FADF
+ participant WorkflowEndpoints as api
+end box
+box "Backend — Workflows and jobs" #ECFDF3
+ participant WorkflowService as service
+ participant WorkflowTasks as tasks
+ participant JobWorker as worker
+ participant LocalLedger as ledger
+end box
+box "Backend — Storage" #FFF4E5
+ database "tutti.db" as db
+end box
+
+Owner -> page: Enable automatic generation or review (L2-093 AC1)
+page -> api: Submit workflow definition
+api -> service: Start
+service -> service: Attach task output schema
+service -> ledger: Record generator and connected jobs
+ledger -> db: Save waiting batch and events atomically
+worker -> worker: Validate output file (AC2)
+worker -> ledger: Record result
+@enduml

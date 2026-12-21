@@ -1,0 +1,10 @@
+@startuml
+!include <C4/C4_Context>
+Person(owner,"Factory owner")
+System(tutti,"Tutti","Create jobs from a task list")
+System_Ext(model,"Browser model","On-device Prompt API")
+Rel(owner,tutti,"Create jobs from a task list")
+Rel(tutti,model,"Resolve automatic fields locally")
+System_Ext(agent,"Agent CLI","Writes the task file")
+Rel(tutti,agent,"Run the parent and children")
+@enduml

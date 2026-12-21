@@ -89,12 +89,24 @@
         "loops",
         "loop-active",
         "loop-stopped",
-        "loop-error"
+        "loop-error",
+        "generator",
+        "generator-review",
+        "tasks-pending",
+        "tasks-review",
+        "tasks-queued",
+        "tasks-empty",
+        "tasks-dismissed",
+        "tasks-invalid",
+        "tasks-error",
+        "tasks-busy",
+        "tasks-list"
       ],
       "requirements": [
         "L2-090",
         "L2-091",
         "L2-092",
+        "L2-093",
         "L2-055",
         "L2-056"
       ]

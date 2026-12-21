@@ -25,11 +25,12 @@ import {
   Skeleton,
   TextField,
   Textarea,
-  ToastService,
 } from '@tutti/components';
 import { FactoryStore } from '../../core/factory-store';
 import { JobMetadataGenerator } from '../../core/job-metadata-generator';
 import { JOB_KINDS } from '../../core/job-view';
+import { WorkflowConfirmation } from '../workflow-confirmation';
+import { WorkflowTaskList } from '../workflow-task-list/workflow-task-list';
 import { WorkflowLoopStatus } from '../workflow-loop-status/workflow-loop-status';
 import { cadence, intervalError, resolveInterval } from '../interval';
 import { WorkflowTemplates } from '../workflow-templates/workflow-templates';
@@ -75,6 +76,7 @@ type Submission = { id: string; definition: WorkflowDefinition; revision?: numbe
     WorkflowCanvas,
     WorkflowTemplates,
     WorkflowLoopStatus,
+    WorkflowTaskList,
   ],
   styleUrl: './workflow-page.scss',
   templateUrl: './workflow-page.html',
@@ -87,7 +89,7 @@ export class WorkflowPage {
   private readonly destroy = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly toasts = inject(ToastService);
+  private readonly confirmation = inject(WorkflowConfirmation);
   private readonly runId = this.route.paramMap.get('id');
   private readonly copyId = this.route.queryParamMap.get('from');
   private readonly templateId = this.route.queryParamMap.get('template');
@@ -106,6 +108,7 @@ export class WorkflowPage {
   protected readonly run = signal<WorkflowRun | undefined>(undefined);
   protected readonly loading = signal(false);
   protected readonly unavailable = signal('');
+  protected readonly stale = signal(false);
   protected readonly template = signal<WorkflowTemplate | undefined>(undefined);
   protected readonly operation = signal<Action | undefined>(undefined);
   protected readonly busy = computed(() => !!this.operation());
@@ -121,6 +124,13 @@ export class WorkflowPage {
     if (this.intervalState() === 'checking') return 'Checking interval…';
     return loop?.seconds ? cadence(loop.seconds) + ' · ' + this.intervalSource() : '';
   });
+  protected readonly modes = [
+    { value: 'auto', label: 'Automatically · up to 20' },
+    { value: 'review', label: 'After review · up to 20' },
+  ];
+  protected readonly needsReview = computed(() =>
+    this.run()?.taskLists?.some((b) => b.state === 'Review'),
+  );
   protected readonly scopes = [
     { value: 'branch', label: 'Loop and downstream jobs' },
     { value: 'prompt', label: 'Loop prompt only' },
@@ -174,6 +184,7 @@ export class WorkflowPage {
       next: (data) => {
         if (version !== this.requestVersion) return;
         this.loading.set(false);
+        this.stale.set(false);
         let active = false;
         if ('runs' in data) {
           this.runs.set(
@@ -182,13 +193,13 @@ export class WorkflowPage {
           this.loops.set(data.loops);
           active =
             data.loops.length > 0 ||
-            data.runs.some((r) => ['Running', 'Queued'].includes(r.status));
+            data.runs.some((r) => ['Running', 'Queued', 'Needs review'].includes(r.status));
         } else {
           if ('revision' in data) this.template.set(data);
           else if (this.runId) {
             this.run.set(data);
             active =
-              ['Running', 'Queued'].includes(data.status) ||
+              ['Running', 'Queued', 'Needs review'].includes(data.status) ||
               (!!data.schedule && !data.schedule.stopped);
           }
           if (!poll) {
@@ -204,6 +215,11 @@ export class WorkflowPage {
       error: (error: HttpErrorResponse) => {
         if (version !== this.requestVersion) return;
         this.loading.set(false);
+        if (poll && this.run() && (error.status === 0 || error.status >= 500)) {
+          this.stale.set(true);
+          this.refresh = setTimeout(() => this.load(true), 3000);
+          return;
+        }
         this.unavailable.set(
           error.status === 404 ? 'Workflow not found.' : 'Couldn’t load workflows.',
         );
@@ -215,6 +231,13 @@ export class WorkflowPage {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     void this.router.navigateByUrl(this.listing ? '/jobs' : '/workflows');
+  }
+
+  protected review(): void {
+    this.confirmation.dismiss();
+    const heading = this.host.nativeElement.querySelector<HTMLElement>('[data-review]');
+    heading?.focus({ preventScroll: true });
+    heading?.scrollIntoView({ block: 'start' });
   }
 
   protected copy(): void {
@@ -458,11 +481,10 @@ export class WorkflowPage {
         ),
       );
       if (this.destroy.destroyed) return;
-      this.toasts.show({
-        tone: 'success',
-        title: running ? 'Workflow started' : 'Template saved',
-        text: [saved.definition.title, submission.source].filter(Boolean).join(' · '),
-      });
+      this.confirmation.show(
+        running ? 'Workflow started' : 'Template saved',
+        [saved.definition.title, submission.source].filter(Boolean).join(' · '),
+      );
       await this.router.navigate(running ? ['/workflows', saved.id] : ['/workflows'], {
         replaceUrl: true,
       });

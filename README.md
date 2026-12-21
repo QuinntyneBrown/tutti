@@ -131,6 +131,34 @@ ticks while a previous run is active and makes at most one catch-up run
 after downtime. Use **Stop loop** on the run or in **Active loops** to end
 the schedule. Jobs already in the queue can still finish.
 
+### Create jobs from a task list
+
+On a job or loop card, select **Create jobs from tasks**. For example, enter
+“Write a test plan in `tests.md` and return one task per test case.” Tutti
+gives the agent a JSON schema for the task list in `TUTTI_OUTPUT_FILE`.
+Any project file you request is separate from that list.
+
+**Automatically** queues up to 20 jobs when the generator succeeds. Select
+**After review** to inspect the titles, kinds and prompts first. In the run,
+choose **Review tasks** to queue the list or dismiss it. An invalid list
+creates no jobs. Each task needs a title (up to 200 characters), a kind and
+a self-contained prompt (up to 8,192 characters). An example output file
+contains one task.
+
+```json
+{
+  "tasks": [
+    { "title": "Check rounding", "kind": "test", "prompt": "Test invoice totals with per-line rounding." }
+  ]
+}
+```
+
+Follow the generated jobs under their parent on the run page. Each starts
+after its parent and uses that job’s repository, ref and branch publishing
+setting. Existing connections stay as drawn. A loop waits for pending
+reviews and generated jobs before repeating. Templates keep the generator
+setting and start with a fresh list.
+
 ### Choose an agent for a job
 
 In **Settings**, use **Check again** to see which CLIs Tutti can run. The

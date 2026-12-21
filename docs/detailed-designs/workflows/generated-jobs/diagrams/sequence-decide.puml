@@ -1,0 +1,37 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor Owner
+box "Frontend — Tutti" #E0F2FE
+ participant WorkflowPage as page
+ participant JobMetadataGenerator as model
+end box
+box "Backend — Node API" #D1FADF
+ participant WorkflowEndpoints as api
+end box
+box "Backend — Workflows and jobs" #ECFDF3
+ participant WorkflowService as service
+ participant WorkflowTasks as tasks
+ participant JobWorker as worker
+ participant LocalLedger as ledger
+end box
+box "Backend — Storage" #FFF4E5
+ database "tutti.db" as db
+end box
+
+Owner -> page: Review tasks (L2-093 AC4)
+page -> api: Approve or dismiss run and card
+api -> service: Serialize with scheduler
+service -> tasks: Decide
+tasks -> db: Load stored review
+alt Dismiss
+ tasks -> db: Mark dismissed
+else Approve
+ tasks -> ledger: Create jobs with parent dependency
+ ledger -> db: Compare previous state and commit child IDs with events
+else Already decided
+ tasks --> api: Replay or conflict
+end
+api --> page: Refresh state or keep review and error
+@enduml

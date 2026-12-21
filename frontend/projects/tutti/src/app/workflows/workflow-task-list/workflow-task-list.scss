@@ -1,0 +1,58 @@
+.workflow-tasks {
+  margin-top: var(--space-6);
+  padding: var(--space-5);
+  font: var(--text-body-sm);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border-default);
+  background: var(--color-bg-surface);
+}
+.workflow-tasks__head,
+.workflow-tasks__title,
+.workflow-tasks__actions,
+.workflow-tasks__link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.workflow-tasks__head {
+  justify-content: space-between;
+}
+.workflow-tasks__title {
+  font: var(--text-label);
+  font-weight: var(--font-weight-semibold);
+  scroll-margin-top: var(--space-16);
+}
+.workflow-tasks__entry {
+  margin-top: var(--space-4);
+  border-top: 1px solid var(--color-border-default);
+  padding-top: var(--space-4);
+  overflow-wrap: anywhere;
+}
+.workflow-tasks__link {
+  color: inherit;
+  text-decoration: none;
+}
+.workflow-tasks__link:hover strong {
+  text-decoration: underline;
+}
+.workflow-tasks__name {
+  flex: 1;
+  min-width: 0;
+}
+.workflow-tasks p {
+  margin-top: var(--space-2);
+}
+.workflow-tasks__entry:not(.workflow-tasks__link) strong {
+  margin-inline-end: var(--space-2);
+}
+.workflow-tasks__prompt {
+  white-space: pre-wrap;
+}
+.workflow-tasks__muted {
+  font: var(--text-caption);
+  color: var(--color-fg-muted);
+}
+.workflow-tasks__error {
+  color: var(--color-danger-fg);
+}

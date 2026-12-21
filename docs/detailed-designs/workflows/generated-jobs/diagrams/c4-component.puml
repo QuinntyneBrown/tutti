@@ -1,0 +1,21 @@
+@startuml
+!include <C4/C4_Component>
+Container(web,"WorkflowPage","Angular")
+Container_Boundary(origin,"Tutti.Node") {
+ Component(api,"WorkflowEndpoints","Owner API","Checks session and request size")
+ Component(service,"WorkflowService","C#","Validates and starts runs")
+ Component(tasks,"WorkflowTasks","C#","Checks task output and handles owner decisions")
+ Component(records,"WorkflowTaskStore","C#","Waiting batches and child references")
+ Component(worker,"JobWorker","C#","Reads and validates agent output")
+ Component(ledger,"LocalLedger","C#","Creates child jobs atomically")
+}
+ContainerDb(db,"tutti.db","SQLite")
+Rel(web,api,"Run, approve or dismiss")
+Rel(api,service,"Validate owner action")
+Rel(service,tasks,"Process completed generators")
+Rel(tasks,records,"Check or update batch")
+Rel(worker,ledger,"Publish completion")
+Rel(tasks,ledger,"Record approved children")
+Rel(ledger,db,"Commit events and batch state")
+Rel(records,db,"Read local projection")
+@enduml

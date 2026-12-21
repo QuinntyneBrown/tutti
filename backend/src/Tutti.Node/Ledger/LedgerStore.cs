@@ -116,6 +116,7 @@ public sealed class LedgerStore(NodeDatabase database)
                 DELETE FROM ledger_covered;
                 DELETE FROM jobs;
                 DELETE FROM job_dependencies;
+                DELETE FROM workflow_generators;
                 DELETE FROM workflow_loops;
                 DELETE FROM workflow_runs;
                 DELETE FROM workflow_templates;

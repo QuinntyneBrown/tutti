@@ -19,6 +19,9 @@
         >
       } @else if (run()) {
         <button tutti-button (click)="copy()">Use as draft</button>
+        @if (needsReview()) {
+          <button tutti-button variant="primary" (click)="review()">Review tasks</button>
+        }
       } @else if (!loading() && !unavailable()) {
         @if (template()) {
           <button
@@ -92,6 +95,9 @@
       </div>
     }
   } @else {
+    @if (stale()) {
+      <p class="workflow__error" role="alert">Couldn’t refresh the run. Retrying…</p>
+    }
     @let error = problem();
     @if (error && !error.field) {
       <p class="workflow__error" role="alert">{{ error.message }}</p>
@@ -139,9 +145,8 @@
               <tutti-icon name="plus" />Loop
             </button>
           }
-          <span class="workflow__count"
-            >{{ cards().length }} {{ cards().length === 1 ? 'job' : 'jobs' }}</span
-          >
+          @let count = run()?.count ?? cards().length;
+          <span class="workflow__count">{{ count }} {{ count === 1 ? 'job' : 'jobs' }}</span>
           @if (!run()) {
             <button tutti-button variant="ghost" [disabled]="busy()" (click)="arrange()">
               Arrange
@@ -256,6 +261,24 @@
               />
             </tutti-form-field>
           }
+          @if (!run()) {
+            <tutti-checkbox
+              [checked]="!!c.generation"
+              [disabled]="busy()"
+              (checkedChange)="edit({ generation: $event ? 'auto' : undefined })"
+              >Create jobs from tasks</tutti-checkbox
+            >
+            @if (c.generation) {
+              <tutti-form-field label="Queue tasks">
+                <tutti-select
+                  [options]="modes"
+                  [value]="c.generation"
+                  (valueChange)="edit({ generation: $event === 'review' ? 'review' : 'auto' })"
+                  [disabled]="busy()"
+                />
+              </tutti-form-field>
+            }
+          }
           @if (run() ? c.after.length : others().length) {
             <fieldset class="workflow__deps">
               <legend>Runs after</legend>
@@ -330,5 +353,15 @@
         }
       </aside>
     </div>
+    @if (run(); as current) {
+      @for (batch of current.taskLists ?? []; track batch.parentId) {
+        <app-workflow-task-list
+          [batch]="batch"
+          [runId]="current.id"
+          [loop]="loop()?.id === batch.cardId"
+          (changed)="load(true)"
+        />
+      }
+    }
   }
 </tutti-page-layout>

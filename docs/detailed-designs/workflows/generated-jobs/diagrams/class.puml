@@ -1,0 +1,36 @@
+@startuml
+skinparam classAttributeIconSize 0
+class WorkflowCard {
+ generation: string
+}
+class WorkflowTaskBatch {
+ cardId: int
+ parentId: Guid
+ state: string
+}
+class WorkflowTaskItem {
+ title: string
+ kind: string
+ prompt: string
+ jobId: Guid
+ status: string
+}
+class WorkflowTasks {
+ Process()
+ Decide()
+}
+class WorkflowTaskStore {
+ Register()
+ Ready()
+ ForRun()
+ Transition()
+}
+WorkflowRun *-- "0..*" WorkflowTaskBatch
+WorkflowTaskBatch *-- "0..20" WorkflowTaskItem
+WorkflowTaskBatch --> WorkflowCard
+WorkflowService --> WorkflowTasks
+WorkflowTasks --> WorkflowTaskStore
+WorkflowTasks --> LocalLedger
+WorkflowStore --> WorkflowTaskStore
+WorkflowTaskItem --> "0..1" JobState
+@enduml

@@ -1,0 +1,83 @@
+@let list = batch();
+@let review = list.state === 'Review';
+@let count = list.tasks.length;
+<section class="workflow-tasks" [attr.aria-labelledby]="'tasks-' + list.cardId">
+  <div class="workflow-tasks__head">
+    <h2
+      [id]="'tasks-' + list.cardId"
+      class="workflow-tasks__title"
+      tabindex="-1"
+      [attr.data-review]="review ? '' : null"
+    >
+      <tutti-icon name="workflow" />Tasks from {{ loop() ? 'Loop' : 'Job' }} {{ list.cardId }}
+    </h2>
+    @if (review) {
+      <div class="workflow-tasks__actions">
+        <button
+          tutti-button
+          [disabled]="!!busy()"
+          [busy]="busy() === 'dismiss'"
+          (click)="decide('dismiss')"
+        >
+          Dismiss
+        </button>
+        <button
+          tutti-button
+          variant="primary"
+          [disabled]="!!busy()"
+          [busy]="busy() === 'approve'"
+          (click)="decide('approve')"
+        >
+          @if (busy() === 'approve') {
+            Queuing…
+          } @else {
+            Queue {{ count }} {{ count === 1 ? 'job' : 'jobs' }}
+          }
+        </button>
+      </div>
+    } @else if (list.state === 'Queued') {
+      <span class="workflow-tasks__muted">{{ count }} {{ count === 1 ? 'task' : 'tasks' }}</span>
+    }
+  </div>
+  @switch (list.state) {
+    @case ('Review') {
+      @if (error()) {
+        <p class="workflow-tasks__error" role="alert">{{ error() }}</p>
+      }
+      @for (task of list.tasks; track $index) {
+        <div class="workflow-tasks__entry">
+          <strong>{{ task.title }}</strong>
+          <span class="workflow-tasks__muted">{{ task.kind }}</span>
+          <p class="workflow-tasks__prompt">{{ task.prompt }}</p>
+        </div>
+      }
+    }
+    @case ('Queued') {
+      @for (task of list.tasks; track task.jobId) {
+        <a class="workflow-tasks__entry workflow-tasks__link" [routerLink]="['/jobs', task.jobId]">
+          <strong class="workflow-tasks__name">{{ task.title }}</strong>
+          <span class="workflow-tasks__muted">{{ task.status }}</span>
+          <tutti-icon name="arrow-right" />
+        </a>
+      }
+    }
+    @case ('Waiting') {
+      <p class="workflow-tasks__muted" role="status">Waiting for the task list…</p>
+    }
+    @case ('Empty') {
+      <p class="workflow-tasks__muted">No tasks returned.</p>
+    }
+    @case ('Dismissed') {
+      <p class="workflow-tasks__muted">Tasks dismissed.</p>
+    }
+    @case ('Cancelled') {
+      <p class="workflow-tasks__muted">Task generation cancelled.</p>
+    }
+    @case ('Failed') {
+      <p class="workflow-tasks__error">
+        Task generation failed. <a [routerLink]="['/jobs', list.parentId]">View the job</a> for
+        details.
+      </p>
+    }
+  }
+</section>

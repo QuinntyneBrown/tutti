@@ -35,6 +35,12 @@ public static class WorkflowEndpoints
         routes.MapPost("/loops/{id:guid}/stop", (Guid id, WorkflowService service) =>
             service.Stop(id) ? Results.NoContent() : Results.NotFound());
 
+        var tasks = routes.MapGroup("/{id:guid}/tasks/{cardId:int}");
+        tasks.MapPost("/approve", (Guid id, int cardId, WorkflowService service) =>
+            service.Decide(id, cardId, approve: true) ? Results.NoContent() : Results.NotFound());
+        tasks.MapPost("/dismiss", (Guid id, int cardId, WorkflowService service) =>
+            service.Decide(id, cardId, approve: false) ? Results.NoContent() : Results.NotFound());
+
         var templates = routes.MapGroup("/templates");
         templates.MapGet("", (WorkflowTemplates store) => Results.Ok(store.List()));
         templates.MapGet("/{id:guid}", (Guid id, WorkflowTemplates store) =>

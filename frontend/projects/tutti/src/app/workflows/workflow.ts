@@ -2,6 +2,7 @@ import type { JobStatus } from '../core/jobs-store';
 
 export interface WorkflowCard {
   loop?: WorkflowLoop;
+  generation?: 'auto' | 'review';
   id: number;
   x: number;
   y: number;
@@ -23,7 +24,15 @@ export interface WorkflowSummary {
   count: number;
   status: string;
 }
+export interface WorkflowTaskBatch {
+  parentId: string;
+  cardId: number;
+  state: 'Waiting' | 'Review' | 'Queued' | 'Empty' | 'Dismissed' | 'Failed' | 'Cancelled';
+  tasks: { title: string; kind: string; prompt: string; jobId?: string; status?: JobStatus }[];
+}
 export interface WorkflowRun {
+  taskLists?: WorkflowTaskBatch[];
+  count?: number;
   schedule?: WorkflowSchedule;
   id: string;
   definition: WorkflowDefinition;

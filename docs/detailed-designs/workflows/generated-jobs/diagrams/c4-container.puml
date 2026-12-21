@@ -1,0 +1,14 @@
+@startuml
+!include <C4/C4_Container>
+Person(owner,"Factory owner")
+System_Boundary(tutti,"Tutti") {
+ Container(web,"Browser","Angular","Builds and follows workflows")
+ Container(node,"Originating node",".NET","Checks owner requests and validates graphs")
+ ContainerDb(db,"Node database","SQLite","Local workflow data and job ledger")
+ Container(peers,"Peer nodes",".NET","Run eligible jobs")
+}
+Rel(owner,web,"Create jobs from a task list")
+Rel(web,node,"Read and change workflows","Owner API")
+Rel(node,db,"Store definitions and job references")
+Rel(node,peers,"Share job events only","Mesh")
+@enduml

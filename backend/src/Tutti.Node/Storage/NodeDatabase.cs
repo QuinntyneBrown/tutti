@@ -191,6 +191,20 @@ public sealed class NodeDatabase(IAppDataPaths paths)
         );
         CREATE INDEX ix_workflow_loops_due ON workflow_loops (next_at) WHERE stopped = 0;
         """,
+        // L2-093. Only the node that created this run may act on a task list.
+        """
+        CREATE TABLE workflow_generators (
+            parent_id   TEXT PRIMARY KEY,
+            run_id      TEXT NOT NULL,
+            card_id     INTEGER NOT NULL,
+            mode        TEXT NOT NULL,
+            state       TEXT NOT NULL DEFAULT 'Waiting',
+            tasks       TEXT NOT NULL DEFAULT '[]',
+            UNIQUE (run_id, card_id)
+        );
+        CREATE INDEX ix_workflow_generators_pending ON workflow_generators (parent_id) WHERE state = 'Waiting';
+        CREATE INDEX ix_workflow_generators_review ON workflow_generators (run_id) WHERE state = 'Review';
+        """,
     ];
 
     public SqliteConnection Open()

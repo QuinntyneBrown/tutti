@@ -184,3 +184,4 @@ Run on 2026-12-19:
 - 2026-12-21 · Added the workflow card, connection ports, canvas, inspector and Workflows shortcut using existing tokens.
 - 2026-12-21 · Added the workflow template row, inline delete confirmation and save actions to cards and forms.
 - 2026-12-21 · Documented loop cards, interval feedback, repeat scope and the active schedule.
+- 2026-12-21 · Added task generation controls and review and result rows for workflow jobs.

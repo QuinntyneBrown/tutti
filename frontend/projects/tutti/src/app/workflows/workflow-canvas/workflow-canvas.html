@@ -45,11 +45,14 @@
         <span class="workflow-card__label">
           @if (card.loop; as loop) {
             <tutti-icon name="clock" />Loop {{ card.id }}
-            @if (loop.seconds && !run()) {
+            @if (loop.seconds && !run() && !card.generation) {
               <span class="workflow-card__time">· {{ duration(loop.seconds, true) }}</span>
             }
           } @else {
             <tutti-icon name="git-branch" />Job {{ card.id }}
+          }
+          @if (card.generation) {
+            · Tasks
           }
           @if (status().get(card.id); as state) {
             <span>{{ state }}</span>

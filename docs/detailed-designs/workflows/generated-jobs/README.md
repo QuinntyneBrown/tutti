@@ -1,0 +1,57 @@
+# Create jobs from a task list
+
+## Overview
+
+A task generator is a job whose answer is a file of structured tasks. The owner enables it on a job or loop and chooses automatic queuing or review. A batch is the single list produced by one job in one run. Each accepted task becomes a regular job with a link to its parent. The originating computer handles the batch even when a peer does the work.
+
+## Description
+
+**Editor.** The Create jobs from tasks checkbox sets WorkflowCard.Generation to `auto` or `review`. Clearing it returns the card to ordinary execution. Templates and new drafts carry only this choice. The inspector shows the 20-task limit. The run list includes outstanding reviews ahead of the latest 100 runs and shows each run once. The run header moves keyboard focus to the first outstanding review. WorkflowTaskList displays each title, kind and full prompt for review, then job links and live status after dispatch.
+
+**Output contract.** WorkflowDefinition.Plan gives a marked card a JobOutputSpec with the WorkflowTasks schema. The existing JobWorker preamble tells the agent to write its answer to `TUTTI_OUTPUT_FILE`. The job prompt stays intact. The output is a JSON object with one tasks array of zero to 20 entries. Each entry has a title up to 200 characters, an existing job kind and a self-contained prompt up to 8,192 characters. The worker checks the file size, masks secrets and validates the schema under L2-065 and L2-066. The originating node checks the same schema and validates every draft before queuing. Extra fields are refused. Generated jobs inherit the original repository, ref and publishing choice. The task output cannot request new authority.
+
+**Processing.** WorkflowService registers one waiting batch per generator in the same SQLite transaction as its parent job. WorkflowScheduler invokes WorkflowService.Tick. WorkflowTasks finds terminal parents through the local job projection. Failed and cancelled jobs never produce children. A successful, valid batch with no tasks finishes empty. A batch needing review is stored locally with no child IDs. Automatic lists go straight to dispatch. Each iteration of a loop creates its own batch. Open reviews and unfinished children keep the prior run active. Existing graph links still depend on the explicitly connected jobs.
+
+**Review.** Owner POSTs to `/api/workflows/{runId}/tasks/{cardId}/approve` and `/dismiss` identify the stored list. The server uses the stored values for every decision. Approving sends the whole batch through the dispatch path. Dismissal is final for that batch. Same-action retries are harmless. A competing decision gets a conflict. The page retains the tasks if a request fails. Opening a review dismisses the last workflow confirmation. Transient refresh failures show an alert and retry after three seconds.
+
+**Durability.** WorkflowService serializes decisions and ticks. Each child has a fresh ID and deduplication key, depends on the parent and has no output schema or generator registration. LocalLedger.RecordBatch writes each child event and updates the batch conditionally from its prior state in one transaction. A failed write leaves the original state for a retry. Only the originating node has the registration. On restart it resumes waiting and review batches. WorkflowStore combines batch states and projected child jobs with the original graph to compute run status and counts. Leaving the factory removes all registrations.
+
+## Requirements
+
+| L2 ID | Refines (L1) | Requirement |
+| --- | --- | --- |
+| [L2-093](../../../specs/L2.md#l2-093-jobs-from-workflow-tasks) | [L1-026](../../../specs/L1.md#l1-026-workflows) | The owner shall be able to mark a job as a task generator, turn its structured task list into follow-up jobs and follow the results in the same workflow. |
+
+## Diagrams
+
+The worker can run on another computer.
+
+![Context](diagrams/c4-context.png)
+
+Only the originating computer owns the batch.
+
+![Containers](diagrams/c4-container.png)
+
+The workflow service coordinates ticks and decisions.
+
+![Components](diagrams/c4-component.png)
+
+A batch joins one generator to at most 20 tasks.
+
+![Structure](diagrams/class.png)
+
+Registration is part of the parent job transaction.
+
+![Register](diagrams/sequence-register.png)
+
+The originating node accepts a complete task list or none of it.
+
+![Process](diagrams/sequence-process.png)
+
+Review uses only the batch stored on the node.
+
+![Decide](diagrams/sequence-decide.png)
+
+The owner can inspect each job after the workflow has finished.
+
+![Follow](diagrams/sequence-follow.png)

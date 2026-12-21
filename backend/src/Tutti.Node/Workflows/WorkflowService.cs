@@ -5,9 +5,9 @@ using Tutti.Node.Ledger;
 
 namespace Tutti.Node.Workflows;
 
-/// <summary>Coordinates owner actions and scheduled runs on this node (L2-090, L2-092).</summary>
+/// <summary>Coordinates owner actions and scheduled runs on this node (L2-090, L2-092, L2-093).</summary>
 public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules schedules, LocalLedger ledger,
-    CurrentFactory factory, TimeProvider time, ILogger<WorkflowService> logger)
+    WorkflowTasks tasks, CurrentFactory factory, TimeProvider time, ILogger<WorkflowService> logger)
 {
     private readonly Lock _gate = new();
 
@@ -39,11 +39,21 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
         lock (_gate) return schedules.Stop(id);
     }
 
+    public bool Decide(Guid id, int cardId, bool approve)
+    {
+        lock (_gate)
+        {
+            var member = factory.Membership ?? throw new WorkflowException("Join a factory first.", conflict: true);
+            return tasks.Decide(member, id, cardId, approve);
+        }
+    }
+
     public void Tick()
     {
         lock (_gate)
         {
             if (factory.Membership is not { } member) return;
+            tasks.Process(member);
             var now = time.GetUtcNow();
             foreach (var schedule in schedules.Active(now))
             {
@@ -58,7 +68,7 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
         var last = store.Get(schedule.LastRunId);
         if (last is null) return;
         var next = schedule.Advance(now);
-        if (last.Status is "Queued" or "Running")
+        if (last.Status is "Queued" or "Running" or "Needs review")
         {
             schedules.Skip(next);
             return;
@@ -104,6 +114,7 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
         {
             if (factory.Membership != member) throw new WorkflowException("Factory membership changed.", conflict: true);
             store.Insert(connection, tx, run);
+            WorkflowTaskStore.Register(connection, tx, run);
             if (schedule is not null) WorkflowSchedules.Save(connection, tx, schedule);
         });
     }

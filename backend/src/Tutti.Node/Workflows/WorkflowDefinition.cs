@@ -7,7 +7,7 @@ namespace Tutti.Node.Workflows;
 // Deliberately narrower than a job draft. The node owns IDs, dependencies and deduplication keys.
 public sealed record WorkflowRequest(Guid Id, WorkflowDefinition Definition);
 public sealed record WorkflowCard(int Id, int X, int Y, string Title, string Prompt, string Kind, int[] After,
-    JobRepository? Repository = null, bool PushBranch = false, WorkflowLoop? Loop = null);
+    JobRepository? Repository = null, bool PushBranch = false, WorkflowLoop? Loop = null, string? Generation = null);
 
 public sealed record WorkflowLoop(string Interval, int Seconds, string Scope)
 {
@@ -75,7 +75,10 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards)
             }
             visiting.Remove(card.Id);
             seen.Add(card.Id);
-            plan.Add((card, parsed.Draft!));
+            if (card.Generation is not (null or "auto" or "review"))
+                throw new WorkflowException($"Choose how job {card.Id} should queue tasks.");
+            var draft = parsed.Draft!;
+            plan.Add((card, card.Generation is null ? draft : draft with { Output = WorkflowTasks.Output }));
         }
     }
 }
