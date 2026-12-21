@@ -1,0 +1,19 @@
+@startuml
+!include <C4/C4_Component>
+Container(web,"WorkflowPage","Angular")
+Container_Boundary(node,"Tutti.Node") {
+ Component(api,"WorkflowFileEndpoints","ASP.NET Core","Handles owner requests")
+ Component(file,"WorkflowFile","C#","Versioned JSON")
+ Component(templates,"WorkflowTemplates","C#","Reads a template")
+ Component(store,"WorkflowStore","C#","Finds the original source")
+ Component(validate,"WorkflowDefinition and WorkflowParameters","C#","Check graph and parameter rules")
+}
+ContainerDb(db,"tutti.db","SQLite")
+Rel(web,api,"Upload or download")
+Rel(api,file,"Read or write")
+Rel(api,validate,"Validate")
+Rel(api,templates,"Get template")
+Rel(api,store,"Get source")
+Rel(templates,db,"Read definition")
+Rel(store,db,"Follow loop to original run")
+@enduml

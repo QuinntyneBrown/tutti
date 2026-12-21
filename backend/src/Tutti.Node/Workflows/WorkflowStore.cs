@@ -49,6 +49,28 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
         cmd.ExecuteNonQuery();
     }
 
+    // A repeat may hold only a branch with launch values expanded. Export the full original
+    // graph, selecting its unexpanded source whenever it has parameters (L2-098 AC2).
+    internal (WorkflowDefinition Definition, bool ReuseTitles)? OriginalDefinition(Guid id)
+    {
+        using var connection = database.Open();
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = """
+            SELECT COALESCE(original.source, original.definition),
+                   original.source IS NULL OR EXISTS (
+                       SELECT 1 FROM workflow_templates WHERE definition = original.source
+                   )
+            FROM workflow_runs r
+            JOIN workflow_runs original ON original.id = COALESCE(r.loop_id, r.id)
+            WHERE r.id = $id;
+            """;
+        cmd.Parameters.AddWithValue("$id", id.ToString());
+        using var reader = cmd.ExecuteReader();
+        if (!reader.Read()) return null;
+        return (JsonSerializer.Deserialize<WorkflowDefinition>(reader.GetString(0), WorkflowDefinition.Json)!,
+            reader.GetBoolean(1));
+    }
+
     public WorkflowRun? Get(Guid id)
     {
         using var connection = database.Open();

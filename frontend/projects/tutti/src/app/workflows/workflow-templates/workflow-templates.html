@@ -34,14 +34,30 @@
             </button>
           </div>
         } @else {
-          <button
-            tutti-icon-button
-            [label]="'Delete template ' + item.title"
-            [disabled]="deleting() || !!error()"
-            (click)="confirming.set(item.id)"
-          >
-            <tutti-icon name="trash-2" />
-          </button>
+          @let downloading = files.active() === item.id;
+          <div class="templates__files">
+            <button
+              tutti-icon-button
+              [label]="(downloading ? 'Downloading template ' : 'Download template ') + item.title"
+              [disabled]="!!files.active() || deleting()"
+              [attr.aria-busy]="downloading || null"
+              (click)="files.download(item.id, true)"
+            >
+              @if (downloading) {
+                <tutti-spinner />
+              } @else {
+                <tutti-icon name="download" />
+              }
+            </button>
+            <button
+              tutti-icon-button
+              [label]="'Delete template ' + item.title"
+              [disabled]="deleting() || !!error() || downloading"
+              (click)="confirming.set(item.id)"
+            >
+              <tutti-icon name="trash-2" />
+            </button>
+          </div>
         }
       </div>
     }

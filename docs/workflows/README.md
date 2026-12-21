@@ -1,0 +1,28 @@
+# Workflows
+
+These files contain the two reusable workflows saved in Tutti. Choose a file and save the raw JSON, or use the copy in a local checkout.
+
+| Workflow | Jobs | Required input | What it does |
+|---|---:|---|---|
+| [Family Day Planning](family-day-planning.workflow.json) | 10 | `PostalCode` | Finds local activities, checks sources and publishes `family-day.json` as a job artifact. |
+| [Software Development](software-development.workflow.json) | 12 | `repoDisplayName` | Creates a GitHub repository from `QuinntyneBrown/bozza`, designs the application and queues implementation tasks. |
+
+## Open a file
+
+1. From **Jobs → Workflows**, choose **Upload workflow** and select a `.workflow.json` file.
+2. Review the draft. Inspect prompts, parameter defaults, repository access, branch pushes, loops and any jobs that generate more jobs. Opening the file starts nothing.
+3. Choose **Save as template** for a new copy, even if a template has the same title. To start immediately, choose **Run workflow**, check the parameter values and confirm the run.
+
+Family Day Planning uses the local date at the supplied postal code by default. The shared copy omits the household postal code. Change the search radii, ages or interests as needed. Set `DayTripKm` to `0` to skip day trips. Job 10 accepts optional prior listings. Download the finished inventory under **Artifacts** on that job or its run. Review the coverage gaps and availability checks before travelling.
+
+Software Development defaults to a **public** repository with a kebab-case name. Set `repoVisibility` to `private` for a private repository. Supply a project brief or keep `AUTO` for drafting. The jobs use GitHub, Magic Patterns, the repository skills and a checkout under `~/projects`. Running this workflow can create external resources, push code and queue more jobs. Check the account and access first.
+
+## Share a copy
+
+Use the download icon beside a template or **Download workflow** in a draft or run. Editing a draft before downloading it leaves the saved template intact. A run exports the original graph, even for a partial loop repeat. Run-specific input bindings, jobs, schedules and artifacts stay on the node.
+
+Tutti can generate titles from the values used at launch. When a parameterized run has no identical saved template, its download uses the original prompts to name the workflow and jobs. Download the template directly to keep its saved titles.
+
+Files contain the full titles, prompts, defaults and repository addresses. Remove private details before committing or sending a file. To update a shared copy, download the template, review the diff, clear personal defaults and reopen the file in Tutti.
+
+Tutti accepts UTF-8 JSON up to 1 MiB. Version 1 contains `"format": "tutti.workflow"`, `"version": 1` and a `definition` object. IDs inside `definition.cards` link cards within the graph. The [file design](../detailed-designs/workflows/workflow-files/README.md) describes the validation rules and owner API.

@@ -2,12 +2,13 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { Button, Icon, IconButton, Skeleton } from '@tutti/components';
+import { Button, Icon, IconButton, Skeleton, Spinner } from '@tutti/components';
 import { templatesUrl, type WorkflowTemplateSummary } from '../workflow';
+import { WorkflowFiles } from '../workflow-files';
 
 @Component({
   selector: 'app-workflow-templates',
-  imports: [Button, Icon, IconButton, RouterLink, Skeleton],
+  imports: [Button, Icon, IconButton, RouterLink, Skeleton, Spinner],
   templateUrl: './workflow-templates.html',
   styleUrl: './workflow-templates.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -15,6 +16,7 @@ import { templatesUrl, type WorkflowTemplateSummary } from '../workflow';
 export class WorkflowTemplates {
   private readonly http = inject(HttpClient);
   private readonly destroy = inject(DestroyRef);
+  protected readonly files = inject(WorkflowFiles);
   protected readonly templates = signal<WorkflowTemplateSummary[]>([]);
   protected readonly confirming = signal('');
   protected readonly loading = signal(false);

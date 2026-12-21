@@ -12,6 +12,7 @@ export const ACTIONS_ICONS = {
   square: [{ rect: [3, 3, 18, 18, 2] }],
   // Retry (MP JobDetailDrawer).
   'rotate-ccw': [{ path: 'M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8' }, { path: 'M3 3v5h5' }],
-  // Download certificate (MP Settings Network).
+  // File transfers in Workflows, Jobs and Settings.
+  upload: [{ path: 'M12 15V3' }, { path: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4' }, { path: 'm7 8 5-5 5 5' }],
   download: [{ path: 'M12 15V3' }, { path: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4' }, { path: 'm7 10 5 5 5-5' }],
 } satisfies Record<string, readonly IconShape[]>;

@@ -1,0 +1,35 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor Owner
+box "Frontend — Tutti" #E0F2FE
+ participant WorkflowPage as page
+ participant Browser as browser
+end box
+box "Backend — Node API" #D1FADF
+ participant WorkflowFileEndpoints as api
+end box
+box "Backend — Workflows" #ECFDF3
+ participant "Graph and parameter rules" as graph
+end box
+
+Owner -> page: Upload workflow
+page -> browser: Choose JSON file
+browser --> page: Selected file
+page -> api: POST raw bytes (L2-098 AC4)
+api -> api: Check owner, size, schema and version
+api -> graph: Check cards and parameters
+alt Rejected
+ api --> page: Error and status
+ page --> Owner: Allow another selection
+else Accepted
+ api --> page: Definition
+ page -> page: Open fresh draft (L2-098 AC3)
+ page --> Owner: Review and edit
+ opt Explicit owner action
+  Owner -> page: Save as template or run
+  page -> page: Follow normal save or launch flow
+ end
+end
+@enduml

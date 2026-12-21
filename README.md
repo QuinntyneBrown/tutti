@@ -112,6 +112,17 @@ the original and **Save as new** keeps both. Deleting a template leaves
 previous runs intact. Templates stay on this computer until you delete
 them or leave the factory.
 
+### Upload or download a workflow
+
+In **Workflows**, choose **Upload workflow** and select a JSON file up to
+1 MiB. Tutti opens an editable draft. Review the prompts and repository
+settings, then choose **Save as template** to keep a new copy or **Run
+workflow** to start it. Try the [two example workflows](docs/workflows/README.md).
+
+Use the download icon beside a template, or **Download workflow** in the
+editor or on a run. Files include prompts and defaults. Check for private
+information before sharing.
+
 ### Choose values for each run
 
 Open **Workflow parameters** above the canvas for a shared input, or
@@ -255,6 +266,7 @@ and [hosting on macOS](docs/hosting-macos.md).
 | [`docs/detailed-designs/`](docs/detailed-designs/) | Detailed designs |
 | [`docs/design-system/`](docs/design-system/) | Design system |
 | [`docs/issues/`](docs/issues/README.md) | Numbered Markdown issues |
+| [`docs/workflows/`](docs/workflows/README.md) | Workflows ready to upload |
 | [`docs/client-api/`](docs/client-api/README.md) | The client API reference and its OpenAPI document |
 | [`docs/adr/`](docs/adr/) | Architecture decision records |
 

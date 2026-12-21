@@ -142,7 +142,7 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 | [Empty and error states](patterns/empty-and-error-states.html) | Left-aligned states inside panels; alone and isolated |
 | [Navigation and page structure](patterns/navigation.html) | One factory page, the welcome page, overlays on top |
 | [Dialogs and overlays](patterns/dialogs-and-overlays.html) | Dialog vs drawer; scrim, focus, Escape |
-| [Data tables and lists](patterns/data-tables-and-lists.html) | Computers table, job list, activity feed, [artifact downloads](patterns/data-tables-and-lists.html#artifacts) |
+| [Data tables and lists](patterns/data-tables-and-lists.html) | Computers table, job list, activity feed, [artifact downloads](patterns/data-tables-and-lists.html#artifacts), [workflow files](patterns/data-tables-and-lists.html#workflow-files) |
 | [Notifications](patterns/notifications.html) | Toast vs banner; tone, persistence, actions |
 | [Content and tone](patterns/content-and-tone.html) | Voice, verbs, numbers, the error formula |
 
@@ -188,3 +188,4 @@ Run on 2026-12-19:
 - 2026-12-21 · Added shared and job parameter fields, insert controls and a run dialog with a prompt preview. All use existing tokens.
 - 2026-12-21 · Added grouped artifact downloads to Data tables and lists for Job Detail and Workflows. Existing type, space, button, border and feedback tokens cover all states. Underline producer links to distinguish them without colour.
 - 2026-12-21 · [Description lists](components/description-list.html#variants) and job prompts wrap long values inside their columns, including file paths and JSON.
+- 2026-12-21 · Added upload and download icons and extended the workflow list pattern to cover file selection, template actions and draft review.

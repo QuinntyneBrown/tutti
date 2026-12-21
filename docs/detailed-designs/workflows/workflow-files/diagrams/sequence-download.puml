@@ -1,0 +1,38 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor Owner
+box "Frontend — Tutti" #E0F2FE
+ participant WorkflowPage as page
+ participant Browser as browser
+end box
+box "Backend — Node API" #D1FADF
+ participant WorkflowFileEndpoints as api
+end box
+box "Backend — Workflows" #ECFDF3
+ participant "Graph and parameter rules" as graph
+end box
+
+box "Backend — Storage" #FFF4E5
+ database "tutti.db" as db
+end box
+Owner -> page: Download workflow
+alt Template
+ page -> api: GET template download (L2-098 AC1)
+ api -> db: Get definition
+else Run
+ page -> api: GET run download (L2-098 AC2)
+ api -> db: Get original source or definition
+else Draft
+ page -> api: POST current definition (L2-098 AC1)
+end
+api -> graph: Check definition
+alt Available and valid
+ api --> page: JSON attachment
+ page -> browser: Save file and release URL
+else Failure
+ api --> page: Status and reason
+ page --> Owner: Keep page and allow retry (L2-098 AC5)
+end
+@enduml

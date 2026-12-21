@@ -1,9 +1,9 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   Injector,
-  type OnInit,
   afterNextRender,
   computed,
   inject,
@@ -49,7 +49,7 @@ function path(from: WorkflowCard, end: Point): string {
     '(drop)': 'drop($event)',
   },
 })
-export class WorkflowCanvas implements OnInit {
+export class WorkflowCanvas {
   readonly cards = input.required<WorkflowCard[]>();
   readonly selected = input.required<number>();
   readonly run = input<WorkflowRun>();
@@ -98,24 +98,26 @@ export class WorkflowCanvas implements OnInit {
       : '';
   });
 
-  ngOnInit(): void {
-    // Saved positions can all be outside the first screen, especially on a phone.
-    this.reveal(this.selected());
+  constructor() {
+    // The graph also changes size when the editor moves below it or fields expand.
+    // Measure the actual canvas, including its first layout, after those changes.
+    const observer = new ResizeObserver(() => this.scrollToCard(this.selected()));
+    observer.observe(this.host.nativeElement);
+    inject(DestroyRef).onDestroy(() => observer.disconnect());
   }
 
   reveal(id: number): void {
-    afterNextRender(
-      () => {
-        const host = this.host.nativeElement;
-        const card = this.cards().find((c) => c.id === id);
-        if (!card) return;
-        const offset = (pos: number, size: number, scroll: number, span: number) =>
-          pos < scroll + 20 || pos + size > scroll + span - 20 ? pos + (size - span) / 2 : scroll;
-        host.scrollLeft = offset(card.x, CARD_WIDTH, host.scrollLeft, host.clientWidth);
-        host.scrollTop = offset(card.y, CARD_HEIGHT, host.scrollTop, host.clientHeight);
-      },
-      { injector: this.injector },
-    );
+    afterNextRender(() => this.scrollToCard(id), { injector: this.injector });
+  }
+
+  private scrollToCard(id: number): void {
+    const host = this.host.nativeElement;
+    const card = this.cards().find((c) => c.id === id);
+    if (!card) return;
+    const offset = (pos: number, size: number, scroll: number, span: number) =>
+      pos < scroll + 20 || pos + size > scroll + span - 20 ? pos + (size - span) / 2 : scroll;
+    host.scrollLeft = offset(card.x, CARD_WIDTH, host.scrollLeft, host.clientWidth);
+    host.scrollTop = offset(card.y, CARD_HEIGHT, host.scrollTop, host.clientHeight);
   }
 
   cancel(): void {

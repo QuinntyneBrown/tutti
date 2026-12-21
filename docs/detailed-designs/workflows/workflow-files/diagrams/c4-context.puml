@@ -1,0 +1,8 @@
+@startuml
+!include <C4/C4_Context>
+Person(owner,"Owner","Reviews workflows before running them")
+System(tutti,"Tutti","Opens and downloads workflow definitions")
+System_Ext(files,"Owner’s files","Stores a portable JSON file")
+Rel(owner,tutti,"Selects an upload or download")
+Rel(tutti,files,"Reads or writes one file through the browser")
+@enduml

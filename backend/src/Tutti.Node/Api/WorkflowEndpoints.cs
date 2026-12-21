@@ -8,6 +8,8 @@ namespace Tutti.Node.Api;
 
 public static class WorkflowEndpoints
 {
+    internal const int BodyLimit = 1024 * 1024;
+
     public static RouteGroupBuilder MapWorkflowEndpoints(this RouteGroupBuilder api)
     {
         var routes = api.MapGroup("/workflows").RequireOwner();
@@ -22,6 +24,7 @@ public static class WorkflowEndpoints
             catch (WorkflowException ex) { return Results.Problem(statusCode: ex.Conflict ? 409 : 400, title: ex.Message); }
         });
         routes.MapRunArtifacts();
+        routes.MapWorkflowFiles();
         routes.MapGet("", (WorkflowStore store) => Results.Ok(store.Recent()));
         routes.MapGet("/{id:guid}", (Guid id, WorkflowStore store) =>
             store.Get(id) is { } run ? Results.Ok(run) : Results.NotFound());
@@ -56,14 +59,15 @@ public static class WorkflowEndpoints
         return api;
     }
 
-    private static async Task<IResult> Read<T>(HttpContext context, Func<T, IResult> submit)
+    internal static async Task<IResult> Read<T>(HttpContext context, Func<T, IResult> submit,
+        JsonSerializerOptions? options = null)
     {
-        var (document, error) = await JsonBody.ReadAsync(context, 1024 * 1024);
+        var (document, error) = await JsonBody.ReadAsync(context, BodyLimit);
         if (error is not null) return error;
         using (document)
         {
             T? request;
-            try { request = document!.Deserialize<T>(WorkflowDefinition.Json); }
+            try { request = document!.Deserialize<T>(options ?? WorkflowDefinition.Json); }
             catch (JsonException) { return Results.Problem(statusCode: 400, title: "Check the workflow fields."); }
             return request is null ? Results.BadRequest() : submit(request);
         }

@@ -123,7 +123,16 @@
         "artifacts-loading",
         "artifacts-error",
         "artifact-busy",
-        "artifact-error"
+        "artifact-error",
+        "file-uploading",
+        "file-invalid",
+        "file-template-busy",
+        "file-template-error",
+        "file-draft",
+        "file-downloading",
+        "file-error",
+        "file-run-busy",
+        "file-run-error"
       ],
       "requirements": [
         "L2-090",
@@ -135,7 +144,8 @@
         "L2-055",
         "L2-056",
         "L2-096",
-        "L2-097"
+        "L2-097",
+        "L2-098"
       ]
     },
     {

@@ -18,7 +18,7 @@ public sealed record JobOutputSpec
 }
 
 /// <summary>A git repository and ref for the job's workspace (L2-020, L2-029).</summary>
-public sealed record JobRepository(string Url, string? Ref);
+public sealed record JobRepository(string Url, string? Ref = null);
 
 /// <summary>What the user asked for: the body of <c>JobCreated</c> (L2-020).</summary>
 public sealed record JobDraft

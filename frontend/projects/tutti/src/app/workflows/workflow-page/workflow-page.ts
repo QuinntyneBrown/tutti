@@ -31,6 +31,7 @@ import { JobMetadataGenerator } from '../../core/job-metadata-generator';
 import { JOB_KINDS } from '../../core/job-view';
 import { ArtifactList } from '../../jobs/artifact-list/artifact-list';
 import { WorkflowConfirmation } from '../workflow-confirmation';
+import { UploadedWorkflow, WorkflowFiles } from '../workflow-files';
 import { WorkflowTaskList } from '../workflow-task-list/workflow-task-list';
 import { WorkflowLoopStatus } from '../workflow-loop-status/workflow-loop-status';
 import { cadence, intervalError, resolveInterval } from '../interval';
@@ -80,6 +81,7 @@ type Submission = {
 
 @Component({
   selector: 'app-workflow-page',
+  providers: [WorkflowFiles],
   imports: [
     Button,
     Checkbox,
@@ -122,7 +124,11 @@ export class WorkflowPage {
   private requestVersion = 0;
 
   protected readonly factory = inject(FactoryStore);
+  protected readonly files = inject(WorkflowFiles);
   protected readonly metadata = inject(JobMetadataGenerator);
+  protected readonly imported: boolean;
+  protected readonly manualTitle = computed(() => this.imported || this.metadata.manualTitle());
+  protected readonly manualKind = computed(() => this.imported || this.metadata.manualKind());
   protected readonly canvas = viewChild(WorkflowCanvas);
   protected readonly listing = this.route.routeConfig?.path === 'workflows';
   protected readonly runs = signal<(WorkflowSummary & { started: string })[]>([]);
@@ -142,7 +148,9 @@ export class WorkflowPage {
   protected readonly stale = signal(false);
   protected readonly template = signal<WorkflowTemplate | undefined>(undefined);
   protected readonly operation = signal<Action | undefined>(undefined);
-  protected readonly busy = computed(() => !!this.operation());
+  protected readonly busy = computed(
+    () => !!this.operation() || this.files.active() === 'download',
+  );
   protected readonly problem = signal<Problem | undefined>(undefined);
   protected readonly cards = signal<WorkflowCard[]>([newCard(1)]);
   protected readonly selected = signal(1);
@@ -193,12 +201,23 @@ export class WorkflowPage {
   );
 
   constructor() {
-    if (!this.listing && !this.runId && this.metadata.automatic()) void this.metadata.check();
+    const info = this.router.currentNavigation()?.extras.info;
+    this.imported = info instanceof UploadedWorkflow;
+    if (info instanceof UploadedWorkflow) this.openDefinition(info.definition);
+    else if (!this.listing && !this.runId && this.metadata.automatic()) void this.metadata.check();
     this.destroy.onDestroy(() => {
       clearTimeout(this.refresh);
       clearTimeout(this.intervalTimer);
     });
     this.load();
+  }
+
+  private openDefinition(definition: WorkflowDefinition): void {
+    this.parameters.set(definition.parameters ?? []);
+    this.cards.set(definition.cards);
+    this.selected.set(definition.cards[0].id);
+    this.title.set(definition.title);
+    if (!this.runId && this.loop() && !this.metadata.automatic()) void this.metadata.check();
   }
 
   protected load(poll = false): void {
@@ -244,12 +263,7 @@ export class WorkflowPage {
               this.copyId && !this.runId && 'source' in data && data.source
                 ? data.source
                 : data.definition;
-            this.parameters.set(definition.parameters ?? []);
-            this.cards.set(definition.cards);
-            this.selected.set(definition.cards[0].id);
-            this.title.set(definition.title);
-            if (!this.runId && this.loop() && !this.metadata.automatic())
-              void this.metadata.check();
+            this.openDefinition(definition);
           }
         }
         if (active) this.refresh = setTimeout(() => this.load(true), 3000);
@@ -291,6 +305,7 @@ export class WorkflowPage {
   private changed(): void {
     this.pending.clear();
     this.problem.set(undefined);
+    this.files.error.set('');
   }
 
   protected editParameters(parameters: WorkflowParameter[]): void {
@@ -334,7 +349,7 @@ export class WorkflowPage {
 
   protected edit(patch: Partial<WorkflowCard>, id = this.selected()): void {
     this.changed();
-    if (patch.prompt !== undefined && !this.metadata.manualTitle()) patch = { ...patch, title: '' };
+    if (patch.prompt !== undefined && !this.manualTitle()) patch = { ...patch, title: '' };
     this.cards.update((cards) => cards.map((c) => (c.id === id ? { ...c, ...patch } : c)));
   }
 
@@ -494,10 +509,10 @@ export class WorkflowPage {
 
   private valid(): boolean {
     if (!this.cards().length) return this.invalid('Add a job first.');
-    if (this.metadata.manualTitle() && !this.title().trim())
+    if (this.manualTitle() && !this.title().trim())
       return this.invalid('Enter a workflow title.', 'workflow');
     for (const card of this.cards()) {
-      if (this.metadata.manualTitle() && !card.title.trim())
+      if (this.manualTitle() && !card.title.trim())
         return this.invalid(`Enter a title for job ${card.id}.`, 'title', card.id);
       if (card.prompt.length > 65536)
         return this.invalid('Keep the prompt within 65,536 characters.', 'prompt', card.id);
@@ -533,9 +548,50 @@ export class WorkflowPage {
     this.prompting.set(false);
   }
 
+  protected download(): void {
+    if (this.busy()) return;
+    const run = this.run();
+    if (run) return this.files.download(run.id);
+    this.files.error.set('');
+    if (!this.valid()) return;
+    this.problem.set(undefined);
+    this.canvas()?.cancel();
+    this.files.downloadDraft(async () => (await this.prepare(undefined, true)).definition);
+  }
+
+  private async prepare(launch?: ParameterLaunch, download = false) {
+    const cards = this.cards();
+    // Imported metadata is editable. An export of a reopened graph also keeps its existing
+    // labels and kinds, even when the current computer normally infers them.
+    const preserve = this.imported || (download && !!(this.templateId || this.copyId));
+    const generate = !preserve || cards.some((c) => !c.title.trim());
+    const generated = generate
+      ? await this.metadata.workflow(launch?.prompts ?? cards.map((c) => c.prompt))
+      : undefined;
+    const definition: WorkflowDefinition = {
+      title: preserve ? this.title() : (generated?.title ?? this.title().trim()),
+      parameters: this.parameters().length ? this.parameters() : undefined,
+      cards: cards.map((card, i) => {
+        const repo = card.repository;
+        const label = preserve && card.title.trim() ? undefined : generated?.jobs[i];
+        return {
+          ...card,
+          title: label?.title ?? (preserve ? card.title : card.title.trim()),
+          kind: label?.kind ?? card.kind,
+          repository: repo?.url.trim()
+            ? { url: repo.url.trim(), ref: repo.ref?.trim() || undefined }
+            : undefined,
+          pushBranch: !!repo?.url.trim() && !!card.pushBranch,
+        };
+      }),
+    };
+    return { definition, source: generated?.source ?? '' };
+  }
+
   protected async submit(action: Action, launch?: ParameterLaunch): Promise<void> {
     if (this.busy() || this.run() || !this.valid()) return;
     this.problem.set(undefined);
+    this.files.error.set('');
     this.canvas()?.cancel();
     if (action === 'run' && !launch && this.groups().length) {
       this.prompting.set(true);
@@ -549,27 +605,8 @@ export class WorkflowPage {
         !submission ||
         JSON.stringify(submission.body.values) !== JSON.stringify(launch?.values)
       ) {
-        const cards = this.cards();
-        const generated = await this.metadata.workflow(
-          launch?.prompts ?? cards.map((c) => c.prompt),
-        );
+        const { definition, source } = await this.prepare(launch);
         if (this.destroy.destroyed) return;
-        const definition: WorkflowDefinition = {
-          title: generated.title ?? this.title().trim(),
-          parameters: this.parameters().length ? this.parameters() : undefined,
-          cards: cards.map((card, i) => {
-            const repo = card.repository;
-            return {
-              ...card,
-              title: generated.jobs[i].title ?? card.title.trim(),
-              kind: generated.jobs[i].kind ?? card.kind,
-              repository: repo?.url.trim()
-                ? { url: repo.url.trim(), ref: repo.ref?.trim() || undefined }
-                : undefined,
-              pushBranch: !!repo?.url.trim() && !!card.pushBranch,
-            };
-          }),
-        };
         const original = action === 'update' ? this.template() : undefined;
         const body = {
           id: original?.id ?? crypto.randomUUID(),
@@ -577,7 +614,7 @@ export class WorkflowPage {
           ...(launch && { values: launch.values }),
           ...(action !== 'run' && { revision: original?.revision ?? 0 }),
         };
-        submission = { body, source: generated.source };
+        submission = { body, source };
         this.pending.set(action, submission);
       }
       const running = action === 'run';

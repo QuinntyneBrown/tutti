@@ -1,0 +1,12 @@
+@startuml
+!include <C4/C4_Container>
+Person(owner,"Owner")
+System_Boundary(tutti,"Tutti") {
+ Container(web,"Workflow editor","Angular","Selects files and reviews drafts")
+ Container(api,"Node","ASP.NET Core","Validates and formats workflow files")
+ ContainerDb(db,"tutti.db","SQLite","Templates and runs")
+}
+Rel(owner,web,"Opens or saves a file")
+Rel(web,api,"Requests an attachment or checks a file","HTTPS")
+Rel(api,db,"Reads the reusable graph")
+@enduml

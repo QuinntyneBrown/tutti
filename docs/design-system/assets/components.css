@@ -1286,6 +1286,13 @@ a.clients__name:hover, button.clients__name:hover { text-decoration: underline; 
 }
 .workflow__link { display: flex; align-items: center; gap: var(--space-4); min-width: 0; flex: 1 1 9rem; text-decoration: none; color: inherit; }
 .workflow__stack.workflow__before { display: grid; margin-bottom: var(--space-6); }
+.workflow__file-actions { display: flex; gap: var(--space-2); margin-inline-start: auto; }
+@media (width < 22.5rem) {
+  .workflow__row:has(.workflow__file-actions) { padding: var(--space-4); gap: var(--space-2); }
+  .workflow__row:has(.workflow__file-actions) .workflow__link { gap: var(--space-2); }
+}
+.workflow__review { margin-bottom: var(--space-4); padding: var(--space-4); font: var(--text-body-sm); border-radius: var(--radius-lg); border: 1px solid var(--color-border-default); background: var(--color-bg-surface); }
+.workflow__review p { margin-top: var(--space-1); color: var(--color-fg-muted); }
 .workflow__schedule { margin-bottom: var(--space-4); padding: var(--space-4); font: var(--text-body-sm); }
 .workflow-tasks { margin-top: var(--space-6); padding: var(--space-5); font: var(--text-body-sm); border-radius: var(--radius-lg); border: 1px solid var(--color-border-default); background: var(--color-bg-surface); }
 .workflow-tasks__title { display:flex; align-items:center; gap:var(--space-2); font:var(--text-label); font-weight:var(--font-weight-semibold); }

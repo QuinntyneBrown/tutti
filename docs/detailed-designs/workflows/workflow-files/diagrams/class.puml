@@ -1,0 +1,42 @@
+@startuml
+hide empty members
+class WorkflowFile {
+ +Format: string
+ +Version: int
+ +Definition: WorkflowDefinition
+}
+class WorkflowDefinition {
+ +Title: string
+ +Plan()
+}
+class WorkflowCard {
+ +Id: int
+ +X: int
+ +Y: int
+ +Title: string
+ +Kind: string
+ +Prompt: string
+ +After: int[]
+ +PushBranch: bool
+ +Generation: string?
+}
+class WorkflowParameter {
+ +Name: string
+ +DefaultValue: string?
+}
+class JobRepository {
+ +Url: string
+ +Ref: string?
+}
+class WorkflowLoop {
+ +Interval: string
+ +Seconds: int
+ +Scope: string
+}
+WorkflowFile *-- "1" WorkflowDefinition
+WorkflowDefinition *-- "1..32" WorkflowCard
+WorkflowDefinition *-- "0..*" WorkflowParameter : shared
+WorkflowCard *-- "0..*" WorkflowParameter : local
+WorkflowCard *-- "0..1" JobRepository
+WorkflowCard *-- "0..1" WorkflowLoop
+@enduml

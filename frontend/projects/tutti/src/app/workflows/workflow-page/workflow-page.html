@@ -14,45 +14,78 @@
     </h1>
     <div class="workflow__actions">
       @if (listing) {
+        <input
+          #fileInput
+          type="file"
+          accept=".json,application/json"
+          hidden
+          aria-label="Workflow JSON file"
+          (change)="files.upload(fileInput)"
+        />
+        <button
+          tutti-button
+          [busy]="files.active() === 'upload'"
+          [disabled]="!!files.active()"
+          (click)="fileInput.click()"
+        >
+          <tutti-icon name="upload" />{{
+            files.active() === 'upload' ? 'Checking file…' : 'Upload workflow'
+          }}
+        </button>
         <a tutti-button variant="primary" routerLink="/workflows/new"
           ><tutti-icon name="plus" />New workflow</a
         >
-      } @else if (run()) {
-        <button tutti-button (click)="copy()">Use as draft</button>
-        @if (needsReview()) {
-          <button tutti-button variant="primary" (click)="review()">Review tasks</button>
-        }
       } @else if (!loading() && !unavailable()) {
-        @if (template()) {
+        <button
+          tutti-button
+          [busy]="files.active() === 'download'"
+          [disabled]="busy()"
+          (click)="download()"
+        >
+          <tutti-icon name="download" />{{ files.active() ? 'Downloading…' : 'Download workflow' }}
+        </button>
+        @if (run()) {
+          <button tutti-button (click)="copy()">Use as draft</button>
+          @if (needsReview()) {
+            <button tutti-button variant="primary" (click)="review()">Review tasks</button>
+          }
+        } @else {
+          @if (template()) {
+            <button
+              tutti-button
+              [disabled]="busy()"
+              [busy]="operation() === 'update'"
+              (click)="submit('update')"
+            >
+              Update template
+            </button>
+          }
           <button
             tutti-button
             [disabled]="busy()"
-            [busy]="operation() === 'update'"
-            (click)="submit('update')"
+            [busy]="operation() === 'save'"
+            (click)="submit('save')"
           >
-            Update template
+            {{
+              operation() === 'save' ? 'Saving…' : template() ? 'Save as new' : 'Save as template'
+            }}
+          </button>
+          <button
+            tutti-button
+            variant="primary"
+            [disabled]="busy()"
+            [busy]="operation() === 'run'"
+            (click)="submit('run')"
+          >
+            <tutti-icon name="play" />{{ operation() === 'run' ? 'Starting…' : 'Run workflow' }}
           </button>
         }
-        <button
-          tutti-button
-          [disabled]="busy()"
-          [busy]="operation() === 'save'"
-          (click)="submit('save')"
-        >
-          {{ operation() === 'save' ? 'Saving…' : template() ? 'Save as new' : 'Save as template' }}
-        </button>
-        <button
-          tutti-button
-          variant="primary"
-          [disabled]="busy()"
-          [busy]="operation() === 'run'"
-          (click)="submit('run')"
-        >
-          <tutti-icon name="play" />{{ operation() === 'run' ? 'Starting…' : 'Run workflow' }}
-        </button>
       }
     </div>
   </div>
+  @if (files.error()) {
+    <p class="workflow__error" role="alert">{{ files.error() }}</p>
+  }
   @if (loading()) {
     <div class="workflow__stack" aria-busy="true">
       <tutti-skeleton width="fill" /><tutti-skeleton width="fill" />
@@ -102,7 +135,16 @@
     @if (error && !error.field && !prompting()) {
       <p class="workflow__error" role="alert">{{ error.message }}</p>
     }
-    @if (!run() && metadata.manualTitle()) {
+    @if (imported) {
+      <div class="workflow__review" role="status">
+        <strong>Uploaded draft</strong>
+        <p>
+          Review prompts, repositories, branch pushes and loops before running. Save as template to
+          keep a copy.
+        </p>
+      </div>
+    }
+    @if (!run() && manualTitle()) {
       <tutti-form-field
         [attr.role]="error?.field === 'workflow' ? 'alert' : null"
         class="workflow__before"
@@ -208,7 +250,7 @@
               <p class="workflow__muted">{{ c.kind }}</p>
             </div>
           } @else {
-            @if (metadata.manualTitle()) {
+            @if (manualTitle()) {
               <tutti-form-field
                 [attr.role]="error?.field === 'title' ? 'alert' : null"
                 label="Title"
@@ -222,7 +264,7 @@
                 />
               </tutti-form-field>
             }
-            @if (metadata.manualKind()) {
+            @if (manualKind()) {
               <tutti-form-field label="Kind">
                 <tutti-select
                   [options]="kinds"
@@ -375,7 +417,10 @@
         } @else {
           <button tutti-button [disabled]="busy()" (click)="add()">Add the first job</button>
         }
-        @if (!run() && (metadata.automatic() || (loop() && metadata.state() === 'downloadable'))) {
+        @if (
+          !run() &&
+          ((!imported && metadata.automatic()) || (loop() && metadata.state() === 'downloadable'))
+        ) {
           <div class="workflow__source" role="status">
             {{ busy() && metadata.state() === 'available' ? 'Using Prompt API…' : source() }}
             @if (metadata.state() === 'downloadable') {
