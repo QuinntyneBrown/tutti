@@ -11,6 +11,12 @@ public sealed record WorkflowRun(Guid Id, WorkflowDefinition Definition, DateTim
 {
     private IEnumerable<WorkflowTaskItem> Children =>
         (TaskLists ?? []).SelectMany(b => b.Tasks).Where(t => t.JobId is not null);
+    // A failed branch can mask another branch that is still running in the summary.
+    internal bool HasPendingWork => Jobs.Any(j => Active(j.Status)) || Children.Any(t => Active(t.Status))
+        || (TaskLists ?? []).Any(b => b.State is "Waiting" or "Review");
+
+    private static bool Active(string? status) => status is "Queued" or "Blocked" or "Running";
+
     public int Count => Jobs.Length + Children.Count();
     public string Status => WorkflowStore.StatusOf(Jobs.Select(j => j.Status)
         .Concat(Children.Select(t => t.Status ?? "Queued"))

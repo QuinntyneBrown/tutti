@@ -1,0 +1,26 @@
+@startuml
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+box "Frontend — Owner session" #E0F2FE
+actor Owner
+end box
+box "Backend — Tutti node" #D1FADF
+participant API
+participant WorkflowScheduler as Timer
+participant WorkflowService as Service
+end box
+box "Backend — Storage" #FFF4E5
+participant WorkSchedules as Store
+participant LocalLedger as Ledger
+end box
+Owner -> API: POST schedule (L2-099)
+API -> Store: Validate and save
+Store --> Owner: Summary
+Owner -> API: GET schedules
+API -> Store: List pending summaries
+Store --> Owner: Deadlines
+Owner -> API: DELETE schedule
+API -> Store: Remove pending row
+@enduml

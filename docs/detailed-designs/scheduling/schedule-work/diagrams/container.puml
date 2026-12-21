@@ -1,0 +1,8 @@
+@startuml
+!include <C4/C4_Container>
+Person(owner,"Owner")
+Container(node,"Tutti node",".NET")
+ContainerDb(db,"Node database","SQLite")
+Rel(owner,node,"Manages schedules","HTTPS")
+Rel(node,db,"Saves deadlines and runs")
+@enduml

@@ -1,0 +1,12 @@
+@startuml
+!include <C4/C4_Component>
+Component(api,"Owner API","ASP.NET")
+Component(store,"WorkSchedules","SQLite repository")
+Component(service,"WorkflowService","C#")
+Component(timer,"WorkflowScheduler","Background service")
+Component(ledger,"LocalLedger","C#")
+Rel(api,store,"Saves, lists and stops")
+Rel(timer,service,"Checks deadlines")
+Rel(service,store,"Reads due work")
+Rel(service,ledger,"Commits launches and deadlines")
+@enduml

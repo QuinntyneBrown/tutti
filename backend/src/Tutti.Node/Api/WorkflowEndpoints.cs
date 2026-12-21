@@ -12,8 +12,8 @@ public static class WorkflowEndpoints
 
     public static RouteGroupBuilder MapWorkflowEndpoints(this RouteGroupBuilder api)
     {
-        var routes = api.MapGroup("/workflows").RequireOwner();
-        routes.AddEndpointFilter(async (context, next) =>
+        var owner = api.MapGroup("").RequireOwner();
+        owner.AddEndpointFilter(async (context, next) =>
         {
             var services = context.HttpContext.RequestServices;
             if (services.GetRequiredService<NodeHealth>().Storage.Status == HealthState.Unhealthy)
@@ -23,6 +23,18 @@ public static class WorkflowEndpoints
             try { return await next(context); }
             catch (WorkflowException ex) { return Results.Problem(statusCode: ex.Conflict ? 409 : 400, title: ex.Message); }
         });
+        var schedules = owner.MapGroup("/schedules");
+        schedules.MapGet("", (WorkSchedules work) => Results.Ok(work.List()));
+        schedules.MapPost("", (HttpContext context, WorkSchedules work) =>
+            Read<ScheduleRequest>(context, request =>
+            {
+                var summary = work.Create(request);
+                return Results.Created("/api/schedules", summary);
+            }));
+        schedules.MapDelete("/{id:guid}", (Guid id, WorkSchedules work) =>
+            work.Stop(id) ? Results.NoContent() : Results.NotFound());
+
+        var routes = owner.MapGroup("/workflows");
         routes.MapRunArtifacts();
         routes.MapWorkflowFiles();
         routes.MapGet("", (WorkflowStore store) => Results.Ok(store.Recent()));

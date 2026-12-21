@@ -58,6 +58,7 @@ public static class NodeApp
         builder.Services.AddSingleton<LocalLedger>();
         builder.Services.AddSingleton<JobQueries>();
         builder.Services.AddSingleton<JobSubmission>();
+        builder.Services.AddSingleton<Workflows.WorkSchedules>();
         builder.Services.AddSingleton<Workflows.WorkflowSchedules>();
         builder.Services.AddSingleton<Workflows.WorkflowStore>();
         builder.Services.AddSingleton<Workflows.WorkflowTaskStore>();

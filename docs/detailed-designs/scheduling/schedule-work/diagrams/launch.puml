@@ -1,0 +1,26 @@
+@startuml
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+box "Frontend — Owner session" #E0F2FE
+actor Owner
+end box
+box "Backend — Tutti node" #D1FADF
+participant API
+participant WorkflowScheduler as Timer
+participant WorkflowService as Service
+end box
+box "Backend — Storage" #FFF4E5
+participant WorkSchedules as Store
+participant LocalLedger as Ledger
+end box
+Timer -> Service: Tick (L2-099)
+Service -> Store: Due(now)
+alt active previous launch
+Service -> Store: Skip elapsed deadlines
+else ready
+Service -> Ledger: RecordBatch
+Ledger -> Store: Advance or remove in transaction
+end
+@enduml

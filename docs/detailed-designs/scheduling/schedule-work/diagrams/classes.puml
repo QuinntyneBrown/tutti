@@ -1,0 +1,26 @@
+@startuml
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+class ScheduleRequest {
+ +string StartAt
+ +int? EverySeconds
+ +string WeeklyZone
+ +Next(now: DateTimeOffset): DateTimeOffset?
+}
+class WorkSchedules {
+ +Due(now: DateTimeOffset): List<PendingWork>
+ +Stop(id: Guid): bool
+}
+class PendingWork {
+ +Guid Id
+ +Guid? LastId
+}
+class WorkflowService {
+ +Tick(): void
+}
+WorkflowService --> WorkSchedules
+WorkSchedules ..> PendingWork
+PendingWork *-- ScheduleRequest
+@enduml

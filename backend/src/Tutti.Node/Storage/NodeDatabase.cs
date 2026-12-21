@@ -216,6 +216,20 @@ public sealed class NodeDatabase(IAppDataPaths paths)
             PRIMARY KEY (job_id, artifact_id)
         );
         """,
+        // L2-099. Only the originating node owns future launches.
+        """
+        CREATE TABLE work_schedules (
+            id TEXT PRIMARY KEY,
+            title TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            next_ticks INTEGER NOT NULL,
+            every_seconds INTEGER,
+            weekly_zone TEXT,
+            last_id TEXT,
+            request TEXT NOT NULL
+        );
+        CREATE INDEX ix_work_schedules_due ON work_schedules(next_ticks);
+        """,
     ];
 
     public SqliteConnection Open()

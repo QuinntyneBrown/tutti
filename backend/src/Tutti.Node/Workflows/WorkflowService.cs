@@ -7,7 +7,7 @@ namespace Tutti.Node.Workflows;
 
 /// <summary>Coordinates owner actions and scheduled runs on this node (L2-090, L2-092, L2-093).</summary>
 public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules schedules, LocalLedger ledger,
-    WorkflowTasks tasks, CurrentFactory factory, TimeProvider time, ILogger<WorkflowService> logger)
+    WorkflowTasks tasks, WorkSchedules work, LedgerStore jobsStore, CurrentFactory factory, TimeProvider time, ILogger<WorkflowService> logger)
 {
     private readonly Lock _gate = new();
 
@@ -59,12 +59,45 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
             if (factory.Membership is not { } member) return;
             tasks.Process(member);
             var now = time.GetUtcNow();
+            foreach (var pending in work.Due(now))
+            {
+                try { Launch(member, pending, now); }
+                catch (Exception ex) { logger.LogWarning(ex, "Could not launch schedule {Id}", pending.Id); }
+            }
             foreach (var schedule in schedules.Active(now))
             {
                 try { Repeat(member, schedule, now); }
                 catch (Exception ex) { logger.LogWarning(ex, "Could not start a repeat of workflow {Id}", schedule.Id); }
             }
         }
+    }
+
+    private void Launch(FactoryMembership member, PendingWork pending, DateTimeOffset now)
+    {
+        var request = pending.Request;
+        if (pending.LastId is Guid last && (request.Job != null
+            ? jobsStore.GetJob(last)?.Status.IsActive() == true
+            : store.Get(last)?.HasPendingWork == true))
+        {
+            work.Skip(pending, now);
+            return;
+        }
+
+        var id = Guid.NewGuid();
+        if (request.Job != null)
+        {
+            var draft = request.Draft() with { DedupKey = $"scheduled:{id:N}" };
+            ledger.RecordBatch([new JobCreated { JobId = id, Draft = draft }], (connection, tx) =>
+            {
+                if (factory.Membership != member) throw new WorkflowException("Factory membership changed.", true);
+                pending.Advance(connection, tx, now, id);
+            });
+            return;
+        }
+
+        var definition = request.Resolve();
+        Dispatch(member, id, definition, now, definition.Plan(), null,
+            source: ReferenceEquals(definition, request.Definition) ? null : request.Definition, pending: pending);
     }
 
     private void Repeat(FactoryMembership member, WorkflowSchedule schedule, DateTimeOffset now)
@@ -99,7 +132,7 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
 
     private void Dispatch(FactoryMembership member, Guid id, WorkflowDefinition definition, DateTimeOffset now,
         IReadOnlyList<(WorkflowCard Card, JobDraft Draft)> plan, WorkflowSchedule? schedule, WorkflowJob[]? original = null,
-        WorkflowDefinition? source = null)
+        WorkflowDefinition? source = null, PendingWork? pending = null)
     {
         // Edges to cards outside a repeated branch reuse their original results.
         var ids = original?.ToDictionary(j => j.CardId, j => j.JobId) ?? [];
@@ -120,6 +153,7 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
             if (factory.Membership != member) throw new WorkflowException("Factory membership changed.", conflict: true);
             store.Insert(connection, tx, run);
             WorkflowTaskStore.Register(connection, tx, run);
+            pending?.Advance(connection, tx, now, id);
             if (schedule is not null) WorkflowSchedules.Save(connection, tx, schedule);
         });
     }

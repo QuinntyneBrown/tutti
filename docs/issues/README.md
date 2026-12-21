@@ -270,3 +270,6 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 179 | [Store and download job artifacts](179-job-artifacts.md) | Slice | Completed |
 | 180 | [Keep long job results and prompts within the page](180-wrap-job-results-and-prompts.md) | Slice | Completed |
 | 181 | [Upload and download workflows](181-workflow-files.md) | Slice | Completed |
+| 182 | [Schedule jobs and workflows](182-scheduled-work.md) | Epic | Open |
+| 183 | [Schedule one-time and recurring work through the owner API](183-schedule-api.md) | Slice | Completed |
+| 184 | [Schedule work from Jobs and Workflows](184-schedule-controls.md) | Slice | Open |
