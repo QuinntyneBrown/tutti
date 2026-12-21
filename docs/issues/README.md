@@ -273,3 +273,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 182 | [Schedule jobs and workflows](182-scheduled-work.md) | Epic | Open |
 | 183 | [Schedule one-time and recurring work through the owner API](183-schedule-api.md) | Slice | Completed |
 | 184 | [Schedule work from Jobs and Workflows](184-schedule-controls.md) | Slice | Open |
+| 185 | [Preserve job retries when restarting with live streams](185-restart-with-live-streams.md) | Slice | Completed |

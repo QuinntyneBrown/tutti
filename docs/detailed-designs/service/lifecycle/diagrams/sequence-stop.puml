@@ -9,6 +9,7 @@ title UML sequence behaviour — A graceful stop — Service lifecycle
 participant "Service manager\nor Ctrl+C" as sm
 box "Tutti node process" #D1FADF
   participant "Host" as h
+  participant "Live event handlers" as e
   participant "NodeShutdown" as n
   participant "JobWorker" as w
   participant "LedgerReplicator" as r
@@ -16,7 +17,10 @@ box "Tutti node process" #D1FADF
   participant "Storage" as s
 end box
 sm -> h : SIGTERM / stop
-h -> n : StopAsync (registered last, so stopped first)
+h -> e : ApplicationStopping
+e -> e : Cancel reads and release subscriptions
+e --> h : HTTP streams closed
+h -> n : StopAsync
 n -> w : Hold()  (claim nothing new)
 n -> w : WaitForIdleAsync(StopGrace = 30 s)
 alt every run finishes in time

@@ -49,21 +49,22 @@ public static class OutputEndpoint
         }
 
         var response = context.Response;
-        var ct = context.RequestAborted;
+        using var stop = EventEndpoints.StreamLifetime(context);
+        var ct = stop.Token;
         EventEndpoints.StartStream(context);
-        if (runner is not null)
-        {
-            using var stream = await remote.OpenAsync(runner.NodeId, new IPEndPoint(IPAddress.Parse(runner.Address), runner.Port), id, ct);
-            if (stream is not null)
-            {
-                await StreamRemoteAsync(response, stream, time, ct);
-                return;
-            }
-            // The peer did not answer: what this node recorded, then the end.
-        }
-        using var subscription = output.Subscribe(id);
         try
         {
+            if (runner is not null)
+            {
+                using var stream = await remote.OpenAsync(runner.NodeId, new IPEndPoint(IPAddress.Parse(runner.Address), runner.Port), id, ct);
+                if (stream is not null)
+                {
+                    await StreamRemoteAsync(response, stream, time, ct);
+                    return;
+                }
+                // The peer did not answer: what this node recorded, then the end.
+            }
+            using var subscription = output.Subscribe(id);
             await EventEndpoints.WriteAsync(response, Event("snapshot", subscription.Snapshot), ct);
             if (subscription.Live is { } live)
             {
@@ -90,7 +91,7 @@ public static class OutputEndpoint
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            // The browser closed the stream.
+            // The reader left or the node is stopping.
         }
     }
 
@@ -104,38 +105,31 @@ public static class OutputEndpoint
 
     private static async Task StreamRemoteAsync(HttpResponse response, RemoteOutputStream stream, TimeProvider time, CancellationToken ct)
     {
-        try
+        Task<bool>? read = null;
+        while (!ct.IsCancellationRequested)
         {
-            Task<bool>? read = null;
-            while (!ct.IsCancellationRequested)
+            read ??= stream.Frames.WaitToReadAsync(ct).AsTask();
+            using var tick = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            var keepAlive = Task.Delay(EventEndpoints.KeepAliveInterval, time, tick.Token);
+            if (await Task.WhenAny(read, keepAlive) == keepAlive)
             {
-                read ??= stream.Frames.WaitToReadAsync(ct).AsTask();
-                using var tick = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                var keepAlive = Task.Delay(EventEndpoints.KeepAliveInterval, time, tick.Token);
-                if (await Task.WhenAny(read, keepAlive) == keepAlive)
-                {
-                    await EventEndpoints.WriteAsync(response, ": keepalive\n\n", ct);
-                    continue;
-                }
-                await tick.CancelAsync();
-                if (!await read) break; // the peer went away
-                read = null;
-                while (stream.Frames.TryRead(out var frame))
-                {
-                    if (frame.Event == "end")
-                    {
-                        await EventEndpoints.WriteAsync(response, "event: end\ndata: {}\n\n", ct);
-                        return;
-                    }
-                    await EventEndpoints.WriteAsync(response, Event(frame.Event, frame.Lines), ct);
-                }
+                await EventEndpoints.WriteAsync(response, ": keepalive\n\n", ct);
+                continue;
             }
-            await EventEndpoints.WriteAsync(response, "event: end\ndata: {}\n\n", ct);
+            await tick.CancelAsync();
+            if (!await read) break; // the peer went away
+            read = null;
+            while (stream.Frames.TryRead(out var frame))
+            {
+                if (frame.Event == "end")
+                {
+                    await EventEndpoints.WriteAsync(response, "event: end\ndata: {}\n\n", ct);
+                    return;
+                }
+                await EventEndpoints.WriteAsync(response, Event(frame.Event, frame.Lines), ct);
+            }
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            // The browser closed the stream; disposing it unsubscribes.
-        }
+        await EventEndpoints.WriteAsync(response, "event: end\ndata: {}\n\n", ct);
     }
 
     private static string Event(string name, IEnumerable<OutputLine> lines) =>

@@ -85,7 +85,7 @@ public sealed class JobEventStream(LedgerStore store, RealtimeHub hub, TimeProvi
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            // The client left, or its token was revoked (L2-070 AC7).
+            // The client left, its token was revoked or the node is stopping.
         }
         finally
         {

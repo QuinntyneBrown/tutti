@@ -107,9 +107,7 @@ public static class JobEndpoints
 
             loggers.CreateLogger("Tutti.Node.Api.JobEventStream").LogInformation("{Who} follows job {JobId} at {Address}",
                 client?.Name ?? "The owner", id, JobEventStream.LoggedAddress(context.Request));
-            using var stop = lease is null
-                ? CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted)
-                : CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted, lease.Closed);
+            using var stop = EventEndpoints.StreamLifetime(context, lease?.Closed ?? default);
             // L2-071 AC3: ?include=status leaves the output out.
             var withOutput = !string.Equals(context.Request.Query["include"], "status", StringComparison.OrdinalIgnoreCase);
             await stream.RunAsync(context, id, withOutput, stop.Token);

@@ -1,0 +1,16 @@
+@startuml
+!include <C4/C4_Container>
+System_Ext(manager,"Service manager")
+System_Ext(client,"Client program")
+System_Boundary(t,"Tutti") {
+  Container(ui,"Browser","Angular","Displays jobs and their output")
+  Container(node,"Node","ASP.NET Core","Streams updates and stops work safely")
+  ContainerDb(db,"Ledger","SQLite","Stores jobs and attempts")
+}
+System_Ext(agent,"Local agent")
+Rel(ui,node,"Follows live updates","SSE")
+Rel(client,node,"Follows jobs","SSE")
+Rel(manager,node,"Requests a stop")
+Rel(node,agent,"Waits for or stops work")
+Rel(node,db,"Records completion or requeue")
+@enduml

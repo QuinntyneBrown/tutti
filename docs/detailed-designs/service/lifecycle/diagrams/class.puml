@@ -47,6 +47,19 @@ package "Tutti.Node" {
   }
   class IAppDataPaths <<interface>>
 }
+package "Tutti.Node.Api" {
+  class EventEndpoints <<static>> {
+    +StreamLifetime(context, revoked) : CancellationTokenSource
+  }
+  class JobEndpoints
+  class OutputEndpoint
+}
+interface IHostApplicationLifetime {
+  +ApplicationStopping : CancellationToken
+}
+EventEndpoints ..> IHostApplicationLifetime
+JobEndpoints ..> EventEndpoints
+OutputEndpoint ..> EventEndpoints
 NodeApp --> InstanceLock
 NodeApp ..> StartResult
 InstanceLock --> IAppDataPaths : tutti.lock

@@ -8,6 +8,12 @@ public static class EventEndpoints
 {
     public static readonly TimeSpan KeepAliveInterval = TimeSpan.FromSeconds(20);
 
+    // Kestrel waits for HTTP requests before NodeShutdown can requeue work. Release live
+    // subscriptions as soon as the host starts stopping, even if the reader stays connected.
+    internal static CancellationTokenSource StreamLifetime(HttpContext context, CancellationToken revoked = default) =>
+        CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted,
+            context.RequestServices.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping, revoked);
+
     // L2-033: Server-Sent Events that name the scopes that changed, never their content.
     public static RouteGroupBuilder MapEventEndpoints(this RouteGroupBuilder api)
     {
@@ -21,13 +27,14 @@ public static class EventEndpoints
             }
 
             var response = context.Response;
-            var ct = context.RequestAborted;
+            using var stop = StreamLifetime(context);
+            var ct = stop.Token;
             StartStream(context);
 
             using var subscription = hub.Subscribe();
-            await WriteAsync(response, "event: ready\ndata: {}\n\n", ct);
             try
             {
+                await WriteAsync(response, "event: ready\ndata: {}\n\n", ct);
                 Task<bool>? read = null;
                 while (!ct.IsCancellationRequested)
                 {
@@ -48,7 +55,7 @@ public static class EventEndpoints
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
-                // The browser closed the stream.
+                // The reader left or the node is stopping.
             }
         });
         return api;
@@ -66,6 +73,8 @@ public static class EventEndpoints
 
     public static async Task WriteAsync(HttpResponse response, string text, CancellationToken ct)
     {
+        // A cancelled heartbeat can win WhenAny. Avoid starting a write after shutdown.
+        ct.ThrowIfCancellationRequested();
         await response.WriteAsync(text, ct);
         await response.Body.FlushAsync(ct);
     }

@@ -1,0 +1,12 @@
+@startuml
+!include <C4/C4_Context>
+Person(owner,"Owner","Follows local jobs")
+System_Ext(client,"Client program","Follows its jobs")
+System_Ext(manager,"Service manager","Starts and stops the process")
+System(node,"Tutti","Runs jobs and streams updates")
+System_Ext(peer,"Peer node","Shares work in the factory")
+Rel(owner,node,"Watches jobs")
+Rel(client,node,"Reads job events and output")
+Rel(manager,node,"Requests a restart")
+Rel(node,peer,"Publishes requeues")
+@enduml

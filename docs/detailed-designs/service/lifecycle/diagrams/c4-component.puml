@@ -1,0 +1,16 @@
+@startuml
+!include <C4/C4_Component>
+Container(browser,"Browser or client","HTTP")
+Container_Boundary(node,"Tutti.Node") {
+  Component(host,"Host","ASP.NET Core","Signals shutdown and drains requests")
+  Component(sse,"Factory, output and job streams","Server-sent events","Release reads and subscriptions")
+  Component(shutdown,"NodeShutdown","Hosted service","Waits for running jobs")
+  Component(worker,"JobWorker","Hosted service","Finishes or requeues jobs")
+  Component(ledger,"LedgerReplicator","Hosted service","Flushes events")
+}
+Rel(browser,sse,"Follows work")
+Rel(host,sse,"Signals ApplicationStopping")
+Rel(host,shutdown,"Stops after HTTP drains")
+Rel(shutdown,worker,"Holds and stops")
+Rel(shutdown,ledger,"Flushes")
+@enduml
