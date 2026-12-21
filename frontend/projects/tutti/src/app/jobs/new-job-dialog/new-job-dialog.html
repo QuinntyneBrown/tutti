@@ -13,11 +13,13 @@
       <tutti-inline-message tone="danger" [lead]="errorLead()"> before the job can be queued.</tutti-inline-message>
     }
 
-    <tutti-form-field label="Kind" [error]="errors().kind ?? ''">
-      <tutti-segmented-control [options]="kinds" [disabled]="busy()" [value]="v().kind" (valueChange)="setChoice('kind', $event)" />
-    </tutti-form-field>
+    @if (metadata.manualKind()) {
+      <tutti-form-field label="Kind" [error]="errors().kind ?? ''">
+        <tutti-segmented-control [options]="kinds" [disabled]="busy()" [value]="v().kind" (valueChange)="setChoice('kind', $event)" />
+      </tutti-form-field>
+    }
 
-    @if (titles.manual()) {
+    @if (metadata.manualTitle()) {
       <tutti-form-field label="Title" [error]="errors().title ?? ''">
         <tutti-text-field autocomplete="off" [maxlength]="200" [readonly]="busy()" [value]="v().title" (valueChange)="set('title', $event)" />
       </tutti-form-field>
@@ -30,11 +32,11 @@
       <tutti-textarea counter [rows]="4" [maxlength]="65536" [readonly]="busy()" [value]="v().prompt" (valueChange)="set('prompt', $event)" />
     </tutti-form-field>
 
-    @if (!titles.manual()) {
+    @if (metadata.automatic()) {
       <div class="job-options__source">
-        <p role="status">{{ titleHelp() }}</p>
-        @if (titles.state() === 'downloadable') {
-          <button tutti-button size="sm" variant="ghost" [disabled]="busy()" (click)="titles.setup()">Set up Prompt API</button>
+        <p role="status">{{ generationStatus() }}</p>
+        @if (metadata.state() === 'downloadable') {
+          <button tutti-button size="sm" variant="ghost" [disabled]="busy()" (click)="metadata.setup()">Set up Prompt API</button>
         }
       </div>
     }
@@ -89,6 +91,6 @@
 
   <button tutti-button tuttiDialogFooter variant="ghost" [disabled]="busy()" (click)="cancel()">Cancel</button>
   <button tutti-button tuttiDialogFooter variant="primary" [busy]="busy()" (click)="submit()">
-    {{ generating() ? 'Generating title…' : busy() ? 'Queuing…' : 'Queue job' }}
+    {{ generating() ? 'Generating…' : busy() ? 'Queuing…' : 'Queue job' }}
   </button>
 </tutti-dialog>

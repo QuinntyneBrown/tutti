@@ -65,22 +65,25 @@ node scripts/test.mjs dotnet      # one suite, filtered by name
 
 ## Usage
 
-### Generate job titles
+### Generate job titles and kinds
 
-**New job** starts with Kind and Prompt. Expand **More options** to change
-priority, repository, branch or tag, required capabilities, dependencies,
-attempts or branch publishing. Collapsing the options keeps your edits.
+**New job** starts with just **Prompt**. Under **Settings → New jobs**, turn on
+**Enter my own title** or **Choose my own kind** independently and select **Save**.
+Both are off by default and apply to all new jobs in this browser.
 
-Titles are automatic by default. To require a title, turn on **Settings →
-New jobs → Enter my own title** and select **Save**. This preference applies
-to all new jobs in this browser. For automatic titles, Tutti uses the
-[Prompt API](https://developer.chrome.com/docs/ai/prompt-api) on your device
-(Gemini Nano in Chrome) if ready. If offered, choose **Set up Prompt API**
-to download the browser model. You can keep queuing jobs during setup.
+Tutti requests automatic fields together using the on-device
+[Prompt API](https://developer.chrome.com/docs/ai/prompt-api) (Gemini Nano in
+Chrome). If offered, choose **Set up Prompt API** to download the model.
+You can keep queuing jobs during setup.
 
-If the API is unavailable or generation fails or takes over five seconds,
-Tutti uses a short excerpt from the start of the prompt. The confirmation
-shows **Prompt API** or **Prompt excerpt** alongside the title.
+If the model is unavailable, fails or takes over five seconds, Tutti uses a
+short prompt excerpt for the title and keywords for the kind, defaulting to
+`implement` when unclear. The confirmation shows the inferred kind and which
+sources were used.
+
+Expand **More options** to change priority, repository, branch or tag, required
+capabilities, dependencies, attempts or branch publishing. Collapsing the
+options keeps your edits.
 
 ### Choose an agent for a job
 

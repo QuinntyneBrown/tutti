@@ -16,24 +16,24 @@ participant NewJobDialog as D
 participant "/api/jobs" as A
 participant Toasts as T
 User -> D: Open with options collapsed
-D -> JobTitleGenerator: Read manual preference (default off)
+D -> JobMetadataGenerator: Read manual preferences (default off)
 opt More options
   User -> D: Change optional fields
   D -> JobDraftStore: Keep values even when collapsed
 end
 User -> D: Queue job
 D -> D: validate prompt and any required manual title
-opt automatic title
-  D -> JobTitleGenerator: generate(prompt)
+opt automatic title or kind
+  D -> JobMetadataGenerator: generate(prompt)
   alt browser model ready
-    JobTitleGenerator -> LanguageModel: create and prompt locally (5 s limit)
-    LanguageModel --> JobTitleGenerator: title or failure
-    JobTitleGenerator -> LanguageModel: destroy session
+    JobMetadataGenerator -> LanguageModel: create and prompt locally (5 s limit)
+    LanguageModel --> JobMetadataGenerator: requested JSON fields or failure
+    JobMetadataGenerator -> LanguageModel: destroy session
   end
   opt missing or invalid response
-    JobTitleGenerator -> JobTitleGenerator: use prompt excerpt
+    JobMetadataGenerator -> JobMetadataGenerator: fill missing fields from excerpt or keywords
   end
-  JobTitleGenerator --> D: title and source
+  JobMetadataGenerator --> D: automatic fields and source
 end
 D -> A: POST draft
 alt 400
@@ -41,7 +41,7 @@ alt 400
   D -> D: expand for optional errors, focus first invalid field
 else 202
   A --> D: {jobId, deduplicated}
-  D -> T: Job queued / Already queued, title and source
+  D -> T: Job queued / Already queued, automatic fields and source
   D -> User: closes, focus back to New job
 end
 @enduml

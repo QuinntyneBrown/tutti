@@ -36,7 +36,7 @@ import {
   type SegmentedValue,
 } from '@tutti/components';
 import { FactoryStore } from '../../core/factory-store';
-import { JobTitleGenerator } from '../../core/job-title-generator';
+import { JobMetadataGenerator } from '../../core/job-metadata-generator';
 import { JOB_KINDS, clockTime } from '../../core/job-view';
 import { JobsStore } from '../../core/jobs-store';
 import { NodeInfoStore, type AgentStatus } from '../../core/node-info';
@@ -109,8 +109,9 @@ export class SettingsDrawer {
   protected readonly kindOptions = [...JOB_KINDS];
   protected readonly slotOptions = [1, 2, 3, 4, 5, 6, 7, 8];
 
-  private readonly titles = inject(JobTitleGenerator);
-  protected readonly manualTitle = signal(this.titles.manual());
+  private readonly metadata = inject(JobMetadataGenerator);
+  protected readonly manualTitle = signal(this.metadata.manualTitle());
+  protected readonly manualKind = signal(this.metadata.manualKind());
 
   protected readonly name = signal('');
   protected readonly accepting = signal(false);
@@ -262,7 +263,8 @@ export class SettingsDrawer {
     this.http.put<NodeSettings>('/api/node/settings', body).subscribe({
       next: () => {
         this.busy.set(false);
-        if (this.manualTitle() !== this.titles.manual()) this.titles.setManual(this.manualTitle());
+        if (this.manualTitle() !== this.metadata.manualTitle()) this.metadata.setManual('title', this.manualTitle());
+        if (this.manualKind() !== this.metadata.manualKind()) this.metadata.setManual('kind', this.manualKind());
         this.toasts.show({ tone: 'success', title: 'Settings saved' });
         this.node.load();
         void this.router.navigate(['/jobs']);

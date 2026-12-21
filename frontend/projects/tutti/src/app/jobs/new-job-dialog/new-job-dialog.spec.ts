@@ -36,10 +36,12 @@ describe('NewJobDialog', () => {
   afterEach(() => {
     document.body.replaceChildren();
     localStorage.removeItem('tutti.manualJobTitle');
+    localStorage.removeItem('tutti.manualJobKind');
     vi.unstubAllGlobals();
   });
 
-  async function render(manual = false, expanded = false) {
+  async function render(manual = false, expanded = false, manualKind = manual) {
+    if (manualKind) localStorage.setItem('tutti.manualJobKind', 'true');
     if (manual) localStorage.setItem('tutti.manualJobTitle', 'true');
     const fixture = TestBed.createComponent(NewJobDialog);
     document.body.appendChild(fixture.nativeElement);
@@ -83,9 +85,9 @@ describe('NewJobDialog', () => {
   });
 
   // L2-037 AC5, AC8
-  it('opens with only Kind and Prompt and keeps optional changes across collapse and reopen', async () => {
+  it('opens with only Prompt and keeps optional changes across collapse and reopen', async () => {
     const { el, fixture } = await render();
-    expect(field(el, 'Kind')).toBeTruthy();
+    expect(field(el, 'Kind')).toBeUndefined();
     expect(document.activeElement).toBe(control(el, 'Prompt'));
     expect(field(el, 'Title')).toBeUndefined();
     expect(button(el, 'Enter my own title')).toBeUndefined();
@@ -116,8 +118,38 @@ describe('NewJobDialog', () => {
     expect(control<HTMLInputElement>(el, 'Branch or tag').value).toBe('release');
   });
 
+  // L2-037 AC9–10
+  it.each([
+    { manualTitle: true, manualKind: false, requested: ['kind'] },
+    { manualTitle: false, manualKind: true, requested: ['title'] },
+    { manualTitle: true, manualKind: true, requested: [] },
+  ])('respects independent overrides $manualTitle / $manualKind', async ({ manualTitle, manualKind, requested }) => {
+    const session = { prompt: vi.fn().mockResolvedValue('{"title":"Generated","kind":"review"}'), destroy: vi.fn() };
+    const api = { availability: vi.fn().mockResolvedValue('available'), create: vi.fn().mockResolvedValue(session) };
+    vi.stubGlobal('LanguageModel', api);
+    const { el, fixture } = await render(manualTitle, false, manualKind);
+    if (manualTitle) type(control(el, 'Title'), 'Mine');
+    else expect(field(el, 'Title')).toBeUndefined();
+    if (manualKind) control(el, 'Kind').querySelectorAll<HTMLButtonElement>('[role="radio"]')[1].click();
+    else expect(field(el, 'Kind')).toBeUndefined();
+    type(control(el, 'Prompt'), 'Look into invoice validation');
+    button(el, 'Queue job').click();
+    await fixture.whenStable();
+    if (requested.length) {
+      await vi.waitFor(() => expect(session.destroy).toHaveBeenCalledOnce());
+      expect(session.prompt.mock.calls[0][1].responseConstraint.required).toEqual(requested);
+    } else {
+      expect(api.availability).not.toHaveBeenCalled();
+      expect(api.create).not.toHaveBeenCalled();
+      expect(text(el)).not.toContain('Prompt API');
+    }
+    const req = http.expectOne('/api/jobs');
+    expect(req.request.body).toMatchObject({ title: manualTitle ? 'Mine' : 'Generated', kind: manualKind ? 'design' : 'review' });
+    req.flush({ jobId: 'independent', deduplicated: false });
+  });
+
   it('uses the ready Prompt API once and identifies it after submission', async () => {
-    const session = { prompt: vi.fn().mockResolvedValue('  "Export invoices"  '), destroy: vi.fn() };
+    const session = { prompt: vi.fn().mockResolvedValue('{"title":"Export invoices","kind":"test"}'), destroy: vi.fn() };
     const api = { availability: vi.fn().mockResolvedValue('available'), create: vi.fn().mockResolvedValue(session) };
     vi.stubGlobal('LanguageModel', api);
     const { el, fixture } = await render();
@@ -134,9 +166,9 @@ describe('NewJobDialog', () => {
     expect(session.prompt).toHaveBeenCalledOnce();
     expect(session.prompt.mock.calls[0][0]).toContain(prompt);
     const req = http.expectOne('/api/jobs');
-    expect(req.request.body).toMatchObject({ title: 'Export invoices', prompt });
+    expect(req.request.body).toMatchObject({ title: 'Export invoices', kind: 'test', prompt });
     req.flush({ jobId: 'one', deduplicated: false });
-    expect(TestBed.inject(ToastService).toasts()[0].text).toBe('“Export invoices” · Prompt API');
+    expect(TestBed.inject(ToastService).toasts()[0].text).toBe('“Export invoices” · test · Prompt API');
   });
 
   it.each(['unsupported', 'failed', 'empty'])('uses a local excerpt when the API is %s', async (reason) => {
@@ -150,7 +182,7 @@ describe('NewJobDialog', () => {
     button(el, 'Queue job').click();
     await vi.waitFor(() => expect(text(el)).toContain('Queuing…'));
     const req = http.expectOne('/api/jobs');
-    expect(req.request.body.title).toBe('Fix the login form');
+    expect(req.request.body).toMatchObject({ title: 'Fix the login form', kind: 'implement' });
     req.flush({ jobId: 'two', deduplicated: false });
     expect(TestBed.inject(ToastService).toasts()[0].text).toContain('Prompt excerpt');
   });

@@ -18,12 +18,13 @@
     />
 
     <tutti-drawer-section heading="New jobs">
+      <p class="settings__note">Applies to this browser.</p>
       <tutti-setting-row
         title="Enter my own title"
-        help="Applies to this browser."
         [disabled]="busy()"
         [(checked)]="manualTitle"
       />
+      <tutti-setting-row title="Choose my own kind" [disabled]="busy()" [(checked)]="manualKind" />
     </tutti-drawer-section>
 
     <tutti-form-field label="Jobs at the same time" [error]="errors().slots ?? ''">

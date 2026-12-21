@@ -33,12 +33,12 @@ alt 2xx
 else error
   C -> C: "Accepting is still off." + reason
 end
-Owner -> D: Choose manual or automatic titles
+Owner -> D: Choose manual title and kind independently
 Owner -> D: Save
 D -> D: name 1-64, timeout whole seconds
 D -> A: PUT {name, slots, kinds, labels, agents}
 alt 2xx
-  D -> JobTitleGenerator: setManual(choice)
+  D -> JobMetadataGenerator: save changed preferences
   D -> T: Settings saved
   D -> Owner: back to /jobs
 else 400

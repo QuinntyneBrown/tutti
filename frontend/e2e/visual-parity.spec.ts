@@ -49,6 +49,7 @@ test.describe('Visual parity with Magic Patterns', () => {
 
   // MP NewJobDialog: `flex flex-col gap-5`, so its fields stay 20 px apart.
   test('the New job dialog stacks its fields 20 px apart', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('tutti.manualJobKind', 'true'));
     await open(page, '/jobs');
     await page.getByRole('button', { name: 'New job' }).click();
     await page.getByRole('button', { name: 'More options' }).click();

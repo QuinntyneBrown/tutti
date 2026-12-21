@@ -1,8 +1,8 @@
-// L2-037 AC5–7. Browser model availability varies by device. Control it for repeatable tests.
+// L2-037 AC5–10. Browser model availability varies by device. Control it for repeatable tests.
 import { expect, test } from '@playwright/test';
 import { stubApi } from './stub-api';
 
-test('automatic titles survive reload, hide Title and offer local model setup', async ({ page }) => {
+test('automatic fields survive reload, hide Title and Kind and offer local model setup', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   await stubApi(page);
   await page.addInitScript(() => {
@@ -12,7 +12,7 @@ test('automatic titles survive reload, hide Title and offer local model setup', 
       create: async () => {
         if (!ready && !navigator.userActivation.isActive) throw Error('Setup needs a click');
         ready = true;
-        return { prompt: async () => 'Export invoices to CSV', destroy() {} };
+        return { prompt: async () => JSON.stringify({ title: 'Export invoices to CSV', kind: 'test' }), destroy() {} };
       },
     } });
   });
@@ -29,12 +29,14 @@ test('automatic titles survive reload, hide Title and offer local model setup', 
   await expect(more).toHaveAttribute('aria-expanded', 'false');
   await more.press('Enter');
   await expect(dialog.getByRole('textbox', { name: 'Repository address' })).toBeVisible();
+  await expect(dialog.getByRole('radio', { name: 'review' })).toHaveCount(0);
   await more.press('Space');
   await expect(more).toHaveAttribute('aria-expanded', 'false');
   await expect(title).toHaveCount(0);
   await page.reload();
   await open.click();
   const prompt = dialog.getByRole('textbox', { name: 'Prompt' });
+  await expect(dialog.getByRole('radio', { name: 'review' })).toHaveCount(0);
   await expect(prompt).toBeFocused();
   await expect(title).toHaveCount(0);
   await dialog.getByRole('button', { name: 'Set up Prompt API' }).click();
@@ -42,8 +44,8 @@ test('automatic titles survive reload, hide Title and offer local model setup', 
   await prompt.fill('Support CSV for filtered invoices.');
   const posted = page.waitForRequest(r => r.method() === 'POST' && r.url().endsWith('/api/jobs'));
   await dialog.getByRole('button', { name: 'Queue job' }).click();
-  expect((await posted).postDataJSON()).toMatchObject({ title: 'Export invoices to CSV', prompt: 'Support CSV for filtered invoices.' });
-  await expect(page.getByText('“Export invoices to CSV” · Prompt API')).toBeVisible();
+  expect((await posted).postDataJSON()).toMatchObject({ title: 'Export invoices to CSV', kind: 'test', prompt: 'Support CSV for filtered invoices.' });
+  await expect(page.getByText('“Export invoices to CSV” · test · Prompt API')).toBeVisible();
 });
 
 // L2-040 AC6
@@ -75,4 +77,22 @@ test('Settings controls manual titles across jobs in this browser', async ({ pag
   await page.getByRole('button', { name: 'New job' }).click();
   await expect(page.getByRole('textbox', { name: 'Prompt' })).toBeFocused();
   await expect(title).toHaveCount(0);
+});
+
+// L2-040 AC7
+test('manual kind persists independently of manual title', async ({ page }) => {
+  await stubApi(page);
+  await page.goto('/settings');
+  const toggle = page.getByRole('switch', { name: 'Choose my own kind' });
+  await expect(toggle).not.toBeChecked();
+  await toggle.click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page).toHaveURL(/\/jobs$/);
+  await page.reload();
+  await page.getByRole('button', { name: 'New job' }).click();
+  const dialog = page.getByRole('dialog', { name: 'New job' });
+  await expect(dialog.getByRole('textbox', { name: 'Title', exact: true })).toHaveCount(0);
+  const review = dialog.getByRole('radio', { name: 'review' });
+  await review.click();
+  await expect(review).toBeChecked();
 });

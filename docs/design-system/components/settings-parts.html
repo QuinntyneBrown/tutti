@@ -48,9 +48,11 @@
       <ul><li>The agent check wraps; the detail truncates.</li><li>The join code breaks anywhere.</li></ul>
     </section>
     <section class="ds-section" id="theming"><h2><a href="#theming">Theming</a></h2>
-      <h3>Manual job titles</h3>
-      <p>Place this switch under New jobs in Settings, off by default. Save applies the choice to this browser. Show the automatic title source below Prompt in New job.</p>
-      <div class="setting-row"><div class="setting-row__text"><p class="setting-row__title">Enter my own title</p><p class="setting-row__help">Applies to this browser.</p></div><button class="switch__control" type="button" role="switch" aria-checked="false" aria-label="Enter my own title"></button></div>
+      <h3>Manual job titles and kinds</h3>
+      <p>Group the two independent switches under New jobs. Both start off. Show the browser scope once. In New job, show a field only when its switch is on. Show one shared status below Prompt when either field is automatic.</p>
+    <p class="field__help">Applies to this browser.</p>
+      <div class="setting-row"><div class="setting-row__text"><p class="setting-row__title">Enter my own title</p></div><button class="switch__control" type="button" role="switch" aria-checked="false" aria-label="Enter my own title"></button></div>
+      <div class="setting-row"><div class="setting-row__text"><p class="setting-row__title">Choose my own kind</p></div><button class="switch__control" type="button" role="switch" aria-checked="false" aria-label="Choose my own kind"></button></div>
       <h3>Optional job fields</h3>
       <p>Use a link-style button after Prompt and its title status. Keep the label stable, expose expansion to assistive technology and show the fields when an error needs attention.</p>
       <button type="button" class="btn btn--link job-options__toggle" aria-expanded="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>More options</button>

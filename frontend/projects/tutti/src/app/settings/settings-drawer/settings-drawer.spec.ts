@@ -106,9 +106,12 @@ describe('Settings drawer', () => {
     expect(document.activeElement).toBe(control(drawer, 'Computer name'));
   });
 
-  // L2-040 AC6
-  it('defaults manual titles off and applies the choice only after a successful Save', async () => {
+  // L2-040 AC6–7
+  it('defaults manual titles and kinds off and applies the choice only after a successful Save', async () => {
     const { app, drawer } = await settings();
+    const kind = switchNamed(drawer, 'Choose my own kind');
+    expect(kind.getAttribute('aria-checked')).toBe('false');
+    kind.click();
     const toggle = switchNamed(drawer, 'Enter my own title');
     expect(toggle.getAttribute('aria-checked')).toBe('false');
     toggle.click();
@@ -117,11 +120,13 @@ describe('Settings drawer', () => {
     await app.stable();
     app.pending('/api/node/settings', 'PUT')[0].flush(null, unavailable);
     await app.stable();
+    expect(localStorage.getItem('tutti.manualJobKind')).toBeNull();
     expect(localStorage.getItem('tutti.manualJobTitle')).toBeNull();
     buttonNamed(drawer, 'Save').click();
     await app.stable();
     app.pending('/api/node/settings', 'PUT')[0].flush(SETTINGS);
     await app.stable();
+    expect(localStorage.getItem('tutti.manualJobKind')).toBe('true');
     expect(localStorage.getItem('tutti.manualJobTitle')).toBe('true');
   });
 

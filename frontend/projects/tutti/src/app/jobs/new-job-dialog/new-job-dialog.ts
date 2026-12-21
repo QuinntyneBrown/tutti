@@ -31,7 +31,7 @@ import {
   type JobOption,
   type SegmentedValue,
 } from '@tutti/components';
-import { JobTitleGenerator, type GeneratedTitle } from '../../core/job-title-generator';
+import { JobMetadataGenerator, type GeneratedMetadata } from '../../core/job-metadata-generator';
 import { JobDraftStore, type JobDraftValue } from '../../core/job-draft-store';
 import { JOB_KINDS, unavailableCapabilities } from '../../core/job-view';
 import { NodeInfoStore } from '../../core/node-info';
@@ -100,17 +100,17 @@ export class NewJobDialog {
 
   readonly open = model(false);
 
-  protected readonly titles = inject(JobTitleGenerator);
+  protected readonly metadata = inject(JobMetadataGenerator);
   protected readonly generating = signal(false);
-  protected readonly titleHelp = computed(() => {
-    if (this.generating()) return 'Generating title with the Prompt API…';
+  protected readonly generationStatus = computed(() => {
+    if (this.generating()) return 'Using Prompt API…';
     return {
       checking: 'Checking Prompt API availability…',
       available: 'Prompt API ready.',
-      unavailable: 'Prompt API unavailable. Using a prompt excerpt.',
-      downloadable: 'Download the browser model or use a prompt excerpt.',
-      downloading: 'Downloading the browser model. You can queue with a prompt excerpt.',
-    }[this.titles.state()];
+      unavailable: 'Prompt API unavailable. Using local fallback.',
+      downloadable: 'Download the browser model or use local fallback.',
+      downloading: 'Downloading the browser model. Local fallback available.',
+    }[this.metadata.state()];
   });
 
   constructor() {
@@ -119,8 +119,8 @@ export class NewJobDialog {
         this.expanded.set(false);
         this.errors.set({});
         this.failed.set(false);
-      } else if (!this.titles.manual()) {
-        void this.titles.check();
+      } else if (this.metadata.automatic()) {
+        void this.metadata.check();
       }
     });
   }
@@ -172,7 +172,7 @@ export class NewJobDialog {
     if (this.busy()) return;
     const value = this.v();
     const errors: Partial<Record<Field, string>> = {};
-    if (this.titles.manual() && !value.title.trim()) errors.title = 'Enter a title for the job.';
+    if (this.metadata.manualTitle() && !value.title.trim()) errors.title = 'Enter a title for the job.';
     if (!value.prompt.trim()) errors.prompt = 'Tell the agent what to do.';
     this.failed.set(false);
     this.errors.set(errors);
@@ -182,20 +182,20 @@ export class NewJobDialog {
     }
 
     this.busy.set(true);
-    let generated: GeneratedTitle | undefined;
-    if (!this.titles.manual()) {
-      this.generating.set(this.titles.state() === 'available');
-      generated = await this.titles.generate(value.prompt);
+    let generated: GeneratedMetadata | undefined;
+    if (this.metadata.automatic()) {
+      this.generating.set(this.metadata.state() === 'available');
+      generated = await this.metadata.generate(value.prompt);
       this.generating.set(false);
     }
     const title = generated?.title ?? value.title.trim();
-    this.http.post<Submitted>('/api/jobs', this.body({ ...value, title })).subscribe({
+    this.http.post<Submitted>('/api/jobs', this.body({ ...value, title, kind: generated?.kind ?? value.kind })).subscribe({
       next: (result) => {
         this.busy.set(false);
         this.toasts.show({
           tone: 'success',
           title: result.deduplicated ? 'Already queued - showing existing job' : 'Job queued',
-          text: generated ? `“${title}” · ${generated.source}` : `“${title}”`,
+          text: [`“${title}”`, generated?.kind, generated?.source].filter(Boolean).join(' · '),
           action: 'View job',
           onAction: () => void this.router.navigate(['/jobs', result.jobId]),
         });
@@ -205,7 +205,11 @@ export class NewJobDialog {
       error: (error: HttpErrorResponse) => {
         this.busy.set(false);
         const fieldErrors = error.status === 400 ? serverErrors(error.error?.errors) : {};
-        if (generated && fieldErrors.title) {
+        if (generated?.kind && fieldErrors.kind) {
+          fieldErrors.prompt ??= 'Could not use the inferred kind. Edit the prompt or enable manual kinds in Settings.';
+          delete fieldErrors.kind;
+        }
+        if (generated?.title && fieldErrors.title) {
           fieldErrors.prompt = 'Could not use the generated title. Edit the prompt or enable manual titles in Settings.';
           delete fieldErrors.title;
         }

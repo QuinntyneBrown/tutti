@@ -252,3 +252,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 160 | [Make manual job titles optional](160-automatic-job-titles.md) | Slice | Completed |
 | 161 | [Collapse optional job fields and move manual titles to Settings](161-simplify-new-job.md) | Slice | Completed |
 | 162 | [Remove redundant captions across Tutti](162-concise-interface-copy.md) | Slice | Completed |
+| 163 | [Infer job kind from the prompt](163-automatic-job-kind.md) | Slice | Completed |
