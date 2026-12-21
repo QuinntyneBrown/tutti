@@ -6,6 +6,7 @@ import {
   Injector,
   afterNextRender,
   computed,
+  effect,
   inject,
   model,
   signal,
@@ -21,6 +22,7 @@ import {
   InlineMessage,
   JobPicker,
   SegmentedControl,
+  SettingRow,
   Switch,
   TagInput,
   TextField,
@@ -29,6 +31,7 @@ import {
   type JobOption,
   type SegmentedValue,
 } from '@tutti/components';
+import { JobTitleGenerator, type GeneratedTitle } from '../../core/job-title-generator';
 import { JobDraftStore, type JobDraftValue } from '../../core/job-draft-store';
 import { JOB_KINDS, unavailableCapabilities } from '../../core/job-view';
 import { NodeInfoStore } from '../../core/node-info';
@@ -75,6 +78,7 @@ export function fieldOf(key: string): Field | null {
     SegmentedControl,
     TagInput,
     JobPicker,
+    SettingRow,
     Switch,
     InlineMessage,
     Button,
@@ -95,6 +99,32 @@ export class NewJobDialog {
   private readonly jobs = inject(JobsStore);
 
   readonly open = model(false);
+
+  protected readonly titles = inject(JobTitleGenerator);
+  protected readonly generating = signal(false);
+  protected readonly titleHelp = computed(() => {
+    if (this.titles.manual()) return 'Required for each job in this browser.';
+    if (this.generating()) return 'Generating title with the Prompt API…';
+    return {
+      checking: 'Checking Prompt API availability…',
+      available: 'Prompt API ready. Titles are generated on this device.',
+      unavailable: 'Prompt API unavailable. Using a prompt excerpt.',
+      downloadable: 'Download the browser model or use a prompt excerpt.',
+      downloading: 'Downloading the browser model. You can queue with a prompt excerpt.',
+    }[this.titles.state()];
+  });
+
+  constructor() {
+    effect(() => {
+      if (this.open() && !this.titles.manual()) void this.titles.check();
+    });
+  }
+
+  protected setManual(manual: boolean): void {
+    this.titles.setManual(manual);
+    const { title, ...other } = this.errors();
+    this.errors.set(other);
+  }
 
   protected readonly kinds = [...JOB_KINDS];
   protected readonly priorities = ['low', 'normal', 'high'];
@@ -137,11 +167,11 @@ export class NewJobDialog {
     if (!this.busy()) this.open.set(false);
   }
 
-  protected submit(): void {
+  protected async submit(): Promise<void> {
     if (this.busy()) return;
     const value = this.v();
     const errors: Partial<Record<Field, string>> = {};
-    if (!value.title.trim()) errors.title = 'Enter a title for the job.';
+    if (this.titles.manual() && !value.title.trim()) errors.title = 'Enter a title for the job.';
     if (!value.prompt.trim()) errors.prompt = 'Tell the agent what to do.';
     this.failed.set(false);
     this.errors.set(errors);
@@ -151,13 +181,20 @@ export class NewJobDialog {
     }
 
     this.busy.set(true);
-    this.http.post<Submitted>('/api/jobs', this.body(value)).subscribe({
+    let generated: GeneratedTitle | undefined;
+    if (!this.titles.manual()) {
+      this.generating.set(this.titles.state() === 'available');
+      generated = await this.titles.generate(value.prompt);
+      this.generating.set(false);
+    }
+    const title = generated?.title ?? value.title.trim();
+    this.http.post<Submitted>('/api/jobs', this.body({ ...value, title })).subscribe({
       next: (result) => {
         this.busy.set(false);
         this.toasts.show({
           tone: 'success',
           title: result.deduplicated ? 'Already queued - showing existing job' : 'Job queued',
-          text: `“${value.title.trim()}”`,
+          text: generated ? `“${title}” · ${generated.source}` : `“${title}”`,
           action: 'View job',
           onAction: () => void this.router.navigate(['/jobs', result.jobId]),
         });
@@ -167,6 +204,10 @@ export class NewJobDialog {
       error: (error: HttpErrorResponse) => {
         this.busy.set(false);
         const fieldErrors = error.status === 400 ? serverErrors(error.error?.errors) : {};
+        if (generated && fieldErrors.title) {
+          fieldErrors.prompt = 'Could not use the generated title. Edit the prompt or enter your own title.';
+          delete fieldErrors.title;
+        }
         if (Object.keys(fieldErrors).length) {
           this.errors.set(fieldErrors);
           this.focusFirstError();

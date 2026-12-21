@@ -112,7 +112,13 @@
         "default",
         "busy",
         "invalid",
-        "failed"
+        "failed",
+        "automatic",
+        "setup",
+        "downloading",
+        "generating",
+        "fallback",
+        "checking"
       ],
       "requirements": [
         "L2-020",

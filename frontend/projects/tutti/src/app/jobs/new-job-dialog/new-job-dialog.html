@@ -23,9 +23,17 @@
       </tutti-form-field>
     </tutti-form-row>
 
-    <tutti-form-field label="Title" [error]="errors().title ?? ''">
-      <tutti-text-field autocomplete="off" [maxlength]="200" [readonly]="busy()" [value]="v().title" (valueChange)="set('title', $event)" />
-    </tutti-form-field>
+    <tutti-setting-row title="Enter my own title" [help]="titleHelp()" [disabled]="busy()"
+      [checked]="titles.manual()" (checkedChange)="setManual($event)">
+      @if (!titles.manual() && titles.state() === 'downloadable') {
+        <button tutti-button size="sm" variant="ghost" [disabled]="busy()" (click)="titles.setup()">Set up Prompt API</button>
+      }
+    </tutti-setting-row>
+    @if (titles.manual()) {
+      <tutti-form-field label="Title" [error]="errors().title ?? ''">
+        <tutti-text-field autocomplete="off" [maxlength]="200" [readonly]="busy()" [value]="v().title" (valueChange)="set('title', $event)" />
+      </tutti-form-field>
+    }
 
     <tutti-form-field
       label="Prompt"
@@ -75,6 +83,6 @@
 
   <button tutti-button tuttiDialogFooter variant="ghost" [disabled]="busy()" (click)="cancel()">Cancel</button>
   <button tutti-button tuttiDialogFooter variant="primary" [busy]="busy()" (click)="submit()">
-    {{ busy() ? 'Queuing…' : 'Queue job' }}
+    {{ generating() ? 'Generating title…' : busy() ? 'Queuing…' : 'Queue job' }}
   </button>
 </tutti-dialog>

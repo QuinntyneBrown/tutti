@@ -9,12 +9,20 @@ New job, in the top bar or the empty job list, opens a dialog to queue a job on 
 
 ## Description
 
-- **`NewJobDialog`** (`src/app/jobs/new-job-dialog/`) — renders `.backdrop` and `.dialog` with `role=dialog`, `aria-modal`, a focus trap (`cdkTrapFocus`) and first focus on the title. Escape, the backdrop, the close button and Cancel emit `closed` unless a request is in flight.
-- **Checking (AC2)** — on **Queue job** an empty title or prompt sets an inline `.field__error`, `aria-invalid` and a `.form-summary` alert ("Fix 2 things before queuing"), moves focus to the first bad field and sends nothing.
+- **`NewJobDialog`** (`src/app/jobs/new-job-dialog/`) — renders `.backdrop` and `.dialog` with `role=dialog`, `aria-modal`, a focus trap (`cdkTrapFocus`) and first focus on the title or, in automatic mode, the prompt. Escape, the backdrop, the close button and Cancel emit `closed` unless a request is in flight.
+- **Checking (AC2)** — on **Queue job** an empty manual title or empty prompt sets an inline `.field__error`, `aria-invalid` and a `.form-summary` alert ("Fix 2 things before queuing"), moves focus to the first bad field and sends nothing.
 - **Sending (AC1)** — the button turns busy (`aria-busy`, disabled, spinner, "Queuing…") and the fields go read-only while `POST /api/jobs` runs. The body has `kind`, `title`, `prompt`, `priority`, `repository` `{url, ref}` only when a URL is given, `requiredCapabilities`, `maxAttempts` and `pushBranch`. On `202` the draft is reset, the dialog closes and `Toasts` shows "Job queued" or "Already queued - showing existing job" with **View job** linking to `?job=<id>` (the detail drawer opens from it in slice 026).
 - **Server errors (AC3)** — a `400` problem's `errors` keys are mapped to fields by `fieldOf`: `repository.url` to the repository address, `repository.ref` to the ref, `requiredCapabilities[n]` to the tag input, and so on; each shows next to its field and in the summary. Any other failure shows "Couldn't queue the job" and keeps the draft.
 - **`Toasts` and `ToastRegion`** (`src/app/core/toasts.ts`, `src/app/shell/toast-region/`) — a polite live region at the bottom; at most three toasts, each dismissed after six seconds or by its close button.
 - **`App`** — opens the dialog from the top bar and the job list's empty state, loads it lazily with `@defer` (its own 7 KB chunk, L2-052), marks the page `inert` while open and returns focus to the opener on close.
+
+### Automatic titles (L2-037 AC5–7)
+
+The New job switch stores only the manual/automatic preference in browser local storage. Blocked storage keeps the preference in memory. Hide Title in automatic mode and remove stale title errors. Preserve any typed title in the unsent draft for switching back.
+
+Check the [Prompt API](https://developer.chrome.com/docs/ai/prompt-api) when automatic mode opens. Use the browser model (Gemini Nano in Chrome) when ready. Offer an explicit setup button for a downloadable model. Setup runs from a user gesture and never blocks submission. Show API availability in the setting row and announce changes.
+
+After prompt validation, lock the form and take one snapshot. Ask for a short title using only a bounded prefix as data. Limit waiting to five seconds, abort outstanding inference and release the session. If unavailable, downloading, timed out, empty or failed, take a short local excerpt. Collapse whitespace and truncate without splitting a surrogate pair. Never call a separate network service for a title. The existing POST receives the title and the unchanged prompt. Show the actual source in the toast and retain the draft on errors.
 
 ## Requirements
 

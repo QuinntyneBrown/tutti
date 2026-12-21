@@ -91,19 +91,19 @@ Legend: ✅ mock exists · ➖ not applicable (reason in manifest) · ❌ missin
 
 ### Dialogs
 
-| Screen | default | busy | invalid | failed | copied | revoked | invalid-origin | no-origins | Requirements |
-|---|---|---|---|---|---|---|---|---|---|
-| Create a factory (`create-factory`) | [✅](dialogs/create-factory/default.html) | [✅](dialogs/create-factory/busy.html) | [✅](dialogs/create-factory/invalid.html) | [✅](dialogs/create-factory/failed.html) |  |  |  |  | `L2-004`, `L2-035` |
-| Join a factory (`join-factory`) | [✅](dialogs/join-factory/default.html) | [✅](dialogs/join-factory/busy.html) | [✅](dialogs/join-factory/invalid.html) | [✅](dialogs/join-factory/failed.html) |  |  |  |  | `L2-005`, `L2-035` |
-| New job (`new-job`) | [✅](dialogs/new-job/default.html) | [✅](dialogs/new-job/busy.html) | [✅](dialogs/new-job/invalid.html) | [✅](dialogs/new-job/failed.html) |  |  |  |  | `L2-020`, `L2-021`, `L2-022`, `L2-032`, `L2-037` |
-| Settings (`node-settings`) | [✅](dialogs/node-settings/default.html) | [✅](dialogs/node-settings/busy.html) | [✅](dialogs/node-settings/invalid.html) | [✅](dialogs/node-settings/failed.html) |  |  |  |  | `L2-024`, `L2-028`, `L2-040` |
-| Cancel job (`cancel-job`) | [✅](dialogs/cancel-job/default.html) | [✅](dialogs/cancel-job/busy.html) | ➖ | [✅](dialogs/cancel-job/failed.html) |  |  |  |  | `L2-027`, `L2-038` |
-| Leave factory (`leave-factory`) | [✅](dialogs/leave-factory/default.html) | [✅](dialogs/leave-factory/busy.html) | ➖ | [✅](dialogs/leave-factory/failed.html) |  |  |  |  | `L2-006`, `L2-040` |
-| Accept jobs (`accept-jobs`) | [✅](dialogs/accept-jobs/default.html) | [✅](dialogs/accept-jobs/busy.html) | ➖ |  |  |  |  |  | `L2-049` |
-| New client (`new-client`) | [✅](dialogs/new-client/default.html) | [✅](dialogs/new-client/busy.html) | [✅](dialogs/new-client/invalid.html) | [✅](dialogs/new-client/failed.html) |  |  |  |  | `L2-059`, `L2-055`, `L2-056` |
-| Client token (`client-token`) | [✅](dialogs/client-token/default.html) | ➖ | ➖ |  | [✅](dialogs/client-token/copied.html) |  |  |  | `L2-059`, `L2-055`, `L2-056` |
-| Client (`client`) | [✅](dialogs/client/default.html) | [✅](dialogs/client/busy.html) | [✅](dialogs/client/invalid.html) | [✅](dialogs/client/failed.html) |  | [✅](dialogs/client/revoked.html) | [✅](dialogs/client/invalid-origin.html) | [✅](dialogs/client/no-origins.html) | `L2-061`, `L2-078`, `L2-059`, `L2-055`, `L2-056` |
-| Revoke client (`revoke-client`) | [✅](dialogs/revoke-client/default.html) | [✅](dialogs/revoke-client/busy.html) | ➖ | [✅](dialogs/revoke-client/failed.html) |  |  |  |  | `L2-061`, `L2-059`, `L2-055`, `L2-056` |
+| Screen | default | busy | invalid | failed | automatic | setup | downloading | generating | fallback | checking | copied | invalid-origin | no-origins | revoked | Requirements |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Create a factory (`create-factory`) | [✅](dialogs/create-factory/default.html) | [✅](dialogs/create-factory/busy.html) | [✅](dialogs/create-factory/invalid.html) | [✅](dialogs/create-factory/failed.html) |  |  |  |  |  |  |  |  |  |  | `L2-004`, `L2-035` |
+| Join a factory (`join-factory`) | [✅](dialogs/join-factory/default.html) | [✅](dialogs/join-factory/busy.html) | [✅](dialogs/join-factory/invalid.html) | [✅](dialogs/join-factory/failed.html) |  |  |  |  |  |  |  |  |  |  | `L2-005`, `L2-035` |
+| New job (`new-job`) | [✅](dialogs/new-job/default.html) | [✅](dialogs/new-job/busy.html) | [✅](dialogs/new-job/invalid.html) | [✅](dialogs/new-job/failed.html) | [✅](dialogs/new-job/automatic.html) | [✅](dialogs/new-job/setup.html) | [✅](dialogs/new-job/downloading.html) | [✅](dialogs/new-job/generating.html) | [✅](dialogs/new-job/fallback.html) | [✅](dialogs/new-job/checking.html) |  |  |  |  | `L2-020`, `L2-021`, `L2-022`, `L2-032`, `L2-037` |
+| Settings (`node-settings`) | [✅](dialogs/node-settings/default.html) | [✅](dialogs/node-settings/busy.html) | [✅](dialogs/node-settings/invalid.html) | [✅](dialogs/node-settings/failed.html) |  |  |  |  |  |  |  |  |  |  | `L2-024`, `L2-028`, `L2-040` |
+| Cancel job (`cancel-job`) | [✅](dialogs/cancel-job/default.html) | [✅](dialogs/cancel-job/busy.html) | ➖ | [✅](dialogs/cancel-job/failed.html) |  |  |  |  |  |  |  |  |  |  | `L2-027`, `L2-038` |
+| Leave factory (`leave-factory`) | [✅](dialogs/leave-factory/default.html) | [✅](dialogs/leave-factory/busy.html) | ➖ | [✅](dialogs/leave-factory/failed.html) |  |  |  |  |  |  |  |  |  |  | `L2-006`, `L2-040` |
+| Accept jobs (`accept-jobs`) | [✅](dialogs/accept-jobs/default.html) | [✅](dialogs/accept-jobs/busy.html) | ➖ |  |  |  |  |  |  |  |  |  |  |  | `L2-049` |
+| New client (`new-client`) | [✅](dialogs/new-client/default.html) | [✅](dialogs/new-client/busy.html) | [✅](dialogs/new-client/invalid.html) | [✅](dialogs/new-client/failed.html) |  |  |  |  |  |  |  |  |  |  | `L2-059`, `L2-055`, `L2-056` |
+| Client token (`client-token`) | [✅](dialogs/client-token/default.html) | ➖ | ➖ |  |  |  |  |  |  |  | [✅](dialogs/client-token/copied.html) |  |  |  | `L2-059`, `L2-055`, `L2-056` |
+| Client (`client`) | [✅](dialogs/client/default.html) | [✅](dialogs/client/busy.html) | [✅](dialogs/client/invalid.html) | [✅](dialogs/client/failed.html) |  |  |  |  |  |  |  | [✅](dialogs/client/invalid-origin.html) | [✅](dialogs/client/no-origins.html) | [✅](dialogs/client/revoked.html) | `L2-061`, `L2-078`, `L2-059`, `L2-055`, `L2-056` |
+| Revoke client (`revoke-client`) | [✅](dialogs/revoke-client/default.html) | [✅](dialogs/revoke-client/busy.html) | ➖ | [✅](dialogs/revoke-client/failed.html) |  |  |  |  |  |  |  |  |  |  | `L2-061`, `L2-059`, `L2-055`, `L2-056` |
 
 ### Notifications
 

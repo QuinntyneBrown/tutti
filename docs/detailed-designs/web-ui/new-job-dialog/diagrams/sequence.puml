@@ -16,14 +16,26 @@ participant NewJobDialog as D
 participant "/api/jobs" as A
 participant Toasts as T
 User -> D: Queue job
-D -> D: title and prompt filled?
+D -> D: validate prompt and any required manual title
+opt automatic title
+  D -> JobTitleGenerator: generate(prompt)
+  alt browser model ready
+    JobTitleGenerator -> LanguageModel: create and prompt locally (5 s limit)
+    LanguageModel --> JobTitleGenerator: title or failure
+    JobTitleGenerator -> LanguageModel: destroy session
+  end
+  opt missing or invalid response
+    JobTitleGenerator -> JobTitleGenerator: use prompt excerpt
+  end
+  JobTitleGenerator --> D: title and source
+end
 D -> A: POST draft
 alt 400
   A --> D: errors {repository.url: [...]}
   D -> D: errors next to fields, focus first
 else 202
   A --> D: {jobId, deduplicated}
-  D -> T: Job queued / Already queued
+  D -> T: Job queued / Already queued, title and source
   D -> User: closes, focus back to New job
 end
 @enduml

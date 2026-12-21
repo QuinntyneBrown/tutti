@@ -33,7 +33,11 @@ describe('NewJobDialog', () => {
     TestBed.inject(ToastService).clear();
   });
 
-  afterEach(() => document.body.replaceChildren());
+  afterEach(() => {
+    document.body.replaceChildren();
+    localStorage.removeItem('tutti.manualJobTitle');
+    vi.unstubAllGlobals();
+  });
 
   async function render() {
     const fixture = TestBed.createComponent(NewJobDialog);
@@ -55,6 +59,66 @@ describe('NewJobDialog', () => {
   };
   const button = (el: HTMLElement, name: string) =>
     [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => text(b) === name || b.getAttribute('aria-label') === name)!;
+
+  // L2-037 AC5–7
+  it('removes Title and its errors, still requires Prompt and restores the manual draft', async () => {
+    const { el, fixture } = await render();
+    button(el, 'Queue job').click();
+    await fixture.whenStable();
+    type(control(el, 'Title'), 'My draft');
+    button(el, 'Enter my own title').click();
+    await fixture.whenStable();
+    expect(field(el, 'Title')).toBeUndefined();
+    expect(text(el)).not.toContain('Enter a title for the job.');
+    button(el, 'Queue job').click();
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(control(el, 'Prompt'));
+    http.expectNone('/api/jobs');
+    button(el, 'Enter my own title').click();
+    await fixture.whenStable();
+    expect(control<HTMLInputElement>(el, 'Title').value).toBe('My draft');
+  });
+
+  it('uses the ready Prompt API once and identifies it after submission', async () => {
+    const session = { prompt: vi.fn().mockResolvedValue('  "Export invoices"  '), destroy: vi.fn() };
+    const api = { availability: vi.fn().mockResolvedValue('available'), create: vi.fn().mockResolvedValue(session) };
+    vi.stubGlobal('LanguageModel', api);
+    const { el, fixture } = await render();
+    expect(api.create).not.toHaveBeenCalled();
+    type(control(el, 'Title'), 'Ignored manual title');
+    button(el, 'Enter my own title').click();
+    await vi.waitFor(() => expect(text(el)).toContain('Prompt API ready'));
+    const prompt = 'Add a CSV export.\nKeep filters.';
+    type(control(el, 'Prompt'), prompt);
+    const queue = button(el, 'Queue job');
+    queue.click();
+    queue.click();
+    await vi.waitFor(() => expect(session.destroy).toHaveBeenCalledOnce());
+    await fixture.whenStable();
+    expect(session.prompt).toHaveBeenCalledOnce();
+    expect(session.prompt.mock.calls[0][0]).toContain(prompt);
+    const req = http.expectOne('/api/jobs');
+    expect(req.request.body).toMatchObject({ title: 'Export invoices', prompt });
+    req.flush({ jobId: 'one', deduplicated: false });
+    expect(TestBed.inject(ToastService).toasts()[0].text).toBe('“Export invoices” · Prompt API');
+  });
+
+  it.each(['unsupported', 'failed', 'empty'])('uses a local excerpt when the API is %s', async (reason) => {
+    const session = { prompt: async () => { if (reason === 'failed') throw Error(); return ' '; }, destroy: vi.fn() };
+    vi.stubGlobal('LanguageModel', reason === 'unsupported' ? undefined : {
+      availability: async () => 'available', create: async () => session,
+    });
+    const { el, fixture } = await render();
+    button(el, 'Enter my own title').click();
+    await vi.waitFor(() => expect(text(el)).toContain(reason === 'unsupported' ? 'Prompt API unavailable' : 'Prompt API ready'));
+    type(control(el, 'Prompt'), '  Fix   the login form\nKeep the labels.');
+    button(el, 'Queue job').click();
+    await vi.waitFor(() => expect(text(el)).toContain('Queuing…'));
+    const req = http.expectOne('/api/jobs');
+    expect(req.request.body.title).toBe('Fix the login form');
+    req.flush({ jobId: 'two', deduplicated: false });
+    expect(TestBed.inject(ToastService).toasts()[0].text).toContain('Prompt excerpt');
+  });
 
   // L2-037 AC4: a capability no online computer has is called out while the dialog is open.
   it('warns about a picked capability that no online computer has', async () => {

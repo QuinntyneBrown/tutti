@@ -65,6 +65,18 @@ node scripts/test.mjs dotnet      # one suite, filtered by name
 
 ## Usage
 
+### Generate job titles
+
+In **New job**, turn off **Enter my own title** to hide the Title field.
+This browser remembers the switch. When you queue a job, Tutti uses the
+[Prompt API](https://developer.chrome.com/docs/ai/prompt-api) on your device
+(Gemini Nano in Chrome) if ready. If offered, choose **Set up Prompt API**
+to download the browser model. You can keep queuing jobs during setup.
+
+If the API is unavailable or generation fails or takes over five seconds,
+Tutti uses a short excerpt from the start of the prompt. The confirmation
+shows **Prompt API** or **Prompt excerpt** alongside the title.
+
 ### Choose an agent for a job
 
 In **Settings**, use **Check again** to see which CLIs Tutti can run. The
