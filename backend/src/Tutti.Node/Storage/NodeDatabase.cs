@@ -160,6 +160,17 @@ public sealed class NodeDatabase(IAppDataPaths paths)
             created_at  INTEGER NOT NULL
         );
         """,
+        // L2-090: run definitions belong to the owner. Only jobs are replicated.
+        """
+        CREATE TABLE workflow_runs (
+            id          TEXT PRIMARY KEY,
+            title       TEXT NOT NULL,
+            created_at  INTEGER NOT NULL,
+            definition  TEXT NOT NULL,
+            jobs        TEXT NOT NULL
+        );
+        CREATE INDEX ix_workflow_runs_recent ON workflow_runs (created_at DESC);
+        """,
     ];
 
     public SqliteConnection Open()

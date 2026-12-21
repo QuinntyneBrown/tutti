@@ -8,7 +8,12 @@ import { FactoryPage } from './factory/factory-page/factory-page';
  * drawer (L2-040) over it, loaded lazily (L2-052). /jobs/:id is the job's own page (L2-038) and
  * /settings/clients and /settings/network the Settings page (L2-059, L2-076), pages of their own.
  */
+const workflows = () => import('./workflows/workflow-page/workflow-page').then(m => m.WorkflowPage);
+
 export const routes: Routes = [
+  { path: 'workflows', title: 'Workflows · Tutti', canActivate: [memberGuard], loadComponent: workflows },
+  { path: 'workflows/new', title: 'New workflow · Tutti', canActivate: [memberGuard], loadComponent: workflows },
+  { path: 'workflows/:id', title: 'Workflow · Tutti', canActivate: [memberGuard], loadComponent: workflows },
   {
     path: 'welcome',
     title: 'Welcome · Tutti',

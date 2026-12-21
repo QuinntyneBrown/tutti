@@ -1,0 +1,53 @@
+# Build and run a visual workflow
+
+## Overview
+
+A workflow describes work as a set of job cards. An arrow from one card to another makes the second job wait for the first. Several arrows can leave a card, so a test and a review can start together after an implementation. A run is one execution of the graph. Its jobs appear on the usual board.
+
+## Description
+
+**Editor.** The factory bar opens the member route `/workflows`. The owner starts at `/workflows/new` with one job. WorkflowPage holds draft signals and the selected card. WorkflowCanvas draws cards and directed SVG paths on a scrollable grid. Pointer capture keeps movement continuous. A port starts a link, and choosing a target completes it. The Runs after checkboxes edit the same graph. Arrows move a focused card. Arrange groups jobs by dependency depth. Selection and positions never change execution order. The inspector stacks below the canvas on narrow screens.
+
+**Automatic fields.** JobMetadataGenerator reads the existing manual preferences. On Run workflow the page validates the visible fields and locks edits. A single local Prompt API request summarizes the set of prompts and returns only requested metadata. The schema constrains the kinds. An unavailable model, failure, timeout or invalid field falls back to an excerpt or local classification. The page identifies the source. The job prompts themselves remain unchanged.
+
+**Submission.** The owner posts a request ID and definition to `/api/workflows`. WorkflowEndpoints uses RequireOwner, the existing CSRF check and a 1 MiB limit. WorkflowService validates the complete graph before dispatch. IDs are positive and unique. Every predecessor exists. A topological sort rejects cycles. The job draft parser checks each title, kind, prompt and optional repository. Errors leave the draft in place. An identical request ID recovers the run. Reusing it for a different graph returns a conflict.
+
+**Durability.** WorkflowService allocates distinct job IDs and maps each predecessor to its job ID. Each job has its own deduplication key. LocalLedger issues consecutive sequence numbers and LedgerStore saves the workflow record, job events and projections in the same SQLite transaction. Only committed jobs reach workers and peers. The normal dependency reducer handles blocking, success and cancellation. The originating node retains the graph. Leaving the factory clears it with the ledger.
+
+**Follow-up.** The list shows recent runs. `/workflows/:id` reads the stored graph with current job statuses, refreshes active work and links to each job. Use as draft copies the definition into an editable graph with fresh run identity.
+
+## Requirements
+
+| L2 ID | Refines (L1) | Requirement |
+| --- | --- | --- |
+| [L2-090](../../../specs/L2.md#l2-090-visual-workflows) | [L1-026](../../../specs/L1.md#l1-026-workflows) | The owner builds a directed graph of jobs. A connector from A to B means B waits for A. Starting a run creates regular jobs under L2-020 and L2-032. Keep the workflow on the originating computer and replicate its jobs as usual. |
+
+## Diagrams
+
+The owner uses Tutti and the browser’s local model.
+
+![Workflow context](diagrams/c4-context.png)
+
+The originating computer stores the workflow. Peers receive job events.
+
+![Containers](diagrams/c4-container.png)
+
+The service separates graph checks from ledger writes.
+
+![Workflow components](diagrams/c4-component.png)
+
+A job reference connects a card to its execution.
+
+![Workflow structure](diagrams/class.png)
+
+The editor resolves automatic fields after checking the graph.
+
+![Build a workflow](diagrams/sequence-edit.png)
+
+One transaction makes a complete run visible.
+
+![Start a workflow](diagrams/sequence-start.png)
+
+The run view uses current job state on each visit.
+
+![Follow a run](diagrams/sequence-follow.png)

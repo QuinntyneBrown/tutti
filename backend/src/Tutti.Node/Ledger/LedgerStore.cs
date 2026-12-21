@@ -41,9 +41,15 @@ public sealed class LedgerStore(NodeDatabase database)
     /// Builds an event from the next sequence number of <paramref name="origin"/> and stores it in the same
     /// transaction, so sequences have no gaps and a restart never reuses one.
     /// </summary>
-    public LedgerEvent AppendNext(Guid origin, Func<long, LedgerEvent> build)
+    public LedgerEvent AppendNext(Guid origin, Func<long, LedgerEvent> build) =>
+        AppendBatch(origin, seq => [build(seq)], null)[0];
+
+    // Reserve consecutive sequences and commit the owner's run record with the events (L2-090).
+    // Nothing can see a partially queued graph, even if a write fails or the process stops.
+    internal IReadOnlyList<LedgerEvent> AppendBatch(Guid origin, Func<long, IReadOnlyList<LedgerEvent>> build,
+        Action<SqliteConnection, SqliteTransaction>? save)
     {
-        LedgerEvent e;
+        IReadOnlyList<LedgerEvent> events;
         List<JobState> changed;
         lock (_write)
         {
@@ -55,13 +61,16 @@ public sealed class LedgerStore(NodeDatabase database)
                            COALESCE((SELECT seq FROM ledger_origin_floor WHERE origin = $o), 0),
                            COALESCE((SELECT MAX(to_seq) FROM ledger_covered WHERE origin = $o), 0));
                 """, ("$o", origin.ToString()))) + 1;
-            e = build(seq);
-            (_, changed) = Insert(connection, tx, [e]);
+            events = build(seq);
+            save?.Invoke(connection, tx);
+            var (added, projected) = Insert(connection, tx, events);
+            if (added != events.Count) throw new InvalidOperationException("Ledger sequence already in use.");
+            changed = projected;
             tx.Commit();
             Interlocked.Increment(ref _version);
         }
         foreach (var job in changed) JobChanged?.Invoke(job);
-        return e;
+        return events;
     }
 
     public JobState? GetJob(Guid jobId)
@@ -107,6 +116,7 @@ public sealed class LedgerStore(NodeDatabase database)
                 DELETE FROM ledger_covered;
                 DELETE FROM jobs;
                 DELETE FROM job_dependencies;
+                DELETE FROM workflow_runs;
                 """, tx);
             tx.Commit();
             Interlocked.Increment(ref _version);
@@ -525,14 +535,28 @@ public sealed class LocalLedger(LedgerStore store, LedgerClock clock, CurrentNod
 
     public Guid NodeId => current.Identity?.NodeId ?? throw new InvalidOperationException("Storage is unavailable.");
 
-    public T Record<T>(T e) where T : LedgerEvent
+    private void SyncClock()
     {
-        var origin = NodeId;
         if (!_clockSynced)
         {
             clock.Witness(store.MaxTimestamp());
             _clockSynced = true;
         }
+    }
+
+    internal void RecordBatch(IReadOnlyList<LedgerEvent> events, Action<SqliteConnection, SqliteTransaction> save)
+    {
+        var origin = NodeId;
+        SyncClock();
+        var recorded = store.AppendBatch(origin, seq => events.Select((e, i) =>
+            e with { Origin = origin, Sequence = seq + i, Timestamp = clock.Now() }).ToArray(), save);
+        foreach (var e in recorded) Recorded?.Invoke(e);
+    }
+
+    public T Record<T>(T e) where T : LedgerEvent
+    {
+        var origin = NodeId;
+        SyncClock();
         var recorded = (T)store.AppendNext(origin, seq => e with { Origin = origin, Sequence = seq, Timestamp = clock.Now() });
         Recorded?.Invoke(recorded);
         return recorded;

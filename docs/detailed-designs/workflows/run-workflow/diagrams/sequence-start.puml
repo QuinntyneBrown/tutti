@@ -1,0 +1,37 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor Owner
+box "Frontend — Tutti" #E0F2FE
+ participant WorkflowPage as page
+ participant WorkflowCanvas as canvas
+ participant JobMetadataGenerator as model
+end box
+box "Backend — Node API" #D1FADF
+ participant WorkflowEndpoints as api
+end box
+box "Backend — Workflow and jobs" #ECFDF3
+ participant WorkflowService as service
+ participant LocalLedger as ledger
+end box
+box "Backend — Storage" #FFF4E5
+ database "tutti.db" as db
+end box
+
+page -> api: Start run with request ID
+api -> api: Owner, CSRF and size checks
+api -> service: Start
+service -> service: Validate jobs and sort graph (L2-090 AC6)
+service -> db: Look up run ID
+alt Same submission
+ db --> service: Existing run
+else New run
+ service -> ledger: Record ordered JobCreated batch
+ ledger -> db: Save run, events and projections in one transaction
+ db --> ledger: Committed (L2-090 AC4)
+ ledger -> ledger: Notify worker and peers
+end
+service --> api: Run with job references
+api --> page: Accepted
+@enduml

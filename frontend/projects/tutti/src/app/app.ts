@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
-import { AppFrame, SyncPill, ThemeService, ToastRegion, TopBar, type SyncState } from '@tutti/components';
+import { AppFrame, Icon, SyncPill, ThemeService, ToastRegion, TopBar, type SyncState } from '@tutti/components';
 import { JobStatusAnnouncer } from './core/job-status-announcer';
 import { JobToasts } from './core/job-toasts';
 import { LiveAnnouncer } from './core/live-announcer';
@@ -25,7 +25,7 @@ import { NewJobDialog } from './jobs/new-job-dialog/new-job-dialog';
  */
 @Component({
   selector: 'app-root',
-  imports: [AppFrame, TopBar, SyncPill, ToastRegion, RouterOutlet, NewJobDialog],
+  imports: [AppFrame, Icon, RouterLink, TopBar, SyncPill, ToastRegion, RouterOutlet, NewJobDialog],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -52,7 +52,7 @@ export class App {
   /** A job's own page (L2-038), which also has its own app bar. */
   protected readonly onJobPage = computed(() => /^\/jobs\/[^/?#]+/.test(this.url()));
   /** Pages that draw their own app bar instead of the top bar. */
-  protected readonly ownBar = computed(() => this.onSettingsPage() || this.onJobPage());
+  protected readonly ownBar = computed(() => this.onSettingsPage() || this.onJobPage() || this.url().startsWith('/workflows'));
   /** The factory's name; this computer's name while membership is not known. */
   protected readonly factoryName = computed(() =>
     this.onWelcome() ? null : (this.factory.factory()?.name ?? this.node.node()?.name ?? null),

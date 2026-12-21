@@ -61,6 +61,8 @@ public static class NodeApp
         builder.Services.AddSingleton<LocalLedger>();
         builder.Services.AddSingleton<JobQueries>();
         builder.Services.AddSingleton<JobSubmission>();
+        builder.Services.AddSingleton<Workflows.WorkflowStore>();
+        builder.Services.AddSingleton<Workflows.WorkflowService>();
         builder.Services.AddSingleton<IdempotencyKeys>();
         builder.Services.AddSingleton<Callbacks.CallbackSecrets>(); // L2-073
         builder.Services.AddSingleton<IHostResolver, Adapters.SystemHostResolver>();
@@ -169,7 +171,7 @@ public static class NodeApp
         app.UseMiddleware<WebOriginCheck>(); // L2-078: a client's own web app origins
         app.UseStaticFiles(new StaticFileOptions { FileProvider = new ShellHidingFileProvider(files) });
 
-        app.MapGroup("/api").MapNodeEndpoints().MapJobEndpoints().MapEventEndpoints().MapFactoryEndpoints().MapClientTokenEndpoints().MapClientEndpoints().MapNetworkEndpoints();
+        app.MapGroup("/api").MapNodeEndpoints().MapJobEndpoints().MapWorkflowEndpoints().MapEventEndpoints().MapFactoryEndpoints().MapClientTokenEndpoints().MapClientEndpoints().MapNetworkEndpoints();
         app.MapFallback("/api/{**path}", () => Results.NotFound());
 
         // L2-042 AC2: "/" and any other path is a client-side route, so it gets the app shell.

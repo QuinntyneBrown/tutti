@@ -1,0 +1,249 @@
+<tutti-page-layout
+  [factoryName]="factory.factory()?.name ?? null"
+  [backHref]="listing ? '/jobs' : '/workflows'"
+  [backLabel]="listing ? 'Jobs' : 'Workflows'"
+  (back)="back($event)"
+>
+  <div class="workflow__head">
+    <h1 class="workflow__title">
+      {{ listing ? 'Workflows' : run()?.definition?.title || 'New workflow' }}
+    </h1>
+    <div class="workflow__actions">
+      @if (listing) {
+        <a tutti-button variant="primary" routerLink="/workflows/new"
+          ><tutti-icon name="plus" />New workflow</a
+        >
+      } @else if (run()) {
+        <button tutti-button (click)="copy()">Use as draft</button>
+      } @else if (!loading() && !unavailable()) {
+        <button tutti-button variant="primary" [busy]="busy()" (click)="start()">
+          <tutti-icon name="play" />{{ busy() ? 'Starting…' : 'Run workflow' }}
+        </button>
+      }
+    </div>
+  </div>
+  @if (loading()) {
+    <div class="workflow__stack" aria-busy="true">
+      <tutti-skeleton width="fill" /><tutti-skeleton width="fill" />
+    </div>
+  } @else if (unavailable()) {
+    <div class="workflow__empty" role="alert">
+      {{ unavailable() }} <button tutti-button (click)="load()">Try again</button>
+    </div>
+  } @else if (listing) {
+    @if (runs().length) {
+      <section class="workflow__stack">
+        <h2 class="workflow__heading">Recent runs</h2>
+        @for (item of runs(); track item.id) {
+          <a class="workflow__row" [routerLink]="['/workflows', item.id]">
+            <tutti-icon name="workflow" />
+            <div class="workflow__summary">
+              <strong>{{ item.title }}</strong>
+              <p class="workflow__muted">
+                {{ item.count }} {{ item.count === 1 ? 'job' : 'jobs' }} · {{ item.status }} ·
+                <time [attr.datetime]="item.createdAt">{{ item.started }}</time>
+              </p>
+            </div>
+            <tutti-icon name="arrow-right" />
+          </a>
+        }
+      </section>
+    } @else {
+      <div class="workflow__empty">
+        <tutti-icon name="workflow" />
+        <h2>No runs yet</h2>
+      </div>
+    }
+  } @else {
+    @let error = problem();
+    @if (error && !error.field) {
+      <p class="workflow__error" role="alert">{{ error.message }}</p>
+    }
+    @if (!run() && metadata.manualTitle()) {
+      <tutti-form-field
+        [attr.role]="error?.field === 'workflow' ? 'alert' : null"
+        class="workflow__before"
+        label="Workflow title"
+        [error]="error?.field === 'workflow' ? error!.message : ''"
+      >
+        <tutti-text-field
+          [value]="title()"
+          (valueChange)="editTitle($event)"
+          [readonly]="busy()"
+          [maxlength]="200"
+        />
+      </tutti-form-field>
+    }
+    <div class="workflow__panel">
+      <section class="workflow__graph" aria-label="Workflow graph">
+        <div class="workflow__bar">
+          @if (!run()) {
+            <button
+              tutti-button
+              aria-label="Add job"
+              [disabled]="busy() || cards().length >= maxCards"
+              draggable="true"
+              (dragstart)="$event.dataTransfer?.setData('application/x-tutti-job', 'job')"
+              (click)="add()"
+            >
+              <tutti-icon name="plus" />Job
+            </button>
+          }
+          <span class="workflow__count"
+            >{{ cards().length }} {{ cards().length === 1 ? 'job' : 'jobs' }}</span
+          >
+          @if (!run()) {
+            <button tutti-button variant="ghost" [disabled]="busy()" (click)="arrange()">
+              Arrange
+            </button>
+          } @else {
+            <span class="workflow__muted">· {{ run()?.status }}</span>
+          }
+        </div>
+        @if (canvas()?.from(); as id) {
+          <div class="workflow__bar" role="status">
+            Connect job {{ id }} to another job
+            <button tutti-button size="sm" (click)="canvas()?.cancel()">Cancel</button>
+          </div>
+        }
+        <app-workflow-canvas
+          [cards]="cards()"
+          [selected]="selected()"
+          [run]="run()"
+          [busy]="busy()"
+          (move)="move($event)"
+          (pick)="select($event)"
+          (link)="link($event)"
+          (add)="add($event)"
+        />
+      </section>
+      <aside class="workflow__details" aria-label="Job details">
+        @if (card(); as c) {
+          <div class="workflow__heading">
+            <h2 class="workflow__heading">Job {{ c.id }}</h2>
+            @if (!run()) {
+              <button tutti-icon-button label="Remove job" [disabled]="busy()" (click)="remove()">
+                <tutti-icon name="trash-2" />
+              </button>
+            }
+          </div>
+          @if (run()) {
+            <div>
+              <strong>{{ c.title }}</strong>
+              <p class="workflow__muted">{{ c.kind }}</p>
+            </div>
+          } @else {
+            @if (metadata.manualTitle()) {
+              <tutti-form-field
+                [attr.role]="error?.field === 'title' ? 'alert' : null"
+                label="Title"
+                [error]="error?.field === 'title' ? error!.message : ''"
+              >
+                <tutti-text-field
+                  [value]="c.title"
+                  (valueChange)="edit({ title: $event })"
+                  [readonly]="busy()"
+                  [maxlength]="200"
+                />
+              </tutti-form-field>
+            }
+            @if (metadata.manualKind()) {
+              <tutti-form-field label="Kind">
+                <tutti-select
+                  [options]="kinds"
+                  [value]="c.kind"
+                  (valueChange)="edit({ kind: $event })"
+                  [disabled]="busy()"
+                />
+              </tutti-form-field>
+            }
+          }
+          <tutti-form-field
+            [attr.role]="error?.field === 'prompt' ? 'alert' : null"
+            label="Prompt"
+            [error]="error?.field === 'prompt' ? error!.message : ''"
+          >
+            <tutti-textarea
+              [value]="c.prompt"
+              (valueChange)="edit({ prompt: $event })"
+              [readonly]="busy() || !!run()"
+              [rows]="5"
+              [maxlength]="65536"
+            />
+          </tutti-form-field>
+          @if (run() ? c.after.length : others().length) {
+            <fieldset class="workflow__deps">
+              <legend>Runs after</legend>
+              @for (prev of others(); track prev.id) {
+                @let connected = c.after.includes(prev.id);
+                @if (!run() || connected) {
+                  <tutti-checkbox
+                    [checked]="connected"
+                    [disabled]="busy() || !!run() || (!connected && excluded().has(prev.id))"
+                    (checkedChange)="link({ from: prev.id, to: c.id }, $event)"
+                  >
+                    <span class="workflow__name">{{
+                      prev.title || prev.prompt || 'Job ' + prev.id
+                    }}</span>
+                  </tutti-checkbox>
+                }
+              }
+            </fieldset>
+          }
+          @if (job(); as j) {
+            <a tutti-button [routerLink]="['/jobs', j.jobId]">View job</a>
+          } @else {
+            <details [open]="error?.field === 'repository'">
+              <summary>Repository</summary>
+              <div class="workflow__stack">
+                <tutti-form-field
+                  label="Repository address"
+                  [error]="error?.field === 'repository' ? error!.message : ''"
+                >
+                  <tutti-text-field
+                    [value]="c.repository?.url ?? ''"
+                    (valueChange)="repository($event, c.repository?.ref ?? 'main')"
+                    [readonly]="busy()"
+                    [maxlength]="2048"
+                  />
+                </tutti-form-field>
+                <tutti-form-field label="Branch or tag">
+                  <tutti-text-field
+                    [value]="c.repository?.ref ?? 'main'"
+                    (valueChange)="repository(c.repository?.url ?? '', $event)"
+                    [readonly]="busy()"
+                    [maxlength]="255"
+                  />
+                </tutti-form-field>
+                <tutti-checkbox
+                  [checked]="!!c.pushBranch"
+                  [disabled]="busy()"
+                  (checkedChange)="edit({ pushBranch: $event })"
+                  >Push commits to a branch</tutti-checkbox
+                >
+              </div>
+            </details>
+          }
+        } @else {
+          <button tutti-button [disabled]="busy()" (click)="add()">Add the first job</button>
+        }
+        @if (!run() && metadata.automatic()) {
+          <div class="workflow__source" role="status">
+            {{ busy() && metadata.state() === 'available' ? 'Using Prompt API…' : source() }}
+            @if (metadata.state() === 'downloadable') {
+              <button
+                tutti-button
+                variant="ghost"
+                size="sm"
+                [disabled]="busy()"
+                (click)="metadata.setup()"
+              >
+                Set up Prompt API
+              </button>
+            }
+          </div>
+        }
+      </aside>
+    </div>
+  }
+</tutti-page-layout>

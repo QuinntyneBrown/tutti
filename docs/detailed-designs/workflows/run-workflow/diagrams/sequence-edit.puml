@@ -1,0 +1,35 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor Owner
+box "Frontend — Tutti" #E0F2FE
+ participant WorkflowPage as page
+ participant WorkflowCanvas as canvas
+ participant JobMetadataGenerator as model
+end box
+box "Backend — Node API" #D1FADF
+ participant WorkflowEndpoints as api
+end box
+box "Backend — Workflow and jobs" #ECFDF3
+ participant WorkflowService as service
+ participant LocalLedger as ledger
+end box
+box "Backend — Storage" #FFF4E5
+ database "tutti.db" as db
+end box
+
+Owner -> page: New workflow
+page -> canvas: Select first job
+Owner -> canvas: Add, move or connect a card
+canvas -> page: New position or dependency
+page -> page: Reject cycle, update graph (L2-090 AC2)
+Owner -> page: Run workflow
+page -> page: Check visible fields
+opt Automatic fields (L2-090 AC3)
+ page -> model: Prompts and requested fields
+ model -> model: Prompt API or bounded local fallback
+ model --> page: Valid titles, kinds and source
+end
+page -> api: POST /api/workflows
+@enduml

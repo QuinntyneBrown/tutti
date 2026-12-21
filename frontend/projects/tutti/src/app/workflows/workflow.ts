@@ -1,0 +1,81 @@
+import type { JobStatus } from '../core/jobs-store';
+
+export interface WorkflowCard {
+  id: number;
+  x: number;
+  y: number;
+  title: string;
+  prompt: string;
+  kind: string;
+  after: number[];
+  repository?: { url: string; ref?: string };
+  pushBranch?: boolean;
+}
+export interface WorkflowDefinition {
+  title: string;
+  cards: WorkflowCard[];
+}
+export interface WorkflowSummary {
+  id: string;
+  title: string;
+  createdAt: string;
+  count: number;
+  status: string;
+}
+export interface WorkflowRun {
+  id: string;
+  definition: WorkflowDefinition;
+  createdAt: string;
+  jobs: { cardId: number; jobId: string; status: JobStatus }[];
+  status: string;
+}
+
+export const MAX_CARDS = 32;
+export const CARD_WIDTH = 208;
+export const CARD_HEIGHT = 104;
+
+export function newCard(id: number, x = 40, y = 60): WorkflowCard {
+  return { id, x, y, prompt: '', title: '', kind: 'implement', after: [] };
+}
+
+/** The graph points to predecessors. Adding from → to must not make from its own ancestor. */
+export function checkLink(cards: WorkflowCard[], from: number, to: number): string {
+  const map = new Map(cards.map((card) => [card.id, card]));
+  if (map.get(to)?.after.includes(from)) return 'These jobs are already connected.';
+  const pending = [from];
+  const seen = new Set<number>();
+  while (pending.length) {
+    const id = pending.pop()!;
+    if (id === to) return 'This connection would create a cycle.';
+    if (seen.has(id)) continue;
+    seen.add(id);
+    pending.push(...map.get(id)!.after);
+  }
+  return '';
+}
+
+/** Place each card after the deepest of its prerequisites and center parallel branches. */
+export function arrange(cards: WorkflowCard[]): WorkflowCard[] {
+  const depths = new Map<number, number>();
+  const columns = new Map<number, number[]>();
+  const depth = (card: WorkflowCard): number => {
+    if (!depths.has(card.id)) {
+      depths.set(
+        card.id,
+        Math.max(0, ...card.after.map((id) => 1 + depth(cards.find((c) => c.id === id)!))),
+      );
+    }
+    return depths.get(card.id)!;
+  };
+  for (const card of cards) {
+    const x = depth(card);
+    if (!columns.has(x)) columns.set(x, []);
+    columns.get(x)!.push(card.id);
+  }
+  const tallest = Math.max(...Array.from(columns.values(), (ids) => ids.length));
+  return cards.map((card) => {
+    const column = columns.get(depth(card))!;
+    const row = (tallest - column.length) / 2 + column.indexOf(card.id);
+    return { ...card, x: 40 + depth(card) * (CARD_WIDTH + 100), y: 60 + row * (CARD_HEIGHT + 96) };
+  });
+}

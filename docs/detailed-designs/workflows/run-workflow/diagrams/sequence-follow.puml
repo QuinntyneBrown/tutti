@@ -1,0 +1,32 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor Owner
+box "Frontend — Tutti" #E0F2FE
+ participant WorkflowPage as page
+ participant WorkflowCanvas as canvas
+ participant JobMetadataGenerator as model
+end box
+box "Backend — Node API" #D1FADF
+ participant WorkflowEndpoints as api
+end box
+box "Backend — Workflow and jobs" #ECFDF3
+ participant WorkflowService as service
+ participant LocalLedger as ledger
+end box
+box "Backend — Storage" #FFF4E5
+ database "tutti.db" as db
+end box
+
+Owner -> page: Open a workflow
+page -> api: GET /api/workflows/{id}
+api -> service: Read run
+service -> db: Load definition, job links and current states
+db --> service: Run and statuses
+service --> api: Read model
+api --> page: Show cards and latest progress (L2-090 AC5)
+page -> canvas: Select and reveal card
+Owner -> page: View job
+page -> api: GET /api/jobs/{jobId}
+@enduml

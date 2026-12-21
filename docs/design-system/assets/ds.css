@@ -13,6 +13,7 @@ a:hover { color: var(--color-fg-link-hover); }
 code, pre, kbd { font: var(--text-code); }
 code { background: var(--color-bg-subtle); padding: 0.1em 0.35em; border-radius: var(--radius-sm); }
 pre { background: var(--color-bg-surface-sunken); border: 1px solid var(--color-border-default); border-radius: var(--radius-md); padding: var(--space-4); overflow: auto; }
+li > code { overflow-wrap: anywhere; }
 pre code { background: none; padding: 0; }
 :focus-visible { outline: var(--focus-ring-width) solid var(--color-focus-ring); outline-offset: var(--focus-ring-offset); }
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
@@ -177,3 +178,7 @@ pre code { background: none; padding: 0; }
 .ds-frame .topbar { position: static; }
 .ds-frame [inert] { pointer-events: none; }
 .ds-anatomy__figure .lockup { height: 4rem; }
+
+/* A two-theme preview can be narrower than the app viewport. */
+.ds-themes .topbar__actions { min-width: 0; }
+.ds-themes .sync-pill { white-space: normal; flex-wrap: wrap; max-width: 100%; }

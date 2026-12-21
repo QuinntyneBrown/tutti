@@ -1,0 +1,50 @@
+@startuml
+skinparam classAttributeIconSize 0
+class WorkflowPage {
+  cards: WorkflowCard[]
+  selected: number
+  run()
+}
+class WorkflowCanvas {
+  move()
+  connect()
+}
+class JobMetadataGenerator {
+  workflow()
+}
+class WorkflowDefinition {
+  title: string
+  cards: WorkflowCard[]
+}
+class WorkflowCard {
+  id: int
+  x: int
+  y: int
+  after: int[]
+  prompt: string
+  kind: string
+  title: string
+}
+class WorkflowRun {
+  id: Guid
+  createdAt: DateTimeOffset
+}
+class WorkflowJob {
+  cardId: int
+  jobId: Guid
+}
+class WorkflowService {
+  Start()
+}
+class WorkflowStore
+class LocalLedger
+WorkflowPage --> WorkflowCanvas
+WorkflowPage --> JobMetadataGenerator
+WorkflowPage ..> WorkflowDefinition
+WorkflowDefinition "1" *-- "1..32" WorkflowCard
+WorkflowRun *-- WorkflowDefinition
+WorkflowRun *-- "1..*" WorkflowJob
+WorkflowService ..> WorkflowRun
+WorkflowService --> WorkflowStore
+WorkflowService --> LocalLedger
+@enduml

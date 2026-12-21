@@ -57,14 +57,8 @@ export interface GeneratedMetadata {
   source: string;
 }
 
-function metadata(prompt: string, fields: string[], response: string): GeneratedMetadata {
-  let values: Record<string, unknown> = {};
-  try {
-    const parsed = JSON.parse(response);
-    if (parsed && typeof parsed === 'object') values = parsed;
-  } catch {
-    // Incomplete or malformed responses fall back locally.
-  }
+function metadata(prompt: string, fields: string[], response: unknown): GeneratedMetadata {
+  const values = response && typeof response === 'object' ? response as Record<string, unknown> : {};
   const title = typeof values['title'] === 'string' ? shorten(values['title'].trim().replace(/^["“]|["”]$/g, '')) : '';
   const kind = JOB_KINDS.find(k => k === values['kind']);
   const sources = new Set<string>();
@@ -139,17 +133,50 @@ export class JobMetadataGenerator {
     }
   }
 
-  async generate(prompt: string): Promise<GeneratedMetadata> {
-    const properties = {
+  private properties() {
+    return {
       ...(!this.manualTitle() && { title: { type: 'string', description: 'A short English job title, up to 12 words.' } }),
       ...(!this.manualKind() && { kind: { type: 'string', enum: JOB_KINDS, description: 'Primary task. Use custom only if no other kind fits.' } }),
     };
+  }
+
+  async generate(prompt: string): Promise<GeneratedMetadata> {
+    const properties = this.properties();
     const required = Object.keys(properties);
     if (!required.length) return { source: '' };
-    await this.checking;
-    if (!this.api || this.state() !== 'available') return metadata(prompt, required, '');
-
     const schema = { type: 'object', properties, required, additionalProperties: false };
+    return metadata(prompt, required, await this.request(prompt.slice(0, 2000), schema));
+  }
+
+  /** One bounded request for the whole graph. Preserve manual fields even if the model supplies them. */
+  async workflow(prompts: string[]) {
+    const properties = this.properties();
+    const required = Object.keys(properties);
+    const automaticTitle = !this.manualTitle();
+    const fields = {
+      ...(automaticTitle && { title: { type: 'string', description: 'One short title summarizing the whole workflow.' } }),
+      jobs: {
+        type: 'array', minItems: prompts.length, maxItems: prompts.length,
+        items: { type: 'object', properties, required, additionalProperties: false },
+      },
+    };
+    const schema = { type: 'object', properties: fields, required: Object.keys(fields), additionalProperties: false };
+    const limit = Math.floor(3000 / prompts.length);
+    const summary = JSON.stringify(prompts.map(p => p.trim().slice(0, limit)));
+    const result = required.length ? await this.request(summary, schema,
+      'Return one entry per job prompt, in the supplied order. Give the overall workflow a title only if requested.') : {};
+    const entries = result['jobs'];
+    const jobs = prompts.map((prompt, i) =>
+      metadata(prompt, required, Array.isArray(entries) && entries.length === prompts.length ? entries[i] : undefined));
+    const name = metadata(prompts[0], automaticTitle ? ['title'] : [], result);
+    const sources = new Set([name, ...jobs].flatMap(m => m.source.split(' + ')).filter(Boolean));
+    const source = sources.size > 1 && sources.has('Prompt API') ? 'Prompt API + local fallback' : [...sources].join(' + ');
+    return { title: name.title, source, jobs };
+  }
+
+  private async request(prompt: string, schema: object, instruction = ''): Promise<Record<string, unknown>> {
+    await this.checking;
+    if (!this.api || this.state() !== 'available') return {};
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
     let response = '';
@@ -157,18 +184,25 @@ export class JobMetadataGenerator {
       const limit = new Promise<string>(resolve => {
         timer = setTimeout(() => resolve(''), 5000);
       });
-      response = await Promise.race([this.infer(this.api, prompt, controller.signal, schema), limit]);
+      response = await Promise.race([this.infer(this.api, prompt, controller.signal, schema, instruction), limit]);
     } catch {
       // An installed model can still fail, e.g. when the browser is low on memory.
     } finally {
       clearTimeout(timer);
       controller.abort();
     }
-    return metadata(prompt, required, response);
+    try {
+      const parsed = JSON.parse(response);
+      if (parsed && typeof parsed === 'object') return parsed;
+    } catch {
+      // Incomplete or malformed responses fall back locally.
+    }
+    return {};
   }
 
-  private async infer(api: PromptApi, prompt: string, signal: AbortSignal, responseConstraint: object): Promise<string> {
-    const session = await api.create({ ...options, signal });
+  private async infer(api: PromptApi, prompt: string, signal: AbortSignal, responseConstraint: object, instruction: string): Promise<string> {
+    const initialPrompts = options.initialPrompts.map(p => ({ ...p, content: p.content + ' ' + instruction }));
+    const session = await api.create({ ...options, initialPrompts, signal });
     // A late create() or a prompt that ignores abort must not retain the model.
     if (signal.aborted) {
       session.destroy();
@@ -177,7 +211,7 @@ export class JobMetadataGenerator {
     const release = () => session.destroy();
     signal.addEventListener('abort', release, { once: true });
     try {
-      return await session.prompt(prompt.slice(0, 2000), { signal, responseConstraint });
+      return await session.prompt(prompt, { signal, responseConstraint });
     } finally {
       signal.removeEventListener('abort', release);
       if (!signal.aborted) release();

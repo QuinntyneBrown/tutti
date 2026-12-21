@@ -85,6 +85,24 @@ Expand **More options** to change priority, repository, branch or tag, required
 capabilities, dependencies, attempts or branch publishing. Collapsing the
 options keeps your edits.
 
+### Build a workflow
+
+Open **Workflows → New workflow** from Jobs. Enter a prompt and select
+**+ Job** to add another card, or drag it onto the canvas. Drag the plus on
+a card to the next job. You can also click the plus and select the target,
+or edit **Runs after** on the target. A job waits for all its predecessors.
+Independent jobs can run in parallel.
+
+Drag cards or use the arrow keys to move them. **Arrange** lays them out in
+dependency order. The title and kind preferences under **Settings → New jobs**
+also apply here. With automatic titles, Tutti names the workflow from its prompts.
+
+Select **Run workflow** to queue the graph. Select a card and **View job**
+to follow its output, or **Use as draft** to start another run. The originating
+computer keeps the workflow and its layout until it leaves the factory.
+Jobs use the usual factory queue. A workflow accepts up to 32 cards and a
+1 MiB submission.
+
 ### Choose an agent for a job
 
 In **Settings**, use **Check again** to see which CLIs Tutti can run. The

@@ -1,0 +1,71 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Tutti.Node.Jobs;
+
+namespace Tutti.Node.Workflows;
+
+// Deliberately narrower than a job draft. The node owns IDs, dependencies and deduplication keys.
+public sealed record WorkflowRequest(Guid Id, WorkflowDefinition Definition);
+public sealed record WorkflowCard(int Id, int X, int Y, string Title, string Prompt, string Kind, int[] After,
+    JobRepository? Repository = null, bool PushBranch = false);
+
+public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards)
+{
+    public const int MaxCards = 32;
+    public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+        NumberHandling = JsonNumberHandling.Strict,
+    };
+
+    /// <summary>Validate the entire graph before touching the ledger. The result is in dependency order.</summary>
+    public IReadOnlyList<(WorkflowCard Card, JobDraft Draft)> Plan()
+    {
+        if (string.IsNullOrWhiteSpace(Title) || Title.Length > JobDraftParser.MaxTitle)
+            throw new WorkflowException("Enter a workflow title of up to 200 characters.");
+        if (Cards is null || Cards.Length is < 1 or > MaxCards)
+            throw new WorkflowException("Use between 1 and 32 cards.");
+        if (Cards.Any(c => c is null || c.Id < 1) || Cards.DistinctBy(c => c.Id).Count() != Cards.Length)
+            throw new WorkflowException("Each card needs its own positive ID.");
+
+        var byId = Cards.ToDictionary(c => c.Id);
+        var plan = new List<(WorkflowCard, JobDraft)>();
+        var seen = new HashSet<int>();
+        var visiting = new HashSet<int>();
+        foreach (var card in Cards) Visit(card);
+        return plan;
+
+        void Visit(WorkflowCard card)
+        {
+            if (seen.Contains(card.Id)) return;
+            if (!visiting.Add(card.Id)) throw new WorkflowException("The connections form a cycle.");
+            if (card.X is < 0 or > 16000 || card.Y is < 0 or > 16000)
+                throw new WorkflowException($"Move job {card.Id} inside the canvas.");
+            if (card.After is null || card.After.Length >= Cards.Length || card.After.Distinct().Count() != card.After.Length)
+                throw new WorkflowException($"Check the connections to job {card.Id}.");
+            foreach (var id in card.After)
+            {
+                if (!byId.TryGetValue(id, out var previous)) throw new WorkflowException($"Job {id} is missing.");
+                Visit(previous);
+            }
+
+            var parsed = JobDraftParser.Parse(JsonSerializer.SerializeToElement(new
+            {
+                card.Kind, card.Prompt, card.Title, card.Repository, card.PushBranch,
+            }, Json));
+            if (!parsed.IsValid)
+            {
+                var error = parsed.Errors.First();
+                throw new WorkflowException($"Job {card.Id} {error.Key} — {error.Value[0]}");
+            }
+            visiting.Remove(card.Id);
+            seen.Add(card.Id);
+            plan.Add((card, parsed.Draft!));
+        }
+    }
+}
+
+public sealed class WorkflowException(string message, bool conflict = false) : Exception(message)
+{
+    public bool Conflict => conflict;
+}

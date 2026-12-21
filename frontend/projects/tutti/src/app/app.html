@@ -20,6 +20,11 @@
       @if (sync(); as state) {
         <tutti-sync-pill tuttiTopBarStatus [state]="state" [multicast]="mesh.mesh()?.group ?? ''" [peers]="peersInSync()" />
       }
+      @if (!onWelcome()) {
+        <a class="app__workflows" routerLink="/workflows" title="Workflows">
+          <tutti-icon name="workflow" /><span>Workflows</span>
+        </a>
+      }
     </tutti-top-bar>
   }
   <router-outlet />

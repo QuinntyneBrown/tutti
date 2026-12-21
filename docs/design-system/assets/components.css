@@ -361,7 +361,7 @@ legend { font: var(--text-label); padding: 0; margin-bottom: calc(var(--space-1)
 .topbar__network-icon--warning { color: var(--color-warning-icon); }
 .topbar__network { display: none; color: var(--color-fg-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (min-width: 40rem) { .topbar__network { display: inline; } }
-.topbar__actions { margin-left: auto; display: flex; align-items: center; gap: var(--space-1); }
+.topbar__actions { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
 @media (min-width: 40rem) { .topbar__actions { gap: var(--space-2); } }
 .topbar__new-job { margin-left: var(--space-1); }
 /* Under 576 px New job becomes an icon button (L2-055 AC1). */
@@ -1236,3 +1236,50 @@ a.clients__name:hover, button.clients__name:hover { text-decoration: underline; 
 
 /* L2-069 (MP Job Detail no-computer): the Computer fact of a job no computer can take. */
 .job-detail__none { color: var(--color-warning-fg); }
+
+/* Workflows · Tutti App. The graph is the only horizontally scrolling region. */
+.workflow__head, .workflow__bar, .workflow__actions, .workflow__heading, .workflow__row {
+  display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap;
+}
+.workflow__head { justify-content: space-between; margin-bottom: var(--space-6); gap: var(--space-3); }
+.workflow__title { font: var(--text-h3); overflow-wrap: anywhere; }
+.workflow__heading { font: var(--text-label); justify-content: space-between; font-weight: var(--font-weight-semibold); }
+.workflow__panel { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); overflow: hidden; border-radius: var(--radius-lg); background: var(--color-bg-surface); border: 1px solid var(--color-border-default); }
+.workflow__graph { min-width: 0; display: flex; flex-direction: column; }
+.workflow__bar { border-bottom: 1px solid var(--color-border-default); padding: var(--space-3); min-height: calc(var(--control-height-md) + var(--space-6)); }
+.workflow__muted, .workflow__count { color: var(--color-fg-muted); font: var(--text-caption); }
+.workflow__count { margin-inline-start: auto; }
+.workflow__source { margin-block-start: auto; font: var(--text-caption); color: var(--color-fg-muted); }
+.workflow__details { display: flex; flex-direction: column; min-width: 0; gap: var(--space-5); padding: var(--space-5); border-block-start: 1px solid var(--color-border-default); font: var(--text-body-sm); overflow-wrap: anywhere; }
+.workflow__stack { display: grid; gap: var(--space-3); min-width: 0; }
+.workflow__deps { min-width: 0; margin: 0; padding: 0; border: 0; }
+.workflow__deps legend { margin-bottom: var(--space-2); font: var(--text-label); }
+.workflow__check { display: flex; align-items: center; gap: var(--space-2); padding-block: var(--space-1); }
+.workflow__check input { accent-color: var(--color-accent); }
+.workflow__check span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.workflow__row { padding: var(--space-5); text-decoration: none; color: inherit; border-radius: var(--radius-lg); background: var(--color-bg-surface); border: 1px solid var(--color-border-default); gap: var(--space-4); }
+.workflow__row:hover { background: var(--color-bg-subtle); }
+.workflow__summary { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.workflow__empty { text-align: center; padding: var(--space-16) var(--space-4); border: 1px dashed var(--color-border-strong); border-radius: var(--radius-lg); }
+.workflow__before { display: block; margin-bottom: var(--space-4); }
+.workflow__details summary { cursor: pointer; }
+.workflow__details details[open] summary { margin-bottom: var(--space-3); }
+.workflow-canvas { display: block; overflow: auto; height: 18rem; background: radial-gradient(color-mix(in srgb,var(--color-fg-default) 14%, transparent) 1px, transparent 1px) 0 0 / var(--space-5) var(--space-5) var(--color-bg-canvas); }
+.workflow-canvas__plane { position: relative; min-width: 100%; min-height: 100%; }
+.workflow-canvas__edges { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; color: var(--color-fg-muted); }
+.workflow-card { display: block; position: absolute; width: 208px; height: 104px; background: var(--color-bg-surface); border: 1px solid var(--color-border-default); border-radius: var(--radius-lg); box-shadow: var(--shadow-1); }
+.workflow-card:hover, .workflow-card[data-state="hover"] { border-color: var(--color-border-strong); }
+.workflow-card--selected, .workflow-card--selected:hover { border-color: var(--color-brand); box-shadow: 0 0 0 var(--space-0-5) color-mix(in srgb,var(--color-brand) 20%,transparent); }
+.workflow-card__face { display: flex; width: 100%; height: 100%; flex-direction: column; align-items: stretch; padding: var(--space-3) var(--space-4); gap: var(--space-2); background: transparent; border: 0; border-radius: inherit; color: inherit; text-align: left; cursor: grab; touch-action: none; }
+.workflow-card__label { display: flex; align-items: center; gap: var(--space-2); font: var(--text-caption); color: var(--color-fg-muted); }
+.workflow-card__label > :last-child { margin-inline-start: auto; }
+.workflow-card__text { font: var(--text-label); font-weight: var(--font-weight-semibold); display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.workflow-card__port, .workflow-card__input { position: absolute; inset-block-start: 50%; transform: translateY(-50%); border-radius: var(--radius-full); }
+.workflow-card__input { inset-inline-start: calc(-1 * var(--space-1)); width: var(--space-2); height: var(--space-2); background: var(--color-fg-muted); }
+.workflow-card__port { cursor: pointer; display: grid; place-items: center; inset-inline-end: calc(-1 * var(--space-3)); width: var(--space-6); height: var(--space-6); background: var(--color-bg-subtle); border: 1px solid var(--color-border-strong); color: var(--color-fg-muted); padding: 0; }
+.workflow-card__port[aria-pressed="true"] { background: var(--color-accent); color: var(--color-fg-on-accent); }
+@media (min-width: 62rem) {
+  .workflow__panel { grid-template-columns: minmax(0,1fr) 20rem; }
+  .workflow__details { border-block-start: 0; border-inline-start: 1px solid var(--color-border-default); }
+  .workflow-canvas { height: 30rem; flex: 1 1 auto; }
+}

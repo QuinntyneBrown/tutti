@@ -53,6 +53,37 @@
       ]
     },
     {
+      "id": "workflows",
+      "kind": "page",
+      "title": "Workflows",
+      "route": "/workflows",
+      "opens_from": "factory",
+      "states": [
+        "default",
+        "list",
+        "empty",
+        "loading",
+        "error",
+        "new",
+        "manual",
+        "connecting",
+        "invalid",
+        "busy",
+        "checking",
+        "downloadable",
+        "downloading",
+        "fallback",
+        "running",
+        "finished",
+        "failed"
+      ],
+      "requirements": [
+        "L2-090",
+        "L2-055",
+        "L2-056"
+      ]
+    },
+    {
       "id": "welcome",
       "kind": "page",
       "title": "Welcome",

@@ -1,3 +1,30 @@
 :host {
   display: contents;
 }
+
+.app__workflows {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--space-1) * 1.5);
+  min-block-size: var(--control-height-md);
+  padding-inline: calc(var(--space-1) * 2.5);
+  border-radius: var(--radius-md);
+  color: var(--color-fg-muted);
+  font: var(--text-label);
+  text-decoration: none;
+
+  &:hover {
+    background: var(--color-bg-subtle);
+    color: var(--color-fg-default);
+  }
+
+  @media (max-width: 61.999rem) {
+    span {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+}

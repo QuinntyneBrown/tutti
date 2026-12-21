@@ -1,0 +1,350 @@
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import {
+  Button,
+  Checkbox,
+  FormField,
+  Icon,
+  IconButton,
+  PageLayout,
+  Select,
+  Skeleton,
+  TextField,
+  Textarea,
+  ToastService,
+} from '@tutti/components';
+import { FactoryStore } from '../../core/factory-store';
+import { JobMetadataGenerator } from '../../core/job-metadata-generator';
+import { JOB_KINDS } from '../../core/job-view';
+import { WorkflowCanvas } from '../workflow-canvas/workflow-canvas';
+import {
+  MAX_CARDS,
+  arrange,
+  checkLink,
+  newCard,
+  type WorkflowCard,
+  type WorkflowDefinition,
+  type WorkflowRun,
+  type WorkflowSummary,
+} from '../workflow';
+
+const url = '/api/workflows';
+const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+type Problem = { message: string; field?: 'workflow' | 'title' | 'prompt' | 'repository' };
+type Submission = { id: string; definition: WorkflowDefinition };
+
+@Component({
+  selector: 'app-workflow-page',
+  imports: [
+    Button,
+    Checkbox,
+    FormField,
+    Icon,
+    IconButton,
+    PageLayout,
+    Select,
+    Skeleton,
+    TextField,
+    Textarea,
+    RouterLink,
+    WorkflowCanvas,
+  ],
+  styleUrl: './workflow-page.scss',
+  templateUrl: './workflow-page.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class WorkflowPage {
+  private readonly http = inject(HttpClient);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute).snapshot;
+  private readonly destroy = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly toasts = inject(ToastService);
+  private readonly runId = this.route.paramMap.get('id');
+  private readonly copyId = this.route.queryParamMap.get('from');
+  private pending?: Submission;
+  private usedSource = '';
+  private refresh?: ReturnType<typeof setTimeout>;
+
+  protected readonly factory = inject(FactoryStore);
+  protected readonly metadata = inject(JobMetadataGenerator);
+  protected readonly canvas = viewChild(WorkflowCanvas);
+  protected readonly listing = this.route.routeConfig?.path === 'workflows';
+  protected readonly runs = signal<(WorkflowSummary & { started: string })[]>([]);
+  protected readonly run = signal<WorkflowRun | undefined>(undefined);
+  protected readonly loading = signal(false);
+  protected readonly unavailable = signal('');
+  protected readonly busy = signal(false);
+  protected readonly problem = signal<Problem | undefined>(undefined);
+  protected readonly cards = signal<WorkflowCard[]>([newCard(1)]);
+  protected readonly selected = signal(1);
+  protected readonly card = computed(() => this.cards().find((c) => c.id === this.selected()));
+  protected readonly others = computed(() => this.cards().filter((c) => c.id !== this.selected()));
+  protected readonly title = signal('');
+  protected readonly job = computed(() =>
+    this.run()?.jobs.find((j) => j.cardId === this.selected()),
+  );
+  protected readonly kinds = JOB_KINDS.map((value) => ({ value }));
+  protected readonly maxCards = MAX_CARDS;
+  protected readonly source = computed(
+    () =>
+      ({
+        checking: 'Checking Prompt API…',
+        available: 'Prompt API ready.',
+        unavailable: 'Prompt API unavailable. Using local fallback.',
+        downloadable: 'Prompt API available to download.',
+        downloading: 'Downloading the browser model.',
+      })[this.metadata.state()],
+  );
+
+  constructor() {
+    if (!this.listing && !this.runId && this.metadata.automatic()) void this.metadata.check();
+    this.destroy.onDestroy(() => clearTimeout(this.refresh));
+    this.load();
+  }
+
+  protected load(poll = false): void {
+    clearTimeout(this.refresh);
+    const id = this.runId ?? this.copyId;
+    if (!this.listing && !id) return;
+    this.loading.set(!poll);
+    this.unavailable.set('');
+    const request = this.listing ? url : url + '/' + encodeURIComponent(id!);
+    this.http
+      .get<WorkflowSummary[] | WorkflowRun>(request)
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: (data) => {
+          this.loading.set(false);
+          if (Array.isArray(data)) {
+            this.runs.set(data.map(r => ({ ...r, started: date.format(new Date(r.createdAt)) })));
+          } else {
+            if (this.runId) this.run.set(data);
+            if (!poll) {
+              this.cards.set(data.definition.cards);
+              this.selected.set(data.definition.cards[0].id);
+              this.title.set(data.definition.title);
+            }
+          }
+          const active = (Array.isArray(data) ? data : [data]).some((r) =>
+            ['Running', 'Queued'].includes(r.status),
+          );
+          if ((this.listing || this.runId) && active) {
+            this.refresh = setTimeout(() => this.load(true), 3000);
+          }
+        },
+        error: (error: HttpErrorResponse) => {
+          this.loading.set(false);
+          this.unavailable.set(
+            error.status === 404 ? 'Workflow not found.' : 'Couldn’t load workflows.',
+          );
+        },
+      });
+  }
+
+  protected back(event: MouseEvent): void {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    void this.router.navigateByUrl(this.listing ? '/jobs' : '/workflows');
+  }
+
+  protected copy(): void {
+    void this.router.navigate(['/workflows/new'], { queryParams: { from: this.runId } });
+  }
+
+  private changed(): void {
+    this.pending = undefined;
+    this.problem.set(undefined);
+  }
+
+  protected editTitle(title: string): void {
+    this.changed();
+    this.title.set(title);
+  }
+
+  protected edit(patch: Partial<WorkflowCard>, id = this.selected()): void {
+    this.changed();
+    if (patch.prompt !== undefined && !this.metadata.manualTitle()) patch = { ...patch, title: '' };
+    this.cards.update((cards) => cards.map((c) => (c.id === id ? { ...c, ...patch } : c)));
+  }
+
+  protected repository(url: string, ref: string): void {
+    this.edit({ repository: { url, ref } });
+  }
+
+  protected select(id: number): void {
+    if (this.selected() !== id) this.problem.set(undefined);
+    this.selected.set(id);
+  }
+
+  protected add(position?: { x: number; y: number }): void {
+    const cards = this.cards();
+    if (cards.length >= MAX_CARDS || this.busy() || this.run()) return;
+    this.changed();
+    const id = Math.max(0, ...cards.map((c) => c.id)) + 1;
+    const from = this.canvas()?.from();
+    const parent = cards.find((c) => c.id === from);
+    const last = parent ?? cards.at(-1);
+    const next = newCard(id);
+    if (last) {
+      next.x = last.x + 308;
+      next.y = last.y;
+      if (next.x > 16000) next.x = 40;
+      while (
+        next.y < 15900 &&
+        cards.some((c) => Math.abs(c.x - next.x) < 240 && Math.abs(c.y - next.y) < 140)
+      )
+        next.y += 160;
+    }
+    if (parent) next.after = [parent.id];
+    this.canvas()?.cancel();
+    this.cards.set([...cards, next]);
+    this.select(id);
+    this.move({ id, x: position?.x ?? next.x, y: position?.y ?? next.y });
+    this.canvas()?.reveal(id);
+    afterNextRender(
+      () => this.host.nativeElement.querySelector('textarea')?.focus({ preventScroll: true }),
+      { injector: this.injector },
+    );
+  }
+
+  protected move({ id, x, y }: { id: number; x: number; y: number }): void {
+    const clamp = (n: number) => Math.round(Math.min(16000, Math.max(24, n)));
+    this.edit({ x: clamp(x), y: clamp(y) }, id);
+  }
+
+  protected arrange(): void {
+    this.changed();
+    this.cards.update(arrange);
+    this.canvas()?.reveal(this.selected());
+  }
+
+  protected remove(): void {
+    this.changed();
+    this.canvas()?.cancel();
+    const id = this.selected();
+    this.cards.update((cards) =>
+      cards
+        .filter((c) => c.id !== id)
+        .map((c) => ({ ...c, after: c.after.filter((a) => a !== id) })),
+    );
+    this.select(this.cards()[0]?.id ?? 0);
+    this.canvas()?.reveal(this.selected());
+  }
+
+  protected link({ from, to }: { from: number; to: number }, checked = true): void {
+    this.canvas()?.cancel();
+    const message = checked && checkLink(this.cards(), from, to);
+    if (message) {
+      this.problem.set({ message });
+      return;
+    }
+    const target = this.cards().find((c) => c.id === to)!;
+    this.select(to);
+    this.edit({
+      after: checked ? [...target.after, from] : target.after.filter((id) => id !== from),
+    });
+  }
+
+  protected readonly excluded = computed(() => {
+    const cards = this.cards();
+    return new Set(
+      this.others()
+        .filter((c) => checkLink(cards, c.id, this.selected()))
+        .map((c) => c.id),
+    );
+  });
+
+  private invalid(message: string, field?: Problem['field'], id?: number): false {
+    if (id) {
+      this.select(id);
+      this.canvas()?.reveal(id);
+    }
+    this.problem.set({ message, field });
+    afterNextRender(
+      () => this.host.nativeElement.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
+      { injector: this.injector },
+    );
+    return false;
+  }
+
+  private valid(): boolean {
+    if (!this.cards().length) return this.invalid('Add a job first.');
+    if (this.metadata.manualTitle() && !this.title().trim())
+      return this.invalid('Enter a workflow title.', 'workflow');
+    for (const card of this.cards()) {
+      if (this.metadata.manualTitle() && !card.title.trim())
+        return this.invalid(`Enter a title for job ${card.id}.`, 'title', card.id);
+      if (!card.prompt.trim())
+        return this.invalid(`Enter a prompt for job ${card.id}.`, 'prompt', card.id);
+      const repo = card.repository?.url.trim();
+      if (repo && !/^(https:\/\/|ssh:\/\/|git@)/i.test(repo))
+        return this.invalid(
+          `Check the repository address for job ${card.id}.`,
+          'repository',
+          card.id,
+        );
+    }
+    return true;
+  }
+
+  protected async start(): Promise<void> {
+    if (this.busy() || this.run() || !this.valid()) return;
+    this.problem.set(undefined);
+    this.canvas()?.cancel();
+    this.busy.set(true);
+    try {
+      // Retain the ID and resolved fields on transport failure so Retry is safe.
+      if (!this.pending) {
+        const cards = this.cards();
+        const generated = await this.metadata.workflow(cards.map((c) => c.prompt));
+        if (this.destroy.destroyed) return;
+        const definition: WorkflowDefinition = {
+          title: generated.title ?? this.title().trim(),
+          cards: cards.map((card, i) => {
+            const repo = card.repository;
+            return {
+              ...card,
+              title: generated.jobs[i].title ?? card.title.trim(),
+              kind: generated.jobs[i].kind ?? card.kind,
+              repository: repo?.url.trim()
+                ? { url: repo.url.trim(), ref: repo.ref?.trim() || undefined }
+                : undefined,
+              pushBranch: !!repo?.url.trim() && !!card.pushBranch,
+            };
+          }),
+        };
+        this.pending = { id: crypto.randomUUID(), definition };
+        this.usedSource = generated.source;
+      }
+      const run = await firstValueFrom(this.http.post<WorkflowRun>(url, this.pending));
+      if (this.destroy.destroyed) return;
+      this.toasts.show({
+        tone: 'success',
+        title: 'Workflow started',
+        text: [run.definition.title, this.usedSource].filter(Boolean).join(' · '),
+      });
+      await this.router.navigate(['/workflows', run.id], { replaceUrl: true });
+    } catch (err) {
+      const message = err instanceof HttpErrorResponse ? err.error?.title : undefined;
+      this.problem.set({ message: message || 'Couldn’t start the workflow. Try again.' });
+    } finally {
+      this.busy.set(false);
+    }
+  }
+}

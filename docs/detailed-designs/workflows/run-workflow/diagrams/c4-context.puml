@@ -1,0 +1,10 @@
+@startuml
+!include <C4/C4_Context>
+Person(owner, "Factory owner")
+System(tutti, "Tutti", "Coordinates workflows and jobs")
+System_Ext(model, "Browser model", "On-device Prompt API")
+System_Ext(agent, "Agent CLI", "Performs a job")
+Rel(owner, tutti, "Builds and follows workflows")
+Rel(tutti, model, "Requests automatic fields locally")
+Rel(tutti, agent, "Runs eligible jobs")
+@enduml

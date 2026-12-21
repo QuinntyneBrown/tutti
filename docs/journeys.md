@@ -25,3 +25,4 @@
 | J21 | Use Tutti from a phone, tablet or another computer | Owner turns on home network access; devices reach Tutti at the Mac's network name over a trusted certificate, from allowed web apps that can report sign-in failures | 15 | 100% |
 | J22 | Run jobs with the tutti command | Submit, follow, wait for and cancel jobs from a terminal | 8 | 100% |
 | J23 | Build a client from the docs | Client API reference and tested examples for curl, Node.js and Python | 7 | 100% |
+| J24 | Build and run a workflow | Connect job cards, follow a run, reuse templates, loop on an interval and turn a task list into jobs | 11 | 27% |
