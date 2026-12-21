@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 using Tutti.Node.Jobs;
 
 namespace Tutti.Node.Ledger;
@@ -116,6 +117,13 @@ public sealed record JobCompleted : LedgerEvent
 
     /// <summary>Where the output didn't match its schema, at most 20 (L2-066); null when it matched or had none.</summary>
     public IReadOnlyList<Jobs.OutputError>? OutputErrors { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<ArtifactInfo>? Artifacts { get; init; }
+
+    /// <summary>Whether a plain text result fell back to the log tail instead of a saved answer.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? OutputFromSummary { get; init; }
 }
 
 public sealed record JobCancelRequested : LedgerEvent
@@ -174,14 +182,34 @@ public sealed record JobSnapshot : LedgerEvent
 public static class LedgerJson
 {
     public static JsonSerializerOptions Options { get; } = Create();
+    internal static JsonSerializerOptions PublicOptions { get; } = Create(publicOutput: true);
 
-    private static JsonSerializerOptions Create()
+    // L2-097. History can contain both JobCompleted and compacted JobSnapshot records.
+    // Only the dedicated, authorized list routes expose the ledger's file descriptors.
+    internal static void ConfigurePublic(JsonSerializerOptions options)
     {
-        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web)
+        Configure(options);
+        var resolver = options.TypeInfoResolver ?? new DefaultJsonTypeInfoResolver();
+        options.TypeInfoResolver = resolver.WithAddedModifier(type =>
         {
-            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-        };
+            if (type.Type != typeof(JobCompleted) && type.Type != typeof(JobResult)) return;
+            foreach (var property in type.Properties)
+                if (property.Name is "artifacts" or "outputFromSummary")
+                    property.ShouldSerialize = static (_, _) => false;
+        });
+    }
+
+    private static void Configure(JsonSerializerOptions options)
+    {
+        options.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
         options.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));
+    }
+
+    private static JsonSerializerOptions Create(bool publicOutput = false)
+    {
+        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+        if (publicOutput) ConfigurePublic(options);
+        else Configure(options);
         options.MakeReadOnly(populateMissingResolver: true);
         return options;
     }

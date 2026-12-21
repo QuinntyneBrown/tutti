@@ -1,0 +1,16 @@
+@startuml
+!include <C4/C4_Container>
+Person(owner,"Owner")
+System_Boundary(t,"Tutti factory") {
+ Container(web,"Tutti app","Angular","Displays the file list")
+ Container(node,"Local node",".NET","Checks access and delivers downloads")
+ ContainerDb(db,"Local storage","SQLite","Run membership and job index")
+ Container(peer,"Producer node",".NET","Collects files and serves blocks")
+ ContainerDb(remote,"Producer storage","SQLite","Completed jobs and file bytes")
+}
+Rel(owner,web,"Chooses a file")
+Rel(web,node,"Requests a download","HTTP")
+Rel(node,db,"Checks job and run")
+Rel(node,peer,"Requests file blocks","Factory mesh")
+Rel(peer,remote,"Stores and reads files")
+@enduml

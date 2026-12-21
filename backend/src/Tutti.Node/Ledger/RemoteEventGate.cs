@@ -29,6 +29,7 @@ public sealed class RemoteEventGate(LedgerStore store, MeshMetrics metrics, ILog
                 return string.Join("; ", validation.Errors.Select(kv => $"{kv.Key}: {string.Join(" ", kv.Value)}"));
             if (CheckClient(created.Client) is { } client) return client;
         }
+        if (e is JobCompleted { Artifacts: { } files } && !ArtifactInfo.IsValidIndex(files)) return "artifacts: invalid index";
         if (e is JobSnapshot snapshot)
         {
             if (snapshot.State is null) return "state: missing";
@@ -36,6 +37,7 @@ public sealed class RemoteEventGate(LedgerStore store, MeshMetrics metrics, ILog
             if (!snapshot.State.Status.IsTerminal()) return "state: the job has not finished";
             if (snapshot.State.Draft is null || !JobDraftParser.Validate(snapshot.State.Draft).IsValid) return "state: invalid draft";
             if (CheckClient(snapshot.State.Client) is { } client) return $"state: {client}";
+            if (snapshot.State.Result?.Artifacts is { } index && !ArtifactInfo.IsValidIndex(index)) return "state: invalid artifact index";
             if (snapshot.Covers is null || snapshot.Covers.Count > MaxCoveredRanges) return $"covers: at most {MaxCoveredRanges} ranges";
             if (snapshot.Covers.Any(r => r is null || r.Origin == Guid.Empty || r.From < 1 || r.To < r.From)) return "covers: invalid range";
         }

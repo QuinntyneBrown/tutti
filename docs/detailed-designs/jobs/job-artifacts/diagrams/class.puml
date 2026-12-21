@@ -1,0 +1,45 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+
+hide empty members
+class JobCompleted {
+ +JobId : Guid
+ +Node : Guid
+ +OutputFromSummary : bool?
+}
+class JobResult {
+ +Output : JsonElement
+ +OutputFromSummary : bool?
+}
+class ArtifactInfo {
+ +Id : Guid
+ +Name : string
+ +Size : int
+ +Sha256 : string
+}
+class PublishedArtifact {
+ +Content : byte[]
+}
+class ArtifactCollector {
+ +Collect() : PublishedArtifact[]
+}
+class ArtifactStore {
+ +Save()
+ +Read() : byte[]
+}
+class ArtifactEndpoints
+class ArtifactTransfers {
+ +FetchAsync()
+}
+JobCompleted "1" o-- "0..32" ArtifactInfo
+JobResult "1" o-- "0..32" ArtifactInfo
+PublishedArtifact *-- "1" ArtifactInfo
+ArtifactCollector ..> PublishedArtifact : creates
+ArtifactStore ..> PublishedArtifact : persists
+ArtifactEndpoints ..> ArtifactStore
+ArtifactEndpoints ..> ArtifactTransfers
+@enduml

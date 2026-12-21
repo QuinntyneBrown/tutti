@@ -67,6 +67,41 @@ public sealed class PeerInputHardeningTests : IDisposable
         }
     }
 
+    // L2-096. A peer's file index must be safe for display and retrieval, including after compaction.
+    [Fact]
+    public void Invalid_artifact_indexes_are_rejected_in_both_results_and_snapshots()
+    {
+        var gate = new RemoteEventGate(new LedgerStore(NewDatabase()), new MeshMetrics(), NullLogger<RemoteEventGate>.Instance);
+        var file = ArtifactInfo.Describe(Guid.NewGuid(), "results.csv", [1, 2]);
+        var done = new JobCompleted { JobId = Guid.NewGuid(), Origin = Guid.NewGuid(), Sequence = 1, Timestamp = 1, Artifacts = [file] };
+        var state = new JobState
+        {
+            JobId = done.JobId, Status = JobStatus.Succeeded,
+            Draft = new JobDraft { Kind = JobKind.Test, Title = "Check", Prompt = "Run tests" },
+        };
+        JobSnapshot Snapshot(ArtifactInfo[] files) => new()
+        {
+            JobId = done.JobId, Origin = done.Origin, Sequence = 2, Timestamp = 2,
+            State = state with { Result = new JobResult(null, 0, null, null, Artifacts: files) },
+        };
+        Assert.Null(gate.Check(done));
+        Assert.Null(gate.Check(Snapshot([file])));
+        ArtifactInfo[][] invalid =
+        [
+            [null!], [file with { Id = Guid.Empty }], [file with { Name = "../private" }],
+            [file with { Name = null! }], [file with { Name = "a\u202e.exe" }], [file with { Name = "con.txt" }],
+            [file with { Size = -1 }], [file with { Size = int.MaxValue }], [file with { Sha256 = new string('x', 64) }],
+            [file, file with { Name = "other.csv" }], [file, file with { Id = Guid.NewGuid(), Name = "RESULTS.CSV" }],
+            Enumerable.Range(0, 33).Select(i => file with { Id = Guid.NewGuid(), Name = $"file{i}" }).ToArray(),
+            Enumerable.Range(0, 3).Select(i => file with { Id = Guid.NewGuid(), Name = $"file{i}", Size = 16 * 1024 * 1024 }).ToArray(),
+        ];
+        foreach (var files in invalid)
+        {
+            Assert.NotNull(gate.Check(done with { Artifacts = files }));
+            Assert.NotNull(gate.Check(Snapshot(files)));
+        }
+    }
+
     // L2-046 AC3: a JobCreated from a peer with a 70,000-character prompt is rejected and not stored.
     [Fact]
     public void A_peer_job_with_an_oversized_prompt_is_rejected_and_not_stored()

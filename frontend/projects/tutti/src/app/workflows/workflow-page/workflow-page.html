@@ -120,6 +120,11 @@
     @if (run()?.schedule; as schedule) {
       <app-workflow-loop-status [schedule]="schedule" (stopped)="load(true)" />
     }
+    @if (run(); as current) {
+      @if (completedJobs()) {
+        <app-artifact-list scope="workflows" [id]="current.id" [revision]="completedJobs()" />
+      }
+    }
     <div class="workflow__panel">
       <section class="workflow__graph" aria-label="Workflow graph">
         @if (!run()) {

@@ -40,6 +40,7 @@ async function setup(page: Page, initial = 'Review') {
   let offline = false;
   const decisions: string[] = [];
   await page.route('**/api/workflows**', async (route) => {
+    if (route.request().url().endsWith('/artifacts')) return route.fulfill({ json: [] });
     const req = route.request();
     const path = new URL(req.url()).pathname;
     if (offline && req.method() === 'GET') return route.fulfill({ status: 503 });

@@ -9,6 +9,7 @@ async function setup(page: Page) {
   const requests: { id: string; definition: WorkflowDefinition }[] = [];
   let run: WorkflowRun | undefined;
   await page.route('**/api/workflows**', (route) => {
+    if (route.request().url().endsWith('/artifacts')) return route.fulfill({ json: [] });
     const req = route.request();
     if (req.method() === 'POST') {
       const body = req.postDataJSON();

@@ -207,6 +207,15 @@ public sealed class NodeDatabase(IAppDataPaths paths)
         """,
         // L2-094. Only a parameterized launch needs a separate reusable definition.
         "ALTER TABLE workflow_runs ADD COLUMN source TEXT;",
+        // L2-096. Keep rowid for incremental reads of large files over the mesh.
+        """
+        CREATE TABLE job_artifacts (
+            job_id      TEXT NOT NULL,
+            artifact_id TEXT NOT NULL,
+            content     BLOB NOT NULL,
+            PRIMARY KEY (job_id, artifact_id)
+        );
+        """,
     ];
 
     public SqliteConnection Open()

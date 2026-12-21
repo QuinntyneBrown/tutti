@@ -1,0 +1,19 @@
+@startuml
+!include <C4/C4_Component>
+Container(app,"ArtifactList","Angular")
+Container_Boundary(n,"Tutti node") {
+ Component(api,"ArtifactEndpoints","HTTP","Checks session or token and ownership")
+ Component(store,"ArtifactStore","SQLite","Stores and resolves files")
+ Component(worker,"JobWorker",".NET","Completes a job")
+ Component(collect,"ArtifactCollector",".NET","Checks files and creates descriptors")
+ Component(mesh,"ArtifactTransfers","Factory mesh","Fetches a remote file")
+ Component(ledger,"LocalLedger and LedgerStore","SQLite","Commit completion and project jobs")
+}
+Rel(app,api,"Lists or downloads")
+Rel(api,ledger,"Checks the job")
+Rel(api,store,"Reads on this computer")
+Rel(api,mesh,"Fetches from another computer")
+Rel(worker,collect,"Collects files")
+Rel(worker,ledger,"Commits the result")
+Rel(ledger,store,"Saves bytes in the same transaction")
+@enduml

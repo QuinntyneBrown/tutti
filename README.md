@@ -188,6 +188,21 @@ setting. Existing connections stay as drawn. A loop waits for pending
 reviews and generated jobs before repeating. Templates keep the generator
 setting and start with a fresh list.
 
+### Download a job's files
+
+Open the job or its workflow run. Under **Artifacts**, choose **Download** beside a file.
+The run groups files by the job that created them, including generated tasks.
+Files stay on the computer that ran the job after Tutti cleans up its workspace.
+If that computer is offline, bring it online and select **Try again**.
+
+Ask the agent to save final files directly in `TUTTI_ARTIFACTS_DIR`. For example,
+`cp report.csv "$TUTTI_ARTIFACTS_DIR/report.csv"` publishes a report. A job can
+publish 32 regular files, up to 16 MiB each and 32 MiB total. Use distinct names
+and leave out folders, links, secrets and private working files. Invalid files
+fail the job. A failed job can still publish diagnostics on a normal exit.
+When a successful job saved a JSON object or array without publishing a file,
+Tutti offers that answer as `result.json`, including for earlier runs.
+
 ### Choose an agent for a job
 
 In **Settings**, use **Check again** to see which CLIs Tutti can run. The

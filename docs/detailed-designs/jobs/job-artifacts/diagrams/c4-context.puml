@@ -1,0 +1,10 @@
+@startuml
+!include <C4/C4_Context>
+Person(owner, "Owner", "Follows jobs and runs")
+System_Ext(client,"Client program","Holds a token")
+System(tutti,"Tutti","Stores and delivers job files")
+System_Ext(agent,"Agent CLI","Produces deliverables")
+Rel(owner,tutti,"Downloads from jobs or runs")
+Rel(client,tutti,"Reads files for its own jobs","HTTP")
+Rel(agent,tutti,"Publishes files","Directory")
+@enduml

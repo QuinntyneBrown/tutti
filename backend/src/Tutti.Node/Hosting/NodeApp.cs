@@ -1,7 +1,5 @@
 using Tutti.Node.Realtime;
 using System.Net.Sockets;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Connections;
 using Microsoft.Extensions.FileProviders;
 using Tutti.Node.Adapters;
@@ -32,11 +30,7 @@ public static class NodeApp
         builder.WebHost.ConfigureKestrel(k => k.ListenLocalhost(web.Port));
         builder.Services.AddSingleton(web);
         builder.Services.AddSingleton(TimeProvider.System); // L2-057: every clock read goes through TimeProvider
-        builder.Services.ConfigureHttpJsonOptions(o =>
-        {
-            o.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));
-            o.SerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
-        });
+        builder.Services.ConfigureHttpJsonOptions(o => LedgerJson.ConfigurePublic(o.SerializerOptions));
 
         // L2-018: per-user storage, opened before anything else starts.
         builder.Services.AddSingleton<IAppDataPaths>(sp =>
@@ -58,6 +52,9 @@ public static class NodeApp
         // L2-016: the job ledger.
         builder.Services.AddSingleton<LedgerClock>();
         builder.Services.AddSingleton<LedgerStore>();
+        builder.Services.AddSingleton<ArtifactStore>();
+        builder.Services.AddSingleton<ArtifactTransfers>();
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<ArtifactTransfers>());
         builder.Services.AddSingleton<LocalLedger>();
         builder.Services.AddSingleton<JobQueries>();
         builder.Services.AddSingleton<JobSubmission>();

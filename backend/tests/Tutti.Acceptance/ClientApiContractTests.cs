@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Tutti.Acceptance.Support;
 using Tutti.Node.Clients;
 using Tutti.Node.Ledger;
+using Tutti.Node.Storage;
 
 namespace Tutti.Acceptance;
 
@@ -30,6 +31,7 @@ public sealed class ClientApiContractTests : IAsyncDisposable
         "GET /api/client 429", // Ten_failed_sign_ins_lock_the_address_out_as_documented
         "POST /api/jobs 429", "GET /api/jobs 429", "GET /api/jobs/{id} 429", "POST /api/jobs/{id}/cancel 429",
         "GET /api/jobs/{id}/events 429", "GET /api/jobs/{id}/output 429",
+        "GET /api/jobs/{id}/artifacts 429", "GET /api/jobs/{id}/artifacts/{artifactId} 429",
     };
 
     private readonly OpenApiDocument _document = OpenApiDocument.Load(DocumentPath);
@@ -59,7 +61,8 @@ public sealed class ClientApiContractTests : IAsyncDisposable
         }
         var documented = _document.Response(operation, status);
         foreach (var (name, header) in documented["headers"] as JsonObject ?? [])
-            if (header?["required"]?.GetValue<bool>() == true && !response.Headers.Contains(name) && !response.Content.Headers.Contains(name))
+            if (header?["required"]?.GetValue<bool>() == true &&
+                !response.Headers.NonValidated.Contains(name) && !response.Content.Headers.NonValidated.Contains(name))
                 _failures.Add($"{where}: no {name} header");
 
         var mediaType = response.Content.Headers.ContentType?.MediaType ?? "";
@@ -127,7 +130,11 @@ public sealed class ClientApiContractTests : IAsyncDisposable
     public async Task Every_documented_route_answers_as_documented()
     {
         _docs = await DocsNode.StartAsync();
-        Docs.Agent.Script = JobOutputTests.Writes("{ \"total\": 3 }", "Read 3 invoices", "Wrote the total");
+        Docs.Agent.Script = (request, ct) =>
+        {
+            File.WriteAllText(Path.Combine(request.Environment!["TUTTI_ARTIFACTS_DIR"]!, "invoice.csv"), "total\n3\n");
+            return JobOutputTests.Writes("{ \"total\": 3 }", "Read 3 invoices", "Wrote the total")(request, ct);
+        };
         var (token, _) = await Docs.TokenAsync("Invoice bot");
         var http = Docs.Client(token);
         var stranger = Docs.Client("tutti_" + new string('A', 43)); // token-shaped, and no token of this node
@@ -214,6 +221,23 @@ public sealed class ClientApiContractTests : IAsyncDisposable
             await CheckAsync("GET", path, 401, await stranger.GetAsync($"/api/jobs/{done}/{route}"));
             await CheckAsync("GET", path, 403, await http.SendAsync(WithOrigin(HttpMethod.Get, $"/api/jobs/{done}/{route}")));
         }
+
+        // L2-097. A client can list and download publications from its own jobs.
+        const string list = "/api/jobs/{id}/artifacts";
+        const string download = list + "/{artifactId}";
+        var id = Assert.Single(Job(done).Result!.Artifacts!).Id;
+        foreach (var path in new[] { list, download })
+        {
+            var url = path.Replace("{id}", done.ToString()).Replace("{artifactId}", id.ToString());
+            await CheckAsync("GET", path, 200, await http.GetAsync(url));
+            await CheckAsync("GET", path, 401, await stranger.GetAsync(url));
+            await CheckAsync("GET", path, 403, await http.SendAsync(WithOrigin(HttpMethod.Get, url)));
+            var missing = path == list ? done : id;
+            await CheckAsync("GET", path, 404, await http.GetAsync(url.Replace(missing.ToString(), unknown.ToString())));
+        }
+        using (var db = Docs.Node.Services.GetRequiredService<NodeDatabase>().Open())
+            NodeDatabase.Execute(db, "UPDATE job_artifacts SET content=zeroblob(length(content))");
+        await CheckAsync("GET", download, 503, await http.GetAsync($"/api/jobs/{done}/artifacts/{id}"));
 
         var documented = _document.Operations().SelectMany(o => o.Statuses.Select(s => $"{o.Name} {s}")).ToHashSet();
         foreach (var answer in documented.Except(_covered).Except(NotProvoked).Order())

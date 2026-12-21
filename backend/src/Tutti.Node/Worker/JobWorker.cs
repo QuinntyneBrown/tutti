@@ -413,8 +413,9 @@ public sealed class JobWorker(
             var timeout = TimeoutFor(job, profile);
             JobOutputReader.Prepare(workspace.Path!);
             var outputFile = JobOutputReader.PathIn(workspace.Path!);
+            var artifactDir = ArtifactCollector.Prepare(workspace.Path!);
             var request = new AgentRunRequest(executable, AgentArguments.Build(profile, prompt, null, workspace.Path!), workspace.Path!, timeout,
-                new Dictionary<string, string?> { [JobOutputReader.EnvironmentVariable] = outputFile });
+                new Dictionary<string, string?> { [JobOutputReader.EnvironmentVariable] = outputFile, [ArtifactCollector.EnvironmentVariable] = artifactDir });
             logger.LogInformation("Job {JobId}: starting agent {Agent} in {Workspace}", job.JobId, profile.Name, workspace.Path);
 
             var result = await runner.RunAsync(request, raw =>
@@ -435,9 +436,21 @@ public sealed class JobWorker(
             logger.LogInformation("Job {JobId}: agent exited with code {ExitCode}{TimedOut}", job.JobId, result.ExitCode, result.TimedOut ? " (timed out)" : "");
             if (result.TimedOut) Complete(job, nodeId, JobOutcome.Failed, $"Timed out after {timeout.TotalSeconds:0} s", result.ExitCode);
             else if (result.StartError is not null) Complete(job, nodeId, JobOutcome.Failed, $"The agent could not be started: {result.StartError}", null);
-            else if (result.ExitCode != 0) Complete(job, nodeId, JobOutcome.Failed, tail.ToString(), result.ExitCode);
             else
             {
+                PublishedArtifact[] files;
+                try { files = ArtifactCollector.Collect(artifactDir, redactor, runToken); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or EntryPointNotFoundException or DllNotFoundException)
+                {
+                    Complete(job, nodeId, JobOutcome.Failed, ex is InvalidDataException ? ex.Message : "Could not read the published artifacts.", result.ExitCode);
+                    return;
+                }
+                runToken.ThrowIfCancellationRequested();
+                if (result.ExitCode != 0)
+                {
+                    Complete(job, nodeId, JobOutcome.Failed, tail.ToString(), result.ExitCode, files: files);
+                    return;
+                }
                 // L2-065: an exit with 0 still fails when the output is too large, missing or not JSON; the push is skipped.
                 var read = JobOutputReader.Read(outputFile, job.Draft.Output?.Format ?? OutputFormat.Text, tail.ToString(), redactor, IsWorkflow(job));
                 var summary = IsWorkflow(job) && read.Output is { ValueKind: System.Text.Json.JsonValueKind.String } answer
@@ -445,9 +458,9 @@ public sealed class JobWorker(
                 // L2-066: JSON output that doesn't match its schema fails the job, keeping the output; the push is skipped.
                 var mismatch = read.Failure is null && read.Output is { } json && job.Draft.Output?.Schema is { } schema
                     ? OutputSchemas.Check(json, schema) : [];
-                if (read.Failure is not null) Complete(job, nodeId, JobOutcome.Failed, read.Failure, result.ExitCode);
+                if (read.Failure is not null) Complete(job, nodeId, JobOutcome.Failed, read.Failure, result.ExitCode, files: files);
                 else if (mismatch.Count > 0)
-                    Complete(job, nodeId, JobOutcome.Failed, OutputSchemas.Mismatch, result.ExitCode, output: read.Output, outputErrors: mismatch);
+                    Complete(job, nodeId, JobOutcome.Failed, OutputSchemas.Mismatch, result.ExitCode, output: read.Output, outputErrors: mismatch, files: files);
                 else if (job.Draft.PushBranch && workspace.BaseCommit is { } baseCommit)
                 {
                     // L2-030 AC5: push new commits to tutti/<jobId>; a failed push fails the job.
@@ -455,9 +468,9 @@ public sealed class JobWorker(
                     if (push.Error is not null) logger.LogWarning("Job {JobId}: {Error}", job.JobId, push.Error);
                     else if (push.Branch is not null) logger.LogInformation("Job {JobId}: pushed {Branch} at {Commit}", job.JobId, push.Branch, push.HeadCommit);
                     Complete(job, nodeId, push.Error is null ? JobOutcome.Succeeded : JobOutcome.Failed, push.Error ?? summary, result.ExitCode,
-                        push.Branch, push.HeadCommit, push.Error is null ? read.Output : null);
+                        push.Branch, push.HeadCommit, push.Error is null ? read.Output : null, files: files, fromSummary: read.FromSummary);
                 }
-                else Complete(job, nodeId, JobOutcome.Succeeded, summary, result.ExitCode, output: read.Output);
+                else Complete(job, nodeId, JobOutcome.Succeeded, summary, result.ExitCode, output: read.Output, files: files, fromSummary: read.FromSummary);
             }
         }
         catch (OperationCanceledException) when (StopEvent(job.JobId) is { } stop)
@@ -513,7 +526,8 @@ public sealed class JobWorker(
     private static readonly System.Text.Json.JsonSerializerOptions PrettyJson = new() { WriteIndented = true };
 
     private void Complete(JobState job, Guid nodeId, JobOutcome outcome, string? summary, int? exitCode, string? branch = null, string? headCommit = null,
-        System.Text.Json.JsonElement? output = null, IReadOnlyList<OutputError>? outputErrors = null)
+        System.Text.Json.JsonElement? output = null, IReadOnlyList<OutputError>? outputErrors = null, PublishedArtifact[]? files = null,
+        bool? fromSummary = null)
     {
         // L2-025 AC4: a run the ledger handed to the queue meanwhile keeps no result.
         if (store.GetJob(job.JobId) is not { Status: JobStatus.Running } current || current.Node != nodeId)
@@ -521,12 +535,31 @@ public sealed class JobWorker(
             logger.LogWarning("Job {JobId}: the run was handed back while it ran here; its result is dropped", job.JobId);
             return;
         }
-        lock (_gate) _completing.Add(job.JobId);
-        ledger.Record(new JobCompleted
+        // A stop can arrive after the agent exits, including during collection or a branch push.
+        // Let the run's stop handler finish it without recording a result or publishing files.
+        lock (_gate)
+        {
+            if (_stopping.ContainsKey(job.JobId)) throw new OperationCanceledException();
+            _completing.Add(job.JobId);
+        }
+        var completed = new JobCompleted
         {
             JobId = job.JobId, Node = nodeId, Outcome = outcome, Summary = redactor.RedactOrNull(summary), ExitCode = exitCode,
             Branch = branch, HeadCommit = headCommit, Output = output, OutputErrors = outputErrors,
-        });
+            Artifacts = files is { Length: > 0 } ? files.Select(f => f.Info).ToArray() : null,
+            OutputFromSummary = output is null ? null : fromSummary,
+        };
+        if (files is { Length: > 0 })
+        {
+            try { ledger.RecordBatch([completed], (db, tx) => ArtifactStore.Save(db, tx, job.JobId, files)); }
+            catch (Microsoft.Data.Sqlite.SqliteException ex)
+            {
+                logger.LogError("Failed to store artifacts for job {JobId} (SQLite error {Code})", job.JobId, ex.SqliteErrorCode);
+                outcome = JobOutcome.Failed;
+                ledger.Record(completed with { Outcome = outcome, Summary = "Could not save the published artifacts.", Artifacts = null });
+            }
+        }
+        else ledger.Record(completed);
         // L2-054: job_duration_seconds, from JobStarted to now, for runs that started.
         if (store.GetJob(job.JobId) is { StartedAt: { } started }) metrics.JobFinished(time.GetUtcNow() - started);
         logger.LogInformation("Job {JobId}: {Outcome}{ExitCode}", job.JobId, outcome == JobOutcome.Succeeded ? "succeeded" : "failed",
@@ -544,6 +577,7 @@ public sealed class JobWorker(
         var text = new StringBuilder($"""
             You are running as Tutti job {job.JobId} ({job.Draft.Kind.ToString().ToLowerInvariant()}: "{job.Draft.Title}").
             Your working directory is {workspace}. Work only inside it. Nobody is watching, so do not wait for input.
+            Publish requested deliverables (reports, data files, documents or other final files) by copying them directly into the directory named by TUTTI_ARTIFACTS_DIR. Use distinct filenames. No folders, links, credentials, private work files or temporary files. Limit 32 files, 16 MiB each, 32 MiB combined. Leave it empty when there are no deliverables.
             When you have finished, end your output with a short summary of what you did and what is left to do.
 
             """);

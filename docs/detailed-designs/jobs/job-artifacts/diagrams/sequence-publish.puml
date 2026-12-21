@@ -1,0 +1,29 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+
+box "Backend — Job execution" #D1FADF
+ participant JobWorker as W
+ participant "Agent CLI" as A
+ participant ArtifactCollector as C
+end box
+box "Backend — Job storage" #FEF0C7
+ participant LocalLedger as L
+ database SQLite as S
+end box
+W -> A: Start with fresh directory (L2-096)
+A -> A: Write chosen files
+A --> W: Exit
+W -> C: Collect and check bounds, type, name and content
+alt Invalid set
+ C --> W: Safe failure
+ W -> L: Record failed job
+else Valid
+ C --> W: Files and descriptors
+ W -> L: RecordBatch
+ L -> S: Commit bytes and completion together (L2-096)
+end
+@enduml

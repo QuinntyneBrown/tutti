@@ -90,11 +90,17 @@ describe('JobDetail page', () => {
   const button = (el: HTMLElement, name: string) =>
     [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => text(b) === name || b.getAttribute('aria-label') === name)!;
   const stream = () => FakeEventSource.instances.filter((s) => s.url === OUTPUT_URL);
+  async function answerFiles(files: unknown[] = []) {
+    TestBed.tick();
+    await Promise.resolve();
+    http.expectOne(`/api/jobs/${ID}/artifacts`).flush(files);
+  }
   async function load(j = job(), ev = events, output = ['Cloned ledger at main', 'Running tests']) {
     const r = render();
     await r.fixture.whenStable();
     http.expectOne(`/api/jobs/${ID}`).flush(j);
     http.expectOne(`/api/jobs/${ID}/events`).flush(ev);
+    if (j.status === 'Succeeded' || j.status === 'Failed') await answerFiles();
     await r.fixture.whenStable();
     stream().at(-1)?.emit('snapshot', lines(...output));
     await r.fixture.whenStable();
@@ -628,13 +634,19 @@ describe('JobDetail page', () => {
     });
   });
 
-  it('reloads when this job changes', async () => {
-    await load();
+  // L2-097. A live update makes files available on the same page.
+  it('reloads when this job changes and shows its files on completion', async () => {
+    const { el, fixture } = await load();
+    http.expectNone(`/api/jobs/${ID}/artifacts`);
     changes.next(new Set(['jobs', 'job:other', 'peers', 'node']));
     http.expectNone(`/api/jobs/${ID}`);
     changes.next(new Set(['jobs', `job:${ID}`]));
     http.expectOne(`/api/jobs/${ID}`).flush(job({ status: 'Succeeded', completedAt: at(0) }));
     http.expectOne(`/api/jobs/${ID}/events`).flush(events);
+    await answerFiles([{ jobId: ID, title: 'Implement CSV export', files: [{ id: 'file', name: 'data.csv', size: 2048 }] }]);
+    await fixture.whenStable();
+    expect(text(el.querySelector('.artifacts__size'))).toBe('2 KB');
+    expect(button(el, 'Download data.csv')).toBeTruthy();
   });
 
   // L2-038, L2-063 AC7: the Jobs link returns to the list and keeps its filters.

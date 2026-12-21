@@ -1,0 +1,45 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+
+box "Frontend — Tutti app" #E0F2FE
+ participant ArtifactList as UI
+end box
+box "Backend — Tutti node" #D1FADF
+ participant ArtifactEndpoints as API
+ participant LedgerStore as Jobs
+ participant ArtifactStore as Files
+ participant ArtifactTransfers as Mesh
+end box
+
+box "Backend — Producing peer" #FEF0C7
+ participant "ArtifactTransfers" as Peer
+end box
+UI -> API: List files for job or run (L2-097)
+API -> Jobs: Resolve visible jobs
+API --> UI: Descriptors grouped by producer
+UI -> API: Download by ID
+API -> Jobs: Check access, membership and file again
+alt Outside scope
+ API --> UI: 401, 403 or 404
+else Visible
+ alt Local file or saved JSON
+  API -> Files: Resolve bytes
+ else Remote file
+  API -> Mesh: Fetch by job and file ID
+  loop Bounded blocks
+   Mesh -> Peer: Request block
+   Peer --> Mesh: Reply to request
+  end
+ end
+ API -> API: Verify byte count and digest (L2-097)
+ alt Verified
+  API --> UI: Attachment
+ else Unavailable
+  API --> UI: Error with retry
+ end
+end
+@enduml

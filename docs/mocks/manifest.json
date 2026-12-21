@@ -118,7 +118,12 @@
         "brief-error",
         "brief-unavailable",
         "brief-limit",
-        "brief-draft"
+        "brief-draft",
+        "artifacts",
+        "artifacts-loading",
+        "artifacts-error",
+        "artifact-busy",
+        "artifact-error"
       ],
       "requirements": [
         "L2-090",
@@ -128,7 +133,9 @@
         "L2-094",
         "L2-095",
         "L2-055",
-        "L2-056"
+        "L2-056",
+        "L2-096",
+        "L2-097"
       ]
     },
     {
@@ -349,7 +356,12 @@
         "failed",
         "unrunnable",
         "no-computer",
-        "not-found"
+        "not-found",
+        "artifacts",
+        "artifacts-loading",
+        "artifacts-error",
+        "artifact-busy",
+        "artifact-error"
       ],
       "requirements": [
         "L2-038",
@@ -364,7 +376,9 @@
         "L2-068",
         "L2-069",
         "L2-073",
-        "L2-074"
+        "L2-074",
+        "L2-096",
+        "L2-097"
       ]
     },
     {

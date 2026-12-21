@@ -114,6 +114,7 @@ public sealed class LedgerStore(NodeDatabase database)
                 ON CONFLICT (origin) DO UPDATE SET seq = MAX(seq, excluded.seq);
                 DELETE FROM ledger_events;
                 DELETE FROM ledger_covered;
+                DELETE FROM job_artifacts;
                 DELETE FROM jobs;
                 DELETE FROM job_dependencies;
                 DELETE FROM workflow_generators;

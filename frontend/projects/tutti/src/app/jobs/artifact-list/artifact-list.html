@@ -1,0 +1,60 @@
+@if (count() || list.isLoading() || list.error()) {
+  <section class="artifacts" [class.artifacts--run]="run()" aria-label="Artifacts">
+    <h2 class="artifacts__heading">
+      Artifacts
+      @if (count()) {
+        <span class="artifacts__count">{{ count() }}</span>
+      }
+    </h2>
+    @if (list.isLoading() && !count()) {
+      <div class="artifacts__group">
+        <div class="artifacts__line" role="status"><tutti-spinner /> Loading files…</div>
+      </div>
+    } @else if (list.error()) {
+      <div class="artifacts__group">
+        <div class="artifacts__line" role="alert">
+          <span class="artifacts__error">Couldn’t load files.</span>
+          <button tutti-button variant="secondary" (click)="list.reload()">Try again</button>
+        </div>
+      </div>
+    }
+    @for (group of groups(); track group.jobId) {
+      <div class="artifacts__group">
+        @if (group.label) {
+          <h3 class="artifacts__job">
+            <a [routerLink]="['/jobs', group.jobId]">{{ group.label }}</a>
+          </h3>
+        }
+        <ul class="artifacts__list">
+          @for (file of group.files; track file.id) {
+            @let action = actions()[file.url] ?? 'Download';
+            <li class="artifacts__file">
+              <div class="artifacts__line">
+                <div class="artifacts__identity">
+                  <tutti-icon name="file-text" />
+                  <div class="artifacts__name">
+                    {{ file.name }}<span class="artifacts__size">{{ file.sizeLabel }}</span>
+                  </div>
+                </div>
+                <button
+                  tutti-button
+                  variant="secondary"
+                  [busy]="action === 'Downloading…'"
+                  [attr.aria-label]="action + ' ' + file.description"
+                  (click)="download(file, $event)"
+                >
+                  <tutti-icon name="download" />{{ action }}
+                </button>
+              </div>
+              @if (action === 'Try again') {
+                <p class="artifacts__error" role="alert">
+                  Couldn’t download this file. Check that the computer that ran the job is online.
+                </p>
+              }
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  </section>
+}

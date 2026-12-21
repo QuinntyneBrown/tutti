@@ -286,7 +286,7 @@ public sealed class JobEventStream(LedgerStore store, RealtimeHub hub, TimeProvi
             _core = Core(change);
             _full = Full(change);
             var eventId = Id(_at, _lines, change.Waiting?.Reason);
-            await WriteAsync($"id: {eventId}\nevent: status\ndata: {JsonSerializer.Serialize(change, LedgerJson.Options)}\n\n");
+            await WriteAsync($"id: {eventId}\nevent: status\ndata: {JsonSerializer.Serialize(change, LedgerJson.PublicOptions)}\n\n");
             if (change.Result is null) return;
             _ended = true;
             await WriteAsync($"id: {eventId}\nevent: end\ndata: {{}}\n\n");

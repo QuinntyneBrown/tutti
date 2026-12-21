@@ -220,6 +220,7 @@ export async function stubApi(
       if (route.request().method() === 'PATCH') return json({ ...token, ...route.request().postDataJSON() });
       if (route.request().method() === 'DELETE') return json({ ...token, revokedAt: new Date().toISOString() });
     }
+    if (path.endsWith('/artifacts')) return json([]);
     if (path === '/api/jobs') {
       const done = url.searchParams.get('status') === 'done';
       const items = jobs.filter((j) => DONE.has(j.status) === done);

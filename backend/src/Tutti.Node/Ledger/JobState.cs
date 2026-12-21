@@ -14,7 +14,9 @@ public static class JobStatuses
 }
 
 public sealed record JobResult(string? Summary, int? ExitCode, string? Branch, string? HeadCommit, System.Text.Json.JsonElement? Output = null,
-    IReadOnlyList<Jobs.OutputError>? OutputErrors = null);
+    IReadOnlyList<Jobs.OutputError>? OutputErrors = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<ArtifactInfo>? Artifacts = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? OutputFromSummary = null);
 
 /// <summary>A job's state: a pure function of its ledger events (L2-016).</summary>
 public sealed record JobState
@@ -229,7 +231,7 @@ public static class JobReducer
                 Status = c.Outcome == JobOutcome.Succeeded ? JobStatus.Succeeded : JobStatus.Failed,
                 AttemptCount = c.Outcome == JobOutcome.Failed ? state.AttemptCount + 1 : state.AttemptCount,
                 CompletedAt = at,
-                Result = new JobResult(c.Summary, c.ExitCode, c.Branch, c.HeadCommit, c.Output, c.OutputErrors),
+                Result = new JobResult(c.Summary, c.ExitCode, c.Branch, c.HeadCommit, c.Output, c.OutputErrors, c.Artifacts, c.OutputFromSummary),
             },
             JobCancelRequested r when state.Status is JobStatus.Blocked or JobStatus.Queued =>
                 state with { Status = JobStatus.Cancelled, CancelRequested = true, CompletedAt = at, Reason = "cancelled", CancelledBy = state.CancelledBy ?? r.Client },

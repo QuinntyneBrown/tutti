@@ -219,7 +219,7 @@ public sealed class CallbackDispatcher(LedgerStore store, LocalLedger ledger, Ca
         status = job.Status.ToString(),
         result = job.Result ?? new JobResult(null, null, null, null),
         occurredAt = job.CompletedAt ?? HybridTimestamp.ToDateTime(job.UpdatedTimestamp),
-    }, LedgerJson.Options);
+    }, LedgerJson.PublicOptions);
 
     /// <summary><c>t=&lt;unix seconds&gt;,v1=&lt;hex HMAC-SHA256 of "&lt;t&gt;.&lt;raw body&gt;" under the secret&gt;</c>.</summary>
     public static string Signature(string secret, long t, byte[] body)

@@ -212,6 +212,9 @@
           </div>
 
           <div class="job-detail__side">
+            @if (j.status === 'Succeeded' || j.status === 'Failed') {
+              <app-artifact-list [id]="j.jobId" />
+            }
             <tutti-output-log
               class="job-detail__output"
               boxed

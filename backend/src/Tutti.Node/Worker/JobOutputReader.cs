@@ -6,7 +6,7 @@ using Tutti.Node.Security;
 namespace Tutti.Node.Worker;
 
 /// <summary>What reading the output file gave: the output, or the failure summary that fails the job.</summary>
-public sealed record OutputRead(JsonElement? Output, string? Failure);
+public sealed record OutputRead(JsonElement? Output, string? Failure, bool? FromSummary = null);
 
 /// <summary>
 /// Reads the agent's answer from <c>TUTTI_OUTPUT_FILE</c> after it exits with 0 (L2-065): at most 256 KiB of
@@ -47,7 +47,7 @@ public static class JobOutputReader
                 return new(null, Bound("Missing workflow completion evidence. " + redactor.Redact(text).Trim()));
             }
             var content = text.Length > 0 ? redactor.Redact(text) : redactor.RedactOrNull(summary) ?? "";
-            return new OutputRead(JsonSerializer.SerializeToElement(content), null);
+            return new OutputRead(JsonSerializer.SerializeToElement(content), null, FromSummary: text.Length == 0);
         }
 
         if (string.IsNullOrWhiteSpace(text)) return new OutputRead(null, Missing);
@@ -78,7 +78,8 @@ public static class JobOutputReader
         if (!Directory.Exists(git)) return;
         var info = Directory.CreateDirectory(Path.Combine(git, "info"));
         var exclude = Path.Combine(info.FullName, "exclude");
-        if (!File.Exists(exclude) || !File.ReadAllLines(exclude).Contains(FileName))
-            File.AppendAllText(exclude, Environment.NewLine + FileName + Environment.NewLine);
+        var existing = File.Exists(exclude) ? File.ReadAllLines(exclude) : [];
+        foreach (var entry in new[] { FileName, ArtifactCollector.ExcludePattern }.Except(existing))
+            File.AppendAllText(exclude, Environment.NewLine + entry + Environment.NewLine);
     }
 }

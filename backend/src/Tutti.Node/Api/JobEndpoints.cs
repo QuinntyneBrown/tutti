@@ -173,6 +173,7 @@ public static class JobEndpoints
 
         // L2-030, L2-038 AC1: the job's output, as an SSE stream (snapshot, output, end) or as plain text.
         api.MapGet("/jobs/{id:guid}/output", OutputEndpoint.HandleAsync);
+        api.MapJobArtifacts();
 
         return api;
     }

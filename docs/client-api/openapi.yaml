@@ -287,6 +287,63 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/jobs/{id}/artifacts:
+    get:
+      operationId: listJobArtifacts
+      tags: [Jobs]
+      summary: List the files published by one of this client's jobs
+      parameters:
+        - $ref: '#/components/parameters/JobId'
+      responses:
+        '200':
+          description: One group for this job, or an empty array if the job has no files.
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 1
+                items: { $ref: '#/components/schemas/ArtifactGroup' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/jobs/{id}/artifacts/{artifactId}:
+    get:
+      operationId: downloadJobArtifact
+      tags: [Jobs]
+      summary: Download a file by its job and artifact IDs
+      parameters:
+        - $ref: '#/components/parameters/JobId'
+        - name: artifactId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The complete file, checked against the stored digest.
+          headers:
+            Content-Disposition:
+              required: true
+              schema: { type: string }
+            Cache-Control:
+              required: true
+              schema: { type: string }
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: No such job or file for this client.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503':
+          description: The computer that ran this job is unavailable or the bytes failed verification.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
 components:
   securitySchemes:
     token:
@@ -460,6 +517,27 @@ components:
       properties:
         path: { type: string, description: A JSON Pointer into the output }
         message: { type: string }
+    Artifact:
+      type: object
+      additionalProperties: false
+      required: [id, name, size, sha256]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, description: Suggested filename }
+        size: { type: integer, minimum: 0, maximum: 16777216, description: Size in bytes }
+        sha256: { type: string, pattern: '^[a-f0-9]{64}$' }
+    ArtifactGroup:
+      type: object
+      additionalProperties: false
+      required: [jobId, title, files]
+      properties:
+        jobId: { type: string, format: uuid }
+        title: { type: string }
+        files:
+          type: array
+          minItems: 1
+          maxItems: 32
+          items: { $ref: '#/components/schemas/Artifact' }
     Result:
       type: object
       additionalProperties: false

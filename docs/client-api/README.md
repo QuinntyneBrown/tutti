@@ -208,6 +208,26 @@ Read 3 invoices
 Wrote the total
 ```
 
+### `GET /api/jobs/{id}/artifacts`
+
+List a job's files with the token that sent the job. The response is an empty array or a single group with `jobId`, `title` and `files`. Each file has an `id`, a suggested `name`, a `size` in bytes and a lowercase hex `sha256` digest. The list is available even when the computer that produced the files is offline.
+
+```sh
+tc "$TUTTI_URL/api/jobs/$JOB_ID/artifacts"
+```
+
+An agent publishes files by putting them directly in `TUTTI_ARTIFACTS_DIR`. A failed job can have a report. A successful job without published files can still offer `result.json` if the saved output is a complete JSON object or array. Use this route to include those files from older jobs. Log lines do not qualify. The ordinary job result, history, status stream and callbacks omit the file list.
+
+### `GET /api/jobs/{id}/artifacts/{artifactId}`
+
+Use an ID from the list. A successful response is an `application/octet-stream` attachment. Choose a local destination. Keep your token in the authorization header. The owner can also download the same files from the workflow run in Tutti.
+
+```sh
+curl --fail --show-error --silent --cacert tutti-ca.pem \
+  -H "Authorization: Bearer $TUTTI_TOKEN" \
+  "$TUTTI_URL/api/jobs/$JOB_ID/artifacts/$ARTIFACT_ID" --output invoice.csv
+```
+
 ## The job draft
 
 | Field | Required | Meaning |
@@ -435,7 +455,7 @@ Tutti answers errors as [problem details](https://www.rfc-editor.org/rfc/rfc9457
 | `400` | The body is not JSON, a field is not valid (`errors` names each), or the query is not valid |
 | `401` | No token, or a token that is unknown, malformed or revoked: "This token is not valid. Ask the owner of the computer for a new one." |
 | `403` | A route that tokens can't use, or a web app's origin that the token does not allow |
-| `404` | No job with this ID that this client sent |
+| `404` | This client has no such job or the job has no such file |
 | `409` | Cancelling a job that has already finished |
 | `413` | A body over 128 KiB |
 | `421` | An address with another host name than Tutti's |
@@ -443,7 +463,7 @@ Tutti answers errors as [problem details](https://www.rfc-editor.org/rfc/rfc9457
 | `429` | 10 failed sign-ins from this address within 60 s (wait for `Retry-After`), or 20 open streams for this token |
 | `500` | Something went wrong in Tutti; try again later |
 | `502` | The gateway could not reach Tutti on that computer; it may be restarting |
-| `503` | Tutti can't store jobs right now; try again later |
+| `503` | Tutti can't store jobs, reach the producing computer or verify a file. Try again later. |
 
 | `code` | Meaning |
 | --- | --- |
@@ -463,6 +483,7 @@ Retry `429` after `Retry-After`, and `502` and `503` after a pause. With an `Ide
 | What | Limit |
 | --- | --- |
 | Request body | 128 KiB |
+| Published files | 32 regular files per job, 16 MiB per file and 32 MiB combined |
 | Title, prompt | 200 and 65,536 characters |
 | Time limit | 60 to 14,400 s |
 | Output | 256 KiB; a schema at most 64 KiB; at most 20 output errors |

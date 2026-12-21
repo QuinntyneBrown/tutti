@@ -1,0 +1,88 @@
+:host {
+  display: contents;
+}
+/* Job and workflow downloads, L2-097. The file action never hides the name. */
+.artifacts {
+  min-width: 0;
+  font: var(--text-body-sm);
+}
+.artifacts--run {
+  margin-bottom: var(--space-5);
+}
+.artifacts__heading,
+.artifacts__line,
+.artifacts__identity {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: var(--space-3);
+}
+.artifacts__heading {
+  margin: 0;
+  font: var(--text-label);
+  font-weight: var(--font-weight-semibold);
+  gap: var(--space-2);
+  letter-spacing: normal;
+}
+.artifacts__count,
+.artifacts__size {
+  display: block;
+  color: var(--color-fg-muted);
+  font: var(--font-weight-regular) var(--font-size-xs) / var(--line-height-normal)
+    var(--font-family-mono);
+}
+.artifacts__group {
+  margin-top: var(--space-2);
+  border-top: 1px solid var(--color-border-default);
+}
+.artifacts__job {
+  margin: var(--space-3) 0 0;
+  font: var(--text-label);
+  overflow-wrap: anywhere;
+}
+.artifacts__job a {
+  display: inline-block;
+  min-height: var(--target-min);
+  color: var(--color-fg-link);
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+}
+.artifacts__job a:hover {
+  color: var(--color-fg-link-hover);
+}
+.artifacts__list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.artifacts__file + .artifacts__file {
+  border-top: 1px solid var(--color-border-default);
+}
+.artifacts__line {
+  flex-wrap: wrap;
+  padding-block: var(--space-3);
+  color: var(--color-fg-muted);
+}
+.artifacts__line > button {
+  margin-inline-start: auto;
+}
+.artifacts__identity {
+  flex: 1;
+  min-width: min(100%, var(--space-24));
+}
+.artifacts__name {
+  min-width: 0;
+  font: var(--text-label);
+  color: var(--color-fg-default);
+  overflow-wrap: anywhere;
+}
+.artifacts__size {
+  margin-top: calc(var(--space-1) / 2);
+}
+.artifacts__error {
+  color: var(--color-danger-fg);
+  margin: 0;
+}
+.artifacts__file .artifacts__error {
+  padding-bottom: var(--space-3);
+}

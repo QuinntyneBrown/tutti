@@ -16,6 +16,8 @@ public static class ClientRoutes
         ("GET", ["api", "jobs", "{id}", "events"]),
         // L2-083: tutti follow reads the output stream of the client's own jobs.
         ("GET", ["api", "jobs", "{id}", "output"]),
+        ("GET", ["api", "jobs", "{id}", "artifacts"]),
+        ("GET", ["api", "jobs", "{id}", "artifacts", "{artifactId}"]),
         ("POST", ["api", "jobs", "{id}", "cancel"]),
     ];
 
@@ -31,7 +33,7 @@ public static class ClientRoutes
             if (!string.Equals(m, method, StringComparison.OrdinalIgnoreCase) || pattern.Length != segments.Length) continue;
             var match = true;
             for (var i = 0; i < pattern.Length && match; i++)
-                match = pattern[i] == "{id}" ? segments[i].Length > 0 : string.Equals(pattern[i], segments[i], StringComparison.OrdinalIgnoreCase);
+                match = pattern[i] is "{id}" or "{artifactId}" ? segments[i].Length > 0 : string.Equals(pattern[i], segments[i], StringComparison.OrdinalIgnoreCase);
             if (match) return true;
         }
         return false;

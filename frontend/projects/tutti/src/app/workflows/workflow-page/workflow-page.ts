@@ -29,6 +29,7 @@ import {
 import { FactoryStore } from '../../core/factory-store';
 import { JobMetadataGenerator } from '../../core/job-metadata-generator';
 import { JOB_KINDS } from '../../core/job-view';
+import { ArtifactList } from '../../jobs/artifact-list/artifact-list';
 import { WorkflowConfirmation } from '../workflow-confirmation';
 import { WorkflowTaskList } from '../workflow-task-list/workflow-task-list';
 import { WorkflowLoopStatus } from '../workflow-loop-status/workflow-loop-status';
@@ -96,6 +97,7 @@ type Submission = {
     WorkflowParameterDialog,
     WorkflowTemplates,
     WorkflowLoopStatus,
+    ArtifactList,
     WorkflowTaskList,
   ],
   styleUrl: './workflow-page.scss',
@@ -126,6 +128,15 @@ export class WorkflowPage {
   protected readonly runs = signal<(WorkflowSummary & { started: string })[]>([]);
   protected readonly loops = signal<WorkflowSchedule[]>([]);
   protected readonly run = signal<WorkflowRun | undefined>(undefined);
+  protected readonly completedJobs = computed(() => {
+    const run = this.run();
+    if (!run) return '';
+    const tasks = run.taskLists?.flatMap((batch) => batch.tasks) ?? [];
+    return [...run.jobs, ...tasks]
+      .filter((job) => job.jobId && (job.status === 'Succeeded' || job.status === 'Failed'))
+      .map((job) => job.jobId)
+      .join(',');
+  });
   protected readonly loading = signal(false);
   protected readonly unavailable = signal('');
   protected readonly stale = signal(false);

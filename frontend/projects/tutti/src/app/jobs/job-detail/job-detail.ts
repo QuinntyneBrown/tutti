@@ -23,6 +23,7 @@ import {
   type Priority,
   type SchemaCheckState,
 } from '@tutti/components';
+import { ArtifactList } from '../artifact-list/artifact-list';
 import { CancelJobDialog } from '../cancel-job-dialog/cancel-job-dialog';
 import { Clock, clockTime, clockTimeSeconds, duration, waitFor } from '../../core/clock';
 import { JobDetailStore, type JobDetail as JobDetailModel, type JobEvent } from '../../core/job-detail-store';
@@ -56,6 +57,7 @@ const TRUNCATED_MARKER = 'Output truncated';
     StatusLabel,
     PriorityTag,
     StatusTrack,
+    ArtifactList,
     OutputLog,
     SchemaCheck,
     CallbackStatus,

@@ -100,7 +100,7 @@ public sealed record LedgerEvents(byte[] Payload) : MeshMessage
 }
 
 /// <summary>What a transfer carries, so the receiver knows where to hand it (L2-015).</summary>
-public enum TransferKind : byte { Prompt = 1, Result = 2, LedgerBatch = 3, Output = 4 }
+public enum TransferKind : byte { Prompt = 1, Result = 2, LedgerBatch = 3, Output = 4, ArtifactRequest = 5, ArtifactBlock = 6 }
 
 /// <summary>One chunk of a transfer, with the whole transfer header so any chunk can open it (L2-015).</summary>
 public sealed record TransferChunk(Guid TransferId, TransferKind Kind, int TotalLength, int ChunkCount, byte[] Sha256, int Index, byte[] Data) : MeshMessage

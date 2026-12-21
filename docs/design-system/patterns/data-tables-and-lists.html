@@ -41,6 +41,47 @@
     <section class="ds-section" id="states"><h2><a href="#states">States</a></h2>
       <div class="ds-example"><div class="ds-example__canvas" style="padding: 0; display: block;"><table class="computers-table"><caption class="visually-hidden">Computers in Studio</caption><thead><tr><th class="computers-table__head" scope="col">Computer</th><th class="computers-table__head computers-table__head--slots" scope="col">Slots</th><th class="computers-table__head computers-table__head--cpu" scope="col">CPU</th><th class="computers-table__head computers-table__head--latency" scope="col">Latency</th></tr></thead><tbody><tr class="computers-table__row computers-table__row--offline"><td class="computers-table__cell"><div class="computers-table__who"><span class="status-dot status-dot--offline" aria-hidden="true"></span><div class="computers-table__text"><div class="computers-table__name-line"><span class="computers-table__name computers-table__name--offline"><bdi>Lena&#x27;s MacBook Air</bdi></span></div><div class="computers-table__status">Offline · last seen 2 h ago</div></div></div></td><td class="computers-table__cell"><span class="computers-table__none">—</span></td><td class="computers-table__cell computers-table__cell--cpu"><span class="meter__none">—</span></td><td class="computers-table__cell computers-table__cell--latency">—</td></tr></tbody></table></div><p class="ds-example__caption">offline row</p></div><div class="ds-example"><div class="ds-example__canvas" style="padding: 0; display: block;"><div class="job-list__columns" aria-hidden="true"><span>Kind</span><span>Job</span><span class="job-list__column--wide">Computer</span><span class="job-list__column--wide">Status</span><span class="job-list__column--time">Time</span></div><ul class="job-list" aria-label="Jobs"><li class="job-list__item job-list__item--dim"><a class="job-list__row" href="#"><span><span class="kind-tag">test</span></span><span class="job-list__main"><span class="job-list__title-line"><span class="job-list__title">Fix flaky test LedgerSyncTests.Retry</span></span><span class="job-list__sub">ledger-api@main<span class=""> · Attempt 2 of 3 · queued 3 min</span></span></span><span class="job-list__computer job-list__computer--none">not claimed</span><span class="job-list__track"><div class="status-track" role="img" aria-label="Status: Queued"><span class="status-track__segment status-track__segment--skipped"></span><span class="status-track__segment status-track__segment--queued"></span><span class="status-track__segment"></span><span class="status-track__segment"></span></div></span><span class="job-list__time job-list__time--quiet">waiting</span></a></li></ul></div><p class="ds-example__caption">dimmed by a selected computer</p></div>
     </section>
+    <section class="ds-section" id="artifacts">
+      <h2><a href="#artifacts">Artifact downloads</a></h2>
+      <p>Show files above job output or above the workflow graph. Reuse the list, link, secondary button and feedback styles. Omit the section for jobs and runs without files. Count files across jobs, even if names repeat.</p>
+      <div class="ds-example"><div class="ds-example__canvas" style="display: block;">
+<section class="artifacts" aria-label="Artifacts">
+<h2 class="artifacts__heading">Artifacts <span class="artifacts__count">3</span></h2>
+<div class="artifacts__group">
+<h3 class="artifacts__job"><a href="../../mocks/pages/job/artifacts.html">Job 1 · Implement CSV invoice export</a></h3>
+<ul class="artifacts__list">
+<li class="artifacts__file">
+<div class="artifacts__line">
+<div class="artifacts__identity"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h5M8 9h2"/></svg><div class="artifacts__name">invoice-export.csv<span class="artifacts__size">24 KB</span></div></div>
+<button type="button" class="btn btn--secondary" aria-label="Try again invoice-export.csv from Job 1 · Implement CSV invoice export"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Try again</button>
+</div>
+<p class="artifacts__error" role="alert">Couldn’t download this file. Check that the computer that ran the job is online.</p>
+</li>
+<li class="artifacts__file">
+<div class="artifacts__line">
+<div class="artifacts__identity"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h5M8 9h2"/></svg><div class="artifacts__name">result.json<span class="artifacts__size">1.2 KB</span></div></div>
+<button type="button" class="btn btn--secondary" aria-label="Download result.json from Job 1 · Implement CSV invoice export"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Download</button>
+</div>
+</li>
+</ul>
+</div>
+<div class="artifacts__group">
+<h3 class="artifacts__job"><a href="../../mocks/pages/job/artifacts.html">Job 2 · Test CSV downloads</a></h3>
+<ul class="artifacts__list">
+<li class="artifacts__file">
+<div class="artifacts__line">
+<div class="artifacts__identity"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h5M8 9h2"/></svg><div class="artifacts__name">result.json<span class="artifacts__size">860 B</span></div></div>
+<button type="button" class="btn btn--secondary" aria-label="Download result.json from Job 2 · Test CSV downloads"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Download</button>
+</div>
+</li>
+</ul>
+</div>
+</section>
+      </div></div>
+      <p>Link the job heading in a run. A job page needs just the rows. Pair a wrapping filename with a muted, monospaced byte size and keep the action aligned to the end. On narrow screens the button wraps below a long name. The reading order stays the same in both themes.</p>
+      <p>Use a real button. Its accessible name includes the filename and, in a run, the job. Tab moves between actions. Enter and Space start a download. Mark only the pending action busy, announce errors next to the file and offer Try again. The browser confirms a successful download. Keep the other actions available.</p>
+      <p>Compare <a href="../../mocks/pages/job/artifacts.html">job</a>, <a href="../../mocks/pages/workflows/artifacts.html">run</a>, <a href="../../mocks/pages/job/artifacts-loading.html">loading</a>, <a href="../../mocks/pages/workflows/artifacts-error.html">list error</a>, <a href="../../mocks/pages/job/artifact-busy.html">in progress</a> and <a href="../../mocks/pages/workflows/artifact-error.html">file error</a>.</p>
+    </section>
     <section class="ds-section" id="responsive"><h2><a href="#responsive">Responsive</a></h2>
       <ul><li>Hide columns before truncating names: CPU under 768 px, computer and status under 576 px.</li><li>Panels scroll inside from 992 px.</li></ul>
     </section>
