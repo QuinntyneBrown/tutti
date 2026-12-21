@@ -20,11 +20,11 @@
 .facts__value {
   margin: 0;
   min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 
 .facts__value--mono {
   font: var(--font-weight-regular) var(--font-size-xs-plus) / var(--line-height-normal) var(--font-family-mono);
-  overflow-wrap: anywhere;
 }
 
 .facts__aside {
@@ -37,10 +37,12 @@
 
 .facts__branch {
   display: inline-flex;
+  max-inline-size: 100%;
   align-items: center;
   gap: calc(var(--space-1) * 1.5);
 
   tutti-icon {
+    flex: none;
     inline-size: 0.875rem;
     block-size: 0.875rem;
     color: var(--color-fg-subtle);

@@ -187,3 +187,4 @@ Run on 2026-12-19:
 - 2026-12-21 · Added task generation controls and review and result rows for workflow jobs.
 - 2026-12-21 · Added shared and job parameter fields, insert controls and a run dialog with a prompt preview. All use existing tokens.
 - 2026-12-21 · Added grouped artifact downloads to Data tables and lists for Job Detail and Workflows. Existing type, space, button, border and feedback tokens cover all states. Underline producer links to distinguish them without colour.
+- 2026-12-21 · [Description lists](components/description-list.html#variants) and job prompts wrap long values inside their columns, including file paths and JSON.

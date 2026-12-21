@@ -224,6 +224,7 @@
   color: var(--color-fg-muted);
   line-height: var(--line-height-relaxed);
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .job-detail__history {

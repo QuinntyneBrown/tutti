@@ -10,10 +10,14 @@ T -> P: npm run e2e
 P -> S: start on the checkout's port
 loop each test (width × URL)
   P -> C: new page, viewport W × H, reduced motion
-  C -> S: GET /jobs (app bundle)
+  C -> S: GET /jobs or /jobs/:id
   C -> A: /api/* requests
   A --> C: fixtures (Studio, 5 jobs, 1 peer)
+  opt Long result and prompt
+    P -> C: inspect facts and expand prompt
+    P -> C: check complete text and download control
+  end
   P -> C: measure boxes, overflow, visibility
-  P -> P: assert L2-055 AC1-AC6
+  P -> P: assert L2-055 AC1-AC7
 end
 @enduml

@@ -1,7 +1,7 @@
-// Traces to: L2-055 (AC1-AC6), L2-063 AC6, L2-059 AC8, L2-076 AC8, L2-077 AC6, L2-078. The real app in Chromium at each breakpoint, with the node's API stubbed.
+// Traces to: L2-055 (AC1-AC7), L2-063 AC6, L2-059 AC8, L2-076 AC8, L2-077 AC6, L2-078. The real app in Chromium at each breakpoint, with the node's API stubbed.
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { CLIENT_JOBS, stubApi } from './stub-api';
+import { CLIENT_JOBS, KEY_JOB, stubApi } from './stub-api';
 
 async function open(page: Page, width: number, url = '/jobs', height = 900) {
   await page.setViewportSize({ width, height });
@@ -159,6 +159,42 @@ test.describe('Responsive layouts (L2-055)', () => {
       await open(page, width, '/jobs/g7');
       await expect(page.locator('.job-detail__sender-name')).toBeVisible();
       await expectNoPageScroll(page);
+    });
+  }
+
+  // AC7. A workflow may leave a long JSON result and prompt above its downloads.
+  for (const scheme of ['dark', 'light'] as const) {
+    test(`long job results and prompts stay inside the page (${scheme})`, async ({ page }) => {
+      const summary = JSON.stringify({ report: 'a'.repeat(600) });
+      const prompt = 'Check the following file.\nreports/' + 'b'.repeat(500) + '.json';
+      const branch = 'tutti/' + 'c'.repeat(200);
+      const job = { ...KEY_JOB, draft: { prompt }, result: { summary, branch, exitCode: 0 } };
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.setViewportSize({ width: 320, height: 780 });
+      await stubApi(page, { jobs: [job] });
+      await page.route('**/api/jobs/i9/artifacts', (route) =>
+        route.fulfill({ json: [{ jobId: job.jobId, title: job.title, files: [{ id: 'data', name: 'result.json', size: 1246 }] }] }),
+      );
+      await page.goto('/jobs/i9');
+      const download = page.getByRole('button', { name: 'Download result.json' });
+      await expect(download).toBeVisible();
+      await expect(page.getByText(summary, { exact: true })).toBeVisible();
+      await expect(page.getByText(branch, { exact: true })).toBeVisible();
+      await expectNoPageScroll(page);
+      await page.locator('.job-detail__prompt-summary').click();
+      const body = page.locator('.job-detail__prompt-text');
+      await expect(body).toHaveJSProperty('textContent', prompt);
+      await expect(body).toHaveCSS('white-space', 'pre-wrap');
+      for (const width of [320, 375, 768, 992, 1280, 2560]) {
+        await page.setViewportSize({ width, height: 780 });
+        await expectNoPageScroll(page);
+        const overflow = await page.locator('.facts__value, .job-detail__prompt-text').evaluateAll(
+          (blocks) => blocks.some((el) => el.scrollWidth > el.clientWidth + 1),
+        );
+        expect(overflow).toBe(false);
+        await download.scrollIntoViewIfNeeded();
+        await expect(download).toBeInViewport();
+      }
     });
   }
 

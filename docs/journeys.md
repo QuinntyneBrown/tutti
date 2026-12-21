@@ -11,7 +11,7 @@
 | J07 | Submit a job | Queue a prompt with automatic or manual title and kind, returning any active duplicate | 24.5 | 100% |
 | J08 | Run a job on a free computer | Capable peer claims job and runs Claude Code, Codex, Antigravity or Copilot in an isolated workspace | 20 | 100% |
 | J09 | Watch the job board live | See jobs move through Blocked, Queued, Running and Done in real time, search, filter | 26.5 | 100% |
-| J10 | Follow a job's live output | Open job detail to stream agent output and read result | 9.5 | 100% |
+| J10 | Follow a job's live output | Stream output and read job details and prompts on any screen | 10 | 100% |
 | J11 | Cancel or retry a job | Stop a queued or running job, or rerun a failed one | 5 | 100% |
 | J12 | Run a multi-stage pipeline | Spec, design, implement, test, review run in order unattended | 6 | 100% |
 | J13 | See the factory's computers | View computers on the network ring and table: capabilities, load, latency, online status | 7.5 | 100% |
