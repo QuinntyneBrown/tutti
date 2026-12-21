@@ -263,3 +263,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 171 | [Edit long workflow parameters with Gemini Nano](171-workflow-text-editor.md) | Slice | Completed |
 | 172 | [Rerun Software Development for Twirl & Learn](172-rerun-twirl-learn.md) | Slice | Completed |
 | 173 | [Report incomplete workflow jobs as failures](173-workflow-failures.md) | Slice | Completed |
+| 174 | [Default Software Development to public kebab-case repositories](174-repository-defaults.md) | Slice | Completed |
