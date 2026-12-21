@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using Tutti.Node.Clients;
 using Tutti.Node.Seams;
+using Tutti.Node.Hosting;
 
 namespace Tutti.Node.Security;
 
@@ -10,7 +11,7 @@ namespace Tutti.Node.Security;
 /// the client routes (<see cref="ClientRoutes"/>), and <c>403</c> everywhere else. After 10 failed checks from one
 /// address within 60 s, that address gets <c>429</c> for 60 s. The token itself is never logged.
 /// </summary>
-public sealed class ClientAuthentication(RequestDelegate next, ClientTokenStore tokens, SignInLimiter limiter, IRealtimeNotifier notifier)
+public sealed class ClientAuthentication(RequestDelegate next, ClientTokenStore tokens, SignInLimiter limiter, IRealtimeNotifier notifier, WebHostOptions web)
 {
     public const string Challenge = "Bearer realm=\"tutti\"";
     public const string InvalidChallenge = "Bearer realm=\"tutti\", error=\"invalid_token\"";
@@ -43,6 +44,7 @@ public sealed class ClientAuthentication(RequestDelegate next, ClientTokenStore 
         var address = HomeNetworkGuard.ClientAddress(context); // each device on the home network counts on its own (L2-076)
         if (limiter.LockedFor(address) is { } wait)
         {
+            WebOrigins.AllowAuthenticationError(context, tokens, web);
             context.Response.Headers.RetryAfter = Math.Max(1, (int)Math.Ceiling(wait.TotalSeconds)).ToString();
             await Results.Problem(statusCode: StatusCodes.Status429TooManyRequests, title: "Too many failed sign-ins",
                 detail: "Wait a minute, then try again with a valid token.").ExecuteAsync(context);
@@ -56,6 +58,7 @@ public sealed class ClientAuthentication(RequestDelegate next, ClientTokenStore 
         if (client is null)
         {
             limiter.Failed(address);
+            WebOrigins.AllowAuthenticationError(context, tokens, web);
             context.Response.Headers.WWWAuthenticate = InvalidChallenge;
             await Results.Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Invalid token",
                 detail: "This token is not valid. Ask the owner of the computer for a new one.").ExecuteAsync(context);

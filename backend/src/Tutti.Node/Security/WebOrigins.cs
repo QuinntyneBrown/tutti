@@ -32,6 +32,22 @@ public static class WebOrigins
         return origin;
     }
 
+    // Before sign-in there is no authenticated client. This grant covers only preflight and generic errors.
+    internal static bool Eligible(ClientTokenStore tokens, string origin, string method, PathString path) =>
+        ClientRoutes.Allows(method, path) && ClientTokenStore.NormalizeOrigin(origin) is { } normalized
+        && tokens.AnyActiveAllows(normalized);
+
+    internal static void AllowAuthenticationError(HttpContext context, ClientTokenStore tokens, WebHostOptions web)
+    {
+        var request = context.Request;
+        if (request.Headers.Authorization.Count != 1 ||
+            !request.Headers.Authorization.ToString().StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ||
+            ForeignOrigin(request, web) is not { } origin || !Eligible(tokens, origin, request.Method, request.Path)) return;
+
+        Allow(context.Response, origin);
+        context.Response.Headers.AccessControlExposeHeaders = "Retry-After";
+    }
+
     internal static void Allow(HttpResponse response, string origin)
     {
         response.Headers.AccessControlAllowOrigin = origin;
@@ -55,9 +71,8 @@ public sealed class WebOriginPreflight(RequestDelegate next, ClientTokenStore to
             return;
         }
 
-        var normalized = ClientTokenStore.NormalizeOrigin(origin);
         var method = request.Headers.AccessControlRequestMethod.ToString();
-        if (normalized is null || !ClientRoutes.Allows(method, request.Path) || !tokens.AnyActiveAllows(normalized))
+        if (!WebOrigins.Eligible(tokens, origin, method, request.Path))
         {
             await Results.Problem(statusCode: StatusCodes.Status403Forbidden, title: "This web app's address is not allowed",
                 detail: WebOrigins.NotAllowed).ExecuteAsync(context);

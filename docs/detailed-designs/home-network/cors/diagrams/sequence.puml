@@ -43,4 +43,9 @@ wc --> b : 403 "This web app's address is not allowed for this token. ..."
 b -> g : OPTIONS /api/jobs, Origin: https://other.home.local
 g -> pf
 pf --> b : 403, no CORS headers: the browser blocks the call
+== Invalid token or cooldown ==
+b -> g : GET /api/client with Bearer header
+g -> ca : Forward without cookies
+ca -> ca : Check client route and active origin grant
+ca --> b : 401 or 429, expose Retry-After for allowed origin
 @enduml

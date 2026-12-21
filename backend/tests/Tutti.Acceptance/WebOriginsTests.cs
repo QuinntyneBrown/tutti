@@ -50,6 +50,36 @@ public class WebOriginsTests
     private static bool HasCors(HttpResponseMessage response) =>
         response.Headers.Concat(response.Content.Headers).Any(h => h.Key.StartsWith("Access-Control-", StringComparison.OrdinalIgnoreCase));
 
+    // L2-078 AC7
+    [Fact]
+    public async Task Only_eligible_web_apps_can_read_generic_authentication_errors()
+    {
+        await using var node = new TestNode();
+        var (token, _) = await WebAppTokenAsync(node, "Phone app", WebApp);
+        var http = node.CreateClient();
+        for (var attempt = 0; attempt < 10; attempt++)
+        {
+            var origin = attempt == 1 ? Other : WebApp;
+            var route = attempt == 2 ? "/api/node/settings" : "/api/client";
+            using var response = await http.SendAsync(Call(HttpMethod.Get, route, origin, "invalid"));
+            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+            if (attempt is 1 or 2) Assert.False(HasCors(response));
+            else
+            {
+                Assert.Equal(WebApp, Header(response, "Access-Control-Allow-Origin"));
+                Assert.Contains("Origin", response.Headers.Vary);
+                Assert.Null(Header(response, "Access-Control-Allow-Credentials"));
+            }
+        }
+        using var limited = await http.SendAsync(Call(HttpMethod.Get, "/api/client", WebApp, token));
+        Assert.Equal(HttpStatusCode.TooManyRequests, limited.StatusCode);
+        Assert.Equal(WebApp, Header(limited, "Access-Control-Allow-Origin"));
+        Assert.Equal("Retry-After", Header(limited, "Access-Control-Expose-Headers"));
+        Assert.NotNull(limited.Headers.RetryAfter);
+        Assert.False(HasCors(await http.SendAsync(Call(HttpMethod.Get, "/api/client", Other, token))));
+        Assert.False(HasCors(await http.SendAsync(Call(HttpMethod.Get, "/api/node/settings", WebApp, token))));
+    }
+
     // L2-078 AC1
     [Fact]
     public async Task An_allowed_web_app_passes_its_preflight_and_receives_its_jobs()

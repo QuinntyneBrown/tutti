@@ -69,6 +69,19 @@ try {
     const page = await browser.newPage();
     await page.goto(`${site.origin}/`);
     results[name] = await page.evaluate(calls, { node, token });
+    // L2-078 AC7: exercise the limiter only on the disposable TestNode.
+    if (name === 'app') {
+      results.app.errors = await page.evaluate(async origin => {
+        const checks = [];
+        for (let i = 0; i < 11; i++) {
+          const response = await fetch(origin + '/api/client', {
+            headers: { Authorization: 'Bearer invalid-fixture' }, credentials: 'omit',
+          });
+          checks.push({ status: response.status, retry: Number(response.headers.get('Retry-After')) });
+        }
+        return checks;
+      }, node);
+    }
     await page.close();
   }
   report({ type: 'done', ...results });

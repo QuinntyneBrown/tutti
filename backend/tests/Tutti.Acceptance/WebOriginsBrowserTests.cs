@@ -1,4 +1,4 @@
-// Traces to: L2-078 (AC1, AC2: a web app on another origin, in a real browser)
+// Traces to: L2-078 (AC1, AC2, AC7: a web app on another origin, in a real browser)
 using System.Diagnostics;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -79,6 +79,11 @@ public sealed class WebOriginsBrowserTests : IAsyncDisposable
         Assert.Equal(202, allowed.GetProperty("send").GetProperty("status").GetInt32());
         Assert.StartsWith("/api/jobs/", allowed.GetProperty("send").GetProperty("location").GetString()); // an exposed header
         Assert.True(allowed.GetProperty("stream").GetProperty("open").GetBoolean());
+
+        var errorsSeen = allowed.GetProperty("errors").EnumerateArray().ToArray();
+        Assert.All(errorsSeen.Take(10), error => Assert.Equal(401, error.GetProperty("status").GetInt32()));
+        Assert.Equal(429, errorsSeen[10].GetProperty("status").GetInt32());
+        Assert.InRange(errorsSeen[10].GetProperty("retry").GetInt32(), 1, 60);
 
         var blocked = done.GetProperty("other");
         Assert.True(blocked.GetProperty("list").TryGetProperty("blocked", out _), blocked.ToString());
