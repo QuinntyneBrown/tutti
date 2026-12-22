@@ -1,0 +1,50 @@
+:host {
+  display: block;
+  min-width: 0;
+  width: 100%;
+}
+
+.chart-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: var(--border-width-hairline) solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  min-width: 0;
+  width: 100%;
+}
+
+.chart-card__title {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-fg-default);
+}
+
+.chart-card__svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  background: var(--color-bg-canvas);
+  border-radius: var(--radius-sm);
+  border: var(--border-width-hairline) solid var(--color-border-default);
+}
+
+.chart-card__grid {
+  stroke: var(--color-border-default);
+  stroke-width: 1;
+}
+
+.chart-card__axis {
+  fill: var(--color-fg-subtle);
+  font-family: var(--font-family-mono);
+  font-size: 10px;
+}
+
+.chart-card__note {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-fg-muted);
+}

@@ -1,0 +1,58 @@
+<section class="series-inspector" aria-label="Plot display configuration">
+  <div class="series-inspector__head">
+    <h3 class="series-inspector__title">Plot &amp; series options</h3>
+    @if (baseline()) {
+      <button tutti-button variant="ghost" size="sm" (click)="restore()">Restore</button>
+    }
+  </div>
+
+  <div class="series-inspector__toggles">
+    <tutti-checkbox [checked]="config().showGrid" (checkedChange)="updateDisplay({ showGrid: $event })">
+      Show grid
+    </tutti-checkbox>
+    <tutti-checkbox [checked]="config().showLimits" (checkedChange)="updateDisplay({ showLimits: $event })">
+      Show limits
+    </tutti-checkbox>
+    <tutti-checkbox [checked]="config().showLegend" (checkedChange)="updateDisplay({ showLegend: $event })">
+      Show legend
+    </tutti-checkbox>
+  </div>
+
+  @for (s of config().series; track s.id) {
+    <div class="series-inspector__group">
+      <h4 class="series-inspector__series-name">{{ s.name }}</h4>
+      <tutti-swatch-picker
+        [label]="s.name + ' colour'"
+        [swatches]="palette"
+        [value]="swatchIdOf(s.color)"
+        (valueChange)="setSeriesColor(s.id, $event)"
+      />
+      <div class="series-inspector__toggles">
+        <tutti-checkbox [checked]="s.showLines !== false" (checkedChange)="updateSeries(s.id, { showLines: $event })">
+          Lines
+        </tutti-checkbox>
+        <tutti-checkbox [checked]="!!s.showMarkers" (checkedChange)="updateSeries(s.id, { showMarkers: $event })">
+          Points
+        </tutti-checkbox>
+      </div>
+      <div class="series-inspector__selects">
+        <tutti-form-field label="Interpolation">
+          <tutti-select
+            [options]="interpolationOptions"
+            [value]="s.interpolation ?? 'linear'"
+            (valueChange)="updateSeries(s.id, { interpolation: $event === 'step' ? 'step' : 'linear' })"
+          />
+        </tutti-form-field>
+        @if (axisOptions().length) {
+          <tutti-form-field label="Y axis">
+            <tutti-select
+              [options]="axisOptions()"
+              [value]="s.yAxisId ?? config().axes[0]"
+              (valueChange)="updateSeries(s.id, { yAxisId: $event })"
+            />
+          </tutti-form-field>
+        }
+      </div>
+    </div>
+  }
+</section>

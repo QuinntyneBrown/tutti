@@ -1,0 +1,14 @@
+@startuml
+actor User
+participant "PlotSeriesInspector" as Insp
+participant "SwatchPicker" as Swatch
+participant "PlotView / BarGraphView / ScatterPlotView" as Chart
+participant Host
+
+User -> Insp : change colour, markers, interpolation, axis or toggles
+Insp -> Swatch : select palette colour
+Insp -> Host : configChange(detached PlotDisplayConfig)
+Host -> Chart : updated series & display options
+User -> Insp : Restore defaults
+Insp -> Host : configChange(baseline)
+@enduml

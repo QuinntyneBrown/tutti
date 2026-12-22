@@ -1,0 +1,9 @@
+<tutti-bar-graph-view title="Jobs by computer" [data]="bars()" xLabel="Computer" yLabel="Jobs" />
+<tutti-scatter-plot-view title="Latency vs CPU" [series]="scatter()" xLabel="CPU %" yLabel="Latency ms" />
+<tutti-plot-view
+  title="Configured plot"
+  [series]="config().series"
+  [showGrid]="config().showGrid"
+  [showLegend]="config().showLegend"
+/>
+<tutti-plot-series-inspector [(config)]="config" [baseline]="baseline" />

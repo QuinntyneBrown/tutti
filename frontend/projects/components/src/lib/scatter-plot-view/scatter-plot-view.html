@@ -1,0 +1,36 @@
+<section class="chart-card" [attr.aria-label]="title()">
+  <h3 class="chart-card__title">{{ title() }}</h3>
+  @if (!domain().empty) {
+    <svg class="chart-card__svg" viewBox="0 0 600 180" role="img" [attr.aria-label]="title() + ' scatter plot'">
+      <line class="chart-card__grid" x1="48" y1="16" x2="584" y2="16" />
+      <line class="chart-card__grid" x1="48" y1="146" x2="584" y2="146" />
+      @for (s of plotted(); track s.id) {
+        @for (dot of s.dots; track $index) {
+          <circle class="chart-card__point" [attr.cx]="dot.cx" [attr.cy]="dot.cy" r="4" [attr.fill]="s.color">
+            <title>{{ dot.title }}</title>
+          </circle>
+        }
+      }
+      <text class="chart-card__axis" x="4" y="20">{{ domain().maxY }}</text>
+      <text class="chart-card__axis" x="4" y="146">{{ domain().minY }}</text>
+      <text class="chart-card__axis" x="48" y="162">{{ domain().minX }}</text>
+      <text class="chart-card__axis" x="584" y="162" text-anchor="end">{{ domain().maxX }}</text>
+      <text class="chart-card__axis" x="316" y="176" text-anchor="middle">{{ xLabel() }}</text>
+      <text class="chart-card__axis" x="4" y="84">{{ yLabel() }}</text>
+    </svg>
+    <ul class="plot-legend" aria-label="Scatter series">
+      @for (s of plotted(); track s.id) {
+        <li class="plot-legend__item">
+          <span class="plot-legend__swatch" [style.--swatch]="s.color" aria-hidden="true"></span>
+          <span class="plot-legend__name">{{ s.name }}</span>
+          <span class="plot-legend__value">{{ s.dots.length }} pts</span>
+        </li>
+      }
+    </ul>
+    @if (invalidCount() > 0) {
+      <p class="chart-card__note">{{ invalidCount() }} invalid or missing {{ invalidCount() === 1 ? 'sample' : 'samples' }} skipped.</p>
+    }
+  } @else {
+    <p class="chart-card__note">No valid scatter points available.</p>
+  }
+</section>

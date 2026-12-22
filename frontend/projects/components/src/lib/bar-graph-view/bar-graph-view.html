@@ -1,0 +1,38 @@
+<section class="chart-card" [attr.aria-label]="title()">
+  <h3 class="chart-card__title">{{ title() }}</h3>
+  @if (bars().length) {
+    <svg class="chart-card__svg" viewBox="0 0 600 180" role="img" [attr.aria-label]="title() + ' bar chart'">
+      <line class="chart-card__grid" x1="48" y1="16" x2="584" y2="16" />
+      <line class="chart-card__grid" x1="48" y1="146" x2="584" y2="146" />
+      @for (bar of bars(); track bar.id) {
+        @if (bar.valid) {
+          <rect
+            class="chart-card__bar"
+            [attr.x]="bar.x"
+            [attr.y]="bar.y"
+            [attr.width]="bar.width"
+            [attr.height]="bar.height"
+            [attr.fill]="bar.color"
+            rx="2"
+          >
+            <title>{{ bar.label }}: {{ bar.valueText }}</title>
+          </rect>
+        }
+        <text class="chart-card__axis" [attr.x]="bar.centerX" y="162" text-anchor="middle">{{ bar.label }}</text>
+      }
+      <text class="chart-card__axis" x="4" y="20">{{ maxVal() }}</text>
+      <text class="chart-card__axis" x="4" y="146">0</text>
+      @if (yLabel()) {
+        <text class="chart-card__axis" x="4" y="84">{{ yLabel() }}</text>
+      }
+      @if (xLabel()) {
+        <text class="chart-card__axis" x="316" y="176" text-anchor="middle">{{ xLabel() }}</text>
+      }
+    </svg>
+    @if (missingCount() > 0) {
+      <p class="chart-card__note">{{ missingCount() }} missing or invalid {{ missingCount() === 1 ? 'sample' : 'samples' }} omitted.</p>
+    }
+  } @else {
+    <p class="chart-card__note">No bar data available.</p>
+  }
+</section>

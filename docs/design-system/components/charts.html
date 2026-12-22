@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bar, scatter and series inspector — Tutti design system</title>
+<meta name="description" content="Compare categories in BarGraphView, paired measurements in ScatterPlotView and edit display options in PlotSeriesInspector.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="../tokens/tokens.css">
+<link rel="stylesheet" href="../assets/components.css">
+<link rel="stylesheet" href="../assets/ds.css">
+</head>
+<body id="top">
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="ds-shell">
+  <nav class="ds-nav" aria-label="Design system">
+    <div class="ds-nav__brand"><a href="../index.html">Tutti DS</a><button class="ds-theme-toggle" type="button" aria-pressed="false">☾ Dark</button></div>
+    <details open><summary>Components</summary><ul><li><a href="../components/plots.html">Live plots</a></li><li><a aria-current="page" href="../components/charts.html">Bar, scatter and series inspector</a></li><li><a href="../components/swatch-picker.html">Swatch picker</a></li></ul></details>
+  </nav>
+  <main id="main" class="ds-main">
+    <header class="ds-header">
+      <p class="ds-kicker">Component · Data display</p>
+      <h1>Bar, scatter and series inspector</h1>
+      <p class="ds-lead">Categorical bars, paired X/Y scatter plots and plot series configuration with SwatchPicker and restore.</p>
+    </header>
+    <section class="ds-section" id="overview"><h2>Overview</h2><p><code>BarGraphView</code> compares categories, <code>ScatterPlotView</code> plots paired X/Y measurements, and <code>PlotSeriesInspector</code> edits colours, lines, markers, interpolation, axes, grid, limits and legend visibility.</p></section>
+    <section class="ds-section" id="anatomy"><h2>Anatomy</h2><p>Labelled SVG charts with text readouts for missing/invalid samples, paired with an inspector panel composing <code>SwatchPicker</code>, <code>Checkbox</code>, <code>Select</code> and <code>Button</code>.</p></section>
+    <section class="ds-section" id="variants"><h2>Variants</h2><p>Bar graph, scatter plot, series inspector with restore defaults.</p></section>
+    <section class="ds-section" id="sizes"><h2>Size</h2><p>Fluid width SVG and stacked form controls fitting 320–2560 px.</p></section>
+    <section class="ds-section" id="states"><h2>States</h2><p>Valid samples, missing/NaN samples flagged in text, empty data, edited vs restored config.</p></section>
+    <section class="ds-section" id="responsive"><h2>Responsive layout</h2><p>Scales smoothly with zero horizontal page scroll in both themes.</p></section>
+    <section class="ds-section" id="theming"><h2>Light and dark themes</h2><p>Uses Tutti semantic surface, border, axis and palette tokens.</p></section>
+    <section class="ds-section" id="accessibility"><h2>Accessibility</h2><p>Accessible SVG roles, text legends, missing sample announcements and keyboard-accessible inspector controls.</p></section>
+    <section class="ds-section" id="content"><h2>Content</h2><p>Always label X and Y axes and state units and invalid sample counts explicitly.</p></section>
+    <section class="ds-section" id="do-dont"><h2>Do and don't</h2><p>Never silently treat missing/NaN values as zero.</p></section>
+    <section class="ds-section" id="tokens"><h2>Tokens</h2><p>Uses <code>--color-bg-surface</code>, <code>--color-border-default</code>, <code>--font-family-mono</code> and <code>--palette-*</code>.</p></section>
+    <section class="ds-section" id="code"><h2>Angular API</h2>
+      <p>Import <code>BarGraphView</code>, <code>ScatterPlotView</code>, <code>PlotSeriesInspector</code> from <code>@tutti/components</code>.</p>
+      <pre style="white-space:pre-wrap;overflow-wrap:anywhere"><code>&lt;tutti-bar-graph-view title="Throughput" [data]="bars()" yLabel="Jobs" /&gt;
+&lt;tutti-scatter-plot-view title="Latency vs CPU" [series]="scatter()" xLabel="CPU %" yLabel="ms" /&gt;
+&lt;tutti-plot-series-inspector [(config)]="plotConfig" [baseline]="baselineConfig" /&gt;</code></pre>
+    </section>
+    <section class="ds-section" id="sources"><h2>Sources</h2><p>See <a href="../../mocks/components/charts.html">mock</a>, <a href="../../issues/225-cupola-charts.md">issue 225</a> and <a href="../../detailed-designs/web-ui/charts/README.md">detailed design</a>.</p></section>
+  </main>
+</div>
+<script src="../assets/ds.js"></script>
+</body>
+</html>

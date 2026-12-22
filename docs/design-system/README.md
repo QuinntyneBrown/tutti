@@ -98,6 +98,7 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 | [Streaming table](components/streaming-table.html) | Streaming telemetry rows around unchanged Table | live, paused, filtered, column order, datum detail | nominal, warning, critical, stale, missing |
 | [Latest values and autoflow](components/latest-values.html) | Single/grouped latest-value tables and flowing columns | LatestTable, LatestTableSet, AutoflowView | nominal, warning, critical, stale, missing |
 | [Live plots](components/plots.html) | Single, overlaid and stacked live plots with legends and shared cursor | PlotView, PlotLegend, StackedPlotView | live, paused, zoomed, cursor, gaps, limits, empty |
+| [Bar, scatter and series inspector](components/charts.html) | Categorical bars, X/Y scatter plots and series display inspector | BarGraphView, ScatterPlotView, PlotSeriesInspector | valid, missing/invalid, empty, edited, restored |
 | [List](components/list.html) | Rows of items with a title and meta | two-line, interactive | hover, focus |
 | [Description list](components/description-list.html) | Facts: a subtle term and its value | default, narrow, mono values | — |
 | [Avatar](components/avatar.html) | Initials or an icon in a rounded tile | sm, md, lg | — |

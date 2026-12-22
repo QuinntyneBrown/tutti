@@ -28,3 +28,6 @@ export * from './plot-view/plot-model';
 export * from './plot-legend/plot-legend';
 export * from './plot-view/plot-view';
 export * from './stacked-plot-view/stacked-plot-view';
+export * from './bar-graph-view/bar-graph-view';
+export * from './scatter-plot-view/scatter-plot-view';
+export * from './plot-series-inspector/plot-series-inspector';
