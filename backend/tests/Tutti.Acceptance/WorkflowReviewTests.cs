@@ -26,17 +26,17 @@ public sealed partial class WorkflowTests
         return request;
     }
 
-    private static void Submit(TestNode node, Guid id, string? artifact = Change)
+    private static void Submit(TestNode node, Guid id, string? artifact = Change, string change = Change, string? summary = null)
     {
         var ledger = node.Services.GetRequiredService<LocalLedger>();
         ledger.Record(new JobClaimed { JobId = id, Node = ledger.NodeId });
         ledger.Record(new JobStarted { JobId = id, Node = ledger.NodeId });
         ledger.Record(new JobCompleted
         {
-            JobId = id, Node = ledger.NodeId, Outcome = JobOutcome.Succeeded, ExitCode = 0,
+            JobId = id, Node = ledger.NodeId, Outcome = JobOutcome.Succeeded, ExitCode = 0, Summary = summary,
             Output = JsonSerializer.SerializeToElement(new
             {
-                commit = BaseCommit, summary = "Implemented addition.", checks = "node --test passed 12 cases", change = Change
+                commit = BaseCommit, summary = "Implemented addition.", checks = "node --test passed 12 cases", change
             }),
             Artifacts = artifact is null ? null : [ArtifactInfo.Describe(Guid.NewGuid(), "work.patch", Encoding.UTF8.GetBytes(artifact))],
         });
@@ -50,6 +50,32 @@ public sealed partial class WorkflowTests
 
     private static Guid Latest(JsonObject run, int? id, string step) =>
         Batch(run)["tasks"]!.AsArray().Last(t => t!["id"]?.GetValue<int>() == id && t["check"]?["step"]?.ToString() == step)!["jobId"]!.GetValue<Guid>();
+
+    // L2-093 AC15
+    [Fact]
+    public async Task Large_Codex_review_preserves_the_submission_and_only_targets_compatible_workers()
+    {
+        await using var node = new TestNode().JoinFactory(Factory);
+        var owner = await node.CreateSessionClientAsync();
+        var service = node.Services.GetRequiredService<WorkflowService>();
+        var store = node.Services.GetRequiredService<LedgerStore>();
+        var run = await Start(owner, QualityPlan("auto"));
+        Succeed(node, JobId(run, 1), Graph((4, [])));
+        service.Tick();
+        var first = Latest(await ReadRun(owner, run), 4, "work");
+        Assert.Equal(["agent:codex"], store.GetJob(first)!.Draft.RequiredCapabilities);
+        var change = new string('x', 20000);
+        Submit(node, first, change, change, new string('s', 4000));
+        service.Tick();
+        var review = store.GetJob(Latest(await ReadRun(owner, run), 4, "review"))!.Draft;
+        Assert.Contains(change, review.Prompt);
+        Assert.True(review.Prompt.Length < 24 * 1024);
+        Assert.Equal(["agent:codex", "input:codex-stdin"], review.RequiredCapabilities);
+        Assert.False(Tutti.Node.Scheduling.Eligibility.CanTake(review, true, 1, ["agent:codex", "tool:git"]));
+        Assert.True(Tutti.Node.Scheduling.Eligibility.CanTake(review, true, 1,
+            ["agent:codex", "input:codex-stdin", "tool:git"]));
+    }
+
 
     [Fact]
     public async Task Quality_review_rejects_then_accepts_and_checks_the_integrated_revision_separately()

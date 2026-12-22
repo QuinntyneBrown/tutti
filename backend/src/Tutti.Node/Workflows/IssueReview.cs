@@ -1,6 +1,8 @@
 using System.Text;
 using System.Text.Json;
+using Tutti.Node.Agents;
 using Tutti.Node.Factory;
+using Tutti.Node.Worker;
 using Tutti.Node.Jobs;
 using Tutti.Node.Ledger;
 
@@ -158,6 +160,16 @@ public sealed class IssueReview(LedgerStore jobs, LocalLedger ledger, CurrentFac
                 DependsOn = dependencies, DedupKey = $"workflow:{jobId:N}",
                 Output = check.Step == "work" ? Submission : Review,
             };
+            // On a mixed-version factory an old worker may be unable to start a large review.
+            // Include real dependency summaries and schema, reserving room for a remote workspace.
+            if (draft.RequiredCapabilities.Contains("agent:codex") && !draft.RequiredCapabilities.Contains(CodexInput.Capability))
+            {
+                var predecessors = dependencies.Select(jobs.GetJob).OfType<JobState>().ToList();
+                var job = new JobState { JobId = jobId, Draft = draft };
+                var prepared = JobWorker.Preamble(job, "", predecessors) + prompt;
+                if (CodexInput.OverBudget(prepared, reserve: 1024))
+                    draft = draft with { RequiredCapabilities = [.. draft.RequiredCapabilities, CodexInput.Capability] };
+            }
             pending.Add(new() { JobId = jobId, Draft = draft });
             rows[i] = item with { JobId = jobId };
         }

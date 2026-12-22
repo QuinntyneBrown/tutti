@@ -22,6 +22,14 @@ A node runs jobs by invoking a local agent CLI such as `claude` or `codex`. Befo
 - **`IProcessRunner` / `ProcessRunner`** (`backend/src/Tutti.Node/Adapters/ProcessRunner.cs`) — starts a process with an argument list, streams stdout and stderr lines, and on timeout or cancellation sends SIGTERM (Unix), waits 5 s, then kills the process tree. `IProcessEnvironment` reads environment variables. Tests use `FakeProcessRunner` and `FakeEnvironment`; real-process checks are in the opt-in `Tutti.Integration` project.
 - **`GET /api/node`** — now includes `agents`, the probe result of each profile.
 
+### Large Codex jobs
+
+The built-in Codex profile can send a complete prompt through standard input. Its worker advertises `input:codex-stdin` when the normal executable and readiness checks pass. A custom argument list keeps its existing transport. Saved model or timeout overrides alone do not change it.
+
+Count UTF-8 bytes plus an extra byte for each double quote and backslash in the prepared prompt. This conservative size accounts for escaping on Windows and multi-byte text on other systems. The 24 KiB argument budget leaves room for the executable, options, model and workspace. Small prompts remain a single argument. For a larger input, Codex receives `-- -` after its usual options, the runner streams the exact UTF-8 bytes without a byte order mark or an extra newline and closes the pipe. The prompt requires no extra file.
+
+The process runner reads both output streams concurrently with the input write. A deadline or cancellation stops the entire process tree even when a child never reads standard input. A closed input pipe cannot turn incomplete delivery into a successful job. Ordinary child processes still receive EOF immediately.
+
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |
@@ -70,7 +78,7 @@ Store the names separately from sparse model and timeout overrides in the existi
 
 ### Run a Codex job
 
-A successful probe enables scheduling. The worker passes the resolved executable and arguments to the runner.
+A successful probe enables scheduling. The worker selects the prompt transport after preparing all instructions.
 
 ![Run a Codex job](diagrams/sequence-codex.png)
 

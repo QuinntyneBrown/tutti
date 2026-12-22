@@ -117,6 +117,38 @@ public class JobWorkerTests
         Assert.EndsWith(job.Draft.Prompt, run.Arguments[^1]);
     }
 
+    [Fact]
+    public void Large_Codex_budget_counts_quotes_and_multibyte_input_and_preserves_custom_templates()
+    {
+        Assert.False(CodexInput.OverBudget(new string('a', CodexInput.ArgumentBudget)));
+        Assert.True(CodexInput.OverBudget(new string('"', CodexInput.ArgumentBudget / 2 + 1)));
+        Assert.True(CodexInput.OverBudget(new string('語', CodexInput.ArgumentBudget / 3 + 1)));
+        Assert.True(CodexInput.OverBudget(new string('a', CodexInput.ArgumentBudget - 1), reserve: 2));
+        Assert.False(CodexInput.Supported(AgentProfile.Claude));
+        Assert.False(CodexInput.Supported(AgentProfile.Codex with { ArgumentTemplate = ["--prompt", "{prompt}"] }));
+        Assert.True(CodexInput.Supported(AgentProfile.Codex with { DefaultModel = "test" }));
+    }
+
+    // L2-028 AC12–13
+    [Fact]
+    public async Task Large_Codex_input_uses_the_pipe_only_for_a_ready_builtin_profile()
+    {
+        await using var node = new TestNode();
+        await ProbeCodex(node, withClaude: false);
+        var draft = Draft();
+        var text = string.Concat(Enumerable.Repeat("é \"quoted\" {prompt}\\ $\r\n", 1550)) + "last 🏀";
+        draft["prompt"] = text;
+        var complete = await Finished(node, await Submit(node, draft));
+        Assert.Equal(JobStatus.Succeeded, complete.Status);
+        var run = Assert.Single(node.Services.GetRequiredService<FakeAgentRunner>().Runs);
+        Assert.Equal("-", run.Arguments[^1]);
+        Assert.EndsWith(text, run.StandardInput);
+        Assert.StartsWith("You are running as Tutti job", run.StandardInput);
+        Assert.DoesNotContain(run.Arguments, a => a.Contains("quoted"));
+        Assert.Contains("input:codex-stdin", node.Services.GetRequiredService<Tutti.Node.Settings.NodeCapabilities>().All);
+    }
+
+
     // L2-028 AC6
     [Fact]
     public async Task Codex_can_be_requested_alongside_Claude_with_independent_settings()
@@ -165,6 +197,7 @@ public class JobWorkerTests
         var agents = await ProbeCodex(node, withClaude: true, probeFails: true);
         Assert.Equal("probe-failed", agents.StatusOf("codex")?.Reason);
         Assert.Equal(["agent:claude"], agents.Capabilities);
+        Assert.DoesNotContain("input:codex-stdin", node.Services.GetRequiredService<Tutti.Node.Settings.NodeCapabilities>().All);
         var health = await node.CreateClient().GetFromJsonAsync<JsonElement>("/api/health");
         Assert.Equal("degraded", health.GetProperty("agents").GetProperty("status").GetString());
     }

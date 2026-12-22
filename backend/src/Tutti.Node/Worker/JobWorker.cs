@@ -436,8 +436,11 @@ public sealed class JobWorker(
                 return;
             }
             var artifactDir = ArtifactCollector.Prepare(workspace.Path!);
-            var request = new AgentRunRequest(executable, AgentArguments.Build(profile, prompt, null, workspace.Path!), workspace.Path!, timeout,
-                new Dictionary<string, string?> { [JobOutputReader.EnvironmentVariable] = outputFile, [ArtifactCollector.EnvironmentVariable] = artifactDir });
+            var pipe = CodexInput.Supported(profile) &&
+                (CodexInput.OverBudget(prompt) || job.Draft.RequiredCapabilities.Contains(CodexInput.Capability));
+            var request = new AgentRunRequest(executable, AgentArguments.Build(profile, pipe ? "-" : prompt, null, workspace.Path!), workspace.Path!, timeout,
+                new Dictionary<string, string?> { [JobOutputReader.EnvironmentVariable] = outputFile, [ArtifactCollector.EnvironmentVariable] = artifactDir },
+                StandardInput: pipe ? prompt : null);
             logger.LogInformation("Job {JobId}: starting agent {Agent} in {Workspace}", job.JobId, profile.Name, workspace.Path);
 
             var result = await runner.RunAsync(request, raw =>

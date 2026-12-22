@@ -83,7 +83,7 @@ public sealed class HealthAndMetricsTests : IAsyncDisposable
         Assert.False(claude.GetProperty("installed").GetBoolean());
     }
 
-    // L2-028 AC10, L2-054 AC4: a launcher alone does not install Copilot.
+    // L2-028 AC14, L2-054 AC4: a launcher alone does not install Copilot.
     [Theory]
     [InlineData(127, "not-found", "healthy")]
     [InlineData(1, "probe-failed", "degraded")]

@@ -71,3 +71,7 @@ Review uses only the batch stored on the node.
 The owner can inspect each job after the workflow has finished.
 
 ![Follow](diagrams/sequence-follow.png)
+
+### Large assignments and reviews
+
+For a quality-gated job requiring Codex, the origin sizes the complete instructions using the worker preamble, including every applicable dependency summary, output schema and submitted change. It reserves space for a machine-specific workspace path. Above the [argument budget](../../agents/agent-profiles/README.md#large-codex-jobs), the job additionally requires `input:codex-stdin` before entering the ledger. Existing capability matching keeps older peers from claiming such jobs. Small jobs remain available to older peers. If no compatible worker is online, the job waits with the missing capability visible. It consumes no correction attempts. The worker sizes the actual input again in its own workspace.

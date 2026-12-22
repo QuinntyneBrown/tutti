@@ -22,10 +22,18 @@ worker -> registry : Find installed profile (L2-028 AC5, AC6)
 registry --> worker : codex profile and path
 worker -> settings : Apply(profile)
 settings --> worker : effective model and timeout
-worker -> args : Build(profile, prompt, null, workspace)
-args --> worker : exec options and one prompt argument
-worker -> runner : RunAsync(request)
-runner -> cli : exec in workspace via ProcessRunner
+worker -> worker : Include schema and dependency summaries
+alt Built-in input over 24 KiB (L2-028 AC12)
+  worker -> args : Build(profile, "-", null, workspace)
+  args --> worker : exec options and dash
+  worker -> runner : RunAsync(request with input)
+  runner -> cli : Stream UTF-8 while reading both outputs, then EOF
+else Other input
+  worker -> args : Build(profile, prompt, null, workspace)
+  args --> worker : exec options and literal prompt
+  worker -> runner : RunAsync(request)
+  runner -> cli : exec in workspace via ProcessRunner
+end
 cli --> runner : output and exit code
 runner --> worker : AgentRunResult
 @enduml

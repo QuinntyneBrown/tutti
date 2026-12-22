@@ -325,6 +325,8 @@ public sealed class NodeCapabilities(AgentRegistry agents, NodeSettingsStore set
     [
         OperatingSystemCapability,
         .. agents.Capabilities,
+        .. agents.StatusOf("codex") is { Installed: true } && CodexInput.Supported(agents.Find("codex"))
+            ? new[] { CodexInput.Capability } : Array.Empty<string>(),
         .. node.Identity is { } self ? new[] { $"verify:{self.NodeId:N}" } : Array.Empty<string>(),
         .. Tools.Where(OnPath).Select(t => $"tool:{t}"),
         .. settings.Current.Labels.Select(l => $"label:{l}"),

@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Diagnostics;
+using System.Text;
 using System.Runtime.InteropServices;
 using Tutti.Node.Seams;
 
@@ -26,6 +27,7 @@ public sealed partial class ProcessRunner(TimeProvider time, ILogger<ProcessRunn
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             RedirectStandardInput = true,
+            StandardInputEncoding = spec.StandardInput is null ? null : new UTF8Encoding(false),
             CreateNoWindow = true,
             WorkingDirectory = spec.WorkingDirectory ?? Environment.CurrentDirectory,
         };
@@ -50,7 +52,6 @@ public sealed partial class ProcessRunner(TimeProvider time, ILogger<ProcessRunn
         {
             return new ProcessResult(-1, false, ex.Message);
         }
-        process.StandardInput.Close();
 
         var gate = new SemaphoreSlim(1, 1);
         async Task Pump(StreamReader reader)
@@ -62,13 +63,17 @@ public sealed partial class ProcessRunner(TimeProvider time, ILogger<ProcessRunn
                 try { await onOutput(line); } finally { gate.Release(); }
             }
         }
-        var pumps = Task.WhenAll(Pump(process.StandardOutput), Pump(process.StandardError));
-
         using var timeout = new CancellationTokenSource(spec.Timeout, time);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, cancellationToken);
+        // Drain stdout and stderr before writing. Either pipe can fill while the other end
+        // is waiting, and no input operation should prevent timeout or cancellation.
+        var output = Task.WhenAll(Pump(process.StandardOutput), Pump(process.StandardError));
+        var input = SupplyInputAsync(process, spec.StandardInput, linked.Token);
+        var pumps = Task.WhenAll(output, input);
         try
         {
             await process.WaitForExitAsync(linked.Token);
+            await pumps.WaitAsync(linked.Token);
         }
         catch (OperationCanceledException)
         {
@@ -76,8 +81,27 @@ public sealed partial class ProcessRunner(TimeProvider time, ILogger<ProcessRunn
             await pumps.WaitAsync(TimeSpan.FromSeconds(2), time, CancellationToken.None).ContinueWith(_ => { });
             return new ProcessResult(process.HasExited ? process.ExitCode : -1, TimedOut: timeout.IsCancellationRequested);
         }
-        await pumps;
+        if (!await input && process.ExitCode == 0)
+        {
+            logger.LogWarning("The child closed standard input before the prompt was delivered");
+            return new ProcessResult(-1, false);
+        }
         return new ProcessResult(process.ExitCode, false);
+    }
+
+    private static async Task<bool> SupplyInputAsync(Process process, string? text, CancellationToken token)
+    {
+        try
+        {
+            using var writer = process.StandardInput;
+            if (text != null)
+                await writer.BaseStream.WriteAsync(Encoding.UTF8.GetBytes(text), token);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or ObjectDisposedException or OperationCanceledException)
+        {
+            return false;
+        }
     }
 
     private async Task StopAsync(Process process)

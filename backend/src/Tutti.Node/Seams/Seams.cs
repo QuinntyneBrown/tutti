@@ -61,7 +61,7 @@ public interface INetworkInterfaces
 
 /// <summary>What to run for one agent invocation (L1-008).</summary>
 public sealed record AgentRunRequest(string Executable, IReadOnlyList<string> Arguments, string WorkingDirectory, TimeSpan Timeout,
-    IReadOnlyDictionary<string, string?>? Environment = null);
+    IReadOnlyDictionary<string, string?>? Environment = null, string? StandardInput = null);
 
 public sealed record AgentRunResult(int ExitCode, bool TimedOut, string? StartError = null);
 
@@ -113,7 +113,7 @@ public sealed record ProcessSpec(
     IReadOnlyList<string> Arguments,
     string? WorkingDirectory,
     TimeSpan Timeout,
-    IReadOnlyDictionary<string, string?>? Environment = null);
+    IReadOnlyDictionary<string, string?>? Environment = null, string? StandardInput = null);
 
 /// <summary>How a process ended. <see cref="StartError"/> is set when it could not be started at all.</summary>
 public sealed record ProcessResult(int ExitCode, bool TimedOut, string? StartError = null)
