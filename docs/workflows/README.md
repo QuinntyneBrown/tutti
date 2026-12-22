@@ -1,11 +1,12 @@
 # Workflows
 
-These files contain the two reusable workflows saved in Tutti. Choose a file and save the raw JSON, or use the copy in a local checkout.
+These files contain the reusable workflows saved in Tutti. Choose a file and save the raw JSON, or use the copy in a local checkout.
 
 | Workflow | Jobs | Required input | What it does |
 |---|---:|---|---|
 | [Family Day Planning](family-day-planning.workflow.json) | 10 | `PostalCode` | Finds local activities, checks sources and publishes `family-day.json` as a job artifact. |
 | [Software Development](software-development.workflow.json) | 12 | `repoDisplayName` | Creates a GitHub repository from `QuinntyneBrown/bozza`, designs the application and queues implementation tasks. |
+| [Parallel Epics](parallel-epics.workflow.json) | 1 + up to 256 | `IssueDirectory` | Inspects open Markdown issues and queues independent work together after review. |
 
 ## Open a file
 
@@ -24,6 +25,16 @@ Download `family-day.json` under **Artifacts** on the run or its final job. Chec
 ## Software Development
 
 Software Development defaults to a **public** repository with a kebab-case name. Set `repoVisibility` to `private` for a private repository. Supply a project brief or keep `AUTO` for drafting. The jobs use GitHub, Magic Patterns, the repository skills and a checkout under `~/projects`. Running this workflow can create external resources, push code and queue more jobs. Check the account and access first.
+
+## Parallel Epics
+
+1. Check the planner card’s repository and ref. The example uses `QuinntyneBrown/RIMLIGHT` on `main`. Edit both fields before using another checkout. Workers need Codex and Node.js.
+2. Set `IssueDirectory` to `docs/issues` or its GitHub tree URL. Use `all` or enter epic numbers such as `003,010` in `Epics`. Review `Assignment`, the shared work instructions. Keep the combined titles and expanded prompts within 256 KiB.
+3. Start the run. The planner reads numbered Markdown files with a numeric heading, `**Status:**` and `**Type:**`. A slice names its epic with `- Parent epic [003 — Setup](003-setup.md).` or appears in the epic’s child checklist. List prerequisites as `- Depends on [004](004-a.md), [005](005-b.md).` Omit this line for roots.
+4. Choose **Review tasks**. Check each issue path and its open prerequisites. Completed slices drop out. Selected epics include open prerequisites in other epics. No extra ordering is added for adjacent numbers or epic boundaries. Dismiss a suspect plan, fix the source and rerun it.
+5. Approve to start ready work. Every job uses a separate checkout. Completion releases dependents and passes evidence to them. It does not apply patches to later checkouts. The default assignment publishes patches for the maintainer to review, integrate, test and push. Design work with those boundaries in mind or publish shared prerequisites on the selected ref before dependent work starts.
+
+The downloadable file includes the [planner source](parallel-epics.mjs). After editing it, run `node docs/workflows/parallel-epics.mjs` and `node --test tests/parallel-epics.test.mjs` from the repository root.
 
 ## Share a copy
 

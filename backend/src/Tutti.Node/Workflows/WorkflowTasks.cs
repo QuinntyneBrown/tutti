@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Tutti.Node.Factory;
 using Tutti.Node.Jobs;
 using Tutti.Node.Ledger;
@@ -35,29 +36,113 @@ public sealed class WorkflowTasks(WorkflowTaskStore store, LedgerStore jobs, Loc
             """),
     };
 
-    // The worker validates its file. Check the received result independently, including results from peers.
-    private static WorkflowTaskItem[]? Read(JsonElement? output)
+    private const int MaxIssues = 256;
+    private static readonly JobOutputSpec IssueGraph = GraphSchema();
+
+    public static JobOutputSpec OutputFor(string prompt) =>
+        prompt is "@issue-graph" || prompt.StartsWith("@issue-graph\n", StringComparison.Ordinal) ||
+        prompt.StartsWith("@issue-graph\r\n", StringComparison.Ordinal) ? IssueGraph : Output;
+
+    // Reuse the ordinary generator's kind, title and prompt rules. Only the owner can opt into graph output.
+    private static JobOutputSpec GraphSchema()
     {
+        var schema = JsonNode.Parse(Output.Schema!.Value.GetRawText())!;
+        schema["description"] = "Return one task per selected open issue. IDs are positive issue numbers. " +
+            "List direct prerequisite IDs in after, or [] for roots. Include every referenced ID in this batch.";
+        var tasks = schema["properties"]!["tasks"]!;
+        tasks["maxItems"] = MaxIssues;
+        var task = tasks["items"]!;
+        task["required"]!.AsArray().Add("id");
+        task["required"]!.AsArray().Add("after");
+        var id = new { type = "integer", minimum = 1, maximum = int.MaxValue };
+        task["properties"]!["id"] = JsonSerializer.SerializeToNode(id);
+        task["properties"]!["after"] = JsonSerializer.SerializeToNode(new
+        {
+            type = "array", items = id, uniqueItems = true, maxItems = JobDraftParser.MaxDependencies - 1
+        });
+        return Output with { Schema = schema.Deserialize<JsonElement>() };
+    }
+
+    private static string SharedInstructions(string prompt)
+    {
+        const string marker = "\n@each-issue\n";
+        var text = prompt.ReplaceLineEndings("\n");
+        var at = text.IndexOf(marker, StringComparison.Ordinal);
+        return at < 0 ? "" : text[(at + marker.Length)..].Trim();
+    }
+
+    // Recheck peer results before passing them to the ledger. Count decoded text after adding shared instructions.
+    private static WorkflowTaskItem[]? Read(JsonElement? output, string prompt)
+    {
+        var spec = OutputFor(prompt);
+        var graph = spec == IssueGraph;
         if (output is not { ValueKind: JsonValueKind.Object } root ||
             root.EnumerateObject().Count() != 1 || !root.TryGetProperty("tasks", out var list) ||
-            list.ValueKind != JsonValueKind.Array || list.GetArrayLength() > 20) return null;
-        // The worker caps the file. For peer output, count decoded fields so JSON escaping in the ledger
-        // doesn't count a non-ASCII character as six bytes.
+            list.ValueKind != JsonValueKind.Array || list.GetArrayLength() > (graph ? MaxIssues : 20)) return null;
+        foreach (var item in list.EnumerateArray())
+        {
+            if (item.ValueKind != JsonValueKind.Object || item.EnumerateObject().Count() != (graph ? 5 : 3) ||
+                item.EnumerateObject().Select(p => p.Name).Distinct().Count() != (graph ? 5 : 3)) return null;
+        }
+        if (OutputSchemas.Check(root, spec.Schema!.Value).Count != 0) return null;
+        var common = graph ? SharedInstructions(prompt) : "";
         var bytes = 0;
         var tasks = new List<WorkflowTaskItem>();
         foreach (var item in list.EnumerateArray())
         {
-            // Reject duplicate keys before passing JSON to the schema library.
-            if (item.ValueKind != JsonValueKind.Object || item.EnumerateObject().Count() != 3 ||
-                !item.TryGetProperty("title", out _) || !item.TryGetProperty("kind", out _) ||
-                !item.TryGetProperty("prompt", out _)) return null;
-            var draft = JobDraftParser.Parse(item).Draft;
+            int? issue = null;
+            int[]? after = null;
+            if (graph)
+            {
+                if (!item.GetProperty("id").TryGetInt32(out var n)) return null;
+                issue = n;
+                var dependencies = new List<int>();
+                foreach (var edge in item.GetProperty("after").EnumerateArray())
+                {
+                    if (!edge.TryGetInt32(out var target)) return null;
+                    dependencies.Add(target);
+                }
+                after = dependencies.ToArray();
+            }
+            var text = item.GetProperty("prompt").GetString()!;
+            if (common.Length > 0) text += "\n\n" + common;
+            if (text.Length > 8192) return null;
+            var draft = JobDraftParser.Parse(JsonSerializer.SerializeToElement(new
+            {
+                title = item.GetProperty("title"), kind = item.GetProperty("kind"), prompt = text
+            })).Draft;
             if (draft is null) return null;
             bytes += Encoding.UTF8.GetByteCount(draft.Title) + Encoding.UTF8.GetByteCount(draft.Prompt);
             if (bytes > JobOutputReader.MaxBytes) return null;
-            tasks.Add(new(draft.Title, draft.Kind.ToString().ToLowerInvariant(), draft.Prompt));
+            tasks.Add(new(draft.Title, draft.Kind.ToString().ToLowerInvariant(), draft.Prompt, Id: issue, After: after));
         }
-        return OutputSchemas.Check(root, Output.Schema!.Value).Count == 0 ? tasks.ToArray() : null;
+        return graph ? Order(tasks) : tasks.ToArray();
+    }
+
+    // Validate the entire graph first. Topological order affects insertion only, never the set of dependencies.
+    private static WorkflowTaskItem[]? Order(List<WorkflowTaskItem> tasks)
+    {
+        var items = new Dictionary<int, WorkflowTaskItem>();
+        foreach (var task in tasks)
+            if (!items.TryAdd(task.Id!.Value, task)) return null;
+        var plan = new List<WorkflowTaskItem>();
+        var visiting = new HashSet<int>();
+        var added = new HashSet<int>();
+        foreach (var id in items.Keys)
+            if (!Visit(id)) return null;
+        return plan.ToArray();
+
+        bool Visit(int id)
+        {
+            if (added.Contains(id)) return true;
+            if (!visiting.Add(id) || !items.TryGetValue(id, out var task)) return false;
+            foreach (var dependency in task.After!)
+                if (!Visit(dependency)) return false;
+            visiting.Remove(id);
+            added.Add(id);
+            plan.Add(task);
+            return true;
+        }
     }
 
     public void Process(FactoryMembership member)
@@ -74,7 +159,7 @@ public sealed class WorkflowTasks(WorkflowTaskStore store, LedgerStore jobs, Loc
                     store.Transition(batch, parent.Status.ToString());
                     continue;
                 }
-                var tasks = Read(parent.Result?.Output);
+                var tasks = Read(parent.Result?.Output, parent.Draft.Prompt);
                 if (tasks is null) store.Transition(batch, "Failed");
                 else if (tasks.Length == 0) store.Transition(batch, "Empty");
                 else if (mode == "review") store.Transition(batch, "Review", tasks);
@@ -104,6 +189,7 @@ public sealed class WorkflowTasks(WorkflowTaskStore store, LedgerStore jobs, Loc
     private void Queue(FactoryMembership member, JobState parent, WorkflowTaskBatch batch, WorkflowTaskItem[] tasks)
     {
         var children = tasks.Select(t => t with { JobId = Guid.NewGuid() }).ToArray();
+        var ids = children.Where(t => t.Id.HasValue).ToDictionary(t => t.Id!.Value, t => t.JobId!.Value);
         var events = children.Select(t => new JobCreated
         {
             JobId = t.JobId!.Value,
@@ -115,7 +201,7 @@ public sealed class WorkflowTasks(WorkflowTaskStore store, LedgerStore jobs, Loc
                 RequiredCapabilities = parent.Draft.RequiredCapabilities,
                 Repository = parent.Draft.Repository,
                 PushBranch = parent.Draft.PushBranch,
-                DependsOn = [parent.JobId],
+                DependsOn = [parent.JobId, .. (t.After ?? []).Select(id => ids[id])],
                 DedupKey = $"workflow:{t.JobId:N}",
             },
         }).ToArray();

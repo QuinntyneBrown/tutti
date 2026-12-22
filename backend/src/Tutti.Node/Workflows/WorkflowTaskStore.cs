@@ -1,10 +1,13 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.Data.Sqlite;
 using Tutti.Node.Storage;
 
 namespace Tutti.Node.Workflows;
 
-public sealed record WorkflowTaskItem(string Title, string Kind, string Prompt, Guid? JobId = null, string? Status = null);
+public sealed record WorkflowTaskItem(string Title, string Kind, string Prompt, Guid? JobId = null, string? Status = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Id = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int[]? After = null);
 public sealed record WorkflowTaskBatch(int CardId, Guid ParentId, string State, WorkflowTaskItem[] Tasks);
 
 /// <summary>One generator per card and run, registered and dispatched alongside ledger events (L2-093).</summary>

@@ -23,6 +23,10 @@ end box
 service -> tasks: Process completed parents (L2-093 AC5)
 tasks -> db: Find waiting batches with terminal jobs
 tasks -> tasks: Validate result and all drafts
+opt Issue graph (AC7–9)
+ tasks -> tasks: Check IDs, edges and expanded prompts
+ tasks -> tasks: Sort prerequisites before consumers
+end
 alt Failed or invalid
  tasks -> db: Record failure without jobs
 else Empty
@@ -30,7 +34,7 @@ else Empty
 else Review
  tasks -> db: Save tasks awaiting approval
 else Automatic
- tasks -> ledger: Create independent children (AC3)
+ tasks -> ledger: Create children with parent and declared prerequisites (AC3, AC7)
  ledger -> db: Commit child IDs, jobs and queued state
 end
 @enduml

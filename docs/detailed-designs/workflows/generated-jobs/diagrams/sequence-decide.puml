@@ -28,7 +28,7 @@ tasks -> db: Load stored review
 alt Dismiss
  tasks -> db: Mark dismissed
 else Approve
- tasks -> ledger: Create jobs with parent dependency
+ tasks -> ledger: Create jobs with stored prerequisites and parent
  ledger -> db: Compare previous state and commit child IDs with events
 else Already decided
  tasks --> api: Replay or conflict

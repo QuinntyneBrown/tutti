@@ -198,6 +198,7 @@ public sealed partial class WorkflowTests
     [Theory]
     [InlineData("family-day-planning", "Family Day Planning", 10, "PostalCode")]
     [InlineData("software-development", "Software Development", 12, "repoDisplayName")]
+    [InlineData("parallel-epics", "Parallel Epics", 1, "IssueDirectory")]
     public async Task Workflow_file_example_round_trips_through_a_fresh_template(
         string stem, string title, int count, string requiredInput)
     {

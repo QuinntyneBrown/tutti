@@ -85,7 +85,7 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, Work
                 throw new WorkflowException($"Choose how job {card.Id} should queue tasks.");
             var draft = parsed.Draft!;
             if (RequiredAgent is not null) draft = draft with { RequiredCapabilities = ["agent:" + RequiredAgent] };
-            plan.Add((card, card.Generation is null ? draft : draft with { Output = WorkflowTasks.Output }));
+            plan.Add((card, card.Generation is null ? draft : draft with { Output = WorkflowTasks.OutputFor(draft.Prompt) }));
         }
     }
 }

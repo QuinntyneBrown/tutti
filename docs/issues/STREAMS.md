@@ -73,6 +73,7 @@ The integrator also owns the shared files when they conflict: `docs/specs/L2.md`
 | 22 | [194 — Enforce Codex-only execution across workflows](194-codex-only-workflows.md) | 193 |
 | 23 | [197 — Export a redacted troubleshooting timeline](197-recovery-audit.md) | 188 |
 | 24 | [199 — Require evidence before reporting a verification job passed](199-verification-evidence.md) | 193 |
+| 25 | [203 — Run a dependency graph from several epics](203-parallel-issue-workflows.md) | 168, 194 |
 
 ## Stream C — UI
 

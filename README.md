@@ -199,6 +199,21 @@ setting. Existing connections stay as drawn. A loop waits for pending
 reviews and generated jobs before repeating. Templates keep the generator
 setting and start with a fresh list.
 
+### Run issues from several epics
+
+Open [Parallel Epics](docs/workflows/README.md#parallel-epics), check its repository
+and ref, and enter the issue directory. Choose `all` or a comma-separated list
+of epic numbers. The first job inspects the checkout and lists each issue’s open
+prerequisites for review. Ready jobs can run at the same time, across epics.
+A failed branch cancels only the work that depends on it.
+
+To build your own generator, put `@issue-graph` alone on its first line.
+Each task must then include a positive integer `id` and an `after` array of
+direct prerequisite IDs. Use `[]` for a root. A line containing `@each-issue`
+starts instructions to append to every child. Tutti validates up to 256 tasks
+and 31 prerequisites per task together before creating jobs. Unknown IDs,
+repetitions and cycles reject the batch. See the [graph format](docs/detailed-designs/workflows/generated-jobs/README.md).
+
 ### Download a job's files
 
 Open the job or its workflow run. Under **Artifacts**, choose **Download** beside a file.
