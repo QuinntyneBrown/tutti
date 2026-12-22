@@ -1,6 +1,6 @@
 # 220 — Display live and fixed time with clocks and timers
 
-**Status:** Open · **Type:** Slice · **Journey:** n/a · **Effort:** 2 days
+**Status:** Completed · **Type:** Slice · **Journey:** n/a · **Effort:** 2 days
 
 ## Goal
 
@@ -8,7 +8,7 @@ Give dashboard users a consistent time range and clear elapsed or remaining time
 
 ## Requirements
 
-- To be added (L2-NNN) — define the missing library behaviour during implementation.
+- [L2-220 — Dashboard time](../specs/L2.md#l2-220-dashboard-time)
 - [L2-055 — Responsive layouts](../specs/L2.md#l2-055-responsive-layouts)
 - [L2-056 — Accessibility](../specs/L2.md#l2-056-accessibility)
 
@@ -16,7 +16,8 @@ Give dashboard users a consistent time range and clear elapsed or remaining time
 
 - [Tutti design system and app shell](../detailed-designs/web-ui/design-system-and-shell/README.md)
 - [Tutti component catalog](../design-system/README.md#components) and [visual examples](../design-system/index.html)
-- Detailed design for the additions is to be written during implementation.
+- [Dashboard time design and diagrams](../detailed-designs/web-ui/dashboard-time/README.md)
+- [Magic Patterns time windows, clocks and timers](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=c6Z7kswibjVQ5o9QLzKGHR) · [All states mock](../mocks/pages/dashboard-time/default.html) · [Catalog pattern](../design-system/patterns/dashboard-time.html)
 
 ## Source and dependencies
 
@@ -35,15 +36,17 @@ Give dashboard users a consistent time range and clear elapsed or remaining time
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI)
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI)
+- [x] 4. HTML mocks match the design (UI)
+- [x] 5. Design system updated (UI)
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
-Track shared library work under Stream C. Review journey impact when implementing this slice.
+Stream C adds no application route. The [acceptance fixture](../../frontend/projects/components/src/lib/time-conductor/dashboard-time.spec.ts) first failed on missing public exports. It covers live and fixed bounds, invalid input, time formats, subscription disposal and both timer directions. The mock shows all states together as in Magic Patterns.
+
+Checked the built package with pointer, Tab, arrow keys and Space in reduced-motion Chromium at 320, 390, 768, 1280 and 2560 px in both themes. The mock coverage and token contrast checks passed.

@@ -1,0 +1,20 @@
+<div class="time-conductor">
+  <tutti-segmented-control
+    ariaLabel="Time mode"
+    [options]="['Live', 'Fixed']"
+    [value]="fixed() ? 'Fixed' : 'Live'"
+    (valueChange)="select($event === 'Fixed')"
+  />
+  @if (fixed()) {
+    <tutti-form-field label="Start (UTC)" [error]="startError()">
+      <tutti-text-field mono [(value)]="start" />
+    </tutti-form-field>
+    <tutti-form-field label="End (UTC)" [error]="endError()">
+      <tutti-text-field mono [(value)]="end" />
+    </tutti-form-field>
+    <button tutti-button variant="primary" (click)="apply()">Apply</button>
+  } @else {
+    <span>{{ label() }}</span>
+    <span class="time-conductor__reading">{{ live() }}</span>
+  }
+</div>

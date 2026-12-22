@@ -1,0 +1,18 @@
+@startuml
+title L2-220 · Independent subscriptions
+actor User
+participant TimeConductor
+participant Host
+participant TimerView
+User -> TimerView: Start
+TimerView -> Host: Read start instant
+User -> TimeConductor: Fixed
+TimeConductor -> Host: Unsubscribe
+User -> TimeConductor: Apply valid bounds
+TimeConductor -> Host: boundsChange
+Host -> TimerView: Tick
+User -> TimerView: Pause
+TimerView -> Host: Read pause instant
+User -> TimeConductor: Live
+TimeConductor -> Host: Clear bounds and resubscribe
+@enduml

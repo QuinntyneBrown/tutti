@@ -1,0 +1,13 @@
+@startuml
+!include <C4/C4_Component>
+Container_Boundary(ui,"Dashboard") {
+ Component(host,"Host","Angular","Owns source and committed bounds")
+ Component(range,"TimeConductor","Angular","Stages UTC bounds")
+ Component(clock,"ClockView","Angular","Formats readings")
+ Component(timer,"TimerView","Angular","Accumulates duration")
+}
+Rel(host,range,"Supplies source and bounds")
+Rel(range,host,"Emits validated range or live")
+Rel(host,clock,"Supplies source and format")
+Rel(host,timer,"Supplies source and duration")
+@enduml

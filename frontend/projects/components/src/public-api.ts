@@ -15,3 +15,7 @@ export * from './lib/public-feedback';
 export * from './lib/public-navigation';
 export * from './lib/public-data';
 export * from './lib/workspace-search/workspace-search';
+export type { TimeSource } from './lib/time-source';
+export * from './lib/clock-view/clock-view';
+export * from './lib/timer-view/timer-view';
+export * from './lib/time-conductor/time-conductor';

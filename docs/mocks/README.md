@@ -8,6 +8,8 @@ The workflow editor uses `{{project}}` for a shared parameter and `{{job.format}
 
 ## Workspace search
 
+[Dashboard time](pages/dashboard-time/default.html) shows all L2-220 states together for comparison.
+
 The [library example](pages/workspace-search/default.html) uses job-42 and its invoice review note in Studio. Compare the two active rows, an empty field, a pending search, no matches, a failure and a dismissed search in the mock bar. Choosing a row returns to the empty field. The host opens the destination. This example adds no app route.
 
 ## Scheduled work

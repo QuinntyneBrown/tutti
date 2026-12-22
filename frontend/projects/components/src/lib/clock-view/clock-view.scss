@@ -1,0 +1,8 @@
+.clock-view {
+  color: var(--color-fg-muted);
+  overflow-wrap: anywhere;
+}
+.clock-view__value {
+  font: var(--font-weight-medium) var(--font-size-2xl) var(--font-family-mono);
+  color: var(--color-fg-default);
+}

@@ -1488,3 +1488,12 @@ a.clients__name:hover, button.clients__name:hover { text-decoration: underline; 
     outline-offset: calc(-1 * var(--focus-ring-width));
   }
 }
+
+.time-row, .time-row__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.time-row { padding: var(--space-4); gap: var(--space-4); overflow-wrap: anywhere; color: var(--color-fg-muted); }
+.time-row + .time-row { border-top: 1px solid var(--color-border-default); }
+.time-row > * { min-width: 0; }
+.time-row label { display: grid; gap: var(--space-1); }
+.time-row input { width: 27ch; max-width: 100%; min-width: 0; }
+.time-row--timer { justify-content: space-between; }
+.time-row__value { font: var(--font-weight-medium) var(--font-size-2xl) var(--font-family-mono); color: var(--color-fg-default); }

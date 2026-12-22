@@ -105,6 +105,12 @@ Cupola’s annotations view searches registered tags. Reuse TagInput for free en
 
 [L2-221](../specs/L2.md#l2-221-selection-inspector) · [Public exports](../../frontend/projects/components/src/lib/public-data.ts) · [Catalog](../design-system/components/inspector.html) · [Acceptance fixture](../../frontend/projects/components/src/lib/selection-inspector/selection-inspector.spec.ts)
 
+### Dashboard time (220)
+
+Cupola conductor reflects a global context. [TimeConductor](../design-system/components/time-conductor.html) uses host ticks and edits UTC bounds with SegmentedControl, FormField and TextField. LocalDateTime edits a single local value. Cupola clock-view reads a registry. [ClockView](../design-system/components/clock-view.html) keeps the UTC/local, hour and seconds choices with a host clock. Cupola timer-view counts down to an absolute timestamp even while paused. [TimerView](../design-system/components/timer-view.html) uses a duration so Pause freezes either direction and Restart resets both. Reuse Button for each action. All matching controls stay unchanged.
+
+[L2-220](../specs/L2.md#l2-220-dashboard-time) · [Exports](../../frontend/projects/components/src/public-api.ts) · [Acceptance fixture](../../frontend/projects/components/src/lib/time-conductor/dashboard-time.spec.ts) · [Pattern](../design-system/patterns/dashboard-time.html)
+
 ## Child issues
 
 - [x] [213 — Add numeric entry alongside existing Tutti form controls](213-cupola-numeric-field.md) (1 day)
@@ -114,7 +120,7 @@ Cupola’s annotations view searches registered tags. Reuse TagInput for free en
 - [x] [217 — Compose a resizable Tutti workspace and status strip](217-cupola-shell.md) (3 days)
 - [x] [218 — Browse folders and preview selected objects](218-cupola-browse.md) (3 days)
 - [x] [219 — Search objects and annotations from the workspace](219-cupola-search.md) (2 days)
-- [ ] [220 — Display live and fixed time with clocks and timers](220-cupola-time.md) (2 days)
+- [x] [220 — Display live and fixed time with clocks and timers](220-cupola-time.md) (2 days)
 - [x] [221 — Inspect and annotate selected items in Tutti panels](221-cupola-inspectors.md) (3 days)
 - [ ] [222 — Inspect streaming rows and configure table columns](222-cupola-table.md) (3 days)
 - [ ] [223 — Show latest values in tables and flowing columns](223-cupola-latest.md) (2 days)

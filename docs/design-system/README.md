@@ -56,6 +56,9 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 | [SplitWorkspace and StatusStrip](components/workspace.html) | Size panes and read ordered entries | [Workspace](patterns/navigation.html#workspace) | wide, stacked, resized, empty |
 | [Object browser](components/object-browser.html) | Browse folders and preview a selection | [Folder layouts](patterns/navigation.html#object-browser) | cards, list, loading, empty, retry, preview, fallback |
 | [Object tree, Selectable and Splitter](components/object-tree.html) | Navigate paths and resize the pane | [Tree pane](patterns/navigation.html#object-tree) | selected, loading, empty, retry, actions, resizing |
+| [TimeConductor](components/time-conductor.html) | Choose a live reading or apply a fixed interval. | [Time](patterns/dashboard-time.html) | See states in example |
+| [ClockView](components/clock-view.html) | Show the same instant in two time zones. | [Time](patterns/dashboard-time.html) | See states in example |
+| [TimerView](components/timer-view.html) | Measure elapsed time or count down a duration. | [Time](patterns/dashboard-time.html) | See states in example |
 | [Workspace search](components/workspace-search.html) | Open one object or its annotation | [Search results](patterns/data-tables-and-lists.html#workspace-search) | empty, pending, active, failed, no matches, dismissed |
 | [Job picker](components/job-picker.html) | Pick the jobs a new job runs after, by title | open list, no matches | empty, picked, disabled |
 

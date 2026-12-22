@@ -652,6 +652,24 @@
       ]
     },
     {
+      "id": "dashboard-time",
+      "not_applicable": {
+        "loading": "The host supplies the initial reading synchronously.",
+        "empty": "Every clock starts with a reading.",
+        "error": "The invalid interval appears alongside valid examples."
+      },
+      "kind": "page",
+      "title": "Dashboard time",
+      "states": [
+        "default"
+      ],
+      "requirements": [
+        "L2-220",
+        "L2-055",
+        "L2-056"
+      ]
+    },
+    {
       "id": "workspace-search",
       "kind": "page",
       "title": "Workspace search",

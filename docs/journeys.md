@@ -31,6 +31,8 @@
 
 ## Stream C — Shared components
 
+[Dashboard time](issues/220-cupola-time.md) (2 days, 100% complete) lets dashboard users distinguish live and fixed ranges and track durations. No existing journey estimate changes.
+
 [221 — Selection inspector](issues/221-cupola-inspectors.md) lets workspace users inspect readings, annotate items and bind conditional styles (3 days, 100% complete). No route estimates change.
 
 [217 — Split workspace](issues/217-cupola-shell.md) gives future workspace users independent pane sizing and ordered status updates (3 days, 100% complete). Existing route estimates are unchanged.

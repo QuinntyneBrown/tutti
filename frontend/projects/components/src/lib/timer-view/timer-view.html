@@ -1,0 +1,19 @@
+<div class="timer-view">
+  <div>
+    <span role="status"
+      >{{ durationMs() === null ? 'Elapsed' : 'Remaining' }} · {{ status() }}</span
+    >
+    <div class="timer-view__value" role="timer">{{ display() }}</div>
+  </div>
+  <div class="timer-view__actions">
+    <button
+      tutti-button
+      variant="primary"
+      (click)="act(status() === 'Running' ? 'pause' : 'start')"
+    >
+      {{ status() === 'Running' ? 'Pause' : 'Start' }}
+    </button>
+    <button tutti-button [disabled]="status() === 'Stopped'" (click)="act('stop')">Stop</button>
+    <button tutti-button (click)="act('restart')">Restart</button>
+  </div>
+</div>
