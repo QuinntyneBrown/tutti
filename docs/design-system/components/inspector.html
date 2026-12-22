@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Selection inspector — Tutti design system</title>
+<meta name="description" content="Inspect data and annotate a selected item.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="../tokens/tokens.css">
+<link rel="stylesheet" href="../assets/components.css">
+<link rel="stylesheet" href="../assets/ds.css">
+<link rel="stylesheet" href="../assets/inspector.css">
+</head>
+<body id="top">
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="ds-shell">
+  <nav class="ds-nav" aria-label="Design system">
+    <div class="ds-nav__brand"><a href="../index.html">Tutti DS</a><button class="ds-theme-toggle" type="button" aria-pressed="false">☾ Dark</button></div>
+    <details open><summary>Foundations</summary><ul><li><a href="../foundations/color.html">Color</a></li><li><a href="../foundations/typography.html">Typography</a></li><li><a href="../foundations/spacing.html">Spacing</a></li><li><a href="../foundations/layout.html">Layout</a></li><li><a href="../foundations/elevation.html">Elevation</a></li><li><a href="../foundations/shape.html">Shape</a></li><li><a href="../foundations/motion.html">Motion</a></li><li><a href="../foundations/iconography.html">Iconography</a></li><li><a href="../foundations/theming.html">Theming</a></li><li><a href="../foundations/responsive.html">Responsive</a></li><li><a href="../foundations/accessibility.html">Accessibility</a></li><li><a href="../foundations/content.html">Content</a></li></ul></details>
+    <details open><summary>Components</summary><ul><li><a href="../components/button.html">Button</a></li><li><a href="../components/button-group.html">Button group</a></li><li><a href="../components/segmented-control.html">Segmented control</a></li><li><a href="../components/theme-toggle.html">Theme toggle</a></li><li><a href="../components/link.html">Link</a></li><li><a href="../components/menu.html">Menu</a></li><li><a href="../components/number-field.html">Number field</a></li><li><a href="../components/text-field.html">Text field</a></li><li><a href="../components/textarea.html">Textarea</a></li><li><a href="../components/select.html">Select</a></li><li><a href="../components/checkbox.html">Checkbox</a></li><li><a href="../components/radio-group.html">Radio group</a></li><li><a href="../components/switch.html">Switch</a></li><li><a href="../components/form-field.html">Form field</a></li><li><a href="../components/form-layout.html">Form layout</a></li><li><a href="../components/tag-input.html">Tag input</a></li><li><a href="../components/workspace-search.html">Workspace search</a></li><li><a href="../components/job-picker.html">Job picker</a></li><li><a href="../components/top-bar.html">Top bar</a></li><li><a href="../components/sync-pill.html">Sync pill</a></li><li><a href="../components/status-tabs.html">Status tabs</a></li><li><a href="../components/inspector.html" aria-current="page">Selection inspector</a></li><li><a href="../components/sidebar-navigation.html">Sidebar navigation</a></li><li><a href="../components/tabs.html">Tabs</a></li><li><a href="../components/breadcrumb.html">Breadcrumb</a></li><li><a href="../components/pagination.html">Pagination</a></li><li><a href="../components/skip-link.html">Skip link</a></li><li><a href="../components/card.html">Card</a></li><li><a href="../components/dialog.html">Dialog</a></li><li><a href="../components/drawer.html">Drawer</a></li><li><a href="../components/tooltip.html">Tooltip</a></li><li><a href="../components/divider.html">Divider</a></li><li><a href="../components/layout.html">Layout primitives</a></li><li><a href="../components/table.html">Table</a></li><li><a href="../components/list.html">List</a></li><li><a href="../components/description-list.html">Description list</a></li><li><a href="../components/avatar.html">Avatar</a></li><li><a href="../components/badge.html">Badge</a></li><li><a href="../components/chip.html">Chip</a></li><li><a href="../components/kind-tag.html">Kind tag</a></li><li><a href="../components/priority-tag.html">Priority tag</a></li><li><a href="../components/status-label.html">Status label</a></li><li><a href="../components/steps.html">Steps</a></li><li><a href="../components/status-track.html">Status track</a></li><li><a href="../components/status-dot.html">Status dot</a></li><li><a href="../components/meter.html">Meter</a></li><li><a href="../components/slots.html">Slots</a></li><li><a href="../components/latency.html">Latency</a></li><li><a href="../components/code-block.html">Code block and output</a></li><li><a href="../components/toast.html">Toast</a></li><li><a href="../components/banner.html">Banner</a></li><li><a href="../components/alert.html">Alert</a></li><li><a href="../components/inline-message.html">Inline message</a></li><li><a href="../components/progress.html">Progress bar</a></li><li><a href="../components/spinner.html">Spinner</a></li><li><a href="../components/skeleton.html">Skeleton</a></li><li><a href="../components/empty-state.html">Empty state</a></li><li><a href="../components/entry-list.html">Entry list</a></li><li><a href="../components/error-page.html">Error page</a></li><li><a href="../components/brand-lockup.html">Brand lockup</a></li><li><a href="../components/network-ring.html">Network ring</a></li><li><a href="../components/computers-table.html">Computers table</a></li><li><a href="../components/job-list.html">Job list</a></li><li><a href="../components/toolbar.html">Job filters</a></li><li><a href="../components/activity-feed.html">Activity feed</a></li><li><a href="../components/output-log.html">Output log</a></li><li><a href="../components/settings-parts.html">Settings parts</a></li><li><a href="../components/settings-layout.html">Settings layout</a></li><li><a href="../components/settings-section.html">Settings section</a></li><li><a href="../components/address-field.html">Address field</a></li><li><a href="../components/access-list.html">Access list</a></li><li><a href="../components/page-layout.html">Page layout</a></li><li><a href="../components/schema-check.html">Schema check</a></li><li><a href="../components/callback-status.html">Callback status</a></li><li><a href="../components/copy-button.html">Copy button</a></li><li><a href="../components/token-status.html">Token status</a></li><li><a href="../components/consent-list.html">Consent list</a></li><li><a href="../components/welcome-parts.html">Welcome parts</a></li></ul></details>
+    <details open><summary>Patterns</summary><ul><li><a href="../patterns/forms.html">Forms</a></li><li><a href="../patterns/feedback-and-loading.html">Feedback and loading</a></li><li><a href="../patterns/empty-and-error-states.html">Empty and error states</a></li><li><a href="../patterns/navigation.html">Navigation and page structure</a></li><li><a href="../patterns/dialogs-and-overlays.html">Dialogs and overlays</a></li><li><a href="../patterns/data-tables-and-lists.html">Data tables and lists</a></li><li><a href="../patterns/notifications.html">Notifications</a></li><li><a href="../patterns/content-and-tone.html">Content and tone</a></li></ul></details>
+  </nav>
+  <main id="main" class="ds-main">
+<header class="ds-header"><p class="ds-kicker">Workspace</p><h1>Selection inspector</h1>
+<p class="ds-lead">Review a reading or image and save a tagged observation against the item in view.</p></header>
+<section id="overview"><h2>Overview</h2>
+<p>Use the inspector beside a tree or object list when people need to check an item and record a finding without leaving the workspace. The host owns the selection and saves each change.</p></section>
+<section id="anatomy"><h2>Anatomy</h2>
+<p>The item name anchors the reading, properties and elements. Annotations follow the evidence. The final controls choose a condition set and edit the default and conditional styles.</p>
+<section class="inspector" aria-label="Build latency example"><h2>Build latency</h2>
+<strong>42.00 ms</strong><svg viewBox="0 0 200 40" aria-label="Latency trend" role="img"><polyline points="0,36 40,22 80,27 120,4 160,20 200,14" stroke="currentColor" fill="none" stroke-width="2"/></svg>
+<dl><dt>Peer</dt><dd>Studio</dd></dl><b>Elements</b><ul><li>Worker 1</li></ul>
+<h3>Annotations</h3><p>First run · #build</p>
+<label>New annotation<textarea></textarea></label>
+<label>Tags<input placeholder="Press Enter to add"></label>
+<button class="btn btn--primary">Add annotation</button>
+
+<h3>Conditional styles</h3><label><input type="checkbox" checked> Enabled</label>
+<label>Condition set<select><option>Latency</option></select></label>
+<b>Default</b><div><button class="btn">Background · inherit</button> <button class="btn">Border · inherit</button> <button class="btn">Text · inherit</button></div>
+<b>Slow</b><div><button class="btn">Background · inherit</button> <button class="btn">Border · warning</button> <button class="btn">Text · inherit</button></div></section>
+</section>
+<section id="variants"><h2>Variants</h2>
+<p>Show the latest numeric value with its unit and up to 30 recent samples. For imagery provide a source and meaningful alternative text. Omit the preview for items with metadata alone.</p></section>
+<section id="sizes"><h2>Sizes</h2>
+<p>The panel fills its column up to 26rem. Keep the controls at their standard medium height and reserve one line above the trend for the latest value.</p></section>
+<section id="states"><h2>States</h2>
+<p>Prompt for a selection when empty. The host handles loading. While saving, pause edits and show progress. Rejection keeps the draft available for retry. Changing the item or data kind starts a fresh draft.</p>
+<p><a href="../../mocks/pages/inspector/default.html">Default</a> · <a href="../../mocks/pages/inspector/image.html">Image</a> · <a href="../../mocks/pages/inspector/empty.html">Empty</a> · <a href="../../mocks/pages/inspector/saving.html">Saving</a> · <a href="../../mocks/pages/inspector/error.html">Error</a> · <a href="../../mocks/pages/inspector/loading.html">Loading</a></p></section>
+<section id="responsive"><h2>Responsive layout</h2>
+<p>Keep one column and let the style controls wrap. The chart and image follow the panel width. On wide screens keep the panel narrow enough to leave room for the selected object.</p></section>
+<section id="theming"><h2>Theming</h2>
+<p>Use the surface color in both themes. Keep the trend in the brand color and retain the name of each tone beside its property so changes remain clear without color.</p></section>
+<section id="accessibility"><h2>Accessibility</h2>
+
+<p>Use Enter or comma to commit tags and Backspace on an empty input to remove the last. Tab to each action and press Space. Actions pause during a save.</p>
+<p>Name the trend with the latest reading. Announce progress as a status and a failed save as an alert. Keep keyboard focus visible and avoid animating sample updates.</p></section>
+<section id="content"><h2>Content</h2>
+<p>Use the object name as the heading, include units with measured values and show a dash for a missing reading. Choose tags that will help another person find the annotation.</p></section>
+<section id="do-dont"><h2>Do and don’t</h2>
+<p><strong>Do</strong> keep the same item ID when refreshing samples so a draft survives. <strong>Don’t</strong> reuse an ID for a different object or show an unconfirmed style as saved.</p></section>
+<section id="tokens"><h2>Tokens</h2>
+<p>Use <code>--space-4</code> for padding, <code>--space-3</code> between groups and <code>--space-2</code> between actions. Pair <code>--color-bg-surface</code> with <code>--radius-md</code>. Use <code>--font-family-mono</code> for values and <code>--color-brand</code> for the trend.</p></section>
+<section id="code"><h2>Usage</h2>
+<pre><code>import { SelectionInspector, InspectorItem, InspectorEdit } from '@tutti/components'
+
+item: InspectorItem = {
+  id: 'studio', name: 'Build latency',
+  data: { kind: 'numeric', samples: [38, 42], unit: 'ms' },
+  sets: [{ id: 'load', label: 'Latency', conditions: [{ id: 'slow', label: 'Slow' }] }]
+}
+save = (edit: InspectorEdit) =&gt; this.store.apply(edit)
+
+&lt;tutti-selection-inspector [selection]="item" [save]="save" /&gt;</code></pre>
+<h3>Inputs and changes</h3>
+<p>Pass an immutable selection or null. Give each item a stable id and name. Optional properties are term/value strings, elements are names and annotations contain text and tags. Numeric samples run oldest first, with optional digits (default 2) and unit. For an image pass { kind: 'image', src, alt }. For metadata alone omit data.</p>
+<p>Supply sets with unique nonempty IDs. setId selects a set, enabled activates styling and styles lists { conditionId, background, border, text } overrides. Use null for the default condition. Cycle each property through inherit, success, warning and danger.</p>
+<p>The required save callback replaces event outputs. It receives id and a kind of annotation (text and tags), bind (setId or null), enable (enabled) or style (setId, conditionId, property and tone). Return a Promise&lt;void&gt;. Publish confirmed changes as a new selection object. Reject to retain the draft. A new ID or data kind clears local state.</p>
+</section>
+<section id="sources"><h2>Sources</h2>
+<p><a href="../../issues/221-cupola-inspectors.md">Issue 221</a> · <a href="../../detailed-designs/web-ui/selection-inspector/README.md">Selection inspector design</a> · <a href="../../../frontend/projects/components/src/lib/selection-inspector/selection-inspector.ts">Angular implementation</a></p></section>
+  </main>
+</div>
+<script src="../assets/ds.js"></script>
+</body>
+</html>

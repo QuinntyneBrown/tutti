@@ -31,6 +31,8 @@
 
 ## Stream C — Shared components
 
+[221 — Selection inspector](issues/221-cupola-inspectors.md) lets workspace users inspect readings, annotate items and bind conditional styles (3 days, 100% complete). No route estimates change.
+
 [217 — Split workspace](issues/217-cupola-shell.md) gives future workspace users independent pane sizing and ordered status updates (3 days, 100% complete). Existing route estimates are unchanged.
 
 [218 — Folder browsing](issues/218-cupola-browse.md) lets users preview a child and return to the selected row or card (3 days, 100% complete). No existing route or estimate changes.

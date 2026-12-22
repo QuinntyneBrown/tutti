@@ -1,0 +1,49 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+.inspector {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  max-width: 26rem;
+  margin: auto;
+  padding: var(--space-4);
+  background: var(--color-bg-surface);
+  border-radius: var(--radius-md);
+  overflow-wrap: anywhere;
+
+  h2,
+  h3,
+  p {
+    margin: 0;
+  }
+  h2 {
+    font: var(--text-h4);
+  }
+  h3 {
+    font: var(--text-body-lg);
+  }
+  img,
+  svg {
+    width: 100%;
+    color: var(--color-brand);
+  }
+  [role='alert'] {
+    color: var(--color-danger-fg);
+  }
+  &__value {
+    font: 500 var(--font-size-2xl) var(--font-family-mono);
+  }
+  &__styles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  button[tutti-button] {
+    white-space: normal;
+    max-width: 100%;
+    height: auto;
+    min-height: var(--control-height-md);
+  }
+}

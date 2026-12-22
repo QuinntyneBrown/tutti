@@ -669,6 +669,24 @@
         "L2-055",
         "L2-056"
       ]
+    },
+    {
+      "id": "inspector",
+      "kind": "page",
+      "title": "Selection inspector",
+      "states": [
+        "default",
+        "image",
+        "empty",
+        "saving",
+        "error",
+        "loading"
+      ],
+      "requirements": [
+        "L2-221",
+        "L2-055",
+        "L2-056"
+      ]
     }
   ]
 }

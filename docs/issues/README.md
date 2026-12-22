@@ -310,7 +310,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 218 | [Browse folders and preview selected objects](218-cupola-browse.md) | Slice | Completed |
 | 219 | [Search objects and annotations from the workspace](219-cupola-search.md) | Slice | Completed |
 | 220 | [Display live and fixed time with clocks and timers](220-cupola-time.md) | Slice | Open |
-| 221 | [Inspect and annotate selected items in Tutti panels](221-cupola-inspectors.md) | Slice | Open |
+| 221 | [Inspect and annotate selected items in Tutti panels](221-cupola-inspectors.md) | Slice | Completed |
 | 222 | [Inspect streaming rows and configure table columns](222-cupola-table.md) | Slice | Open |
 | 223 | [Show latest values in tables and flowing columns](223-cupola-latest.md) | Slice | Open |
 | 224 | [Explore live plots with legends and a shared cursor](224-cupola-plots.md) | Slice | Open |

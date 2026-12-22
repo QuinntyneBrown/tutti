@@ -1,6 +1,6 @@
 # 221 — Inspect and annotate selected items in Tutti panels
 
-**Status:** Open · **Type:** Slice · **Journey:** n/a · **Effort:** 3 days
+**Status:** Completed · **Type:** Slice · **Journey:** n/a · **Effort:** 3 days
 
 ## Goal
 
@@ -8,7 +8,7 @@ Let users inspect properties, elements, numeric and image data, annotations and 
 
 ## Requirements
 
-- To be added (L2-NNN) — define the missing library behaviour during implementation.
+- [L2-221 — Selection inspector](../specs/L2.md#l2-221-selection-inspector)
 - [L2-055 — Responsive layouts](../specs/L2.md#l2-055-responsive-layouts)
 - [L2-056 — Accessibility](../specs/L2.md#l2-056-accessibility)
 
@@ -16,7 +16,7 @@ Let users inspect properties, elements, numeric and image data, annotations and 
 
 - [Tutti design system and app shell](../detailed-designs/web-ui/design-system-and-shell/README.md)
 - [Tutti component catalog](../design-system/README.md#components) and [visual examples](../design-system/index.html)
-- Detailed design for the additions is to be written during implementation.
+- [Magic Patterns · Tutti App](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=nGedjJfBngnVtktnDQihUc) · [Mocks](../mocks/pages/inspector/default.html) · [Catalog and API](../design-system/components/inspector.html) · [Detailed design](../detailed-designs/web-ui/selection-inspector/README.md)
 
 ## Source and dependencies
 
@@ -36,15 +36,15 @@ Let users inspect properties, elements, numeric and image data, annotations and 
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI)
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI)
+- [x] 4. HTML mocks match the design (UI)
+- [x] 5. Design system updated (UI)
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
-Track shared library work under Stream C. Review journey impact when implementing this slice.
+Stream C only. No route changes. The mocks use the shared Studio header and mock navigation for the six design states. [Consumer tests](../../frontend/projects/components/src/lib/selection-inspector/selection-inspector.spec.ts) failed first on the missing export. Chromium checked the built package at 320 and 2560 px in both themes with reduced motion, focus, keyboard tag entry, pointer actions and no serious or critical axe findings.

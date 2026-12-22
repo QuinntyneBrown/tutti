@@ -1,0 +1,7 @@
+@startuml
+Host -> Inspector : select A
+Inspector -> Host : save A
+Host -> Inspector : select B
+Host --> Inspector : reject A
+Inspector -> Inspector : leave B unchanged
+@enduml

@@ -52,6 +52,7 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 | [Form field](components/form-field.html) | Label, control, help or error | required, optional, with help, with error | default, invalid, disabled |
 | [Form layout](components/form-layout.html) | Fields in a dialog: rows, gaps, actions | one column, form rows | submitting, failed |
 | [Tag input](components/tag-input.html) | Capabilities and labels as removable mono tags | with help, with warning | empty, focus, disabled |
+| [SelectionInspector](components/inspector.html) | Inspect and annotate an item | [Workspace](patterns/navigation.html#inspector) | empty, reading, image, saving, rejected |
 | [SplitWorkspace and StatusStrip](components/workspace.html) | Size panes and read ordered entries | [Workspace](patterns/navigation.html#workspace) | wide, stacked, resized, empty |
 | [Object browser](components/object-browser.html) | Browse folders and preview a selection | [Folder layouts](patterns/navigation.html#object-browser) | cards, list, loading, empty, retry, preview, fallback |
 | [Object tree, Selectable and Splitter](components/object-tree.html) | Navigate paths and resize the pane | [Tree pane](patterns/navigation.html#object-tree) | selected, loading, empty, retry, actions, resizing |

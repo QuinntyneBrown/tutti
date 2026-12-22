@@ -97,6 +97,14 @@ Cupola autocomplete emits editable text. JobPicker chooses multiple jobs, so Sug
 
 [L2-214](../specs/L2.md#l2-214-local-field-choices) · [Public exports](../../frontend/projects/components/src/lib/public-forms.ts) · [Acceptance fixture](../../frontend/projects/tutti/src/app/local-fields.spec.ts) · [SuggestionField](../design-system/components/suggestion-field.html) · [LocalDateTime](../design-system/components/local-date-time.html) · [FileField](../design-system/components/file-field.html) · [DestinationPicker](../design-system/components/destination-picker.html)
 
+### Selection inspector (221)
+
+Cupola’s data-visualization view routes by image hint. SelectionInspector uses a typed image or numeric snapshot and keeps the numeric view’s 30-point trend and two-decimal default. The host provides updates and image descriptions. Elements and properties stay with List, ListItem, DescriptionList and Fact as above. ObjectBrowser previews a child without editing it.
+
+Cupola’s annotations view searches registered tags. Reuse TagInput for free entry and removal without adding a suggestion service. The inspector targets notes by ID and keeps drafts on rejection. The styles view loads a condition set and persists palette changes directly. Tutti uses Select, Switch and Button to request a binding, enablement or a semantic background, border or text tone per condition. The host owns confirmation and storage.
+
+[L2-221](../specs/L2.md#l2-221-selection-inspector) · [Public exports](../../frontend/projects/components/src/lib/public-data.ts) · [Catalog](../design-system/components/inspector.html) · [Acceptance fixture](../../frontend/projects/components/src/lib/selection-inspector/selection-inspector.spec.ts)
+
 ## Child issues
 
 - [x] [213 — Add numeric entry alongside existing Tutti form controls](213-cupola-numeric-field.md) (1 day)
@@ -107,7 +115,7 @@ Cupola autocomplete emits editable text. JobPicker chooses multiple jobs, so Sug
 - [x] [218 — Browse folders and preview selected objects](218-cupola-browse.md) (3 days)
 - [x] [219 — Search objects and annotations from the workspace](219-cupola-search.md) (2 days)
 - [ ] [220 — Display live and fixed time with clocks and timers](220-cupola-time.md) (2 days)
-- [ ] [221 — Inspect and annotate selected items in Tutti panels](221-cupola-inspectors.md) (3 days)
+- [x] [221 — Inspect and annotate selected items in Tutti panels](221-cupola-inspectors.md) (3 days)
 - [ ] [222 — Inspect streaming rows and configure table columns](222-cupola-table.md) (3 days)
 - [ ] [223 — Show latest values in tables and flowing columns](223-cupola-latest.md) (2 days)
 - [ ] [224 — Explore live plots with legends and a shared cursor](224-cupola-plots.md) (3 days)

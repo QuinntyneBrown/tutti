@@ -18,3 +18,4 @@ export * from './network-ring/network-ring';
 export * from './computers-table/computers-table';
 export * from './job-list/job-list';
 export * from './activity-feed/activity-feed';
+export * from './selection-inspector/selection-inspector';

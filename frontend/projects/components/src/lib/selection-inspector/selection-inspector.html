@@ -1,0 +1,136 @@
+@if (selection(); as item) {
+  @for (draft of [session()]; track draft) {
+    <section class="inspector" [attr.aria-label]="item.name">
+      <h2>{{ item.name }}</h2>
+      @if (reading(); as value) {
+        <strong class="inspector__value">{{ value.label }}</strong>
+        @if (value.points) {
+          <svg
+            viewBox="0 0 200 40"
+            role="img"
+            [attr.aria-label]="item.name + ' trend, latest ' + value.label"
+          >
+            <polyline
+              [attr.points]="value.points"
+              stroke="currentColor"
+              fill="none"
+              stroke-width="2"
+            />
+          </svg>
+        }
+      } @else if (item.data?.kind === 'image') {
+        @if (item.data?.src) {
+          <img [src]="item.data!.src" [alt]="item.data!.alt" />
+        } @else {
+          —
+        }
+      }
+      @if (item.properties?.length) {
+        <dl tutti-description-list narrow>
+          @for (fact of item.properties; track $index) {
+            <div tutti-fact [term]="fact.term">{{ fact.value }}</div>
+          }
+        </dl>
+      }
+      @if (item.elements?.length) {
+        <h3>Elements</h3>
+        <ul tutti-list>
+          @for (name of item.elements; track $index) {
+            <li tutti-list-item [label]="name"></li>
+          }
+        </ul>
+      }
+      <h3>Annotations</h3>
+      @for (note of item.annotations; track $index) {
+        <p>
+          {{ note.text }}
+          @for (tag of note.tags; track $index) {
+            <span>#{{ tag }} </span>
+          }
+        </p>
+      } @empty {
+        <p>No annotations yet.</p>
+      }
+      <div>
+        New annotation
+        <tutti-textarea
+          ariaLabel="New annotation"
+          [rows]="2"
+          [(value)]="draft.text"
+          [disabled]="draft.pending()"
+        />
+      </div>
+      @for (version of [draft.revision()]; track version) {
+        <div>
+          Tags
+          <tutti-tag-input
+            ariaLabel="Tags"
+            placeholder="Press Enter to add"
+            [(value)]="draft.tags"
+            [disabled]="draft.pending()"
+          />
+        </div>
+      }
+      <button
+        tutti-button
+        variant="primary"
+        class="inspector__add"
+        [disabled]="!draft.text().trim() || draft.pending()"
+        (click)="annotate()"
+      >
+        Add annotation
+      </button>
+      @if (draft.pending()) {
+        <p role="status">Saving…</p>
+      }
+      @if (draft.failed()) {
+        <p role="alert">Could not save. Try again.</p>
+      }
+      <h3>Conditional styles</h3>
+      <tutti-switch
+        manual
+        label="Enabled"
+        [checked]="item.enabled ?? false"
+        [disabled]="draft.pending()"
+        (toggleRequest)="submit({ kind: 'enable', enabled: $event })"
+      />
+      <div>
+        Condition set
+        <tutti-select
+          #sets
+          ariaLabel="Condition set"
+          [options]="options()"
+          [value]="active()?.id ?? ''"
+          [disabled]="draft.pending()"
+          (change)="bind(sets, $event)"
+        />
+      </div>
+      @for (row of rows(); track row.id) {
+        <b>{{ row.label }}</b>
+        <div class="inspector__styles">
+          @for (cell of row.cells; track cell.property) {
+            <button
+              tutti-button
+              size="sm"
+              [disabled]="draft.pending()"
+              [attr.aria-label]="row.label + ' ' + cell.label + ' · ' + cell.tone"
+              (click)="
+                submit({
+                  kind: 'style',
+                  setId: active()?.id ?? null,
+                  conditionId: row.id,
+                  property: cell.property,
+                  tone: cell.next,
+                })
+              "
+            >
+              {{ cell.label }} · {{ cell.tone }}
+            </button>
+          }
+        </div>
+      }
+    </section>
+  }
+} @else {
+  <p>Select an item to inspect.</p>
+}

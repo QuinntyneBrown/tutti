@@ -1,0 +1,8 @@
+@startuml
+!include <C4/C4_Component>
+Component(view,"SelectionInspector","Angular")
+Component(rows,"List, DescriptionList, Fact","Angular")
+Component(fields,"TagInput, Textarea, Select, Switch, Button","Angular")
+Rel(view,rows,"Projects metadata")
+Rel(view,fields,"Collects edits")
+@enduml

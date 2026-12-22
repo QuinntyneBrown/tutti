@@ -1,0 +1,7 @@
+@startuml
+class SelectionInspector
+class InspectorItem
+class InspectorEdit
+SelectionInspector --> InspectorItem : reads
+SelectionInspector --> InspectorEdit : sends
+@enduml

@@ -1,0 +1,7 @@
+.inspector { display:grid; gap:var(--space-3); max-width:26rem; margin:auto; padding:var(--space-4); background:var(--color-bg-surface); border-radius:var(--radius-md); }
+.inspector :is(h2,h3,p,dl,ul) { margin:0; }
+.inspector strong { font: 500 1.5rem var(--font-family-mono); }
+.inspector svg { width:100%; color:var(--color-brand); }
+.inspector :is(textarea,select,input:not([type=checkbox])) { display:block; width:100%; box-sizing:border-box; background:var(--color-bg-canvas); color:inherit; border:1px solid currentColor; border-radius:var(--radius-md); padding:var(--space-2); }
+.inspector div { display:flex; flex-wrap:wrap; gap:var(--space-2); }
+.inspector dl { display:flex; justify-content:space-between; }
