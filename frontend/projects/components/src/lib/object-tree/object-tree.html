@@ -1,0 +1,37 @@
+<div class="object-tree" role="tree" [attr.aria-label]="label()">
+  @for (row of rows(); track row.key; let i = $index) {
+    <div
+      #item
+      role="treeitem"
+      class="object-tree__row"
+      [style.padding-left.px]="8 + 20 * (row.path.length - 1)"
+      [attr.aria-level]="row.path.length"
+      [attr.aria-posinset]="row.position"
+      [attr.aria-setsize]="row.count"
+      [attr.aria-selected]="row.key === selectedKey()"
+      [attr.aria-expanded]="row.node.branch ? !!row.branch : null"
+      [attr.tabindex]="tabKey() === row.key ? 0 : -1"
+      (focus)="focusKey.set(row.key)"
+      (keydown)="key($event, row, i)"
+      [tuttiSelectable]="row.path"
+      (selectionRequested)="selectionRequested.emit($event)"
+      (activated)="activate($event)"
+      (actions)="actions.emit($event)"
+    >
+      @if (row.node.branch) {
+        <span
+          class="object-tree__toggle"
+          aria-hidden="true"
+          (click)="$event.stopPropagation(); toggle(row)"
+          >{{ row.branch ? '⌄' : '›' }}</span
+        >
+      }
+      {{ row.node.label }}
+    </div>
+    @if (row.branch?.status) {
+      <div role="status" class="object-tree__status">{{ row.branch?.status }}</div>
+    }
+  } @empty {
+    <div role="status" class="object-tree__status">No objects</div>
+  }
+</div>

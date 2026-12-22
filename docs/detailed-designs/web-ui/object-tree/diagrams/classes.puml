@@ -1,0 +1,6 @@
+@startuml
+ObjectTree "1" o-- "*" TreeNode
+ObjectTree ..> Selectable
+Selectable ..> TreeActions
+Splitter : size
+@enduml

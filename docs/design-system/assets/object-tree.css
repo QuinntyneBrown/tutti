@@ -1,0 +1,11 @@
+.tree-demo { padding: var(--space-4); font: var(--font-size-sm) var(--font-family-sans); color: var(--color-fg-default); }
+.tree-demo__caption { font: var(--font-size-xs) var(--font-family-mono); }
+.tree-demo__pane { display:flex; max-width:100%; width:320px; background:var(--color-bg-surface); padding:var(--space-2); border-radius:var(--radius-md); box-sizing:border-box; }
+.tree-demo__pane--resize { width:264px; }
+.tree-demo__rows { flex:1; min-width:0; }
+.tree-demo__row { padding:var(--space-2); line-height:20px; border-radius:var(--radius-sm-md); overflow-wrap:anywhere; }
+.tree-demo__row--child { padding-left:28px; }
+.tree-demo__row--selected { font-weight:600; background:var(--color-accent-subtle); box-shadow:inset 3px 0 var(--color-accent); }
+.tree-demo__handle { width:24px; display:grid; place-items:center; }
+.tree-demo__handle::before { content:""; width:3px; height:32px; border-radius:var(--radius-sm); background:var(--color-fg-muted); }
+.tree-demo__pane--resize .tree-demo__handle { outline:2px solid var(--color-focus-ring); }

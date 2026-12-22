@@ -53,6 +53,24 @@
       ]
     },
     {
+      "id": "object-tree",
+      "kind": "page",
+      "title": "Object tree",
+      "states": [
+        "default",
+        "loading",
+        "empty",
+        "error",
+        "actions",
+        "resize"
+      ],
+      "requirements": [
+        "L2-216",
+        "L2-055",
+        "L2-056"
+      ]
+    },
+    {
       "id": "workflows",
       "kind": "page",
       "title": "Workflows",

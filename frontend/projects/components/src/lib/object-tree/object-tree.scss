@@ -1,0 +1,43 @@
+:host {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+.object-tree {
+  overflow: auto;
+  background: var(--color-bg-surface);
+  color: var(--color-fg-default);
+  font: var(--font-size-sm)/1.4 var(--font-family-sans);
+}
+.object-tree__row,
+.object-tree__status {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  overflow-wrap: anywhere;
+  border-radius: var(--radius-sm-md);
+}
+.object-tree__row {
+  cursor: pointer;
+  &:hover {
+    background: var(--color-bg-subtle-hover);
+  }
+  &[aria-selected='true'] {
+    font-weight: 600;
+    background: var(--color-accent-subtle);
+    box-shadow: inset 3px 0 var(--color-accent);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: -2px;
+  }
+}
+.object-tree__toggle {
+  flex: 0 0 var(--space-6);
+  line-height: 36px;
+  text-align: center;
+}
+.object-tree__status {
+  padding-inline: var(--space-6);
+  color: var(--color-fg-muted);
+}

@@ -1,0 +1,3 @@
+@startuml
+[Browser workspace] --> [Angular library] : roots and bounds
+@enduml

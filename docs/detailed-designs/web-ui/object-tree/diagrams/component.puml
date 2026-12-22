@@ -1,0 +1,5 @@
+@startuml
+[Host] --> [ObjectTree]
+[ObjectTree] --> [Selectable]
+[Host] --> [Splitter]
+@enduml

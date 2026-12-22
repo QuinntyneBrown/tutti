@@ -1,0 +1,5 @@
+@startuml
+User -> Splitter : drag or key
+Splitter -> Splitter : clamp
+Splitter -> Host : sizeChange
+@enduml

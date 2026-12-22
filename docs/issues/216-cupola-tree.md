@@ -1,6 +1,6 @@
 # 216 — Navigate an object tree and resize its pane
 
-**Status:** Open · **Type:** Slice · **Journey:** n/a · **Effort:** 3 days
+**Status:** Completed · **Type:** Slice · **Journey:** n/a · **Effort:** 3 days
 
 ## Goal
 
@@ -8,7 +8,7 @@ Let users expand a hierarchy, act on a specific path and adjust the navigation p
 
 ## Requirements
 
-- To be added (L2-NNN) — define the missing library behaviour during implementation.
+- [L2-216 — Object tree navigation](../specs/L2.md#l2-216-object-tree-navigation)
 - [L2-055 — Responsive layouts](../specs/L2.md#l2-055-responsive-layouts)
 - [L2-056 — Accessibility](../specs/L2.md#l2-056-accessibility)
 
@@ -16,7 +16,8 @@ Let users expand a hierarchy, act on a specific path and adjust the navigation p
 
 - [Tutti design system and app shell](../detailed-designs/web-ui/design-system-and-shell/README.md)
 - [Tutti component catalog](../design-system/README.md#components) and [visual examples](../design-system/index.html)
-- Detailed design for the additions is to be written during implementation.
+- [Tutti App · Object tree and splitter](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=u7KCU2HthPnEhGU1o7n3DB)
+- [Six mock states](../mocks/pages/object-tree/default.html) · [Catalog and API](../design-system/components/object-tree.html) · [Detailed design](../detailed-designs/web-ui/object-tree/README.md)
 
 ## Source and dependencies
 
@@ -35,15 +36,15 @@ Let users expand a hierarchy, act on a specific path and adjust the navigation p
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI)
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI)
+- [x] 4. HTML mocks match the design (UI)
+- [x] 5. Design system updated (UI)
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
-Track shared library work under Stream C. Review journey impact when implementing this slice.
+Stream C only. No route or journey changes. The [public fixture](../../frontend/projects/components/src/lib/object-tree/object-tree.spec.ts) failed first on missing exports. Chromium exercised the compiled fixture in dark and light at 320 and 2560 px with reduced motion, keyboard selection, captured drag and axe checks. The mock bar switches between the design’s examples. The consuming host owns contextual commands and multi-selection.

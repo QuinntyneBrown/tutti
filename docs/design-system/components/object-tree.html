@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Object tree and splitter — Tutti design system</title>
+<meta name="description" content="Navigate groups, open a specific path and resize the object pane.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="../tokens/tokens.css">
+<link rel="stylesheet" href="../assets/components.css">
+<link rel="stylesheet" href="../assets/ds.css">
+<link rel="stylesheet" href="../assets/object-tree.css">
+</head>
+<body id="top">
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="ds-shell">
+  <nav class="ds-nav" aria-label="Design system">
+    <div class="ds-nav__brand"><a href="../index.html">Tutti DS</a><button class="ds-theme-toggle" type="button" aria-pressed="false">☾ Dark</button></div>
+    <details open><summary>Foundations</summary><ul><li><a href="../foundations/color.html">Color</a></li><li><a href="../foundations/typography.html">Typography</a></li><li><a href="../foundations/spacing.html">Spacing</a></li><li><a href="../foundations/layout.html">Layout</a></li><li><a href="../foundations/elevation.html">Elevation</a></li><li><a href="../foundations/shape.html">Shape</a></li><li><a href="../foundations/motion.html">Motion</a></li><li><a href="../foundations/iconography.html">Iconography</a></li><li><a href="../foundations/theming.html">Theming</a></li><li><a href="../foundations/responsive.html">Responsive</a></li><li><a href="../foundations/accessibility.html">Accessibility</a></li><li><a href="../foundations/content.html">Content</a></li></ul></details>
+    <details open><summary>Components</summary><ul><li><a href="../components/button.html">Button</a></li><li><a href="../components/button-group.html">Button group</a></li><li><a href="../components/segmented-control.html">Segmented control</a></li><li><a href="../components/theme-toggle.html">Theme toggle</a></li><li><a href="../components/link.html">Link</a></li><li><a href="../components/menu.html">Menu</a></li><li><a href="../components/number-field.html">Number field</a></li><li><a href="../components/text-field.html">Text field</a></li><li><a href="../components/textarea.html">Textarea</a></li><li><a href="../components/select.html">Select</a></li><li><a href="../components/checkbox.html">Checkbox</a></li><li><a href="../components/radio-group.html">Radio group</a></li><li><a href="../components/switch.html">Switch</a></li><li><a href="../components/form-field.html">Form field</a></li><li><a href="../components/form-layout.html">Form layout</a></li><li><a href="../components/tag-input.html">Tag input</a></li><li><a href="../components/workspace-search.html">Workspace search</a></li><li><a href="../components/job-picker.html">Job picker</a></li><li><a href="../components/top-bar.html">Top bar</a></li><li><a href="../components/sync-pill.html">Sync pill</a></li><li><a href="../components/status-tabs.html">Status tabs</a></li><li><a aria-current="page" href="../components/object-tree.html">Object tree and splitter</a></li><li><a href="../components/sidebar-navigation.html">Sidebar navigation</a></li><li><a href="../components/tabs.html">Tabs</a></li><li><a href="../components/breadcrumb.html">Breadcrumb</a></li><li><a href="../components/pagination.html">Pagination</a></li><li><a href="../components/skip-link.html">Skip link</a></li><li><a href="../components/card.html">Card</a></li><li><a href="../components/dialog.html">Dialog</a></li><li><a href="../components/drawer.html">Drawer</a></li><li><a href="../components/tooltip.html">Tooltip</a></li><li><a href="../components/divider.html">Divider</a></li><li><a href="../components/layout.html">Layout primitives</a></li><li><a href="../components/table.html">Table</a></li><li><a href="../components/list.html">List</a></li><li><a href="../components/description-list.html">Description list</a></li><li><a href="../components/avatar.html">Avatar</a></li><li><a href="../components/badge.html">Badge</a></li><li><a href="../components/chip.html">Chip</a></li><li><a href="../components/kind-tag.html">Kind tag</a></li><li><a href="../components/priority-tag.html">Priority tag</a></li><li><a href="../components/status-label.html">Status label</a></li><li><a href="../components/steps.html">Steps</a></li><li><a href="../components/status-track.html">Status track</a></li><li><a href="../components/status-dot.html">Status dot</a></li><li><a href="../components/meter.html">Meter</a></li><li><a href="../components/slots.html">Slots</a></li><li><a href="../components/latency.html">Latency</a></li><li><a href="../components/code-block.html">Code block and output</a></li><li><a href="../components/toast.html">Toast</a></li><li><a href="../components/banner.html">Banner</a></li><li><a href="../components/alert.html">Alert</a></li><li><a href="../components/inline-message.html">Inline message</a></li><li><a href="../components/progress.html">Progress bar</a></li><li><a href="../components/spinner.html">Spinner</a></li><li><a href="../components/skeleton.html">Skeleton</a></li><li><a href="../components/empty-state.html">Empty state</a></li><li><a href="../components/entry-list.html">Entry list</a></li><li><a href="../components/error-page.html">Error page</a></li><li><a href="../components/brand-lockup.html">Brand lockup</a></li><li><a href="../components/network-ring.html">Network ring</a></li><li><a href="../components/computers-table.html">Computers table</a></li><li><a href="../components/job-list.html">Job list</a></li><li><a href="../components/toolbar.html">Job filters</a></li><li><a href="../components/activity-feed.html">Activity feed</a></li><li><a href="../components/output-log.html">Output log</a></li><li><a href="../components/settings-parts.html">Settings parts</a></li><li><a href="../components/settings-layout.html">Settings layout</a></li><li><a href="../components/settings-section.html">Settings section</a></li><li><a href="../components/address-field.html">Address field</a></li><li><a href="../components/access-list.html">Access list</a></li><li><a href="../components/page-layout.html">Page layout</a></li><li><a href="../components/schema-check.html">Schema check</a></li><li><a href="../components/callback-status.html">Callback status</a></li><li><a href="../components/copy-button.html">Copy button</a></li><li><a href="../components/token-status.html">Token status</a></li><li><a href="../components/consent-list.html">Consent list</a></li><li><a href="../components/welcome-parts.html">Welcome parts</a></li></ul></details>
+    <details open><summary>Patterns</summary><ul><li><a href="../patterns/forms.html">Forms</a></li><li><a href="../patterns/feedback-and-loading.html">Feedback and loading</a></li><li><a href="../patterns/empty-and-error-states.html">Empty and error states</a></li><li><a href="../patterns/navigation.html">Navigation and page structure</a></li><li><a href="../patterns/dialogs-and-overlays.html">Dialogs and overlays</a></li><li><a href="../patterns/data-tables-and-lists.html">Data tables and lists</a></li><li><a href="../patterns/notifications.html">Notifications</a></li><li><a href="../patterns/content-and-tone.html">Content and tone</a></li></ul></details>
+  </nav>
+  <main id="main" class="ds-main">
+    <header class="ds-header">
+      <p class="ds-kicker">Component · Navigation</p>
+      <h1>Object tree and splitter</h1>
+      <p class="ds-lead">Browse groups and open an object by its full path. Drag the separator to make more room for long names.</p>
+    </header>
+    <section class="ds-section" id="overview">
+      <h2>Overview</h2>
+      <p>Use this pane when a job can belong to several groups. Opening Studio / job-42 selects that occurrence. Moving focus into Archive leaves the Studio selection intact.</p>
+    </section>
+    <section class="ds-section" id="anatomy">
+      <h2>Anatomy</h2>
+      <p>The disclosure opens a branch. The indented label opens the object. The tinted row marks the current selection. A vertical grip sets the pane width.</p>
+      <div class="tree-demo">
+        <h3>Tutti · Objects</h3>
+        <p class="tree-demo__caption">Studio / job-42</p>
+        <div class="tree-demo__pane">
+          <div class="tree-demo__rows">
+            <div class="tree-demo__row">⌄　Studio</div>
+            <div class="tree-demo__row tree-demo__row--child tree-demo__row--selected">job-42</div>
+            <div class="tree-demo__row">›　Archive</div>
+          </div>
+          <div class="tree-demo__handle"></div>
+        </div>
+      </div>
+    </section>
+    <section class="ds-section" id="variants">
+      <h2>Composing a pane</h2>
+      <p>Use <code>ObjectTree</code> on its own for navigation. Add <code>Splitter</code> for a resizable pane. Use <code>Selectable</code> on a related button to request the same path and host actions.</p>
+    </section>
+    <section class="ds-section" id="sizes">
+      <h2>Sizes</h2>
+      <p>Rows are at least 36 px high. Each level adds 20 px of indentation. The splitter has a 24 px target and a 3 px grip. The default pane starts at 280 px and adjusts between 160 and 480 px.</p>
+    </section>
+    <section class="ds-section" id="states">
+      <h2>States</h2>
+      <p>The <a href="../../mocks/pages/object-tree/default.html">selected row</a> stays visible during a refresh. Close and reopen a failed branch to retry it.</p>
+      <p>Compare <a href="../../mocks/pages/object-tree/loading.html">loading</a>, <a href="../../mocks/pages/object-tree/empty.html">empty</a>, <a href="../../mocks/pages/object-tree/error.html">retry</a>, <a href="../../mocks/pages/object-tree/actions.html">actions</a> and <a href="../../mocks/pages/object-tree/resize.html">resizing</a>.</p>
+    </section>
+    <section class="ds-section" id="responsive">
+      <h2>Responsive layout</h2>
+      <p>Cap the pane at the available width and let labels wrap. Keep scrolling inside the tree so deeply nested rows leave the separator accessible on phones.</p>
+    </section>
+    <section class="ds-section" id="theming">
+      <h2>Light and dark themes</h2>
+      <p>A bold label and a filled edge identify the selection in both themes. The focus outline follows the keyboard independently. Use the theme toggle to compare the two.</p>
+    </section>
+    <section class="ds-section" id="accessibility">
+      <h2>Keyboard and assistive technology</h2>
+      <p>The tree has a single tab stop. Arrow keys navigate rows and branches. Enter or Space opens an object. Shift+F10 requests its menu. The separator exposes its current width in pixels. Focus it and press Left or Right for smaller adjustments, or Home and End for the limits.</p>
+    </section>
+    <section class="ds-section" id="content">
+      <h2>Labels and feedback</h2>
+      <p>Give each root a recognisable group name. Use short object labels and include the parent path in action menus. Explain how to retry a failed branch without revealing provider errors.</p>
+    </section>
+    <section class="ds-section" id="do-dont">
+      <h2>Choosing the control</h2>
+      <p>Identify each occurrence by its full path. A leaf ID alone may refer to several branches. Use ordinary <a href="sidebar-navigation.html">sidebar navigation</a> for a flat set of destinations.</p>
+    </section>
+    <section class="ds-section" id="tokens">
+      <h2>Design tokens</h2>
+      <p><code>--color-bg-surface</code> sets the pane background. Selection uses <code>--color-accent-subtle</code> and <code>--color-accent</code>. The grip uses <code>--color-fg-muted</code>. Focus uses <code>--color-focus-ring</code>.</p>
+    </section>
+    <section class="ds-section" id="code">
+      <h2>Angular API</h2>
+      <pre style="overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere"><code>import { ObjectTree, Splitter, Selectable, type TreeNode } from '@tutti/components'
+
+      roots: TreeNode[] = [{ id: 'studio', label: 'Studio', branch: true }]
+      children = async (path: readonly string[]) =&gt; [{ id: '42', label: 'job-42' }]
+      width = 280
+      path: readonly string[] = []
+
+      &lt;div style="display:flex"&gt;
+        &lt;tutti-object-tree [style.width.px]="width" [roots]="roots"
+          [resolveChildren]="children" [(selectedPath)]="path"
+          (activated)="open($event)" (actions)="showMenu($event)" /&gt;
+        &lt;tutti-splitter [(size)]="width" [min]="160" [max]="480" /&gt;
+      &lt;/div&gt;
+      &lt;button [tuttiSelectable]="path" (activated)="open($event)"&gt;Open path&lt;/button&gt;</code></pre>
+      <h3>ObjectTree</h3>
+      <p>Supply roots with sibling-unique string IDs, labels and optional branch flags. resolveChildren receives a root-first ID array and returns a promise of nodes. Change revision (number, initially 0) to reload expanded branches. Replace roots immutably. label names the tree (Objects by default). selectedPath starts empty. Selection follows activation, independently of focus.</p>
+      <p>Use Up, Down, Home and End to move. Right opens or enters a branch and Left closes or returns to the parent. Click the disclosure to toggle. Click the label or press Enter or Space to activate. Right-click or press Shift+F10 or Context Menu to request host commands.</p>
+      <h3>Selectable</h3>
+      <p>Bind tuttiSelectable to a path on a native button or treeitem. Both directive and tree emit selectionRequested ({path, additive}, with additive true for Ctrl or Command so the host can extend its selection), activated (path) and actions ({path, x, y} in client pixels). The host supplies menu contents and restores focus.</p>
+      <h3>Splitter</h3>
+      <p>A vertical separator controls the left pane. Bind size in pixels (280), min (160), max (480) and label (Resize objects). Drag or use Left and Right in 8 px steps. Home and End apply the bounds. sizeChange reports adjustments. Keep the pane flexible on narrow screens.</p>
+    </section>
+    <section class="ds-section" id="sources">
+      <h2>Sources</h2>
+      <p>See the <a href="https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=u7KCU2HthPnEhGU1o7n3DB">Tutti App design</a>, <a href="../patterns/navigation.html#object-tree">pane composition</a>, <a href="../../issues/216-cupola-tree.md">issue 216</a> and <a href="../../detailed-designs/web-ui/object-tree/README.md">detailed design</a>.</p>
+    </section>
+  </main>
+</div>
+<script src="../assets/ds.js"></script>
+</body>
+</html>

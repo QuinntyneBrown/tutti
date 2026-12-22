@@ -17,3 +17,6 @@ export * from './toolbar/toolbar';
 export * from './card/card';
 export * from './choice-cards/choice-cards';
 export * from './nearby-factories/nearby-factories';
+export * from './object-tree/object-tree';
+export * from './object-tree/selectable';
+export * from './splitter/splitter';

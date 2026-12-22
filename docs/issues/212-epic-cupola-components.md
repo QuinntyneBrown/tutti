@@ -80,6 +80,7 @@ Also check the [nine component chapters](https://github.com/QuinntyneBrown/Cupol
 | Split workspace and dashboard layouts | AppFrame, Layout, Panel | Users move and resize content and save layout geometry. Static grids and panels remain unchanged. |
 | Live plots, dials and tables | Meter, Table, Progress | Time windows, coordinated cursors, streams and dial geometry are separate tasks. Reuse the existing bar for horizontal percentages. |
 | [Object and annotation search](219-cupola-search.md) | TextField in search mode, List | The job board filters local jobs. Cupola’s grand search distinguishes objects from notes, shows a glyph and opens a route after selection. Tutti groups a host’s results, labels each kind and target in text, and emits the selected identity. The host chooses how to open it. The existing field, list and board remain unchanged. See the [public exports](../../frontend/projects/components/src/public-api.ts), [catalog](../design-system/components/workspace-search.html) and [acceptance fixture](../../frontend/projects/components/src/lib/workspace-search/workspace-search.spec.ts). |
+| [Tree and splitter](216-cupola-tree.md) | SidebarNavigation, ListItem, Divider, Panel | Static links, rows, rules and panels stay unchanged. Cupola tree and tree-node use the last key for selection. ObjectTree resolves paths through the host and matches every ID. Selectable emits additive intent in place of a selection service. Splitter adds bounded keyboard and pointer sizing to Cupola’s drag delta. Compose tree-pane with these controls and host actions, leaving routing and menus with the caller. [Exports](../../frontend/projects/components/src/lib/public-navigation.ts) · [Catalog](../design-system/components/object-tree.html) · [Tests](../../frontend/projects/components/src/lib/object-tree/object-tree.spec.ts) |
 | Timeline and notebook | ActivityFeed, OutputLog | Users coordinate events on an axis or edit sections, pages and snapshots. Existing feeds and logs retain their current read behaviour. |
 
 ### Numeric entry (213)
@@ -93,7 +94,7 @@ Cupola’s number-field converts raw input to a number or null through an untype
 - [x] [213 — Add numeric entry alongside existing Tutti form controls](213-cupola-numeric-field.md) (1 day)
 - [ ] [214 — Add suggestions, local date and time, files and destination selection](214-cupola-field-types.md) (3 days)
 - [ ] [215 — Add range sliders and palette swatches to the Tutti design system and library](215-cupola-visual-controls.md) (2 days)
-- [ ] [216 — Navigate an object tree and resize its pane](216-cupola-tree.md) (3 days)
+- [x] [216 — Navigate an object tree and resize its pane](216-cupola-tree.md) (3 days)
 - [ ] [217 — Compose a resizable Tutti workspace and status strip](217-cupola-shell.md) (3 days)
 - [ ] [218 — Browse folders and preview selected objects](218-cupola-browse.md) (3 days)
 - [x] [219 — Search objects and annotations from the workspace](219-cupola-search.md) (2 days)

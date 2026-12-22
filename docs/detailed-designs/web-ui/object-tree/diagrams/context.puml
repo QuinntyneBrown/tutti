@@ -1,0 +1,5 @@
+@startuml
+actor User
+rectangle Tutti
+User --> Tutti : navigate and resize
+@enduml

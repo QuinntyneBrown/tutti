@@ -1,0 +1,6 @@
+@startuml
+Host -> ObjectTree : revision
+ObjectTree -> Host : resolveChildren(path)
+Host --> ObjectTree : nodes or error
+ObjectTree -> ObjectTree : reconcile current request
+@enduml

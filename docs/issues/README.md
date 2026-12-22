@@ -305,7 +305,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 213 | [Add numeric entry alongside existing Tutti form controls](213-cupola-numeric-field.md) | Slice | Completed |
 | 214 | [Add suggestions, local date and time, files and destination selection](214-cupola-field-types.md) | Slice | Open |
 | 215 | [Add range sliders and palette swatches to the Tutti design system and library](215-cupola-visual-controls.md) | Slice | Open |
-| 216 | [Navigate an object tree and resize its pane](216-cupola-tree.md) | Slice | Open |
+| 216 | [Navigate an object tree and resize its pane](216-cupola-tree.md) | Slice | Completed |
 | 217 | [Compose a resizable Tutti workspace and status strip](217-cupola-shell.md) | Slice | Open |
 | 218 | [Browse folders and preview selected objects](218-cupola-browse.md) | Slice | Open |
 | 219 | [Search objects and annotations from the workspace](219-cupola-search.md) | Slice | Completed |

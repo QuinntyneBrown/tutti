@@ -1,0 +1,19 @@
+<div style="display: flex">
+  <tutti-object-tree
+    [style.width.px]="size"
+    [roots]="roots"
+    [resolveChildren]="load"
+    [revision]="revision()"
+    [(selectedPath)]="path"
+    (activated)="opened = $event"
+    (actions)="menu = $event"
+  />
+  <tutti-splitter [(size)]="size" [min]="160" [max]="360" />
+</div>
+<button
+  [tuttiSelectable]="path"
+  (selectionRequested)="request = $event"
+  (activated)="opened = $event"
+>
+  Open path
+</button>
