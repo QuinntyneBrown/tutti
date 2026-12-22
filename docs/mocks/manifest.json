@@ -53,6 +53,26 @@
       ]
     },
     {
+      "id": "dashboard-canvas",
+      "not_applicable": {
+        "loading": "The layout and registry are synchronous.",
+        "error": "Missing views have an inline fallback in the default state."
+      },
+      "kind": "page",
+      "title": "Dashboard canvas",
+      "states": [
+        "default",
+        "selected",
+        "draft",
+        "empty"
+      ],
+      "requirements": [
+        "L2-228",
+        "L2-055",
+        "L2-056"
+      ]
+    },
+    {
       "id": "object-browser",
       "kind": "page",
       "title": "Object browser",

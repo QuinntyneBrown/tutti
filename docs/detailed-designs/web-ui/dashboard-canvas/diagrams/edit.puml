@@ -1,0 +1,17 @@
+@startuml
+actor Author
+box Browser
+participant Canvas
+participant Host
+end box
+Host -> Canvas: layout
+Author -> Canvas: drag or arrow
+Canvas -> Canvas: clamp draft
+alt Save
+Canvas -> Host: commit(copy)
+Host -> Canvas: replace layout
+else Cancel
+Canvas -> Canvas: restore input
+Canvas -> Host: cancelled
+end
+@enduml

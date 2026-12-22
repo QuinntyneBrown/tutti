@@ -1,0 +1,15 @@
+@startuml
+class DashboardCanvas {
+ +layout: DashboardFrame[]
+ +commit: OutputEmitterRef
+}
+class DashboardFrame {
+ +id: string
+ +x: number
+ +y: number
+ +width: number
+ +height: number
+}
+DashboardCanvas o-- "*" DashboardFrame
+DashboardFrame --> BrowseObject
+@enduml

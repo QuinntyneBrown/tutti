@@ -1,0 +1,6 @@
+@startuml
+!include <C4/C4_Context>
+Person(a,"Author")
+System(h,"Host workspace")
+Rel(a,h,"Arranges views")
+@enduml

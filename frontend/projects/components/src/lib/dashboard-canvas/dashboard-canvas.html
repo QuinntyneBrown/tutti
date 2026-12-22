@@ -1,0 +1,81 @@
+<div class="dashboard">
+  <p>Drag a title to move or a corner to resize. Use arrow keys on either control.</p>
+  <div class="dashboard__viewport">
+    <div
+      class="dashboard__grid"
+      #grid
+      (pointermove)="update($event)"
+      (pointerup)="finish($event)"
+      (pointercancel)="finish($event)"
+      (lostpointercapture)="finish($event)"
+      (click)="$event.target === grid && select(null)"
+    >
+      @for (frame of draft(); track frame.id) {
+        <article
+          class="dashboard__frame"
+          [class.dashboard__frame--accent]="frame.accent"
+          [class.dashboard__frame--selected]="selection() === frame.id"
+          [style.grid-area]="
+            frame.y +
+            1 +
+            ' / ' +
+            (frame.x + 1) +
+            ' / span ' +
+            frame.height +
+            ' / span ' +
+            frame.width
+          "
+          (click)="select(frame.id)"
+          (focusin)="select(frame.id)"
+        >
+          <button
+            type="button"
+            class="dashboard__move"
+            [attr.aria-label]="'Move ' + frame.object.label"
+            [attr.aria-pressed]="selection() === frame.id"
+            (pointerdown)="begin($event, frame, false, grid)"
+            (keydown)="key($event, frame, false)"
+          >
+            ⠿ {{ frame.object.label }}
+          </button>
+          <div
+            class="dashboard__view"
+            tabindex="0"
+            role="group"
+            [attr.aria-label]="frame.object.label"
+          >
+            @if (views().get(frame.object.type); as view) {
+              <ng-container *ngComponentOutlet="view; inputs: { object: frame.object }" />
+            } @else {
+              View unavailable
+            }
+          </div>
+          <button
+            type="button"
+            class="dashboard__resize"
+            [attr.aria-label]="'Resize ' + frame.object.label"
+            (pointerdown)="begin($event, frame, true, grid)"
+            (keydown)="key($event, frame, true)"
+          >
+            ↘
+          </button>
+        </article>
+      } @empty {
+        <p class="dashboard__empty">No views</p>
+      }
+    </div>
+  </div>
+  <p class="dashboard__status" role="status">
+    {{ dirty() ? 'Draft' : 'Saved' }}
+    @if (current(); as item) {
+      · {{ item.object.label }} · {{ item.x + 1 }}, {{ item.y + 1 }} · {{ item.width }} ×
+      {{ item.height }}
+    }
+  </p>
+  <div class="dashboard__actions">
+    <button tutti-button [disabled]="!dirty()" (click)="cancel()">Cancel</button>
+    <button tutti-button variant="primary" [disabled]="!dirty()" (click)="save()">
+      Save layout
+    </button>
+  </div>
+</div>

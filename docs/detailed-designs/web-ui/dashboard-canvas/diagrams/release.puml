@@ -1,0 +1,13 @@
+@startuml
+box Browser
+participant Host
+participant Canvas
+participant Outlet
+end box
+Host -> Canvas: replace layout
+alt removed ID
+Canvas -> Outlet: destroy
+else retained ID
+Canvas -> Outlet: update object
+end
+@enduml

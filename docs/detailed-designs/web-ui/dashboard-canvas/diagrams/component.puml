@@ -1,0 +1,8 @@
+@startuml
+!include <C4/C4_Component>
+Component(h,"Host","Angular")
+Component(c,"DashboardCanvas","Angular")
+Component(v,"ObjectView","NgComponentOutlet")
+Rel(h,c,"Layout and registry")
+Rel(c,v,"BrowseObject")
+@enduml
