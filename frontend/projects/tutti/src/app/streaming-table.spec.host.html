@@ -1,0 +1,9 @@
+<tutti-streaming-table
+  caption="Telemetry stream"
+  [columns]="columns"
+  [rows]="rows()"
+  [(paused)]="paused"
+  [(markedIds)]="marked"
+  [(selectedId)]="selected"
+  (action)="lastAction.set($event.id)"
+/>

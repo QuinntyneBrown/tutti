@@ -104,6 +104,12 @@ Cupola autocomplete emits editable text. JobPicker chooses multiple jobs, so Sug
 
 [L2-215](../specs/L2.md#l2-215-range-sliders-and-palette-swatches) · [Public forms](../../frontend/projects/components/src/lib/public-forms.ts) · [Acceptance fixture](../../frontend/projects/tutti/src/app/visual-controls.spec.ts) · [RangeSlider](../design-system/components/range-slider.html) · [SwatchPicker](../design-system/components/swatch-picker.html)
 
+### Streaming telemetry table (222)
+
+`StreamingTable` composes unchanged `Table`, `Menu`, `Checkbox` and `DescriptionList` for historical and live rows with pause buffering, filtering, sorting, row marking, column visibility/ordering and datum details. Cupola's `column-menu` and `datum-detail-view` remain skipped in favour of existing Tutti primitives.
+
+[L2-222](../specs/L2.md#l2-222-streaming-telemetry-table) · [Public data](../../frontend/projects/components/src/lib/public-data.ts) · [Acceptance fixture](../../frontend/projects/tutti/src/app/streaming-table.spec.ts) · [StreamingTable](../design-system/components/streaming-table.html)
+
 ### Selection inspector (221)
 
 Cupola’s data-visualization view routes by image hint. SelectionInspector uses a typed image or numeric snapshot and keeps the numeric view’s 30-point trend and two-decimal default. The host provides updates and image descriptions. Elements and properties stay with List, ListItem, DescriptionList and Fact as above. ObjectBrowser previews a child without editing it.
@@ -135,7 +141,7 @@ Cupola notebook-embed resolves a live object path for its preview. ObjectBrowser
 - [x] [219 — Search objects and annotations from the workspace](219-cupola-search.md) (2 days)
 - [x] [220 — Display live and fixed time with clocks and timers](220-cupola-time.md) (2 days)
 - [x] [221 — Inspect and annotate selected items in Tutti panels](221-cupola-inspectors.md) (3 days)
-- [ ] [222 — Inspect streaming rows and configure table columns](222-cupola-table.md) (3 days)
+- [x] [222 — Inspect streaming rows and configure table columns](222-cupola-table.md) (3 days)
 - [ ] [223 — Show latest values in tables and flowing columns](223-cupola-latest.md) (2 days)
 - [ ] [224 — Explore live plots with legends and a shared cursor](224-cupola-plots.md) (3 days)
 - [ ] [225 — Configure bar, scatter and series displays](225-cupola-charts.md) (3 days)

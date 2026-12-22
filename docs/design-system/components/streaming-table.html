@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Streaming table — Tutti design system</title>
+<meta name="description" content="Inspect streaming telemetry rows with pause/resume, filtering, marking, column ordering and datum details.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="../tokens/tokens.css">
+<link rel="stylesheet" href="../assets/components.css">
+<link rel="stylesheet" href="../assets/ds.css">
+</head>
+<body id="top">
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="ds-shell">
+  <nav class="ds-nav" aria-label="Design system">
+    <div class="ds-nav__brand"><a href="../index.html">Tutti DS</a><button class="ds-theme-toggle" type="button" aria-pressed="false">☾ Dark</button></div>
+    <details open><summary>Foundations</summary><ul><li><a href="../foundations/color.html">Color</a></li><li><a href="../foundations/typography.html">Typography</a></li><li><a href="../foundations/spacing.html">Spacing</a></li><li><a href="../foundations/layout.html">Layout</a></li><li><a href="../foundations/accessibility.html">Accessibility</a></li></ul></details>
+    <details open><summary>Components</summary><ul><li><a href="../components/table.html">Table</a></li><li><a aria-current="page" href="../components/streaming-table.html">Streaming table</a></li><li><a href="../components/description-list.html">Description list</a></li><li><a href="../components/menu.html">Menu</a></li></ul></details>
+  </nav>
+  <main id="main" class="ds-main">
+    <header class="ds-header">
+      <p class="ds-kicker">Component · Data display</p>
+      <h1>Streaming table</h1>
+      <p class="ds-lead">Inspect live and historical rows around the unchanged Table primitive with pause/resume, column ordering, row marks and datum details.</p>
+    </header>
+    <section class="ds-section" id="overview"><h2>Overview</h2><p>Wraps unchanged <code>Table</code>, <code>Menu</code>, <code>Checkbox</code> and <code>DescriptionList</code> to inspect changing telemetry records without mutating the underlying primitives.</p></section>
+    <section class="ds-section" id="anatomy"><h2>Anatomy</h2><p>Toolbar (filter, pause/resume with buffered count, Columns panel, Actions menu), scrolling <code>tutti-table</code> with sortable headers, row mark toggles, readable limit/stale badges and a <code>DescriptionList</code> datum detail region for the selected row.</p></section>
+    <section class="ds-section" id="variants"><h2>Variants</h2><p>Live streaming, paused with buffered indicator, filtered, sorted, column-reordered, marked rows and datum detail expanded.</p></section>
+    <section class="ds-section" id="sizes"><h2>Size</h2><p>Fills its container width and scrolls horizontally inside <code>Table</code> on narrow screens.</p></section>
+    <section class="ds-section" id="states"><h2>States</h2><p>Nominal, Warning, Critical, Stale, missing value (<code>—</code>), empty, no filter matches, paused with buffered rows.</p></section>
+    <section class="ds-section" id="responsive"><h2>Responsive layout</h2><p>Toolbar wraps cleanly from 320 px to 2560 px; table scrolls inside its frame without page overflow.</p></section>
+    <section class="ds-section" id="theming"><h2>Light and dark themes</h2><p>Uses Tutti surface, border, warning, danger and muted tokens in both themes.</p></section>
+    <section class="ds-section" id="accessibility"><h2>Accessibility</h2><p>Uses native table semantics, sortable column buttons with <code>aria-sort</code>, labelled row marks, live buffered count announcement and visible focus rings.</p></section>
+    <section class="ds-section" id="content"><h2>Content</h2><p>Render missing values as <code>—</code> and name limit/stale states explicitly ("Warning", "Critical", "Stale").</p></section>
+    <section class="ds-section" id="do-dont"><h2>Do and don't</h2><p>Compose around unchanged <code>Table</code> instead of adding streaming features into <code>Table</code>.</p></section>
+    <section class="ds-section" id="tokens"><h2>Tokens</h2><p>Uses <code>--color-bg-surface</code>, <code>--color-border-default</code>, <code>--color-warning-fg</code>, <code>--color-danger-fg</code>, <code>--font-family-mono</code> and <code>--space-*</code>.</p></section>
+    <section class="ds-section" id="code"><h2>Angular API</h2>
+      <p>Import <code>StreamingTable</code>, <code>StreamingColumn</code>, <code>StreamingRow</code> from <code>@tutti/components</code>.</p>
+      <pre style="white-space:pre-wrap;overflow-wrap:anywhere"><code>&lt;tutti-streaming-table caption="Node telemetry" [columns]="cols" [rows]="rows()" [(paused)]="paused" [(markedIds)]="marks" (action)="onAction($event)" /&gt;</code></pre>
+    </section>
+    <section class="ds-section" id="sources"><h2>Sources</h2><p>See <a href="../../mocks/components/streaming-table.html">mock</a>, <a href="../../issues/222-cupola-table.md">issue 222</a> and <a href="../../detailed-designs/web-ui/streaming-table/README.md">detailed design</a>.</p></section>
+  </main>
+</div>
+<script src="../assets/ds.js"></script>
+</body>
+</html>

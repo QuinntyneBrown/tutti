@@ -1,0 +1,157 @@
+<section class="streaming-table" [attr.aria-label]="caption()">
+  <div class="streaming-table__bar">
+    <tutti-text-field
+      class="streaming-table__filter"
+      type="search"
+      size="sm"
+      placeholder="Filter rows"
+      label="Filter rows"
+      [(value)]="query"
+    />
+    <div class="streaming-table__actions">
+      <button
+        tutti-button
+        variant="secondary"
+        size="sm"
+        [attr.aria-pressed]="paused()"
+        (click)="togglePause()"
+      >
+        @if (paused()) {
+          Resume ({{ bufferedCount() }} buffered)
+        } @else {
+          Pause
+        }
+      </button>
+      <button
+        tutti-button
+        variant="secondary"
+        size="sm"
+        [attr.aria-expanded]="columnsOpen()"
+        (click)="columnsOpen.set(!columnsOpen())"
+      >
+        Columns
+      </button>
+      <tutti-menu
+        label="Table actions"
+        menuLabel="Telemetry table actions"
+        [items]="menuItems"
+        (selected)="onMenuAction($event)"
+      />
+    </div>
+  </div>
+
+  @if (columnsOpen()) {
+    <div class="streaming-table__columns" role="region" aria-label="Column configuration">
+      @for (col of configuredColumns(); track col.key; let first = $first; let last = $last) {
+        <div class="streaming-table__col-row">
+          <tutti-checkbox
+            [checked]="col.visible"
+            (checkedChange)="toggleColumnVisibility(col.key, $event)"
+          >
+            {{ col.label }}
+          </tutti-checkbox>
+          <div class="streaming-table__col-move">
+            <button
+              tutti-button
+              variant="ghost"
+              size="sm"
+              [disabled]="first"
+              [attr.aria-label]="'Move ' + col.label + ' left'"
+              (click)="moveColumn(col.key, -1)"
+            >
+              ←
+            </button>
+            <button
+              tutti-button
+              variant="ghost"
+              size="sm"
+              [disabled]="last"
+              [attr.aria-label]="'Move ' + col.label + ' right'"
+              (click)="moveColumn(col.key, 1)"
+            >
+              →
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  <tutti-table [caption]="caption()">
+    <thead>
+      <tr>
+        <th scope="col">Mark</th>
+        <th scope="col" [attr.aria-sort]="sortAria('__timestamp')">
+          <button class="streaming-table__sort" type="button" (click)="toggleSort('__timestamp')">
+            Time
+          </button>
+        </th>
+        <th scope="col" [attr.aria-sort]="sortAria('__source')">
+          <button class="streaming-table__sort" type="button" (click)="toggleSort('__source')">
+            Source
+          </button>
+        </th>
+        @for (col of visibleColumns(); track col.key) {
+          <th scope="col" [attr.aria-sort]="sortAria(col.key)">
+            @if (col.sortable !== false) {
+              <button class="streaming-table__sort" type="button" (click)="toggleSort(col.key)">
+                {{ col.label }}
+              </button>
+            } @else {
+              {{ col.label }}
+            }
+          </th>
+        }
+        <th scope="col">State</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of displayedRows(); track row.id) {
+        @let marked = markedSet().has(row.id);
+        @let selected = selectedId() === row.id;
+        <tr
+          [class.streaming-table__row--stale]="row.stale"
+          [attr.aria-selected]="selected ? 'true' : null"
+          (click)="selectRow(row.id)"
+        >
+          <td (click)="$event.stopPropagation()">
+            <input
+              type="checkbox"
+              [checked]="marked"
+              [attr.aria-label]="'Mark ' + (row.source || row.id)"
+              (change)="toggleMark(row.id)"
+            />
+          </td>
+          <td class="num">{{ formatTime(row.timestamp) }}</td>
+          <td>{{ row.source || '—' }}</td>
+          @for (col of visibleColumns(); track col.key) {
+            <td [class.num]="col.numeric">{{ formatCell(row.values[col.key]) }}</td>
+          }
+          <td>
+            <tutti-badge [tone]="stateTone(row)">{{ stateText(row) }}</tutti-badge>
+          </td>
+        </tr>
+      } @empty {
+        <tr>
+          <td [attr.colspan]="visibleColumns().length + 4">No matching telemetry rows.</td>
+        </tr>
+      }
+    </tbody>
+  </tutti-table>
+
+  @if (selectedRow(); as detail) {
+    <section class="streaming-table__detail" aria-label="Datum details">
+      <h3 class="streaming-table__detail-title">Datum details</h3>
+      <dl tutti-description-list>
+        <div tutti-fact term="Time" mono>{{ formatTime(detail.timestamp) }}</div>
+        <div tutti-fact term="Source">{{ detail.source || '—' }}</div>
+        <div tutti-fact term="State">{{ stateText(detail) }}</div>
+        @for (col of configuredColumns(); track col.key) {
+          <div tutti-fact [term]="col.label" [mono]="!!col.numeric">
+            {{ formatCell(detail.values[col.key]) }}
+          </div>
+        }
+      </dl>
+    </section>
+  }
+</section>
