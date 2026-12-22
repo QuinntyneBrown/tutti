@@ -672,6 +672,24 @@
       ]
     },
     {
+      "id": "notebook",
+      "not_applicable": {
+        "loading": "The host supplies the initial notebook synchronously.",
+        "empty": "Empty prompts appear below the editor.",
+        "error": "Save failure appears alongside the retained draft."
+      },
+      "kind": "page",
+      "title": "Notebook",
+      "states": [
+        "default"
+      ],
+      "requirements": [
+        "L2-233",
+        "L2-055",
+        "L2-056"
+      ]
+    },
+    {
       "id": "dashboard-time",
       "not_applicable": {
         "loading": "The host supplies the initial reading synchronously.",

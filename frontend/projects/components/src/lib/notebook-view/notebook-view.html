@@ -1,0 +1,155 @@
+<section class="notebook" aria-label="Notebook" (keydown.escape)="cancel()">
+  @for (level of levels; track level) {
+    @if (level === 'section' || section()) {
+      @let items = level === 'section' ? data().sections : section()!.pages;
+      @let selected = level === 'section' ? section() : page();
+      <div class="notebook__row" role="group" [attr.aria-label]="level">
+        <strong>{{ level === 'section' ? 'Section' : 'Page' }}</strong>
+        @for (item of items; track item.id) {
+          <button
+            tutti-button
+            [disabled]="locked()"
+            [attr.aria-pressed]="selected === item"
+            [variant]="selected === item ? 'primary' : 'secondary'"
+            (click)="navigate(level, item.id)"
+          >
+            {{ item.name }}{{ data().defaultPageId === item.id ? ' · Default' : '' }}
+          </button>
+        }
+        <button tutti-button [disabled]="locked()" (click)="begin({ action: 'Add', level })">
+          Add {{ level }}
+        </button>
+        @if (selected) {
+          <button
+            tutti-button
+            [disabled]="locked()"
+            (click)="begin({ action: 'Rename', level }, selected.name)"
+          >
+            Rename {{ level }}
+          </button>
+          @if (items.length > 1) {
+            <button
+              tutti-button
+              [disabled]="locked() || items[0] === selected"
+              (click)="move(level, -1)"
+            >
+              Earlier
+            </button>
+            <button
+              tutti-button
+              [disabled]="locked() || items[items.length - 1] === selected"
+              (click)="move(level, 1)"
+            >
+              Later
+            </button>
+          }
+          <button
+            tutti-button
+            variant="danger-quiet"
+            [disabled]="locked()"
+            (click)="begin({ action: 'Delete', level, id: selected.id })"
+          >
+            Delete {{ level }}
+          </button>
+          @if (level === 'page' && selected.id !== data().defaultPageId) {
+            <button tutti-button [disabled]="locked()" (click)="makeDefault()">Set default</button>
+          }
+        }
+      </div>
+    }
+  }
+  @if (command(); as cmd) {
+    <div class="notebook__row">
+      @if (cmd.action === 'Delete') {
+        Delete {{ cmd.level }} and its contents?
+        <button tutti-button variant="danger" [disabled]="busy()" (click)="confirm()">
+          Confirm delete
+        </button>
+      } @else {
+        <tutti-text-field
+          #nameField
+          [ariaLabel]="cmd.level + ' name'"
+          [placeholder]="cmd.level + ' name'"
+          [(value)]="name"
+          [disabled]="busy()"
+          (keydown.enter)="confirm()"
+        />
+        <button tutti-button [disabled]="busy() || !name().trim()" (click)="confirm()">
+          Save name
+        </button>
+      }
+      <button tutti-button data-cancel [disabled]="busy()" (click)="cancel()">Cancel</button>
+    </div>
+  }
+  @if (page()) {
+    <tutti-text-field
+      ariaLabel="Search entries"
+      placeholder="Search entries"
+      [(value)]="query"
+      [disabled]="locked()"
+    />
+    @for (entry of entries(); track entry.id) {
+      <article>
+        <code>{{ timestamp(entry.createdAt) }}</code>
+        <p>{{ entry.text }}</p>
+        @for (capture of entry.snapshots; track $index) {
+          @if (capture.text == null) {
+            <p>{{ capture.label }} · {{ timestamp(capture.capturedAt) }} · Snapshot unavailable</p>
+          } @else {
+            <details #detail (toggle)="inspect(detail.open, capture)">
+              <summary>{{ capture.label }} · {{ timestamp(capture.capturedAt) }}</summary>
+              <p>{{ capture.text }}</p>
+            </details>
+          }
+        }
+        <div class="notebook__row">
+          <button tutti-button [disabled]="locked()" (click)="edit(entry)">Edit</button>
+          <button
+            tutti-button
+            variant="danger-quiet"
+            [disabled]="locked()"
+            (click)="begin({ action: 'Delete', level: 'entry', id: entry.id })"
+          >
+            Delete entry
+          </button>
+        </div>
+      </article>
+    } @empty {
+      <p>{{ query().trim() ? 'No matching entries.' : 'No entries.' }}</p>
+    }
+  } @else {
+    <p>{{ section() ? 'Add a page to begin.' : 'Add a section to begin.' }}</p>
+  }
+  @if ((page() || conflict()) && !command()) {
+    <div class="notebook__row">
+      <tutti-textarea
+        ariaLabel="Note"
+        placeholder="Write a note"
+        [(value)]="draft"
+        [readonly]="conflict() || busy()"
+        (keydown)="key($event)"
+      />
+      @if (conflict()) {
+        Copy your draft before cancelling.
+      } @else {
+        @if (!editing() && (snapshot() || attachment())) {
+          <button tutti-button [disabled]="busy()" (click)="attach()">
+            {{ attachment() ? 'Remove ' + attachment()!.label : 'Attach snapshot' }}
+          </button>
+        }
+        <button
+          tutti-button
+          variant="primary"
+          [disabled]="busy() || !draft().trim()"
+          (click)="submit()"
+        >
+          {{ editing() ? 'Save changes' : 'Save entry' }}
+        </button>
+      }
+      @if (composing()) {
+        <button tutti-button [disabled]="busy()" (click)="cancel()">Cancel</button>
+      }
+    </div>
+  }
+  <div role="status">{{ message() }}</div>
+</section>

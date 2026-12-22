@@ -20,3 +20,4 @@ export type { TimeSource } from './lib/time-source';
 export * from './lib/clock-view/clock-view';
 export * from './lib/timer-view/timer-view';
 export * from './lib/time-conductor/time-conductor';
+export * from './lib/notebook-view/notebook-view';

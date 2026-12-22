@@ -31,6 +31,8 @@
 
 ## Stream C — Shared components
 
+[Notebook](issues/233-cupola-notebook.md) (3 days, 100% complete) lets workspace users record observations and inspect captured values. No application route or journey total changes.
+
 [Dashboard time](issues/220-cupola-time.md) (2 days, 100% complete) lets dashboard users distinguish live and fixed ranges and track durations. No existing journey estimate changes.
 
 [221 — Selection inspector](issues/221-cupola-inspectors.md) lets workspace users inspect readings, annotate items and bind conditional styles (3 days, 100% complete). No route estimates change.

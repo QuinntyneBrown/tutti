@@ -112,6 +112,12 @@ Cupola conductor reflects a global context. [TimeConductor](../design-system/com
 
 [L2-220](../specs/L2.md#l2-220-dashboard-time) · [Exports](../../frontend/projects/components/src/public-api.ts) · [Acceptance fixture](../../frontend/projects/components/src/lib/time-conductor/dashboard-time.spec.ts) · [Pattern](../design-system/patterns/dashboard-time.html)
 
+### Notebook (233)
+
+Cupola notebook-view edits ordered sections, pages and entries, unlike the read-only ActivityFeed and OutputLog. Reuse Button, TextField and Textarea unchanged for commands, names, search and notes. Cupola supports sanitized rich text and local destination storage. Tutti keeps literal text and delegates versioned storage and default destination persistence to the host.
+
+Cupola notebook-embed resolves a live object path for its preview. ObjectBrowser already handles current object previews and ClockView handles running time. Keep both unchanged. A native disclosure in [NotebookView](../../frontend/projects/components/src/lib/notebook-view/notebook-view.ts) shows the copied reading at capture time and emits it for host inspection. No new preview, dialog or clock control. See the [public API](../../frontend/projects/components/src/public-api.ts), [catalog](../design-system/components/notebook-view.html), [composition](../design-system/patterns/notebook.html) and [acceptance fixture](../../frontend/projects/components/src/lib/notebook-view/notebook-view.spec.ts).
+
 ## Child issues
 
 - [x] [213 — Add numeric entry alongside existing Tutti form controls](213-cupola-numeric-field.md) (1 day)
@@ -134,7 +140,7 @@ Cupola conductor reflects a global context. [TimeConductor](../design-system/com
 - [ ] [230 — Explore image history with annotations and orientation](230-cupola-imagery.md) (3 days)
 - [ ] [231 — Coordinate event tracks on a shared timeline](231-cupola-timeline.md) (3 days)
 - [ ] [232 — Review activities in plans, Gantt charts and time lists](232-cupola-plans.md) (3 days)
-- [ ] [233 — Capture notes and inspect embedded snapshots](233-cupola-notebook.md) (3 days)
+- [x] [233 — Capture notes and inspect embedded snapshots](233-cupola-notebook.md) (3 days)
 - [ ] [234 — Inspect faults and monitor operational indicators](234-cupola-operations.md) (3 days)
 
 ## Notes

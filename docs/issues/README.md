@@ -322,7 +322,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 230 | [Explore image history with annotations and orientation](230-cupola-imagery.md) | Slice | Open |
 | 231 | [Coordinate event tracks on a shared timeline](231-cupola-timeline.md) | Slice | Open |
 | 232 | [Review activities in plans, Gantt charts and time lists](232-cupola-plans.md) | Slice | Open |
-| 233 | [Capture notes and inspect embedded snapshots](233-cupola-notebook.md) | Slice | Open |
+| 233 | [Capture notes and inspect embedded snapshots](233-cupola-notebook.md) | Slice | Completed |
 | 234 | [Inspect faults and monitor operational indicators](234-cupola-operations.md) | Slice | Open |
 | 235 | [Let workers commit and push GitHub checkpoints](235-worker-git-access.md) | Slice | Completed |
 | 236 | [Observe and command Tutti nodes over UDP](236-epic-node-telemetry.md) | Epic | Open |

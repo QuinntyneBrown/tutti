@@ -1,6 +1,6 @@
 # 233 — Capture notes and inspect embedded snapshots
 
-**Status:** Open · **Type:** Slice · **Journey:** n/a · **Effort:** 3 days
+**Status:** Completed · **Type:** Slice · **Journey:** n/a · **Effort:** 3 days
 
 ## Goal
 
@@ -8,7 +8,7 @@ Let users organize time-stamped entries into sections and pages and open the sna
 
 ## Requirements
 
-- To be added (L2-NNN) — define the missing library behaviour during implementation.
+- [L2-233 — Workspace notebook](../specs/L2.md#l2-233-workspace-notebook)
 - [L2-055 — Responsive layouts](../specs/L2.md#l2-055-responsive-layouts)
 - [L2-056 — Accessibility](../specs/L2.md#l2-056-accessibility)
 
@@ -16,7 +16,7 @@ Let users organize time-stamped entries into sections and pages and open the sna
 
 - [Tutti design system and app shell](../detailed-designs/web-ui/design-system-and-shell/README.md)
 - [Tutti component catalog](../design-system/README.md#components) and [visual examples](../design-system/index.html)
-- Detailed design for the additions is to be written during implementation.
+- [Magic Patterns](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=cV1HsdiiYwwEkvu37o4uxu) · [All states](../mocks/pages/notebook/default.html) · [Catalog](../design-system/components/notebook-view.html) · [Detailed design](../detailed-designs/web-ui/notebook/README.md)
 
 ## Source and dependencies
 
@@ -35,15 +35,15 @@ Let users organize time-stamped entries into sections and pages and open the sna
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI)
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI)
+- [x] 4. HTML mocks match the design (UI)
+- [x] 5. Design system updated (UI)
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
-Track shared library work under Stream C. Review journey impact when implementing this slice.
+Stream C only. No application route changes. The [public fixture](../../frontend/projects/components/src/lib/notebook-view/notebook-view.spec.ts) failed on the missing export before implementation. The mock groups alternate states as in Magic Patterns. The component shows one state at a time, hides impossible moves and formats capture times as full UTC instants. Host storage uses increasing revisions. A conflict leaves note text available to copy until cancellation.

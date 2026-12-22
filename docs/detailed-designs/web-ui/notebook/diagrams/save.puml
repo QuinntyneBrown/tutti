@@ -1,0 +1,13 @@
+@startuml
+actor Writer
+Writer -> NotebookView: Attach reading and save
+NotebookView -> Host: save(copy, base)
+alt newer notification
+ Host -> NotebookView: Replace book and invalidate pending result
+else rejected
+ Host --> NotebookView: Retain draft and announce failure
+else committed
+ Host --> NotebookView: Resolve
+ NotebookView -> Host: committed(copy)
+end
+@enduml

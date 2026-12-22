@@ -1,0 +1,11 @@
+@startuml
+!include <C4/C4_Component>
+Container_Boundary(ui,"Workspace") {
+ Component(host,"Host","Angular","Storage, clock and notifications")
+ Component(view,"NotebookView","Angular","Draft, selection and fixed captures")
+ Component(fields,"Button, TextField, Textarea","Angular","Accessible actions and editing")
+}
+Rel(host,view,"Supplies versions and readings")
+Rel(view,host,"Requests conditional save and emits expanded snapshot")
+Rel(view,fields,"Composes controls")
+@enduml

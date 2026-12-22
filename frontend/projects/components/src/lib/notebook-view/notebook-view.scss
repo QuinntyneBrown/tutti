@@ -1,0 +1,50 @@
+.notebook {
+  background: var(--color-bg-surface);
+  color: var(--color-fg-default);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  overflow-wrap: anywhere;
+}
+.notebook__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block: var(--space-3);
+}
+.notebook__row > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.notebook__row textarea,
+.notebook__row tutti-textarea {
+  flex: 1 1 20rem;
+}
+.notebook article {
+  border-inline-start: 3px solid var(--color-accent);
+  padding: var(--space-3);
+}
+.notebook code {
+  font: var(--text-code);
+  color: var(--color-fg-muted);
+}
+.notebook p {
+  white-space: pre-wrap;
+}
+.notebook summary {
+  cursor: pointer;
+  min-height: 2rem;
+}
+.notebook summary:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+}
+
+:host {
+  display: block;
+  min-width: 0;
+}
+.notebook__row button {
+  white-space: normal;
+  height: auto;
+  min-height: 2.25rem;
+}
