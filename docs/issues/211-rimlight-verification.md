@@ -1,8 +1,12 @@
 # 211 — Verify the RIMLIGHT Parallel Epics run
 
-**Status:** Open · **Type:** Slice · **Journey:** J24 · **Effort:** 1 day
+**Status:** Closed · **Type:** Slice · **Journey:** J24 · **Effort:** 1 day
 
-## Goal
+## Closure — 22 December 2026
+
+The owner requested closure after cancelling the run. The owner API confirmed the workflow status and task list state were both `Cancelled`. No work was restarted. The review record stands at 110 of 111 accepted inputs. Issue 126 and the independent integration decision remain unverified. This closes the tracking issue without certifying the game.
+
+## Original goal
 
 Finish the [RIMLIGHT run](https://tutti.local/workflows/68dff45e-564b-4283-916b-55b85a6d999a) and verify that a fresh checkout of the published game can build and play independently. Preserve accepted work when a worker disconnects.
 
@@ -28,8 +32,8 @@ See [the definition of done](../definition-of-done.md).
 - [x] 4. HTML mocks — N/A, no Tutti interface change
 - [x] 5. Design system — N/A, no Tutti interface change
 - [x] 6. Detailed design — N/A, operation of the existing workflow
-- [ ] 7. Verify all 111 accepted inputs, the game tests, the published main revision and the independent integration decision
-- [ ] 8. Record the final workflow state, run `npm test` in Tutti and push the completed issue to main
+- [x] 7. N/A after cancellation. The original verification criteria were not met.
+- [x] 8. Record cancellation, run `npm test` in Tutti and publish the closure to main
 
 ## Operator handoff — 22 December 2026
 
@@ -37,7 +41,7 @@ The owner deliberately cancelled run `68dff45e-564b-4283-916b-55b85a6d999a`. The
 
 Across 13 epics, **110 of 111** inputs passed review and the owner node confirmed their artifact hashes. Slice 125 passed review. RIMLIGHT issue 126 was cancelled and remains the only missing acceptance.
 
-The last verified RIMLIGHT `main` revision was [`e7c398c6cc2a7c1ab0a213cd96b930d88be274af`](https://github.com/QuinntyneBrown/RIMLIGHT/commit/e7c398c6cc2a7c1ab0a213cd96b930d88be274af). Testing of the final candidate was interrupted. The earlier results below do not establish a passing final build or an independent integration decision. Issue 211 remains open.
+The last verified RIMLIGHT `main` revision was [`e7c398c6cc2a7c1ab0a213cd96b930d88be274af`](https://github.com/QuinntyneBrown/RIMLIGHT/commit/e7c398c6cc2a7c1ab0a213cd96b930d88be274af). Testing of the final candidate was interrupted. The earlier results below do not establish a passing final build or an independent integration decision.
 
 ### Evidence still needed if the owner authorizes separate follow-up
 

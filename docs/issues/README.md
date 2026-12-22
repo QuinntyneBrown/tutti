@@ -300,7 +300,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 208 | [Isolate Windows tests from the installed worker](208-windows-test-isolation.md) | Slice | Completed |
 | 209 | [Preserve multiline editor layout in Windows builds](209-windows-monaco-build.md) | Slice | Completed |
 | 210 | [Publish tested GitHub commits throughout Software Development](210-software-development-checkpoints.md) | Slice | Completed |
-| 211 | [Verify the RIMLIGHT Parallel Epics run](211-rimlight-verification.md) | Slice | Open |
+| 211 | [Verify the RIMLIGHT Parallel Epics run](211-rimlight-verification.md) | Slice | Closed |
 | 212 | [Bring Cupola’s missing Angular components into Tutti’s library and design system](212-epic-cupola-components.md) | Epic | Completed |
 | 213 | [Add numeric entry alongside existing Tutti form controls](213-cupola-numeric-field.md) | Slice | Completed |
 | 214 | [Add suggestions, local date and time, files and destination selection](214-cupola-field-types.md) | Slice | Completed |
