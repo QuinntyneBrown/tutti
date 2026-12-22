@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Latest values and autoflow — Tutti design system</title>
+<meta name="description" content="Compare latest readings across sources in single tables, grouped table sets or flowing columns.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="../tokens/tokens.css">
+<link rel="stylesheet" href="../assets/components.css">
+<link rel="stylesheet" href="../assets/ds.css">
+</head>
+<body id="top">
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="ds-shell">
+  <nav class="ds-nav" aria-label="Design system">
+    <div class="ds-nav__brand"><a href="../index.html">Tutti DS</a><button class="ds-theme-toggle" type="button" aria-pressed="false">☾ Dark</button></div>
+    <details open><summary>Components</summary><ul><li><a href="../components/table.html">Table</a></li><li><a href="../components/streaming-table.html">Streaming table</a></li><li><a aria-current="page" href="../components/latest-values.html">Latest values and autoflow</a></li></ul></details>
+  </nav>
+  <main id="main" class="ds-main">
+    <header class="ds-header">
+      <p class="ds-kicker">Component · Data display</p>
+      <h1>Latest values and autoflow</h1>
+      <p class="ds-lead">Show the newest available reading per source in a table, grouped table set or responsive flowing columns.</p>
+    </header>
+    <section class="ds-section" id="overview"><h2>Overview</h2><p><code>LatestTable</code>, <code>LatestTableSet</code> and <code>AutoflowView</code> track the highest-timestamp reading per source within optional time bounds, never replacing newer readings with older ones.</p></section>
+    <section class="ds-section" id="anatomy"><h2>Anatomy</h2><p>Composes unchanged <code>Table</code> and <code>Badge</code> for tabular layouts, and CSS grid auto-fill tiles for <code>AutoflowView</code>.</p></section>
+    <section class="ds-section" id="variants"><h2>Variants</h2><p>Single table (<code>LatestTable</code>), grouped sections (<code>LatestTableSet</code>) and responsive grid tiles (<code>AutoflowView</code>).</p></section>
+    <section class="ds-section" id="sizes"><h2>Size</h2><p>Autoflow columns default to 13 rem minimum width and shrink cleanly to 100% on 320 px phones.</p></section>
+    <section class="ds-section" id="states"><h2>States</h2><p>Nominal, Warning, Critical, Stale, missing (<code>—</code>), out-of-bounds and empty source list.</p></section>
+    <section class="ds-section" id="responsive"><h2>Responsive layout</h2><p>Reflows automatically between 320 px and 2560 px without horizontal page scroll.</p></section>
+    <section class="ds-section" id="theming"><h2>Light and dark themes</h2><p>Uses Tutti surface, border, mono and semantic tone tokens in both themes.</p></section>
+    <section class="ds-section" id="accessibility"><h2>Accessibility</h2><p>Table captions, column headers, explicit state labels and list semantics for flowing tiles.</p></section>
+    <section class="ds-section" id="content"><h2>Content</h2><p>Display units beside values, UTC timestamps and <code>—</code> when absent.</p></section>
+    <section class="ds-section" id="do-dont"><h2>Do and don't</h2><p>Use latest views when only the current reading per source matters; use <code>StreamingTable</code> for full history.</p></section>
+    <section class="ds-section" id="tokens"><h2>Tokens</h2><p>Uses <code>--color-bg-surface</code>, <code>--color-border-default</code>, <code>--font-family-mono</code>, <code>--radius-md</code> and <code>--space-*</code>.</p></section>
+    <section class="ds-section" id="code"><h2>Angular API</h2>
+      <p>Import <code>LatestTable</code>, <code>LatestTableSet</code>, <code>AutoflowView</code>, <code>LatestSource</code>, <code>LatestSample</code> from <code>@tutti/components</code>.</p>
+      <pre style="white-space:pre-wrap;overflow-wrap:anywhere"><code>&lt;tutti-latest-table caption="Power bus" [sources]="sources()" [samples]="samples()" [bounds]="bounds()" /&gt;
+&lt;tutti-latest-table-set [sources]="sources()" [samples]="samples()" [bounds]="bounds()" /&gt;
+&lt;tutti-autoflow-view [sources]="sources()" [samples]="samples()" [bounds]="bounds()" /&gt;</code></pre>
+    </section>
+    <section class="ds-section" id="sources"><h2>Sources</h2><p>See <a href="../../mocks/components/latest-values.html">mock</a>, <a href="../../issues/223-cupola-latest.md">issue 223</a> and <a href="../../detailed-designs/web-ui/latest-values/README.md">detailed design</a>.</p></section>
+  </main>
+</div>
+<script src="../assets/ds.js"></script>
+</body>
+</html>

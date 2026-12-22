@@ -110,6 +110,12 @@ Cupola autocomplete emits editable text. JobPicker chooses multiple jobs, so Sug
 
 [L2-222](../specs/L2.md#l2-222-streaming-telemetry-table) · [Public data](../../frontend/projects/components/src/lib/public-data.ts) · [Acceptance fixture](../../frontend/projects/tutti/src/app/streaming-table.spec.ts) · [StreamingTable](../design-system/components/streaming-table.html)
 
+### Latest value tables and autoflow (223)
+
+`LatestTable`, `LatestTableSet` and `AutoflowView` select the highest-timestamp sample per source inside active time bounds using `reduceLatestEntries` around unchanged `Table` and `Badge`, cleanly dropping removed sources and never regressing to older samples.
+
+[L2-223](../specs/L2.md#l2-223-latest-value-tables-and-autoflow-view) · [Public data](../../frontend/projects/components/src/lib/public-data.ts) · [Acceptance fixture](../../frontend/projects/tutti/src/app/latest-values.spec.ts) · [Latest values](../design-system/components/latest-values.html)
+
 ### Selection inspector (221)
 
 Cupola’s data-visualization view routes by image hint. SelectionInspector uses a typed image or numeric snapshot and keeps the numeric view’s 30-point trend and two-decimal default. The host provides updates and image descriptions. Elements and properties stay with List, ListItem, DescriptionList and Fact as above. ObjectBrowser previews a child without editing it.
@@ -142,7 +148,7 @@ Cupola notebook-embed resolves a live object path for its preview. ObjectBrowser
 - [x] [220 — Display live and fixed time with clocks and timers](220-cupola-time.md) (2 days)
 - [x] [221 — Inspect and annotate selected items in Tutti panels](221-cupola-inspectors.md) (3 days)
 - [x] [222 — Inspect streaming rows and configure table columns](222-cupola-table.md) (3 days)
-- [ ] [223 — Show latest values in tables and flowing columns](223-cupola-latest.md) (2 days)
+- [x] [223 — Show latest values in tables and flowing columns](223-cupola-latest.md) (2 days)
 - [ ] [224 — Explore live plots with legends and a shared cursor](224-cupola-plots.md) (3 days)
 - [ ] [225 — Configure bar, scatter and series displays](225-cupola-charts.md) (3 days)
 - [ ] [226 — Add configurable dial and meter gauges](226-cupola-gauges.md) (2 days)

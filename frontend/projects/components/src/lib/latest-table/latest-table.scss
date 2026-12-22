@@ -1,0 +1,9 @@
+:host {
+  display: block;
+  min-width: 0;
+  width: 100%;
+}
+
+.latest-table__row--stale {
+  opacity: 0.72;
+}

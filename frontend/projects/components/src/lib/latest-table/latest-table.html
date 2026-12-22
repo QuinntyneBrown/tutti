@@ -1,0 +1,22 @@
+<tutti-table [caption]="caption()">
+  <thead>
+    <tr>
+      <th scope="col">Source</th>
+      <th scope="col">Latest value</th>
+      <th scope="col">Time</th>
+      <th scope="col">State</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (entry of entries(); track entry.source.id) {
+      <tr [class.latest-table__row--stale]="entry.sample?.stale">
+        <td>{{ entry.source.name }}</td>
+        <td class="num">{{ formatValue(entry) }}</td>
+        <td class="num">{{ formatTime(entry) }}</td>
+        <td><tutti-badge [tone]="stateTone(entry)">{{ stateText(entry) }}</tutti-badge></td>
+      </tr>
+    } @empty {
+      <tr><td colspan="4">No sources configured.</td></tr>
+    }
+  </tbody>
+</tutti-table>

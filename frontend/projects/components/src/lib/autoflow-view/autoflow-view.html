@@ -1,0 +1,18 @@
+<div class="autoflow" role="list" [style.--autoflow-col]="columnWidth()">
+  @for (entry of entries(); track entry.source.id) {
+    <article
+      class="autoflow__item"
+      [class.autoflow__item--stale]="entry.sample?.stale"
+      role="listitem"
+    >
+      <span class="autoflow__name">{{ entry.source.name }}</span>
+      <span class="autoflow__value">{{ formatValue(entry) }}</span>
+      <div class="autoflow__meta">
+        <span>{{ formatTime(entry) }}</span>
+        <tutti-badge [tone]="stateTone(entry)">{{ stateText(entry) }}</tutti-badge>
+      </div>
+    </article>
+  } @empty {
+    <p class="autoflow__empty">No sources configured.</p>
+  }
+</div>

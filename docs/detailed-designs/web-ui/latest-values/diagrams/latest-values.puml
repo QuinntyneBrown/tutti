@@ -1,0 +1,8 @@
+@startuml
+participant Host
+participant "reduceLatestEntries" as Red
+participant "LatestTable / LatestTableSet / AutoflowView" as View
+Host -> Red : sources, samples, bounds
+Red -> Red : filter by bounds, pick max(timestamp) per source
+Red -> View : LatestEntry[] (missing => —, stale/limit text)
+@enduml

@@ -1,0 +1,10 @@
+<div class="latest-set">
+  @for (group of groups(); track group.name) {
+    <section class="latest-set__group" [attr.aria-label]="group.name">
+      <h3 class="latest-set__title">{{ group.name }}</h3>
+      <tutti-latest-table [caption]="group.name" [sources]="group.sources" [samples]="samples()" [bounds]="bounds()" />
+    </section>
+  } @empty {
+    <p class="latest-set__empty">No telemetry groups configured.</p>
+  }
+</div>

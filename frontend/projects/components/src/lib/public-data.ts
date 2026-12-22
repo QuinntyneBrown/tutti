@@ -20,3 +20,7 @@ export * from './job-list/job-list';
 export * from './activity-feed/activity-feed';
 export * from './selection-inspector/selection-inspector';
 export * from './streaming-table/streaming-table';
+export * from './latest-values/latest-values';
+export * from './latest-table/latest-table';
+export * from './latest-table-set/latest-table-set';
+export * from './autoflow-view/autoflow-view';

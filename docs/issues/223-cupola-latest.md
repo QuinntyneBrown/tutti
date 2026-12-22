@@ -1,6 +1,6 @@
 # 223 — Show latest values in tables and flowing columns
 
-**Status:** Open · **Type:** Slice · **Journey:** n/a · **Effort:** 2 days
+**Status:** Completed · **Type:** Slice · **Journey:** n/a · **Effort:** 2 days
 
 ## Goal
 
@@ -8,7 +8,7 @@ Let users compare the latest available data across several sources in compact la
 
 ## Requirements
 
-- To be added (L2-NNN) — define the missing library behaviour during implementation.
+- [L2-223 — Latest value tables and autoflow view](../specs/L2.md#l2-223-latest-value-tables-and-autoflow-view)
 - [L2-055 — Responsive layouts](../specs/L2.md#l2-055-responsive-layouts)
 - [L2-056 — Accessibility](../specs/L2.md#l2-056-accessibility)
 
@@ -16,7 +16,7 @@ Let users compare the latest available data across several sources in compact la
 
 - [Tutti design system and app shell](../detailed-designs/web-ui/design-system-and-shell/README.md)
 - [Tutti component catalog](../design-system/README.md#components) and [visual examples](../design-system/index.html)
-- Detailed design for the additions is to be written during implementation.
+- Mock — [Latest values](../mocks/components/latest-values.html) · Catalog — [Latest values](../design-system/components/latest-values.html) · [Detailed design](../detailed-designs/web-ui/latest-values/README.md)
 
 ## Source and dependencies
 
@@ -35,14 +35,14 @@ Let users compare the latest available data across several sources in compact la
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI)
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated (L2-223)
+- [x] 2. Journeys updated at start (Stream C, no existing route change)
+- [x] 3. Magic Patterns design confirmed (UI) — Tutti App Table and surface tokens
+- [x] 4. HTML mocks match the design (UI) — `docs/mocks/components/latest-values.html`
+- [x] 5. Design system updated (UI) — `components/latest-values.html`, `components.css`, `index.html`, `README.md`
+- [x] 6. Detailed design written (`docs/detailed-designs/web-ui/latest-values/README.md` + `diagrams/latest-values.png`)
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green (`tutti` 304/304, `components` 404/404, `ng build components` green)
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 

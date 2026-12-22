@@ -1558,3 +1558,14 @@ a.clients__name:hover, button.clients__name:hover { text-decoration: underline; 
 .streaming-table__sort:focus-visible { outline: var(--focus-ring-width) solid var(--color-focus-ring); outline-offset: var(--focus-ring-offset); }
 .streaming-table__row--stale { opacity: 0.72; }
 .streaming-table__detail { padding: var(--space-3); border: var(--border-width-hairline) solid var(--color-border-default); border-radius: var(--radius-md); background: var(--color-bg-surface); }
+
+/* ---------- Latest values & autoflow (L2-223) ----------------------------- */
+.latest-set { display: flex; flex-direction: column; gap: var(--space-4); width: 100%; min-width: 0; }
+.latest-set__group { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.latest-set__title { margin: 0; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); color: var(--color-fg-default); }
+.autoflow { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--autoflow-col, 13rem)), 1fr)); gap: var(--space-3); width: 100%; min-width: 0; }
+.autoflow__item { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3); border: var(--border-width-hairline) solid var(--color-border-default); border-radius: var(--radius-md); background: var(--color-bg-surface); min-width: 0; }
+.autoflow__item--stale { opacity: 0.72; }
+.autoflow__name { font-size: var(--font-size-xs); color: var(--color-fg-muted); overflow-wrap: anywhere; }
+.autoflow__value { font-family: var(--font-family-mono); font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; color: var(--color-fg-default); }
+.autoflow__meta { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); font-size: var(--font-size-xs); color: var(--color-fg-subtle); }
