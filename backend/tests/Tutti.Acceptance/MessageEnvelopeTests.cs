@@ -178,6 +178,32 @@ public class MessageEnvelopeTests
         await Task.WhenAny(inbox);
     }
 
+    // L2-013, L2-039 AC6 (issue 086): Announce carries optional CPU and RTT echoes in a trailing extension.
+    [Fact]
+    public void Announce_round_trips_cpu_and_rtt_echoes_while_staying_compatible_with_legacy_announces()
+    {
+        var codec = Codec();
+        var rich = SampleAnnounce() with
+        {
+            Kinds = ["implement", "test"],
+            HeardPrefixes = [0x11223344u],
+            CpuPercent = 73,
+            SentAtMs = 123456u,
+            RttEchoes = [new RttEcho(0x11223344u, 121000u, 1990u)],
+        };
+        var opened = codec.Open(codec.Seal(Header(10), rich));
+        Assert.True(opened.Accepted, opened.Rejection);
+        Assert.Equal(rich, opened.Message);
+
+        var legacy = SampleAnnounce() with { Kinds = ["implement"] };
+        var openedLegacy = codec.Open(codec.Seal(Header(11), legacy));
+        Assert.True(openedLegacy.Accepted, openedLegacy.Rejection);
+        var decodedLegacy = Assert.IsType<Announce>(openedLegacy.Message);
+        Assert.Null(decodedLegacy.CpuPercent);
+        Assert.Null(decodedLegacy.SentAtMs);
+        Assert.Null(decodedLegacy.RttEchoes);
+    }
+
     private static void AssertAbsent(byte[] haystack, byte[] needle) =>
         Assert.True(haystack.AsSpan().IndexOf(needle) < 0, $"found plaintext '{Convert.ToHexString(needle)}' in the datagram");
 

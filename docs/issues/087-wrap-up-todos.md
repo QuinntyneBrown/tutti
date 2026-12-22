@@ -10,7 +10,7 @@ Collect the work left open when the cut-over streams stopped on 2026-12-19, so n
 
 - [x] 002: verify the permanent issues host on a signed-in Mac (manual).
 - [ ] 072: manual checks of the macOS LaunchAgent: `launchctl bootstrap`, kill and watch it restart, `git ls-remote` against a private repo.
-- [ ] 086: the remaining visual differences from Magic Patterns.
+- [x] 086: the remaining visual differences from Magic Patterns.
 - [x] Acceptance tests that copy `Drive` and assert tight node-time budgets (`ClaimProtocolTests`, `LeaveFactoryTests` and others) should move to `DriveSettled` (see 084) before they flake.
 - [x] `SupersedeDuplicatesTests.The_later_of_two_concurrent_duplicates_is_superseded_and_only_one_runs` failed once under heavy CPU and disk load; check it the way 084 was checked.
 - [x] Tooling test "/api/doc serves Markdown inside docs/" fails on macOS (`/var` and `/private/var` paths differ).
@@ -32,4 +32,4 @@ L1-019 and L2-057 AC8 cover the test harness. Journey effort and completion stay
 - [130](130-flaky-messaging-and-supersede-tests.md) reproduced the concurrent duplicate failure. Replication could beat the second post. Simulated latency keeps the posts concurrent and a settled wait checks replication. The recorded load run passed 80/80.
 - The viewer handler already computes the returned path relative to the real root. All 14 tests in `tests/issues-viewer-handler.test.mjs` passed on macOS, including both path forms and escaping symlinks.
 - [185](185-restart-with-live-streams.md) identified a graceful stop blocker. HTTP streams waited for their readers before the worker could shut down. They now observe host shutdown. That issue records four successful exit-code-zero trials. The original December stack alone cannot establish whether it had another cause.
-- [072](072-macos-launch-agent.md) still requires live verification. [086](086-remaining-ui-parity-differences.md) is tracked separately. Lockfile installs here cover only this disposable checkout. The other machine remains unverified.
+- [072](072-macos-launch-agent.md) still requires live verification on macOS. [086](086-remaining-ui-parity-differences.md) is now completed. Lockfile installs here cover only this checkout; the other machine remains unverified.

@@ -185,7 +185,7 @@ export async function stubApi(
       return options.factory === null
         ? route.fulfill({ status: 404, json: { status: 404, title: 'Not in a factory' } })
         : json(options.factory ?? { ...FACTORY, status: 'member' });
-    if (path === '/api/node') return json(NODE);
+    if (path === '/api/node') return json({ ...NODE, slots: 2, accepting: true, cpu: 69 });
     if (path === '/api/node/settings') return json(SETTINGS);
     // L2-076: the switch takes a moment to save, so "Turning on…" shows.
     // L2-077 AC1: Download certificate saves the authority in DER.
@@ -205,8 +205,8 @@ export async function stubApi(
       return json(network);
     }
     if (path === '/api/factory/join-code') return json({ joinCode: JOIN_CODE });
-    if (path === '/api/peers') return json([peer()]);
-    if (path === '/api/health') return json({ status: 'Healthy', mesh: { status: 'Healthy', mode: 'connected', onlinePeers: 1, group: '239.255.77.77:47700' } });
+    if (path === '/api/peers') return json([peer({ cpu: 86, latencyMs: 3 })]);
+    if (path === '/api/health') return json({ status: 'Healthy', mesh: { status: 'Healthy', mode: 'connected', onlinePeers: 1, group: '239.255.77.77:47700', wifi: 'Harbour Labs 5G' } });
     if (path === '/api/events') return stream();
     if (path === '/api/client-tokens' && route.request().method() === 'POST') {
       const { name } = route.request().postDataJSON();
@@ -248,7 +248,13 @@ export async function stubApi(
     }
     if (summary && one![2] === '/events') return json([]);
     if (summary && one![2] === '/output') {
-      const lines = ['Cloning harbourlabs/ledger-api', 'Running dotnet test', 'Passed! 128 tests'].map((text) => ({ at: detail().startedAt, text }));
+      const lines = [
+        'Cloning harbourlabs/ledger-api',
+        'Created src/Ledger.Api/Invoices/InvoiceCsvExporter.cs',
+        'Running dotnet test',
+        'Passed! 128 tests',
+        'Failed WebhookRetryTests.BacksOffExponentially [4 s]',
+      ].map((text) => ({ at: detail().startedAt, text }));
       return stream(`event: snapshot\ndata: ${JSON.stringify({ lines })}\n\n`);
     }
     return route.fulfill({ status: 404, json: { status: 404, title: 'Not found' } });

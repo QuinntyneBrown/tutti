@@ -28,7 +28,9 @@ public sealed record Peer(
     DateTimeOffset LastSeen,
     bool ClockSkew,
     bool Unreachable = false,
-    IReadOnlyList<Tutti.Node.Jobs.JobKind>? Kinds = null);
+    IReadOnlyList<Tutti.Node.Jobs.JobKind>? Kinds = null,
+    int? Cpu = null,
+    int? LatencyMs = null);
 
 /// <summary>The peers of the current factory and their liveness (L2-009).</summary>
 public sealed class PeerTable(TimeProvider time, IRealtimeNotifier notifier)
@@ -63,18 +65,20 @@ public sealed class PeerTable(TimeProvider time, IRealtimeNotifier notifier)
         }
     }
 
-    public void Seen(Guid sender, IPEndPoint from, Announce announce, bool group = true, bool receipt = false)
+    public void Seen(Guid sender, IPEndPoint from, Announce announce, bool group = true, bool receipt = false, int? latencyMs = null)
     {
         var endpoint = announce.Endpoint.Address.Equals(IPAddress.Any) ? new IPEndPoint(from.Address, announce.Endpoint.Port) : announce.Endpoint;
-        var peer = new Peer(sender, announce.NodeName, PeerStatus.Online, endpoint.Address.ToString(), endpoint.Port, announce.ProtocolVersion,
-            announce.Capabilities, announce.TotalSlots, announce.FreeSlots, announce.Accepting, announce.RunningJobs, time.GetUtcNow(), false,
-            Kinds: KindsOf(announce.Kinds));
         bool changed;
         lock (_gate)
         {
+            _peers.TryGetValue(sender, out var old);
+            var effectiveLatency = latencyMs ?? (old is { Status: PeerStatus.Online or PeerStatus.Suspect } ? old.LatencyMs : null);
+            var peer = new Peer(sender, announce.NodeName, PeerStatus.Online, endpoint.Address.ToString(), endpoint.Port, announce.ProtocolVersion,
+                announce.Capabilities, announce.TotalSlots, announce.FreeSlots, announce.Accepting, announce.RunningJobs, time.GetUtcNow(), false,
+                Kinds: KindsOf(announce.Kinds), Cpu: announce.CpuPercent, LatencyMs: effectiveLatency);
             var path = _paths.GetValueOrDefault(sender);
             _paths[sender] = (group ? peer.LastSeen : path.Group, group ? path.Direct : peer.LastSeen, receipt ? peer.LastSeen : path.Receipt);
-            changed = !_peers.TryGetValue(sender, out var old) || !SameView(old, peer);
+            changed = old is null || !SameView(old, peer);
             _peers[sender] = peer;
         }
         if (changed) notifier.Publish(Scope);
@@ -172,12 +176,13 @@ public sealed class PeerTable(TimeProvider time, IRealtimeNotifier notifier)
         a.Status == b.Status && a.Name == b.Name && a.Address == b.Address && a.Port == b.Port
         && a.ProtocolVersion == b.ProtocolVersion && a.TotalSlots == b.TotalSlots && a.FreeSlots == b.FreeSlots
         && a.Accepting == b.Accepting && a.Capabilities.SequenceEqual(b.Capabilities) && a.RunningJobs.SequenceEqual(b.RunningJobs)
-        && (a.Kinds ?? []).SequenceEqual(b.Kinds ?? []);
+        && (a.Kinds ?? []).SequenceEqual(b.Kinds ?? [])
+        && a.Cpu == b.Cpu && a.LatencyMs == b.LatencyMs;
 }
 
 /// <summary>Builds this node's Announce from its current state (L2-008).</summary>
 public sealed class LocalAnnouncement(CurrentNode current, Settings.NodeCapabilities capabilities, Settings.NodeSettingsStore settings, JobWorker worker,
-    LedgerStore store)
+    LedgerStore store, TimeProvider time, ICpuSampler? cpu = null)
 {
     /// <summary>Digest entries per announcement, so it fits one datagram; with more origins, announcements take turns (L2-017).</summary>
     public const int MaxDigestEntries = 20;
@@ -197,7 +202,9 @@ public sealed class LocalAnnouncement(CurrentNode current, Settings.NodeCapabili
             settings.Current.Accepting, // L2-024 AC1
             running,
             Digest: NextDigest(), // L2-017
-            Kinds: [.. settings.Current.Kinds.Select(k => k.ToString().ToLowerInvariant())]); // L2-069
+            Kinds: [.. settings.Current.Kinds.Select(k => k.ToString().ToLowerInvariant())], // L2-069
+            CpuPercent: cpu?.ReadPercent(), // L2-039 AC6
+            SentAtMs: unchecked((uint)time.GetUtcNow().ToUnixTimeMilliseconds()));
     }
 
     private IReadOnlyList<DigestEntry> NextDigest()
@@ -281,7 +288,49 @@ public sealed class PresenceService(
             session.Set(new ActiveMesh(membership.FactoryId, self, sender, messenger, transfers, transport, codec));
             var rotation = services.GetRequiredService<SecretRotationService>();
             var receipts = new GroupReceipts(time);
+            var peerStamps = new Dictionary<Guid, (uint SentAtMs, long HeardAtMs)>();
             var answeredStale = new Dictionary<Guid, DateTimeOffset>();
+            var selfPrefix = GroupReceipts.Prefix(self);
+
+            List<RttEcho> BuildEchoes()
+            {
+                var nowMs = time.GetUtcNow().ToUnixTimeMilliseconds();
+                lock (peerStamps)
+                {
+                    var stale = peerStamps.Where(kv => nowMs - kv.Value.HeardAtMs > 10_000).Select(kv => kv.Key).ToList();
+                    foreach (var k in stale) peerStamps.Remove(k);
+                    return peerStamps.Take(32)
+                        .Select(kv => new RttEcho(
+                            GroupReceipts.Prefix(kv.Key),
+                            kv.Value.SentAtMs,
+                            (uint)Math.Clamp(nowMs - kv.Value.HeardAtMs, 0, uint.MaxValue)))
+                        .ToList();
+                }
+            }
+
+            Announce AttachExtras(Announce baseAnnounce, uint[]? heard = null)
+            {
+                const int maxBody = EnvelopeLayout.DefaultMaxDatagram - EnvelopeLayout.Overhead;
+                var candidate = baseAnnounce;
+                if (heard is { Length: > 0 })
+                {
+                    var withHeard = candidate with { HeardPrefixes = heard };
+                    if (MessageBodies.Write(withHeard).Length <= maxBody) candidate = withHeard;
+                }
+                var echoes = BuildEchoes();
+                if (echoes.Count > 0)
+                {
+                    var baseLen = MessageBodies.Write(candidate).Length;
+                    var room = (maxBody - baseLen) / 12;
+                    if (room > 0)
+                    {
+                        var fitted = echoes.Count <= room ? echoes : echoes.Take(room).ToList();
+                        var withEchoes = candidate with { RttEchoes = fitted };
+                        if (MessageBodies.Write(withEchoes).Length <= maxBody) candidate = withEchoes;
+                    }
+                }
+                return candidate;
+            }
             // L2-007 AC1: a new secret from a peer, under the current key.
             messenger.Received += async m =>
             {
@@ -298,13 +347,37 @@ public sealed class PresenceService(
                 {
                     case Announce announce:
                         messenger.MarkReachable(m.Header.Sender);
+                        var nowMs = time.GetUtcNow().ToUnixTimeMilliseconds();
+                        if (announce.SentAtMs is { } stamp)
+                        {
+                            lock (peerStamps)
+                            {
+                                peerStamps[m.Header.Sender] = (stamp, nowMs);
+                                if (peerStamps.Count > 128) peerStamps.Clear();
+                            }
+                        }
+                        int? latencyMs = null;
+                        if (announce.RttEchoes is { Count: > 0 } echoes)
+                        {
+                            foreach (var echo in echoes)
+                            {
+                                if (echo.PeerPrefix != selfPrefix) continue;
+                                var elapsed = unchecked((uint)nowMs - echo.EchoSentAtMs);
+                                if (elapsed >= echo.HoldMs)
+                                {
+                                    var rtt = elapsed - echo.HoldMs;
+                                    if (rtt <= 60_000) latencyMs = (int)rtt;
+                                }
+                                break;
+                            }
+                        }
                         peers.Seen(m.Header.Sender, m.From, announce, m.ViaGroup,
-                            announce.HeardPrefixes?.Contains(GroupReceipts.Prefix(self)) == true);
+                            announce.HeardPrefixes?.Contains(selfPrefix) == true, latencyMs);
                         if (m.ViaGroup && receipts.ShouldReply(m.Header.Sender, announce, self))
                         {
                             try
                             {
-                                var reply = sender.Seal(local.Build(transport.LocalEndpoint));
+                                var reply = sender.Seal(AttachExtras(local.Build(transport.LocalEndpoint)));
                                 await transport.SendUnicastAsync(m.From, reply, scope.Token);
                             }
                             catch (MessageTooLargeException ex)
@@ -334,7 +407,7 @@ public sealed class PresenceService(
             var token = scope.Token;
             var loops = new[]
             {
-                AnnounceLoopAsync(transport, sender, receipts, new Random(self.GetHashCode()), token),
+                AnnounceLoopAsync(transport, sender, receipts, AttachExtras, new Random(self.GetHashCode()), token),
                 inbox.RunAsync(transport, Handle, token, (from, header) =>
                 {
                     if (header.Sender != self && codec.Knows(header.FactoryId))
@@ -373,7 +446,7 @@ public sealed class PresenceService(
         }
     }
 
-    private async Task AnnounceLoopAsync(IMeshTransport transport, MeshSender sender, GroupReceipts receipts, Random random, CancellationToken token)
+    private async Task AnnounceLoopAsync(IMeshTransport transport, MeshSender sender, GroupReceipts receipts, Func<Announce, uint[]?, Announce> attachExtras, Random random, CancellationToken token)
     {
         try
         {
@@ -382,10 +455,7 @@ public sealed class PresenceService(
                 var now = announceNow.Next;
                 try
                 {
-                    var announcement = local.Build(transport.LocalEndpoint);
-                    var heard = receipts.Recent();
-                    if (heard.Length > 0 && MessageBodies.Write(announcement).Length + 2 + 4 * heard.Length <= EnvelopeLayout.DefaultMaxDatagram - EnvelopeLayout.Overhead)
-                        announcement = announcement with { HeardPrefixes = heard };
+                    var announcement = attachExtras(local.Build(transport.LocalEndpoint), receipts.Recent());
                     await transport.SendMulticastAsync(sender.Seal(announcement), token);
                 }
                 catch (MessageTooLargeException ex)

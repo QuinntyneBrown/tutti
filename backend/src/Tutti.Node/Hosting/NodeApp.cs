@@ -74,6 +74,9 @@ public static class NodeApp
         builder.Services.AddSingleton<Callbacks.CallbackSecrets>(); // L2-073
         builder.Services.AddSingleton<IHostResolver, Adapters.SystemHostResolver>();
         // L2-076: the Network section's address and the switch for home network access.
+        builder.Services.AddSingleton<Settings.WifiReader>();
+        builder.Services.AddSingleton<Settings.WifiStatus>();
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<Settings.WifiStatus>());
         builder.Services.AddSingleton<Settings.HostNetwork>();
         builder.Services.AddSingleton<Settings.HomeNetworkStore>();
         builder.Services.AddSingleton<Settings.LocalAuthority>(); // L2-077
@@ -92,6 +95,7 @@ public static class NodeApp
         // L2-029: job workspaces.
         builder.Services.AddSingleton<IWorkspaceProvider, WorkspaceProvider>();
         builder.Services.AddSingleton<IDiskSpace, DriveDiskSpace>();
+        builder.Services.AddSingleton<ICpuSampler, SystemCpuSampler>();
         builder.Services.AddSingleton<JobWorkspaces>();
         builder.Services.AddSingleton<WorkspaceJanitor>();
         builder.Services.AddHostedService(sp => sp.GetRequiredService<WorkspaceJanitor>());

@@ -21,13 +21,14 @@ public static class NodeEndpoints
         // L2-018 AC2: this node's stable identity.
         // L2-028 AC1: and the probe result of each agent profile.
         // L2-022: and the capabilities it advertises.
-        // L2-039 AC5: and its slots and accepting switch, for the Computers panel.
-        api.MapGet("/node", (CurrentNode current, AgentRegistry agents, Settings.NodeCapabilities capabilities, Settings.NodeSettingsStore settings) =>
+        // L2-039 AC5, AC6: and its slots, accepting switch and CPU sample, for the Computers panel.
+        api.MapGet("/node", (CurrentNode current, AgentRegistry agents, Settings.NodeCapabilities capabilities, Settings.NodeSettingsStore settings, Seams.ICpuSampler cpu) =>
             current.Identity is { } id
                 ? Results.Ok(new
                 {
                     nodeId = id.NodeId, name = id.Name, agents = agents.Statuses, capabilities = capabilities.All,
                     slots = settings.Current.Slots, accepting = settings.Current.Accepting,
+                    cpu = cpu.ReadPercent(),
                     version = HealthReport.Version,
                 })
                 : Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: "Storage is unavailable"));

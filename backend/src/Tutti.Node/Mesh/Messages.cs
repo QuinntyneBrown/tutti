@@ -28,6 +28,9 @@ public abstract record MeshMessage
 /// <summary>For one origin node, the highest contiguous ledger sequence number held (L2-017).</summary>
 public readonly record struct DigestEntry(Guid Origin, long Sequence);
 
+/// <summary>One echoed timestamp for clock-offset-free peer RTT estimation (L2-039 AC6).</summary>
+public readonly record struct RttEcho(uint PeerPrefix, uint EchoSentAtMs, uint HoldMs);
+
 /// <summary>Presence: everything L2-008 lists. The node ID is the envelope's sender.</summary>
 public sealed record Announce(
     string NodeName,
@@ -40,7 +43,10 @@ public sealed record Announce(
     IReadOnlyList<Guid> RunningJobs,
     IReadOnlyList<DigestEntry> Digest,
     IReadOnlyList<string>? Kinds = null,
-    IReadOnlyList<uint>? HeardPrefixes = null) : MeshMessage
+    IReadOnlyList<uint>? HeardPrefixes = null,
+    int? CpuPercent = null,
+    uint? SentAtMs = null,
+    IReadOnlyList<RttEcho>? RttEchoes = null) : MeshMessage
 {
     public override MeshMessageType Type => MeshMessageType.Announce;
 
@@ -56,7 +62,10 @@ public sealed record Announce(
         && RunningJobs.SequenceEqual(other.RunningJobs)
         && Digest.SequenceEqual(other.Digest)
         && (HeardPrefixes ?? []).SequenceEqual(other.HeardPrefixes ?? [])
-        && (Kinds ?? []).SequenceEqual(other.Kinds ?? []) && (Kinds is null) == (other.Kinds is null);
+        && (Kinds ?? []).SequenceEqual(other.Kinds ?? []) && (Kinds is null) == (other.Kinds is null)
+        && CpuPercent == other.CpuPercent
+        && SentAtMs == other.SentAtMs
+        && (RttEchoes ?? []).SequenceEqual(other.RttEchoes ?? []);
 
     public override int GetHashCode() => HashCode.Combine(NodeName, Endpoint, TotalSlots, FreeSlots, Accepting, RunningJobs.Count, Digest.Count, Kinds?.Count);
 }

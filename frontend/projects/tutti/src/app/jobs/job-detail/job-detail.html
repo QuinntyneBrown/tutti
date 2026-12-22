@@ -127,7 +127,7 @@
                 <div tutti-fact term="Attempt">{{ attempt() }}</div>
                 @if (j.draft.repository; as repo) {
                   <div tutti-fact term="Repository" mono>
-                    {{ repo.url }} &#64; {{ repo.ref || 'default branch' }}
+                    <span [title]="repo.url">{{ repositoryLabel(repo) }}</span>
                   </div>
                 }
                 @if (j.draft.requiredCapabilities.length) {

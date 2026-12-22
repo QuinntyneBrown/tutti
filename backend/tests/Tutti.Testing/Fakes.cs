@@ -77,6 +77,14 @@ public sealed class FakeDiskSpace : IDiskSpace
     long IDiskSpace.FreeBytes(string path) => FreeBytes;
 }
 
+/// <summary>Host CPU utilization that a test sets. Default: null (unknown).</summary>
+public sealed class FakeCpuSampler : ICpuSampler
+{
+    public int? Percent { get; set; }
+
+    public int? ReadPercent() => Percent;
+}
+
 /// <summary>Secrets kept in memory instead of the OS credential store.</summary>
 public sealed class FakeSecretStore : ISecretStore
 {

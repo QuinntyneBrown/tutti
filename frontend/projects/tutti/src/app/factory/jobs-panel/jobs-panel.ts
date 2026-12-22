@@ -29,9 +29,16 @@ import { NodeInfoStore } from '../../core/node-info';
 const ORDER: readonly StatusFilter[] = ['blocked', 'queued', 'running', 'done'];
 const STATUSES = new Set<string>(['all', ...ORDER]);
 
-/** Blocked, Queued, Running, Done; newest first within each (L2-036). */
+/** Blocked, Queued, Running, Done; newest completed first in Done, newest created first otherwise (L2-036 AC10). */
 function byBoard(a: JobSummary, b: JobSummary): number {
-  return ORDER.indexOf(statusFilterOf(a.status)) - ORDER.indexOf(statusFilterOf(b.status)) || b.createdAt.localeCompare(a.createdAt);
+  const sa = statusFilterOf(a.status);
+  const sb = statusFilterOf(b.status);
+  const groupDiff = ORDER.indexOf(sa) - ORDER.indexOf(sb);
+  if (groupDiff !== 0) return groupDiff;
+  if (sa === 'done') {
+    return (b.completedAt ?? b.createdAt).localeCompare(a.completedAt ?? a.createdAt);
+  }
+  return b.createdAt.localeCompare(a.createdAt);
 }
 
 /**

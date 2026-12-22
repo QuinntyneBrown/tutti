@@ -28,13 +28,13 @@ describe('App shell', () => {
     expect(app.el.querySelector('.app__live[aria-live="polite"]')).not.toBeNull();
   });
 
-  // L2-036 AC8 (MP SyncPill): the multicast group and the peers in sync; isolated reads No network.
-  it('shows the sync pill and the network state in the header', async () => {
+  // L2-036 AC8, AC9 (MP SyncPill & Wi-Fi): the multicast group, Wi-Fi name and peers in sync; isolated reads No network.
+  it('shows the sync pill, Wi-Fi name and network state in the header', async () => {
     const app = await renderApp('/jobs');
     await app.node();
-    const health = (mode: string) =>
+    const health = (mode: string, wifi?: string | null) =>
       app.pending('/api/health').forEach((r) =>
-        r.flush({ status: 'healthy', mesh: { status: 'healthy', mode, interfaces: [], onlinePeers: 1, group: '239.255.77.77:47700' } }),
+        r.flush({ status: 'healthy', mesh: { status: 'healthy', mode, interfaces: [], onlinePeers: 1, group: '239.255.77.77:47700', wifi } }),
       );
     health('connected');
     await app.stable();
@@ -44,7 +44,12 @@ describe('App shell', () => {
     expect(app.el.querySelector('.topbar__network')).toBeNull();
 
     TestBed.inject(MeshStore).load();
-    health('isolated');
+    health('connected', 'Harbour Labs 5G');
+    await app.stable();
+    expect(app.text('.topbar__network')).toBe('Harbour Labs 5G');
+
+    TestBed.inject(MeshStore).load();
+    health('isolated', 'Harbour Labs 5G');
     await app.stable();
     expect(app.text('tutti-top-bar tutti-sync-pill')).toBe('isolated · jobs run here');
     expect(app.text('.topbar__network')).toBe('No network');

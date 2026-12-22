@@ -94,6 +94,12 @@ public interface IDiskSpace
     long FreeBytes(string path);
 }
 
+/// <summary>Current host CPU utilization as a whole percentage (0–100), or null when unavailable (L2-039 AC6).</summary>
+public interface ICpuSampler
+{
+    int? ReadPercent();
+}
+
 /// <summary>The credential store could not read, write or delete a secret.</summary>
 public sealed class SecretStoreException(string message, Exception? inner = null) : Exception(message, inner);
 

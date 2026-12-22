@@ -63,14 +63,14 @@ describe('Welcome page', () => {
     expect(document.title).toBe('Welcome · Tutti');
   });
 
-  // MP Welcome "listening on …": the multicast group this computer listens on, from GET /api/health.
-  it('names the multicast group it listens on', async () => {
+  // L2-035 AC5 (MP Welcome "listening on …"): multicast group and Wi-Fi name from GET /api/health.
+  it('names the multicast group and Wi-Fi it listens on', async () => {
     const app = await welcome();
     app.pending('/api/health').forEach((r) =>
-      r.flush({ status: 'degraded', mesh: { status: 'healthy', mode: 'connected', interfaces: [], onlinePeers: 0, group: '239.42.0.7:5310' } }),
+      r.flush({ status: 'degraded', mesh: { status: 'healthy', mode: 'connected', interfaces: [], onlinePeers: 0, group: '239.42.0.7:5310', wifi: 'Harbour Labs 5G' } }),
     );
     await app.stable();
-    expect(app.text('.nearby__listen')).toBe('listening on 239.42.0.7:5310');
+    expect(app.text('.nearby__listen')).toBe('listening on 239.42.0.7:5310 · Harbour Labs 5G');
   });
 
   describe('Create a factory', () => {

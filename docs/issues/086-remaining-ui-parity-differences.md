@@ -1,6 +1,6 @@
 # 086 — Remaining visual differences from Magic Patterns
 
-**Status:** Open · **Type:** Slice · **Journey:** J09 · **Effort:** 2 days
+**Status:** Completed · **Type:** Slice · **Journey:** J09 · **Effort:** 2 days
 
 ## Goal
 
@@ -31,15 +31,17 @@ Close the differences from the Magic Patterns Factory and Welcome screens that t
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI)
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated (L2-035 AC5, L2-036 AC9–AC10, L2-038 AC6–AC7, L2-039 AC6, L2-054 AC5)
+- [x] 2. Journeys updated at start (J09)
+- [x] 3. Magic Patterns design confirmed (UI) — Tutti App Factory, Welcome and Job Detail screens
+- [x] 4. HTML mocks match the design (UI) — existing `factory/default`, `welcome/default`, `job/default` and `job/job-failed` mocks already match
+- [x] 5. Design system updated (UI) — existing `TopBar`, `ComputersTable`, `Meter`, `Latency` and `OutputLog` components and tokens already match
+- [x] 6. Detailed design written (`health-and-metrics`, `presence`, `computers-strip`, `job-detail`, `app-shell`, `welcome-page`)
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green for backend and frontend suites
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
-- Parity tooling from 085 (mock API shaped like the real one, headless Chrome screenshots) is not in the repo; `frontend/e2e/visual-parity.spec.ts` holds the measured checks.
+- Backend: `WifiReader` + `WifiStatus` read the Wi-Fi SSID on Windows (`netsh`), macOS (`ipconfig getsummary`) and Linux (`iwgetid`/`nmcli`) and expose `mesh.wifi` in `GET /api/health`; `ICpuSampler` (`SystemCpuSampler` / `FakeCpuSampler`) exposes local `cpu` in `GET /api/node` and in the `Announce` trailer alongside clock-offset-free `RttEcho` round-trip latency served in `GET /api/peers` (`cpu`, `latencyMs`).
+- Frontend: `App` passes `mesh.wifi` to `TopBar`; `WelcomePage` appends `· <wifi>` to the listen line; `selfComputerOf`/`peerComputerOf` forward `cpu` and `latencyMs` to `ComputersTable`; `JobDetail` shortens repository labels to `owner/repo @ ref` (`repositoryLabelOf`, full URL on `title`) and tints output lines (`outputLineTone`); `JobsPanel` sorts Done newest completed first.
+- Verification: `HealthAndMetricsTests`, `PresenceTests`, `MessageEnvelopeTests`, `JobBoardContractTests` (30/30), `Tutti.Node.Tests` (32/32), Angular `tutti` (300/300), Angular `components` (all pass), Playwright e2e (184/184 including dark, light and 375 px parity checks in `visual-parity.spec.ts`).

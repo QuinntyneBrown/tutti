@@ -32,20 +32,11 @@ public sealed partial class HostNetwork(IProcessRunner processes, INetworkInterf
     [GeneratedRegex("^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")]
     private static partial Regex HostLabel();
 
-    [GeneratedRegex(@"^\s*SSID\s*:\s*(?<name>.+?)\s*$")]
-    private static partial Regex SsidLine();
-
     public async Task<HostNetworkInfo> ReadAsync(CancellationToken cancellationToken)
     {
         var name = (await RunAsync("/usr/sbin/scutil", ["--get", "LocalHostName"], cancellationToken)).FirstOrDefault()?.Trim().ToLowerInvariant();
         var nic = PickInterface(interfaces.List());
-        string? wifi = null;
-        if (nic is not null)
-        {
-            var summary = await RunAsync("/usr/sbin/ipconfig", ["getsummary", nic.Name], cancellationToken);
-            wifi = summary.Select(line => SsidLine().Match(line)).FirstOrDefault(m => m.Success)?.Groups["name"].Value;
-            if (wifi is "<redacted>" or "") wifi = null;
-        }
+        var wifi = await new WifiReader(processes, interfaces).ReadAsync(cancellationToken);
         return new HostNetworkInfo(name is not null && HostLabel().IsMatch(name) ? name : null, nic?.IPv4, nic?.Name, wifi);
     }
 

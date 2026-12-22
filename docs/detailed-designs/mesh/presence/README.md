@@ -19,7 +19,15 @@ There is no server to ask who is in the factory, so each node says so itself. Ev
   - **liveness** — calls `PeerTable.Evaluate()` every 500 ms on the `TimeProvider` (L2-009 AC3).
   When the membership is cleared, the service sends `Leave` and stops the loops.
 - **`PeerTable`** — one entry per node ID, under a lock. `Seen` stores the announcement, the sender's address and `LastSeen`, sets `online`, and publishes `peers` when anything visible changed, so a returning peer is `online` at once (L2-009 AC2). `Left` sets `offline` at once. `Evaluate` moves peers to `suspect` or `offline` by the age of `LastSeen`, and publishes `peers` once per call when any status changed. `Snapshot` returns the peers sorted by name, with `clockSkew` from `ReplayGuard.SkewedPeers`. A cleared membership empties the table.
-- **`GET /api/peers`** — returns `Snapshot()` as JSON: `nodeId`, `name`, `status` (`online`, `suspect`, `offline`), `address`, `port`, `protocolVersion`, `capabilities`, `totalSlots`, `freeSlots`, `accepting`, `runningJobs`, `lastSeen` and `clockSkew`. A node that is not in a factory returns an empty list.
+- **`GET /api/peers`** — returns `Snapshot()` as JSON: `nodeId`, `name`, `status` (`online`, `suspect`, `offline`), `address`, `port`, `protocolVersion`, `capabilities`, `totalSlots`, `freeSlots`, `accepting`, `runningJobs`, `lastSeen`, `clockSkew`, `cpu` (0–100 or null) and `latencyMs` (whole-millisecond round-trip estimate or null). A node that is not in a factory returns an empty list.
+
+## CPU and round-trip latency trailer (086, L2-039 AC6)
+
+To populate the Computers panel without extra packets or clock-offset sensitivity, `Announce` appends an optional trailing extension after `HeardPrefixes` (older readers stop after the fields they know per L2-013):
+
+1. `cpu` (1 byte): local CPU utilization `0..100` from `ICpuSampler`, or `255` when unknown.
+2. `sentAtMs` (4 bytes, unsigned big-endian): sender's local clock milliseconds truncated to 32 bits.
+3. `rttEchoes` (count `0..32`, each 12 bytes): `(peerPrefix: uint32, echoSentAtMs: uint32, holdMs: uint32)` recording the most recent `sentAtMs` heard from each peer and how long this node held it (`now - heardAt`) before sending. When a peer receives its own prefix echoed back, it computes `rtt = (now - echoSentAtMs) - holdMs` (clamped to `>= 0` and reasonable LAN bounds), eliminating clock skew between computers. If the trailer would overflow the 1200-byte datagram limit, echoes are trimmed or omitted first.
 
 ## Requirements
 

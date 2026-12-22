@@ -145,6 +145,53 @@ public sealed class HealthAndMetricsTests : IAsyncDisposable
         Assert.Equal("healthy", body.GetProperty("status").GetString());
     }
 
+    // L2-054 AC5, L2-036 AC9, L2-035 AC5: Wi-Fi SSID is read cross-platform and served in GET /api/health mesh.wifi.
+    [Fact]
+    public async Task Wifi_ssid_is_read_for_windows_macos_and_linux_and_served_in_health()
+    {
+        var interfaces = new FakeNetworkInterfaces();
+        interfaces.Interfaces = [new("en0", "Wi-Fi", "en0", Tutti.Node.Seams.InterfaceKind.Wireless, true, true, IPAddress.Parse("192.168.1.24"), 4)];
+        var runner = new FakeProcessRunner();
+        var reader = new Tutti.Node.Settings.WifiReader(runner, interfaces);
+
+        runner.Script = (spec, _) => Task.FromResult(spec.FileName switch
+        {
+            "netsh" => FakeProcessRunner.Exit(0, "    Name                   : Wi-Fi", "    SSID                   : Harbour Labs 5G", "    BSSID                  : aa:bb:cc:dd:ee:ff"),
+            "/usr/sbin/ipconfig" => FakeProcessRunner.Exit(0, "  SSID : Harbour Labs 5G"),
+            "iwgetid" => FakeProcessRunner.Exit(0, "Harbour Labs 5G"),
+            _ => FakeProcessRunner.Exit(1),
+        });
+
+        Assert.Equal("Harbour Labs 5G", await reader.ReadAsync(Tutti.Node.Settings.WifiPlatform.Windows, CancellationToken.None));
+        Assert.Equal("Harbour Labs 5G", await reader.ReadAsync(Tutti.Node.Settings.WifiPlatform.MacOS, CancellationToken.None));
+        Assert.Equal("Harbour Labs 5G", await reader.ReadAsync(Tutti.Node.Settings.WifiPlatform.Linux, CancellationToken.None));
+
+        // Linux nmcli fallback when iwgetid is absent, and <redacted> ignored on macOS.
+        runner.Script = (spec, _) => Task.FromResult(spec.FileName switch
+        {
+            "iwgetid" => FakeProcessRunner.NotStarted("not found"),
+            "nmcli" => FakeProcessRunner.Exit(0, "no:CoffeeShop", "yes:Harbour Labs 5G"),
+            "/usr/sbin/ipconfig" => FakeProcessRunner.Exit(0, "  SSID : <redacted>"),
+            _ => FakeProcessRunner.Exit(1),
+        });
+        Assert.Equal("Harbour Labs 5G", await reader.ReadAsync(Tutti.Node.Settings.WifiPlatform.Linux, CancellationToken.None));
+        Assert.Null(await reader.ReadAsync(Tutti.Node.Settings.WifiPlatform.MacOS, CancellationToken.None));
+
+        // Served in GET /api/health mesh.wifi.
+        var node = Node("w", Studio);
+        node.Services.GetRequiredService<FakeProcessRunner>().Script = (spec, _) => Task.FromResult(spec.FileName switch
+        {
+            "netsh" => FakeProcessRunner.Exit(0, "    SSID                   : Harbour Labs 5G"),
+            "/usr/sbin/ipconfig" => FakeProcessRunner.Exit(0, "  SSID : Harbour Labs 5G"),
+            "iwgetid" => FakeProcessRunner.Exit(0, "Harbour Labs 5G"),
+            _ => FakeProcessRunner.Exit(0, "fake 1.0.0"),
+        });
+        await node.Services.GetRequiredService<Tutti.Node.Settings.WifiStatus>().RefreshAsync(CancellationToken.None);
+
+        var (_, body) = await Health(node);
+        Assert.Equal("Harbour Labs 5G", body.GetProperty("mesh").GetProperty("wifi").GetString());
+    }
+
     // L2-054 AC2: 3 datagrams with bad tags count as mesh_rejected_total{reason="auth-failed"} 3.
     [Fact]
     public async Task Bad_tags_are_counted_as_auth_failed()

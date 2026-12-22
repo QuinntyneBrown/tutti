@@ -3,10 +3,11 @@
   [skipTarget]="onSettingsPage() ? 'settings-title' : 'main'"
   [skipLabel]="onSettingsPage() ? 'Skip to settings' : 'Skip to content'"
 >
-  <!-- The OS does not report the Wi-Fi name yet: the header shows "No network" only when isolated. -->
+  <!-- L2-036 AC9: show Wi-Fi name from GET /api/health when connected, or "No network" when isolated. -->
   @if (!ownBar()) {
     <tutti-top-bar
       [factoryName]="factoryName()"
+      [network]="mesh.mesh()?.wifi ?? null"
       [isolated]="sync() === 'isolated'"
       [loading]="loading()"
       [clients]="!onWelcome()"

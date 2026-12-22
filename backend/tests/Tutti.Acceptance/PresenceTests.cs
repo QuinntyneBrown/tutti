@@ -274,4 +274,30 @@ public sealed class PresenceTests : IAsyncDisposable
         Assert.Equal("online", await StatusOf(a, b));
         Assert.Contains("recovered", await client.GetStringAsync("/api/diagnostics/export"));
     }
+
+    // L2-039 AC6 (issue 086): CPU sampling on /api/node and CPU + RTT latency in Announce / GET /api/peers.
+    [Fact]
+    public async Task Cpu_and_round_trip_latency_reach_peers_and_self_node_reports_cpu()
+    {
+        _network.Latency = TimeSpan.FromMilliseconds(10);
+        var a = Node("a", Studio);
+        var b = Node("b", Studio);
+        a.Services.GetRequiredService<FakeCpuSampler>().Percent = 69;
+        b.Services.GetRequiredService<FakeCpuSampler>().Percent = 86;
+
+        var self = await a.CreateClient().GetFromJsonAsync<JsonElement>("/api/node");
+        Assert.Equal(69, self.GetProperty("cpu").GetInt32());
+
+        await Advance(TimeSpan.FromSeconds(6), stepMs: 10);
+
+        var seenByA = await PeerOf(a, b);
+        Assert.NotNull(seenByA);
+        Assert.Equal(86, seenByA.Value.GetProperty("cpu").GetInt32());
+        Assert.InRange(seenByA.Value.GetProperty("latencyMs").GetInt32(), 15, 25);
+
+        var seenByB = await PeerOf(b, a);
+        Assert.NotNull(seenByB);
+        Assert.Equal(69, seenByB.Value.GetProperty("cpu").GetInt32());
+        Assert.InRange(seenByB.Value.GetProperty("latencyMs").GetInt32(), 15, 25);
+    }
 }

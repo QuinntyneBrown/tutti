@@ -21,6 +21,10 @@ export interface PeerInfo {
   runningJobs: string[];
   lastSeen: string;
   clockSkew: boolean;
+  /** Peer CPU utilization percentage (0–100), or null when unavailable (L2-039 AC6). */
+  cpu?: number | null;
+  /** Peer round-trip latency in whole milliseconds, or null when unavailable (L2-039 AC6). */
+  latencyMs?: number | null;
 }
 
 /**

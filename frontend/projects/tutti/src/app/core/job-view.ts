@@ -1,4 +1,4 @@
-import type { ActivityItem, ComputerRow, JobRow, Priority } from '@tutti/components';
+import type { ActivityItem, ComputerRow, JobRow, OutputLineTone, Priority } from '@tutti/components';
 import type { JobStatus, JobSummary } from './jobs-store';
 import type { NodeInfo } from './node-info';
 import type { PeerInfo } from './peers-store';
@@ -162,6 +162,46 @@ export function sourceOf(repository: JobSummary['repository']): string {
   return repository.ref ? `${name}@${repository.ref}` : name;
 }
 
+/**
+ * Shortened repository label for the job detail page (L2-038 AC6, MP Job Detail):
+ * `owner/repo @ ref` (or `owner/repo @ default branch` when ref is omitted).
+ */
+export function repositoryLabelOf(repository: { readonly url: string; readonly ref?: string | null }): string {
+  const cleaned = repository.url.trim().replace(/\/+$/, '').replace(/\.git$/, '');
+  const ref = repository.ref?.trim() || 'default branch';
+  const ssh = /^[^@\s]+@[^:\s]+:(.+)$/.exec(cleaned);
+  let path = ssh ? ssh[1] : cleaned;
+  if (!ssh && /^[a-z][a-z0-9+.-]*:\/\//i.test(cleaned)) {
+    try {
+      path = new URL(cleaned).pathname;
+    } catch {
+      path = cleaned;
+    }
+  }
+  const parts = path.split('/').filter(Boolean);
+  const shortRepo = parts.length >= 2 ? parts.slice(-2).join('/') : (parts[0] ?? cleaned);
+  return `${shortRepo} @ ${ref}`;
+}
+
+const STRONG_LINE = /^(?:Created|Edited|Updated|Modified|Wrote|Writing|Deleted|Removed|Renamed|Added|Committed)\s+/;
+const OK_LINE = /^(?:Passed!|PASS\b|All tests passed\b|Done · exit code 0\b|Succeeded\b|[✓✔]\s+)/;
+const FAILED_LINE = /^(?:Failed\b|FAIL\b|Error:|ERR!|fatal:|Unhandled exception\b|Agent exited with code [1-9]\d*\b|[✗✘]\s+)/;
+
+/**
+ * Classifies one line of agent output into its display tone (L2-038 AC7, MP OutputLog):
+ * truncation marker and file writes in `strong`, passing results in `ok`, failures in `failed`,
+ * everything else in `default`.
+ */
+export function outputLineTone(text: string): OutputLineTone {
+  const trimmed = text.trim();
+  if (!trimmed) return 'default';
+  if (trimmed === 'Output truncated') return 'strong';
+  if (OK_LINE.test(trimmed)) return 'ok';
+  if (FAILED_LINE.test(trimmed)) return 'failed';
+  if (STRONG_LINE.test(trimmed)) return 'strong';
+  return 'default';
+}
+
 /** One job worded for the board (L2-036): `repo@ref`, then the note, under the title. */
 export function jobRowOf(job: JobSummary, ctx: RowContext): JobRow {
   const base = {
@@ -281,7 +321,7 @@ export function selfComputerOf(node: NodeInfo, jobs: readonly JobSummary[]): Com
     job: first ? { id: first.jobId, title: first.title } : undefined,
     busy: running.length,
     slots: node.slots && node.slots > 0 ? node.slots : null,
-    cpu: null,
+    cpu: node.cpu ?? null,
     latencyMs: null,
   };
 }
@@ -289,14 +329,20 @@ export function selfComputerOf(node: NodeInfo, jobs: readonly JobSummary[]): Com
 /**
  * A peer as the Computers panel shows it (L2-039, MP ComputerRow): incompatible, offline with
  * when it was last seen, paused, running a job (its title from the jobs list) or idle. A suspect
- * peer keeps its row and says it has not been heard from. Peers report no CPU or OS yet.
+ * peer keeps its row and says it has not been heard from. Carries CPU and latency when reported (AC6).
  */
 export function peerComputerOf(peer: PeerInfo, jobs: readonly JobSummary[], now: number): ComputerRow {
   const name = peer.name || `node ${peer.nodeId.slice(0, 8)}`;
   const seen = `${ago(now - Date.parse(peer.lastSeen))} ago`;
   const slots = peer.totalSlots > 0 ? peer.totalSlots : null;
   const busy = Math.max(0, peer.totalSlots - peer.freeSlots);
-  const base = { name, busy, slots, cpu: null, latencyMs: null };
+  const base = {
+    name,
+    busy,
+    slots,
+    cpu: peer.status === 'offline' ? null : (peer.cpu ?? null),
+    latencyMs: peer.status === 'offline' ? null : (peer.latencyMs ?? null),
+  };
   if (peer.status === 'incompatible') {
     return { ...base, busy: 0, slots: null, state: 'incompatible', statusTone: 'warning', status: `Incompatible version ${peer.protocolVersion} - update Tutti on this computer` };
   }

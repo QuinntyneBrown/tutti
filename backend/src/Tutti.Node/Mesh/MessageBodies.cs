@@ -38,10 +38,26 @@ public static class MessageBodies
                 {
                     w.UInt16(kinds.Count);
                     foreach (var k in kinds) w.String(k);
-                    if (a.HeardPrefixes is { Count: > 0 } heard)
+                    var hasTelemetry = a.CpuPercent.HasValue || a.SentAtMs.HasValue || a.RttEchoes is { Count: > 0 };
+                    if (a.HeardPrefixes is { Count: > 0 } || hasTelemetry)
                     {
+                        var heard = a.HeardPrefixes ?? [];
                         w.UInt16(heard.Count);
                         foreach (var prefix in heard) w.UInt32(prefix);
+                        if (hasTelemetry)
+                        {
+                            // L2-039 AC6: optional CPU percent (255 = unknown), sender clock ms and RTT echoes.
+                            w.Byte(a.CpuPercent is { } c ? (byte)Math.Clamp(c, 0, 100) : (byte)255);
+                            w.UInt32(a.SentAtMs ?? 0u);
+                            var echoes = a.RttEchoes ?? [];
+                            w.UInt16(echoes.Count);
+                            foreach (var e in echoes)
+                            {
+                                w.UInt32(e.PeerPrefix);
+                                w.UInt32(e.EchoSentAtMs);
+                                w.UInt32(e.HoldMs);
+                            }
+                        }
                     }
                 }
                 break;
@@ -139,6 +155,9 @@ public static class MessageBodies
                 for (int i = 0, n = r.Count(24); i < n; i++) digest.Add(new DigestEntry(r.Guid(), r.Int64()));
                 var kinds = ReadKinds(ref r);
                 List<uint>? heard = null;
+                int? cpuPercent = null;
+                uint? sentAtMs = null;
+                List<RttEcho>? rttEchoes = null;
                 if (kinds is not null && r.Remaining >= 2)
                 {
                     var count = r.UInt16();
@@ -146,9 +165,22 @@ public static class MessageBodies
                     {
                         heard = new(count);
                         for (int i = 0; i < count; i++) heard.Add(r.UInt32());
+                        if (r.Remaining >= 7)
+                        {
+                            var rawCpu = r.Byte();
+                            cpuPercent = rawCpu <= 100 ? rawCpu : null;
+                            sentAtMs = r.UInt32();
+                            var echoCount = r.UInt16();
+                            if (echoCount <= 32 && r.Remaining >= echoCount * 12)
+                            {
+                                rttEchoes = new(echoCount);
+                                for (int i = 0; i < echoCount; i++)
+                                    rttEchoes.Add(new RttEcho(r.UInt32(), r.UInt32(), r.UInt32()));
+                            }
+                        }
                     }
                 }
-                return new Announce(name, version, endpoint, capabilities, total, free, accepting, jobs, digest, kinds, heard);
+                return new Announce(name, version, endpoint, capabilities, total, free, accepting, jobs, digest, kinds, heard, cpuPercent, sentAtMs, rttEchoes);
             }
             case MeshMessageType.Leave:
                 return new Leave();

@@ -1,6 +1,6 @@
 // Traces to: L2-036, L2-039, L2-022 AC2, L2-069, L2-074 (the callback follow-up)
 import type { JobWaiting } from './jobs-store';
-import { activityOf, computerName, countsOf, jobRowOf, matches, peerComputerOf, selfComputerOf } from './job-view';
+import { activityOf, computerName, countsOf, jobRowOf, matches, outputLineTone, peerComputerOf, repositoryLabelOf, selfComputerOf } from './job-view';
 import { JOBS, NODE, PEER_ID, SELF_ID, at, job, peer } from '../testing/fixtures';
 
 const names = { selfId: SELF_ID, selfName: "Ada's MacBook Pro" };
@@ -151,13 +151,42 @@ describe('job view', () => {
     expect(PEER_ID).not.toBe(SELF_ID);
   });
 
-  // L2-039 AC5 (MP ComputerRow): this computer's slots, and paused when its owner stopped taking jobs.
-  it('shows this computer\'s slots and pause from /api/node', () => {
-    const busy = selfComputerOf({ ...NODE, slots: 2, accepting: true }, JOBS);
-    expect(busy).toMatchObject({ state: 'running', busy: 1, slots: 2 });
+  // L2-039 AC5, AC6 (MP ComputerRow): this computer's slots, pause, and CPU from /api/node; peer CPU and latency from /api/peers.
+  it('shows this computer\'s slots, pause and CPU from /api/node, and peer CPU and latency from /api/peers', () => {
+    const busy = selfComputerOf({ ...NODE, slots: 2, accepting: true, cpu: 69 }, JOBS);
+    expect(busy).toMatchObject({ state: 'running', busy: 1, slots: 2, cpu: 69, latencyMs: null });
     const paused = selfComputerOf({ ...NODE, slots: 2, accepting: false }, []);
-    expect(paused).toMatchObject({ state: 'paused', status: 'Paused · not taking new jobs', busy: 0, slots: 2 });
+    expect(paused).toMatchObject({ state: 'paused', status: 'Paused · not taking new jobs', busy: 0, slots: 2, cpu: null });
     expect(selfComputerOf({ ...NODE, slots: 2, accepting: false }, JOBS)).toMatchObject({ state: 'running', status: 'Running' });
+
+    const onlinePeer = peerComputerOf(peer({ cpu: 86, latencyMs: 3 }), JOBS, now);
+    expect(onlinePeer).toMatchObject({ cpu: 86, latencyMs: 3 });
+    const offlinePeer = peerComputerOf(peer({ status: 'offline', cpu: 86, latencyMs: 3 }), JOBS, now);
+    expect(offlinePeer).toMatchObject({ cpu: null, latencyMs: null });
+  });
+
+  // L2-038 AC6 (MP Job Detail): shortens repository URLs to owner/repo @ ref.
+  it('formats repository labels as owner/repo @ ref for the job detail page', () => {
+    expect(repositoryLabelOf({ url: 'git@github.com:harbourlabs/ledger-api.git', ref: 'main' })).toBe('harbourlabs/ledger-api @ main');
+    expect(repositoryLabelOf({ url: 'https://github.com/harbourlabs/ledger-api.git', ref: 'pr/209' })).toBe('harbourlabs/ledger-api @ pr/209');
+    expect(repositoryLabelOf({ url: 'https://github.com/harbourlabs/ledger-api/', ref: null })).toBe('harbourlabs/ledger-api @ default branch');
+    expect(repositoryLabelOf({ url: '/srv/git/tools', ref: 'main' })).toBe('git/tools @ main');
+  });
+
+  // L2-038 AC7 (MP OutputLog): classifies output lines by content tone.
+  it('classifies output log lines into strong, ok, failed and default tones', () => {
+    expect(outputLineTone('Output truncated')).toBe('strong');
+    expect(outputLineTone('Created src/Ledger.Api/Invoices/InvoiceCsvExporter.cs')).toBe('strong');
+    expect(outputLineTone('Edited  src/Ledger.Api/Invoices/InvoicesEndpoints.cs (+42 −3)')).toBe('strong');
+    expect(outputLineTone('Wrote docs/design/invoice-export.md')).toBe('strong');
+    expect(outputLineTone('Committed b81e04d and pushed tutti/a9d4-design-csv-export')).toBe('strong');
+    expect(outputLineTone('Passed!  - Failed: 0, Passed: 37, Skipped: 0, Total: 37')).toBe('ok');
+    expect(outputLineTone('Done · exit code 0')).toBe('ok');
+    expect(outputLineTone('Failed WebhookRetryTests.BacksOffExponentially [4 s]')).toBe('failed');
+    expect(outputLineTone('Agent exited with code 1')).toBe('failed');
+    expect(outputLineTone('Error: build failed')).toBe('failed');
+    expect(outputLineTone('Cloned harbourlabs/ledger-api at main (a41c9e2)')).toBe('default');
+    expect(outputLineTone('Running dotnet test tests/Ledger.Api.Tests')).toBe('default');
   });
 
   // L2-039: a suspect peer keeps its row and says it has gone quiet; a nameless peer reads by its id.

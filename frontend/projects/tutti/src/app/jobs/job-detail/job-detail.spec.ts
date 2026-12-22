@@ -124,7 +124,9 @@ describe('JobDetail page', () => {
     expect(fact(el, 'Computer')).toBe('computer 22222222');
     expect(fact(el, 'Running for')).toBe(`4:00 · started ${hm(4)}`);
     expect(fact(el, 'Attempt')).toBe('1 of 3');
-    expect(fact(el, 'Repository')).toBe('https://github.com/acme/ledger.git @ main');
+    expect(fact(el, 'Repository')).toBe('acme/ledger @ main');
+    const repoDd = [...el.querySelectorAll('dt')].find((d) => text(d) === 'Repository')!.nextElementSibling!;
+    expect(repoDd.querySelector('[title]')?.getAttribute('title')).toBe('https://github.com/acme/ledger.git');
     expect(fact(el, 'Needs')).toBe('tool:node');
     expect(fact(el, 'Runs after')).toBe('Design CSV export · Succeeded');
     expect(fact(el, 'Waiting on it')).toBe('Review CSV export');
@@ -448,10 +450,21 @@ describe('JobDetail page', () => {
     expect(stream()[1].closed).toBe(false);
   });
 
-  // L2-019 AC2: the truncation marker stands out.
-  it('shows the Output truncated marker in strong text', async () => {
-    const { el } = await load(job(), events, ['Output truncated', 'line 9000']);
-    expect(el.querySelector('.output-log__text')!.classList).toContain('output-log__text--strong');
+  // L2-019 AC2, L2-038 AC7: output lines are tinted by content (strong, ok, failed, default).
+  it('tints output lines by content (strong, ok, failed, default)', async () => {
+    const { el } = await load(job(), events, [
+      'Output truncated',
+      'Created src/Export.cs',
+      'Passed!  - Failed: 0, Passed: 37',
+      'Failed ExportTests.WritesCsv [4 s]',
+      'Running dotnet test',
+    ]);
+    const texts = [...el.querySelectorAll('.output-log__text')];
+    expect(texts[0].classList).toContain('output-log__text--strong');
+    expect(texts[1].classList).toContain('output-log__text--strong');
+    expect(texts[2].classList).toContain('output-log__text--ok');
+    expect(texts[3].classList).toContain('output-log__text--failed');
+    expect(texts[4].className.trim()).toBe('output-log__text');
   });
 
   it('closes the stream when the page closes', async () => {

@@ -38,8 +38,12 @@ export class WelcomePage {
     },
   ];
   private readonly mesh = inject(MeshStore);
-  /** The multicast group this computer listens on, from GET /api/health. The OS does not report the Wi-Fi name yet. */
-  protected readonly listen = computed(() => `listening on ${this.mesh.mesh()?.group ?? DEFAULT_GROUP}`);
+  /** The multicast group and Wi-Fi this computer listens on, from GET /api/health (L2-035 AC5). */
+  protected readonly listen = computed(() => {
+    const group = this.mesh.mesh()?.group ?? DEFAULT_GROUP;
+    const wifi = this.mesh.mesh()?.wifi;
+    return wifi ? `listening on ${group} · ${wifi}` : `listening on ${group}`;
+  });
 
   constructor() {
     this.mesh.load();

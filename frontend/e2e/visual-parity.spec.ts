@@ -78,9 +78,58 @@ test.describe('Visual parity with Magic Patterns', () => {
     expect(await text.evaluate((el) => [getComputedStyle(el).fontSize, getComputedStyle(el).lineHeight])).toEqual(['14px', '20px']);
   });
 
-  // L2-036 AC8 (MP SyncPill): the multicast group and the peers in sync, in the header.
-  test('the header shows the sync pill', async ({ page }) => {
+  // L2-036 AC8, AC9 (MP SyncPill & Wi-Fi): multicast group, Wi-Fi name and peers in sync in the header.
+  test('the header shows the sync pill and Wi-Fi name', async ({ page }) => {
     await open(page, '/jobs');
     await expect(page.locator('tutti-top-bar tutti-sync-pill')).toHaveText('multicast 239.255.77.77:47700 · 1 peer in sync');
+    await expect(page.locator('tutti-top-bar .topbar__network')).toHaveText('Harbour Labs 5G');
+  });
+
+  // L2-035 AC5 (MP Welcome): multicast group and Wi-Fi name in the listen line.
+  test('the welcome page shows the multicast group and Wi-Fi name', async ({ page }) => {
+    await open(page, '/welcome', null);
+    await expect(page.locator('.nearby__listen')).toHaveText('listening on 239.255.77.77:47700 · Harbour Labs 5G');
+  });
+
+  // L2-039 AC6 (MP Computers panel): CPU meter and latency bars for this computer and peers.
+  test('the Computers panel renders CPU meters and peer latency bars', async ({ page }) => {
+    await open(page, '/jobs');
+    const rows = page.locator('.computers-table__row');
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(0).locator('.meter__value')).toHaveText('69%');
+    await expect(rows.nth(0).locator('.computers-table__cell--latency')).toHaveText('local');
+    await expect(rows.nth(1).locator('.meter__value')).toHaveText('86%');
+    await expect(rows.nth(1).locator('.computers-table__cell--latency')).toContainText('3ms');
+  });
+
+  // L2-038 AC6, AC7 (MP Job Detail): shortened repository label and content-tinted output log lines.
+  test('the job page shortens the repository and tints output lines by content', async ({ page }) => {
+    await open(page, '/jobs/b2');
+    const repo = page.locator('dt', { hasText: 'Repository' }).locator('+ dd');
+    await expect(repo).toHaveText('harbourlabs/ledger-api @ main');
+    await expect(page.locator('.output-log__text--strong')).toHaveText('Created src/Ledger.Api/Invoices/InvoiceCsvExporter.cs');
+    await expect(page.locator('.output-log__text--ok')).toHaveText('Passed! 128 tests');
+    await expect(page.locator('.output-log__text--failed')).toHaveText('Failed WebhookRetryTests.BacksOffExponentially [4 s]');
+  });
+
+  // L2-036 AC10, L2-055, L2-056 (issue 086): dark, light and 375 px phone parity without horizontal overflow.
+  test('factory, job detail and welcome stay within the viewport in dark, light and 375 px phone layouts', async ({ page }) => {
+    for (const width of [1280, 375]) {
+      await page.setViewportSize({ width, height: 844 });
+      for (const theme of ['dark', 'light'] as const) {
+        await page.addInitScript((t) => localStorage.setItem('tutti-theme', t), theme);
+        for (const [url, factory] of [
+          ['/jobs', undefined],
+          ['/jobs/b2', undefined],
+          ['/welcome', null],
+        ] as const) {
+          await stubApi(page, factory === null ? { factory: null } : {});
+          await page.goto(url);
+          await expect(page.locator('main')).toBeVisible();
+          const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+          expect(overflow, `${url} at ${width}px (${theme})`).toBeLessThanOrEqual(1);
+        }
+      }
+    }
   });
 });

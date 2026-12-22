@@ -110,15 +110,17 @@ describe('JobsPanel', () => {
     expect(TestBed.inject(NewJobDialogState).opened()).toBe(true);
   });
 
-  it('sorts Blocked, Queued, Running, Done, counts each tab and searches by title', async () => {
+  // L2-036 AC10: Blocked, Queued, Running, Done; Done sorted newest completed first.
+  it('sorts Blocked, Queued, Running, Done (newest completed first in Done), counts each tab and searches by title', async () => {
     items.set([
-      job({ title: 'Done one', status: 'Succeeded', startedAt: new Date(NOW - 120_000).toISOString(), completedAt: new Date(NOW - 20_000).toISOString() }),
+      job({ title: 'Done earlier', status: 'Succeeded', createdAt: new Date(NOW - 10_000).toISOString(), startedAt: new Date(NOW - 9_000).toISOString(), completedAt: new Date(NOW - 80_000).toISOString() }),
+      job({ title: 'Done latest', status: 'Succeeded', createdAt: new Date(NOW - 300_000).toISOString(), startedAt: new Date(NOW - 120_000).toISOString(), completedAt: new Date(NOW - 20_000).toISOString() }),
       job({ title: 'Blocked one', status: 'Blocked', dependsOn: ['x'] }),
       job({ title: 'Running one', status: 'Running', node: HERE, startedAt: new Date(NOW - 5000).toISOString() }),
     ]);
     const { fixture, el } = await render();
-    expect(titles(el)).toEqual(['Blocked one', 'Running one', 'Done one']);
-    expect(tab(el, 'Done').getAttribute('aria-label')).toBe('Done 1');
+    expect(titles(el)).toEqual(['Blocked one', 'Running one', 'Done latest', 'Done earlier']);
+    expect(tab(el, 'Done').getAttribute('aria-label')).toBe('Done 2');
 
     tab(el, 'Running').click();
     await fixture.whenStable();
@@ -133,7 +135,7 @@ describe('JobsPanel', () => {
     expect(text(el.querySelector('.empty__title'))).toBe('No jobs match');
     button(el, 'Clear filters').click();
     await fixture.whenStable();
-    expect(rows(el).length).toBe(3);
+    expect(rows(el).length).toBe(4);
     expect(TestBed.inject(Router).url).toBe('/jobs');
   });
 

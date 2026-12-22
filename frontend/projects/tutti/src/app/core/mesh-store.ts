@@ -9,6 +9,8 @@ export interface MeshHealth {
   onlinePeers: number;
   /** The multicast group and port, as "239.255.77.77:47700" (L2-036 AC8). */
   group?: string;
+  /** The current Wi-Fi network name as reported by the OS, or null when unavailable (L2-036 AC9, L2-035 AC5). */
+  wifi?: string | null;
 }
 
 /**

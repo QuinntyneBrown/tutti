@@ -26,6 +26,7 @@ import {
 import { ArtifactList } from '../artifact-list/artifact-list';
 import { CancelJobDialog } from '../cancel-job-dialog/cancel-job-dialog';
 import { Clock, clockTime, clockTimeSeconds, duration, waitFor } from '../../core/clock';
+import { outputLineTone, repositoryLabelOf } from '../../core/job-view';
 import { JobDetailStore, type JobDetail as JobDetailModel, type JobEvent } from '../../core/job-detail-store';
 import { FactoryStore } from '../../core/factory-store';
 import { JobsStore } from '../../core/jobs-store';
@@ -224,9 +225,10 @@ export class JobDetail implements OnDestroy {
     this.detail.output().map(({ at, text }) => ({
       time: at ? clockTimeSeconds(at) : '',
       text,
-      tone: text === TRUNCATED_MARKER ? 'strong' : 'default',
+      tone: text === TRUNCATED_MARKER ? 'strong' : outputLineTone(text),
     })),
   );
+  protected readonly repositoryLabel = repositoryLabelOf;
   protected readonly outputMeta = computed(() => {
     const j = this.job();
     if (!j?.node) return 'No output yet';
