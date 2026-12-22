@@ -15,12 +15,19 @@
       <a tutti-button href="/api/diagnostics/export" download="tutti-report.json">Export report</a>
     </div>
     <p role="status">{{ busy() ? 'Checking computers…' : message() }}</p>
+    @if (stale()) {
+      <p role="alert">
+        Could not refresh. Previous readings may be stale. Retrying automatically.
+        <button tutti-button (click)="load()">Refresh</button>
+      </p>
+    }
     @if (problem()) {
       <p role="alert">{{ problem() }} <button tutti-button (click)="load()">Refresh</button></p>
     }
     @if (report(); as r) {
       <p>
-        Checked {{ r.at | date: 'medium' }} · Tutti {{ r.version }} · {{ r.mode }} ·
+        Updates every 5 seconds · Checked {{ r.at | date: 'medium' }} · Tutti {{ r.version }} ·
+        {{ r.mode }} ·
         {{ r.interfaces.join(', ') }}
       </p>
       @if (r.affectedJob; as job) {
@@ -94,16 +101,30 @@
             type="checkbox"
             [checked]="selected().includes(c.id)"
             (change)="select(c.id)"
-            [disabled]="!!active().length || !c.supportsCheck || !r.member"
+            [disabled]="!!active().length || !c.supportsCheck || !r.member || c.status !== 'online'"
           />
           {{ c.name }}{{ c.supportsCheck ? '' : ' · Update required' }}</label
         >
+      }
+      @if (unavailable().length) {
+        <p role="status">
+          A selected computer is unavailable. Waiting for it to return.
+          <button
+            tutti-button
+            [disabled]="!!active().length || stale()"
+            (click)="removeUnavailable()"
+          >
+            Remove unavailable selections ({{ unavailable().length }})
+          </button>
+        </p>
       }
       <div class="diagnostics__actions">
         <button
           tutti-button
           variant="primary"
-          [disabled]="busy() || !selected().length || !!active().length"
+          [disabled]="
+            busy() || stale() || !!unavailable().length || !selected().length || !!active().length
+          "
           (click)="start()"
         >
           Start checks
@@ -111,7 +132,9 @@
         @if (active().length) {
           <button tutti-button (click)="cancel()">Cancel checks</button>
         } @else if (unresolved().length) {
-          <button tutti-button [disabled]="busy()" (click)="start(true)">Retry unresolved</button>
+          <button tutti-button [disabled]="busy() || stale()" (click)="start(true)">
+            Retry unresolved
+          </button>
         }
       </div>
       <div aria-live="polite">

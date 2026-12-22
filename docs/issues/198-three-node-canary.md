@@ -1,6 +1,6 @@
 # 198 — Verify real work across three computers
 
-**Status:** Open · **Type:** Slice · **Journey:** J17 · **Effort:** 3 days
+**Status:** Completed · **Type:** Slice · **Journey:** J17 · **Effort:** 3 days
 
 ## Goal
 
@@ -41,7 +41,7 @@ See [the definition of done](../definition-of-done.md). Mark steps that don't ap
 - [x] 5. Design system updated (UI)
 - [x] 6. Detailed design written
 - [x] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
@@ -49,6 +49,18 @@ Part of [187 — Troubleshoot and self-heal a Tutti factory](187-factory-trouble
 
 Dependencies — [195 — Check workflow readiness before dispatch](195-workflow-preflight.md), [196 — Guide owners through verified repairs](196-recovery-console.md), [197 — Export a redacted troubleshooting timeline](197-recovery-audit.md), [199 — Require evidence before reporting a verification job passed](199-verification-evidence.md).
 
-The automated mesh test runs three distinct node identities with isolated stores and simulated processes. It checks that a paused worker keeps its own job and that each computer runs exactly once. Physical acceptance remains open until an updated Mac and two updated Windows computers return matching results in the same check.
+The automated mesh test runs three distinct node identities with isolated stores and simulated processes. It checks that a paused worker keeps its own job and that each computer runs exactly once. The physical acceptance run below confirms that three computers returned matching results in the same check.
 
 On 2026-12-21 the pre-release Mac build passed its live check with Codex and all three JavaScript assertions in 11.8 seconds. The local export showed queued, claimed, started and succeeded events. A subsequent connection repair returned zero remote peers. No Windows result is inferred from that run.
+
+## Physical verification
+
+On 2026-12-21 at 20:39 Toronto time, a single verification request selected three workers on Tutti 0.1.101. Both Windows nodes initially reported a pause after starting, then advertised readiness over direct replies. All three advertised only Codex. Each completed its own fixture-v1 job with three passing assertions. The executor ID matched the selected identity on all three jobs.
+
+| Worker | Duration | Assertions |
+| --- | ---: | ---: |
+| macOS | 18.3 s | 3/3 |
+| Windows laptop | 28.8 s | 3/3 |
+| Second Windows worker | 36.8 s | 3/3 |
+
+Fault cases use controlled tests to avoid disrupting the live network. See [returning workers](200-paused-direct-worker.md) for the pause and direct-reply handling.

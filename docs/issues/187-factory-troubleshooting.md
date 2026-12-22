@@ -1,6 +1,6 @@
 # 187 — Troubleshoot and self-heal a Tutti factory
 
-**Status:** Open · **Type:** Epic · **Journey:** J17 · **Effort:** 31 days
+**Status:** Completed · **Type:** Epic · **Journey:** J17 · **Effort:** 31 days
 
 ## Goal
 
@@ -30,11 +30,11 @@ Explain why connected computers fail to share work, recover safe transient failu
 - [x] [195 — Check workflow readiness before dispatch](195-workflow-preflight.md)
 - [x] [196 — Guide owners through verified repairs](196-recovery-console.md)
 - [x] [197 — Export a redacted troubleshooting timeline](197-recovery-audit.md)
-- [ ] [198 — Verify real work across three computers](198-three-node-canary.md)
+- [x] [198 — Verify real work across three computers](198-three-node-canary.md)
 - [x] [199 — Require evidence before reporting a verification job passed](199-verification-evidence.md)
 
 ## Notes
 
 During the Mesh To Do run, a Mac served sync requests while showing zero peers. After [186](186-reciprocal-presence.md), visibility recovered. A paused laptop, missing native Codex resolution and an alternative CLI waiting for authentication still prevented useful work. Reproduce these as separate failures. A healthy network alone does not prove a usable worker.
 
-Run the final check with one Mac and two Windows computers. Keep local consent, privacy and agent restrictions intact throughout recovery. Effort is the sum of the child slices.
+The [physical run](198-three-node-canary.md#physical-verification) passed on one Mac and two Windows computers. See [200](200-paused-direct-worker.md) for the post-deployment follow-up. Keep local consent, privacy and agent restrictions intact throughout recovery. Effort is the sum of the child slices.

@@ -18,6 +18,7 @@ interface Computer {
   name: string;
   reason: string;
   status: string;
+  accepting: boolean;
   free: number;
   local: boolean;
   seen: string;
@@ -107,16 +108,39 @@ export class DiagnosticsPage {
         !all.slice(index + 1).some((other) => other.node === c.node),
     ),
   );
+  protected stale = signal(false);
+  protected unavailable = computed(() => this.selected().filter((id) => !this.available(id)));
+  private available(id: string) {
+    return (
+      this.report()?.member &&
+      this.report()?.computers.some((c) => c.id === id && c.supportsCheck && c.status === 'online')
+    );
+  }
+  protected removeUnavailable() {
+    this.selected.set(this.selected().filter((id) => this.available(id)));
+  }
+  private reading = false;
+  private revision = 0;
   private poll?: ReturnType<typeof setTimeout>;
   constructor() {
-    this.destroy.onDestroy(() => clearTimeout(this.poll));
+    const timer = setInterval(() => {
+      if (!document.hidden && !this.reading && !this.busy()) void this.load('', true);
+    }, 5000);
+    this.destroy.onDestroy(() => {
+      clearInterval(timer);
+      clearTimeout(this.poll);
+    });
     void this.load();
   }
-  protected async load(action = '') {
+  protected async load(action = '', automatic = false) {
     if (this.busy()) return;
-    this.busy.set(true);
-    this.problem.set('');
-    this.message.set('');
+    const revision = ++this.revision;
+    this.reading = true;
+    if (!automatic) {
+      this.busy.set(true);
+      this.problem.set('');
+      this.message.set('');
+    }
     try {
       if (action) {
         await firstValueFrom(this.http.post('/api/diagnostics/' + action, {}));
@@ -127,10 +151,9 @@ export class DiagnosticsPage {
           params: this.job ? { jobId: this.job } : {},
         }),
       );
+      if (revision !== this.revision) return;
       this.report.set(report);
-      this.selected.update((ids) =>
-        ids.filter((id) => report.computers.some((c) => c.id === id && c.supportsCheck)),
-      );
+      this.stale.set(false);
       if (action)
         this.message.set(
           'Fresh check complete. ' +
@@ -138,23 +161,35 @@ export class DiagnosticsPage {
             ' computers ready.',
         );
     } catch (e) {
-      this.problem.set(
-        e instanceof HttpErrorResponse && e.status === 429
-          ? 'Wait ten seconds before checking again.'
-          : 'Could not refresh. Previous readings may be stale.',
-      );
+      if (revision !== this.revision) return;
+      if (e instanceof HttpErrorResponse && e.status === 429)
+        this.problem.set('Wait ten seconds before checking again.');
+      else this.stale.set(true);
     } finally {
-      this.busy.set(false);
+      if (revision === this.revision) this.reading = false;
+      if (!automatic) this.busy.set(false);
     }
   }
   protected advice(c: Computer) {
-    if (c.status !== 'online' || c.path?.reason === 'direct-only')
+    const advice = this.actionFor(c);
+    const path =
+      c.path?.reason === 'direct-only'
+        ? 'Direct replies work. Multicast is unconfirmed. Tutti will keep checking automatically.'
+        : '';
+    return [advice, path].filter(Boolean).join(' ');
+  }
+  private actionFor(c: Computer) {
+    if (c.status !== 'online')
       return 'Check Wi-Fi and the selected interface. Update both nodes to 0.1.100 or later. Check Windows Tutti mesh UDP 47700 and 47701 or macOS incoming access for Tutti.Node.';
+    if (c.accepting === false || c.reason === 'paused')
+      return (
+        'To resume work, enable Accept jobs in Tutti Settings on ' +
+        c.name +
+        '. Queued jobs will wait until then.'
+      );
     if (!c.supportsCheck)
       return 'Update Tutti to 0.1.101 or later on this computer and recheck before verification.';
     if (c.reason === 'dependencies') return 'Wait for predecessor jobs to finish.';
-    if (c.reason === 'paused')
-      return 'Ask the owner to enable Accept jobs in local Tutti Settings.';
     if (!c.capabilities.includes('agent:codex'))
       return 'Check codex login status as the Tutti user. On Windows set TUTTI_AGENT_CODEX_BIN to the native codex.exe and restart Tutti when idle.';
     if (c.reason === 'busy') return 'Wait for a free slot.';
@@ -177,7 +212,11 @@ export class DiagnosticsPage {
   protected async start(retry = false) {
     if (this.busy() || this.active().length) return;
     const nodes = retry ? [...new Set(this.unresolved().map((c) => c.node))] : this.selected();
-    if (!nodes.length) return;
+    if (!nodes.length || this.stale()) return;
+    if (nodes.some((id) => !this.available(id))) {
+      this.problem.set('Wait for the selected computers to reconnect before starting checks.');
+      return;
+    }
     this.busy.set(true);
     this.problem.set('');
     try {

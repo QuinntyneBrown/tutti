@@ -73,3 +73,65 @@ for (const width of [320, 1280])
       ),
     ).toEqual([]);
   });
+
+test('a returning direct-only worker retains its selection and requires local consent', async ({
+  page,
+}) => {
+  await stubApi(page);
+  const writes: string[] = [];
+  let phase = 'paused';
+  await page.route('**/api/diagnostics**', (route) => {
+    if (route.request().method() !== 'GET') writes.push(route.request().url());
+    if (phase === 'stale') return route.fulfill({ status: 503 });
+    return route.fulfill({
+      json: {
+        member: true,
+        mode: 'connected',
+        interfaces: ['Wi-Fi'],
+        discovery: 'observed',
+        at: new Date().toISOString(),
+        profiles: [],
+        history: { events: [] },
+        sync: [],
+        computers:
+          phase === 'gone'
+            ? []
+            : [
+                {
+                  id: 'm5',
+                  name: 'M5',
+                  status: 'online',
+                  reason: phase,
+                  accepting: phase !== 'paused',
+                  free: 1,
+                  version: '0.1.101',
+                  supportsCheck: true,
+                  path: { reason: 'direct-only' },
+                  capabilities: ['agent:codex', 'tool:node'],
+                  missing: [],
+                },
+              ],
+      },
+    });
+  });
+  await page.clock.install();
+  await page.goto('/diagnostics');
+  await expect(page.getByText(/enable Accept jobs/i)).toBeVisible({ timeout: 2000 });
+  await expect(page.getByText(/Direct replies work/).first()).toBeVisible();
+  await page.getByLabel('M5').check();
+  const start = page.getByRole('button', { name: 'Start checks' });
+  phase = 'stale';
+  await page.clock.fastForward(5100);
+  await expect(page.getByText(/readings may be stale/)).toBeVisible();
+  await expect(start).toBeDisabled();
+  phase = 'gone';
+  await page.clock.fastForward(5100);
+  await expect(page.getByText(/selected computer is unavailable/)).toBeVisible();
+  await expect(start).toBeDisabled();
+  phase = 'ready';
+  await page.clock.fastForward(5100);
+  await expect(page.getByLabel('M5')).toBeChecked();
+  await expect(page.getByText(/enable Accept jobs/i)).toHaveCount(0);
+  await expect(start).toBeEnabled();
+  expect(writes).toEqual([]);
+});
