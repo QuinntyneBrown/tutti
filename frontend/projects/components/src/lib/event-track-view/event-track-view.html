@@ -1,0 +1,18 @@
+<div class="event-track" role="group" aria-label="Event track">
+  @for (item of positionedEvents(); track item.ev.id) {
+    <button
+      type="button"
+      class="event-track__marker"
+      [class]="'event-track__marker event-track__marker--' + (item.ev.tone ?? 'neutral')"
+      [class.event-track__marker--selected]="selectedEventId() === item.ev.id"
+      [class.event-track__marker--point]="item.span.widthPercent === null"
+      [style.left.%]="item.span.leftPercent"
+      [style.width.%]="item.span.widthPercent"
+      [attr.data-timeline-event]="item.ev.id"
+      [attr.aria-pressed]="selectedEventId() === item.ev.id"
+      (click)="select(item.ev.id)"
+    >
+      <span class="event-track__label">{{ item.ev.label }}</span>
+    </button>
+  }
+</div>

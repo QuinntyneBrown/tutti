@@ -1,0 +1,18 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam componentStyle rectangle
+
+package "@tutti/components" {
+  [timeline-model.ts\n(computeAxisTicks,\npercentForTime)] as Model
+  [TimeStripView] as Strip
+  [TimeAxis] as Axis
+  [TimeStripRow] as Row
+  [EventTrackView] as Track
+}
+
+Strip --> Axis : active bounds
+Strip --> Row : tracks & heights
+Row --> Track : events & active bounds
+Axis --> Model : tick percentages
+Track --> Model : event percentages
+@enduml

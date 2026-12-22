@@ -1,0 +1,31 @@
+.time-axis {
+  position: relative;
+  height: 28px;
+  border-bottom: 1px solid var(--color-border-strong);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  color: var(--color-fg-muted);
+}
+
+.time-axis__tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translateX(-50%);
+}
+
+.time-axis__tick:first-child { transform: translateX(0); align-items: flex-start; }
+.time-axis__tick:last-child { transform: translateX(-100%); align-items: flex-end; }
+
+.time-axis__mark {
+  width: 1px;
+  height: 6px;
+  background: var(--color-border-strong);
+}
+
+.time-axis__label {
+  white-space: nowrap;
+}

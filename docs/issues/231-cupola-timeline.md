@@ -1,6 +1,6 @@
 # 231 — Coordinate event tracks on a shared timeline
 
-**Status:** Open · **Type:** Slice · **Journey:** n/a · **Effort:** 3 days
+**Status:** Completed · **Type:** Slice · **Journey:** n/a · **Effort:** 3 days
 
 ## Goal
 
@@ -8,7 +8,7 @@ Let users compare time-based views and select an event on a common axis.
 
 ## Requirements
 
-- To be added (L2-NNN) — define the missing library behaviour during implementation.
+- [L2-231 — Coordinated timeline and event tracks](../specs/L2.md#l2-231-coordinated-timeline-and-event-tracks)
 - [L2-055 — Responsive layouts](../specs/L2.md#l2-055-responsive-layouts)
 - [L2-056 — Accessibility](../specs/L2.md#l2-056-accessibility)
 
@@ -16,7 +16,7 @@ Let users compare time-based views and select an event on a common axis.
 
 - [Tutti design system and app shell](../detailed-designs/web-ui/design-system-and-shell/README.md)
 - [Tutti component catalog](../design-system/README.md#components) and [visual examples](../design-system/index.html)
-- Detailed design for the additions is to be written during implementation.
+- [Timeline detailed design](../detailed-designs/web-ui/timeline/README.md) · [HTML mock](../mocks/components/timeline.html) · [Design system catalog](../design-system/components/timeline.html)
 
 ## Source and dependencies
 
@@ -35,14 +35,14 @@ Let users compare time-based views and select an event on a common axis.
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI)
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI) — aligned with Tutti Peer Network Branding tokens, typography and surfaces
+- [x] 4. HTML mocks match the design (UI) — [timeline.html](../mocks/components/timeline.html)
+- [x] 5. Design system updated (UI) — [timeline.html](../design-system/components/timeline.html)
+- [x] 6. Detailed design written — [timeline/README.md](../detailed-designs/web-ui/timeline/README.md)
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green (`timeline.spec.ts`, `tutti` 311/311, `components` 404/404, `ng build components` green)
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 

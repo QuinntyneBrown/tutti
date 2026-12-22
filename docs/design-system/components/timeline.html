@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timeline and event tracks — Tutti design system</title>
+<link rel="stylesheet" href="../tokens/tokens.css">
+<link rel="stylesheet" href="../assets/components.css">
+<link rel="stylesheet" href="../assets/ds.css">
+</head>
+<body id="top">
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="ds-shell">
+  <nav class="ds-nav" aria-label="Design system">
+    <div class="ds-nav__brand"><a href="../index.html">Tutti DS</a><button class="ds-theme-toggle" type="button" aria-pressed="false">☾ Dark</button></div>
+    <p><a href="../index.html">← All components</a></p>
+  </nav>
+  <main id="main" class="ds-main">
+    <header class="ds-header">
+      <p class="ds-kicker">Components · Data display</p>
+      <h1>Timeline and event tracks</h1>
+      <p class="ds-lead">Coordinate time-stamped event tracks on a shared tick axis with resizable rows, fixed or real-time modes, independent range overrides and keyboard-accessible selection.</p>
+    </header>
+
+    <section class="ds-section" id="exports">
+      <h2>Angular exports (<code>@tutti/components</code>)</h2>
+      <ul>
+        <li><code>TimeAxis</code> (<code>&lt;tutti-time-axis&gt;</code>) — aligned tick marks and mono UTC timestamps computed over the active bounds.</li>
+        <li><code>EventTrackView</code> (<code>&lt;tutti-event-track-view&gt;</code>) — renders selectable point and duration events aligned to the percentage time axis.</li>
+        <li><code>TimeStripRow</code> (<code>&lt;tutti-time-strip-row&gt;</code>) — labelled track row with keyboard-resizable height and hosted event track.</li>
+        <li><code>TimeStripView</code> (<code>&lt;tutti-time-strip-view&gt;</code>) — coordinates the shared axis, mode toggle (fixed/realtime), global vs independent bounds and row selection.</li>
+        <li><code>computeAxisTicks</code>, <code>percentForTime</code> — shared pure time-axis math.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+<script src="../assets/ds.js"></script>
+</body>
+</html>

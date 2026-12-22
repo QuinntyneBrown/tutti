@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coordinated timeline and event tracks — Tutti Mock</title>
+<link rel="stylesheet" href="../../design-system/tokens/tokens.css">
+<link rel="stylesheet" href="../../design-system/assets/components.css">
+<style>
+  body { margin: 0; padding: var(--space-6); background: var(--color-bg-canvas); color: var(--color-fg); font-family: var(--font-family-sans); }
+  .mock-stack { display: grid; gap: var(--space-5); max-width: 1120px; margin: 0 auto; }
+</style>
+</head>
+<body>
+  <main class="mock-stack">
+    <header style="display:flex;justify-content:space-between;align-items:center;gap:var(--space-3);flex-wrap:wrap">
+      <div>
+        <h1 style="margin:0;font-size:var(--font-size-xl)">Coordinated timeline and event tracks</h1>
+        <p style="margin:var(--space-1) 0 0;color:var(--color-fg-muted)">Shared time axis, resizable strip rows, global vs independent bounds and event markers.</p>
+      </div>
+      <button type="button" class="btn btn--secondary" onclick="document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'">Toggle theme</button>
+    </header>
+
+    <section class="tstrip" aria-label="Time strip">
+      <header class="tstrip__bar">
+        <strong>Mission Timeline</strong>
+        <span class="tstrip__meta">Mode: Fixed · Global bounds</span>
+      </header>
+      <div class="tstrip__axis">
+        <span>00:00:00</span><span>00:15:00</span><span>00:30:00</span><span>00:45:00</span><span>01:00:00</span>
+      </div>
+      <div class="tstrip__row">
+        <div class="tstrip__row-label">Jobs</div>
+        <div class="tstrip__track">
+          <span class="tstrip__event" style="left:15%;width:25%">Build &amp; test</span>
+          <span class="tstrip__event tstrip__event--selected" style="left:55%;width:20%">Deploy</span>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

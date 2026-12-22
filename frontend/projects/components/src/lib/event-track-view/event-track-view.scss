@@ -1,0 +1,43 @@
+.event-track {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 36px;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-raised);
+  overflow: hidden;
+}
+
+.event-track__marker {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  min-width: 18px;
+  padding: 0 var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-bg-surface);
+  color: var(--color-fg);
+  font-size: var(--font-size-xs);
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.event-track__marker--info { border-left: 3px solid var(--color-accent-signal); }
+.event-track__marker--success { border-left: 3px solid var(--color-status-success); }
+.event-track__marker--warning { border-left: 3px solid var(--color-status-warning); }
+.event-track__marker--danger { border-left: 3px solid var(--color-status-danger); }
+
+.event-track__marker--selected {
+  border-color: var(--color-accent-signal);
+  box-shadow: 0 0 0 1px var(--color-accent-signal);
+}
+
+.event-track__marker:focus-visible {
+  outline: 2px solid var(--color-accent-signal);
+  outline-offset: 1px;
+}

@@ -1,0 +1,17 @@
+<div class="timeline-host">
+  <tutti-time-strip-view
+    title="Mission Timeline"
+    [globalBounds]="globalBounds()"
+    [independentBounds]="independentBounds()"
+    [useIndependentBounds]="useIndependentBounds()"
+    [mode]="mode()"
+    [tracks]="tracks()"
+    [selectedEventId]="selectedEventId()"
+    [restricted]="restricted()"
+    (modeChange)="mode.set($event)"
+    (useIndependentBoundsChange)="useIndependentBounds.set($event)"
+    (independentBoundsChange)="independentBounds.set($event)"
+    (tracksChange)="tracks.set($event)"
+    (selectedEventIdChange)="selectedEventId.set($event)"
+  />
+</div>

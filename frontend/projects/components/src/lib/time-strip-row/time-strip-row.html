@@ -1,0 +1,28 @@
+<div class="tstrip-row">
+  <div class="tstrip-row__grid" [style.min-height.px]="currentHeight()">
+    <div class="tstrip-row__label">
+      <strong>{{ track().label }}</strong>
+      <span class="tstrip-row__height">{{ currentHeight() }} px</span>
+    </div>
+    <tutti-event-track-view
+      [bounds]="bounds()"
+      [events]="track().events"
+      [selectedEventId]="selectedEventId()"
+      [restricted]="restricted()"
+      (selectedEventIdChange)="selectedEventIdChange.emit($event)"
+    />
+  </div>
+  <div
+    class="tstrip-row__resizer"
+    role="separator"
+    aria-orientation="horizontal"
+    [attr.tabindex]="restricted() ? -1 : 0"
+    [attr.aria-disabled]="restricted()"
+    [attr.aria-valuenow]="currentHeight()"
+    aria-valuemin="48"
+    aria-valuemax="280"
+    [attr.aria-label]="'Resize ' + track().label + ' row'"
+    [attr.data-row-resizer]="track().id"
+    (keydown)="onResizeKeydown($event)"
+  ></div>
+</div>

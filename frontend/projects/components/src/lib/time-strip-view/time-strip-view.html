@@ -1,0 +1,81 @@
+<section class="tstrip" [attr.aria-label]="title()">
+  <header class="tstrip__bar">
+    <div class="tstrip__title-group">
+      <h3 class="tstrip__title">{{ title() }}</h3>
+      <span class="tstrip__meta">
+        Mode: {{ mode() }} · {{ useIndependentBounds() ? 'Independent range' : 'Global range' }}
+        @if (selectedEventLabel(); as sel) { · Selected: {{ sel }} }
+      </span>
+    </div>
+    <div class="tstrip__controls">
+      <button
+        type="button"
+        class="tstrip__btn"
+        data-mode-fixed
+        [attr.aria-pressed]="mode() === 'fixed'"
+        [disabled]="restricted()"
+        (click)="setMode('fixed')"
+      >
+        Fixed
+      </button>
+      <button
+        type="button"
+        class="tstrip__btn"
+        data-mode-realtime
+        [attr.aria-pressed]="mode() === 'realtime'"
+        [disabled]="restricted()"
+        (click)="setMode('realtime')"
+      >
+        Real-time
+      </button>
+      <label class="tstrip__toggle">
+        <input
+          type="checkbox"
+          data-independent-toggle
+          [checked]="useIndependentBounds()"
+          [disabled]="restricted()"
+          (change)="toggleIndependent($any($event.target).checked)"
+        />
+        <span>Independent bounds</span>
+      </label>
+      @if (useIndependentBounds()) {
+        <button
+          type="button"
+          class="tstrip__btn"
+          data-independent-zoom-in
+          [disabled]="restricted()"
+          (click)="zoomIndependent(0.5)"
+        >
+          Zoom in
+        </button>
+        <button
+          type="button"
+          class="tstrip__btn"
+          data-independent-zoom-out
+          [disabled]="restricted()"
+          (click)="zoomIndependent(2)"
+        >
+          Zoom out
+        </button>
+      }
+    </div>
+  </header>
+
+  <div class="tstrip__axis-grid">
+    <div class="tstrip__axis-spacer">Track</div>
+    <tutti-time-axis [bounds]="activeBounds()" />
+  </div>
+
+  <div class="tstrip__rows">
+    @for (track of tracks(); track track.id) {
+      <tutti-time-strip-row
+        [track]="track"
+        [bounds]="activeBounds()"
+        [selectedEventId]="selectedEventId()"
+        [restricted]="restricted()"
+        (heightChange)="onRowHeightChange(track.id, $event)"
+        (selectedEventIdChange)="selectedEventIdChange.emit($event)"
+      />
+    }
+  </div>
+</section>

@@ -44,3 +44,8 @@ export * from './compass/compass';
 export * from './annotations-layer/annotations-layer';
 export * from './imagery-time-view/imagery-time-view';
 export * from './imagery-view/imagery-view';
+export * from './timeline/timeline-model';
+export * from './time-axis/time-axis';
+export * from './event-track-view/event-track-view';
+export * from './time-strip-row/time-strip-row';
+export * from './time-strip-view/time-strip-view';

@@ -31,6 +31,8 @@
 
 ## Stream C — Shared components
 
+[231 — Coordinated timeline and event tracks](issues/231-cupola-timeline.md) adds aligned time axes, resizable time-strip rows, event tracks, fixed/real-time modes and independent bounds (3 days, 100% complete). No existing route or journey estimate changes.
+
 [230 — Image history with annotations and orientation](issues/230-cupola-imagery.md) adds chronological imagery playback, zoom/pan/filter controls, aligned region annotations and a heading compass (3 days, 100% complete). No existing route or journey estimate changes.
 
 [229 — Flexible panes, tabs and safe linked views](issues/229-cupola-layouts.md) adds resizable multi-container layouts, sandboxed web page embeds with URL safety policy and link configuration around unchanged Tabs, Link and Button (3 days, 100% complete). No existing route or journey estimate changes.

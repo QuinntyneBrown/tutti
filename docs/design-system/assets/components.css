@@ -1640,3 +1640,12 @@ a.clients__name:hover, button.clients__name:hover { text-decoration: underline; 
 .imagery-card__viewport { position: relative; overflow: hidden; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-sm); }
 .imagery-card__stage { position: relative; }
 .imagery-card__region { position: absolute; border: 2px solid var(--color-accent-signal); background: rgba(16, 185, 129, 0.14); color: var(--color-fg); font-size: var(--font-size-xs); padding: 2px 4px; }
+
+/* Timeline and event tracks */
+.tstrip { display: grid; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-md); background: var(--color-bg-surface); }
+.tstrip__bar, .tstrip__axis { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }
+.tstrip__meta, .tstrip__axis { font-family: var(--font-family-mono); font-size: var(--font-size-xs); color: var(--color-fg-muted); }
+.tstrip__row { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: var(--space-2); align-items: center; border-top: 1px solid var(--color-border-subtle); padding-top: var(--space-2); }
+.tstrip__track { position: relative; min-height: 36px; background: var(--color-bg-raised); border-radius: var(--radius-sm); }
+.tstrip__event { position: absolute; top: 4px; bottom: 4px; padding: 0 var(--space-2); display: inline-flex; align-items: center; border-radius: var(--radius-xs); border: 1px solid var(--color-border-strong); background: var(--color-bg-surface); font-size: var(--font-size-xs); }
+.tstrip__event--selected { border-color: var(--color-accent-signal); box-shadow: 0 0 0 1px var(--color-accent-signal); }
