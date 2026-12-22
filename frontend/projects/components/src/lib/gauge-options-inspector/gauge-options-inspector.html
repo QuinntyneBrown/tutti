@@ -1,0 +1,23 @@
+<section class="gauge-inspector" aria-label="Gauge options">
+  <h3 class="gauge-inspector__title">Gauge options</h3>
+  <div class="gauge-inspector__grid">
+    <tutti-form-field label="Gauge form">
+      <tutti-select [options]="forms" [value]="options().form" (valueChange)="setForm($event)" />
+    </tutti-form-field>
+    <tutti-form-field label="Bound mode">
+      <tutti-select [options]="boundModes" [value]="options().boundMode" (valueChange)="setBoundMode($event)" />
+    </tutti-form-field>
+    <tutti-form-field label="Minimum">
+      <tutti-number-field [value]="options().min" (valueChange)="setMin($event)" />
+    </tutti-form-field>
+    <tutti-form-field label="Maximum">
+      <tutti-number-field [value]="options().max" (valueChange)="setMax($event)" />
+    </tutti-form-field>
+    <tutti-form-field label="Warning high">
+      <tutti-number-field [value]="options().warningHigh ?? null" (valueChange)="patch({ warningHigh: $event })" />
+    </tutti-form-field>
+    <tutti-form-field label="Critical high">
+      <tutti-number-field [value]="options().dangerHigh ?? null" (valueChange)="patch({ dangerHigh: $event })" />
+    </tutti-form-field>
+  </div>
+</section>

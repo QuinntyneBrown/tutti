@@ -1,0 +1,14 @@
+@startuml
+actor User
+participant "GaugeOptionsInspector" as Insp
+participant "GaugeView" as Gauge
+participant "Meter (unchanged)" as Meter
+
+User -> Insp : set form, bounds & limits
+Insp -> Gauge : GaugeOptions
+alt form == meter-horizontal
+  Gauge -> Meter : percentage (0..100)
+else dial-filled | dial-needle | meter-vertical | meter-inverted
+  Gauge -> Gauge : render SVG arc/bar, exact readout & text state
+end
+@enduml

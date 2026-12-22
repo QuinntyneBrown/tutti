@@ -31,3 +31,5 @@ export * from './stacked-plot-view/stacked-plot-view';
 export * from './bar-graph-view/bar-graph-view';
 export * from './scatter-plot-view/scatter-plot-view';
 export * from './plot-series-inspector/plot-series-inspector';
+export * from './gauge-view/gauge-view';
+export * from './gauge-options-inspector/gauge-options-inspector';

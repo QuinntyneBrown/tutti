@@ -128,6 +128,12 @@ Cupola autocomplete emits editable text. JobPicker chooses multiple jobs, so Sug
 
 [L2-225](../specs/L2.md#l2-225-bar-scatter-and-plot-series-configuration) · [Public data](../../frontend/projects/components/src/lib/public-data.ts) · [Acceptance fixture](../../frontend/projects/tutti/src/app/charts.spec.ts) · [Bar, scatter &amp; series](../design-system/components/charts.html)
 
+### Configurable dial and meter gauges (226)
+
+`GaugeView` provides filled and needle SVG dials plus vertical and inverted meters while delegating `meter-horizontal` to unchanged `Meter` (omitting Cupola's horizontal threshold overlays on `Meter` per epic rules). `GaugeOptionsInspector` edits form, bound mode, min/max and warning/danger thresholds while reporting zero, out-of-range, invalid (`—` / "No reading") and stale ("Stale") states in text as well as colour.
+
+[L2-226](../specs/L2.md#l2-226-configurable-dial-and-meter-gauges) · [Public data](../../frontend/projects/components/src/lib/public-data.ts) · [Acceptance fixture](../../frontend/projects/tutti/src/app/gauges.spec.ts) · [Gauges](../design-system/components/gauges.html)
+
 ### Selection inspector (221)
 
 Cupola’s data-visualization view routes by image hint. SelectionInspector uses a typed image or numeric snapshot and keeps the numeric view’s 30-point trend and two-decimal default. The host provides updates and image descriptions. Elements and properties stay with List, ListItem, DescriptionList and Fact as above. ObjectBrowser previews a child without editing it.
@@ -163,7 +169,7 @@ Cupola notebook-embed resolves a live object path for its preview. ObjectBrowser
 - [x] [223 — Show latest values in tables and flowing columns](223-cupola-latest.md) (2 days)
 - [x] [224 — Explore live plots with legends and a shared cursor](224-cupola-plots.md) (3 days)
 - [x] [225 — Configure bar, scatter and series displays](225-cupola-charts.md) (3 days)
-- [ ] [226 — Add configurable dial and meter gauges](226-cupola-gauges.md) (2 days)
+- [x] [226 — Add configurable dial and meter gauges](226-cupola-gauges.md) (2 days)
 - [ ] [227 — Compose conditions, filters and summary widgets](227-cupola-conditions.md) (3 days)
 - [x] [228 — Arrange embedded views on a dashboard canvas](228-cupola-canvas.md) (3 days)
 - [ ] [229 — Compose flexible panes, tabs and safe linked views](229-cupola-layouts.md) (3 days)

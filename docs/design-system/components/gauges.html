@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dial and meter gauges — Tutti design system</title>
+<meta name="description" content="Configurable filled dials, needle dials, vertical and inverted meters, and gauge options inspector.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="../tokens/tokens.css">
+<link rel="stylesheet" href="../assets/components.css">
+<link rel="stylesheet" href="../assets/ds.css">
+</head>
+<body id="top">
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="ds-shell">
+  <nav class="ds-nav" aria-label="Design system">
+    <div class="ds-nav__brand"><a href="../index.html">Tutti DS</a><button class="ds-theme-toggle" type="button" aria-pressed="false">☾ Dark</button></div>
+    <details open><summary>Components</summary><ul><li><a href="../components/meter.html">Meter</a></li><li><a aria-current="page" href="../components/gauges.html">Dial and meter gauges</a></li></ul></details>
+  </nav>
+  <main id="main" class="ds-main">
+    <header class="ds-header">
+      <p class="ds-kicker">Component · Data display</p>
+      <h1>Dial and meter gauges</h1>
+      <p class="ds-lead">Compare the latest numeric reading against configured bounds and warning/critical limits in dial or vertical meter forms.</p>
+    </header>
+    <section class="ds-section" id="overview"><h2>Overview</h2><p><code>GaugeView</code> renders filled dials, needle dials, vertical meters and inverted meters, while delegating horizontal percentages to unchanged <code>Meter</code>. <code>GaugeOptionsInspector</code> edits form, bound mode, min/max and thresholds.</p></section>
+    <section class="ds-section" id="anatomy"><h2>Anatomy</h2><p>Header with title and state badge, SVG gauge geometry (arc or vertical bar with limit ticks), tabular mono reading + unit and min/max bounds.</p></section>
+    <section class="ds-section" id="variants"><h2>Variants</h2><p><code>dial-filled</code>, <code>dial-needle</code>, <code>meter-vertical</code>, <code>meter-inverted</code>, <code>meter-horizontal</code> (unchanged <code>Meter</code>).</p></section>
+    <section class="ds-section" id="sizes"><h2>Size</h2><p>Compact card fitting narrow phone columns and wide dashboard tiles.</p></section>
+    <section class="ds-section" id="states"><h2>States</h2><p>Nominal, Warning, Critical, Out of range, Zero, Stale, No reading (<code>—</code>).</p></section>
+    <section class="ds-section" id="responsive"><h2>Responsive layout</h2><p>SVG scales cleanly from 320 px to 2560 px with zero overflow.</p></section>
+    <section class="ds-section" id="theming"><h2>Light and dark themes</h2><p>Uses semantic surface, border, success/warning/danger and mono text tokens.</p></section>
+    <section class="ds-section" id="accessibility"><h2>Accessibility</h2><p>Exposes <code>role="meter"</code> with <code>aria-valuemin</code>, <code>aria-valuemax</code>, <code>aria-valuenow</code> and explicit text state labels.</p></section>
+    <section class="ds-section" id="content"><h2>Content</h2><p>Always display the numeric value with units and text state; never treat 0 as missing.</p></section>
+    <section class="ds-section" id="do-dont"><h2>Do and don't</h2><p>Reuse unchanged <code>Meter</code> for simple 0–100% horizontal bars; omit custom horizontal scale thresholds from <code>Meter</code>.</p></section>
+    <section class="ds-section" id="tokens"><h2>Tokens</h2><p>Uses <code>--color-bg-surface</code>, <code>--color-bg-subtle</code>, <code>--color-accent</code>, <code>--color-warning-fg</code>, <code>--color-danger-fg</code>.</p></section>
+    <section class="ds-section" id="code"><h2>Angular API</h2>
+      <p>Import <code>GaugeView</code>, <code>GaugeOptionsInspector</code>, <code>GaugeOptions</code> from <code>@tutti/components</code>.</p>
+      <pre style="white-space:pre-wrap;overflow-wrap:anywhere"><code>&lt;tutti-gauge-view label="Core Temp" [value]="temp()" unit="°C" [options]="opts()" [stale]="stale()" /&gt;
+&lt;tutti-gauge-options-inspector [(options)]="opts" /&gt;</code></pre>
+    </section>
+    <section class="ds-section" id="sources"><h2>Sources</h2><p>See <a href="../../mocks/components/gauges.html">mock</a>, <a href="../../issues/226-cupola-gauges.md">issue 226</a> and <a href="../../detailed-designs/web-ui/gauges/README.md">detailed design</a>.</p></section>
+  </main>
+</div>
+<script src="../assets/ds.js"></script>
+</body>
+</html>

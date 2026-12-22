@@ -1,0 +1,77 @@
+<section class="gauge-card" [class.gauge-card--stale]="stale()" [attr.aria-label]="label()">
+  <div class="gauge-card__head">
+    <h3 class="gauge-card__title">{{ label() }}</h3>
+    <tutti-badge [tone]="limitTone()">{{ stateText() }}</tutti-badge>
+  </div>
+
+  @if (options().form === 'meter-horizontal') {
+    <div class="gauge-card__horizontal">
+      <tutti-meter [value]="percentage()" [label]="label()" />
+    </div>
+  } @else if (options().form === 'meter-vertical' || options().form === 'meter-inverted') {
+    <svg
+      class="gauge-card__svg gauge-card__svg--vertical"
+      viewBox="0 0 80 140"
+      role="meter"
+      [attr.aria-label]="label()"
+      [attr.aria-valuemin]="bounds().min"
+      [attr.aria-valuemax]="bounds().max"
+      [attr.aria-valuenow]="validValue()"
+      [attr.aria-valuetext]="readout() + ' ' + stateText()"
+    >
+      <rect class="gauge-card__vtrack" x="24" y="10" width="32" height="120" rx="4" />
+      @if (validValue() !== null) {
+        <rect
+          class="gauge-card__vfill"
+          [class.gauge-card__vfill--warning]="limitTone() === 'warning'"
+          [class.gauge-card__vfill--danger]="limitTone() === 'danger'"
+          x="24"
+          [attr.y]="verticalBar().y"
+          width="32"
+          [attr.height]="verticalBar().height"
+          rx="4"
+        />
+      }
+    </svg>
+  } @else {
+    <svg
+      class="gauge-card__svg"
+      viewBox="0 0 180 110"
+      role="meter"
+      [attr.aria-label]="label()"
+      [attr.aria-valuemin]="bounds().min"
+      [attr.aria-valuemax]="bounds().max"
+      [attr.aria-valuenow]="validValue()"
+      [attr.aria-valuetext]="readout() + ' ' + stateText()"
+    >
+      <path class="gauge-card__track" d="M 20 95 A 70 70 0 0 1 160 95" fill="none" stroke-width="12" />
+      @if (validValue() !== null && options().form === 'dial-filled' && dialArcPath()) {
+        <path
+          class="gauge-card__fill"
+          [class.gauge-card__fill--warning]="limitTone() === 'warning'"
+          [class.gauge-card__fill--danger]="limitTone() === 'danger'"
+          [attr.d]="dialArcPath()"
+          fill="none"
+          stroke-width="12"
+        />
+      }
+      @if (validValue() !== null && options().form === 'dial-needle') {
+        <line
+          class="gauge-card__needle"
+          x1="90"
+          y1="95"
+          [attr.x2]="needleEnd().x"
+          [attr.y2]="needleEnd().y"
+          stroke-width="3"
+        />
+        <circle class="gauge-card__hub" cx="90" cy="95" r="5" />
+      }
+    </svg>
+  }
+
+  <p class="gauge-card__readout">{{ readout() }}</p>
+  <div class="gauge-card__bounds" aria-hidden="true">
+    <span>{{ bounds().min }}{{ unit() ? ' ' + unit() : '' }}</span>
+    <span>{{ bounds().max }}{{ unit() ? ' ' + unit() : '' }}</span>
+  </div>
+</section>

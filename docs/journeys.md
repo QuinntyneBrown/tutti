@@ -31,6 +31,8 @@
 
 ## Stream C — Shared components
 
+[226 — Dial and meter gauges](issues/226-cupola-gauges.md) adds configurable filled/needle dials, vertical/inverted meters and a gauge options inspector while keeping Meter unchanged (2 days, 100% complete). No existing route or journey estimate changes.
+
 [225 — Bar, scatter and series displays](issues/225-cupola-charts.md) adds categorical bar charts, paired X/Y scatter plots and series display configuration with SwatchPicker and restore (3 days, 100% complete). No existing route or journey estimate changes.
 
 [224 — Live plots and shared cursor](issues/224-cupola-plots.md) adds single/overlaid plots, series legends and synchronized stacked plots with pan, zoom, pause, gap handling and shared cursor (3 days, 100% complete). No existing route or journey estimate changes.

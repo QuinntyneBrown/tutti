@@ -1,0 +1,113 @@
+:host {
+  display: block;
+  min-width: 0;
+  width: 100%;
+}
+
+.gauge-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: var(--border-width-hairline) solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  min-width: 0;
+  width: 100%;
+}
+
+.gauge-card--stale {
+  opacity: 0.72;
+}
+
+.gauge-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.gauge-card__title {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-fg-default);
+}
+
+.gauge-card__horizontal {
+  padding: var(--space-3) 0;
+}
+
+.gauge-card__svg {
+  width: 100%;
+  max-width: 14rem;
+  height: auto;
+  align-self: center;
+  display: block;
+}
+
+.gauge-card__svg--vertical {
+  max-width: 5rem;
+}
+
+.gauge-card__track {
+  stroke: var(--color-bg-subtle);
+  stroke-linecap: round;
+}
+
+.gauge-card__fill {
+  stroke: var(--color-accent);
+  stroke-linecap: round;
+}
+
+.gauge-card__fill--warning {
+  stroke: var(--color-warning-fg);
+}
+
+.gauge-card__fill--danger {
+  stroke: var(--color-danger-fg);
+}
+
+.gauge-card__needle {
+  stroke: var(--color-fg-default);
+  stroke-linecap: round;
+}
+
+.gauge-card__hub {
+  fill: var(--color-accent);
+}
+
+.gauge-card__vtrack {
+  fill: var(--color-bg-subtle);
+}
+
+.gauge-card__vfill {
+  fill: var(--color-accent);
+}
+
+.gauge-card__vfill--warning {
+  fill: var(--color-warning-fg);
+}
+
+.gauge-card__vfill--danger {
+  fill: var(--color-danger-fg);
+}
+
+.gauge-card__readout {
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-fg-default);
+}
+
+.gauge-card__bounds {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  color: var(--color-fg-subtle);
+}

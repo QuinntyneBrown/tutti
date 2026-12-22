@@ -1,6 +1,6 @@
 # 226 — Add configurable dial and meter gauges
 
-**Status:** Open · **Type:** Slice · **Journey:** n/a · **Effort:** 2 days
+**Status:** Completed · **Type:** Slice · **Journey:** n/a · **Effort:** 2 days
 
 ## Goal
 
@@ -8,7 +8,7 @@ Let users compare the latest numeric reading to its configured bounds and limits
 
 ## Requirements
 
-- To be added (L2-NNN) — define the missing library behaviour during implementation.
+- [L2-226 — Configurable dial and meter gauges](../specs/L2.md#l2-226-configurable-dial-and-meter-gauges)
 - [L2-055 — Responsive layouts](../specs/L2.md#l2-055-responsive-layouts)
 - [L2-056 — Accessibility](../specs/L2.md#l2-056-accessibility)
 
@@ -16,7 +16,7 @@ Let users compare the latest numeric reading to its configured bounds and limits
 
 - [Tutti design system and app shell](../detailed-designs/web-ui/design-system-and-shell/README.md)
 - [Tutti component catalog](../design-system/README.md#components) and [visual examples](../design-system/index.html)
-- Detailed design for the additions is to be written during implementation.
+- [Gauges detailed design](../detailed-designs/web-ui/gauges/README.md) · [HTML mock](../mocks/components/gauges.html) · [Design system catalog](../design-system/components/gauges.html)
 
 ## Source and dependencies
 
@@ -35,14 +35,14 @@ Let users compare the latest numeric reading to its configured bounds and limits
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI)
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI) — aligned with Tutti Peer Network Branding tokens, typography and surfaces
+- [x] 4. HTML mocks match the design (UI) — [gauges.html](../mocks/components/gauges.html)
+- [x] 5. Design system updated (UI) — [gauges.html](../design-system/components/gauges.html)
+- [x] 6. Detailed design written — [gauges/README.md](../detailed-designs/web-ui/gauges/README.md)
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green (`gauges.spec.ts`, `tutti` 307/307, `components` 404/404, `ng build components` green)
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
