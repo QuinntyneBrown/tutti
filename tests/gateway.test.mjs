@@ -117,6 +117,8 @@ describe('gateway helpers', () => {
       'file:///C:/Users/ada/AppData/Local/Programs/Tutti/gateway/gateway.mjs', 'win32'), true);
     assert.equal(isDirectRun('C:\\other\\gateway.mjs',
       'file:///C:/Users/ada/gateway/gateway.mjs', 'win32'), false);
+    assert.equal(isDirectRun(String.raw`\\server\share\My App\gateway.mjs`,
+      'file://server/share/My%20App/gateway.mjs', 'win32'), true);
     assert.equal(isDirectRun('/opt/tutti/gateway.mjs', 'file:///opt/tutti/gateway.mjs', 'linux'), true);
     assert.equal(isDirectRun('/opt/Tutti/gateway.mjs', 'file:///opt/tutti/gateway.mjs', 'linux'), false);
     assert.equal(isDirectRun('', 'file:///opt/tutti/gateway.mjs', 'linux'), false);

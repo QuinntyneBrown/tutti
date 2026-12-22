@@ -88,3 +88,19 @@ The Windows installer writes certificates and `gateway.json` without elevation, 
 The Linux installer prepares the per-user node unit, certificates, and optional NSS trust without elevation, then applies `/etc/hosts`, system CA trust, and `tutti-gateway.service` in a single privileged step or prints the command when elevation is unavailable.
 
 ![Sequence — Linux local HTTPS install and request flow](diagrams/sequence-linux.png)
+
+### Cross-platform installer checks (087)
+
+For L2-057 AC9, use the simulated platform for both URL decoding and path resolution. Only fold case for Windows. In the isolated systemd test environment exclude OpenSSL subjects beginning with `/CN=` from Git Bash argument conversion. Leave filesystem arguments and the installed shell unchanged.
+
+```mermaid
+flowchart LR
+    A[Platform under test] --> B[Decode file URL]
+    A --> C[Resolve command path]
+    B --> D[Compare using target case rules]
+    C --> D
+    E[Git Bash test sandbox] --> F[Preserve certificate subject]
+    F --> G[Run real installer against temporary home]
+```
+
+Check drive letters, UNC paths, POSIX case sensitivity and the install/uninstall cycle with real certificate creation and a simulated systemd service.
