@@ -1,0 +1,90 @@
+using System.Text.Json;
+using Tutti.Node.Jobs;
+
+namespace Tutti.Node.Workspaces;
+
+public sealed partial class JobWorkspaces
+{
+    internal async Task<string?> CurrentBranchAsync(string path, CancellationToken ct)
+    {
+        var (error, lines) = await GitWithOutputAsync(["symbolic-ref", "--quiet", "--short", "HEAD"], path, ct);
+        return error is null ? lines.LastOrDefault() : null;
+    }
+
+    // L2-030 AC9 and L2-113 AC7. A dry run or an agent's assertion is not remote evidence.
+    public async Task<BranchPush> VerifyImplementationAsync(PreparedWorkspace workspace, JobRepository? repo,
+        string? branch, JsonElement? evidence, CancellationToken ct)
+    {
+        var path = workspace.Path!;
+        var failure = new BranchPush(null, null, "Git publication failed: could not verify the implementation on the remote branch.");
+        string? head = null;
+        if (repo is not null)
+        {
+            head = await HeadAsync(path, ct);
+            if (head is null || workspace.BaseCommit is not { } start || head == start)
+                return failure with { Error = "Git publication failed: implementation requires a new commit." };
+            if (branch is null || await GitAsync(["merge-base", "--is-ancestor", start, head], path, ct) != null ||
+                !await PublishedAsync(path, repo.Url, branch, head, ct)) return failure;
+            if (evidence is null) return new(branch, head, null);
+        }
+
+        // Workflow schemas validate the HTTPS GitHub URLs and full SHAs before we reach here.
+        if (evidence is not { ValueKind: JsonValueKind.Object } output ||
+            !output.TryGetProperty("checkpoints", out var receipts) || receipts.ValueKind != JsonValueKind.Array)
+            return failure;
+
+        DirectoryInfo? scratch = null;
+        try
+        {
+            if (repo is null)
+            {
+                scratch = Directory.CreateTempSubdirectory("tutti-checkpoints-");
+                path = scratch.FullName;
+                if (await GitAsync(["init", "--bare", "--quiet"], path, ct) != null) return failure;
+            }
+
+            BranchPush? proof = null;
+            foreach (var receipt in receipts.EnumerateArray())
+            {
+                var url = receipt.GetProperty("repository").GetString()!;
+                var target = receipt.GetProperty("branch").GetString()!;
+                var sha = receipt.GetProperty("commit").GetString()!;
+                if (!Uri.TryCreate(url, UriKind.Absolute, out var remote) || remote.Scheme != "https" ||
+                    remote.Authority != "github.com" || remote.UserInfo.Length != 0 || !CommitSha().IsMatch(sha)) return failure;
+                if (receipt.GetProperty("action").GetString() != "pushed") return failure;
+                if (repo is not null)
+                {
+                    if (target != branch || !SameRepository(repo.Url, url)) return failure;
+                    if (sha == head)
+                    {
+                        proof = new(branch, head, null);
+                        continue;
+                    }
+                }
+                if (!await PublishedAsync(path, repo?.Url ?? url, target, sha, ct)) return failure;
+                if (repo is null) proof = new(target, sha, null);
+            }
+            return proof ?? failure;
+        }
+        finally { scratch?.Delete(recursive: true); }
+    }
+
+    private static bool SameRepository(string configured, string reported)
+    {
+        static string Normalize(string url)
+        {
+            var value = url.TrimEnd('/').Replace("git@github.com:", "https://github.com/")
+                .Replace("ssh://git@github.com/", "https://github.com/");
+            return value.EndsWith(".git", StringComparison.OrdinalIgnoreCase) ? value[..^4] : value;
+        }
+        return Normalize(configured).Equals(Normalize(reported), StringComparison.OrdinalIgnoreCase);
+    }
+
+    private async Task<bool> PublishedAsync(string path, string url, string branch, string sha, CancellationToken ct)
+    {
+        var reference = $"refs/heads/{branch}";
+        return await GitAsync(["check-ref-format", reference], path, ct) is null &&
+            await GitAsync(["fetch", "--no-tags", "--filter=tree:0", "--", url, reference], path, ct) is null &&
+            await GitAsync(["merge-base", "--is-ancestor", sha, "FETCH_HEAD"], path, ct) is null;
+    }
+}

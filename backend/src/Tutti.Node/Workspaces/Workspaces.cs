@@ -146,8 +146,7 @@ public sealed partial class JobWorkspaces(IWorkspaceProvider provider, IProcessR
             return "Git publication failed: configure the Git author name and email on this computer.";
         if (await GitAsync(["var", "GIT_COMMITTER_IDENT"], path, ct) is not null)
             return "Git publication failed: configure the Git committer name and email on this computer.";
-        var (error, lines) = await GitWithOutputAsync(["symbolic-ref", "--quiet", "--short", "HEAD"], path, ct);
-        if (error is not null || lines.LastOrDefault() is not { Length: > 0 } branch)
+        if (await CurrentBranchAsync(path, ct) is not { Length: > 0 } branch)
             return "Git publication failed: select a branch instead of a detached revision.";
         if (await GitAsync(["fetch", "--no-tags", "origin"], path, ct,
                 "cannot fetch from origin. Check this computer's network and Git credentials.") is { } fetchError)

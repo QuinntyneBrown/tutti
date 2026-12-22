@@ -9,7 +9,7 @@
 | J05 | Configure this computer | Set name, slots, job kinds, labels and agent priority | 15 | 100% |
 | J06 | Consent to accept jobs | Owner allows or pauses agent work on their computer | 2.5 | 100% |
 | J07 | Submit a job | Queue a prompt with automatic or manual title and kind, returning any active duplicate | 24.5 | 100% |
-| J08 | Run a job on a free computer | A capable peer checks sign-in before claiming work, runs Claude Code, Codex, Antigravity or Copilot in an isolated workspace, delivers large Codex inputs, handles Windows tool crashes unattended, checks publication access with the user’s Git settings, reports missing Git sign-in and fails explicitly blocked answers | 26 | 100% |
+| J08 | Run a job on a free computer | A capable peer checks sign-in before claiming work, runs Claude Code, Codex, Antigravity or Copilot in an isolated workspace, delivers large Codex inputs, handles Windows tool crashes unattended, checks publication access with the user’s Git settings, reports missing Git sign-in, fails explicitly blocked answers and verifies implementation commits | 27 | 100% |
 | J09 | Watch the job board live | See jobs move through Blocked, Queued, Running and Done in real time, search, filter, with Wi-Fi name, CPU and latency parity | 28.5 | 100% |
 | J10 | Follow a job's live output | Stream output and read job details and prompts on any screen | 10 | 100% |
 | J11 | Cancel or retry a job | Stop a queued or running job, or rerun a failed one | 5 | 100% |

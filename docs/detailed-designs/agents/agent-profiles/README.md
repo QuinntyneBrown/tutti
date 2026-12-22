@@ -112,3 +112,22 @@ A successful probe enables scheduling. The worker selects the prompt transport a
 Both profiles use the worker's workspace and stream their output through the existing runner.
 
 ![Antigravity and Copilot job execution](diagrams/sequence-agy-copilot.png)
+
+### Verification before success
+
+Issue 248 covers L2-030 AC9 and L2-113 AC7. The worker captures the checkout revision and branch before starting an implementation. After output validation and any requested job branch push, it checks the new HEAD against the original base. Fetch from the supplied URL even if the agent rewrote origin. The fetched tip may have advanced. Check ancestry with Git and keep raw helper output out of job results.
+
+```mermaid
+flowchart TD
+    A[Valid output from implementation with publication access] --> B{Owner supplied checkout?}
+    B -->|Yes| C[Require a new descendant of the base]
+    B -->|No| D[Require pushed GitHub checkpoints]
+    C --> E[Fetch selected branch and verify HEAD]
+    E --> F{Workflow evidence?}
+    F -->|Yes| D
+    F -->|No| G[Record branch and commit]
+    D --> H[Check branch names and verify each receipt against GitHub]
+    H --> G
+```
+
+In workflows without a checkout, use a temporary bare repository for verification and only the GitHub URLs allowed by the checkpoint schema. A receipt cannot select a different target for the owner's checkout. Fail closed on Git errors, absent proof or an unchanged implementation. Reviews and ordinary jobs retain their previous behavior. Exercise zero-exit failures and remote advancement through the worker with scripted Git responses.

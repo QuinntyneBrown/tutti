@@ -246,7 +246,8 @@ public class JobWorkerTests
         Assert.Contains("var GIT_AUTHOR_IDENT", commands);
         Assert.Contains("var GIT_COMMITTER_IDENT", commands);
         Assert.Contains(commands, cmd => cmd.StartsWith("fetch "));
-        Assert.Equal("push --dry-run origin refs/remotes/origin/main:refs/heads/main", commands.Last());
+        Assert.Contains("push --dry-run origin refs/remotes/origin/main:refs/heads/main", commands);
+        Assert.StartsWith("merge-base --is-ancestor ", commands.Last());
         Assert.Equal(JobStatus.Succeeded, (await Finished(node, await Submit(node, Draft()))).Status);
         Assert.Contains("workspace-write", node.Services.GetRequiredService<FakeAgentRunner>().Runs.Last().Arguments);
     }
@@ -267,7 +268,8 @@ public class JobWorkerTests
             var interactive = spec.Environment?.GetValueOrDefault("GCM_INTERACTIVE", preference);
             return Task.FromResult(spec.Arguments.Contains("--dry-run") && interactive == "never"
                 ? FakeProcessRunner.Exit(128, "fatal: private helper details")
-                : FakeProcessRunner.Exit(0, spec.Arguments[0] == "symbolic-ref" ? "main" : new string('a', 40)));
+                : FakeProcessRunner.Exit(0, spec.Arguments[0] == "symbolic-ref" ? "main" :
+                    new string(node.Services.GetRequiredService<FakeAgentRunner>().Runs.IsEmpty ? 'a' : 'b', 40)));
         };
         var job = await Finished(node, await Submit(node, PublicationDraft()));
         var runs = node.Services.GetRequiredService<FakeAgentRunner>().Runs;
@@ -319,6 +321,50 @@ public class JobWorkerTests
         Assert.DoesNotContain("git:publish", custom.Services.GetRequiredService<Tutti.Node.Settings.NodeCapabilities>().All);
     }
 
+    // L2-030 AC9. A successful process and a successful dry run are insufficient.
+    [Theory]
+    [InlineData("unchanged")]
+    [InlineData("fetch")]
+    [InlineData("unpublished")]
+    [InlineData("wrong-base")]
+    [InlineData("verified")]
+    public async Task Implementation_requires_a_new_commit_on_the_selected_remote(string scenario)
+    {
+        await using var node = new TestNode();
+        await ProbeCodex(node, withClaude: false);
+        InstallGit(node);
+        var git = node.Services.GetRequiredService<FakeProcessRunner>();
+        var agent = node.Services.GetRequiredService<FakeAgentRunner>();
+        var before = git.Script;
+        var head = new string('b', 40);
+        git.Script = (spec, token) =>
+        {
+            if (agent.Runs.IsEmpty || spec.FileName != "git") return before(spec, token);
+            var args = spec.Arguments;
+            if (args[0] == "rev-parse") return Task.FromResult(FakeProcessRunner.Exit(0,
+                scenario == "unchanged" ? new string('a', 40) : head));
+            if (args[0] == "fetch" && scenario == "fetch" || args[0] == "merge-base" &&
+                (args.Last() == "FETCH_HEAD" ? scenario == "unpublished" : scenario == "wrong-base"))
+                return Task.FromResult(FakeProcessRunner.Exit(1, "private helper details"));
+            return before(spec, token);
+        };
+        var job = await Finished(node, await Submit(node, PublicationDraft()));
+        if (scenario == "verified")
+        {
+            Assert.Equal(JobStatus.Succeeded, job.Status);
+            Assert.Equal(head, job.Result!.HeadCommit);
+            Assert.Equal("main", job.Result.Branch);
+            Assert.Contains(git.Runs, r => r.Arguments[0] == "fetch" &&
+                r.Arguments.Contains("https://github.com/example/project.git") && r.Arguments.Contains("refs/heads/main"));
+            Assert.Contains(git.Runs, r => r.Arguments.SequenceEqual(new[] { "merge-base", "--is-ancestor", head, "FETCH_HEAD" }));
+        }
+        else
+        {
+            Assert.Equal(JobStatus.Failed, job.Status);
+            Assert.DoesNotContain("private helper details", job.Result!.Summary);
+        }
+    }
+
     private static JsonObject PublicationDraft()
     {
         var draft = Draft();
@@ -333,7 +379,8 @@ public class JobWorkerTests
         node.Services.GetRequiredService<FakeProcessRunner>().Script = (spec, _) =>
             Task.FromResult(spec.FileName == "git" && spec.Arguments.Contains(failure)
                 ? FakeProcessRunner.Exit(128, "fatal: private helper details")
-                : FakeProcessRunner.Exit(0, spec.Arguments[0] == "symbolic-ref" ? "main" : new string('a', 40)));
+                : FakeProcessRunner.Exit(0, spec.Arguments[0] == "symbolic-ref" ? "main" :
+                    new string(node.Services.GetRequiredService<FakeAgentRunner>().Runs.IsEmpty ? 'a' : 'b', 40)));
     }
 
     // L2-029 AC5, L2-030 AC8, L2-031 AC7. Git may report another fatal line after GCM fails.

@@ -17,6 +17,32 @@ public class WorkspaceCheckoutTests
         Draft = new JobDraft { Title = "t", Prompt = "p", Repository = new JobRepository(url, gitRef) },
     };
 
+    // L2-030 AC9. A stale local tracking ref must not stand in for the supplied remote.
+    [IntegrationFact]
+    public async Task Implementation_verifies_the_fetched_branch_even_after_another_push()
+    {
+        var repo = await GitFixture.CreateAsync();
+        var workspaces = Workspaces();
+        var job = Job(new Uri(repo.Bare).AbsoluteUri, "main");
+        var workspace = await workspaces.PrepareAsync(job, default);
+        var path = workspace.Path!;
+        Task<BranchPush> Verify() => workspaces.VerifyImplementationAsync(workspace, job.Draft.Repository, "main", null, default);
+        Assert.NotNull((await Verify()).Error);
+        File.WriteAllText(Path.Combine(path, "README.md"), "implementation");
+        await GitFixture.Git(path, "commit", "-am", "implementation");
+        var head = await GitFixture.Git(path, "rev-parse", "HEAD");
+        await GitFixture.Git(path, "update-ref", "refs/remotes/origin/main", head);
+        Assert.NotNull((await Verify()).Error);
+        await GitFixture.Git(path, "push", "origin", "main");
+        Assert.Equal(head, (await Verify()).HeadCommit);
+        var next = await workspaces.PrepareAsync(Job(repo.Bare, "main"), default);
+        File.WriteAllText(Path.Combine(next.Path!, "README.md"), "follow-up");
+        await GitFixture.Git(next.Path, "commit", "-am", "follow-up");
+        await GitFixture.Git(next.Path, "push", "origin", "main");
+        await GitFixture.Git(path, "remote", "set-url", "origin", Path.Combine(path, "missing"));
+        Assert.Equal(head, (await Verify()).HeadCommit);
+    }
+
     // L2-029 AC1 with real git: a fresh clone at the requested branch.
     [IntegrationFact]
     public async Task Clones_a_branch_from_a_bare_repository()

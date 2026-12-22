@@ -108,6 +108,31 @@ public sealed partial class WorkflowTests
         if (input == "blocked") Assert.Contains("rejected the push", job.Result!.Summary);
     }
 
+    [Theory]
+    [InlineData("unchanged", false)]
+    [InlineData("pushed", true)]
+    public async Task Implementation_rejects_unchanged_or_unreachable_receipts(string action, bool fetchFails)
+    {
+        await using var node = new TestNode().JoinFactory(Factory);
+        await node.InstallFakeAgentAsync();
+        var owner = await node.CreateSessionClientAsync();
+        var git = node.Services.GetRequiredService<FakeProcessRunner>();
+        git.Script = (spec, _) => Task.FromResult(FakeProcessRunner.Exit(
+            fetchFails && spec.Arguments.Contains("fetch") ? 1 : 0, "fake 1.0.0"));
+        node.Services.GetRequiredService<FakeAgentRunner>().Script =
+            JobOutputTests.Writes(Published(Receipt.Replace("pushed", action)), "Completed");
+        var card = Card(1);
+        card["kind"] = "implement";
+        card["prompt"] = Policy + "Build the export.";
+        var id = JobId(await Start(owner, Request(card)), 1);
+        var store = node.Services.GetRequiredService<LedgerStore>();
+        (await owner.PutAsJsonAsync("/api/node/settings", new { accepting = true })).EnsureSuccessStatusCode();
+        await TestNode.Eventually(() => store.GetJob(id)!.Status.IsTerminal(),
+            node.Services.GetRequiredService<FakeTimeProvider>());
+        Assert.Equal(JobStatus.Failed, store.GetJob(id)!.Status);
+        if (fetchFails) Assert.Contains(git.Runs, r => r.Arguments.Contains("https://github.com/example/project"));
+    }
+
     private static JsonElement PublishedTasks(string task = TaskJson, string receipt = Receipt) =>
         JsonSerializer.Deserialize<JsonElement>("{\"tasks\":[" + task + "],\"checkpoints\":[" + receipt + "]}");
 

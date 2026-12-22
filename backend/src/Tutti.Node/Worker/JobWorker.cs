@@ -505,6 +505,9 @@ public sealed class JobWorker(
                 Complete(job, nodeId, JobOutcome.Failed, blocker, null);
                 return;
             }
+            var verifyCommit = publish && job.Draft.Kind == JobKind.Implement;
+            var target = verifyCommit && job.Draft.Repository is not null
+                ? await jobWorkspaces.CurrentBranchAsync(workspace.Path!, runToken) : null;
             if (agents.StatusOf(profile.Name) is not { Installed: true } ready || ready.Path != executable)
             {
                 Complete(job, nodeId, JobOutcome.Failed, "Agent readiness changed during preparation", null);
@@ -600,12 +603,15 @@ public sealed class JobWorker(
                 if (read.Failure is not null) Complete(job, nodeId, JobOutcome.Failed, read.Failure, result.ExitCode, files: files);
                 else if (mismatch.Count > 0)
                     Complete(job, nodeId, JobOutcome.Failed, OutputSchemas.Mismatch, result.ExitCode, output: read.Output, outputErrors: mismatch, files: files);
-                else if (job.Draft.PushBranch && workspace.BaseCommit is { } baseCommit)
+                else if (verifyCommit || job.Draft.PushBranch && workspace.BaseCommit is not null)
                 {
-                    // L2-030 AC5: push new commits to tutti/<jobId>; a failed push fails the job.
-                    var push = await jobWorkspaces.PushBranchAsync(job.JobId, workspace.Path!, baseCommit, runToken);
+                    var push = job.Draft.PushBranch && workspace.BaseCommit is { } baseCommit
+                        ? await jobWorkspaces.PushBranchAsync(job.JobId, workspace.Path!, baseCommit, runToken)
+                        : new BranchPush(null, null, null);
+                    if (verifyCommit && push.Error is null)
+                        push = await jobWorkspaces.VerifyImplementationAsync(workspace, job.Draft.Repository,
+                            job.Draft.PushBranch ? push.Branch : target, IsWorkflow(job) ? read.Output : null, runToken);
                     if (push.Error is not null) logger.LogWarning("Job {JobId}: {Error}", job.JobId, push.Error);
-                    else if (push.Branch is not null) logger.LogInformation("Job {JobId}: pushed {Branch} at {Commit}", job.JobId, push.Branch, push.HeadCommit);
                     Complete(job, nodeId, push.Error is null ? JobOutcome.Succeeded : JobOutcome.Failed, push.Error ?? summary, result.ExitCode,
                         push.Branch, push.HeadCommit, push.Error is null ? read.Output : null, files: files, fromSummary: read.FromSummary);
                 }
@@ -732,6 +738,8 @@ public sealed class JobWorker(
             text.AppendLine("Once the authorized repository exists, before implementation check Git identity, git fetch origin and git push --dry-run " +
                 "to the authorized branch. Stop and report a blocker on failure. Never include credentials. Keep TUTTI_NO_DEPLOY=1. " +
                 "Before publishing, fetch and rebase your own commits on the latest target, run required tests, push normally and verify the remote SHA.");
+        if (job.Draft.Kind == JobKind.Implement && job.Draft.RequiredCapabilities.Contains(Scheduling.Eligibility.Publish))
+            text.AppendLine("Implementation requires a new remotely verified commit. Leave the published revision checked out. An unchanged checkpoint cannot complete implementation.");
         if (windowsCodex)
             text.AppendLine("For browser checks on Windows, use the project's tests. " +
                 "Never launch chrome-headless-shell.exe or other Chromium binaries directly. " +
