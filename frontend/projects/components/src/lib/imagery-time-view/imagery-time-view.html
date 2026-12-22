@@ -1,0 +1,27 @@
+<nav class="imagery-strip" aria-label="Imagery timeline">
+  @if (sortedFrames().length === 0) {
+    <p class="imagery-strip__empty">No thumbnails available.</p>
+  } @else {
+    <div class="imagery-strip__list" role="listbox" aria-label="Image history">
+      @for (frame of sortedFrames(); track frame.id; let idx = $index) {
+        <button
+          type="button"
+          class="imagery-strip__item"
+          [class.imagery-strip__item--selected]="selectedFrameId() === frame.id"
+          [attr.data-imagery-thumb]="frame.id"
+          [attr.aria-selected]="selectedFrameId() === frame.id"
+          (click)="select(frame.id)"
+          (keydown)="onKeydown(idx, $event)"
+        >
+          <img
+            class="imagery-strip__thumb"
+            [src]="frame.thumbnailUrl || frame.url"
+            [alt]="frame.alt"
+            loading="lazy"
+          />
+          <span class="imagery-strip__time">{{ formatTime(frame.timestamp) }}</span>
+        </button>
+      }
+    </div>
+  }
+</nav>

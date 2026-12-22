@@ -1,0 +1,36 @@
+.annot-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.annot-layer__region {
+  position: absolute;
+  pointer-events: auto;
+  border: 2px solid var(--color-accent-signal);
+  background: rgba(16, 185, 129, 0.14);
+  border-radius: var(--radius-xs);
+  padding: 2px 4px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--color-fg);
+}
+
+.annot-layer__region--selected {
+  border-color: var(--color-status-warning);
+  background: rgba(245, 158, 11, 0.2);
+}
+
+.annot-layer__region:focus-visible {
+  outline: 2px solid var(--color-accent-signal);
+  outline-offset: 2px;
+}
+
+.annot-layer__label {
+  display: inline-block;
+  padding: 1px 4px;
+  border-radius: var(--radius-xs);
+  background: var(--color-bg-surface);
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+}

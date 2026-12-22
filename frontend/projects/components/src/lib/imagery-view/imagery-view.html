@@ -1,0 +1,83 @@
+<section class="imagery-view" aria-label="Imagery viewer">
+  <header class="imagery-view__toolbar">
+    <div class="imagery-view__controls">
+      <button type="button" class="imagery-view__btn" data-zoom-out [disabled]="restricted()" (click)="zoomOut()">−</button>
+      <button type="button" class="imagery-view__btn" data-zoom-in [disabled]="restricted()" (click)="zoomIn()">+</button>
+      <button type="button" class="imagery-view__btn" data-pan-left [disabled]="restricted()" (click)="pan(-20, 0)">←</button>
+      <button type="button" class="imagery-view__btn" data-pan-right [disabled]="restricted()" (click)="pan(20, 0)">→</button>
+      <button type="button" class="imagery-view__btn" data-zoom-reset [disabled]="restricted()" (click)="resetViewport()">Reset</button>
+      <button type="button" class="imagery-view__btn" data-add-region [disabled]="restricted() || !activeFrame()" (click)="addRegion()">Add region</button>
+    </div>
+    <span class="imagery-view__viewport-meta" data-viewport-indicator>
+      Zoom {{ zoomPercent() }}% · Pan {{ panX() }}, {{ panY() }}
+      @if (restricted()) { · Restricted }
+    </span>
+  </header>
+
+  @if (activeFrame(); as frame) {
+    <div class="imagery-view__body">
+      <div class="imagery-view__viewport">
+        <div
+          class="imagery-view__stage"
+          data-imagery-stage
+          [style.transform]="stageTransform()"
+        >
+          @if (imageLoadError()) {
+            <div class="imagery-view__fallback" role="status">Image could not load ({{ frame.alt }}).</div>
+          } @else {
+            <img
+              class="imagery-view__img"
+              [src]="frame.url"
+              [alt]="frame.alt"
+              [style.filter]="imageFilter()"
+              (error)="imageLoadError.set(true)"
+            />
+          }
+          <tutti-annotations-layer
+            [frameId]="frame.id"
+            [annotations]="activeAnnotations()"
+            [selectedAnnotationId]="selectedAnnotationId()"
+            [restricted]="restricted()"
+            (selectedAnnotationIdChange)="selectedAnnotationIdChange.emit($event)"
+            (regionCreate)="regionCreate.emit($event)"
+          />
+        </div>
+      </div>
+
+      <aside class="imagery-view__side">
+        <tutti-compass
+          [headingDeg]="frame.headingDeg ?? null"
+          [sunAngleDeg]="frame.sunAngleDeg ?? null"
+        />
+        <tutti-range-slider
+          label="Brightness"
+          [min]="50"
+          [max]="150"
+          [step]="5"
+          [defaultValue]="100"
+          unit="%"
+          [disabled]="restricted()"
+          [(value)]="brightness"
+        />
+        <tutti-range-slider
+          label="Contrast"
+          [min]="50"
+          [max]="150"
+          [step]="5"
+          [defaultValue]="100"
+          unit="%"
+          [disabled]="restricted()"
+          [(value)]="contrast"
+        />
+      </aside>
+    </div>
+
+    <tutti-imagery-time-view
+      [frames]="sortedFrames()"
+      [selectedFrameId]="frame.id"
+      (selectedFrameIdChange)="onSelectFrame($event)"
+    />
+  } @else {
+    <div class="imagery-view__empty" role="status">No imagery available.</div>
+  }
+</section>

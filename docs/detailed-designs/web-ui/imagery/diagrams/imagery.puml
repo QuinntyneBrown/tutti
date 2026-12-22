@@ -1,0 +1,19 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam componentStyle rectangle
+
+package "@tutti/components" {
+  [imagery-model.ts\n(sortImageryFrames)] as Model
+  [ImageryView] as View
+  [ImageryTimeView] as Strip
+  [AnnotationsLayer] as Annot
+  [Compass] as Compass
+  [RangeSlider (unchanged)] as Slider
+}
+
+View --> Model : sorts frames chronologically
+View --> Strip : thumbnail selection
+View --> Annot : shared transform stage
+View --> Compass : heading & sun orientation
+View --> Slider : brightness & contrast
+@enduml

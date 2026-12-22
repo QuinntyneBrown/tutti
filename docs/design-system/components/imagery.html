@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Imagery, annotations and compass — Tutti design system</title>
+<link rel="stylesheet" href="../tokens/tokens.css">
+<link rel="stylesheet" href="../assets/components.css">
+<link rel="stylesheet" href="../assets/ds.css">
+</head>
+<body id="top">
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="ds-shell">
+  <nav class="ds-nav" aria-label="Design system">
+    <div class="ds-nav__brand"><a href="../index.html">Tutti DS</a><button class="ds-theme-toggle" type="button" aria-pressed="false">☾ Dark</button></div>
+    <p><a href="../index.html">← All components</a></p>
+  </nav>
+  <main id="main" class="ds-main">
+    <header class="ds-header">
+      <p class="ds-kicker">Components · Data display</p>
+      <h1>Imagery, annotations and orientation</h1>
+      <p class="ds-lead">Navigate chronologically sorted image history, inspect brightness/contrast and zoom/pan viewports, select aligned region annotations and read orientation on a compass rose.</p>
+    </header>
+
+    <section class="ds-section" id="exports">
+      <h2>Angular exports (<code>@tutti/components</code>)</h2>
+      <ul>
+        <li><code>ImageryView</code> (<code>&lt;tutti-imagery-view&gt;</code>) — complete imagery viewport with zoom, pan, reset, viewport indicator, brightness/contrast via unchanged <code>RangeSlider</code>, restricted mode and missing-imagery handling.</li>
+        <li><code>ImageryTimeView</code> (<code>&lt;tutti-imagery-time-view&gt;</code>) — chronologically sorted thumbnail strip supporting keyboard navigation and out-of-order frame arrivals.</li>
+        <li><code>AnnotationsLayer</code> (<code>&lt;tutti-annotations-layer&gt;</code>) — percentage-anchored SVG overlay that stays aligned with the image across zoom, pan and resize, supporting keyboard/pointer region selection.</li>
+        <li><code>Compass</code> (<code>&lt;tutti-compass&gt;</code>) — SVG orientation rose displaying heading and optional sun angle with explicit numeric degree labels.</li>
+        <li><code>sortImageryFrames</code> — deterministic timestamp sorting helper.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+<script src="../assets/ds.js"></script>
+</body>
+</html>

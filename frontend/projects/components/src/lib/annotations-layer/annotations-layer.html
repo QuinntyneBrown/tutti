@@ -1,0 +1,20 @@
+<div class="annot-layer" role="group" aria-label="Image annotations">
+  @for (ann of annotations(); track ann.id) {
+    <button
+      type="button"
+      class="annot-layer__region"
+      [class.annot-layer__region--selected]="selectedAnnotationId() === ann.id"
+      [style.left.%]="ann.x"
+      [style.top.%]="ann.y"
+      [style.width.%]="ann.width"
+      [style.height.%]="ann.height"
+      [attr.data-annotation-id]="ann.id"
+      [attr.aria-pressed]="selectedAnnotationId() === ann.id"
+      (click)="select(ann.id)"
+    >
+      <span class="annot-layer__label">
+        {{ ann.label }}@if (ann.tag) { · {{ ann.tag }} }
+      </span>
+    </button>
+  }
+</div>

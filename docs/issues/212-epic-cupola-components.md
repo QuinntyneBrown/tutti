@@ -146,6 +146,12 @@ Cupola autocomplete emits editable text. JobPicker chooses multiple jobs, so Sug
 
 [L2-229](../specs/L2.md#l2-229-flexible-panes-hosted-tabs-and-safe-linked-views) · [Public navigation](../../frontend/projects/components/src/lib/public-navigation.ts) · [Acceptance fixture](../../frontend/projects/tutti/src/app/flexible-layouts.spec.ts) · [Flexible panes &amp; links](../design-system/components/flexible-layouts.html)
 
+### Image history with annotations and orientation (230)
+
+`ImageryView`, `ImageryTimeView`, `AnnotationsLayer`, `Compass` and `sortImageryFrames` provide chronologically sorted thumbnail history (tolerant of out-of-order arrivals), zoom/pan/reset with viewport indicators, brightness and contrast adjustments via unchanged `RangeSlider`, percentage-anchored region annotations that stay aligned across transforms, heading/sun orientation, restricted mode and missing-imagery fallback.
+
+[L2-230](../specs/L2.md#l2-230-image-history-with-annotations-and-orientation) · [Public data](../../frontend/projects/components/src/lib/public-data.ts) · [Acceptance fixture](../../frontend/projects/tutti/src/app/imagery.spec.ts) · [Imagery &amp; compass](../design-system/components/imagery.html)
+
 ### Selection inspector (221)
 
 Cupola’s data-visualization view routes by image hint. SelectionInspector uses a typed image or numeric snapshot and keeps the numeric view’s 30-point trend and two-decimal default. The host provides updates and image descriptions. Elements and properties stay with List, ListItem, DescriptionList and Fact as above. ObjectBrowser previews a child without editing it.
@@ -185,7 +191,7 @@ Cupola notebook-embed resolves a live object path for its preview. ObjectBrowser
 - [x] [227 — Compose conditions, filters and summary widgets](227-cupola-conditions.md) (3 days)
 - [x] [228 — Arrange embedded views on a dashboard canvas](228-cupola-canvas.md) (3 days)
 - [x] [229 — Compose flexible panes, tabs and safe linked views](229-cupola-layouts.md) (3 days)
-- [ ] [230 — Explore image history with annotations and orientation](230-cupola-imagery.md) (3 days)
+- [x] [230 — Explore image history with annotations and orientation](230-cupola-imagery.md) (3 days)
 - [ ] [231 — Coordinate event tracks on a shared timeline](231-cupola-timeline.md) (3 days)
 - [ ] [232 — Review activities in plans, Gantt charts and time lists](232-cupola-plans.md) (3 days)
 - [x] [233 — Capture notes and inspect embedded snapshots](233-cupola-notebook.md) (3 days)

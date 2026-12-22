@@ -1,0 +1,45 @@
+.compass {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-raised);
+}
+
+.compass__ring {
+  fill: none;
+  stroke: var(--color-border-strong);
+  stroke-width: 1.5;
+}
+
+.compass__cardinal {
+  fill: var(--color-fg-muted);
+  font-size: 7px;
+  font-family: var(--font-family-mono);
+}
+
+.compass__needle {
+  fill: var(--color-accent-signal);
+}
+
+.compass__sun {
+  fill: var(--color-status-warning);
+}
+
+.compass__readout {
+  display: grid;
+  gap: 2px;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+}
+
+.compass__heading {
+  color: var(--color-fg);
+  font-weight: 600;
+}
+
+.compass__sun-label {
+  color: var(--color-fg-muted);
+}

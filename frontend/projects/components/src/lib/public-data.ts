@@ -39,3 +39,8 @@ export * from './derived-view/derived-view';
 export * from './filter-inspector-view/filter-inspector-view';
 export * from './summary-widget-view/summary-widget-view';
 export * from './condition-widget-view/condition-widget-view';
+export * from './imagery/imagery-model';
+export * from './compass/compass';
+export * from './annotations-layer/annotations-layer';
+export * from './imagery-time-view/imagery-time-view';
+export * from './imagery-view/imagery-view';

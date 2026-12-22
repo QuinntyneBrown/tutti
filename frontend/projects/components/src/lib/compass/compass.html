@@ -1,0 +1,29 @@
+<div class="compass" role="group" aria-label="Orientation compass">
+  <svg class="compass__svg" viewBox="0 0 64 64" width="56" height="56" aria-hidden="true">
+    <circle class="compass__ring" cx="32" cy="32" r="26" />
+    <text class="compass__cardinal" x="32" y="13" text-anchor="middle">N</text>
+    <text class="compass__cardinal" x="53" y="35" text-anchor="middle">E</text>
+    <text class="compass__cardinal" x="32" y="57" text-anchor="middle">S</text>
+    <text class="compass__cardinal" x="11" y="35" text-anchor="middle">W</text>
+    @if (normalizedHeading() !== null) {
+      <g [attr.transform]="headingTransform()">
+        <polygon class="compass__needle" points="32,12 36,32 32,28 28,32" />
+      </g>
+    }
+    @if (sunTransform(); as sun) {
+      <g [attr.transform]="sun">
+        <circle class="compass__sun" cx="32" cy="8" r="3" />
+      </g>
+    }
+  </svg>
+  <div class="compass__readout">
+    @if (normalizedHeading(); as heading) {
+      <span class="compass__heading">{{ heading }}° {{ cardinal() }}</span>
+    } @else {
+      <span class="compass__heading">—</span>
+    }
+    @if (sunAngleDeg() !== null) {
+      <span class="compass__sun-label">Sun {{ sunAngleDeg() }}°</span>
+    }
+  </div>
+</div>

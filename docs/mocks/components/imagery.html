@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Imagery history, annotations and orientation — Tutti Mock</title>
+<link rel="stylesheet" href="../../design-system/tokens/tokens.css">
+<link rel="stylesheet" href="../../design-system/assets/components.css">
+<style>
+  body { margin: 0; padding: var(--space-6); background: var(--color-bg-canvas); color: var(--color-fg); font-family: var(--font-family-sans); }
+  .mock-stack { display: grid; gap: var(--space-5); max-width: 1120px; margin: 0 auto; }
+</style>
+</head>
+<body>
+  <main class="mock-stack">
+    <header style="display:flex;justify-content:space-between;align-items:center;gap:var(--space-3);flex-wrap:wrap">
+      <div>
+        <h1 style="margin:0;font-size:var(--font-size-xl)">Image history with annotations and orientation</h1>
+        <p style="margin:var(--space-1) 0 0;color:var(--color-fg-muted)">Chronological thumbnail strip, zoom/pan stage, aligned annotations, brightness/contrast and compass.</p>
+      </div>
+      <button type="button" class="btn btn--secondary" onclick="document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'">Toggle theme</button>
+    </header>
+
+    <section class="imagery-card" aria-label="Imagery viewer">
+      <div class="imagery-card__bar">
+        <strong>Camera 1 — 2026-12-22T20:40:00Z</strong>
+        <span class="imagery-card__meta">Zoom 150% · Pan 10, -5 · Heading 045° NE</span>
+      </div>
+      <div class="imagery-card__viewport">
+        <div class="imagery-card__stage">
+          <div style="height:220px;background:var(--color-bg-raised);display:grid;place-items:center;color:var(--color-fg-muted)">Frame preview surface</div>
+          <div class="imagery-card__region" style="left:20%;top:25%;width:30%;height:35%">Region A</div>
+        </div>
+      </div>
+      <div class="imagery-card__strip">
+        <span class="badge badge--info">20:38:00</span>
+        <span class="badge badge--success">20:40:00 (Active)</span>
+        <span class="badge badge--neutral">20:42:00</span>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

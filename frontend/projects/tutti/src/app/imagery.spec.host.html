@@ -1,0 +1,12 @@
+<div class="imagery-host">
+  <tutti-imagery-view
+    [frames]="frames()"
+    [selectedFrameId]="selectedFrameId()"
+    [annotations]="annotations()"
+    [selectedAnnotationId]="selectedAnnotationId()"
+    [restricted]="restricted()"
+    (selectedFrameIdChange)="selectedFrameId.set($event)"
+    (selectedAnnotationIdChange)="selectedAnnotationId.set($event)"
+    (regionCreate)="createdRegions.set([...createdRegions(), $event])"
+  />
+</div>
