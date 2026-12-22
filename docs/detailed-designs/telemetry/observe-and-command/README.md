@@ -16,12 +16,19 @@ The [CCSDS primary header](https://ccsds.org/Pubs/133x0b2e2.pdf) uses three big-
 
 CyclicPublisher runs only with a destination. A monotonic deadline advances by 50 ms per tick and skips elapsed intervals. Each cycle reads one immutable snapshot from each source. Source loops refresh independently. The envelope carries cycle, capturedMs, sampledMs, ageMs, stale and data. Missing samples carry null times and stale=true. APIDs 1–12 cover Identity, Lifecycle, Process, CPU, Memory, Runtime, Disk, Interfaces, Membership, Peers, Transport and Publisher. APIDs 13–20 cover Queue, Job, Workflow, Agent, Progress, Timing, Result and Command. Publisher reports local drops including socket errors. UDP cannot confirm remote receipt.
 
+### Accept one command and reject concurrent requests
+
+Configure `Tutti:Telemetry:Operators:<name>` with KeyVariable naming an environment variable holding a random 32-byte Base64 key and Commands listing allowed operation names. Use separate keys per operator. No grants exist by default. Set CommandTimeoutSeconds (default 30). APID 100 carries exactly operator, id (nonempty UUID), command, parameters (object) and mac (Base64 HMAC-SHA256). Sign UTF-8 lines tutti-command-v1, target UUID, sequence, UTC milliseconds, operator, ID, command and raw parameters JSON, separated by LF without a trailing newline. Use lowercase dashed UUIDs, decimal numbers and ASCII identifiers. Only authenticated requests within 30 seconds may run. A local SQLite journal records authenticated fresh IDs before admission, including Busy responses. APID 22 returns id and status to the source. The receive loop reserves the slot before scheduling work. Timeout requests cancellation and waits for the handler to return. UDP responses and telemetry require a protected network.
+
+A station gets Accepted then Completed, Failed, Cancelled or TimedOut. Immediate rejections are Invalid, Unauthorized, Expired, Duplicate, Forbidden, Unavailable (journal failure) or Busy. Requests without a usable ID are ignored. The singleton CommandSlot exposes the accepted or last finished command with its ID, name, status and UTC millisecond timestamps. Failed and TimedOut notify observers once. Retain commands.db with the node identity. Each authenticated fresh request consumes one row for the life of the node.
+
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |
 |---|---|---|
 | L2-237 | L1-030 | The node shall exchange bounded CCSDS packets over configurable UDP endpoints. |
 | L2-238 | L1-030 | The publisher shall send twenty state groups every 50 ms independently of job execution. |
+| L2-242 | L1-030 | The node shall authenticate, authorize and validate commands and admit at most one at a time. |
 
 ## Diagrams
 
@@ -48,3 +55,7 @@ Receivers can identify and decode packets from every node.
 Operators receive a coherent snapshot every 50 ms from each running node.
 
 ![Publish every state message at 20 Hz](diagrams/238.png)
+
+Given signed requests from two operators, when one is pending or executing then the other gets Busy immediately and neither ID can execute twice, even after restart.
+
+![Accept one command and reject concurrent requests](diagrams/242.png)

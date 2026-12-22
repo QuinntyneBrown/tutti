@@ -9,7 +9,7 @@ using Tutti.Node.Telemetry;
 public class TelemetryTests : ICommandReceiver
 {
     readonly TaskCompletionSource<SpacePacket> received = new();
-    void ICommandReceiver.Receive(SpacePacket packet, IPEndPoint sender) => received.TrySetResult(packet);
+    void ICommandReceiver.Receive(SpacePacket packet, IPEndPoint sender, TelemetryLink link, CancellationToken stopping) => received.TrySetResult(packet);
 
     [Fact]
     public async Task OnlyValidPacketsCrossTheLink()

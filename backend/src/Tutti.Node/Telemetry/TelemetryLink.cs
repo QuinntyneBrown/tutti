@@ -7,6 +7,8 @@ namespace Tutti.Node.Telemetry;
 
 public sealed class TelemetryOptions
 {
+    public Dictionary<string, OperatorGrant> Operators { get; set; } = new();
+    public int CommandTimeoutSeconds { get; set; } = 30;
     public string? Listen { get; set; }
     public string? Destination { get; set; }
     public int PathMtu { get; set; } = 1500;
@@ -14,7 +16,7 @@ public sealed class TelemetryOptions
 
 public interface ICommandReceiver
 {
-    void Receive(SpacePacket packet, IPEndPoint sender);
+    void Receive(SpacePacket packet, IPEndPoint sender, TelemetryLink link, CancellationToken stopping);
 }
 
 public sealed class TelemetryLink(TelemetryOptions options, CurrentNode node,
@@ -73,7 +75,7 @@ public sealed class TelemetryLink(TelemetryOptions options, CurrentNode node,
             catch (SocketException) { await Task.Delay(50, stoppingToken); continue; }
             if (options.Listen != null && SpacePacket.Decode(result.Buffer, options.PathMtu - 48) is { Apid: 100 } packet
                 && packet.Node == node.Identity?.NodeId)
-                foreach (var receiver in receivers) receiver.Receive(packet, result.RemoteEndPoint);
+                foreach (var receiver in receivers) receiver.Receive(packet, result.RemoteEndPoint, this, stoppingToken);
         }
     }
 }

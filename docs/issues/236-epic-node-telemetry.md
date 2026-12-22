@@ -10,6 +10,7 @@ Operators can inspect every node at 20 Hz and direct its work remotely.
 
 - [L2-237](../specs/L2.md#l2-237-define-bidirectional-ccsds-packets-over-udp)
 - [L2-238](../specs/L2.md#l2-238-publish-every-state-message-at-20-hz)
+- [L2-242](../specs/L2.md#l2-242-accept-one-command-and-reject-concurrent-requests)
 
 ## Design
 
@@ -22,7 +23,7 @@ Operators can inspect every node at 20 Hz and direct its work remotely.
 - [ ] [239 — Report node health, resources and connected networks](239-node-metrics.md)
 - [ ] [240 — Report current work, timing and results](240-job-metrics.md)
 - [ ] [241 — Emit one event per failure occurrence](241-failure-events.md)
-- [ ] [242 — Accept one command and reject concurrent requests](242-command-slot.md)
+- [x] [242 — Accept one command and reject concurrent requests](242-command-slot.md)
 - [ ] [243 — Expose node operations as telecommands](243-node-commands.md)
 - [ ] [244 — Document telemetry and commands in two simple tables](244-message-tables.md)
 

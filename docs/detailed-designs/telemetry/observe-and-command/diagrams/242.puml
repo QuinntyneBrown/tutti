@@ -1,0 +1,22 @@
+@startuml
+title L2-242 Accept one command and reject concurrent requests
+hide footbox
+autonumber
+box "Operator" #E3F2FD
+participant Station
+end box
+box "Backend · Tutti.Node" #E8F5E9
+participant CommandSlot
+participant Worker
+end box
+Station -> CommandSlot: Authenticated request (L2-242)
+CommandSlot -> CommandSlot: Validate and remember ID
+alt occupied
+CommandSlot -> Station: Busy
+else available
+CommandSlot -> Station: Accepted
+CommandSlot -> Worker: Execute with cancellation token
+Worker --> CommandSlot: Finished or cancelled
+CommandSlot -> Station: Terminal response
+end
+@enduml
