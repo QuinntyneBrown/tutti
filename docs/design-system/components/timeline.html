@@ -22,8 +22,13 @@
       <p class="ds-lead">Coordinate time-stamped event tracks on a shared tick axis with resizable rows, fixed or real-time modes, independent range overrides and keyboard-accessible selection.</p>
     </header>
 
-    <section class="ds-section" id="exports">
-      <h2>Angular exports (<code>@tutti/components</code>)</h2>
+    <section class="ds-section" id="overview">
+      <h2>When to use</h2>
+      <p>Compare events from several sources on the same UTC scale. Use <a href="plans.html">plans</a> when an operator needs to edit progress or duration.</p>
+    </section>
+
+    <section class="ds-section" id="anatomy">
+      <h2 id="exports">Angular exports (<code>@tutti/components</code>)</h2>
       <ul>
         <li><code>TimeAxis</code> (<code>&lt;tutti-time-axis&gt;</code>) — aligned tick marks and mono UTC timestamps computed over the active bounds.</li>
         <li><code>EventTrackView</code> (<code>&lt;tutti-event-track-view&gt;</code>) — renders selectable point and duration events aligned to the percentage time axis.</li>
@@ -31,6 +36,75 @@
         <li><code>TimeStripView</code> (<code>&lt;tutti-time-strip-view&gt;</code>) — coordinates the shared axis, mode toggle (fixed/realtime), global vs independent bounds and row selection.</li>
         <li><code>computeAxisTicks</code>, <code>percentForTime</code> — shared pure time-axis math.</li>
       </ul>
+    </section>
+
+    <section class="ds-section" id="variants">
+      <h2>Time windows</h2>
+      <p>Fixed keeps a snapshot. In Real-time, the host advances the bounds. Enabling independent bounds copies the global interval if no local interval exists. Zoom changes only the local span around its midpoint.</p>
+    </section>
+
+    <section class="ds-section" id="sizes">
+      <h2>Row height</h2>
+      <p>Rows default to 64 px. The separator adjusts the minimum height in 16 px steps between 48 and 280 px. A standalone axis defaults to five ticks.</p>
+    </section>
+
+    <section class="ds-section" id="states">
+      <h2>States</h2>
+      <figure class="tstrip" style="margin:0">
+        <figcaption class="tstrip__bar"><strong>Jobs</strong><span class="tstrip__meta">Fixed · Deploy selected</span></figcaption>
+        <div class="tstrip__axis"><span>12:00</span><span>12:30</span><span>13:00</span></div>
+        <div class="tstrip__track">
+          <span class="tstrip__event" style="left:5%;width:40%">Build</span>
+          <strong class="tstrip__event tstrip__event--selected" style="left:55%;width:40%">Deploy</strong>
+        </div>
+      </figure>
+      <p>Selection appears in the header and on the marker. <code>restricted</code> disables mode, range and resize controls. Events remain selectable.</p>
+    </section>
+
+    <section class="ds-section" id="responsive">
+      <h2>Responsive layout</h2>
+      <p>At 640 px and below, labels move above tracks. Wider layouts reserve 140 px for labels. Keep all tracks the same width.</p>
+    </section>
+
+    <section class="ds-section" id="theming">
+      <h2>Theming</h2>
+      <p>Keep labels readable in both themes. Use an optional event tone for emphasis and name the outcome in the label.</p>
+    </section>
+
+    <section class="ds-section" id="accessibility">
+      <h2>Keyboard and selection</h2>
+      <p>Tab to a marker and press Enter or Space to select it. The button exposes <code>aria-pressed</code>. On a row separator, use Up to shrink or Down to grow.</p>
+    </section>
+
+    <section class="ds-section" id="content">
+      <h2>Content</h2>
+      <p>Name tracks by source and events by action, such as “Jobs” and “Deploy”. Include the date in the title when tracks cross midnight.</p>
+    </section>
+
+    <section class="ds-section" id="do-dont">
+      <h2>Do and avoid</h2>
+      <p>Give events unique IDs across all tracks. Avoid treating an omitted end as an ongoing duration. It draws a point.</p>
+    </section>
+
+    <section class="ds-section" id="tokens">
+      <h2>Tokens</h2>
+      <p>The strip uses <code>--color-bg-surface</code>, <code>--color-fg-muted</code> and <code>--font-family-mono</code> for the surface, metadata and UTC ticks.</p>
+    </section>
+
+    <section class="ds-section" id="code">
+      <h2>Bind the strip</h2>
+      <p>Pass <code>TimelineBounds</code> with increasing start and end times in epoch milliseconds. Each <code>TimeStripTrack</code> has an ID, label, optional <code>heightPx</code> and events with an ID, label, start and optional end. Bind changes back to the host.</p>
+      <pre><code>&lt;tutti-time-strip-view title="Jobs"
+  [globalBounds]="windowBounds" [(tracks)]="tracks"
+  [(mode)]="mode" [(selectedEventId)]="selectedId"
+  [(useIndependentBounds)]="independent"
+  [(independentBounds)]="localBounds" /&gt;</code></pre>
+      <p>For a standalone row, bind <code>track</code> and <code>bounds</code> and handle <code>heightChange</code>. A standalone track takes <code>events</code> and the same bounds. Both emit <code>selectedEventIdChange</code>.</p>
+    </section>
+
+    <section class="ds-section" id="sources">
+      <h2>Sources</h2>
+      <a href="../../specs/L2.md#l2-231-coordinated-timeline-and-event-tracks">L2-231</a> · <a href="../../mocks/components/timeline.html">Mock</a> · <a href="../../detailed-designs/web-ui/timeline/README.md">Detailed design</a> · <a href="../../../frontend/projects/tutti/src/app/timeline.spec.ts">Acceptance tests</a>
     </section>
   </main>
 </div>
