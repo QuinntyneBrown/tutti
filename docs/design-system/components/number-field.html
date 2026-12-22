@@ -27,6 +27,22 @@
       <h1>Number field</h1>
       <p class="ds-lead">Use for quantities. Keep identifiers and leading zeroes in a text field.</p>
     </header>
+    <section class="ds-section" id="overview">
+      <h2>Overview</h2>
+      <p>Use a number field when the difference between an unset value and zero matters. For example, a blank start delay uses the computer’s default. Entering zero starts the job immediately.</p>
+    </section>
+    <section class="ds-section" id="anatomy">
+      <h2>Anatomy</h2>
+      <p>A <a href="form-field.html">form field</a> supplies the label and one line of help or a validation message. The native number input displays the value and provides the browser’s stepping controls.</p>
+    </section>
+    <section class="ds-section" id="variants">
+      <h2>Signed and optional values</h2>
+      <p>The same control accepts integers, decimals, negative quantities and zero. Clearing it yields <code>null</code>. The host decides which values are valid for the task.</p>
+    </section>
+    <section class="ds-section" id="sizes">
+      <h2>Size</h2>
+      <p>The input fills its column and has a minimum height of 36 px. It uses the same spacing as the other fields in the form.</p>
+    </section>
     <section class="ds-section" id="states">
       <h2>Signed, zero, empty and invalid</h2>
       <div class="ds-example"><div class="ds-example__canvas"><div class="stack" style="width:100%;max-width:28rem">
@@ -50,7 +66,30 @@
   </div>
 </div></div></div>
       <p>Tab to the native spinbutton or click its label. Type a decimal, use arrow keys to step, or select all and delete to clear. Zero explicitly sets the quantity. A blank leaves it unset.</p>
-      <p>The 36px control fills its column. Both themes use the canvas background, mono numerals, stronger hover border and Signal focus ring. Put units in the label. Associate an error in place of help and keep focus visible on submit.</p>
+    </section>
+    <section class="ds-section" id="responsive">
+      <h2>Responsive layout</h2>
+      <p>Stack the label, input and message on narrow screens. Allow long labels and recovery instructions to wrap. On wide screens, give related quantities equal column widths.</p>
+    </section>
+    <section class="ds-section" id="theming">
+      <h2>Light and dark themes</h2>
+      <p>Both themes use the canvas background and mono digits. The border darkens or lightens on hover. The Signal outline shows keyboard focus. An error includes text as well as a change of border colour.</p>
+    </section>
+    <section class="ds-section" id="accessibility">
+      <h2>Keyboard and assistive technology</h2>
+      <p>Use the visible label to name the spinbutton. FormField links help or the error through <code>aria-describedby</code>. An incomplete number or a host validation error sets <code>aria-invalid</code>. Keep the error visible until the user corrects the value.</p>
+    </section>
+    <section class="ds-section" id="content">
+      <h2>Labels and messages</h2>
+      <p>Include the unit in the label, as in “Start delay (seconds)”. Explain what clearing the value does. Give a specific correction for a rejected range, such as “Enter zero or more minutes.”</p>
+    </section>
+    <section class="ds-section" id="do-dont">
+      <h2>Choosing a field</h2>
+      <p>Use a number field for a quantity that people can increase or decrease. Use a <a href="text-field.html">text field</a> for codes such as 0042, where leading zeroes matter.</p>
+    </section>
+    <section class="ds-section" id="tokens">
+      <h2>Design tokens</h2>
+      <p><code>--control-height-md</code> sets the minimum height. <code>--font-family-mono</code> aligns digits. The shared control uses <code>--color-bg-canvas</code>, <code>--color-border-default</code>, <code>--color-focus-ring</code> and <code>--color-danger-fg</code>.</p>
     </section>
     <section class="ds-section" id="code">
       <h2>Angular API</h2>
@@ -66,6 +105,10 @@ bad = signal(false);
   &lt;/tutti-form-field&gt;
 &lt;/form&gt;</code></pre>
       <p>See the <a href="form-field.html">field anatomy</a> and <a href="../../mocks/components/number-field.html">responsive mock</a>.</p>
+    </section>
+    <section class="ds-section" id="sources">
+      <h2>Sources</h2>
+      <p>See the <a href="https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=nYebts8Y4KGQHa4cuTVSVK">Factory form</a>, <a href="../../issues/213-cupola-numeric-field.md">issue 213</a> and <a href="../../detailed-designs/web-ui/design-system-and-shell/README.md#numeric-entry">numeric entry design</a>.</p>
     </section>
   </main>
 </div>
