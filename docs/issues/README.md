@@ -291,3 +291,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 199 | [Require evidence before reporting a verification job passed](199-verification-evidence.md) | Slice | Completed |
 | 200 | [Track paused workers during one-way discovery](200-paused-direct-worker.md) | Slice | Completed |
 | 201 | [Investigate intermittent remote artifact acceptance failure](201-remote-artifact-intermittent.md) | Bug | Open |
+| 202 | [Show one header on Troubleshoot](202-diagnostics-header.md) | Bug | Completed |

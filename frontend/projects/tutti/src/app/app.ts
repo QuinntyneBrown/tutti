@@ -20,8 +20,7 @@ import { NewJobDialog } from './jobs/new-job-dialog/new-job-dialog';
  * live region (L2-056 AC3).
  * The header's sync pill (L2-036 AC8) shows the multicast group from GET /api/health and the
  * online peers, or "isolated" with "No network" when this computer has no usable network.
- * On /welcome the top bar is the welcome bar: lockup and theme toggle only. The Settings page
- * (/settings/clients, L2-059) draws its own app bar, so the shell leaves the top bar out there.
+ * On /welcome the top bar shows the lockup and theme toggle. Standalone pages supply their own header.
  */
 @Component({
   selector: 'app-root',
@@ -52,7 +51,13 @@ export class App {
   /** A job's own page (L2-038), which also has its own app bar. */
   protected readonly onJobPage = computed(() => /^\/jobs\/[^/?#]+/.test(this.url()));
   /** Pages that draw their own app bar instead of the top bar. */
-  protected readonly ownBar = computed(() => this.onSettingsPage() || this.onJobPage() || this.url().startsWith('/workflows'));
+  protected readonly ownBar = computed(
+    () =>
+      this.onSettingsPage() ||
+      this.onJobPage() ||
+      this.url().startsWith('/workflows') ||
+      this.url().startsWith('/diagnostics'),
+  );
   /** The factory's name; this computer's name while membership is not known. */
   protected readonly factoryName = computed(() =>
     this.onWelcome() ? null : (this.factory.factory()?.name ?? this.node.node()?.name ?? null),

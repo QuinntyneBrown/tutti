@@ -12,6 +12,10 @@ A computer can see the factory yet be unable to run a particular job. These chec
 
 **DiagnosticsPage**. Bind one fixed offline check per selected identity to a node capability. Reuse the normal claim, cancellation and job detail routes. Verify executor and attempt evidence before displaying success.
 
+### Diagnostics navigation
+
+The application shell treats `/diagnostics` and `/diagnostics?jobId=…` as standalone pages. The page layout supplies the only banner, including the Jobs link, factory identity and theme control. The shell leaves document scrolling enabled so verification results stay reachable on desktop. Navigating back to `/jobs` restores the factory toolbar and its fixed desktop panels.
+
 ### Returning workers
 
 Use the existing paused and ready status rows. A visible diagnostics page reads the owner snapshot every five seconds. Skip overlapping requests, discard a read overtaken by a manual check and stop on destruction. Keep failed readings visibly stale until a successful read. Keep the selected identity set intact when a computer disappears. Block submission until it returns or the owner explicitly removes unavailable selections. A direct-only path adds a separate explanation to the local action. A pause ends only when a new snapshot confirms the owner has resumed that worker. Existing queued jobs use the normal scheduler.

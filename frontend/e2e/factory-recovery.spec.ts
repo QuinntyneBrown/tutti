@@ -135,3 +135,26 @@ test('a returning direct-only worker retains its selection and requires local co
   await expect(start).toBeEnabled();
   expect(writes).toEqual([]);
 });
+
+for (const width of [320, 1728]) {
+  test(
+    'Troubleshoot has one header and returns to the Jobs toolbar at ' + width,
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: 540 });
+      await stubApi(page);
+      await page.route(/\/api\/diagnostics(?:\?.*)?$/, (r) => r.fulfill({ status: 503 }));
+      const query = width === 320 ? '?jobId=0f8c1c1e-0000-4000-8000-000000000001' : '';
+      await page.goto('/diagnostics' + query);
+      await expect(page.getByRole('heading', { name: 'Troubleshoot' })).toBeVisible();
+      const banner = page.getByRole('banner');
+      await expect(banner).toHaveCount(1, { timeout: 2000 });
+      await expect(banner.getByText('Studio')).toBeVisible();
+      await expect(page.locator('tutti-theme-toggle')).toHaveCount(1);
+      await expect(page.locator('tutti-app-frame')).not.toHaveClass(/app--fixed/);
+      await banner.getByRole('link', { name: 'Jobs' }).click();
+      await expect(page).toHaveURL(/\/jobs$/);
+      await expect(banner.getByRole('button', { name: 'New job' })).toBeVisible();
+      await expect(banner).toHaveCount(1);
+    },
+  );
+}

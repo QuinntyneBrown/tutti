@@ -4,7 +4,6 @@
   [skipLabel]="onSettingsPage() ? 'Skip to settings' : 'Skip to content'"
 >
   <!-- The OS does not report the Wi-Fi name yet: the header shows "No network" only when isolated. -->
-  <!-- The Settings page (L2-059) and a job's page (L2-038) draw their own app bar. -->
   @if (!ownBar()) {
     <tutti-top-bar
       [factoryName]="factoryName()"

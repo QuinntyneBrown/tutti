@@ -18,7 +18,7 @@
 | J14 | Recover interrupted jobs | Jobs on crashed or vanished computers retry within attempt limit | 5.5 | 100% |
 | J15 | Stay in sync through network drops | Keep working offline, sleep or partitioned; reconcile on reconnect, repair one-way links and stalled sync | 26 | 100% |
 | J16 | Install the node service | Run Tutti as a background service on Windows, macOS and Linux and restart it while following jobs, locate native Windows Codex | 19.5 | 100% |
-| J17 | Diagnose the factory | Read structured logs, job audit, health and metrics, diagnose blockers, export evidence, verify three workers and track workers resuming after updates | 24 | 100% |
+| J17 | Diagnose the factory | Review logs, job history, health and metrics. Diagnose blockers, export evidence, verify three workers, track restarts and return to Jobs from the page header | 25 | 100% |
 | J18 | Connect a client program | Owner creates, names, renames and revokes client tokens under Clients & network; a client signs in with its token | 7.5 | 100% |
 | J19 | Run jobs from a client program | Client submits through the jobs endpoint with an output format, schema and time limit, reads the output, cancels; sees only its own jobs; the Jobs page and the job's page show the client, its key and why no computer can take a job | 19 | 100% |
 | J20 | Follow a client's job live | Event stream with the token in the header or address, resumed without missing events, or a signed callback when the job ends, retried, with its attempts on the job's page | 13 | 100% |
