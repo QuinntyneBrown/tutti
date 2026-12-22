@@ -34,4 +34,8 @@ See [the definition of done](../definition-of-done.md).
 
 On Windows a dry run with terminal prompts disabled opened the desktop helper. Adding Tutti's forced `GCM_INTERACTIVE=never` failed immediately under the same account. A successful public fetch does not establish write access.
 
-Three acceptance cases failed before implementation. Fake Git simulates a public fetch and a dry run requiring desktop interaction. Tests cover inherited helper settings, an explicit opt-out, checkout error sanitization and an ordinary job on the same worker. No live Windows authentication was attempted.
+Three acceptance cases failed before implementation. Fake Git simulates a public fetch and a dry run requiring desktop interaction. Tests cover inherited helper settings, an explicit opt-out, checkout error sanitization and an ordinary job on the same worker.
+
+Four additional cases reproduced missing sign-in guidance for checkout, fetch, push dry run and branch push (L2-029 AC5, L2-030 AC8 and L2-031 AC7). The worker recognizes the English diagnostics from Git and Git Credential Manager. It reports the operation without copying helper output. A permission denial alone keeps its access error.
+
+After sign-in, the worker's Git check fetched from GitHub and completed a push dry run in a fresh checkout on Windows with both prompts disabled. The broader suites ran separately on Windows and Linux, with the rotation tests passing on retry. After integrating the desktop helper policy, `npm test -- .net` passed all 43 affected acceptance cases and five real Git integration tests.

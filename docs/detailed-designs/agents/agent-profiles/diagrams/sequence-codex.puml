@@ -25,7 +25,7 @@ settings --> worker : effective model and timeout
 opt Owner-authorized Git publication
   worker -> worker : Check identity, fetch and dry-run push for checkout
   break Git check failed
-    worker -> worker : Fail with operation name before agent starts
+    worker -> worker : Report operation and any blocked credential prompt\nStop before starting the agent
   end
   worker -> worker : Use full access and suppress local deployment
 end

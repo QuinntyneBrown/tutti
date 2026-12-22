@@ -16,7 +16,7 @@ public class PushBranchTests
     private static readonly string NewSha = new('2', 40);
 
     /// <summary>Scripts git: clone succeeds, HEAD is <paramref name="after"/> once the agent has run, push exits <paramref name="pushExit"/>.</summary>
-    private static async Task<(JobState Job, FakeProcessRunner Git)> Run(string after, int pushExit = 0, bool pushBranch = true)
+    private static async Task<(JobState Job, FakeProcessRunner Git)> Run(string after, int pushExit = 0, bool pushBranch = true, string? pushError = null)
     {
         var node = new TestNode();
         await node.InstallFakeAgentAsync();
@@ -32,7 +32,9 @@ public class PushBranchTests
             "rev-parse HEAD" => FakeProcessRunner.Exit(0, agentRan ? after : BaseSha),
             var a when a.StartsWith("push ") => pushExit == 0
                 ? FakeProcessRunner.Exit(0)
-                : FakeProcessRunner.Exit(pushExit, "remote: Permission to example/app.git denied.", "fatal: unable to access 'https://github.com/example/app.git/': The requested URL returned error: 403"),
+                : FakeProcessRunner.Exit(pushExit, pushError is null
+                    ? ["remote: Permission to example/app.git denied.", "fatal: unable to access 'https://github.com/example/app.git/': The requested URL returned error: 403"]
+                    : [pushError]),
             _ => FakeProcessRunner.Exit(0),
         });
 
@@ -84,12 +86,26 @@ public class PushBranchTests
     }
 
     [Fact]
+    public async Task Blocked_branch_push_reports_sign_in_without_helper_details()
+    {
+        // L2-030 AC8, L2-031 AC7
+        var (job, _) = await Run(NewSha, pushExit: 128,
+            pushError: "fatal: could not read Username for 'https://private.example': terminal prompts disabled");
+        Assert.Equal(JobStatus.Failed, job.Status);
+        Assert.StartsWith("Branch push failed:", job.Result?.Summary);
+        Assert.Contains("Sign in to Git on this worker and retry.", job.Result!.Summary);
+        Assert.DoesNotContain("private", job.Result.Summary);
+        Assert.Equal(NewSha, job.Result.HeadCommit);
+    }
+
+    [Fact]
     public async Task Push_failure_fails_the_job()
     {
         var (job, _) = await Run(after: NewSha, pushExit: 128);
 
         Assert.Equal(JobStatus.Failed, job.Status);
         Assert.StartsWith("Branch push failed: fatal: unable to access", job.Result?.Summary);
+        Assert.DoesNotContain("Sign in", job.Result!.Summary);
         Assert.Equal(NewSha, job.Result?.HeadCommit);
     }
 }

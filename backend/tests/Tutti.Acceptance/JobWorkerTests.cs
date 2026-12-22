@@ -336,6 +336,40 @@ public class JobWorkerTests
                 : FakeProcessRunner.Exit(0, spec.Arguments[0] == "symbolic-ref" ? "main" : new string('a', 40)));
     }
 
+    // L2-029 AC5, L2-030 AC8, L2-031 AC7. Git may report another fatal line after GCM fails.
+    [Theory]
+    [InlineData("clone", "clone", "fatal: could not read Username for 'https://private.example': terminal prompts disabled")]
+    [InlineData("fetch", "fetch", "fatal: Cannot prompt because user interactivity has been disabled.")]
+    [InlineData("push", "push dry run", "fatal: could not read Password for 'https://private.example': terminal prompts disabled")]
+    public async Task Publication_reports_blocked_credentials_and_retries_after_sign_in(string command, string operation, string diagnostic)
+    {
+        await using var node = new TestNode();
+        await ProbeCodex(node, withClaude: false);
+        InstallGit(node);
+        var git = node.Services.GetRequiredService<FakeProcessRunner>();
+        var signedIn = git.Script;
+        git.Script = (spec, ct) => spec.FileName == "git" && spec.Arguments[0] == command
+            ? Task.FromResult(FakeProcessRunner.Exit(128, diagnostic, "fatal: private helper details"))
+            : signedIn(spec, ct);
+
+        var failed = await Finished(node, await Submit(node, PublicationDraft()));
+        Assert.Equal(JobStatus.Failed, failed.Status);
+        Assert.Null(failed.StartedAt);
+        Assert.Contains(operation, failed.Result!.Summary, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Sign in to Git on this worker and retry.", failed.Result.Summary);
+        Assert.DoesNotContain("private", failed.Result.Summary);
+        Assert.Empty(node.Services.GetRequiredService<FakeAgentRunner>().Runs);
+
+        git.Script = signedIn;
+        Assert.Equal(JobStatus.Succeeded, (await Finished(node, await Submit(node, PublicationDraft()))).Status);
+        Assert.All(git.Runs.Where(r => r.FileName == "git"), r =>
+        {
+            Assert.Equal("0", r.Environment!["GIT_TERMINAL_PROMPT"]);
+            if (OperatingSystem.IsWindows()) Assert.False(r.Environment.ContainsKey("GCM_INTERACTIVE"));
+            else Assert.Equal("never", r.Environment["GCM_INTERACTIVE"]);
+        });
+    }
+
     [Theory]
     [InlineData("clone", "checkout")]
     [InlineData("GIT_AUTHOR_IDENT", "author")]
@@ -353,6 +387,7 @@ public class JobWorkerTests
         Assert.Null(job.StartedAt);
         Assert.Contains(operation, job.Result!.Summary, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("private helper details", job.Result.Summary);
+        Assert.DoesNotContain("Sign in", job.Result.Summary);
         Assert.Empty(node.Services.GetRequiredService<FakeAgentRunner>().Runs);
     }
 

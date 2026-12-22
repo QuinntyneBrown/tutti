@@ -112,8 +112,9 @@ public sealed partial class JobWorkspaces(IWorkspaceProvider provider, IProcessR
 
         foreach (var args in steps)
         {
-            var error = await GitAsync(args, steps.Length == 1 ? null : path, cancellationToken);
-            if (error is not null) return new PreparedWorkspace(path, CheckoutFailed + (Publication ? $"git {args[0]} failed." : error));
+            var error = await GitAsync(args, steps.Length == 1 ? null : path, cancellationToken,
+                Publication ? $"git {args[0]} failed." : null);
+            if (error is not null) return new PreparedWorkspace(path, CheckoutFailed + error);
         }
         return new PreparedWorkspace(path, null, await HeadAsync(path, cancellationToken));
     }
@@ -137,11 +138,12 @@ public sealed partial class JobWorkspaces(IWorkspaceProvider provider, IProcessR
         var (error, lines) = await GitWithOutputAsync(["symbolic-ref", "--quiet", "--short", "HEAD"], path, ct);
         if (error is not null || lines.LastOrDefault() is not { Length: > 0 } branch)
             return "Git publication failed: select a branch instead of a detached revision.";
-        if (await GitAsync(["fetch", "--no-tags", "origin"], path, ct) is not null)
-            return "Git publication failed: cannot fetch from origin. Check this computer's network and Git credentials.";
-        if (await GitAsync(["push", "--dry-run", "origin", $"refs/remotes/origin/{branch}:refs/heads/{branch}"], path, ct) is not null)
-            return "Git publication failed: push dry run failed. Check this computer's write access to origin.";
-        return null;
+        if (await GitAsync(["fetch", "--no-tags", "origin"], path, ct,
+                "cannot fetch from origin. Check this computer's network and Git credentials.") is { } fetchError)
+            return "Git publication failed: " + fetchError;
+        var pushError = await GitAsync(["push", "--dry-run", "origin", $"refs/remotes/origin/{branch}:refs/heads/{branch}"], path, ct,
+            "push dry run failed. Check this computer's write access to origin.");
+        return pushError is null ? null : "Git publication failed: " + pushError;
     }
 
     public const string PushFailed = "Branch push failed: ";
@@ -155,13 +157,27 @@ public sealed partial class JobWorkspaces(IWorkspaceProvider provider, IProcessR
         var head = await HeadAsync(path, cancellationToken);
         if (head is null || head == baseCommit) return new BranchPush(null, null, null);
         var branch = $"tutti/{jobId}";
-        var error = await GitAsync(["push", "origin", $"HEAD:refs/heads/{branch}"], path, cancellationToken);
-        return error is null ? new BranchPush(branch, head, null) : new BranchPush(null, head, PushFailed + (Publication ? "git push failed." : error));
+        var error = await GitAsync(["push", "origin", $"HEAD:refs/heads/{branch}"], path, cancellationToken,
+            Publication ? "git push failed." : null);
+        return error is null ? new BranchPush(branch, head, null) : new BranchPush(null, head, PushFailed + error);
     }
 
-    /// <summary>Runs git; returns null on success, otherwise its last meaningful error line.</summary>
-    public async Task<string?> GitAsync(IReadOnlyList<string> args, string? workingDirectory, CancellationToken cancellationToken) =>
-        (await GitWithOutputAsync(args, workingDirectory, cancellationToken)).Error;
+    /// <summary>Use a fixed failure message for publication, where helper output must stay private.</summary>
+    public async Task<string?> GitAsync(IReadOnlyList<string> args, string? workingDirectory, CancellationToken cancellationToken,
+        string? safeFailure = null)
+    {
+        var (error, lines) = await GitWithOutputAsync(args, workingDirectory, cancellationToken);
+        if (error is null) return null;
+        // L2-031 AC7. A second fatal line can mask the helper's original diagnostic.
+        if (lines.Any(line => line.StartsWith("fatal: Cannot prompt because user interactivity has been disabled", StringComparison.OrdinalIgnoreCase)
+            || (line.StartsWith("fatal: could not read ", StringComparison.OrdinalIgnoreCase)
+                && line.EndsWith("terminal prompts disabled", StringComparison.OrdinalIgnoreCase))))
+        {
+            var operation = args[0] == "push" && args.Contains("--dry-run") ? "push dry run" : args[0];
+            return $"Git {operation} needs credentials. Sign in to Git on this worker and retry.";
+        }
+        return safeFailure ?? error;
+    }
 
     private async Task<(string? Error, List<string> Lines)> GitWithOutputAsync(IReadOnlyList<string> args, string? workingDirectory, CancellationToken cancellationToken)
     {
