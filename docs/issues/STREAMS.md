@@ -85,6 +85,7 @@ The integrator also owns the shared files when they conflict: `docs/specs/L2.md`
 | 34 | [242 — Accept one command and reject concurrent requests](242-command-slot.md) | 237 |
 | 35 | [243 — Expose node operations as telecommands](243-node-commands.md) | 242 |
 | 36 | [244 — Document telemetry and commands in two simple tables](244-message-tables.md) | 238–243 |
+| 37 | [245 — Respect Windows Git credentials for publication](245-windows-git-credentials.md) | 235 |
 
 ## Stream C — UI
 

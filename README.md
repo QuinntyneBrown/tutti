@@ -26,7 +26,7 @@ capacity to run coding-agent jobs (specify, design, implement, test, review).
 There is no central server and no shared database: the nodes together hold the
 factory's state in a replicated job ledger.
 
-## Table of contents
+## Table of Contents
 
 - [Features](#features)
 - [Getting started](#getting-started)
