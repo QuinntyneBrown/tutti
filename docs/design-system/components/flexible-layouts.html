@@ -7,6 +7,21 @@
 <link rel="stylesheet" href="../tokens/tokens.css">
 <link rel="stylesheet" href="../assets/components.css">
 <link rel="stylesheet" href="../assets/ds.css">
+<style>
+  .flex-layout {
+    --color-border-subtle: var(--color-border-default);
+    --color-accent-signal: var(--color-accent);
+  }
+  .web-page--blocked {
+    --color-status-danger: var(--color-danger-fg);
+    --color-bg-raised: var(--color-bg-surface-raised);
+  }
+  .flex-layout__splitter { flex-shrink: 0; cursor: default; }
+  @media (max-width: 640px) {
+    .flex-layout { flex-direction: column; }
+    .flex-layout__splitter { width: 100%; min-height: var(--space-2); }
+  }
+</style>
 </head>
 <body id="top">
 <a class="skip-link" href="#main">Skip to content</a>
@@ -19,22 +34,101 @@
     <header class="ds-header">
       <p class="ds-kicker">Components · Navigation</p>
       <h1>Flexible panes and safe linked views</h1>
-      <p class="ds-lead">Organize multi-pane dashboard containers with keyboard-resizable splitters, sandboxed embedded pages under Tutti URL policy, and link configuration around unchanged Tabs, Link and Button.</p>
+      <p class="ds-lead">Compare dashboard views in resizable panes, open a runbook in a sandboxed frame or configure a link to it.</p>
     </header>
 
-    <section class="ds-section" id="exports">
-      <h2>Angular exports (<code>@tutti/components</code>)</h2>
+    <section class="ds-section" id="overview">
+      <h2>When to use panes</h2>
+      <p>Use panes to compare views side by side. Use <a href="tabs.html">Tabs</a> to show one view at a time. Hosts can use <a href="link.html">Link</a> or <a href="button.html">Button</a> directly for a single destination.</p>
+    </section>
+    <section class="ds-section" id="anatomy">
+      <h2>Anatomy</h2>
+      <p>A container has a percentage share and a list of frames. Each frame has a title, optional text and an accent. A splitter separates adjacent containers.</p>
+      <div class="flex-layout">
+        <article class="flex-layout__frame flex-layout__frame--selected flex-layout__frame--signal" style="flex:1 1 55%">
+          <strong>Telemetry</strong><p class="flex-layout__meta">55% · Selected</p>
+        </article>
+        <div class="flex-layout__splitter" aria-hidden="true"></div>
+        <article class="flex-layout__frame" style="flex:1 1 45%">
+          <strong>Logs</strong><p class="flex-layout__meta">45%</p>
+        </article>
+      </div>
+    </section>
+    <section class="ds-section" id="variants">
+      <h2 id="exports">Angular exports (<code>@tutti/components</code>)</h2>
       <ul>
-        <li><code>FlexibleLayoutView</code> (<code>&lt;tutti-flexible-layout-view&gt;</code>) — arranges resizable row or column containers and selectable frames with saved accent styles and container/frame removal.</li>
-        <li><code>WebPageView</code> (<code>&lt;tutti-web-page-view&gt;</code>) — renders valid <code>http:</code>/<code>https:</code> pages inside a strictly sandboxed <code>&lt;iframe&gt;</code>, blocks blank or unsafe URLs before rendering, and provides resilient error recovery.</li>
+        <li><code>FlexibleLayoutView</code> (<code>&lt;tutti-flexible-layout-view&gt;</code>) — arranges resizable row or column containers and selectable frames with optional accents and pane removal.</li>
+        <li><code>WebPageView</code> (<code>&lt;tutti-web-page-view&gt;</code>) — renders valid <code>http:</code>/<code>https:</code> pages inside a sandboxed <code>&lt;iframe&gt;</code>, blocks blank or unsafe URLs before rendering, and emits <code>retry</code> on request.</li>
         <li><code>LinkOptionsInspectorView</code> (<code>&lt;tutti-link-options-inspector-view&gt;</code>) — edits link label, URL (validated with <code>validateSafeUrl</code>), display format (<code>link</code> or <code>button</code>) and new-tab preference, previewing with unchanged <code>Link</code> and <code>Button</code>.</li>
         <li><code>validateSafeUrl</code> — pure URL safety check rejecting blank, malformed and non-HTTP(S) protocols.</li>
       </ul>
     </section>
 
-    <section class="ds-section" id="skipped">
-      <h2>Skipped Cupola equivalents</h2>
-      <p><code>tabs-view</code> and <code>hyperlink-view</code> remain skipped in favour of existing Tutti <code>Tabs</code>, <code>Link</code> and <code>Button</code> unchanged.</p>
+    <section class="ds-section" id="sizes">
+      <h2>Sizes</h2>
+      <p>For two panes, start at 50% each. Resizing transfers five percentage points at a time, keeping each between 15% and 85%. The embedded page fills the available width with a minimum height of 240 px.</p>
+    </section>
+    <section class="ds-section" id="states">
+      <h2>States</h2>
+      <ul>
+        <li>Setting <code>editable</code> to false hides the accent and removal controls. Frame selection and keyboard resizing remain available.</li>
+        <li>Removing a pane redistributes the space evenly. Removing the last pane clears selection and shows “No containers in this layout.”</li>
+        <li>An invalid URL disables the link preview and prevents embedding. For a valid URL, the host can set <code>loadFailed</code> to show Retry.</li>
+      </ul>
+    </section>
+    <section class="ds-section" id="responsive">
+      <h2>Responsive behaviour</h2>
+      <p>Columns stack at 640 px and below. Header controls wrap. The configured direction still determines which arrow keys resize the panes.</p>
+    </section>
+    <section class="ds-section" id="theming">
+      <h2>Theming</h2>
+      <div class="ds-themes">
+        <div data-theme="light"><div class="web-page web-page--blocked"><strong>Blocked URL</strong><p class="flex-layout__meta">Enter a complete URL starting with http:// or https://.</p></div></div>
+        <div data-theme="dark"><div class="web-page web-page--blocked"><strong>Blocked URL</strong><p class="flex-layout__meta">Enter a complete URL starting with http:// or https://.</p></div></div>
+      </div>
+    </section>
+    <section class="ds-section" id="accessibility">
+      <h2>Accessibility</h2>
+      <p>Tab to a frame and press Enter to select it. Each focusable separator announces its pane number and percentage. Use Left and Right for columns or Up and Down for rows. Give the iframe a descriptive title. Blocked URLs use a status message and load failures use an alert.</p>
+      <div class="ds-pair">Frame title on the pane surface<span class="ds-pair__ratio" data-contrast="--color-fg-default|--color-bg-surface" data-min="4.5"></span></div>
+    </section>
+    <section class="ds-section" id="content">
+      <h2>Content</h2>
+      <p>Use a specific destination such as “Open dispatch runbook”. Indicate when it opens in a new tab. For a blocked link, explain how to correct the URL.</p>
+    </section>
+    <section class="ds-section" id="do-dont">
+      <h2>Do and don’t</h2>
+      <ul><li>Track frames by stable IDs. Avoid array positions that change when a pane closes.</li><li>Offer Retry for a failed load. Avoid retrying a blocked address until the user corrects it.</li></ul>
+    </section>
+    <section class="ds-section" id="tokens">
+      <h2>Tokens</h2>
+      <div class="ds-table-wrap"><table class="ds-table">
+        <thead><tr><th>Token</th><th>Light</th><th>Dark</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><code>--color-bg-surface</code></th><td data-theme="light" data-token="--color-bg-surface"></td><td data-theme="dark" data-token="--color-bg-surface"></td></tr>
+          <tr><th scope="row"><code>--color-border-default</code></th><td data-theme="light" data-token="--color-border-default"></td><td data-theme="dark" data-token="--color-border-default"></td></tr>
+          <tr><th scope="row"><code>--color-accent</code></th><td data-theme="light" data-token="--color-accent"></td><td data-theme="dark" data-token="--color-accent"></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+    <section class="ds-section" id="code">
+      <h2>Angular usage</h2>
+      <p>Store layout and selection changes in host signals. Pass the embed URL separately. Scripts are off by default and the iframe uses <code>no-referrer</code>.</p>
+      <pre><code>&lt;tutti-flexible-layout-view
+  [(config)]="layoutConfig"
+  [(selectedFrameId)]="selectedFrameId" /&gt;
+&lt;tutti-web-page-view
+  title="Dispatch runbook"
+  [url]="embedUrl()"
+  [loadFailed]="embedFailed()"
+  (retry)="embedFailed.set(false)" /&gt;
+&lt;tutti-link-options-inspector-view
+  [(config)]="linkConfig" /&gt;</code></pre>
+    </section>
+    <section class="ds-section" id="sources">
+      <h2>Sources</h2>
+      <p id="skipped">The host composes Tutti Tabs, Link and Button for Cupola’s <code>tabs-view</code> and <code>hyperlink-view</code> examples.</p>
+      <p><a href="../../mocks/components/flexible-layouts.html">HTML mock</a> · <a href="../../detailed-designs/web-ui/flexible-layouts/README.md">Detailed design</a> · <a href="../../issues/229-cupola-layouts.md">Issue 229</a> · <a href="../../../frontend/projects/components/src/public-api.ts">Public exports</a> · <a href="../../../frontend/projects/tutti/src/app/flexible-layouts.spec.ts">Acceptance test</a></p>
     </section>
   </main>
 </div>
