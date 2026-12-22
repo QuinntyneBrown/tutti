@@ -32,3 +32,8 @@ Record the shared version and source commit before closing step one.
 
 For steps three and five, use each worker’s installed Git CLI.
 Record the job, computer, issue and commit verified on Tutti’s main branch.
+
+## Recovery evidence on 2026-12-22
+
+- J16 and L2-058 AC11 cover [Mac deployment recovery](../detailed-designs/service/macos/README.md#recovery-after-an-interrupted-upgrade). No UI change. With the worker idle, a clean install of `c942942` using `--force --no-https` returned version 0.1.159 through Baton. The stale directory lock was empty. A new regression test reproduced recording a deployment against the wrong version and now passes. Set `git config --local tutti.externalGateway true` in checkouts sharing a gateway.
+- Mac worker Quinntynes-MacBook-Pro, job `65975b7f-c3a3-4be4-a8b5-8153774bb5b4`, issue 233. Independently fetched and confirmed `4cbb533c2d66cc52cfe997d02e8bb5fcf0212064` on `origin/main`.

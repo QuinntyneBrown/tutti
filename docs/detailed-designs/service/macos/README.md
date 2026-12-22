@@ -56,3 +56,19 @@ The installer publishes, writes the agents and waits for launchd to report the n
   1. Run `install.sh`; `launchctl print gui/$(id -u)/to.tutti.node` shows `state = running`.
   2. `kill -9` the node; it is back and announcing within 10 s.
   3. Queue a job with `git ls-remote` on a private repository the keychain can reach; it succeeds without a prompt.
+
+### Recovery after an interrupted upgrade
+
+L2-058 AC11 applies to the local installer wrapper. The Git hook reads the checkout's boolean `tutti.externalGateway` setting. When enabled it passes `--no-https` so the installer only upgrades the node, menu and CLI. Direct invocations retain their explicit options.
+
+```mermaid
+flowchart LR
+    A[Git hook or manual deploy] --> B[Acquire exclusive file lock]
+    B --> C[Read HEAD and VERSION]
+    C --> D[Run installer if needed]
+    D --> E{Health version matches?}
+    E -->|Yes| F[Record commit]
+    E -->|Timeout| G[Fail and preserve previous marker]
+```
+
+Use a kernel lock on a separate file in the per-user data directory. The installer inherits the descriptor. Process exit releases the lock even after a kill. Ignore obsolete empty lock directories. Test with a temporary checkout, fake installer and simulated health endpoint.
