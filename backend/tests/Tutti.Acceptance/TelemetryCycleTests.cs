@@ -1,7 +1,8 @@
-// Traces to: L2-238
+// Traces to: L2-238, L2-250
 using System.Net;
 using System.Net.Sockets;
 using Tutti.Node.Telemetry;
+using Tutti.Station.Messages;
 using Tutti.Node.Storage;
 using Tutti.Node.Identity;
 
@@ -25,7 +26,7 @@ public class TelemetryCycleTests
                 long? captured = null;
                 for (int i = 1; i <= 20; i++)
                 {
-                    var packet = SpacePacket.Decode((await station.ReceiveAsync(timeout.Token)).Buffer, 1452)!;
+                    var packet = CcsdsCodec.DeserializeEnvelope((await station.ReceiveAsync(timeout.Token)).Buffer);
                     Assert.Equal(i, packet.Apid);
                     Assert.Equal(cycle, packet.Body.GetProperty("cycle").GetInt64());
                     captured ??= packet.UtcMs;

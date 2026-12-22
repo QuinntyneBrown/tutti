@@ -12,6 +12,9 @@ class TelemetryLink {
 interface ICommandReceiver {
  Receive()
 }
+class "Tutti.Station.Messages.CcsdsCodec" as Codec <<generated>>
+SpacePacket ..> Codec : envelope
+TelemetryLink ..> Codec : typed reply
 TelemetryLink ..> SpacePacket
 TelemetryLink --> ICommandReceiver
 @enduml

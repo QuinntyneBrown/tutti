@@ -59,6 +59,10 @@ SubmitJob takes draft (owner job schema, no callbacks). PickUpJob, CancelJob, Re
 
 [docs/telemetry.md](../../../telemetry.md) lists every cyclic state message (APIDs 1–20), failure event (APID 21) and response (APID 22) data point in one flat three-column table (`Message name`, `Data point name`, `Description`). [docs/commands.md](../../../commands.md) lists every telecommand and parameter in a matching three-column table (`Command name`, `Parameter`, `Description`), using `—` for parameterless commands and keeping wire details in this design document.
 
+### Share packet framing with the station
+
+Restore the pinned Station archive from the backend feed. The generated codec owns header layout, packet bounds and strict JSON object parsing. Its envelope API carries heterogeneous samples and failure events without narrowing timestamps or losing nulls. The listener passes the original command body to CommandSlot so it can distinguish malformed requests with a usable ID from packets to discard. Replies use the typed command response. Socket routing, sequence allocation, target matching and operator policy stay in Tutti.
+
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |
@@ -71,6 +75,7 @@ SubmitJob takes draft (owner job schema, no callbacks). PickUpJob, CancelJob, Re
 | L2-243 | L1-030 | The node shall restrict typed telecommands to granted operations and preserve worker, network and job ownership rules. |
 | L2-241 | L1-030 | The node shall emit one failure event on APID 21 per distinct occurrence with sanitized reason and recurrence deduplication. |
 | L2-244 | L1-030 | The repository shall document every telemetry field and command parameter in two concise three-column Markdown tables. |
+| L2-250 | L1-030 | Use the generated Station codec on both UDP paths. |
 
 ## Diagrams
 

@@ -1,4 +1,4 @@
-// Traces to: L2-242
+// Traces to: L2-242, L2-250
 using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
@@ -7,6 +7,7 @@ using System.Text.Json;
 using Tutti.Node.Identity;
 using Tutti.Node.Storage;
 using Tutti.Node.Telemetry;
+using Tutti.Station.Messages;
 using Microsoft.Extensions.Time.Testing;
 
 public sealed class CommandSlotTests : ICommandHandler
@@ -62,10 +63,12 @@ public sealed class CommandSlotTests : ICommandHandler
                 var target = await link.Bound.WaitAsync(timeout.Token);
                 async Task Reply(Guid request, string expected)
                 {
-                    var p = SpacePacket.Decode((await station.ReceiveAsync(timeout.Token)).Buffer, 1452)!;
+                    var p = Assert.IsType<CommandResponsePacket>(
+                        CcsdsCodec.Deserialize((await station.ReceiveAsync(timeout.Token)).Buffer));
                     Assert.Equal(22, p.Apid);
-                    Assert.Equal(request, p.Body.GetProperty("id").GetGuid());
-                    Assert.Equal(expected, p.Body.GetProperty("status").GetString());
+                    Assert.Equal(id, p.Node);
+                    Assert.Equal(request, Guid.Parse(p.Body.Id));
+                    Assert.Equal(expected, p.Body.Status);
                 }
                 async Task Send(Guid request, string expected, string command = "Hold", string user = "a",
                     int age = 0, bool forged = false, string parameters = "{}")
@@ -73,9 +76,8 @@ public sealed class CommandSlotTests : ICommandHandler
                     var ms = clock.GetUtcNow().ToUnixTimeMilliseconds() - age;
                     var text = $"tutti-command-v1\n{id}\n0\n{ms}\n{user}\n{request}\n{command}\n{parameters}";
                     var mac = Convert.ToBase64String(HMACSHA256.HashData(forged ? new byte[32] : key, Encoding.UTF8.GetBytes(text)));
-                    var body = JsonSerializer.SerializeToElement(new { @operator = user, id = request, command,
-                        parameters = JsonElement.Parse(parameters), mac });
-                    await station.SendAsync(new SpacePacket(100, 0, ms, id, body).Encode(), target);
+                    var body = new CommandMessage(user, request.ToString(), command, JsonElement.Parse(parameters), mac);
+                    await station.SendAsync(CcsdsCodec.Serialize(new CommandPacket(0, ms, id, body)), target);
                     await Reply(request, expected);
                 }
                 if (pass == 0)
@@ -84,7 +86,7 @@ public sealed class CommandSlotTests : ICommandHandler
                     await Send(first, "Expired", age: 31000);
                     await Send(Guid.NewGuid(), "Forbidden", "Unknown");
                     await Send(Guid.NewGuid(), "Invalid", parameters: "{\"x\":1}");
-                    await Send(first, "Accepted");
+                    await Send(first, "Accepted", parameters: "{  }");
                     await started.Task.WaitAsync(timeout.Token);
                     var second = Guid.NewGuid();
                     await Send(second, "Busy", user: "b");

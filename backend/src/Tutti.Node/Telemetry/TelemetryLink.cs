@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text.Json;
 using Tutti.Node.Storage;
+using Tutti.Station.Messages;
 
 namespace Tutti.Node.Telemetry;
 
@@ -39,12 +40,14 @@ public sealed class TelemetryLink(TelemetryOptions options, CurrentNode node,
         target ??= destination;
         if (socket == null || target == null || node.Identity == null) return false;
         int sequence = (Interlocked.Increment(ref sequences[apid]) - 1) & 16383;
-        var packet = new SpacePacket(apid, sequence, utcMs, node.Identity.NodeId,
-            JsonSerializer.SerializeToElement(body, JsonSerializerOptions.Web));
+        var source = node.Identity.NodeId;
         try
         {
-            var data = packet.Encode();
-            if (data.Length <= options.PathMtu - 48 && socket.Send(data, target) == data.Length)
+            var data = body is CommandResponseMessage reply && apid == 22
+                ? CcsdsCodec.Serialize(new CommandResponsePacket(sequence, utcMs, source, reply), options.PathMtu)
+                : CcsdsCodec.SerializeEnvelope(apid, sequence, utcMs, source,
+                    JsonSerializer.SerializeToElement(body, JsonSerializerOptions.Web), options.PathMtu);
+            if (socket.Send(data, target) == data.Length)
             {
                 Interlocked.Increment(ref sent);
                 return true;

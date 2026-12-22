@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using Tutti.Node.Storage;
+using Tutti.Station.Messages;
 
 namespace Tutti.Node.Telemetry;
 
@@ -44,7 +45,7 @@ public sealed class CommandSlot(TelemetryOptions options, IAppDataPaths paths, T
         var body = packet.Body;
         if (!body.TryGetProperty("id", out var request) || request.ValueKind != JsonValueKind.String ||
             !request.TryGetGuid(out var id) || id == Guid.Empty) return;
-        void Reply(string status) => link.Send(22, clock.GetUtcNow().ToUnixTimeMilliseconds(), new { id, status }, sender);
+        void Reply(string status) => link.Send(22, clock.GetUtcNow().ToUnixTimeMilliseconds(), new CommandResponseMessage(id.ToString(), status), sender);
         try
         {
             if (body.GetPropertyCount() != 5 ||

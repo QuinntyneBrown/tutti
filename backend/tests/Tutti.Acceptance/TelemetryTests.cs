@@ -1,4 +1,4 @@
-// Traces to: L2-237
+// Traces to: L2-237, L2-250
 using System.Net;
 using System.Net.Sockets;
 using System.Text.Json;
@@ -8,6 +8,11 @@ using Tutti.Node.Telemetry;
 
 public class TelemetryTests : ICommandReceiver
 {
+    // L2-250: The running node must depend on the shared codec.
+    [Fact]
+    public void NodeUsesStationPackage() => Assert.Contains(typeof(TelemetryLink).Assembly.GetReferencedAssemblies(),
+        assembly => assembly.Name == "Tutti.Station.Messages");
+
     readonly TaskCompletionSource<SpacePacket> received = new();
     void ICommandReceiver.Receive(SpacePacket packet, IPEndPoint sender, TelemetryLink link, CancellationToken stopping) => received.TrySetResult(packet);
 

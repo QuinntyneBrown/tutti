@@ -31,6 +31,7 @@ Operators can inspect every node at 20 Hz and direct its work remotely.
 - [x] [242 — Accept one command and reject concurrent requests](242-command-slot.md)
 - [x] [243 — Expose node operations as telecommands](243-node-commands.md)
 - [x] [244 — Document telemetry and commands in two simple tables](244-message-tables.md)
+- [x] [250 — Exchange node packets with the generated Station package](250-station-package.md)
 
 ## Notes
 

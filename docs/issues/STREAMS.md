@@ -86,6 +86,7 @@ The integrator also owns the shared files when they conflict: `docs/specs/L2.md`
 | 35 | [243 — Expose node operations as telecommands](243-node-commands.md) | 242 |
 | 36 | [244 — Document telemetry and commands in two simple tables](244-message-tables.md) | 238–243 |
 | 37 | [245 — Respect Windows Git credentials for publication](245-windows-git-credentials.md) | 235 |
+| 38 | [250 — Exchange node packets with the generated Station package](250-station-package.md) | 237–244 |
 
 ## Stream C — UI
 
