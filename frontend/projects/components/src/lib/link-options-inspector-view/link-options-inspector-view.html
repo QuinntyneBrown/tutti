@@ -1,0 +1,82 @@
+<section class="link-insp" aria-label="Link options inspector">
+  <h3 class="link-insp__title">Link options</h3>
+
+  <div class="link-insp__grid">
+    <label class="link-insp__field">
+      <span class="link-insp__label">Display label</span>
+      <input
+        type="text"
+        class="link-insp__input"
+        data-link-label
+        [value]="config().label"
+        (input)="onLabelInput($any($event.target).value)"
+      />
+    </label>
+
+    <label class="link-insp__field">
+      <span class="link-insp__label">Target URL</span>
+      <input
+        type="url"
+        class="link-insp__input"
+        data-link-url
+        [attr.aria-invalid]="!urlValidation().ok"
+        [value]="draftUrl()"
+        (input)="onUrlInput($any($event.target).value)"
+      />
+      @if (!urlValidation().ok) {
+        <span class="link-insp__error" role="alert">{{ urlValidation().reason }}</span>
+      }
+    </label>
+
+    <label class="link-insp__field">
+      <span class="link-insp__label">Display format</span>
+      <select
+        class="link-insp__select"
+        data-link-format
+        [value]="config().displayFormat"
+        (change)="onFormatChange($any($event.target).value)"
+      >
+        <option value="link">Link</option>
+        <option value="button">Button</option>
+      </select>
+    </label>
+
+    <label class="link-insp__check">
+      <input
+        type="checkbox"
+        data-link-new-tab
+        [checked]="config().openInNewTab"
+        (change)="onOpenInNewTabChange($any($event.target).checked)"
+      />
+      <span>Open in new tab (<code>rel="noopener noreferrer"</code>)</span>
+    </label>
+  </div>
+
+  <div class="link-insp__preview" aria-label="Link preview">
+    <span class="link-insp__label">Preview</span>
+    @if (urlValidation().ok && urlValidation().normalized; as href) {
+      @if (config().displayFormat === 'button') {
+        <a
+          tutti-button
+          variant="secondary"
+          [href]="href"
+          [attr.target]="config().openInNewTab ? '_blank' : null"
+          [attr.rel]="config().openInNewTab ? 'noopener noreferrer' : null"
+        >
+          {{ config().label || href }}
+        </a>
+      } @else {
+        <a
+          tutti-link
+          [href]="href"
+          [attr.target]="config().openInNewTab ? '_blank' : null"
+          [attr.rel]="config().openInNewTab ? 'noopener noreferrer' : null"
+        >
+          {{ config().label || href }}
+        </a>
+      }
+    } @else {
+      <span class="link-insp__blocked">Preview disabled until URL is valid.</span>
+    }
+  </div>
+</section>

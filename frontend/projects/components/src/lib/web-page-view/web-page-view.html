@@ -1,0 +1,43 @@
+<section class="web-page" [attr.aria-label]="title()">
+  <header class="web-page__head">
+    <strong class="web-page__title">{{ title() }}</strong>
+    @if (validation().ok) {
+      <span class="web-page__policy">Sandboxed · no-referrer</span>
+    } @else {
+      <span class="web-page__policy web-page__policy--blocked">Blocked</span>
+    }
+  </header>
+
+  @if (!validation().ok) {
+    <div class="web-page__notice web-page__notice--blocked" role="status">
+      <p class="web-page__notice-title">Blocked URL</p>
+      <p class="web-page__notice-body">{{ validation().reason }}</p>
+    </div>
+  } @else if (loadFailed()) {
+    <div class="web-page__notice web-page__notice--error" role="alert">
+      <p class="web-page__notice-title">Embedded page could not load</p>
+      <p class="web-page__notice-body">The page at {{ validation().normalized }} failed to respond. Your workspace remains usable.</p>
+      <button type="button" class="web-page__btn" data-retry-embed (click)="onRetry()">Retry</button>
+    </div>
+  } @else if (safeUrl(); as src) {
+    @if (allowScripts()) {
+      <iframe
+        class="web-page__frame"
+        [title]="title()"
+        [src]="src"
+        sandbox="allow-same-origin allow-scripts"
+        referrerpolicy="no-referrer"
+        loading="lazy"
+      ></iframe>
+    } @else {
+      <iframe
+        class="web-page__frame"
+        [title]="title()"
+        [src]="src"
+        sandbox="allow-same-origin"
+        referrerpolicy="no-referrer"
+        loading="lazy"
+      ></iframe>
+    }
+  }
+</section>

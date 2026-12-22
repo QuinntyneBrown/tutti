@@ -23,3 +23,7 @@ export * from './splitter/splitter';
 export * from './split-workspace/split-workspace';
 export * from './status-strip/status-strip';
 export * from './object-browser/object-browser';
+export * from './url-policy/url-policy';
+export * from './flexible-layout-view/flexible-layout-view';
+export * from './web-page-view/web-page-view';
+export * from './link-options-inspector-view/link-options-inspector-view';

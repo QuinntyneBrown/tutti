@@ -31,6 +31,8 @@
 
 ## Stream C — Shared components
 
+[229 — Flexible panes, tabs and safe linked views](issues/229-cupola-layouts.md) adds resizable multi-container layouts, sandboxed web page embeds with URL safety policy and link configuration around unchanged Tabs, Link and Button (3 days, 100% complete). No existing route or journey estimate changes.
+
 [227 — Conditions, filters and summary widgets](issues/227-cupola-conditions.md) adds condition/criterion editing, derived values, filter inspection, test-data mode and condition-driven summary and status widgets (3 days, 100% complete). No existing route or journey estimate changes.
 
 [226 — Dial and meter gauges](issues/226-cupola-gauges.md) adds configurable filled/needle dials, vertical/inverted meters and a gauge options inspector while keeping Meter unchanged (2 days, 100% complete). No existing route or journey estimate changes.

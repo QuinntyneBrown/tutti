@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flexible panes, tabs and safe linked views — Tutti Mock</title>
+<link rel="stylesheet" href="../../design-system/tokens/tokens.css">
+<link rel="stylesheet" href="../../design-system/assets/components.css">
+<style>
+  body { margin: 0; padding: var(--space-6); background: var(--color-bg-canvas); color: var(--color-fg); font-family: var(--font-family-sans); }
+  .mock-stack { display: grid; gap: var(--space-5); max-width: 1120px; margin: 0 auto; }
+</style>
+</head>
+<body>
+  <main class="mock-stack">
+    <header style="display:flex;justify-content:space-between;align-items:center;gap:var(--space-3);flex-wrap:wrap">
+      <div>
+        <h1 style="margin:0;font-size:var(--font-size-xl)">Flexible panes, tabs and safe linked views</h1>
+        <p style="margin:var(--space-1) 0 0;color:var(--color-fg-muted)">Resizable multi-pane layout, sandboxed web view and link options inspector.</p>
+      </div>
+      <button type="button" class="btn btn--secondary" onclick="document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'">Toggle theme</button>
+    </header>
+
+    <section class="flex-layout" aria-label="Flexible layout">
+      <div class="flex-layout__container" style="flex:1 1 55%">
+        <article class="flex-layout__frame flex-layout__frame--selected flex-layout__frame--signal">
+          <header class="flex-layout__frame-head"><strong>Telemetry Stream</strong><span>Selected</span></header>
+          <p class="flex-layout__meta">Container 1 · 55%</p>
+        </article>
+      </div>
+      <div class="flex-layout__splitter" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Resize container 1"></div>
+      <div class="flex-layout__container" style="flex:1 1 45%">
+        <article class="flex-layout__frame">
+          <header class="flex-layout__frame-head"><strong>Runbook Embed</strong></header>
+          <div class="web-page web-page--blocked">
+            <strong>Blocked URL</strong>
+            <p class="flex-layout__meta">Unsafe protocol "javascript:" rejected by Tutti URL policy.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,18 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam componentStyle rectangle
+
+package "@tutti/components" {
+  [url-policy.ts\n(validateSafeUrl)] as Policy
+  [FlexibleLayoutView] as Flex
+  [WebPageView] as WebPage
+  [LinkOptionsInspectorView] as LinkInsp
+  [Tabs (unchanged)] as Tabs
+  [Link / Button (unchanged)] as LinkBtn
+}
+
+WebPage --> Policy : enforces URL policy & sandbox
+LinkInsp --> Policy : validates target URL
+LinkInsp --> LinkBtn : previews valid link/button
+Flex ..> Tabs : host composes tabs inside frames
+@enduml

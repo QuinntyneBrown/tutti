@@ -1,0 +1,102 @@
+.flex-layout {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: var(--space-2);
+  width: 100%;
+  min-width: 0;
+}
+
+.flex-layout--rows {
+  flex-direction: column;
+}
+
+.flex-layout__container {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  align-content: start;
+}
+
+.flex-layout__container-bar,
+.flex-layout__frame-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.flex-layout__size,
+.flex-layout__empty,
+.flex-layout__content {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-fg-muted);
+}
+
+.flex-layout__size {
+  font-family: var(--font-family-mono);
+}
+
+.flex-layout__frame {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  cursor: pointer;
+}
+
+.flex-layout__frame--selected {
+  border-color: var(--color-accent-signal);
+  box-shadow: 0 0 0 1px var(--color-accent-signal);
+}
+
+.flex-layout__frame--signal { border-left: 3px solid var(--color-accent-signal); }
+.flex-layout__frame--success { border-left: 3px solid var(--color-status-success); }
+.flex-layout__frame--warning { border-left: 3px solid var(--color-status-warning); }
+.flex-layout__frame--danger { border-left: 3px solid var(--color-status-danger); }
+.flex-layout__frame--frameless { border-color: transparent; background: transparent; }
+
+.flex-layout__frame-title {
+  font-size: var(--font-size-sm);
+  color: var(--color-fg);
+}
+
+.flex-layout__splitter {
+  flex: 0 0 8px;
+  min-height: 24px;
+  border-radius: var(--radius-sm);
+  background: var(--color-border-subtle);
+  cursor: col-resize;
+}
+
+.flex-layout--rows .flex-layout__splitter {
+  height: 8px;
+  min-height: 8px;
+  cursor: row-resize;
+}
+
+.flex-layout__splitter:focus-visible {
+  outline: 2px solid var(--color-accent-signal);
+  outline-offset: 2px;
+}
+
+.flex-layout__btn,
+.flex-layout__select {
+  min-height: 28px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-bg-raised);
+  color: var(--color-fg);
+  font-size: var(--font-size-xs);
+}
+
+@media (max-width: 640px) {
+  .flex-layout {
+    flex-direction: column;
+  }
+}

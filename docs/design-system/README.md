@@ -75,6 +75,7 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 | [Status tabs](components/status-tabs.html) | All · Blocked · Queued · Running · Done with counts | with counts, loading | hover, focus, selected |
 | [Sidebar navigation](components/sidebar-navigation.html) | Vertical navigation for docs and tools | grouped, icons | hover, focus, current |
 | [Tabs](components/tabs.html) | Underlined tabs for sections in a panel | underline | hover, focus, selected |
+| [Flexible panes and safe linked views](components/flexible-layouts.html) | Resizable multi-container layouts, sandboxed embeds and link options | FlexibleLayoutView, WebPageView, LinkOptionsInspectorView | selected, resizing, blocked-url, embed-error, valid-link |
 | [Breadcrumb](components/breadcrumb.html) | Where a page sits in a hierarchy | full, collapsed | hover, focus, current |
 | [Pagination](components/pagination.html) | Pages and Show more | numbered, show more | focus, current, disabled |
 | [Skip link](components/skip-link.html) | Jump past the header | — | focused |

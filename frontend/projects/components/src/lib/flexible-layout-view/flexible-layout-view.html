@@ -1,0 +1,77 @@
+<section
+  class="flex-layout"
+  [class.flex-layout--rows]="config().direction === 'rows'"
+  aria-label="Flexible layout"
+>
+  @if (config().containers.length === 0) {
+    <p class="flex-layout__empty">No containers in this layout.</p>
+  } @else {
+    @for (container of config().containers; track container.id; let idx = $index; let last = $last) {
+      <div class="flex-layout__container" [style.flex]="'1 1 ' + container.sizePercent + '%'">
+        @if (editable()) {
+          <div class="flex-layout__container-bar">
+            <span class="flex-layout__size">{{ container.sizePercent }}%</span>
+            <button
+              type="button"
+              class="flex-layout__btn"
+              [attr.data-remove-container]="container.id"
+              (click)="removeContainer(container.id)"
+            >
+              Remove pane
+            </button>
+          </div>
+        }
+        @for (frame of container.frames; track frame.id) {
+          <article
+            class="flex-layout__frame"
+            [class.flex-layout__frame--selected]="selectedFrameId() === frame.id"
+            [class.flex-layout__frame--signal]="frame.accent === 'signal'"
+            [class.flex-layout__frame--success]="frame.accent === 'success'"
+            [class.flex-layout__frame--warning]="frame.accent === 'warning'"
+            [class.flex-layout__frame--danger]="frame.accent === 'danger'"
+            [class.flex-layout__frame--frameless]="frame.noFrame"
+            [attr.data-frame-select]="frame.id"
+            tabindex="0"
+            (click)="selectFrame(frame.id)"
+            (keydown.enter)="selectFrame(frame.id)"
+          >
+            <header class="flex-layout__frame-head">
+              <strong class="flex-layout__frame-title">{{ frame.title }}</strong>
+              @if (editable()) {
+                <select
+                  class="flex-layout__select"
+                  aria-label="Frame accent"
+                  [value]="frame.accent ?? 'none'"
+                  (click)="$event.stopPropagation()"
+                  (change)="setFrameAccent(container.id, frame.id, $any($event.target).value)"
+                >
+                  @for (accent of accents; track accent) {
+                    <option [value]="accent">{{ accent }}</option>
+                  }
+                </select>
+              }
+            </header>
+            @if (frame.content) {
+              <p class="flex-layout__content">{{ frame.content }}</p>
+            }
+          </article>
+        }
+      </div>
+
+      @if (!last) {
+        <div
+          class="flex-layout__splitter"
+          role="separator"
+          tabindex="0"
+          [attr.aria-orientation]="config().direction === 'columns' ? 'vertical' : 'horizontal'"
+          [attr.aria-valuenow]="container.sizePercent"
+          aria-valuemin="15"
+          aria-valuemax="85"
+          [attr.aria-label]="'Resize pane ' + (idx + 1)"
+          [attr.data-flex-splitter]="idx"
+          (keydown)="onSplitterKeydown(idx, $event)"
+        ></div>
+      }
+    }
+  }
+</section>

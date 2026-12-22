@@ -1,6 +1,6 @@
 # 229 — Compose flexible panes, tabs and safe linked views
 
-**Status:** Open · **Type:** Slice · **Journey:** n/a · **Effort:** 3 days
+**Status:** Completed · **Type:** Slice · **Journey:** n/a · **Effort:** 3 days
 
 ## Goal
 
@@ -8,7 +8,7 @@ Let users organize views into resizable groups and tabs and configure links and 
 
 ## Requirements
 
-- To be added (L2-NNN) — define the missing library behaviour during implementation.
+- [L2-229 — Flexible panes, hosted tabs and safe linked views](../specs/L2.md#l2-229-flexible-panes-hosted-tabs-and-safe-linked-views)
 - [L2-055 — Responsive layouts](../specs/L2.md#l2-055-responsive-layouts)
 - [L2-056 — Accessibility](../specs/L2.md#l2-056-accessibility)
 
@@ -16,7 +16,7 @@ Let users organize views into resizable groups and tabs and configure links and 
 
 - [Tutti design system and app shell](../detailed-designs/web-ui/design-system-and-shell/README.md)
 - [Tutti component catalog](../design-system/README.md#components) and [visual examples](../design-system/index.html)
-- Detailed design for the additions is to be written during implementation.
+- [Flexible layouts detailed design](../detailed-designs/web-ui/flexible-layouts/README.md) · [HTML mock](../mocks/components/flexible-layouts.html) · [Design system catalog](../design-system/components/flexible-layouts.html)
 
 ## Source and dependencies
 
@@ -36,14 +36,14 @@ Let users organize views into resizable groups and tabs and configure links and 
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI)
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI) — aligned with Tutti Peer Network Branding tokens, typography and surfaces
+- [x] 4. HTML mocks match the design (UI) — [flexible-layouts.html](../mocks/components/flexible-layouts.html)
+- [x] 5. Design system updated (UI) — [flexible-layouts.html](../design-system/components/flexible-layouts.html)
+- [x] 6. Detailed design written — [flexible-layouts/README.md](../detailed-designs/web-ui/flexible-layouts/README.md)
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green (`flexible-layouts.spec.ts`, `tutti` 309/309, `components` 404/404, `ng build components` green)
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 

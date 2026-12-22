@@ -1,0 +1,26 @@
+<div class="layouts-host">
+  <tutti-tabs
+    label="Workspace sections"
+    [tabs]="tabs"
+    [(selected)]="selectedTab"
+  />
+
+  <tutti-flexible-layout-view
+    [config]="layoutConfig()"
+    [selectedFrameId]="selectedFrameId()"
+    (configChange)="layoutConfig.set($event)"
+    (selectedFrameIdChange)="selectedFrameId.set($event)"
+  />
+
+  <tutti-web-page-view
+    title="Runbook"
+    [url]="embedUrl()"
+    [loadFailed]="embedFailed()"
+    (retry)="embedFailed.set(false)"
+  />
+
+  <tutti-link-options-inspector-view
+    [config]="linkConfig()"
+    (configChange)="linkConfig.set($event)"
+  />
+</div>

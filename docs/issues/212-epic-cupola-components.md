@@ -140,6 +140,12 @@ Cupola autocomplete emits editable text. JobPicker chooses multiple jobs, so Sug
 
 [L2-227](../specs/L2.md#l2-227-conditions-filters-and-summary-widgets) · [Public data](../../frontend/projects/components/src/lib/public-data.ts) · [Acceptance fixture](../../frontend/projects/tutti/src/app/conditions.spec.ts) · [Conditions &amp; filters](../design-system/components/conditions.html)
 
+### Flexible panes, tabs and safe linked views (229)
+
+`FlexibleLayoutView`, `WebPageView`, `LinkOptionsInspectorView` and `validateSafeUrl` provide selectable frames, keyboard-resizable container splitters, container removal, saved frame accents, strictly sandboxed `http:`/`https:` embeds with URL policy rejection and error recovery, and link formatting around unchanged Tutti `Tabs`, `Link` and `Button`. Cupola `tabs-view` and `hyperlink-view` remain skipped.
+
+[L2-229](../specs/L2.md#l2-229-flexible-panes-hosted-tabs-and-safe-linked-views) · [Public navigation](../../frontend/projects/components/src/lib/public-navigation.ts) · [Acceptance fixture](../../frontend/projects/tutti/src/app/flexible-layouts.spec.ts) · [Flexible panes &amp; links](../design-system/components/flexible-layouts.html)
+
 ### Selection inspector (221)
 
 Cupola’s data-visualization view routes by image hint. SelectionInspector uses a typed image or numeric snapshot and keeps the numeric view’s 30-point trend and two-decimal default. The host provides updates and image descriptions. Elements and properties stay with List, ListItem, DescriptionList and Fact as above. ObjectBrowser previews a child without editing it.
@@ -178,7 +184,7 @@ Cupola notebook-embed resolves a live object path for its preview. ObjectBrowser
 - [x] [226 — Add configurable dial and meter gauges](226-cupola-gauges.md) (2 days)
 - [x] [227 — Compose conditions, filters and summary widgets](227-cupola-conditions.md) (3 days)
 - [x] [228 — Arrange embedded views on a dashboard canvas](228-cupola-canvas.md) (3 days)
-- [ ] [229 — Compose flexible panes, tabs and safe linked views](229-cupola-layouts.md) (3 days)
+- [x] [229 — Compose flexible panes, tabs and safe linked views](229-cupola-layouts.md) (3 days)
 - [ ] [230 — Explore image history with annotations and orientation](230-cupola-imagery.md) (3 days)
 - [ ] [231 — Coordinate event tracks on a shared timeline](231-cupola-timeline.md) (3 days)
 - [ ] [232 — Review activities in plans, Gantt charts and time lists](232-cupola-plans.md) (3 days)

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flexible panes and safe linked views — Tutti design system</title>
+<link rel="stylesheet" href="../tokens/tokens.css">
+<link rel="stylesheet" href="../assets/components.css">
+<link rel="stylesheet" href="../assets/ds.css">
+</head>
+<body id="top">
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="ds-shell">
+  <nav class="ds-nav" aria-label="Design system">
+    <div class="ds-nav__brand"><a href="../index.html">Tutti DS</a><button class="ds-theme-toggle" type="button" aria-pressed="false">☾ Dark</button></div>
+    <p><a href="../index.html">← All components</a></p>
+  </nav>
+  <main id="main" class="ds-main">
+    <header class="ds-header">
+      <p class="ds-kicker">Components · Navigation</p>
+      <h1>Flexible panes and safe linked views</h1>
+      <p class="ds-lead">Organize multi-pane dashboard containers with keyboard-resizable splitters, sandboxed embedded pages under Tutti URL policy, and link configuration around unchanged Tabs, Link and Button.</p>
+    </header>
+
+    <section class="ds-section" id="exports">
+      <h2>Angular exports (<code>@tutti/components</code>)</h2>
+      <ul>
+        <li><code>FlexibleLayoutView</code> (<code>&lt;tutti-flexible-layout-view&gt;</code>) — arranges resizable row or column containers and selectable frames with saved accent styles and container/frame removal.</li>
+        <li><code>WebPageView</code> (<code>&lt;tutti-web-page-view&gt;</code>) — renders valid <code>http:</code>/<code>https:</code> pages inside a strictly sandboxed <code>&lt;iframe&gt;</code>, blocks blank or unsafe URLs before rendering, and provides resilient error recovery.</li>
+        <li><code>LinkOptionsInspectorView</code> (<code>&lt;tutti-link-options-inspector-view&gt;</code>) — edits link label, URL (validated with <code>validateSafeUrl</code>), display format (<code>link</code> or <code>button</code>) and new-tab preference, previewing with unchanged <code>Link</code> and <code>Button</code>.</li>
+        <li><code>validateSafeUrl</code> — pure URL safety check rejecting blank, malformed and non-HTTP(S) protocols.</li>
+      </ul>
+    </section>
+
+    <section class="ds-section" id="skipped">
+      <h2>Skipped Cupola equivalents</h2>
+      <p><code>tabs-view</code> and <code>hyperlink-view</code> remain skipped in favour of existing Tutti <code>Tabs</code>, <code>Link</code> and <code>Button</code> unchanged.</p>
+    </section>
+  </main>
+</div>
+<script src="../assets/ds.js"></script>
+</body>
+</html>
