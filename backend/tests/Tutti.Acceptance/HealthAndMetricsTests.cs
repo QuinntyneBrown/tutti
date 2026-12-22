@@ -179,7 +179,7 @@ public sealed class HealthAndMetricsTests : IAsyncDisposable
 
         // Served in GET /api/health mesh.wifi.
         var node = Node("w", Studio);
-        node.Services.GetRequiredService<FakeProcessRunner>().Script = (spec, _) => Task.FromResult(spec.FileName switch
+        node.WifiProcesses.Script = (spec, _) => Task.FromResult(spec.FileName switch
         {
             "netsh" => FakeProcessRunner.Exit(0, "    SSID                   : Harbour Labs 5G"),
             "/usr/sbin/ipconfig" => FakeProcessRunner.Exit(0, "  SSID : Harbour Labs 5G"),

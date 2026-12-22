@@ -1,0 +1,17 @@
+@startuml
+title L2-238 Publish every state message at 20 Hz
+hide footbox
+autonumber
+box "Operator" #E3F2FD
+participant Station
+end box
+box "Backend · Tutti.Node" #E8F5E9
+participant TelemetryLink
+participant Worker
+end box
+loop every 50 ms (L2-238)
+TelemetryLink -> Worker: Read cached state
+TelemetryLink -> Station: APIDs 1 through 20 with common cycle
+TelemetryLink -> TelemetryLink: Advance past missed deadlines
+end
+@enduml

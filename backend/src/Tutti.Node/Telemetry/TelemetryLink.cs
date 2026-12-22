@@ -26,6 +26,11 @@ public sealed class TelemetryLink(TelemetryOptions options, CurrentNode node,
     IPEndPoint? destination;
     public Task<IPEndPoint> Bound => bound.Task;
 
+    long dropped, errors, sent;
+    public long Dropped => Interlocked.Read(ref dropped);
+    public long Errors => Interlocked.Read(ref errors);
+    public long Sent => Interlocked.Read(ref sent);
+
     public bool Send(int apid, long utcMs, object body, IPEndPoint? target = null)
     {
         target ??= destination;
@@ -36,12 +41,18 @@ public sealed class TelemetryLink(TelemetryOptions options, CurrentNode node,
         try
         {
             var data = packet.Encode();
-            return data.Length <= options.PathMtu - 48 && socket.Send(data, target) == data.Length;
+            if (data.Length <= options.PathMtu - 48 && socket.Send(data, target) == data.Length)
+            {
+                Interlocked.Increment(ref sent);
+                return true;
+            }
         }
         catch (Exception e) when (e is SocketException or ObjectDisposedException or InvalidDataException)
         {
-            return false;
+            if (e is SocketException) Interlocked.Increment(ref errors);
         }
+        Interlocked.Increment(ref dropped);
+        return false;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)

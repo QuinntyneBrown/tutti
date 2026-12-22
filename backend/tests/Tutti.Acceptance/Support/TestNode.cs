@@ -148,6 +148,7 @@ public sealed class TestNode : WebApplicationFactory<Program>
     public string DataDirectory { get; }
     public string WebRoot { get; }
     public ListLoggerProvider Logs { get; } = new();
+    public FakeProcessRunner WifiProcesses { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -160,6 +161,9 @@ public sealed class TestNode : WebApplicationFactory<Program>
         builder.ConfigureTestServices(services =>
         {
             services.AddTuttiFakes(_network, _meshName, _time);
+            // Keep background telemetry probes independent of agent and checkout process scripts.
+            services.AddSingleton(sp => new Tutti.Node.Settings.WifiReader(WifiProcesses,
+                sp.GetRequiredService<Tutti.Node.Seams.INetworkInterfaces>()));
             if (_secrets is not null)
                 services.RemoveAll<FakeSecretStore>().AddSingleton(_secrets);
             if (_interfaces is not null)
