@@ -132,6 +132,8 @@ public sealed partial class ProcessRunner(TimeProvider time, ILogger<ProcessRunn
 /// <summary>The real environment of the node process.</summary>
 public sealed class SystemEnvironment : IProcessEnvironment
 {
+    public bool IsWindows => OperatingSystem.IsWindows();
+
     public string? Get(string name) => Environment.GetEnvironmentVariable(name);
 
     public IReadOnlyDictionary<string, string> All() =>

@@ -133,6 +133,8 @@ public interface IProcessRunner
 /// <summary>The node process's environment variables (L2-028 resolution, L2-048 redaction).</summary>
 public interface IProcessEnvironment
 {
+    bool IsWindows { get; }
+
     string? Get(string name);
 
     IReadOnlyDictionary<string, string> All();

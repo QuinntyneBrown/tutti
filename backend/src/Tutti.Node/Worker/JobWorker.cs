@@ -21,6 +21,7 @@ public sealed class JobWorker(
     JobQueries queries,
     AgentRegistry agents,
     JobWorkspaces workspaces,
+    IProcessEnvironment host,
     Verification verification,
     IAgentRunner runner,
     OutputLog output,
@@ -422,7 +423,8 @@ public sealed class JobWorker(
                 Complete(job, nodeId, JobOutcome.Failed, "Git publication requires an owner-authorized job.", null);
                 return;
             }
-            var workspace = await workspaces.PrepareAsync(job, runToken);
+            var jobWorkspaces = publish ? workspaces.ForPublication(host.IsWindows) : workspaces;
+            var workspace = await jobWorkspaces.PrepareAsync(job, runToken);
             if (!workspace.Succeeded)
             {
                 logger.LogWarning("Job {JobId}: {Error}", job.JobId, workspace.Error);
@@ -431,7 +433,7 @@ public sealed class JobWorker(
             }
 
             if (publish && job.Draft.Repository is not null &&
-                await workspaces.CheckPublicationAsync(workspace.Path!, runToken) is { } blocker)
+                await jobWorkspaces.CheckPublicationAsync(workspace.Path!, runToken) is { } blocker)
             {
                 Complete(job, nodeId, JobOutcome.Failed, blocker, null);
                 return;
@@ -466,7 +468,7 @@ public sealed class JobWorker(
             };
             if (publish)
             {
-                foreach (var (key, value) in JobWorkspaces.GitEnvironment) environment[key] = value;
+                foreach (var (key, value) in jobWorkspaces.GitEnvironment) environment[key] = value;
                 environment["TUTTI_NO_DEPLOY"] = "1";
             }
             var request = new AgentRunRequest(executable, AgentArguments.Build(profile, pipe ? "-" : prompt, null, workspace.Path!, publish),
@@ -524,7 +526,7 @@ public sealed class JobWorker(
                 else if (job.Draft.PushBranch && workspace.BaseCommit is { } baseCommit)
                 {
                     // L2-030 AC5: push new commits to tutti/<jobId>; a failed push fails the job.
-                    var push = await workspaces.PushBranchAsync(job.JobId, workspace.Path!, baseCommit, runToken);
+                    var push = await jobWorkspaces.PushBranchAsync(job.JobId, workspace.Path!, baseCommit, runToken);
                     if (push.Error is not null) logger.LogWarning("Job {JobId}: {Error}", job.JobId, push.Error);
                     else if (push.Branch is not null) logger.LogInformation("Job {JobId}: pushed {Branch} at {Commit}", job.JobId, push.Branch, push.HeadCommit);
                     Complete(job, nodeId, push.Error is null ? JobOutcome.Succeeded : JobOutcome.Failed, push.Error ?? summary, result.ExitCode,

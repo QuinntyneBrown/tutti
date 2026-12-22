@@ -74,8 +74,19 @@ public sealed partial class JobWorkspaces(IWorkspaceProvider provider, IProcessR
     public static readonly TimeSpan GitTimeout = TimeSpan.FromMinutes(10);
     public const string CheckoutFailed = "Repository checkout failed: ";
 
-    /// <summary>No prompts: git fails instead of waiting for a password nobody will type (L2-031).</summary>
-    public static readonly IReadOnlyDictionary<string, string?> GitEnvironment = new Dictionary<string, string?>
+    private bool Publication { get; init; }
+
+    // ProcessRunner overlays these keys on the inherited environment. Omitting GCM_INTERACTIVE
+    // preserves both the Windows desktop helper default and an explicit user opt-out (L2-031 AC6).
+    internal JobWorkspaces ForPublication(bool windows) => new(provider, processes)
+    {
+        Publication = true,
+        GitEnvironment = windows
+            ? new Dictionary<string, string?> { ["GIT_TERMINAL_PROMPT"] = "0" }
+            : GitEnvironment,
+    };
+
+    internal IReadOnlyDictionary<string, string?> GitEnvironment { get; private init; } = new Dictionary<string, string?>
     {
         ["GIT_TERMINAL_PROMPT"] = "0",
         ["GCM_INTERACTIVE"] = "never",
@@ -102,7 +113,7 @@ public sealed partial class JobWorkspaces(IWorkspaceProvider provider, IProcessR
         foreach (var args in steps)
         {
             var error = await GitAsync(args, steps.Length == 1 ? null : path, cancellationToken);
-            if (error is not null) return new PreparedWorkspace(path, CheckoutFailed + error);
+            if (error is not null) return new PreparedWorkspace(path, CheckoutFailed + (Publication ? $"git {args[0]} failed." : error));
         }
         return new PreparedWorkspace(path, null, await HeadAsync(path, cancellationToken));
     }
@@ -145,7 +156,7 @@ public sealed partial class JobWorkspaces(IWorkspaceProvider provider, IProcessR
         if (head is null || head == baseCommit) return new BranchPush(null, null, null);
         var branch = $"tutti/{jobId}";
         var error = await GitAsync(["push", "origin", $"HEAD:refs/heads/{branch}"], path, cancellationToken);
-        return error is null ? new BranchPush(branch, head, null) : new BranchPush(null, head, PushFailed + error);
+        return error is null ? new BranchPush(branch, head, null) : new BranchPush(null, head, PushFailed + (Publication ? "git push failed." : error));
     }
 
     /// <summary>Runs git; returns null on success, otherwise its last meaningful error line.</summary>

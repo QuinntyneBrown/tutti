@@ -28,7 +28,22 @@ An owner who starts a workflow with `@github-checkpoints` authorizes publication
 
 The worker checks the Git identity, fetches origin and dry-runs a push of the remote tracking branch to its matching branch. Using the fetched revision keeps a concurrent update from turning a clean access check into a stale push. The check never writes a remote ref. The worker reports the failed operation without copying credential helper output. When the workflow prepares its own repository, the agent checks access there before implementation.
 
-At launch, built-in Codex uses `--sandbox danger-full-access` for publication. This grants the CLI the operating system access of the signed-in account. Only use trusted workflows, factory members and repositories. Keep argument handling, standard input, login checks and timeouts intact. Set `TUTTI_NO_DEPLOY=1` and disable interactive Git prompts. The agent checks its own Git access and verifies actual pushes against the remote. Repository rules still govern testing and the destination.
+At launch, built-in Codex uses `--sandbox danger-full-access` for publication. This grants the CLI the operating system access of the signed-in account. Only use trusted workflows, factory members and repositories. Keep argument handling, standard input, login checks and timeouts intact. Set `TUTTI_NO_DEPLOY=1` and `GIT_TERMINAL_PROMPT=0`. After the ownership checks, use one job-specific Git policy for checkout, access checks, the agent and any branch push. On Windows omit the `GCM_INTERACTIVE` override so Git Credential Manager uses the account’s configuration, including an inherited `never`. Other platforms and ordinary worker Git commands still force `never`. Keep the shared worker environment unchanged. Report publication checkout and push failures by operation without logging helper output.
+
+```mermaid
+flowchart LR
+    A{Authorized publication?} -->|No| B[Existing ordinary job policy or rejection]
+    A -->|Yes| C{Windows?}
+    C -->|Yes| D[Inherit helper preferences]
+    C -->|No| E[Disable helper interaction]
+    D --> F[Disable terminal prompts]
+    E --> F
+    F --> G[Checkout and preflight if supplied]
+    G -->|Success| H[Agent and optional branch push]
+    G -->|Failure| I[Stop with safe error]
+```
+
+The agent checks its own Git access and verifies actual pushes against the remote. Repository rules still govern testing and the destination.
 
 ### Large Codex jobs
 

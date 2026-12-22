@@ -152,6 +152,7 @@ public sealed class FakeNetworkInterfaces : INetworkInterfaces
 /// <summary>An environment that starts empty, so tests never find the developer's real tools or tokens.</summary>
 public sealed class FakeEnvironment : IProcessEnvironment
 {
+    public bool IsWindows { get; set; } = OperatingSystem.IsWindows();
     public ConcurrentDictionary<string, string> Variables { get; } = new(StringComparer.OrdinalIgnoreCase);
 
     public string? Get(string name) => Variables.TryGetValue(name, out var v) ? v : null;

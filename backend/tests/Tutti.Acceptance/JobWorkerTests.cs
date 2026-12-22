@@ -239,7 +239,8 @@ public class JobWorkerTests
         Assert.Contains("git push --dry-run", run.StandardInput ?? run.Arguments[^1]);
         Assert.Equal("1", run.Environment!["TUTTI_NO_DEPLOY"]);
         Assert.Equal("0", run.Environment["GIT_TERMINAL_PROMPT"]);
-        Assert.Equal("never", run.Environment["GCM_INTERACTIVE"]);
+        if (OperatingSystem.IsWindows()) Assert.False(run.Environment.ContainsKey("GCM_INTERACTIVE"));
+        else Assert.Equal("never", run.Environment["GCM_INTERACTIVE"]);
         var commands = node.Services.GetRequiredService<FakeProcessRunner>().Runs
             .Where(r => r.FileName == "git").Select(r => string.Join(" ", r.Arguments)).ToList();
         Assert.Contains("var GIT_AUTHOR_IDENT", commands);
@@ -248,6 +249,55 @@ public class JobWorkerTests
         Assert.Equal("push --dry-run origin refs/remotes/origin/main:refs/heads/main", commands.Last());
         Assert.Equal(JobStatus.Succeeded, (await Finished(node, await Submit(node, Draft()))).Status);
         Assert.Contains("workspace-write", node.Services.GetRequiredService<FakeAgentRunner>().Runs.Last().Arguments);
+    }
+
+    // L2-029 AC4, L2-030 AC7, L2-031 AC6. Simulate the desktop helper without touching host settings.
+    [Theory]
+    [InlineData(null)]
+    [InlineData("never")]
+    public async Task Windows_publication_inherits_helper_policy(string? preference)
+    {
+        await using var node = new TestNode();
+        node.Services.GetRequiredService<FakeEnvironment>().IsWindows = true;
+        await ProbeCodex(node, withClaude: false);
+        InstallGit(node);
+        var git = node.Services.GetRequiredService<FakeProcessRunner>();
+        git.Script = (spec, _) =>
+        {
+            var interactive = spec.Environment?.GetValueOrDefault("GCM_INTERACTIVE", preference);
+            return Task.FromResult(spec.Arguments.Contains("--dry-run") && interactive == "never"
+                ? FakeProcessRunner.Exit(128, "fatal: private helper details")
+                : FakeProcessRunner.Exit(0, spec.Arguments[0] == "symbolic-ref" ? "main" : new string('a', 40)));
+        };
+        var job = await Finished(node, await Submit(node, PublicationDraft()));
+        var runs = node.Services.GetRequiredService<FakeAgentRunner>().Runs;
+        Assert.Equal(preference is null ? JobStatus.Succeeded : JobStatus.Failed, job.Status);
+        var commands = git.Runs.Where(r => r.FileName == "git").ToList();
+        Assert.Contains(commands, r => r.Arguments.Contains("clone"));
+        Assert.Contains(commands, r => r.Arguments.Contains("--dry-run"));
+        Assert.All(commands, r =>
+        {
+            Assert.Equal("0", r.Environment!["GIT_TERMINAL_PROMPT"]);
+            Assert.False(r.Environment.ContainsKey("GCM_INTERACTIVE"));
+        });
+        if (preference is null)
+        {
+            var environment = Assert.Single(runs).Environment!;
+            Assert.Equal("0", environment["GIT_TERMINAL_PROMPT"]);
+            Assert.False(environment.ContainsKey("GCM_INTERACTIVE"));
+
+            var ordinary = PublicationDraft();
+            ordinary.Remove("requiredCapabilities");
+            Assert.Equal(JobStatus.Succeeded, (await Finished(node, await Submit(node, ordinary))).Status);
+            var clone = git.Runs.Last(r => r.Arguments.Contains("clone"));
+            Assert.Equal("never", clone.Environment!["GCM_INTERACTIVE"]);
+            Assert.False(runs.Last().Environment!.ContainsKey("GIT_TERMINAL_PROMPT"));
+        }
+        else
+        {
+            Assert.Empty(runs);
+            Assert.DoesNotContain("private helper details", job.Result!.Summary);
+        }
     }
 
     [Fact]
@@ -287,6 +337,7 @@ public class JobWorkerTests
     }
 
     [Theory]
+    [InlineData("clone", "checkout")]
     [InlineData("GIT_AUTHOR_IDENT", "author")]
     [InlineData("GIT_COMMITTER_IDENT", "committer")]
     [InlineData("fetch", "fetch")]

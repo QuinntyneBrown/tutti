@@ -334,4 +334,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 242 | [Accept one command and reject concurrent requests](242-command-slot.md) | Slice | Open |
 | 243 | [Expose node operations as telecommands](243-node-commands.md) | Slice | Open |
 | 244 | [Document telemetry and commands in two simple tables](244-message-tables.md) | Slice | Open |
-| 245 | [Respect Windows Git credentials for publication](245-windows-git-credentials.md) | Slice | Open |
+| 245 | [Respect Windows Git credentials for publication](245-windows-git-credentials.md) | Slice | Completed |
