@@ -39,9 +39,12 @@ public sealed class WorkflowTasks(WorkflowTaskStore store, LedgerStore jobs, Loc
     private const int MaxIssues = 256;
     private static readonly JobOutputSpec IssueGraph = GraphSchema();
 
+    private static readonly JobOutputSpec Publishing = GitHubCheckpoints.WithTasks(Output);
+
     public static JobOutputSpec OutputFor(string prompt) =>
         prompt is "@issue-graph" || prompt.StartsWith("@issue-graph\n", StringComparison.Ordinal) ||
-        prompt.StartsWith("@issue-graph\r\n", StringComparison.Ordinal) ? IssueGraph : Output;
+        prompt.StartsWith("@issue-graph\r\n", StringComparison.Ordinal) ? IssueGraph :
+        GitHubCheckpoints.Prefix(prompt) is not null ? Publishing : Output;
 
     // Reuse the ordinary generator's kind, title and prompt rules. Only the owner can opt into graph output.
     private static JobOutputSpec GraphSchema()
@@ -76,8 +79,11 @@ public sealed class WorkflowTasks(WorkflowTaskStore store, LedgerStore jobs, Loc
     {
         var spec = OutputFor(prompt);
         var graph = spec == IssueGraph;
+        var policy = spec == Publishing ? GitHubCheckpoints.Prefix(prompt) : null;
         if (output is not { ValueKind: JsonValueKind.Object } root ||
-            root.EnumerateObject().Count() != 1 || !root.TryGetProperty("tasks", out var list) ||
+            root.EnumerateObject().Count() != (policy is null ? 1 : 2) ||
+            (policy is not null && !root.TryGetProperty("checkpoints", out _)) ||
+            !root.TryGetProperty("tasks", out var list) ||
             list.ValueKind != JsonValueKind.Array || list.GetArrayLength() > (graph ? MaxIssues : 20)) return null;
         foreach (var item in list.EnumerateArray())
         {
@@ -105,7 +111,7 @@ public sealed class WorkflowTasks(WorkflowTaskStore store, LedgerStore jobs, Loc
                 }
                 after = dependencies.ToArray();
             }
-            var text = item.GetProperty("prompt").GetString()!;
+            var text = policy + item.GetProperty("prompt").GetString()!;
             if (common.Length > 0) text += "\n\n" + common;
             if (text.Length > 8192) return null;
             var draft = JobDraftParser.Parse(JsonSerializer.SerializeToElement(new
@@ -215,6 +221,8 @@ public sealed class WorkflowTasks(WorkflowTaskStore store, LedgerStore jobs, Loc
         }
         var children = tasks.Select(t => t with { JobId = Guid.NewGuid() }).ToArray();
         var ids = children.Where(t => t.Id.HasValue).ToDictionary(t => t.Id!.Value, t => t.JobId!.Value);
+        // Only the owner's generator can opt into the child contract, never a generated prompt.
+        var output = GitHubCheckpoints.Prefix(parent.Draft.Prompt) is null ? null : GitHubCheckpoints.Evidence;
         var events = children.Select(t => new JobCreated
         {
             JobId = t.JobId!.Value,
@@ -223,6 +231,7 @@ public sealed class WorkflowTasks(WorkflowTaskStore store, LedgerStore jobs, Loc
                 Title = t.Title,
                 Kind = Enum.Parse<JobKind>(t.Kind, ignoreCase: true),
                 Prompt = t.Prompt,
+                Output = output,
                 RequiredCapabilities = parent.Draft.RequiredCapabilities,
                 Repository = parent.Draft.Repository,
                 PushBranch = parent.Draft.PushBranch,

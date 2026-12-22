@@ -1,0 +1,43 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor Owner
+box "Frontend — Tutti" #E0F2FE
+ participant WorkflowPage as page
+end box
+box "Backend — Origin" #D1FADF
+ participant WorkflowDefinition as plan
+ participant WorkflowTasks as tasks
+end box
+box "Backend — Execution" #ECFDF3
+ participant JobWorker as worker
+ participant Agent as agent
+end box
+participant GitHub as github
+Owner -> page: Start Software Development
+page -> plan: Plan the marked cards
+plan -> worker: Queue each job with the evidence schema
+worker -> agent: Send policy, task and output format
+loop At each ready change and every 15 minutes during active work
+ agent -> agent: Check ownership, upstream and tests
+ alt Ready
+  agent -> github: Push tested changes
+  github --> agent: Read branch and verify commit
+ else Blocked
+  agent -> agent: Preserve work and record delay
+ end
+end
+agent --> worker: Checkpoints and summary or generated tasks
+alt Failure or missing evidence
+ worker --> page: Failed job with reason
+else Valid generator result
+ worker -> tasks: Deliver tasks and checkpoints
+ tasks -> tasks: Recheck, prefix policy and validate full list
+ alt Invalid or oversized
+  tasks --> page: Failed batch without children
+ else Approved or automatic
+  tasks -> worker: Queue children with evidence schema
+ end
+end
+@enduml

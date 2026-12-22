@@ -1,0 +1,33 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+actor Integrator
+box "Frontend — Tutti" #E0F2FE
+ participant WorkflowPage as page
+end box
+box "Backend — Origin" #D1FADF
+ participant IssueReview as origin
+end box
+box "Backend — Workers" #ECFDF3
+ participant Implementation as work
+ participant Review as review
+end box
+participant GitHub as remote
+work --> origin: Change and checks at revision A
+Integrator -> remote: Publish tested revision B
+origin -> review: Check the submitted change on the configured ref
+review -> remote: Check out the configured ref
+remote --> review: Revision B
+alt Valid result for a different revision
+ review --> origin: Decision for revision B
+ origin -> origin: Reject stale comparison and retain accepted siblings
+ alt Correction available
+  origin -> work: Recheck change and submit on current ref
+ else Correction limit reached
+  origin --> page: Hold for owner review
+ end
+else Technical review failure
+ review --> origin: Missing evidence or failed process
+ origin -> review: Retry within the review limit
+end
+@enduml

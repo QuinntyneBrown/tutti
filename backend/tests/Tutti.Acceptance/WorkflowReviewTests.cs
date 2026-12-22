@@ -148,6 +148,43 @@ public sealed partial class WorkflowTests
         Assert.Equal(done["count"]!.GetValue<int>(), recent["count"]!.GetValue<int>());
     }
 
+    // Traces to: L2-113 AC5. A concurrent push can advance the configured ref between jobs.
+    [Fact]
+    public async Task Quality_review_on_another_revision_requires_fresh_work_before_releasing_dependents()
+    {
+        await using var node = new TestNode().JoinFactory(Factory);
+        var owner = await node.CreateSessionClientAsync();
+        var service = node.Services.GetRequiredService<WorkflowService>();
+        var store = node.Services.GetRequiredService<LedgerStore>();
+        var run = await Start(owner, QualityPlan("auto"));
+        Succeed(node, JobId(run, 1), Graph((4, []), (5, [4])));
+        service.Tick();
+        var first = Latest(await ReadRun(owner, run), 4, "work");
+        Submit(node, first);
+        service.Tick();
+        var review = Latest(await ReadRun(owner, run), 4, "review");
+        Succeed(node, review, Verdict(commit: new string('f', 40)));
+        service.Tick();
+        service.Tick();
+        var retry = await ReadRun(owner, run);
+        var next = Latest(retry, 4, "work");
+        Assert.NotEqual(first, next);
+        Assert.Equal(4, retry["count"]!.GetValue<int>());
+        var draft = store.GetJob(next)!.Draft;
+        Assert.Equal("main", draft.Repository!.Ref);
+        Assert.False(draft.PushBranch);
+        Assert.Contains("revision", draft.Prompt);
+        Assert.Contains(Change, draft.Prompt);
+        Submit(node, next);
+        service.Tick();
+        var fresh = Latest(await ReadRun(owner, run), 4, "review");
+        Assert.Contains(next, store.GetJob(fresh)!.Draft.DependsOn);
+        Succeed(node, fresh, Verdict());
+        service.Tick();
+        var dependent = Latest(await ReadRun(owner, run), 5, "work");
+        Assert.Contains(fresh, store.GetJob(dependent)!.Draft.DependsOn);
+    }
+
     [Fact]
     public async Task Quality_evidence_is_verified_retries_are_bounded_and_independent_work_continues()
     {
@@ -169,7 +206,7 @@ public sealed partial class WorkflowTests
         Submit(node, independent);
         service.Tick();
         var reviewer = Latest(await ReadRun(owner, run), 6, "review");
-        Succeed(node, reviewer, Verdict(commit: new string('f', 40)));
+        Succeed(node, reviewer, JsonSerializer.SerializeToElement(new { decision = "accept" }));
         service.Tick();
         var correcting = await ReadRun(owner, run);
         Assert.Equal(independent, Latest(correcting, 6, "work"));

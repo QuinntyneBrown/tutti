@@ -299,3 +299,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 207 | [Keep Windows jobs running without crash dialogs](207-windows-worker-crash-dialogs.md) | Slice | Completed |
 | 208 | [Isolate Windows tests from the installed worker](208-windows-test-isolation.md) | Slice | Completed |
 | 209 | [Preserve multiline editor layout in Windows builds](209-windows-monaco-build.md) | Slice | Completed |
+| 210 | [Publish tested GitHub commits throughout Software Development](210-software-development-checkpoints.md) | Slice | Completed |

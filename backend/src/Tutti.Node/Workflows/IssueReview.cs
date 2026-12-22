@@ -100,13 +100,16 @@ public sealed class IssueReview(LedgerStore jobs, LocalLedger ledger, CurrentFac
             var job = jobs.GetJob(id);
             if (job is null || !job.Status.IsTerminal()) continue;
             var failure = Problem(job, check.Step == "work");
-            if (failure is null && check.Step == "review" &&
-                Field(id, "commit") != Field(check.Submission!.Value, "commit"))
-                failure = "The reviewed commit differs from the submitted commit. Verify the same source revision.";
-
             if (failure is not null)
             {
                 Reject(i, item, failure, job.Status == JobStatus.Cancelled || check.Step == "verify");
+            }
+            else if (check.Step == "review" && Field(id, "commit") != Field(check.Submission!.Value, "commit"))
+            {
+                // A moving ref can leave every retry reviewing a stale submission (L2-113 AC5).
+                var submission = rows.Single(t => t.JobId == check.Submission);
+                Reject(i, submission, "The reviewed revision differs from the submission. " +
+                    "Recheck the prior change on the current checkout and submit fresh evidence.", hold: false);
             }
             else if (check.Step == "work")
             {

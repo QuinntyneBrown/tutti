@@ -1,0 +1,210 @@
+// Traces to: L2-113. Run the shipped workflow and isolated jobs through the owner API.
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
+using Tutti.Acceptance.Support;
+using Tutti.Node.Jobs;
+using Tutti.Node.Ledger;
+using Tutti.Node.Workflows;
+using Tutti.Testing;
+
+namespace Tutti.Acceptance;
+
+public sealed partial class WorkflowTests
+{
+    private const string Policy = "@github-checkpoints\nCheck, push and verify each change.\n@task\n";
+    private const string Receipt = """
+        {"repository":"https://github.com/example/project","branch":"main","commit":"0123456789abcdef0123456789abcdef01234567",
+         "action":"pushed","checks":"npm test passed 12 cases","verification":"tip","summary":"Published the tested invoice module."}
+        """;
+
+    private static string Published(string receipt = Receipt) => "{\"checkpoints\":[" + receipt + "]}";
+
+    // L2-113 AC1
+    [Fact]
+    public async Task GitHub_checkpoints_apply_to_every_software_development_card()
+    {
+        await using var node = new TestNode().JoinFactory(Factory);
+        var owner = await node.CreateSessionClientAsync();
+        var bytes = await File.ReadAllBytesAsync(Path.Combine(DocsNode.RepoRoot(), "docs", "workflows",
+            "software-development.workflow.json"));
+        var response = await owner.PostAsync(Upload, new ByteArrayContent(bytes));
+        response.EnsureSuccessStatusCode();
+        var definition = (await response.Content.ReadFromJsonAsync<JsonObject>())!;
+        Assert.Equal(4, definition["parameters"]!.AsArray().Count);
+        var run = await Start(owner, new JsonObject
+        {
+            ["id"] = Guid.NewGuid(), ["definition"] = definition,
+            ["values"] = new JsonArray(Binding("repoDisplayName", "Invoice export"))
+        });
+        var store = node.Services.GetRequiredService<LedgerStore>();
+        Assert.Equal(12, run["jobs"]!.AsArray().Count);
+        string? policy = null;
+        for (var id = 1; id <= 12; id++)
+        {
+            var draft = store.GetJob(JobId(run, id))!.Draft;
+            Assert.StartsWith("@github-checkpoints\n", draft.Prompt);
+            var parts = draft.Prompt.Split("\n@task\n", 2);
+            Assert.Equal(2, parts.Length);
+            policy ??= parts[0];
+            Assert.Equal(policy, parts[0]);
+            Assert.Contains("15 minutes", policy);
+            Assert.Contains("before the next", policy);
+            Assert.Contains("never force-push", policy, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("~/projects/", policy);
+            Assert.Contains("Invoice export", parts[1]);
+            Assert.False(draft.PushBranch);
+            Assert.Equal(OutputFormat.Json, draft.Output!.Format);
+            var schema = draft.Output.Schema!.Value;
+            Assert.True(OutputSchemas.IsValid(schema));
+            Assert.True(schema.GetProperty("properties").TryGetProperty("checkpoints", out _));
+            Assert.Equal(id == 11, schema.GetProperty("properties").TryGetProperty("tasks", out _));
+        }
+        Assert.Equal(11, Batch(run)["cardId"]!.GetValue<int>());
+    }
+
+    // L2-113 AC2
+    [Theory]
+    [InlineData("pushed", "Succeeded")]
+    [InlineData("unchanged", "Succeeded")]
+    [InlineData("text", "Failed")]
+    [InlineData("short", "Failed")]
+    [InlineData("empty", "Failed")]
+    [InlineData("blocked", "Failed")]
+    public async Task GitHub_checkpoints_require_publication_evidence_even_on_zero_exit(string input, string status)
+    {
+        await using var node = new TestNode().JoinFactory(Factory);
+        await node.InstallFakeAgentAsync();
+        var owner = await node.CreateSessionClientAsync();
+        var runner = node.Services.GetRequiredService<FakeAgentRunner>();
+        var answer = input switch
+        {
+            "unchanged" => Published(Receipt.Replace("pushed", "unchanged").Replace(
+                "Published the tested invoice module.", "No edit needed. The remote version already covers this issue.")),
+            "text" => "TUTTI_OK\nFinished",
+            "short" => Published(Receipt.Replace(BaseCommit, "0123456")),
+            "empty" => Published(""),
+            "blocked" => """{"failure":"GitHub rejected the push."}""",
+            _ => Published()
+        };
+        runner.Script = JobOutputTests.Writes(answer, "Completed");
+        var card = Card(1);
+        card["prompt"] = Policy + "Build the export.";
+        var run = await Start(owner, Request(card));
+        var store = node.Services.GetRequiredService<LedgerStore>();
+        var id = JobId(run, 1);
+        (await owner.PutAsJsonAsync("/api/node/settings", new { accepting = true })).EnsureSuccessStatusCode();
+        await TestNode.Eventually(() => store.GetJob(id)!.Status.IsTerminal(),
+            node.Services.GetRequiredService<FakeTimeProvider>());
+        var job = store.GetJob(id)!;
+        Assert.Equal(status, job.Status.ToString());
+        if (status == "Succeeded")
+            Assert.Equal(input, job.Result!.Output!.Value.GetProperty("checkpoints")[0].GetProperty("action").GetString());
+        if (input == "blocked") Assert.Contains("rejected the push", job.Result!.Summary);
+    }
+
+    private static JsonElement PublishedTasks(string task = TaskJson, string receipt = Receipt) =>
+        JsonSerializer.Deserialize<JsonElement>("{\"tasks\":[" + task + "],\"checkpoints\":[" + receipt + "]}");
+
+    // L2-113 AC2–3. Check the actual worker file and failure path as well as origin dispatch.
+    [Theory]
+    [InlineData(true, "Succeeded")]
+    [InlineData(false, "Failed")]
+    public async Task GitHub_checkpoints_gate_generated_worker_success(bool complete, string status)
+    {
+        await using var node = new TestNode().JoinFactory(Factory);
+        await node.InstallFakeAgentAsync();
+        var owner = await node.CreateSessionClientAsync();
+        var runner = node.Services.GetRequiredService<FakeAgentRunner>();
+        var first = Receipt.Replace("tip", "ancestor");
+        var child = complete ? Published(first + "," + Receipt) : "TUTTI_OK\nFinished";
+        runner.Script = (request, ct) => JobOutputTests.Writes(
+            runner.Runs.Count == 1 ? PublishedTasks().GetRawText() : child)(request, ct);
+        var card = Generator();
+        card["prompt"] = Policy + "Plan changes.";
+        var run = await Start(owner, Request(card));
+        var runs = node.Services.GetRequiredService<WorkflowStore>();
+        (await owner.PutAsJsonAsync("/api/node/settings", new { accepting = true })).EnsureSuccessStatusCode();
+        await TestNode.Eventually(() => runs.Recent().Single() is { Count: 2, Status: "Failed" or "Succeeded" },
+            node.Services.GetRequiredService<FakeTimeProvider>());
+        Assert.Equal(2, runner.Runs.Count);
+        var detail = await ReadRun(owner, run);
+        Assert.Equal(status, detail["status"]!.ToString());
+        Assert.Equal(status, Batch(detail)["tasks"]![0]!["status"]!.ToString());
+    }
+
+    // L2-113 AC3. The generator only supplies the individual assignment.
+    [Theory]
+    [InlineData("review")]
+    [InlineData("auto")]
+    public async Task GitHub_checkpoints_follow_every_generated_job_before_review_and_dispatch(string mode)
+    {
+        await using var node = new TestNode().JoinFactory(Factory);
+        var owner = await node.CreateSessionClientAsync();
+        var store = node.Services.GetRequiredService<LedgerStore>();
+        var service = node.Services.GetRequiredService<WorkflowService>();
+        var card = Generator(mode);
+        card["prompt"] = Policy.ReplaceLineEndings("\r\n") + "Plan two jobs.";
+        var run = await Start(owner, Request(card));
+        var parent = JobId(run, 1);
+        Succeed(node, parent, PublishedTasks(TaskJson + "," + TaskJson));
+        service.Tick();
+        var batch = Batch(await ReadRun(owner, run));
+        var prompt = Policy + "Implement invoice export.";
+        Assert.Equal(mode == "review" ? "Review" : "Queued", batch["state"]!.ToString());
+        Assert.Equal(2, batch["tasks"]!.AsArray().Count);
+        Assert.All(batch["tasks"]!.AsArray(), task => Assert.Equal(prompt, task!["prompt"]!.ToString()));
+        if (mode == "review")
+            (await owner.PostAsync($"{Url}/{run["id"]}/tasks/1/approve", null)).EnsureSuccessStatusCode();
+        service.Tick();
+        foreach (var task in Batch(await ReadRun(owner, run))["tasks"]!.AsArray())
+        {
+            var child = store.GetJob(task!["jobId"]!.GetValue<Guid>())!.Draft;
+            Assert.Equal(prompt, child.Prompt);
+            Assert.Equal([parent], child.DependsOn);
+            Assert.Null(child.Repository);
+            Assert.False(child.PushBranch);
+            var schema = child.Output!.Schema!.Value;
+            Assert.Empty(OutputSchemas.Check(JsonSerializer.Deserialize<JsonElement>(Published()), schema));
+            Assert.NotEmpty(OutputSchemas.Check(PublishedTasks(), schema));
+            Assert.NotEmpty(OutputSchemas.Check(JsonSerializer.Deserialize<JsonElement>("{}"), schema));
+        }
+    }
+
+    // L2-113 AC3–4. Revalidate untrusted peer output even if its own worker reported success.
+    [Fact]
+    public async Task GitHub_checkpoints_reject_incomplete_policies_and_invalid_batches_atomically()
+    {
+        await using var node = new TestNode().JoinFactory(Factory);
+        var owner = await node.CreateSessionClientAsync();
+        var service = node.Services.GetRequiredService<WorkflowService>();
+        foreach (var malformed in new[] { "@github-checkpoints", "@github-checkpoints\nPush regularly.",
+            "@github-checkpoints\n  \n@task\nPublish", Policy + "  " })
+        {
+            var invalid = Generator();
+            invalid["prompt"] = malformed;
+            Assert.Equal(HttpStatusCode.BadRequest, (await owner.PostAsJsonAsync(Url, Request(invalid))).StatusCode);
+        }
+        Assert.Empty((await owner.GetFromJsonAsync<JsonObject>("/api/jobs"))!["items"]!.AsArray());
+        var large = TaskJson.Replace("Implement invoice export.", new string('a', 8192 - Policy.Length + 1));
+        foreach (var output in new[]
+        {
+            Tasks(), PublishedTasks(receipt: ""), PublishedTasks(receipt: Receipt.Replace("https://github.com/", "file:///")),
+            PublishedTasks(receipt: Receipt.Replace("npm test passed 12 cases", "             ")),
+            PublishedTasks(receipt: Receipt.Replace("tip", "pending")), PublishedTasks(TaskJson + "," + large)
+        })
+        {
+            var card = Generator();
+            card["prompt"] = Policy + "Plan the changes.";
+            var run = await Start(owner, Request(card));
+            Succeed(node, JobId(run, 1), output);
+            service.Tick();
+            var detail = await ReadRun(owner, run);
+            Assert.Equal("Failed", Batch(detail)["state"]!.ToString());
+            Assert.Equal(1, detail["count"]!.GetValue<int>());
+        }
+    }
+}

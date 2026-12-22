@@ -87,7 +87,9 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, Work
             if (RequiredAgent is not null) draft = draft with { RequiredCapabilities = ["agent:" + RequiredAgent] };
             if (card.Generation is not null && IssueReview.Enabled(draft.Prompt))
                 IssueReview.Validate(draft);
-            plan.Add((card, card.Generation is null ? draft : draft with { Output = WorkflowTasks.OutputFor(draft.Prompt) }));
+            var output = card.Generation is not null ? WorkflowTasks.OutputFor(draft.Prompt) :
+                GitHubCheckpoints.Prefix(draft.Prompt) is not null ? GitHubCheckpoints.Evidence : null;
+            plan.Add((card, draft with { Output = output }));
         }
     }
 }

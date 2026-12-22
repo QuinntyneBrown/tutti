@@ -18,7 +18,7 @@ The planner reads local Markdown as data. Selected epics expand to open work plu
 
 **Review.** Owner POSTs to `/api/workflows/{runId}/tasks/{cardId}/approve` and `/dismiss` identify the stored list. The server uses the stored values for every decision. Approving sends the whole batch through the dispatch path. Dismissal is final for that batch. Same-action retries are harmless. A competing decision gets a conflict. The page retains the tasks if a request fails. Opening a review dismisses the last workflow confirmation. Transient refresh failures show an alert and retry after three seconds.
 
-**Durability.** WorkflowService serializes decisions and ticks. Each child has a fresh ID and deduplication key, depends on the parent and has no output schema or generator registration. LocalLedger.RecordBatch writes each child event and updates the batch conditionally from its prior state in one transaction. A failed write leaves the original state for a retry. Only the originating node has the registration. On restart it resumes waiting and review batches. WorkflowStore combines batch states and projected child jobs with the original graph to compute run status and counts. Leaving the factory removes all registrations.
+**Durability.** WorkflowService serializes decisions and ticks. Each child has a fresh ID and deduplication key, depends on the parent and has no generator registration. Ordinary children have no output schema. LocalLedger.RecordBatch writes each child event and updates the batch conditionally from its prior state in one transaction. A failed write leaves the original state for a retry. Only the originating node has the registration. On restart it resumes waiting and review batches. WorkflowStore combines batch states and projected child jobs with the original graph to compute run status and counts. Leaving the factory removes all registrations.
 
 ## Independent issue review
 
@@ -32,11 +32,30 @@ After a rejection the next implementation receives the prior change and actionab
 
 All transitions and any newly created jobs share the ledger transaction. Only the origin evaluates terminal jobs. The active list excludes unissued rows. The owner sees only the proposed next actions at review, while the attempt history retains links to past artifacts. The batch decides run status so a corrected failure cannot mask a later success. The default job timeout and the worker’s claim recovery policy still apply to each attempt.
 
+## GitHub publication checkpoints
+
+The [Software Development template](../../../workflows/software-development.workflow.json) applies the same publication policy to the original jobs and the implementation jobs they produce. The worker uses the authenticated GitHub account and the verified repository branch. Tutti grants no additional filesystem or network access.
+
+**Policy.** The first line `@github-checkpoints` opts a card into the contract. The block ends at a line containing `@task`. The text before that delimiter gives the owner's checkout, testing, publication and verification rules. The text after it describes one job. Both parts contain instructions. WorkflowDefinition validates the block during planning. Existing workflow files and ordinary text jobs retain their formats.
+
+**Progress.** An agent checks for publishable changes at least every 15 minutes of active implementation. A completed change goes to GitHub before the next independent change and before handoff. A failed check, access problem or conflict defers publication. The agent records the reason, preserves the work and retries after correction. Each push includes only intended commits after the repository checks run. The agent compares the remote tip with the commit or fetches the branch and checks ancestry after a concurrent push.
+
+**Evidence.** A marked job returns a nonempty `checkpoints` array with a summary per record. A marked generator returns `tasks` and `checkpoints`. Each record identifies the GitHub repository, branch, full commit ID, action, checks and verification method. A verified unchanged revision carries an explanation. The agent reports a blocker through the existing workflow failure object. JobWorker validates the answer against the job's JSON schema before recording success. Tutti checks the reported evidence. The agent performs the remote read. The contract adds no background Git writer or GitHub credentials. It does not measure elapsed work inside an agent.
+
+**Generated work.** WorkflowTasks rechecks the parent answer at the origin and prefixes the saved policy to each child before validating the whole list. The 8,192-character limit applies after expansion. A malformed record or an oversized task rejects the batch before any job enters the queue. The stored review and the queued draft contain the same instructions. The parent determines the child's output schema and access. A task cannot opt itself into a different contract.
+
+**Moving branches.** Parallel Epics keeps publication with the integrator. A valid review of a different revision cannot certify a submission. IssueReview sends the prior change to the implementer for a new check on the original repository ref. The ordinary correction limit applies and the dependency remains blocked. A failed review process retries the review. The final check still reads the integrated ref. No peer supplied value changes the repository or ref.
+
+![Publish a change and queue its follow-up jobs](diagrams/sequence-publication.png)
+
+![Refresh a submission after a push](diagrams/sequence-revision.png)
+
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |
 | --- | --- | --- |
 | [L2-093](../../../specs/L2.md#l2-093-jobs-from-workflow-tasks) | [L1-026](../../../specs/L1.md#l1-026-workflows) | The owner shall be able to mark a job as a task generator, turn its structured task list into follow-up jobs and follow the results in the same workflow. |
+| [L2-113](../../../specs/L2.md#l2-113-github-publication-checkpoints) | [L1-026](../../../specs/L1.md#l1-026-workflows) | The Software Development workflow shall instruct each agent to push ready changes to GitHub regularly and require a record of the remote revision and checks before accepting a job. |
 
 ## Diagrams
 
