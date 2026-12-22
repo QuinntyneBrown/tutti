@@ -336,3 +336,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 244 | [Document telemetry and commands in two simple tables](244-message-tables.md) | Slice | Open |
 | 245 | [Respect Windows Git credentials for publication](245-windows-git-credentials.md) | Slice | Completed |
 | 246 | [Protect active jobs and preserve interrupted checkouts](246-protect-interrupted-work.md) | Slice | Completed |
+| 248 | [Tutti recovery plan](248-tutti-recovery-plan.md) | Operations | Open |
