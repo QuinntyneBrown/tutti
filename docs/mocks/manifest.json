@@ -71,6 +71,26 @@
       ]
     },
     {
+      "id": "workspace",
+      "kind": "page",
+      "title": "Split workspace",
+      "not_applicable": {
+        "loading": "The host supplies all regions synchronously.",
+        "error": "Only projected content can fail to load."
+      },
+      "states": [
+        "default",
+        "resize",
+        "empty",
+        "about"
+      ],
+      "requirements": [
+        "L2-217",
+        "L2-055",
+        "L2-056"
+      ]
+    },
+    {
       "id": "workflows",
       "kind": "page",
       "title": "Workflows",

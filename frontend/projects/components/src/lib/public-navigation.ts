@@ -20,3 +20,5 @@ export * from './nearby-factories/nearby-factories';
 export * from './object-tree/object-tree';
 export * from './object-tree/selectable';
 export * from './splitter/splitter';
+export * from './split-workspace/split-workspace';
+export * from './status-strip/status-strip';

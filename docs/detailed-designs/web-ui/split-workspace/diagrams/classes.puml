@@ -1,0 +1,13 @@
+@startuml
+class SplitWorkspace {
+ navigationWidth: ModelSignal<number>
+ inspectorWidth: ModelSignal<number>
+}
+SplitWorkspace *-- "0..2" Splitter
+StatusStrip o-- "*" StatusEntry
+class StatusEntry {
+ id: string
+ priority: number
+ label: string
+}
+@enduml

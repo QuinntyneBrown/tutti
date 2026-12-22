@@ -1,6 +1,6 @@
 # 217 — Compose a resizable Tutti workspace and status strip
 
-**Status:** Open · **Type:** Slice · **Journey:** n/a · **Effort:** 3 days
+**Status:** Completed · **Type:** Slice · **Journey:** n/a · **Effort:** 3 days
 
 ## Goal
 
@@ -8,7 +8,7 @@ Let users adjust navigation and inspector widths and see ordered status informat
 
 ## Requirements
 
-- To be added (L2-NNN) — define the missing library behaviour during implementation.
+- [L2-217 — Split workspace and status strip](../specs/L2.md#l2-217-split-workspace-and-status-strip)
 - [L2-055 — Responsive layouts](../specs/L2.md#l2-055-responsive-layouts)
 - [L2-056 — Accessibility](../specs/L2.md#l2-056-accessibility)
 
@@ -16,7 +16,7 @@ Let users adjust navigation and inspector widths and see ordered status informat
 
 - [Tutti design system and app shell](../detailed-designs/web-ui/design-system-and-shell/README.md)
 - [Tutti component catalog](../design-system/README.md#components) and [visual examples](../design-system/index.html)
-- Detailed design for the additions is to be written during implementation.
+- [Magic Patterns · Tutti App](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=inrwktng5dXzmVfYAJq96m) · [Mocks](../mocks/pages/workspace/default.html) · [Catalog and API](../design-system/components/workspace.html) · [Detailed design](../detailed-designs/web-ui/split-workspace/README.md)
 
 ## Source and dependencies
 
@@ -36,15 +36,15 @@ Let users adjust navigation and inspector widths and see ordered status informat
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI)
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI)
+- [x] 4. HTML mocks match the design (UI)
+- [x] 5. Design system updated (UI)
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
-Track shared library work under Stream C. Review journey impact when implementing this slice.
+Stream C only. No routes or existing controls changed. The [host fixture](../../frontend/projects/components/src/lib/split-workspace/workspace-fixture.html) uses TopBar’s Lockup and puts About and licences in Dialog. The mock bar selects each static state from the design. [Acceptance tests](../../frontend/projects/components/src/lib/split-workspace/split-workspace.spec.ts) failed first on missing exports. Chromium checked the compiled fixture at 320 and 2560 px in both themes with reduced motion, arrow keys, dragging, overflow checks and no serious or critical axe findings.

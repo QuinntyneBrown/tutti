@@ -1,0 +1,25 @@
+<tutti-app-frame>
+  <tutti-top-bar factoryName="Studio" [themeToggle]="false" />
+  <main id="main">
+    <tutti-toolbar label="Workspace"><button (click)="about = true">About</button></tutti-toolbar>
+    <tutti-split-workspace [(navigationWidth)]="nav" [(inspectorWidth)]="inspector">
+      <section tuttiNavigation tutti-panel heading="Objects">job-42</section>
+      <article>Build preview · 12 files ready</article>
+      <aside tuttiInspector>
+        <tutti-tabs
+          label="Inspector"
+          selected="details"
+          idPrefix="inspector"
+          [tabs]="[{ id: 'details', label: 'Details', controls: 'details' }]"
+        />
+        <div role="tabpanel" id="details" aria-labelledby="inspector-details">Studio</div>
+      </aside>
+      <tutti-status-strip tuttiStatus [entries]="entries()" />
+    </tutti-split-workspace>
+  </main>
+</tutti-app-frame>
+<tutti-dialog heading="About Tutti" [(open)]="about">
+  Peer network for shared jobs.
+  <h3>Licences</h3>
+  Angular — MIT
+</tutti-dialog>

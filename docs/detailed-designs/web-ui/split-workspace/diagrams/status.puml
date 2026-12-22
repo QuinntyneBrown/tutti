@@ -1,0 +1,5 @@
+@startuml
+Host -> StatusStrip: Replace entries
+StatusStrip -> StatusStrip: Copy and sort by priority
+StatusStrip -> Browser: Render ordered labels
+@enduml

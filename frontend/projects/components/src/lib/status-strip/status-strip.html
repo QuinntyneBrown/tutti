@@ -1,0 +1,9 @@
+@if (ordered().length) {
+  <div role="status">
+    <ul class="status-strip">
+      @for (entry of ordered(); track entry.id) {
+        <li class="status-strip__entry">{{ entry.label }}</li>
+      }
+    </ul>
+  </div>
+}

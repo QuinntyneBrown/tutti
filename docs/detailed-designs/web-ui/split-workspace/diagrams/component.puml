@@ -1,0 +1,8 @@
+@startuml
+!include <C4/C4_Component>
+Component(work,"SplitWorkspace","Angular")
+Component(split,"Splitter","Angular")
+Component(strip,"StatusStrip","Angular")
+Rel(work,split,"Binds two positions")
+Rel(work,strip,"Projects status slot")
+@enduml

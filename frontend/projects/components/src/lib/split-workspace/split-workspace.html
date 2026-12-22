@@ -1,0 +1,29 @@
+<div class="workspace" [class.workspace--wide]="wide()">
+  <div class="workspace__pane" [style.width.px]="wide() ? navigation() : null">
+    <ng-content select="[tuttiNavigation]" />
+  </div>
+  @if (wide()) {
+    <tutti-splitter
+      label="Resize navigation"
+      [min]="min"
+      [max]="max"
+      [size]="navigation()"
+      (sizeChange)="navigationWidth.set($event)"
+    />
+  }
+  <div class="workspace__pane workspace__pane--work"><ng-content /></div>
+  @if (wide()) {
+    <!-- Splitter measures from the left. The inspector occupies the remaining pixels. -->
+    <tutti-splitter
+      label="Resize inspector"
+      [min]="available() - max"
+      [max]="available() - min"
+      [size]="available() - inspector()"
+      (sizeChange)="inspectorWidth.set(available() - $event)"
+    />
+  }
+  <div class="workspace__pane" [style.width.px]="wide() ? inspector() : null">
+    <ng-content select="[tuttiInspector]" />
+  </div>
+</div>
+<ng-content select="[tuttiStatus]" />

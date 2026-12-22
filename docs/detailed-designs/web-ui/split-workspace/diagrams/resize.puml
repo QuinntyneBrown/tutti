@@ -1,0 +1,6 @@
+@startuml
+actor User
+User -> Splitter: Move right 8 px
+Splitter -> SplitWorkspace: sizeChange(position)
+SplitWorkspace -> Host: inspectorWidthChange(width - position)
+@enduml

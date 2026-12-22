@@ -1,0 +1,6 @@
+@startuml
+!include <C4/C4_Container>
+Container(host,"Workspace host","Angular")
+Container(lib,"Tutti components","Angular")
+Rel(host,lib,"Projects content and supplies status")
+@enduml

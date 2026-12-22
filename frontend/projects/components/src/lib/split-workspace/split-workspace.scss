@@ -1,0 +1,21 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+.workspace {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.workspace--wide {
+  flex-direction: row;
+  gap: 0;
+}
+.workspace__pane {
+  min-width: 0;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.workspace--wide .workspace__pane--work {
+  flex: 1;
+}
