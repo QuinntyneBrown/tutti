@@ -276,3 +276,16 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 184 | [Schedule work from Jobs and Workflows](184-schedule-controls.md) | Slice | Completed |
 | 185 | [Preserve job retries when restarting with live streams](185-restart-with-live-streams.md) | Slice | Completed |
 | 186 | [Discover peers when multicast works in one direction](186-reciprocal-presence.md) | Bug | Completed |
+| 187 | [Troubleshoot and self-heal a Tutti factory](187-factory-troubleshooting.md) | Epic | Open |
+| 188 | [Explain why a computer cannot take work](188-factory-diagnostics.md) | Slice | Completed |
+| 189 | [Diagnose one-way discovery and blocked replies](189-mesh-path-check.md) | Slice | Completed |
+| 190 | [Restore discovery after Wi-Fi changes](190-mesh-recovery.md) | Slice | Completed |
+| 191 | [Resume stalled ledger transfers](191-sync-recovery.md) | Slice | Completed |
+| 192 | [Find native Codex under the Tutti service account](192-codex-discovery.md) | Slice | Completed |
+| 193 | [Detect expired agent sign-in before claiming work](193-agent-readiness.md) | Slice | Completed |
+| 194 | [Enforce Codex-only execution across workflows](194-codex-only-workflows.md) | Slice | Completed |
+| 195 | [Check workflow readiness before dispatch](195-workflow-preflight.md) | Slice | Completed |
+| 196 | [Guide owners through verified repairs](196-recovery-console.md) | Slice | Completed |
+| 197 | [Export a redacted troubleshooting timeline](197-recovery-audit.md) | Slice | Completed |
+| 198 | [Verify real work across three computers](198-three-node-canary.md) | Slice | Open |
+| 199 | [Require evidence before reporting a verification job passed](199-verification-evidence.md) | Slice | Completed |

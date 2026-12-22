@@ -1,0 +1,133 @@
+<tutti-page-layout backHref="/jobs" [factoryName]="factory.factory()?.name ?? null">
+  <div class="diagnostics">
+    <h1>Troubleshoot</h1>
+    <div class="diagnostics__actions">
+      <button tutti-button variant="primary" [disabled]="busy()" (click)="load('recheck')">
+        Recheck
+      </button>
+      <button
+        tutti-button
+        [disabled]="busy() || !report()?.member || report()?.mode !== 'connected'"
+        (click)="load('repair')"
+      >
+        Repair connection
+      </button>
+      <a tutti-button href="/api/diagnostics/export" download="tutti-report.json">Export report</a>
+    </div>
+    <p role="status">{{ busy() ? 'Checking computers…' : message() }}</p>
+    @if (problem()) {
+      <p role="alert">{{ problem() }} <button tutti-button (click)="load()">Refresh</button></p>
+    }
+    @if (report(); as r) {
+      <p>
+        Checked {{ r.at | date: 'medium' }} · Tutti {{ r.version }} · {{ r.mode }} ·
+        {{ r.interfaces.join(', ') }}
+      </p>
+      @if (r.affectedJob; as job) {
+        <p>
+          Checking <a [routerLink]="['/jobs', job.jobId]">{{ job.title }}</a> ·
+          {{ job.dependsOn.length }} predecessors
+        </p>
+      }
+      @if (r.lastSuccess) {
+        <p>Last peer announcement {{ r.lastSuccess | date: 'medium' }}</p>
+      }
+      @if (r.discovery === 'unknown') {
+        <p>No recent peer announcements. Other computers may still be members.</p>
+      }
+      @for (c of r.computers; track c.id) {
+        <article class="diagnostics__row">
+          <strong>{{ c.name }}{{ c.local ? ' · This computer' : '' }}</strong>
+          <span [class.diagnostics__success]="c.reason === 'ready'"
+            >{{ c.reason }} · {{ c.free }} free</span
+          >
+          <span class="diagnostics__meta"
+            >Tutti {{ c.version ?? 'version unknown' }} · {{ c.endpoint ? c.endpoint + ' · ' : '' }}
+            {{ c.seen | date: 'mediumTime' }} · {{ c.path?.reason ?? 'Local' }} ·
+            {{ c.capabilities.join(' · ') }}</span
+          >
+          @if (c.path; as path) {
+            <span class="diagnostics__meta"
+              >Group {{ (path.group | date: 'mediumTime') ?? 'unknown' }} · Direct
+              {{ (path.direct | date: 'mediumTime') ?? 'unknown' }} · Receipt
+              {{ (path.receipt | date: 'mediumTime') ?? 'unknown' }}</span
+            >
+          }
+          @if (advice(c)) {
+            <p>{{ advice(c) }}</p>
+            @if (!c.local) {
+              <button tutti-button (click)="copy(c)">Copy instructions</button>
+            }
+          }
+        </article>
+      }
+      <h2>Local agents</h2>
+      @for (p of r.profiles; track p.name) {
+        <p>
+          {{ p.name }} · {{ p.source }} · {{ p.version }} · {{ p.readiness }} ·
+          {{ p.checkedAt | date: 'mediumTime' }}
+        </p>
+      }
+      <h2>Sync and recovery</h2>
+      @for (s of r.sync; track s.peer + s.origin) {
+        <p>
+          Peer {{ s.peer }} · Origin {{ s.origin }} · {{ s.contiguous }} of {{ s.to }} ·
+          {{ s.retries }} retries · Last progress {{ s.progress | date: 'mediumTime' }}
+        </p>
+      } @empty {
+        <p>No pending ranges.</p>
+      }
+      @if (r.nextAttempt) {
+        <p>Next attempt {{ r.nextAttempt | date: 'mediumTime' }} · {{ r.attempts }} attempts</p>
+      }
+      @for (e of r.history.events.slice(-5); track $index) {
+        <p class="diagnostics__meta">{{ e.secondsAgo }}s ago · {{ e.code }} · {{ e.count }}</p>
+      }
+      <h2>Verify computers</h2>
+      <p>
+        Run one Codex job and three local Node.js assertions on each selected computer. Agent usage
+        may incur charges. Paused or incompatible workers will wait.
+      </p>
+      @for (c of r.computers; track c.id) {
+        <label class="diagnostics__row"
+          ><input
+            type="checkbox"
+            [checked]="selected().includes(c.id)"
+            (change)="select(c.id)"
+            [disabled]="!!active().length || !c.supportsCheck || !r.member"
+          />
+          {{ c.name }}{{ c.supportsCheck ? '' : ' · Update required' }}</label
+        >
+      }
+      <div class="diagnostics__actions">
+        <button
+          tutti-button
+          variant="primary"
+          [disabled]="busy() || !selected().length || !!active().length"
+          (click)="start()"
+        >
+          Start checks
+        </button>
+        @if (active().length) {
+          <button tutti-button (click)="cancel()">Cancel checks</button>
+        } @else if (unresolved().length) {
+          <button tutti-button [disabled]="busy()" (click)="start(true)">Retry unresolved</button>
+        }
+      </div>
+      <div aria-live="polite">
+        @for (c of checks(); track c.jobId) {
+          <article class="diagnostics__row">
+            <strong>{{ c.name }} · {{ c.agent }}</strong>
+            <a [routerLink]="['/jobs', c.jobId]">{{ c.status }}</a>
+            @if (c.duration !== undefined) {
+              <span>{{ c.duration }}s</span>
+            }
+            @if (c.reason) {
+              <p>{{ c.reason }}</p>
+            }
+          </article>
+        }
+      </div>
+    }
+  </div>
+</tutti-page-layout>

@@ -1,0 +1,11 @@
+@startuml
+participant WorkflowPage
+participant FactoryDiagnostics
+WorkflowPage -> FactoryDiagnostics: Preview
+FactoryDiagnostics --> WorkflowPage: evidence
+alt missing or stale
+WorkflowPage -> WorkflowPage: report reason
+else confirmed
+WorkflowPage -> WorkflowPage: publish result
+end
+@enduml

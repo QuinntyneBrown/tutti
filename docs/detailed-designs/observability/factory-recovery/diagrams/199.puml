@@ -1,0 +1,11 @@
+@startuml
+participant JobWorker
+participant IProcessRunner
+JobWorker -> IProcessRunner: Verify
+IProcessRunner --> JobWorker: evidence
+alt missing or stale
+JobWorker -> JobWorker: report reason
+else confirmed
+JobWorker -> JobWorker: publish result
+end
+@enduml

@@ -1,0 +1,11 @@
+@startuml
+participant DiagnosticsPage
+participant FactoryDiagnostics
+DiagnosticsPage -> FactoryDiagnostics: Snapshot
+FactoryDiagnostics --> DiagnosticsPage: evidence
+alt missing or stale
+DiagnosticsPage -> DiagnosticsPage: report reason
+else confirmed
+DiagnosticsPage -> DiagnosticsPage: publish result
+end
+@enduml

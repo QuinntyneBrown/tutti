@@ -18,6 +18,7 @@ public sealed class AntiEntropy(
     MeshSession session,
     PeerTable peers,
     TimeProvider time,
+    Api.RecoveryHistory history,
     ILogger<AntiEntropy> logger) : BackgroundService
 {
     public const int MaxBatchEvents = 1000;
@@ -26,7 +27,11 @@ public sealed class AntiEntropy(
     public static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(5);
 
     private readonly Lock _gate = new();
-    private readonly Dictionary<Guid, (long To, DateTimeOffset Until)> _open = [];
+    public sealed record RangeState(Guid Peer, Guid Origin, long Contiguous, long To, DateTimeOffset Progress, int Retries, DateTimeOffset Until);
+    private readonly Dictionary<Guid, RangeState> _open = [];
+    private readonly HashSet<(Guid Peer, Guid Origin)> _serving = [];
+    private readonly SemaphoreSlim _requestSlots = new(8, 8);
+    public RangeState[] Pending() { lock (_gate) return _open.Values.ToArray(); }
     private ActiveMesh? _attached;
 
     /// <summary>Each origin where <paramref name="theirs"/> is ahead of <paramref name="mine"/>.</summary>
@@ -78,10 +83,11 @@ public sealed class AntiEntropy(
     {
         lock (_gate)
         {
-            if (mesh is null || ReferenceEquals(mesh, _attached)) return;
+            if (ReferenceEquals(mesh, _attached)) return;
             _attached = mesh;
             _open.Clear();
         }
+        if (mesh is null) return;
         mesh.Messenger.Received += m => OnRequestAsync(mesh, m);
     }
 
@@ -95,8 +101,16 @@ public sealed class AntiEntropy(
         {
             lock (_gate)
             {
-                if (_open.TryGetValue(gap.Origin, out var open) && now < open.Until && open.To >= gap.From) continue;
-                _open[gap.Origin] = (gap.To, now + RequestTimeout);
+                _open.TryGetValue(gap.Origin, out var open);
+                var stalled = open is not null && open.Contiguous >= gap.From - 1;
+                if (stalled && now < open!.Until) continue;
+                if (open is null && _open.Count >= 128)
+                    _open.Remove(_open.MinBy(kv => kv.Value.Until).Key);
+                var retries = stalled ? Math.Min(open!.Retries + 1, 10) : 0;
+                if (retries > 0) history.Record("sync-retry", retries, received.Header.Sender);
+                var wait = RequestTimeout * (1 << Math.Min(retries, 3));
+                _open[gap.Origin] = new(received.Header.Sender, gap.Origin, gap.From - 1, gap.To,
+                    stalled ? open!.Progress : now, retries, now + wait);
             }
             var to = PeerEndpoint(received);
             _ = RequestAsync(mesh, received.Header.Sender, to, gap);
@@ -116,23 +130,28 @@ public sealed class AntiEntropy(
 
     private async Task RequestAsync(ActiveMesh mesh, Guid peer, IPEndPoint to, Gap gap)
     {
+        if (!_requestSlots.Wait(0)) return;
         try
         {
             var delivery = await mesh.Messenger.SendAsync(peer, to, new EventsRequest(gap.Origin, gap.From, gap.To), CancellationToken.None);
-            if (delivery != Delivery.Delivered) lock (_gate) _open.Remove(gap.Origin);
+            if (delivery != Delivery.Delivered) logger.LogDebug("Ledger request pending backoff for {Origin}", gap.Origin);
         }
         catch (Exception ex)
         {
-            lock (_gate) _open.Remove(gap.Origin);
             logger.LogDebug(ex, "Could not request events of {Origin}", gap.Origin);
         }
+        finally { _requestSlots.Release(); }
     }
 
     // A peer asks for events: answer in batches, without holding up the receive loop.
     private ValueTask OnRequestAsync(ActiveMesh mesh, ReceivedMessage received)
     {
         if (received.Message is EventsRequest request && request.FromSeq >= 1 && request.ToSeq >= request.FromSeq)
+        {
+            lock (_gate)
+                if (_serving.Count >= 4 || !_serving.Add((received.Header.Sender, request.Origin))) return ValueTask.CompletedTask;
             _ = ServeAsync(mesh, received.Header.Sender, received.From, request);
+        }
         return ValueTask.CompletedTask;
     }
 
@@ -140,12 +159,14 @@ public sealed class AntiEntropy(
     {
         try
         {
+            if (!ReferenceEquals(session.Current, mesh)) return;
             var events = store.Range(request.Origin, request.FromSeq, request.ToSeq, MaxServe);
             if (events.Count == 0) return;
             var batches = Split(events);
             logger.LogInformation("Served {Count} events of {Origin} to {Peer} in {Batches} batches", events.Count, request.Origin, peer, batches.Count);
             foreach (var batch in batches)
             {
+                if (!ReferenceEquals(session.Current, mesh)) break;
                 var outcome = await mesh.Transfers.SendAsync(peer, to, TransferKind.LedgerBatch, batch, CancellationToken.None);
                 if (outcome != TransferOutcome.Completed)
                 {
@@ -158,5 +179,6 @@ public sealed class AntiEntropy(
         {
             logger.LogWarning(ex, "Could not serve events of {Origin} to {Peer}", request.Origin, peer);
         }
+        finally { lock (_gate) _serving.Remove((peer, request.Origin)); }
     }
 }

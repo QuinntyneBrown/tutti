@@ -1,0 +1,9 @@
+@startuml
+class FactoryDiagnostics {
+ +Snapshot()
+}
+class PeerTable {
+ +Snapshot()
+}
+FactoryDiagnostics ..> PeerTable : reads
+@enduml

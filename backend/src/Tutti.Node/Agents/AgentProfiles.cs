@@ -33,19 +33,22 @@ public sealed record AgentProfile(string Name, IReadOnlyList<string> ArgumentTem
         "codex",
         ["exec", "-c", "approval_policy=\"never\"", "--sandbox", "workspace-write", "--skip-git-repo-check", "--model={model}", "--", "{prompt}"],
         null,
-        TimeSpan.FromSeconds(DefaultTimeoutSeconds)) { OptionalModel = true };
+        TimeSpan.FromSeconds(DefaultTimeoutSeconds))
+    { OptionalModel = true };
 
     public static AgentProfile Antigravity { get; } = new(
         "agy",
         ["--sandbox", "--mode", "auto", "--model={model}", "--print", "{prompt}"],
         null,
-        TimeSpan.FromSeconds(DefaultTimeoutSeconds)) { OptionalModel = true };
+        TimeSpan.FromSeconds(DefaultTimeoutSeconds))
+    { OptionalModel = true };
 
     public static AgentProfile Copilot { get; } = new(
         "copilot",
         ["--sandbox", "--assisted-approval", "--allow-tool=write", "--no-ask-user", "--silent", "--model={model}", "--prompt", "{prompt}"],
         null,
-        TimeSpan.FromSeconds(DefaultTimeoutSeconds)) { OptionalModel = true };
+        TimeSpan.FromSeconds(DefaultTimeoutSeconds))
+    { OptionalModel = true };
 
     public static IReadOnlyList<AgentProfile> FromConfiguration(IConfiguration configuration)
     {
@@ -72,7 +75,8 @@ public sealed record AgentProfile(string Name, IReadOnlyList<string> ArgumentTem
             };
         }
         // Default priority before the owner ranks the profiles.
-        return profiles.Values.OrderByDescending(p => p.Name == Codex.Name)
+        var allow = configuration["Tutti:AllowedAgents"]?.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        return profiles.Values.Where(p => allow is null || allow.Contains(p.Name, StringComparer.OrdinalIgnoreCase)).OrderByDescending(p => p.Name == Codex.Name)
             .ThenBy(p => p.Name is "agy" or "copilot")
             .ThenBy(p => p.Name, StringComparer.Ordinal).ToList();
     }
@@ -109,6 +113,19 @@ public sealed class AgentResolver(IProcessEnvironment env)
 {
     public string? EnvironmentPath(string name) => env.Get($"TUTTI_AGENT_{name.ToUpperInvariant()}_BIN");
 
+    public static bool DifferentWindowsAccount(string home, string path)
+    {
+        var owner = home.Replace('/', '\\').TrimEnd('\\');
+        var parent = owner.LastIndexOf('\\');
+        if (parent < 0 || !owner[..parent].EndsWith(@"\Users", StringComparison.OrdinalIgnoreCase)) return false;
+        var candidate = path.Replace('/', '\\');
+        return candidate.StartsWith(owner[..(parent + 1)], StringComparison.OrdinalIgnoreCase)
+            && !candidate.StartsWith(owner + "\\", StringComparison.OrdinalIgnoreCase);
+    }
+
+    public bool AccountMismatch(string? path) => OperatingSystem.IsWindows() && path != null &&
+        env.Get("USERPROFILE") is { } user && DifferentWindowsAccount(user, path);
+
     public string? Resolve(AgentProfile profile)
     {
         if (profile.ConfiguredPath is { } configured) return Existing(configured);
@@ -119,19 +136,48 @@ public sealed class AgentResolver(IProcessEnvironment env)
         return null;
     }
 
-    private static string? Existing(string path) => File.Exists(path) ? Path.GetFullPath(path) : null;
+    private static string? Existing(string path) =>
+        File.Exists(path) && (!OperatingSystem.IsWindows() || Path.GetExtension(path).ToLowerInvariant() is ".exe" or ".com")
+            ? Path.GetFullPath(path) : null;
+
+    public static IEnumerable<string> CodexFolders(string npm, bool arm)
+    {
+        var arch = arm ? "arm64" : "x64";
+        var target = (arm ? "aarch64" : "x86_64") + "-pc-windows-msvc";
+        var packages = Path.Combine(npm, "node_modules", "@openai");
+        var cli = Path.Combine(packages, "codex");
+        var native = "codex-win32-" + arch;
+        foreach (var root in new[] { Path.Combine(cli, "node_modules", "@openai", native), Path.Combine(packages, native), cli })
+            yield return Path.Combine(root, "vendor", target, "codex");
+    }
+
+    public string Source(string path)
+    {
+        if (path.Contains("node_modules", StringComparison.OrdinalIgnoreCase)) return "npm-native";
+        return PathFolders().Contains(Path.GetDirectoryName(path), OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal)
+            ? "path" : "user-install";
+    }
 
     private IEnumerable<string> PathFolders() =>
         (env.Get("PATH") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
     private IEnumerable<string> WellKnownFolders(string name)
     {
-        var home = env.Get("HOME") ?? env.Get("USERPROFILE");
+        var home = OperatingSystem.IsWindows() ? env.Get("USERPROFILE") ?? env.Get("HOME") : env.Get("HOME") ?? env.Get("USERPROFILE");
         if (string.IsNullOrEmpty(home)) yield break;
         yield return Path.Combine(home, ".local", "bin");
         yield return Path.Combine(home, $".{name}", "local");
         if (OperatingSystem.IsWindows())
         {
+            if (name == "codex")
+            {
+                var arm = System.Runtime.InteropServices.RuntimeInformation.OSArchitecture == System.Runtime.InteropServices.Architecture.Arm64;
+                if (env.Get("APPDATA") is { Length: > 0 } roaming)
+                    foreach (var dir in CodexFolders(Path.Combine(roaming, "npm"), arm)) yield return dir;
+                foreach (var root in PathFolders().Where(Path.IsPathFullyQualified))
+                    foreach (var dir in CodexFolders(root, arm)) yield return dir;
+                yield return Path.Combine(home, ".codex", "bin");
+            }
             if (env.Get("LOCALAPPDATA") is { Length: > 0 } local) yield return Path.Combine(local, "Programs", name);
         }
         else

@@ -41,6 +41,9 @@ The integrator also owns the shared files when they conflict: `docs/specs/L2.md`
 | 17 | [066 — Interface changes, sleep and wake](066-interface-changes-and-sleep.md) | 031, 056 |
 | 18 | [068 — Convergence under packet loss](068-packet-loss-convergence.md) | 065 |
 | 19 | [069 — Ledger retention and compaction](069-ledger-retention.md) | 045 |
+| 20 | [189 — Diagnose one-way discovery and blocked replies](189-mesh-path-check.md) | 188 |
+| 21 | [190 — Restore discovery after Wi-Fi changes](190-mesh-recovery.md) | 189 |
+| 22 | [191 — Resume stalled ledger transfers](191-sync-recovery.md) | 188 |
 
 ## Stream B — node, scheduling, job control, service
 
@@ -64,6 +67,12 @@ The integrator also owns the shared files when they conflict: `docs/specs/L2.md`
 | 16 | [076 — Structured logs and job audit](076-structured-logs-and-audit.md) | 050 |
 | 17 | [077 — Health and metrics](077-health-and-metrics.md) | 032, 014 |
 | 18 | [078 — Latency and idle resource benchmarks](078-latency-and-idle-benchmarks.md) | 068, 012 |
+| 19 | [188 — Explain why a computer cannot take work](188-factory-diagnostics.md) | — |
+| 20 | [192 — Find native Codex under the Tutti service account](192-codex-discovery.md) | 188 |
+| 21 | [193 — Detect expired agent sign-in before claiming work](193-agent-readiness.md) | 192 |
+| 22 | [194 — Enforce Codex-only execution across workflows](194-codex-only-workflows.md) | 193 |
+| 23 | [197 — Export a redacted troubleshooting timeline](197-recovery-audit.md) | 188 |
+| 24 | [199 — Require evidence before reporting a verification job passed](199-verification-evidence.md) | 193 |
 
 ## Stream C — UI
 
@@ -78,5 +87,8 @@ The integrator also owns the shared files when they conflict: `docs/specs/L2.md`
 | 7 | [067 — Mesh banners and the offline state](067-mesh-banners.md) | 051, 042, 030 |
 | 8 | [079 — Responsive layouts](079-responsive-layouts.md) | 051, 052, 026 |
 | 9 | [080 — Accessibility audit](080-accessibility-audit.md) | 079 |
+| 10 | [195 — Check workflow readiness before dispatch](195-workflow-preflight.md) | 188, 194 |
+| 11 | [196 — Guide owners through verified repairs](196-recovery-console.md) | 190, 191, 193 |
+| 12 | [198 — Verify real work across three computers](198-three-node-canary.md) | 195, 196, 197, 199 |
 
 [002 — Verify the permanent issues host on macOS](002-verify-issues-host-on-macos.md) needs a person at the Mac, and is outside the streams.

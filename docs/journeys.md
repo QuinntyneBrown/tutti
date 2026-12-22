@@ -9,22 +9,22 @@
 | J05 | Configure this computer | Set name, slots, job kinds, labels and agent priority | 15 | 100% |
 | J06 | Consent to accept jobs | Owner allows or pauses agent work on their computer | 2.5 | 100% |
 | J07 | Submit a job | Queue a prompt with automatic or manual title and kind, returning any active duplicate | 24.5 | 100% |
-| J08 | Run a job on a free computer | Capable peer claims job and runs Claude Code, Codex, Antigravity or Copilot in an isolated workspace | 20 | 100% |
+| J08 | Run a job on a free computer | Capable peer claims job and runs Claude Code, Codex, Antigravity or Copilot in an isolated workspace, check sign-in before claims | 22 | 100% |
 | J09 | Watch the job board live | See jobs move through Blocked, Queued, Running and Done in real time, search, filter | 26.5 | 100% |
 | J10 | Follow a job's live output | Stream output and read job details and prompts on any screen | 10 | 100% |
 | J11 | Cancel or retry a job | Stop a queued or running job, or rerun a failed one | 5 | 100% |
 | J12 | Run a multi-stage pipeline | Spec, design, implement, test, review run in order unattended | 6 | 100% |
 | J13 | See the factory's computers | View computers on the network ring and table: capabilities, load, latency, online status even with one-way multicast | 8.5 | 100% |
 | J14 | Recover interrupted jobs | Jobs on crashed or vanished computers retry within attempt limit | 5.5 | 100% |
-| J15 | Stay in sync through network drops | Keep working offline, sleep or partitioned; reconcile on reconnect | 19 | 100% |
-| J16 | Install the node service | Run Tutti as a background service on Windows, macOS and Linux and restart it while following jobs | 17.5 | 100% |
-| J17 | Diagnose the factory | Read structured logs, job audit, health and metrics | 9 | 100% |
+| J15 | Stay in sync through network drops | Keep working offline, sleep or partitioned; reconcile on reconnect, repair one-way links and stalled sync | 26 | 100% |
+| J16 | Install the node service | Run Tutti as a background service on Windows, macOS and Linux and restart it while following jobs, locate native Windows Codex | 19.5 | 100% |
+| J17 | Diagnose the factory | Read structured logs, job audit, health and metrics, diagnose blockers, export evidence and verify three workers | 23 | 87% |
 | J18 | Connect a client program | Owner creates, names, renames and revokes client tokens under Clients & network; a client signs in with its token | 7.5 | 100% |
 | J19 | Run jobs from a client program | Client submits through the jobs endpoint with an output format, schema and time limit, reads the output, cancels; sees only its own jobs; the Jobs page and the job's page show the client, its key and why no computer can take a job | 19 | 100% |
 | J20 | Follow a client's job live | Event stream with the token in the header or address, resumed without missing events, or a signed callback when the job ends, retried, with its attempts on the job's page | 13 | 100% |
 | J21 | Use Tutti from a phone, tablet or another computer | Owner turns on home network access; devices reach Tutti at the Mac's network name over a trusted certificate, from allowed web apps that can report sign-in failures | 15 | 100% |
 | J22 | Run jobs with the tutti command | Submit, follow, wait for and cancel jobs from a terminal | 8 | 100% |
 | J23 | Build a client from the docs | Client API reference and tested examples for curl, Node.js and Python | 7 | 100% |
-| J24 | Build and run a workflow | Connect jobs, follow runs, save templates, upload and download workflows, draft shared and per-job inputs locally, manage loops and review or queue generated jobs | 21 | 100% |
+| J24 | Build and run a workflow | Connect jobs, follow runs, save templates, upload and download workflows, draft shared and per-job inputs locally, manage loops and review or queue generated jobs, check readiness and require one agent | 27 | 100% |
 | J25 | Download job artifacts | Retrieve published files from a job or its workflow run | 3 | 100% |
 | J26 | Schedule jobs and workflows | Choose a date, repeat hourly or weekly, review schedules and stop future work from Jobs or Workflows | 6 | 100% |

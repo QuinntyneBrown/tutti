@@ -1,0 +1,11 @@
+@startuml
+participant AgentRegistry
+participant IProcessRunner
+AgentRegistry -> IProcessRunner: ProbeAllAsync
+IProcessRunner --> AgentRegistry: evidence
+alt missing or stale
+AgentRegistry -> AgentRegistry: report reason
+else confirmed
+AgentRegistry -> AgentRegistry: publish result
+end
+@enduml

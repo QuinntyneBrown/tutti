@@ -25,6 +25,7 @@
     @case ('ready') {
       @if (job(); as j) {
         <div class="job-detail__eyebrow">
+          <a routerLink="/diagnostics" [queryParams]="{jobId:j.jobId}">Troubleshoot</a>
           <tutti-kind-tag [kind]="j.draft.kind" />
           <tutti-status-label [status]="cancelPending() ? 'Cancelling' : j.status" />
           @if (priority() !== 'normal') {

@@ -1,0 +1,11 @@
+@startuml
+participant AgentResolver
+participant IProcessEnvironment
+AgentResolver -> IProcessEnvironment: Resolve
+IProcessEnvironment --> AgentResolver: evidence
+alt missing or stale
+AgentResolver -> AgentResolver: report reason
+else confirmed
+AgentResolver -> AgentResolver: publish result
+end
+@enduml

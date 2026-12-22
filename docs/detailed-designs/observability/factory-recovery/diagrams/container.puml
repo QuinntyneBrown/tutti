@@ -1,0 +1,8 @@
+@startuml
+!include <C4/C4_Container>
+Container(u,"Owner app","Angular")
+Container(n,"Node","ASP.NET Core")
+ContainerDb(db,"Ledger","SQLite")
+Rel(u,n,"Local session","HTTPS")
+Rel(n,db,"Reads job evidence")
+@enduml

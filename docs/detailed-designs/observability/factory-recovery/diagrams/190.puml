@@ -1,0 +1,11 @@
+@startuml
+participant NetworkChangeMonitor
+participant AnnounceSignal
+NetworkChangeMonitor -> AnnounceSignal: Rejoin
+AnnounceSignal --> NetworkChangeMonitor: evidence
+alt missing or stale
+NetworkChangeMonitor -> NetworkChangeMonitor: report reason
+else confirmed
+NetworkChangeMonitor -> NetworkChangeMonitor: publish result
+end
+@enduml

@@ -134,4 +134,48 @@ public sealed class CapabilityMatchingTests : IAsyncDisposable
         Assert.Contains("agent:claude", caps);
         Assert.Contains("tool:git", caps);
     }
+
+    // L2-111. Each check stays on the selected identity, including while it is paused.
+    [Fact]
+    public async Task Three_selected_computers_supply_independent_verified_results()
+    {
+        var nodes = new[] { Node("a", Studio), Node("b", Studio), Node("c", Studio) };
+        var ids = nodes.Select(n => n.Services.GetRequiredService<LocalLedger>().NodeId).ToArray();
+        foreach (var n in nodes)
+        {
+            var bin = Directory.CreateDirectory(Path.Combine(n.DataDirectory, "tools")).FullName;
+            foreach (var tool in new[] { "node", "codex" }) File.WriteAllText(Path.Combine(bin, tool + (OperatingSystem.IsWindows() ? ".exe" : "")), "");
+            n.Services.GetRequiredService<FakeEnvironment>().Variables["PATH"] = bin;
+            n.Services.GetRequiredService<FakeProcessRunner>().Script = (s, _) => Task.FromResult(s.Arguments.Contains("-e")
+                ? FakeProcessRunner.Exit(0, $"fixture-v1:{s.Arguments.Last()}:3:3") : FakeProcessRunner.Exit(0, "Logged in"));
+            await n.Services.GetRequiredService<Tutti.Node.Agents.AgentRegistry>().ProbeAllAsync(default);
+            n.Services.GetRequiredService<FakeAgentRunner>().Script = (req, _) =>
+            {
+                File.WriteAllText(Path.Combine(req.WorkingDirectory, ".tutti-output"), "TUTTI_OK\nReview complete");
+                return Task.FromResult<(IReadOnlyList<string>, Tutti.Node.Seams.AgentRunResult)>(([], new(0, false)));
+            };
+            using var owner = await n.CreateSessionClientAsync();
+            (await owner.PutAsJsonAsync("/api/node/settings", new { accepting = n != nodes[2] })).EnsureSuccessStatusCode();
+        }
+        await Advance(TimeSpan.FromSeconds(6));
+        using var client = await nodes[0].CreateSessionClientAsync();
+        var result = await client.PostAsJsonAsync("/api/diagnostics/verify", new { nodes = ids, agent = "codex" });
+        result.EnsureSuccessStatusCode();
+        var jobs = (await result.Content.ReadFromJsonAsync<JsonArray>())!.Select(x => x!["jobId"]!.GetValue<Guid>()).ToArray();
+        await Advance(TimeSpan.FromSeconds(8));
+        Assert.Equal(JobStatus.Queued, Job(nodes[0], jobs[2]).Status);
+        using var last = await nodes[2].CreateSessionClientAsync();
+        (await last.PutAsJsonAsync("/api/node/settings", new { accepting = true })).EnsureSuccessStatusCode();
+        await Advance(TimeSpan.FromSeconds(10));
+        for (int i = 0; i < 3; i++)
+        {
+            var job = Job(nodes[0], jobs[i]);
+            Assert.Equal(ids[i], job.Node);
+            Assert.Equal(JobStatus.Succeeded, job.Status);
+            Assert.Single(nodes[i].Services.GetRequiredService<FakeAgentRunner>().Runs);
+        }
+        var timeline = await client.GetStringAsync("/api/diagnostics/export");
+        Assert.Contains("job-succeeded", timeline);
+        Assert.DoesNotContain(ids[0].ToString(), timeline);
+    }
 }

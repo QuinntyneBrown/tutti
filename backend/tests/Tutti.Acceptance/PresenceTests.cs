@@ -250,4 +250,28 @@ public sealed class PresenceTests : IAsyncDisposable
         await TestNode.Eventually(() => StatusOf(b, a).Result == "offline", timeoutMs: 2000);
         Assert.Empty(await Peers(a));
     }
+
+    // L2-102, L2-103. Authenticated traffic in one direction is distinct from a group receipt.
+    [Fact]
+    public async Task Path_report_and_bounded_recovery_follow_the_link()
+    {
+        _network.DropMulticastWhen = (from, to) => from == "b" && to == "a";
+        var a = Node("a", Studio);
+        var b = Node("b", Studio);
+        using var client = await a.CreateSessionClientAsync();
+        await Advance(TimeSpan.FromSeconds(6));
+        var report = await client.GetFromJsonAsync<JsonObject>("/api/diagnostics");
+        Assert.Equal("direct-only", report!["computers"]![1]!["path"]!["reason"]!.GetValue<string>());
+        _network.DropWhen = (_, _) => true;
+        await Advance(TimeSpan.FromSeconds(90), 250);
+        var monitor = a.Services.GetRequiredService<NetworkChangeMonitor>();
+        Assert.Equal(3, monitor.Attempts);
+        Assert.True(monitor.NextAttempt > _time.GetUtcNow());
+        _network.DropWhen = null;
+        _network.DropMulticastWhen = null;
+        await Advance(TimeSpan.FromSeconds(10));
+        Assert.Equal(0, monitor.Attempts);
+        Assert.Equal("online", await StatusOf(a, b));
+        Assert.Contains("recovered", await client.GetStringAsync("/api/diagnostics/export"));
+    }
 }

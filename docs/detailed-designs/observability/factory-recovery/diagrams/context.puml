@@ -1,0 +1,8 @@
+@startuml
+!include <C4/C4_Context>
+Person(o,"Owner")
+System(t,"Tutti","Worker diagnosis and recovery")
+System_Ext(w,"Peer","Other factory member")
+Rel(o,t,"Checks readiness")
+Rel(t,w,"Exchanges authenticated presence")
+@enduml

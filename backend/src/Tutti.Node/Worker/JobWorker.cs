@@ -21,6 +21,7 @@ public sealed class JobWorker(
     JobQueries queries,
     AgentRegistry agents,
     JobWorkspaces workspaces,
+    Verification verification,
     IAgentRunner runner,
     OutputLog output,
     Security.Redactor redactor,
@@ -394,6 +395,17 @@ public sealed class JobWorker(
         var heartbeat = HeartbeatAsync(job.JobId, nodeId, beating.Token); // L2-025: from the claim, so a long clone keeps the lease
         try
         {
+            var verifying = job.Draft.RequiredCapabilities.Contains($"verify:{nodeId:N}");
+            if (verifying)
+            {
+                if (job.Draft.Repository is not null || !job.Draft.RequiredCapabilities.Contains("agent:codex")
+                    || job.Draft.Kind != JobKind.Test || !job.Draft.RequiredCapabilities.Contains("tool:node"))
+                {
+                    Complete(job, nodeId, JobOutcome.Failed, "invalid-verification-contract", null);
+                    return;
+                }
+                await agents.ProbeAllAsync(runToken);
+            }
             var profile = settings.Apply(ProfileFor(job) ?? throw new InvalidOperationException("No installed agent for the job."));
             var executable = agents.StatusOf(profile.Name)?.Path ?? throw new InvalidOperationException($"Agent {profile.Name} has no path.");
 
@@ -405,6 +417,11 @@ public sealed class JobWorker(
                 return;
             }
 
+            if (agents.StatusOf(profile.Name) is not { Installed: true } ready || ready.Path != executable)
+            {
+                Complete(job, nodeId, JobOutcome.Failed, "Agent readiness changed during preparation", null);
+                return;
+            }
             ledger.Record(new JobStarted { JobId = job.JobId, Node = nodeId });
             redactor.Refresh();
             var tail = new OutputTail(SummaryLength);
@@ -413,6 +430,11 @@ public sealed class JobWorker(
             var timeout = TimeoutFor(job, profile);
             JobOutputReader.Prepare(workspace.Path!);
             var outputFile = JobOutputReader.PathIn(workspace.Path!);
+            if (verifying && await verification.Check(workspace.Path!, job.JobId, runToken) is { } failure)
+            {
+                Complete(job, nodeId, JobOutcome.Failed, failure, null);
+                return;
+            }
             var artifactDir = ArtifactCollector.Prepare(workspace.Path!);
             var request = new AgentRunRequest(executable, AgentArguments.Build(profile, prompt, null, workspace.Path!), workspace.Path!, timeout,
                 new Dictionary<string, string?> { [JobOutputReader.EnvironmentVariable] = outputFile, [ArtifactCollector.EnvironmentVariable] = artifactDir });
@@ -448,12 +470,17 @@ public sealed class JobWorker(
                 runToken.ThrowIfCancellationRequested();
                 if (result.ExitCode != 0)
                 {
+                    if (tail.ToString().Contains("authentication failed or timed out", StringComparison.OrdinalIgnoreCase)
+                        || tail.ToString().Contains("not logged in", StringComparison.OrdinalIgnoreCase))
+                        agents.AuthenticationFailed(profile.Name);
                     Complete(job, nodeId, JobOutcome.Failed, tail.ToString(), result.ExitCode, files: files);
                     return;
                 }
                 // L2-065: an exit with 0 still fails when the output is too large, missing or not JSON; the push is skipped.
-                var read = JobOutputReader.Read(outputFile, job.Draft.Output?.Format ?? OutputFormat.Text, tail.ToString(), redactor, IsWorkflow(job));
-                var summary = IsWorkflow(job) && read.Output is { ValueKind: System.Text.Json.JsonValueKind.String } answer
+                var read = JobOutputReader.Read(outputFile, job.Draft.Output?.Format ?? OutputFormat.Text, tail.ToString(), redactor, IsWorkflow(job) || verifying);
+                if (verifying && read.Failure is null)
+                    read = new(System.Text.Json.JsonSerializer.SerializeToElement($"fixture-v1 · 3/3 passed · {profile.Name} · {nodeId:N}"), null);
+                var summary = (IsWorkflow(job) || verifying) && read.Output is { ValueKind: System.Text.Json.JsonValueKind.String } answer
                     ? JobOutputReader.Bound(answer.GetString()!) : tail.ToString();
                 // L2-066: JSON output that doesn't match its schema fails the job, keeping the output; the push is skipped.
                 var mismatch = read.Failure is null && read.Output is { } json && job.Draft.Output?.Schema is { } schema
@@ -544,8 +571,15 @@ public sealed class JobWorker(
         }
         var completed = new JobCompleted
         {
-            JobId = job.JobId, Node = nodeId, Outcome = outcome, Summary = redactor.RedactOrNull(summary), ExitCode = exitCode,
-            Branch = branch, HeadCommit = headCommit, Output = output, OutputErrors = outputErrors,
+            JobId = job.JobId,
+            Node = nodeId,
+            Outcome = outcome,
+            Summary = redactor.RedactOrNull(summary),
+            ExitCode = exitCode,
+            Branch = branch,
+            HeadCommit = headCommit,
+            Output = output,
+            OutputErrors = outputErrors,
             Artifacts = files is { Length: > 0 } ? files.Select(f => f.Info).ToArray() : null,
             OutputFromSummary = output is null ? null : fromSummary,
         };

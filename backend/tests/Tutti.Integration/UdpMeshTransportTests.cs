@@ -47,7 +47,9 @@ public class UdpMeshTransportTests
         using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(10));
 
         a.Rebind(Loopback.Interfaces); // isolated, then an interface appears
-        b.Rebind(Loopback.Interfaces); // the same interface again, as after waking from sleep
+        // L2-103. Rapid address changes can arrive before the old sockets finish closing.
+        for (var i = 0; i < 30; i++)
+            b.Rebind(Loopback.Interfaces);
 
         var receivedByB = ReadUntil(b, "after rebind"u8.ToArray(), stop.Token);
         await a.SendMulticastAsync("after rebind"u8.ToArray(), stop.Token);

@@ -22,17 +22,62 @@ public sealed class NetworkChangeMonitor(
     /// <summary>How long to wait for a burst of events to end, so the address has settled.</summary>
     public static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(500);
 
+    private int _attempt;
+    private long _next;
+    public DateTimeOffset? NextAttempt
+    {
+        get
+        {
+            var ticks = Interlocked.Read(ref _next);
+            return ticks > 0 ? new DateTimeOffset(ticks, TimeSpan.Zero) : null;
+        }
+        private set => Interlocked.Exchange(ref _next, value?.UtcTicks ?? 0);
+    }
+    public int Attempts => _attempt;
+    public bool Request() => _queue.Writer.TryWrite(NetworkEventKind.AddressChanged);
+
+    private async Task Watch(CancellationToken token)
+    {
+        var peers = services.GetRequiredService<PeerTable>();
+        var factory = services.GetRequiredService<Factory.CurrentFactory>();
+        var history = services.GetRequiredService<Api.RecoveryHistory>();
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(5), time);
+        while (await timer.WaitForNextTickAsync(token))
+        {
+            var known = peers.Snapshot();
+            if (factory.Membership is null || status.Current.Mode != MeshModes.Connected ||
+                known.Count == 0 || known.Any(p => p.Status != PeerStatus.Offline))
+            {
+                if (_attempt > 0 && known.Any(p => p.Status == PeerStatus.Online))
+                    history.Record("recovered", _attempt);
+                _attempt = 0;
+                NextAttempt = null;
+                continue;
+            }
+            var now = time.GetUtcNow();
+            if (NextAttempt > now) continue;
+            if (_attempt >= 3) _attempt = 0;
+            _attempt++;
+            NextAttempt = now.AddSeconds((_attempt == 3 ? 300 : 10 * _attempt) + Random.Shared.Next(1, 5));
+            history.Record("renew-membership", _attempt);
+            if (factory.Membership is null) continue;
+            Request();
+        }
+    }
+
     private readonly Channel<NetworkEventKind> _queue = Channel.CreateUnbounded<NetworkEventKind>();
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         void OnEvent(NetworkEventKind kind) => _queue.Writer.TryWrite(kind);
+        using var watch = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
         try { events.Occurred += OnEvent; }
         catch (Exception ex) when (ex is System.Net.NetworkInformation.NetworkInformationException or PlatformNotSupportedException)
         {
             logger.LogWarning(ex, "Network change notifications are unavailable; the node will not rebind after a network change");
             return;
         }
+        var monitor = Watch(watch.Token);
         try
         {
             while (await _queue.Reader.WaitToReadAsync(stoppingToken))
@@ -48,6 +93,8 @@ public sealed class NetworkChangeMonitor(
         finally
         {
             events.Occurred -= OnEvent;
+            watch.Cancel();
+            try { await monitor; } catch (OperationCanceledException) { }
         }
     }
 

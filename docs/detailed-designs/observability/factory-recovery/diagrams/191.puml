@@ -1,0 +1,11 @@
+@startuml
+participant AntiEntropy
+participant LedgerStore
+AntiEntropy -> LedgerStore: Digest
+LedgerStore --> AntiEntropy: evidence
+alt missing or stale
+AntiEntropy -> AntiEntropy: report reason
+else confirmed
+AntiEntropy -> AntiEntropy: publish result
+end
+@enduml

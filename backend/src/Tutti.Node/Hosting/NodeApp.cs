@@ -82,6 +82,7 @@ public static class NodeApp
         builder.Services.AddSingleton<IProcessEnvironment, SystemEnvironment>();
         builder.Services.AddSingleton<AgentResolver>();
         builder.Services.AddSingleton<AgentRegistry>();
+        builder.Services.AddSingleton<Verification>();
         builder.Services.AddHostedService<AgentProbeService>();
         // L2-029: job workspaces.
         builder.Services.AddSingleton<IWorkspaceProvider, WorkspaceProvider>();
@@ -114,7 +115,8 @@ public static class NodeApp
         builder.Services.AddSingleton<INetworkInterfaces, SystemNetworkInterfaces>();
         builder.Services.AddSingleton<INetworkEvents, SystemNetworkEvents>(); // L2-044
         builder.Services.AddSingleton<Tutti.Node.Presence.AnnounceSignal>();
-        builder.Services.AddHostedService<NetworkChangeMonitor>();
+        builder.Services.AddSingleton<NetworkChangeMonitor>();
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<NetworkChangeMonitor>());
         builder.Services.AddSingleton<MeshNetworkStatus>();
         builder.Services.AddHostedService<MeshNetworkStartup>();
         builder.Services.AddSingleton<IMeshTransport>(sp => UdpMeshTransport.Open(
@@ -145,7 +147,10 @@ public static class NodeApp
         builder.Services.AddSingleton<RemoteEventGate>();
         builder.Services.AddSingleton<LedgerReplicator>();
         builder.Services.AddHostedService(sp => sp.GetRequiredService<LedgerReplicator>());
-        builder.Services.AddHostedService<AntiEntropy>(); // L2-017
+        builder.Services.AddSingleton<AntiEntropy>();
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<AntiEntropy>());
+        builder.Services.AddSingleton<FactoryDiagnostics>();
+        builder.Services.AddSingleton<RecoveryHistory>(); // L2-017
         builder.Services.AddHostedService<Workflows.WorkflowScheduler>();
         builder.Services.AddHostedService<LedgerCompaction>(); // L2-019
         builder.Services.AddHostedService<Tutti.Node.Presence.PresenceService>();
@@ -174,7 +179,7 @@ public static class NodeApp
         app.UseMiddleware<WebOriginCheck>(); // L2-078: a client's own web app origins
         app.UseStaticFiles(new StaticFileOptions { FileProvider = new ShellHidingFileProvider(files) });
 
-        app.MapGroup("/api").MapNodeEndpoints().MapJobEndpoints().MapWorkflowEndpoints().MapEventEndpoints().MapFactoryEndpoints().MapClientTokenEndpoints().MapClientEndpoints().MapNetworkEndpoints();
+        app.MapGroup("/api").MapNodeEndpoints().MapDiagnostics().MapJobEndpoints().MapWorkflowEndpoints().MapEventEndpoints().MapFactoryEndpoints().MapClientTokenEndpoints().MapClientEndpoints().MapNetworkEndpoints();
         app.MapFallback("/api/{**path}", () => Results.NotFound());
 
         // L2-042 AC2: "/" and any other path is a client-side route, so it gets the app shell.

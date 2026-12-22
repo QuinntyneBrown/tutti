@@ -8,7 +8,7 @@ internal sealed class GroupReceipts(TimeProvider time)
 {
     private readonly Dictionary<Guid, (DateTimeOffset Seen, DateTimeOffset Replied)> _recent = [];
 
-    private static uint Prefix(Guid id) => BinaryPrimitives.ReadUInt32BigEndian(id.ToByteArray(bigEndian: true));
+    internal static uint Prefix(Guid id) => BinaryPrimitives.ReadUInt32BigEndian(id.ToByteArray(bigEndian: true));
 
     public bool ShouldReply(Guid peer, Announce announcement, Guid self)
     {

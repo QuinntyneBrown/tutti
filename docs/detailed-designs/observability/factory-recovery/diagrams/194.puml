@@ -1,0 +1,11 @@
+@startuml
+participant WorkflowDefinition
+participant JobWorker
+WorkflowDefinition -> JobWorker: Plan
+JobWorker --> WorkflowDefinition: evidence
+alt missing or stale
+WorkflowDefinition -> WorkflowDefinition: report reason
+else confirmed
+WorkflowDefinition -> WorkflowDefinition: publish result
+end
+@enduml

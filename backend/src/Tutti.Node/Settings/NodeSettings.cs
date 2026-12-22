@@ -314,7 +314,7 @@ public sealed class NodeSettingsStore(
 /// installed agent, <c>tool:git</c>, <c>tool:dotnet</c> and <c>tool:node</c> when found on <c>PATH</c>, and
 /// <c>label:&lt;label&gt;</c> for each label the owner added.
 /// </summary>
-public sealed class NodeCapabilities(AgentRegistry agents, NodeSettingsStore settings, IProcessEnvironment env)
+public sealed class NodeCapabilities(AgentRegistry agents, NodeSettingsStore settings, IProcessEnvironment env, CurrentNode node)
 {
     public static readonly string[] Tools = ["git", "dotnet", "node"];
 
@@ -325,6 +325,7 @@ public sealed class NodeCapabilities(AgentRegistry agents, NodeSettingsStore set
     [
         OperatingSystemCapability,
         .. agents.Capabilities,
+        .. node.Identity is { } self ? new[] { $"verify:{self.NodeId:N}" } : Array.Empty<string>(),
         .. Tools.Where(OnPath).Select(t => $"tool:{t}"),
         .. settings.Current.Labels.Select(l => $"label:{l}"),
     ];

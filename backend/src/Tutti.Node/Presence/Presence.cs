@@ -44,7 +44,26 @@ public sealed class PeerTable(TimeProvider time, IRealtimeNotifier notifier)
     public Func<IReadOnlyCollection<Guid>> Skewed { get; set; } = () => [];
 
     /// <summary>Records an authenticated Announce: the peer is online at once (L2-009 AC2).</summary>
-    public void Seen(Guid sender, IPEndPoint from, Announce announce)
+    private readonly Dictionary<Guid, (DateTimeOffset? Group, DateTimeOffset? Direct, DateTimeOffset? Receipt)> _paths = [];
+
+    public object PathEvidence(Guid peer)
+    {
+        lock (_gate)
+        {
+            var (group, direct, receipt) = _paths.GetValueOrDefault(peer);
+            bool Fresh(DateTimeOffset? at) => at.HasValue && time.GetUtcNow() - at.Value < SuspectAfter;
+            return new
+            {
+                group,
+                direct,
+                receipt,
+                reason = Fresh(group) && Fresh(receipt) ? "reciprocal" :
+                Fresh(direct) && !Fresh(group) ? "direct-only" : Fresh(group) ? "return-unknown" : "unknown"
+            };
+        }
+    }
+
+    public void Seen(Guid sender, IPEndPoint from, Announce announce, bool group = true, bool receipt = false)
     {
         var endpoint = announce.Endpoint.Address.Equals(IPAddress.Any) ? new IPEndPoint(from.Address, announce.Endpoint.Port) : announce.Endpoint;
         var peer = new Peer(sender, announce.NodeName, PeerStatus.Online, endpoint.Address.ToString(), endpoint.Port, announce.ProtocolVersion,
@@ -53,6 +72,8 @@ public sealed class PeerTable(TimeProvider time, IRealtimeNotifier notifier)
         bool changed;
         lock (_gate)
         {
+            var path = _paths.GetValueOrDefault(sender);
+            _paths[sender] = (group ? peer.LastSeen : path.Group, group ? path.Direct : peer.LastSeen, receipt ? peer.LastSeen : path.Receipt);
             changed = !_peers.TryGetValue(sender, out var old) || !SameView(old, peer);
             _peers[sender] = peer;
         }
@@ -127,6 +148,7 @@ public sealed class PeerTable(TimeProvider time, IRealtimeNotifier notifier)
         {
             if (_peers.Count == 0) return;
             _peers.Clear();
+            _paths.Clear();
         }
         notifier.Publish(Scope);
     }
@@ -169,7 +191,7 @@ public sealed class LocalAnnouncement(CurrentNode current, Settings.NodeCapabili
             current.Identity?.Name ?? Environment.MachineName,
             EnvelopeLayout.ProtocolVersion,
             endpoint,
-            capabilities.All,  // L2-022
+            [.. capabilities.All, "tutti:" + HealthReport.Version],  // L2-102
             slots,
             Math.Max(0, slots - running.Count),
             settings.Current.Accepting, // L2-024 AC1
@@ -276,7 +298,8 @@ public sealed class PresenceService(
                 {
                     case Announce announce:
                         messenger.MarkReachable(m.Header.Sender);
-                        peers.Seen(m.Header.Sender, m.From, announce);
+                        peers.Seen(m.Header.Sender, m.From, announce, m.ViaGroup,
+                            announce.HeardPrefixes?.Contains(GroupReceipts.Prefix(self)) == true);
                         if (m.ViaGroup && receipts.ShouldReply(m.Header.Sender, announce, self))
                         {
                             try
@@ -301,7 +324,7 @@ public sealed class PresenceService(
                             logger.LogWarning("The factory secret has changed: a peer says this computer's key is retired. Enter a new join code.");
                             services.GetRequiredService<FactoryService>().MarkSecretChanged();
                         }
-                            break;
+                        break;
                     default:
                         await session.RaiseBroadcastAsync(m); // e.g. ledger events (L2-017)
                         break;

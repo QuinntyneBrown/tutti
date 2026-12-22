@@ -1,0 +1,9 @@
+@startuml
+class DiagnosticsPage {
+ +Snapshot()
+}
+class FactoryDiagnostics {
+ +Snapshot()
+}
+DiagnosticsPage ..> FactoryDiagnostics : reads
+@enduml

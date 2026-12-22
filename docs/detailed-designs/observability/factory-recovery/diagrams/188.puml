@@ -1,0 +1,11 @@
+@startuml
+participant FactoryDiagnostics
+participant PeerTable
+FactoryDiagnostics -> PeerTable: Snapshot
+PeerTable --> FactoryDiagnostics: evidence
+alt missing or stale
+FactoryDiagnostics -> FactoryDiagnostics: report reason
+else confirmed
+FactoryDiagnostics -> FactoryDiagnostics: publish result
+end
+@enduml

@@ -1,0 +1,11 @@
+@startuml
+participant RecoveryHistory
+participant TimeProvider
+RecoveryHistory -> TimeProvider: Record
+TimeProvider --> RecoveryHistory: evidence
+alt missing or stale
+RecoveryHistory -> RecoveryHistory: report reason
+else confirmed
+RecoveryHistory -> RecoveryHistory: publish result
+end
+@enduml

@@ -169,6 +169,49 @@
       </tutti-form-field>
     }
     @if (!run()) {
+      <section class="workflow__review" aria-label="Workflow readiness">
+        <div class="workflow__actions">
+          <label
+            >Required agent
+            <select
+              #agent
+              aria-label="Required agent"
+              [disabled]="busy()"
+              [value]="requiredAgent() ?? ''"
+              (change)="chooseAgent(agent.value)"
+            >
+              <option value="">Any available</option>
+              <option value="codex">Codex only</option>
+            </select>
+          </label>
+          <button tutti-button [disabled]="busy() || checking()" (click)="checkReadiness()">
+            {{ checking() ? 'Checking…' : 'Check readiness' }}
+          </button>
+        </div>
+        @if (previewError()) {
+          <p role="alert">{{ previewError() }}</p>
+        }
+        @if (preview(); as result) {
+          <p role="status">
+            {{ result.now }} can start now · {{ result.dependent }} waiting on earlier steps,
+            {{ result.eligibleLater }} of those have a matching worker. Access to workspaces and
+            repositories is unverified.
+          </p>
+          @for (step of result.cards; track step.id) {
+            <h3 class="workflow__heading">{{ step.id }} · {{ step.title }}</h3>
+            @if (!step.after.length && !step.canStart) {
+              <p>No matching free slot for this step.</p>
+            }
+            @if (step.after.length) {
+              <p>Waits for {{ step.after.join(', ') }}</p>
+            }
+            @for (machine of step.matrix; track machine.id) {
+              <p>{{ machine.name }} · {{ machine.reason }} {{ machine.missing.join(', ') }}</p>
+            }
+          }
+          <a href="/diagnostics" target="_blank" rel="noopener">Troubleshoot in a new tab</a>
+        }
+      </section>
       <app-schedule-fields
         class="workflow__before"
         [busy]="busy()"

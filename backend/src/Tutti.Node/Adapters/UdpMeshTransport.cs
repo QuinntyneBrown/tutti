@@ -107,7 +107,19 @@ public sealed class UdpMeshTransport : IMeshTransport, IDisposable
             {
                 if (_disposed) return;
                 _binding.Dispose(); // the ports must be free before binding them again
-                try { _binding = Bind(interfaces); }
+                try
+                {
+                    // A cancelled receive may still hold the old port briefly on wake (L2-103).
+                    // Keep unicast exclusive. Bound the time spent holding the send gate to 70 ms of waits.
+                    for (int attempt = 0; ; attempt++)
+                    {
+                        try { _binding = Bind(interfaces); break; }
+                        catch (SocketException ex) when (ex.SocketErrorCode == SocketError.AddressAlreadyInUse && attempt < 3)
+                        {
+                            Thread.Sleep(10 << attempt);
+                        }
+                    }
+                }
                 catch (SocketException ex)
                 {
                     _logger.LogWarning(ex, "Could not open the mesh sockets again: {Error}; the node runs in isolated mode", ex.SocketErrorCode);

@@ -1,0 +1,11 @@
+@startuml
+participant PresenceService
+participant PeerTable
+PresenceService -> PeerTable: Seen
+PeerTable --> PresenceService: evidence
+alt missing or stale
+PresenceService -> PresenceService: report reason
+else confirmed
+PresenceService -> PresenceService: publish result
+end
+@enduml

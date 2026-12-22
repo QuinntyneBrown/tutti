@@ -219,6 +219,7 @@ export class WorkflowPage {
   }
 
   private openDefinition(definition: WorkflowDefinition): void {
+    this.requiredAgent.set(definition.requiredAgent);
     this.parameters.set(definition.parameters ?? []);
     this.cards.set(definition.cards);
     this.selected.set(definition.cards[0].id);
@@ -308,7 +309,64 @@ export class WorkflowPage {
     });
   }
 
+  protected readonly requiredAgent = signal<'codex' | undefined>(undefined);
+  protected readonly preview = signal<{
+    now: number;
+    dependent: number;
+    eligibleLater: number;
+    cards: {
+      id: number;
+      title: string;
+      after: number[];
+      canStart: boolean;
+      access: string;
+      matrix: { id: string; name: string; reason: string; missing: string[] }[];
+    }[];
+  } | null>(null);
+  protected readonly checking = signal(false);
+  protected readonly previewError = signal('');
+  private previewRevision = 0;
+
+  protected chooseAgent(value: string): void {
+    this.changed();
+    this.requiredAgent.set(value === 'codex' ? 'codex' : undefined);
+  }
+
+  protected async checkReadiness() {
+    if (this.checking()) return;
+    this.checking.set(true);
+    const revision = ++this.previewRevision;
+    this.previewError.set('');
+    this.preview.set(null);
+    try {
+      const cards = this.cards().map((c) => ({
+        ...c,
+        title: c.title.trim() || 'Job ' + c.id,
+        repository: c.repository?.url.trim() ? c.repository : undefined,
+      }));
+      const data = await firstValueFrom(
+        this.http.post<NonNullable<ReturnType<typeof this.preview>>>('/api/diagnostics/preview', {
+          cards,
+          title: this.title() || 'Draft',
+          requiredAgent: this.requiredAgent(),
+        }),
+      );
+      if (revision === this.previewRevision) this.preview.set(data);
+    } catch (e) {
+      if (revision === this.previewRevision)
+        this.previewError.set(
+          (e instanceof HttpErrorResponse && e.error?.title) ||
+            'Could not check readiness. Try again.',
+        );
+    } finally {
+      this.checking.set(false);
+    }
+  }
+
   private changed(): void {
+    this.previewRevision++;
+    this.preview.set(null);
+    this.previewError.set('');
     this.pending.clear();
     this.problem.set(undefined);
     this.files.error.set('');
@@ -575,6 +633,7 @@ export class WorkflowPage {
       ? await this.metadata.workflow(launch?.prompts ?? cards.map((c) => c.prompt))
       : undefined;
     const definition: WorkflowDefinition = {
+      ...(this.requiredAgent() ? { requiredAgent: this.requiredAgent() } : {}),
       title: preserve ? this.title() : (generated?.title ?? this.title().trim()),
       parameters: this.parameters().length ? this.parameters() : undefined,
       cards: cards.map((card, i) => {

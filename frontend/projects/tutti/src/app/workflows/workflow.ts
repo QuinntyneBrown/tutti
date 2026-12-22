@@ -24,6 +24,7 @@ export interface WorkflowCard {
   pushBranch?: boolean;
 }
 export interface WorkflowDefinition {
+  requiredAgent?: 'codex';
   parameters?: WorkflowParameter[];
   title: string;
   cards: WorkflowCard[];

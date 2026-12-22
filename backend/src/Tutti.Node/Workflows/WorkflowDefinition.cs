@@ -21,7 +21,7 @@ public sealed record WorkflowLoop(string Interval, int Seconds, string Scope)
     }
 }
 
-public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, WorkflowParameter[]? Parameters = null)
+public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, WorkflowParameter[]? Parameters = null, string? RequiredAgent = null)
 {
     public const int MaxCards = 32;
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
@@ -33,6 +33,7 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, Work
     /// <summary>Validate the entire graph before touching the ledger. The result is in dependency order.</summary>
     public IReadOnlyList<(WorkflowCard Card, JobDraft Draft)> Plan()
     {
+        if (RequiredAgent is not (null or "codex")) throw new WorkflowException("Choose Codex or any available agent.");
         if (string.IsNullOrWhiteSpace(Title) || Title.Length > JobDraftParser.MaxTitle)
             throw new WorkflowException("Enter a workflow title of up to 200 characters.");
         if (Cards is null || Cards.Length is < 1 or > MaxCards)
@@ -67,7 +68,11 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, Work
 
             var parsed = JobDraftParser.Parse(JsonSerializer.SerializeToElement(new
             {
-                card.Kind, card.Prompt, card.Title, card.Repository, card.PushBranch,
+                card.Kind,
+                card.Prompt,
+                card.Title,
+                card.Repository,
+                card.PushBranch,
             }, Json));
             if (!parsed.IsValid)
             {
@@ -79,6 +84,7 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, Work
             if (card.Generation is not (null or "auto" or "review"))
                 throw new WorkflowException($"Choose how job {card.Id} should queue tasks.");
             var draft = parsed.Draft!;
+            if (RequiredAgent is not null) draft = draft with { RequiredCapabilities = ["agent:" + RequiredAgent] };
             plan.Add((card, card.Generation is null ? draft : draft with { Output = WorkflowTasks.Output }));
         }
     }

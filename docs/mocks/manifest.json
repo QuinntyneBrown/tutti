@@ -566,6 +566,33 @@
       "not_applicable": {
         "invalid": "The list has no editable fields."
       }
+    },
+    {
+      "id": "diagnostics",
+      "kind": "page",
+      "title": "Troubleshoot",
+      "route": "/diagnostics",
+      "opens_from": "factory",
+      "states": [
+        "default",
+        "loading",
+        "empty",
+        "error",
+        "repair",
+        "cooldown",
+        "preflight",
+        "ready",
+        "select",
+        "running",
+        "partial",
+        "passed",
+        "cancelled"
+      ],
+      "requirements": [
+        "L2-108",
+        "L2-109",
+        "L2-111"
+      ]
     }
   ]
 }

@@ -133,7 +133,10 @@ public sealed class AntiEntropyTests : IAsyncDisposable
     {
         LedgerEvent Event(long seq, int promptChars) => new JobCreated
         {
-            JobId = Guid.NewGuid(), Origin = Guid.Empty, Sequence = seq, Timestamp = seq,
+            JobId = Guid.NewGuid(),
+            Origin = Guid.Empty,
+            Sequence = seq,
+            Timestamp = seq,
             Draft = new JobDraft { Kind = JobKind.Test, Title = "t", Prompt = new string('p', promptChars) },
         };
 
@@ -156,5 +159,33 @@ public sealed class AntiEntropyTests : IAsyncDisposable
         var gaps = AntiEntropy.Gaps(mine: [new(x, 9), new(y, 4)], theirs: [new(x, 12), new(y, 4), new(z, 3)]);
 
         Assert.Equal([new Gap(x, 10, 12), new Gap(z, 1, 3)], gaps.OrderBy(g => g.From).Reverse().ToList());
+    }
+
+    // L2-104. Dropped replies must not cause a second concurrent replay of all 7,507 events.
+    [Fact]
+    public async Task Recovery_converges_after_a_large_gap_and_lost_replies()
+    {
+        var nodes = await MembersAsync("a", "b");
+        var a = nodes[0];
+        var b = nodes[1];
+        var origin = a.Services.GetRequiredService<LocalLedger>().NodeId;
+        var start = HybridTimestamp.Pack(_time.GetUtcNow().ToUnixTimeMilliseconds(), 0);
+        var events = Enumerable.Range(1, 7507).Select(i => new JobCreated
+        {
+            Origin = origin,
+            Sequence = i,
+            Timestamp = start + i,
+            JobId = Guid.NewGuid(),
+            Draft = new JobDraft { Kind = JobKind.Test, Title = "Recover", Prompt = "Check" }
+        }).ToArray();
+        _network.DropWhen = (from, to) => from == "b" && to == "a";
+        Assert.Equal(events.Length, Store(a).AppendAll(events));
+        for (var i = 0; i < 220; i++) { _time.Advance(TimeSpan.FromMilliseconds(100)); await Task.Delay(2); }
+        var ranges = b.Services.GetRequiredService<AntiEntropy>().Pending();
+        Assert.Single(ranges);
+        Assert.InRange(ranges[0].Retries, 1, 3);
+        _network.DropWhen = null;
+        await Drive(Task.Run(async () => { while (Store(b).CountEvents() != events.Length) await Task.Delay(20); return true; }), 20, 120000);
+        Assert.Equal(Store(a).Digest(), Store(b).Digest());
     }
 }
