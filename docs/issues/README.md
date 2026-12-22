@@ -295,3 +295,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 203 | [Run a dependency graph from several epics](203-parallel-issue-workflows.md) | Slice | Completed |
 | 204 | [Review generated changes and retry rejected work](204-reviewed-issue-workflows.md) | Slice | Completed |
 | 205 | [Deliver large Codex prompts across a mixed-version factory](205-large-codex-prompts.md) | Slice | Completed |
+| 206 | [Run Software Development for Tutti Dispatch](206-tutti-dispatch.md) | Slice | Completed |
