@@ -325,7 +325,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 233 | [Capture notes and inspect embedded snapshots](233-cupola-notebook.md) | Slice | Completed |
 | 234 | [Inspect faults and monitor operational indicators](234-cupola-operations.md) | Slice | Completed |
 | 235 | [Let workers commit and push GitHub checkpoints](235-worker-git-access.md) | Slice | Completed |
-| 236 | [Observe and command Tutti nodes over UDP](236-epic-node-telemetry.md) | Epic | Open |
+| 236 | [Observe and command Tutti nodes over UDP](236-epic-node-telemetry.md) | Epic | Completed |
 | 237 | [Define bidirectional CCSDS packets over UDP](237-ccsds-udp.md) | Slice | Completed |
 | 238 | [Publish every state message at 20 Hz](238-cyclic-publisher.md) | Slice | Completed |
 | 239 | [Report node health, resources and connected networks](239-node-metrics.md) | Slice | Completed |
@@ -333,7 +333,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 241 | [Emit one event per failure occurrence](241-failure-events.md) | Slice | Completed |
 | 242 | [Accept one command and reject concurrent requests](242-command-slot.md) | Slice | Completed |
 | 243 | [Expose node operations as telecommands](243-node-commands.md) | Slice | Completed |
-| 244 | [Document telemetry and commands in two simple tables](244-message-tables.md) | Slice | Open |
+| 244 | [Document telemetry and commands in two simple tables](244-message-tables.md) | Slice | Completed |
 | 245 | [Respect Windows Git credentials for publication](245-windows-git-credentials.md) | Slice | Completed |
 | 246 | [Protect active jobs and preserve interrupted checkouts](246-protect-interrupted-work.md) | Slice | Completed |
 | 247 | [Fail jobs that report a blocker](247-blocked-job-output.md) | Slice | Completed |

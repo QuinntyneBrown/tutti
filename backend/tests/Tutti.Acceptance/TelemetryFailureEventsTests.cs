@@ -29,6 +29,7 @@ public class TelemetryFailureEventsTests
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
 
         await link.StartAsync(default);
+        await link.Bound.WaitAsync(timeout.Token);
         try
         {
             var jobId = Guid.NewGuid();

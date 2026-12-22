@@ -51,6 +51,10 @@ CreateFactory takes name. Connect takes networkId (factory UUID). Configure Tutt
 
 SubmitJob takes draft (owner job schema, no callbacks). PickUpJob, CancelJob, RetryJob and RetryCallback take jobId. Cancel and retry require a locally submitted job. Callback retry additionally requires the local signing secret and a failed callback. Pickup shares admission with automatic scheduling, checks capabilities, slots, job kind, competing claims and worker availability, and awaits the winning ledger claim. A command timeout cannot cancel a claimed job. Read operations stay on telemetry and the local API. Client credentials, workflows and host administration are outside node and job control.
 
+### Document telemetry and commands in two simple tables
+
+[docs/telemetry.md](../../../telemetry.md) lists every cyclic state message (APIDs 1–20), failure event (APID 21) and response (APID 22) data point in one flat three-column table (`Message name`, `Data point name`, `Description`). [docs/commands.md](../../../commands.md) lists every telecommand and parameter in a matching three-column table (`Command name`, `Parameter`, `Description`), using `—` for parameterless commands and keeping wire details in this design document.
+
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |
@@ -62,6 +66,7 @@ SubmitJob takes draft (owner job schema, no callbacks). PickUpJob, CancelJob, Re
 | L2-240 | L1-030 | The node shall publish queue, current job, workflow, agent, progress, timing, last result and command state across APIDs 13–20, preserving the last result while idle. |
 | L2-243 | L1-030 | The node shall restrict typed telecommands to granted operations and preserve worker, network and job ownership rules. |
 | L2-241 | L1-030 | The node shall emit one failure event on APID 21 per distinct occurrence with sanitized reason and recurrence deduplication. |
+| L2-244 | L1-030 | The repository shall document every telemetry field and command parameter in two concise three-column Markdown tables. |
 
 ## Diagrams
 

@@ -1,6 +1,6 @@
 # 236 — Observe and command Tutti nodes over UDP
 
-**Status:** Open · **Type:** Epic · **Journey:** J17 · **Effort:** 22 days
+**Status:** Completed · **Type:** Epic · **Journey:** J17 · **Effort:** 22 days
 
 ## Goal
 
@@ -15,6 +15,7 @@ Operators can inspect every node at 20 Hz and direct its work remotely.
 - [L2-240](../specs/L2.md#l2-240-report-current-work-timing-and-results)
 - [L2-241](../specs/L2.md#l2-241-emit-one-event-per-failure-occurrence)
 - [L2-243](../specs/L2.md#l2-243-expose-node-operations-as-telecommands)
+- [L2-244](../specs/L2.md#l2-244-document-telemetry-and-commands-in-two-simple-tables)
 
 ## Design
 
@@ -29,7 +30,7 @@ Operators can inspect every node at 20 Hz and direct its work remotely.
 - [x] [241 — Emit one event per failure occurrence](241-failure-events.md)
 - [x] [242 — Accept one command and reject concurrent requests](242-command-slot.md)
 - [x] [243 — Expose node operations as telecommands](243-node-commands.md)
-- [ ] [244 — Document telemetry and commands in two simple tables](244-message-tables.md)
+- [x] [244 — Document telemetry and commands in two simple tables](244-message-tables.md)
 
 ## Notes
 
