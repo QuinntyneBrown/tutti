@@ -1649,3 +1649,12 @@ a.clients__name:hover, button.clients__name:hover { text-decoration: underline; 
 .tstrip__track { position: relative; min-height: 36px; background: var(--color-bg-raised); border-radius: var(--radius-sm); }
 .tstrip__event { position: absolute; top: 4px; bottom: 4px; padding: 0 var(--space-2); display: inline-flex; align-items: center; border-radius: var(--radius-xs); border: 1px solid var(--color-border-strong); background: var(--color-bg-surface); font-size: var(--font-size-xs); }
 .tstrip__event--selected { border-color: var(--color-accent-signal); box-shadow: 0 0 0 1px var(--color-accent-signal); }
+
+/* Plans, Gantt charts and time lists */
+.plan-card { display: grid; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-md); background: var(--color-bg-surface); }
+.plan-card__bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }
+.plan-card__meta { font-family: var(--font-family-mono); font-size: var(--font-size-xs); color: var(--color-fg-muted); }
+.plan-card__lane { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: var(--space-2); align-items: center; }
+.plan-card__track { position: relative; height: 32px; background: var(--color-bg-raised); border-radius: var(--radius-sm); }
+.plan-card__bar-item { position: absolute; top: 4px; bottom: 4px; padding: 0 var(--space-2); display: inline-flex; align-items: center; border-radius: var(--radius-xs); border: 1px solid var(--color-border-strong); background: var(--color-bg-surface); font-size: var(--font-size-xs); }
+.plan-card__bar-item--selected { border-color: var(--color-accent-signal); }

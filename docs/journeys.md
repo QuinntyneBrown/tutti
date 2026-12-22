@@ -31,6 +31,8 @@
 
 ## Stream C — Shared components
 
+[232 — Plans, Gantt charts and time lists](issues/232-cupola-plans.md) adds grouped plan swimlanes, Gantt progress bars, sortable/filterable time lists, activity editing and plan monitoring inspectors (3 days, 100% complete). No existing route or journey estimate changes.
+
 [231 — Coordinated timeline and event tracks](issues/231-cupola-timeline.md) adds aligned time axes, resizable time-strip rows, event tracks, fixed/real-time modes and independent bounds (3 days, 100% complete). No existing route or journey estimate changes.
 
 [230 — Image history with annotations and orientation](issues/230-cupola-imagery.md) adds chronological imagery playback, zoom/pan/filter controls, aligned region annotations and a heading compass (3 days, 100% complete). No existing route or journey estimate changes.

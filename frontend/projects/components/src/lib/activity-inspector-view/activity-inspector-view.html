@@ -1,0 +1,69 @@
+<section class="act-insp" aria-label="Activity inspector">
+  <h3 class="act-insp__title">Activity inspector</h3>
+  @if (activity(); as act) {
+    <p class="act-insp__meta">
+      <strong>{{ act.name }}</strong> · {{ act.group }} · {{ temporal() }}
+      @if (readOnly()) { · Read-only }
+    </p>
+
+    <div class="act-insp__grid">
+      <label class="act-insp__field">
+        <span class="act-insp__label">Status</span>
+        <select
+          class="act-insp__select"
+          data-insp-status
+          [disabled]="readOnly()"
+          [value]="draftStatus()"
+          (change)="draftStatus.set($any($event.target).value)"
+        >
+          @for (s of statuses; track s) {
+            <option [value]="s">{{ s }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="act-insp__field">
+        <span class="act-insp__label">Duration (min)</span>
+        <input
+          type="number"
+          min="1"
+          class="act-insp__input"
+          data-insp-duration
+          [disabled]="readOnly()"
+          [value]="draftDurationMin()"
+          (input)="draftDurationMin.set(+$any($event.target).value)"
+        />
+      </label>
+
+      <label class="act-insp__field">
+        <span class="act-insp__label">Progress (%)</span>
+        <input
+          type="number"
+          min="0"
+          max="100"
+          class="act-insp__input"
+          data-insp-progress
+          [disabled]="readOnly()"
+          [value]="draftProgress()"
+          (input)="draftProgress.set(+$any($event.target).value)"
+        />
+      </label>
+    </div>
+
+    @if (updateError(); as err) {
+      <p class="act-insp__error" role="alert">{{ err }}</p>
+    }
+
+    <button
+      type="button"
+      class="act-insp__btn"
+      data-insp-save
+      [disabled]="readOnly()"
+      (click)="save()"
+    >
+      Apply update
+    </button>
+  } @else {
+    <p class="act-insp__meta">Select an activity to inspect or update it.</p>
+  }
+</section>

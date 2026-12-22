@@ -158,6 +158,12 @@ Cupola autocomplete emits editable text. JobPicker chooses multiple jobs, so Sug
 
 [L2-231](../specs/L2.md#l2-231-coordinated-timeline-and-event-tracks) · [Public data](../../frontend/projects/components/src/lib/public-data.ts) · [Acceptance fixture](../../frontend/projects/tutti/src/app/timeline.spec.ts) · [Timeline &amp; tracks](../design-system/components/timeline.html)
 
+### Plans, Gantt charts and time lists (232)
+
+`PlanView`, `GanttView`, `TimeListView`, `ActivityInspectorView`, `PlanMonitoringView` and pure temporal helpers (`computeTemporalState`, `computePlanSummary`, `formatDuration`) render grouped plan lanes, Gantt progress bars, sortable/filterable time lists and connected inspectors with boundary-accurate temporal classification, read-only mode, filtered-out selection notices and host-mediated rejected-update reporting.
+
+[L2-232](../specs/L2.md#l2-232-plans-gantt-charts-time-lists-and-activity-inspectors) · [Public data](../../frontend/projects/components/src/lib/public-data.ts) · [Acceptance fixture](../../frontend/projects/tutti/src/app/plans.spec.ts) · [Plans &amp; Gantt](../design-system/components/plans.html)
+
 ### Selection inspector (221)
 
 Cupola’s data-visualization view routes by image hint. SelectionInspector uses a typed image or numeric snapshot and keeps the numeric view’s 30-point trend and two-decimal default. The host provides updates and image descriptions. Elements and properties stay with List, ListItem, DescriptionList and Fact as above. ObjectBrowser previews a child without editing it.
@@ -199,7 +205,7 @@ Cupola notebook-embed resolves a live object path for its preview. ObjectBrowser
 - [x] [229 — Compose flexible panes, tabs and safe linked views](229-cupola-layouts.md) (3 days)
 - [x] [230 — Explore image history with annotations and orientation](230-cupola-imagery.md) (3 days)
 - [x] [231 — Coordinate event tracks on a shared timeline](231-cupola-timeline.md) (3 days)
-- [ ] [232 — Review activities in plans, Gantt charts and time lists](232-cupola-plans.md) (3 days)
+- [x] [232 — Review activities in plans, Gantt charts and time lists](232-cupola-plans.md) (3 days)
 - [x] [233 — Capture notes and inspect embedded snapshots](233-cupola-notebook.md) (3 days)
 - [ ] [234 — Inspect faults and monitor operational indicators](234-cupola-operations.md) (3 days)
 

@@ -1,0 +1,17 @@
+<section class="plan-mon" aria-label="Plan monitoring">
+  <header class="plan-mon__head">
+    <h3 class="plan-mon__title">Plan monitoring</h3>
+    <span class="plan-mon__progress">{{ summary().overallProgress }}% overall</span>
+  </header>
+  <div class="plan-mon__stats">
+    <span class="plan-mon__stat">{{ summary().past }} past</span>
+    <span class="plan-mon__stat">{{ summary().current }} current</span>
+    <span class="plan-mon__stat">{{ summary().upcoming }} upcoming</span>
+    <span class="plan-mon__stat">{{ summary().completed }} completed</span>
+    <span class="plan-mon__stat">{{ summary().inProgress }} in progress</span>
+    <span class="plan-mon__stat">{{ summary().planned }} planned</span>
+    @if (summary().aborted > 0) {
+      <span class="plan-mon__stat plan-mon__stat--danger">{{ summary().aborted }} aborted</span>
+    }
+  </div>
+</section>

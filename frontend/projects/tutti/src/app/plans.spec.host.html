@@ -1,0 +1,37 @@
+<div class="plans-host">
+  <tutti-plan-view
+    [activities]="activities()"
+    [bounds]="bounds()"
+    [nowMs]="nowMs()"
+    [selectedActivityId]="selectedActivityId()"
+    (selectedActivityIdChange)="selectedActivityId.set($event)"
+  />
+
+  <tutti-gantt-view
+    [activities]="activities()"
+    [bounds]="bounds()"
+    [nowMs]="nowMs()"
+    [selectedActivityId]="selectedActivityId()"
+    (selectedActivityIdChange)="selectedActivityId.set($event)"
+  />
+
+  <tutti-time-list-view
+    [activities]="activities()"
+    [nowMs]="nowMs()"
+    [selectedActivityId]="selectedActivityId()"
+    (selectedActivityIdChange)="selectedActivityId.set($event)"
+  />
+
+  <tutti-activity-inspector-view
+    [activity]="selectedActivity()"
+    [nowMs]="nowMs()"
+    [readOnly]="readOnly()"
+    [updateError]="updateError()"
+    (updateRequest)="applyUpdate($event)"
+  />
+
+  <tutti-plan-monitoring-view
+    [activities]="activities()"
+    [nowMs]="nowMs()"
+  />
+</div>

@@ -1,0 +1,78 @@
+.gantt {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+}
+
+.gantt__axis-row,
+.gantt__row {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: center;
+}
+
+@media (max-width: 640px) {
+  .gantt__axis-row,
+  .gantt__row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.gantt__head-label,
+.gantt__meta {
+  font-size: var(--font-size-xs);
+  color: var(--color-fg-muted);
+}
+
+.gantt__label {
+  display: grid;
+  gap: 2px;
+  font-size: var(--font-size-xs);
+  color: var(--color-fg);
+}
+
+.gantt__track {
+  position: relative;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-raised);
+  overflow: hidden;
+}
+
+.gantt__bar {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  padding: 0 var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-bg-surface);
+  color: var(--color-fg);
+  font-size: var(--font-size-xs);
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.gantt__bar--selected {
+  border-color: var(--color-accent-signal);
+  box-shadow: 0 0 0 1px var(--color-accent-signal);
+}
+
+.gantt__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: rgba(16, 185, 129, 0.2);
+  pointer-events: none;
+}
+
+.gantt__text {
+  position: relative;
+  font-family: var(--font-family-mono);
+  white-space: nowrap;
+}

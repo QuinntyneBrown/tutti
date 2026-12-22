@@ -1,0 +1,33 @@
+<section class="plan-view" aria-label="Plan view">
+  <div class="plan-view__axis-row">
+    <span class="plan-view__head-label">Group</span>
+    <tutti-time-axis [bounds]="bounds()" />
+  </div>
+
+  @if (groups().length === 0) {
+    <p class="plan-view__empty">No activities in this plan.</p>
+  } @else {
+    @for (group of groups(); track group.name) {
+      <div class="plan-view__lane">
+        <div class="plan-view__lane-label">{{ group.name }}</div>
+        <div class="plan-view__track">
+          @for (item of group.items; track item.activity.id) {
+            <button
+              type="button"
+              class="plan-view__bar"
+              [class]="'plan-view__bar plan-view__bar--' + item.activity.status"
+              [class.plan-view__bar--selected]="selectedActivityId() === item.activity.id"
+              [style.left.%]="item.span.leftPercent"
+              [style.width.%]="item.span.widthPercent"
+              [attr.aria-pressed]="selectedActivityId() === item.activity.id"
+              (click)="select(item.activity.id)"
+            >
+              <span>{{ item.activity.name }}</span>
+              <span class="plan-view__meta">{{ item.temporal }} · {{ item.duration }}</span>
+            </button>
+          }
+        </div>
+      </div>
+    }
+  }
+</section>

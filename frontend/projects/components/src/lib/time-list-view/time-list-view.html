@@ -1,0 +1,59 @@
+<section class="time-list" aria-label="Activity time list">
+  <header class="time-list__bar">
+    <input
+      type="search"
+      class="time-list__input"
+      aria-label="Filter activities"
+      placeholder="Filter activities..."
+      [value]="query()"
+      (input)="query.set($any($event.target).value)"
+    />
+    <select
+      class="time-list__select"
+      aria-label="Temporal filter"
+      data-timelist-temporal
+      [value]="temporalFilter()"
+      (change)="temporalFilter.set($any($event.target).value)"
+    >
+      <option value="all">All times</option>
+      <option value="past">Past</option>
+      <option value="current">Current</option>
+      <option value="upcoming">Upcoming</option>
+    </select>
+    <select
+      class="time-list__select"
+      aria-label="Sort activities"
+      [value]="sortBy()"
+      (change)="sortBy.set($any($event.target).value)"
+    >
+      <option value="start">Sort: Start time</option>
+      <option value="duration">Sort: Duration</option>
+      <option value="name">Sort: Name</option>
+      <option value="status">Sort: Status</option>
+    </select>
+  </header>
+
+  @if (selectedHiddenByFilter()) {
+    <p class="time-list__notice" role="status">
+      Selected activity is hidden by the active filter.
+    </p>
+  }
+
+  <div class="time-list__rows" role="list">
+    @for (row of filteredRows(); track row.activity.id) {
+      <button
+        type="button"
+        class="time-list__row"
+        [class.time-list__row--selected]="selectedActivityId() === row.activity.id"
+        [attr.aria-pressed]="selectedActivityId() === row.activity.id"
+        (click)="select(row.activity.id)"
+      >
+        <span class="time-list__name">{{ row.activity.name }}</span>
+        <span class="time-list__meta">{{ row.startLabel }}</span>
+        <span class="time-list__meta">{{ row.duration }}</span>
+        <span class="time-list__meta">{{ row.temporal }}</span>
+        <span class="time-list__meta">{{ row.activity.status }}</span>
+      </button>
+    }
+  </div>
+</section>

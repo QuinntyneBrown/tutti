@@ -1,0 +1,22 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam componentStyle rectangle
+
+package "@tutti/components" {
+  [plans-model.ts\n(computeTemporalState,\ncomputePlanSummary)] as Model
+  [TimeAxis (231)] as Axis
+  [PlanView] as Plan
+  [GanttView] as Gantt
+  [TimeListView] as List
+  [ActivityInspectorView] as Insp
+  [PlanMonitoringView] as Mon
+}
+
+Plan --> Axis
+Gantt --> Axis
+Plan --> Model
+Gantt --> Model
+List --> Model
+Insp --> Model
+Mon --> Model
+@enduml

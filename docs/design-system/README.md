@@ -116,6 +116,7 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 | [Conditions, filters and summaries](components/conditions.html) | Condition sets, derived values, telemetry filters and condition-driven widgets | ConditionSetView, DerivedView, FilterInspectorView, SummaryWidgetView, ConditionWidgetView | live, test-data, matched, fallback, missing-input, filtered |
 | [Imagery, annotations and orientation](components/imagery.html) | Chronological thumbnail history, zoom/pan stage, aligned annotations and compass | ImageryView, ImageryTimeView, AnnotationsLayer, Compass | zoomed, panned, restricted, annotated, missing-imagery |
 | [Timeline and event tracks](components/timeline.html) | Aligned time axis, resizable strip rows, event tracks and independent bounds | TimeAxis, TimeStripRow, TimeStripView, EventTrackView | fixed, realtime, independent-bounds, selected, restricted |
+| [Plans, Gantt charts and time lists](components/plans.html) | Grouped plan lanes, Gantt progress bars, sortable time lists and inspectors | PlanView, GanttView, TimeListView, ActivityInspectorView, PlanMonitoringView | past, current, upcoming, read-only, filtered-selection, rejected-update |
 | [Slots](components/slots.html) | One pip per job slot, filled when busy | 1–8 slots | — |
 | [Latency](components/latency.html) | Three rising bars and the round trip in ms | 3, 2, 1 bars; local; none | — |
 | [Code block and output](components/code-block.html) | Inline code and preformatted output | inline, block, output, with Copy | — |

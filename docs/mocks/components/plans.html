@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plans, Gantt charts and time lists — Tutti Mock</title>
+<link rel="stylesheet" href="../../design-system/tokens/tokens.css">
+<link rel="stylesheet" href="../../design-system/assets/components.css">
+<style>
+  body { margin: 0; padding: var(--space-6); background: var(--color-bg-canvas); color: var(--color-fg); font-family: var(--font-family-sans); }
+  .mock-stack { display: grid; gap: var(--space-5); max-width: 1120px; margin: 0 auto; }
+</style>
+</head>
+<body>
+  <main class="mock-stack">
+    <header style="display:flex;justify-content:space-between;align-items:center;gap:var(--space-3);flex-wrap:wrap">
+      <div>
+        <h1 style="margin:0;font-size:var(--font-size-xl)">Plans, Gantt charts and time lists</h1>
+        <p style="margin:var(--space-1) 0 0;color:var(--color-fg-muted)">Grouped plan lanes, Gantt progress bars, sortable time lists and activity/monitoring inspectors.</p>
+      </div>
+      <button type="button" class="btn btn--secondary" onclick="document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'">Toggle theme</button>
+    </header>
+
+    <section class="plan-card" aria-label="Gantt preview">
+      <div class="plan-card__bar"><strong>Release Plan</strong><span class="plan-card__meta">1 current · 1 completed · 1 upcoming</span></div>
+      <div class="plan-card__lane">
+        <span>Build</span>
+        <div class="plan-card__track"><div class="plan-card__bar-item" style="left:10%;width:35%">Build · 100% · 20m</div></div>
+      </div>
+      <div class="plan-card__lane">
+        <span>Verify</span>
+        <div class="plan-card__track"><div class="plan-card__bar-item plan-card__bar-item--selected" style="left:45%;width:30%">Verify · 50% · 15m</div></div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

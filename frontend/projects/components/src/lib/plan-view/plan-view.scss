@@ -1,0 +1,72 @@
+.plan-view {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+}
+
+.plan-view__axis-row,
+.plan-view__lane {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: center;
+}
+
+@media (max-width: 640px) {
+  .plan-view__axis-row,
+  .plan-view__lane {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.plan-view__head-label,
+.plan-view__empty {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-fg-muted);
+}
+
+.plan-view__lane-label {
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--color-fg);
+}
+
+.plan-view__track {
+  position: relative;
+  min-height: 36px;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-raised);
+  overflow: hidden;
+}
+
+.plan-view__bar {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  padding: 0 var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-bg-surface);
+  color: var(--color-fg);
+  font-size: var(--font-size-xs);
+  cursor: pointer;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.plan-view__bar--completed { border-left: 3px solid var(--color-status-success); }
+.plan-view__bar--in-progress { border-left: 3px solid var(--color-accent-signal); }
+.plan-view__bar--aborted { border-left: 3px solid var(--color-status-danger); }
+.plan-view__bar--selected { border-color: var(--color-accent-signal); box-shadow: 0 0 0 1px var(--color-accent-signal); }
+
+.plan-view__meta {
+  font-family: var(--font-family-mono);
+  color: var(--color-fg-muted);
+}

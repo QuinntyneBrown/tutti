@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plans, Gantt charts and time lists — Tutti design system</title>
+<link rel="stylesheet" href="../tokens/tokens.css">
+<link rel="stylesheet" href="../assets/components.css">
+<link rel="stylesheet" href="../assets/ds.css">
+</head>
+<body id="top">
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="ds-shell">
+  <nav class="ds-nav" aria-label="Design system">
+    <div class="ds-nav__brand"><a href="../index.html">Tutti DS</a><button class="ds-theme-toggle" type="button" aria-pressed="false">☾ Dark</button></div>
+    <p><a href="../index.html">← All components</a></p>
+  </nav>
+  <main id="main" class="ds-main">
+    <header class="ds-header">
+      <p class="ds-kicker">Components · Data display</p>
+      <h1>Plans, Gantt charts and time lists</h1>
+      <p class="ds-lead">Review scheduled activities across grouped plan swimlanes, Gantt progress bars, sortable and filterable time lists and connected activity and monitoring inspectors.</p>
+    </header>
+
+    <section class="ds-section" id="exports">
+      <h2>Angular exports (<code>@tutti/components</code>)</h2>
+      <ul>
+        <li><code>PlanView</code> (<code>&lt;tutti-plan-view&gt;</code>) — grouped activity swimlanes aligned on <code>TimeAxis</code> with temporal and status states.</li>
+        <li><code>GanttView</code> (<code>&lt;tutti-gantt-view&gt;</code>) — Gantt bars with duration, progress fill and selection.</li>
+        <li><code>TimeListView</code> (<code>&lt;tutti-time-list-view&gt;</code>) — sortable and filterable activity list surfacing filtered-out selection notices.</li>
+        <li><code>ActivityInspectorView</code> (<code>&lt;tutti-activity-inspector-view&gt;</code>) — host-mediated editor for activity status, duration and progress with read-only and rejected-update handling.</li>
+        <li><code>PlanMonitoringView</code> (<code>&lt;tutti-plan-monitoring-view&gt;</code>) — live counts by temporal and execution state plus overall progress.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+<script src="../assets/ds.js"></script>
+</body>
+</html>
