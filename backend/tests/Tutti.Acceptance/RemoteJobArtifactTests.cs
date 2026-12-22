@@ -1,4 +1,4 @@
-// Traces to: L2-096, L2-097. The downloading node only has the replicated index.
+// Traces to: L2-096, L2-097, L2-046. The downloading node only has the replicated index.
 using System.Net;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
@@ -17,8 +17,10 @@ namespace Tutti.Acceptance;
 
 public sealed class RemoteJobArtifactTests
 {
-    [Fact]
-    public async Task Another_node_fetches_verified_file_blocks_and_reports_a_missing_producer()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Another_node_fetches_verified_file_blocks_and_reports_a_missing_producer(bool delayFirstBlock)
     {
         var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
         var network = new SimulatedNetwork(time, seed: 96);
@@ -63,9 +65,25 @@ public sealed class RemoteJobArtifactTests
 
         var empty = $"{root}/{files[0].GetProperty("files")[1].GetProperty("id").GetGuid()}";
         var reverse = $"{root}/{files[0].GetProperty("files")[2].GetProperty("id").GetGuid()}";
+        // L2-097 AC6. Hold the first large reply past the next request's original slot.
+        // The clock jump represents a slow producer without adding real-time sleeps.
+        var delayed = 0;
+        if (delayFirstBlock)
+        {
+            var codec = new EnvelopeCodec(MeshKey.Derive(factory.Secret));
+            network.ObserveUnicast = data =>
+            {
+                if (Volatile.Read(ref delayed) == 0 &&
+                    codec.Open(data.Span).Message is TransferChunk { Kind: TransferKind.ArtifactBlock, TotalLength: > 128_000 } &&
+                    Interlocked.Exchange(ref delayed, 1) == 0)
+                    time.Advance(TimeSpan.FromSeconds(1));
+            };
+        }
         var concurrent = Task.WhenAll(owner.GetByteArrayAsync(path), owner.GetByteArrayAsync(reverse), owner.GetByteArrayAsync(empty));
         await TestNode.Eventually(() => concurrent.IsCompleted, time, 20_000);
         var results = await concurrent;
+        network.ObserveUnicast = null;
+        Assert.Equal(delayFirstBlock ? 1 : 0, delayed);
         Assert.Equal(bytes, results[0]);
         Assert.Equal(bytes.Reverse(), results[1]);
         Assert.Empty(results[2]);

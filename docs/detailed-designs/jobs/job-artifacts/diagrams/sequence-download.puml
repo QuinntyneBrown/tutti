@@ -31,8 +31,10 @@ else Visible
  else Remote file
   API -> Mesh: Fetch by job and file ID
   loop Bounded blocks
+   Mesh -> Mesh: Wait for producer turn and packet budget
    Mesh -> Peer: Request block
    Peer --> Mesh: Reply to request
+   Mesh -> Mesh: Start cooldown and release turn
   end
  end
  API -> API: Verify byte count and digest (L2-097)

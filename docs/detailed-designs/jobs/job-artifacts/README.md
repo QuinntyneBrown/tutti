@@ -22,6 +22,14 @@ The ledger and the mesh retain the file index and the flag identifying log-deriv
 
 `ArtifactStore` reads local content by job and artifact ID. `ArtifactTransfers` requests bounded blocks over the existing factory mesh from the winning producer. Each response belongs to a specific peer and request. Concurrent requests to a peer share its packet budget so the receiver can keep processing job updates. The producer reads the requested range using a SQLite blob handle. The receiver verifies length and digest before starting an HTTP attachment. A timeout, offline producer or invalid content returns an error without a partial file. A retry starts a fresh request. A missing file returns 404. Downloads forbid caching and content sniffing.
 
+### Download pacing
+
+Each receiving node shares one queue per producing peer across all active file downloads. A download takes a turn for a single block, then yields to other files. Different producers progress independently. The receiver waits for the time needed to replenish the last block's packet budget before sending the next request. Compute that time from the block length, response header and control packets at 90% of the existing per-source rate. Measure from the completed exchange so a slow reply cannot consume the delay scheduled for the next block.
+
+The ten-second block deadline covers waiting for a turn, pacing and the exchange. Cancelled callers leave the queue without consuming another caller's turn. Release the turn and remove the pending request on every exit. An idle queue expires once its cooldown ends. Preserve the four-download limit and verify bytes before sending a response.
+
+### Browser behavior
+
 The Angular `ArtifactList` presents the same list above job output and the run graph. A change in the set of completed jobs triggers a refresh. A list error leaves the rest of the page usable. A download disables only its button, keeps focus on the page and reports a failure beside the affected file. The browser receives a temporary object URL for the verified file. The component revokes that URL after the browser starts the download.
 
 ## Requirements

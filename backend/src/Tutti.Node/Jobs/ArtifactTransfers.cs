@@ -20,7 +20,15 @@ internal sealed class ArtifactTransfers(MeshSession session, CurrentNode local, 
     private readonly ConcurrentDictionary<(Guid Peer, Guid Request), TaskCompletionSource<byte[]>> _pending = new();
     private readonly SemaphoreSlim _submissions = new(4);
     private readonly SemaphoreSlim _serving = new(4);
-    private readonly Dictionary<Guid, long> _nextBlock = [];
+    private readonly Dictionary<Guid, PeerQueue> _queues = [];
+
+    private sealed class PeerQueue
+    {
+        public readonly SemaphoreSlim Turn = new(1, 1);
+        public int Users;
+        public long ReadyAt;
+    }
+
     private ActiveMesh? _attached;
 
     public Task StartAsync(CancellationToken ct)
@@ -92,20 +100,57 @@ internal sealed class ArtifactTransfers(MeshSession session, CurrentNode local, 
         finally { _serving.Release(); }
     }
 
-    // L2-046. The receiver has one bucket per source, shared by all downloads.
-    // Reserve send time across concurrent requests, leaving capacity for live job traffic.
-    private Task PaceAsync(Guid peer, int size, CancellationToken ct)
+    // Keep a producer's budget between downloads, until its last block has been replenished.
+    private PeerQueue JoinQueue(Guid producer)
     {
-        lock (_nextBlock)
+        lock (_queues)
         {
             var now = time.GetTimestamp();
-            foreach (var old in _nextBlock.Where(p => p.Value <= now).Select(p => p.Key).ToArray())
-                _nextBlock.Remove(old);
-            var start = _nextBlock.GetValueOrDefault(peer, now);
-            var packets = (size + Header + TransferService.ChunkSize - 1) / TransferService.ChunkSize + 3;
-            _nextBlock[peer] = start + (long)Math.Ceiling(packets * (double)time.TimestampFrequency / (PeerRateLimiter.PerSecond * 0.9));
-            return start == now ? Task.CompletedTask : Task.Delay(time.GetElapsedTime(now, start), time, ct);
+            foreach (var old in _queues.Where(p => p.Value.Users == 0 && p.Value.ReadyAt <= now).Select(p => p.Key).ToArray())
+                _queues.Remove(old);
+            if (!_queues.TryGetValue(producer, out var queue)) _queues[producer] = queue = new PeerQueue();
+            queue.Users++;
+            return queue;
         }
+    }
+
+    // L2-046, L2-097. A delayed reply must not use up the interval reserved for the next block.
+    // Hold one turn per producer through the response, then start the cooldown from completion.
+    private async Task<byte[]> RequestBlockAsync(ActiveMesh mesh, PeerQueue queue, Guid producer, IPEndPoint destination,
+        Guid job, Guid file, int offset, int count, CancellationToken ct)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10), time);
+        using var token = CancellationTokenSource.CreateLinkedTokenSource(ct, timeout.Token);
+        await queue.Turn.WaitAsync(token.Token);
+        try
+        {
+            var now = time.GetTimestamp();
+            if (queue.ReadyAt > now) await Task.Delay(time.GetElapsedTime(now, queue.ReadyAt), time, token.Token);
+            if (session.Current != mesh) return [];
+
+            var request = Guid.NewGuid();
+            var query = new byte[RequestSize];
+            request.TryWriteBytes(query);
+            job.TryWriteBytes(query.AsSpan(16));
+            file.TryWriteBytes(query.AsSpan(32));
+            BinaryPrimitives.WriteInt32LittleEndian(query.AsSpan(48), offset);
+            var wait = new TaskCompletionSource<byte[]>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _pending[(producer, request)] = wait;
+            try
+            {
+                if (await mesh.Transfers.SendAsync(producer, destination, TransferKind.ArtifactRequest, query, token.Token)
+                    != TransferOutcome.Completed) return [];
+                return await wait.Task.WaitAsync(token.Token);
+            }
+            finally
+            {
+                _pending.TryRemove((producer, request), out _);
+                // Include control packets and leave 10% for presence and live job traffic.
+                var packets = (count + Header + TransferService.ChunkSize - 1) / TransferService.ChunkSize + 3;
+                queue.ReadyAt = time.GetTimestamp() + (long)Math.Ceiling(packets * (double)time.TimestampFrequency / (PeerRateLimiter.PerSecond * 0.9));
+            }
+        }
+        finally { queue.Turn.Release(); }
     }
 
     public async Task<(byte[]? Bytes, bool Unavailable)> FetchAsync(JobState job, ArtifactInfo info, CancellationToken ct)
@@ -114,6 +159,7 @@ internal sealed class ArtifactTransfers(MeshSession session, CurrentNode local, 
         var peer = peers.Snapshot().FirstOrDefault(p => p.NodeId == job.Node && p.Status is PeerStatus.Online or PeerStatus.Suspect);
         if (session.Current is not { } mesh || peer is null || !IPAddress.TryParse(peer.Address, out var address) ||
             info.Size is < 0 or > ArtifactCollector.MaxFile || !_submissions.Wait(0)) return (null, true);
+        var queue = JoinQueue(peer.NodeId);
         try
         {
             var destination = new IPEndPoint(address, peer.Port);
@@ -122,29 +168,11 @@ internal sealed class ArtifactTransfers(MeshSession session, CurrentNode local, 
             do
             {
                 var count = Math.Min(Block, info.Size - offset);
-                await PaceAsync(peer.NodeId, count, ct);
-                if (session.Current != mesh) return (null, true);
-                var request = Guid.NewGuid();
-                var query = new byte[RequestSize];
-                request.TryWriteBytes(query);
-                job.JobId.TryWriteBytes(query.AsSpan(16));
-                info.Id.TryWriteBytes(query.AsSpan(32));
-                BinaryPrimitives.WriteInt32LittleEndian(query.AsSpan(48), offset);
-                var wait = new TaskCompletionSource<byte[]>(TaskCreationOptions.RunContinuationsAsynchronously);
-                _pending[(peer.NodeId, request)] = wait;
-                try
-                {
-                    using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10), time);
-                    using var token = CancellationTokenSource.CreateLinkedTokenSource(ct, timeout.Token);
-                    if (await mesh.Transfers.SendAsync(peer.NodeId, destination, TransferKind.ArtifactRequest, query, token.Token)
-                        != TransferOutcome.Completed) return (null, true);
-                    var result = await wait.Task.WaitAsync(token.Token);
-                    if (result.Length == Header && result[16] == 0) return (null, false);
-                    if (result.Length != Header + count || result[16] != 1) return (null, true);
-                    result.AsSpan(Header).CopyTo(content.AsSpan(offset));
-                    offset += count;
-                }
-                finally { _pending.TryRemove((peer.NodeId, request), out _); }
+                var result = await RequestBlockAsync(mesh, queue, peer.NodeId, destination, job.JobId, info.Id, offset, count, ct);
+                if (result.Length == Header && result[16] == 0) return (null, false);
+                if (result.Length != Header + count || result[16] != 1) return (null, true);
+                result.AsSpan(Header).CopyTo(content.AsSpan(offset));
+                offset += count;
             } while (offset < content.Length);
             return (content, false);
         }
@@ -154,6 +182,10 @@ internal sealed class ArtifactTransfers(MeshSession session, CurrentNode local, 
             logger.LogWarning(ex, "Could not retrieve job {JobId} artifact", job.JobId);
             return (null, true);
         }
-        finally { _submissions.Release(); }
+        finally
+        {
+            lock (_queues) queue.Users--;
+            _submissions.Release();
+        }
     }
 }
