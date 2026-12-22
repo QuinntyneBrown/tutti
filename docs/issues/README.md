@@ -340,3 +340,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 248 | [Tutti recovery plan](248-tutti-recovery-plan.md) | Operations | Open |
 | 249 | [Serve https://tutti.local on Windows and Linux installs](249-local-https-windows-linux.md) | Slice | Completed |
 | 250 | [Exchange node packets with the generated Station package](250-station-package.md) | Slice | Completed |
+| 251 | [Publish telemetry and listen for commands by default](251-default-local-telemetry.md) | Slice | Completed |

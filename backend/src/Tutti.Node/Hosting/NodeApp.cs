@@ -47,8 +47,7 @@ public static class NodeApp
             logging, sp.GetRequiredService<IAppDataPaths>(), sp.GetRequiredService<CurrentNode>(), sp.GetRequiredService<TimeProvider>(), jsonConsole ? Console.Out : null));
         builder.Services.AddSingleton<NodeHealth>();
         builder.Services.AddHostedService<StorageStartup>();
-        builder.Services.AddSingleton(sp =>
-            sp.GetRequiredService<IConfiguration>().GetSection("Tutti:Telemetry").Get<TelemetryOptions>() ?? new());
+        builder.Services.AddSingleton(sp => TelemetryOptions.Load(sp.GetRequiredService<IConfiguration>()));
         builder.Services.AddSingleton<ICommandHandler, NodeCommands>();
         builder.Services.AddSingleton<CommandSlot>();
         builder.Services.AddSingleton<ICommandReceiver>(sp => sp.GetRequiredService<CommandSlot>());

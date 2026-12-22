@@ -1,5 +1,7 @@
 # Node telemetry
 
+The default destination is UDP `127.0.0.1:47702`. Publishing starts without a receiver.
+
 All cyclic state messages, failure events and command responses emitted by a Tutti node. See [Observe and command](detailed-designs/telemetry/observe-and-command/README.md) for transport and encoding details.
 
 | Message name | Data point name | Description |

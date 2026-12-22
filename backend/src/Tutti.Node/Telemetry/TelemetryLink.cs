@@ -14,6 +14,23 @@ public sealed class TelemetryOptions
     public string? Listen { get; set; }
     public string? Destination { get; set; }
     public int PathMtu { get; set; } = 1500;
+
+    internal static TelemetryOptions Load(IConfiguration configuration)
+    {
+        var options = configuration.GetSection("Tutti:Telemetry").Get<TelemetryOptions>() ?? new();
+        // Preserve existing one-way routes, including IPv6 and non-loopback destinations.
+        if (options.Listen is null && options.Destination is null)
+        {
+            options.Listen = "127.0.0.1:47703";
+            options.Destination = "127.0.0.1:47702";
+        }
+        if (IsOff(options.Listen)) options.Listen = null;
+        if (IsOff(options.Destination)) options.Destination = null;
+        return options;
+
+        static bool IsOff(string? value) => string.IsNullOrWhiteSpace(value) ||
+            value.Equals("off", StringComparison.OrdinalIgnoreCase);
+    }
 }
 
 public interface ICommandReceiver

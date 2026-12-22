@@ -1,4 +1,6 @@
 // Traces to: L2-237, L2-250
+using Microsoft.Extensions.DependencyInjection;
+using Tutti.Node.Hosting;
 using System.Net;
 using System.Net.Sockets;
 using System.Text.Json;
@@ -8,6 +10,68 @@ using Tutti.Node.Telemetry;
 
 public class TelemetryTests : ICommandReceiver
 {
+    // L2-237 AC3–4. Resolve the production host settings without reserving the installed node's ports.
+    [Theory]
+    [InlineData(null, null, "127.0.0.1:47703", "127.0.0.1:47702")]
+    [InlineData("off", "off", null, null)]
+    [InlineData("127.0.0.1:0", null, "127.0.0.1:0", null)]
+    [InlineData(null, "[::1]:45000", null, "[::1]:45000")]
+    [InlineData("[::1]:45001", "[::1]:45000", "[::1]:45001", "[::1]:45000")]
+    public async Task Host_routes_udp_locally_unless_explicitly_configured(string? listen, string? destination,
+        string? expectedListen, string? expectedDestination)
+    {
+        var args = new List<string>();
+        if (listen != null) args.Add($"--Tutti:Telemetry:Listen={listen}");
+        if (destination != null) args.Add($"--Tutti:Telemetry:Destination={destination}");
+        await using var app = NodeApp.Build(args.ToArray(), builder =>
+            builder.Services.AddSingleton<Tutti.Node.Seams.ISecretStore, Tutti.Testing.FakeSecretStore>());
+        var options = app.Services.GetRequiredService<TelemetryOptions>();
+        Assert.Equal(expectedListen, options.Listen);
+        Assert.Equal(expectedDestination, options.Destination);
+        Assert.Empty(options.Operators);
+    }
+
+    [Fact]
+    public async Task Publishing_does_not_wait_for_a_receiver_and_commands_still_require_authorization()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+        // Reserve a free destination, then leave it unbound while the first cycles run.
+        IPEndPoint destination;
+        using (var reserve = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0)))
+            destination = (IPEndPoint)reserve.Client.LocalEndPoint!;
+        await using var host = new Tutti.Acceptance.Support.TestNode()
+            .WithSetting("Tutti:Telemetry:Listen", "127.0.0.1:0")
+            .WithSetting("Tutti:Telemetry:Destination", destination.ToString());
+        var link = host.Services.GetRequiredService<TelemetryLink>();
+        var target = await link.Bound.WaitAsync(timeout.Token);
+        var time = host.Services.GetRequiredService<Microsoft.Extensions.Time.Testing.FakeTimeProvider>();
+        while (link.Sent < 20)
+        {
+            time.Advance(TimeSpan.FromMilliseconds(50));
+            await Task.Delay(10, timeout.Token);
+        }
+        using var reader = new UdpClient(destination);
+        while (reader.Available == 0)
+        {
+            time.Advance(TimeSpan.FromMilliseconds(50));
+            await Task.Delay(10, timeout.Token);
+        }
+        var sample = SpacePacket.Decode((await reader.ReceiveAsync(timeout.Token)).Buffer, 1452)!;
+        Assert.InRange(sample.Apid, 1, 20);
+        using var client = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
+        var id = Guid.NewGuid();
+        var body = JsonSerializer.SerializeToElement(new
+        {
+            @operator = "unknown", id, command = "ProbeAgents", parameters = new { }, mac = ""
+        });
+        var command = new SpacePacket(100, 1, time.GetUtcNow().ToUnixTimeMilliseconds(), sample.Node, body);
+        await client.SendAsync(command.Encode(), target);
+        var response = SpacePacket.Decode((await client.ReceiveAsync(timeout.Token)).Buffer, 1452)!;
+        Assert.Equal(22, response.Apid);
+        Assert.Equal(id, response.Body.GetProperty("id").GetGuid());
+        Assert.Equal("Unauthorized", response.Body.GetProperty("status").GetString());
+    }
+
     // L2-250: The running node must depend on the shared codec.
     [Fact]
     public void NodeUsesStationPackage() => Assert.Contains(typeof(TelemetryLink).Assembly.GetReferencedAssemblies(),

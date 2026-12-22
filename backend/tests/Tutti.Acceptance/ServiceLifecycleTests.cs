@@ -98,7 +98,8 @@ public sealed class ServiceLifecycleTests : IAsyncDisposable
     private WebApplication RealHost(string data, int port, ListLoggerProvider logs)
     {
         var app = NodeApp.Build(
-            [$"--Tutti:Web:Port={port}", $"--Tutti:Web:Root={_webRoot}", $"--Tutti:Data:Directory={data}"],
+            ["--Tutti:Telemetry:Listen=off", "--Tutti:Telemetry:Destination=off",
+             $"--Tutti:Web:Port={port}", $"--Tutti:Web:Root={_webRoot}", $"--Tutti:Data:Directory={data}"],
             builder =>
             {
                 builder.Logging.AddProvider(logs);

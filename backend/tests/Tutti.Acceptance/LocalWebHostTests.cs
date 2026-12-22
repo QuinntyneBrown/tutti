@@ -23,7 +23,8 @@ public sealed class LocalWebHostTests : IDisposable
 
     private WebApplication BuildRealHost(int port, ListLoggerProvider? logs = null) =>
         NodeApp.Build(
-            [$"--Tutti:Web:Port={port}", $"--Tutti:Web:Root={_webRoot}", $"--Tutti:Data:Directory={TestNode.NewDataDirectory()}"],
+            ["--Tutti:Telemetry:Listen=off", "--Tutti:Telemetry:Destination=off",
+             $"--Tutti:Web:Port={port}", $"--Tutti:Web:Root={_webRoot}", $"--Tutti:Data:Directory={TestNode.NewDataDirectory()}"],
             builder =>
             {
                 if (logs is not null) builder.Logging.AddProvider(logs);

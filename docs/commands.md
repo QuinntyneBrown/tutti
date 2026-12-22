@@ -1,5 +1,7 @@
 # Node telecommands
 
+The default listener is UDP `127.0.0.1:47703`. Each operator needs a key and an explicit command allowlist.
+
 All telecommands accepted by a Tutti node over UDP. See [Observe and command](detailed-designs/telemetry/observe-and-command/README.md) for authentication, authorization and wire format details.
 
 | Command name | Parameter | Description |

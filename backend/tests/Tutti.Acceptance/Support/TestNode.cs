@@ -156,6 +156,9 @@ public sealed class TestNode : WebApplicationFactory<Program>
         builder.UseSetting("Tutti:Logging:Console", "text"); // the JSON file is still written; test output stays readable
         builder.UseSetting("Tutti:Web:Root", WebRoot);
         builder.UseSetting("Tutti:Service:StopGrace", "00:00:00"); // disposing a node stops it at once (L2-041); a test may set a grace
+        // Keep parallel hosts off the installed node's UDP ports. Transport tests supply their own routes.
+        builder.UseSetting("Tutti:Telemetry:Listen", "off");
+        builder.UseSetting("Tutti:Telemetry:Destination", "off");
         foreach (var (key, value) in _settings) builder.UseSetting(key, value);
         builder.ConfigureLogging(l => l.AddProvider(Logs));
         builder.ConfigureTestServices(services =>

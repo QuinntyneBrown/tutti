@@ -2,13 +2,27 @@
 
 ## Overview
 
-An operator uses a ground station to monitor a Tutti worker and send requests. Each UDP datagram holds one space packet. Its application process identifier (APID) selects the stream. The node process owns the socket.
+Any local client can monitor a worker. Authorized operators can send commands independently. Each UDP datagram holds one space packet. Its application process identifier (APID) selects the stream. The node process owns the socket.
 
 ## Description
 
 ### Define bidirectional CCSDS packets over UDP
 
-Set Tutti:Telemetry:Listen and Destination to numeric IP:port endpoints of the same family. Both default to absent. Set PathMtu (default 1500 bytes) to the smallest link MTU. The payload limit reserves 48 bytes for IPv6 and UDP. Use a protected network because UDP exposes telemetry in clear text.
+When neither endpoint is supplied, the host sets `Tutti:Telemetry:Listen` to `127.0.0.1:47703` and `Tutti:Telemetry:Destination` to `127.0.0.1:47702`. An explicit routing configuration replaces this pair. Set one endpoint for one-way operation or both to numeric IP:port endpoints of the same family. Use `off` to disable an endpoint. Keep explicit grants and command authentication unchanged. Test hosts opt out or choose ephemeral ports so they can run alongside the installed service.
+
+```mermaid
+flowchart LR
+    A[Node startup] --> B{Explicit endpoints?}
+    B -->|No| C[Loopback pair]
+    B -->|Yes| D[Use configured directions]
+    C --> E[UDP link]
+    D --> E
+    E --> F[Publish every 50 ms]
+    E --> G[Check target, signature and permissions]
+    G --> H[Reply to sender]
+```
+
+Set PathMtu (default 1500 bytes) to the smallest link MTU. The payload limit reserves 48 bytes for IPv6 and UDP. Use a protected network because UDP exposes telemetry in clear text.
 
 The [CCSDS primary header](https://ccsds.org/Pubs/133x0b2e2.pdf) uses three big-endian words. Word one holds version 0, type 0 for telemetry or 1 for commands, secondary header present and an 11-bit APID (1–20 state, 21 failures, 22 responses, 100 commands). Word two holds flags 11 and a wrapping 14-bit sequence per APID. Word three counts bytes after byte 5 minus one. Byte 6 selects schema 1. Bytes 7–14 hold signed Unix milliseconds UTC and bytes 15–30 hold the RFC 4122 node UUID in network order (command target or telemetry source). Byte 31 begins a UTF-8 JSON object. Invalid envelopes have no effect. A disabled listener accepts nothing.
 

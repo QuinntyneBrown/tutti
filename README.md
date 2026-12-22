@@ -65,6 +65,12 @@ node scripts/test.mjs dotnet      # one suite, filtered by name
 
 ## Usage
 
+### Local telemetry and commands
+
+The node sends [telemetry](docs/telemetry.md) to UDP `127.0.0.1:47702` every 50 ms, even when no client is running. Bind a local receiver to that port. Send [commands](docs/commands.md) to UDP `127.0.0.1:47703` and read replies on the sending socket. Use the node UUID in the telemetry header. Configure an [operator key and permitted commands](docs/detailed-designs/telemetry/observe-and-command/README.md) before requesting execution. No permissions are granted by default.
+
+To override routing, set `Tutti__Telemetry__Destination` and `Tutti__Telemetry__Listen` in the node's environment and restart. Setting either endpoint replaces the default pair. An omitted direction stays disabled in a custom configuration. Set both to `off` to disable UDP telemetry and commands. Keep external routes on a protected network because telemetry is unencrypted.
+
 ### Generate job titles and kinds
 
 **New job** starts with just **Prompt**. Under **Settings → New jobs**, turn on
