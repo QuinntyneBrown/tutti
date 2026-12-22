@@ -1,0 +1,19 @@
+@startuml
+title L2-237 Define bidirectional CCSDS packets over UDP
+hide footbox
+autonumber
+box "Operator" #E3F2FD
+participant Station
+end box
+box "Backend · Tutti.Node" #E8F5E9
+participant TelemetryLink
+participant Worker
+end box
+Station -> TelemetryLink: Send command (L2-237)
+alt valid target and envelope
+TelemetryLink -> Worker: Dispatch to registered receiver
+else invalid
+TelemetryLink -> TelemetryLink: Discard
+end
+TelemetryLink -> Station: Send telemetry
+@enduml

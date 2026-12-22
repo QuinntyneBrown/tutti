@@ -1,0 +1,8 @@
+@startuml
+!include <C4/C4_Component>
+Component(link,"TelemetryLink","UDP")
+Component(codec,"SpacePacket","Codec")
+Component(handler,"ICommandReceiver","Handler")
+Rel(link,codec,"Encodes and validates")
+Rel(link,handler,"Dispatches commands")
+@enduml

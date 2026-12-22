@@ -1,0 +1,17 @@
+@startuml
+class SpacePacket {
+ Guid Node
+ int Apid
+ Encode()
+ Decode()
+}
+class TelemetryLink {
+ Send()
+ ExecuteAsync()
+}
+interface ICommandReceiver {
+ Receive()
+}
+TelemetryLink ..> SpacePacket
+TelemetryLink --> ICommandReceiver
+@enduml

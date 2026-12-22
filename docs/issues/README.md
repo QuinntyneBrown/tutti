@@ -326,7 +326,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 234 | [Inspect faults and monitor operational indicators](234-cupola-operations.md) | Slice | Open |
 | 235 | [Let workers commit and push GitHub checkpoints](235-worker-git-access.md) | Slice | Completed |
 | 236 | [Observe and command Tutti nodes over UDP](236-epic-node-telemetry.md) | Epic | Open |
-| 237 | [Define bidirectional CCSDS packets over UDP](237-ccsds-udp.md) | Slice | Open |
+| 237 | [Define bidirectional CCSDS packets over UDP](237-ccsds-udp.md) | Slice | Completed |
 | 238 | [Publish every state message at 20 Hz](238-cyclic-publisher.md) | Slice | Open |
 | 239 | [Report node health, resources and connected networks](239-node-metrics.md) | Slice | Open |
 | 240 | [Report current work, timing and results](240-job-metrics.md) | Slice | Open |

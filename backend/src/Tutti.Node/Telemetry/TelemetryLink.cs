@@ -1,0 +1,68 @@
+using System.Net;
+using System.Net.Sockets;
+using System.Text.Json;
+using Tutti.Node.Storage;
+
+namespace Tutti.Node.Telemetry;
+
+public sealed class TelemetryOptions
+{
+    public string? Listen { get; set; }
+    public string? Destination { get; set; }
+    public int PathMtu { get; set; } = 1500;
+}
+
+public interface ICommandReceiver
+{
+    void Receive(SpacePacket packet, IPEndPoint sender);
+}
+
+public sealed class TelemetryLink(TelemetryOptions options, CurrentNode node,
+    IEnumerable<ICommandReceiver> receivers) : BackgroundService
+{
+    readonly TaskCompletionSource<IPEndPoint> bound = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    readonly int[] sequences = new int[23];
+    UdpClient? socket;
+    IPEndPoint? destination;
+    public Task<IPEndPoint> Bound => bound.Task;
+
+    public bool Send(int apid, long utcMs, object body, IPEndPoint? target = null)
+    {
+        target ??= destination;
+        if (socket == null || target == null || node.Identity == null) return false;
+        int sequence = (Interlocked.Increment(ref sequences[apid]) - 1) & 16383;
+        var packet = new SpacePacket(apid, sequence, utcMs, node.Identity.NodeId,
+            JsonSerializer.SerializeToElement(body, JsonSerializerOptions.Web));
+        try
+        {
+            var data = packet.Encode();
+            return data.Length <= options.PathMtu - 48 && socket.Send(data, target) == data.Length;
+        }
+        catch (Exception e) when (e is SocketException or ObjectDisposedException or InvalidDataException)
+        {
+            return false;
+        }
+    }
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        if (options.Listen == null && options.Destination == null) return;
+        if (options.PathMtu is < 576 or > 65535) throw new ArgumentOutOfRangeException(nameof(options.PathMtu));
+        destination = options.Destination == null ? null : IPEndPoint.Parse(options.Destination);
+        var local = options.Listen == null
+            ? new IPEndPoint(destination!.AddressFamily == AddressFamily.InterNetwork ? IPAddress.Any : IPAddress.IPv6Any, 0)
+            : IPEndPoint.Parse(options.Listen);
+        using var udp = new UdpClient(local);
+        socket = udp;
+        bound.SetResult((IPEndPoint)udp.Client.LocalEndPoint!);
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            UdpReceiveResult result;
+            try { result = await udp.ReceiveAsync(stoppingToken); }
+            catch (SocketException) { await Task.Delay(50, stoppingToken); continue; }
+            if (options.Listen != null && SpacePacket.Decode(result.Buffer, options.PathMtu - 48) is { Apid: 100 } packet
+                && packet.Node == node.Identity?.NodeId)
+                foreach (var receiver in receivers) receiver.Receive(packet, result.RemoteEndPoint);
+        }
+    }
+}

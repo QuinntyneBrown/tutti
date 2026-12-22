@@ -1,0 +1,6 @@
+@startuml
+!include <C4/C4_Container>
+System_Ext(gs,"Ground station")
+Container(node,"Tutti.Node",".NET","Hosts the worker")
+Rel(gs,node,"Exchanges space packets","UDP")
+@enduml

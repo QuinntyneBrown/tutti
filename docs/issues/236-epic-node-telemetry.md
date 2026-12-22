@@ -8,15 +8,15 @@ Operators can inspect every node at 20 Hz and direct its work remotely.
 
 ## Requirements
 
-- To be added (L2-NNN)
+- [L2-237](../specs/L2.md#l2-237-define-bidirectional-ccsds-packets-over-udp)
 
 ## Design
 
-- To be written.
+- [Observe and command](../detailed-designs/telemetry/observe-and-command/README.md)
 
 ## Child issues
 
-- [ ] [237 — Define bidirectional CCSDS packets over UDP](237-ccsds-udp.md)
+- [x] [237 — Define bidirectional CCSDS packets over UDP](237-ccsds-udp.md)
 - [ ] [238 — Publish every state message at 20 Hz](238-cyclic-publisher.md)
 - [ ] [239 — Report node health, resources and connected networks](239-node-metrics.md)
 - [ ] [240 — Report current work, timing and results](240-job-metrics.md)

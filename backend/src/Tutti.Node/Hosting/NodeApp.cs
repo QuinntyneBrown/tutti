@@ -1,3 +1,4 @@
+using Tutti.Node.Telemetry;
 using Tutti.Node.Realtime;
 using System.Net.Sockets;
 using Microsoft.AspNetCore.Connections;
@@ -46,6 +47,9 @@ public static class NodeApp
             logging, sp.GetRequiredService<IAppDataPaths>(), sp.GetRequiredService<CurrentNode>(), sp.GetRequiredService<TimeProvider>(), jsonConsole ? Console.Out : null));
         builder.Services.AddSingleton<NodeHealth>();
         builder.Services.AddHostedService<StorageStartup>();
+        builder.Services.AddSingleton(builder.Configuration.GetSection("Tutti:Telemetry").Get<TelemetryOptions>() ?? new());
+        builder.Services.AddSingleton<TelemetryLink>();
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<TelemetryLink>());
         builder.Services.AddSingleton(sp => new LocalSession(sp.GetRequiredService<ISecretStore>()));
         builder.Services.AddSingleton<Tutti.Node.Clients.ClientTokenStore>(); // L2-059: this computer's client tokens
         builder.Services.AddSingleton<SignInLimiter>(); // L2-060: 10 failed token checks a minute per address
