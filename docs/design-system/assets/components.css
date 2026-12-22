@@ -1639,7 +1639,7 @@ a.clients__name:hover, button.clients__name:hover { text-decoration: underline; 
 .imagery-card__meta { font-family: var(--font-family-mono); font-size: var(--font-size-xs); color: var(--color-fg-muted); }
 .imagery-card__viewport { position: relative; overflow: hidden; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-sm); }
 .imagery-card__stage { position: relative; }
-.imagery-card__region { position: absolute; border: 2px solid var(--color-accent-signal); background: rgba(16, 185, 129, 0.14); color: var(--color-fg); font-size: var(--font-size-xs); padding: 2px 4px; }
+.imagery-card__region { position: absolute; border: 2px solid var(--color-success-fg); background: color-mix(in srgb, var(--color-success-fg) 14%, transparent); color: var(--color-fg-default); font-size: var(--font-size-xs); padding: 2px 4px; }
 
 /* Timeline and event tracks */
 .tstrip { display: grid; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-md); background: var(--color-bg-surface); }

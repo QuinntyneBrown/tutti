@@ -19,18 +19,80 @@
     <header class="ds-header">
       <p class="ds-kicker">Components · Data display</p>
       <h1>Imagery, annotations and orientation</h1>
-      <p class="ds-lead">Navigate chronologically sorted image history, inspect brightness/contrast and zoom/pan viewports, select aligned region annotations and read orientation on a compass rose.</p>
+      <p class="ds-lead">Compare camera frames, identify an annotated region and read the camera heading.</p>
     </header>
 
-    <section class="ds-section" id="exports">
-      <h2>Angular exports (<code>@tutti/components</code>)</h2>
+    <section class="ds-section" id="overview">
+      <h2>When to use</h2>
+      <p>Use <code>ImageryView</code> to inspect a sequence of images. Use <code>ImageryTimeView</code> alone when another panel already displays the selected image.</p>
+    </section>
+    <section class="ds-section" id="anatomy">
+      <h2>Anatomy</h2>
+      <p>The toolbar reports zoom and pan. The image and <code>AnnotationsLayer</code> share a transform. <code>Compass</code> and two <a href="range-slider.html">range sliders</a> sit alongside the viewport. The thumbnail strip runs below it.</p>
+    </section>
+    <section class="ds-section" id="variants">
+      <h2>Variants</h2>
+      <p>Restricted mode keeps history and existing regions selectable while disabling viewport adjustments and region creation.</p>
+    </section>
+    <section class="ds-section" id="sizes">
+      <h2>Adjustment ranges</h2>
+      <p>Zoom ranges from 100% to 400% in 50-point steps. Brightness and contrast range from 50% to 150% in five-point steps. Reset restores 100% and centres the image.</p>
+    </section>
+    <section class="ds-section" id="states">
+      <h2>States</h2>
+      <div class="imagery-card">
+        <div class="imagery-card__bar"><strong>Camera 1</strong><span class="imagery-card__meta">Zoom 150% · Heading 45° NE</span></div>
+        <svg viewBox="0 0 400 134" role="img" aria-label="Two storage tanks. A selected region surrounds the outlet of the left tank." style="width:100%;background:var(--color-bg-surface-sunken)">
+          <g stroke="var(--color-fg-muted)" fill="none" stroke-width="2">
+            <rect x="52" y="16" width="100" height="78" rx="12"/><rect x="248" y="16" width="100" height="78" rx="12"/>
+            <path d="M52 36H152M248 36H348M102 94V114H298V94"/>
+          </g>
+          <rect x="76" y="82" width="52" height="42" fill="none" stroke="var(--color-brand)" stroke-width="3"/>
+          <text x="138" y="102" fill="var(--color-fg-default)">Outlet</text>
+        </svg>
+        <div class="imagery-card__strip"><span>20:38 UTC</span><strong>20:40 UTC · Selected</strong><span>20:42 UTC</span></div>
+      </div>
+      <p>The latest frame appears when the selection is absent. Empty history shows “No imagery available.” A failed image shows its alternative text.</p>
+    </section>
+    <section class="ds-section" id="responsive">
+      <h2>Responsive layout</h2>
+      <p>At 768 px and below, controls move below the viewport. The thumbnail strip scrolls horizontally.</p>
+    </section>
+    <section class="ds-section" id="theming">
+      <h2>Theming</h2>
+      <p>Keep the image colours independent of the interface theme. Apply brightness and contrast to the image alone.</p>
+    </section>
+    <section class="ds-section" id="accessibility">
+      <h2>Accessibility</h2>
+      <p>Use Left and Right on thumbnails to select adjacent frames. Home and End select the oldest and newest. Tab to a region and press Enter or Space to select it. Give each image meaningful alternative text.</p>
+    </section>
+    <section class="ds-section" id="content">
+      <h2>Content</h2>
+      <p>Use brief region names such as “Outlet” and supply capture times in epoch milliseconds. The strip displays UTC.</p>
+    </section>
+    <section class="ds-section" id="do-dont">
+      <h2>Do and avoid</h2>
+      <p>Key annotations by frame ID. Avoid array positions because older captures can arrive late. Store rectangles in percentages of the image to preserve their position through zoom.</p>
+    </section>
+    <section class="ds-section" id="tokens">
+      <h2>Tokens</h2>
+      <p>Use <code>--color-bg-canvas</code> behind imagery and <code>--font-family-mono</code> for viewport measurements.</p>
+    </section>
+    <section class="ds-section" id="code">
+      <h2>Angular API</h2>
+      <p>Import <code>ImageryView</code> from <code>@tutti/components</code>. Supply <code>ImageryFrame</code> records with id, timestamp, url and alt. Optional fields are thumbnailUrl, headingDeg and sunAngleDeg. The host stores selection and reviews each <code>ImageryRegionDraft</code>.</p>
+      <pre><code>&lt;tutti-imagery-view [frames]="frames()" [annotations]="regions()"
+  [restricted]="readOnly()" [(selectedFrameId)]="frameId"
+  [(selectedAnnotationId)]="regionId" (regionCreate)="review($event)" /&gt;</code></pre>
       <ul>
-        <li><code>ImageryView</code> (<code>&lt;tutti-imagery-view&gt;</code>) — complete imagery viewport with zoom, pan, reset, viewport indicator, brightness/contrast via unchanged <code>RangeSlider</code>, restricted mode and missing-imagery handling.</li>
-        <li><code>ImageryTimeView</code> (<code>&lt;tutti-imagery-time-view&gt;</code>) — chronologically sorted thumbnail strip supporting keyboard navigation and out-of-order frame arrivals.</li>
-        <li><code>AnnotationsLayer</code> (<code>&lt;tutti-annotations-layer&gt;</code>) — percentage-anchored SVG overlay that stays aligned with the image across zoom, pan and resize, supporting keyboard/pointer region selection.</li>
-        <li><code>Compass</code> (<code>&lt;tutti-compass&gt;</code>) — SVG orientation rose displaying heading and optional sun angle with explicit numeric degree labels.</li>
-        <li><code>sortImageryFrames</code> — deterministic timestamp sorting helper.</li>
+        <li><code>ImageryTimeView</code> takes frames and selectedFrameId and emits selectedFrameIdChange. <code>sortImageryFrames</code> orders a copy by timestamp, then ID.</li>
+        <li><code>AnnotationsLayer</code> takes frameId, annotations, selectedAnnotationId and restricted. It emits selectedAnnotationIdChange and exposes regionCreate. Each annotation has id, frameId, label, optional tag and percentage x, y, width and height.</li>
+        <li><code>Compass</code> takes headingDeg and optional sunAngleDeg. <code>formatCardinal</code> converts degrees to one of eight directions.</li>
       </ul>
+    </section>
+    <section class="ds-section" id="sources">
+      <h2>Sources</h2>
+      <p><a href="../../specs/L2.md#l2-230-image-history-with-annotations-and-orientation">L2-230</a> · <a href="../../mocks/components/imagery.html">Imagery mock</a> · <a href="../../detailed-designs/web-ui/imagery/README.md">Detailed design</a> · <a href="../../../frontend/projects/tutti/src/app/imagery.spec.ts">Acceptance fixture</a></p>
     </section>
   </main>
 </div>
