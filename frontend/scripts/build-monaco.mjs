@@ -34,7 +34,7 @@ await build({
         // The view renderer emits HTML with pixel offsets for lines and selections.
         // Under style-src-attr 'none' those lines would all overlap. Keep Monaco's
         // escaping and Trusted Types policy, then set layout through the DOM API.
-        builder.onLoad({ filter: /\/editor\/browser\/view\/viewLayer\.js$/ }, async ({ path }) => {
+        builder.onLoad({ filter: /[\\/]editor[\\/]browser[\\/]view[\\/]viewLayer\.js$/ }, async ({ path }) => {
           const source = await readFile(path, 'utf8');
           if (
             source.match(/sb\.build\(\)/g)?.length !== 2 ||

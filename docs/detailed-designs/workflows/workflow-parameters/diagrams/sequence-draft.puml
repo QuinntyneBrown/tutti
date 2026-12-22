@@ -29,6 +29,7 @@ opt Prompt API available
  editor -> nano: Release session
 end
 Owner -> Monaco: Edit text
+Monaco -> Monaco: Position each line through the DOM (L2-095 AC4)
 alt cancel
  editor --> dialog: Discard edits
 else apply (AC3)

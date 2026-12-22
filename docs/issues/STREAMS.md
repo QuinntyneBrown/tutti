@@ -94,5 +94,6 @@ The integrator also owns the shared files when they conflict: `docs/specs/L2.md`
 | 10 | [195 — Check workflow readiness before dispatch](195-workflow-preflight.md) | 188, 194 |
 | 11 | [196 — Guide owners through verified repairs](196-recovery-console.md) | 190, 191, 193 |
 | 12 | [198 — Verify real work across three computers](198-three-node-canary.md) | 195, 196, 197, 199 |
+| 13 | [209 — Preserve multiline editor layout in Windows builds](209-windows-monaco-build.md) | 171 |
 
 [002 — Verify the permanent issues host on macOS](002-verify-issues-host-on-macos.md) needs a person at the Mac, and is outside the streams.

@@ -20,6 +20,8 @@ Each workflow and each card may define named inputs. Definitions belong to the e
 
 **Drafting.** Check LanguageModel availability on opening. A direct user action starts a fresh on-device session, including any required download. Send the drafting instruction alone with a fixed system message. Lock editing during generation and make replacement undoable. Stop, cancellation and teardown abort the operation and release its session. Ignore results after cancellation. No draft, instruction or workflow request is persisted by this step. Applied values are ordinary job data and may be visible to peers after launch.
 
+The esbuild loader in `frontend/scripts/build-monaco.mjs` matches the full `editor/browser/view/viewLayer.js` suffix with either Windows or Unix path separators. The same layout helper applies to both bundles. The installed style policy test checks the positions of consecutive rendered lines.
+
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |
