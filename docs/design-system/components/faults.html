@@ -19,19 +19,72 @@
     <header class="ds-header">
       <p class="ds-kicker">Components · Data display</p>
       <h1>Fault list and operational indicators</h1>
-      <p class="ds-lead">Inspect live faults with acknowledgement and shelving around unchanged <code>Table</code> and <code>DescriptionList</code>, composed alongside <code>StatusStrip</code>, <code>Select</code>, <code>TextField</code>, <code>Button</code> and <code>Banner</code>.</p>
+      <p class="ds-lead">Inspect a fault, acknowledge it or change its shelving state without losing sight of service health.</p>
     </header>
 
-    <section class="ds-section" id="exports">
-      <h2>Angular exports (<code>@tutti/components</code>)</h2>
-      <ul>
-        <li><code>FaultList</code> (<code>&lt;tutti-fault-list&gt;</code>) — displays filterable faults in unchanged <code>Table</code> and selected fault details in unchanged <code>DescriptionList</code>, with permission-checked Acknowledge and Shelve actions, pending duplicate-submission guards, and per-fault error reporting.</li>
-      </ul>
+    <section class="ds-section" id="overview">
+      <h2>When to use</h2>
+      <p>Use <code>FaultList</code> when an operator needs to act on a live incident. Keep endpoint health, individual save failures and frame rate in the workspace <a href="workspace.html">status strip</a>.</p>
     </section>
-
-    <section class="ds-section" id="skipped">
-      <h2>Skipped Cupola equivalents</h2>
-      <p><code>fault-inspector</code> (use <code>DescriptionList</code> + <code>Fact</code>), <code>notification-area</code> (use <code>Banner</code> / <code>Toast</code>), <code>operator-status-indicator</code> (use <code>Select</code>), and <code>poll-question</code> (use <code>TextField</code> + <code>Button</code>) remain skipped unchanged per Epic 212 rules.</p>
+    <section class="ds-section" id="anatomy">
+      <h2>Anatomy</h2>
+      <p>Filters and a count precede the <a href="table.html">table</a>. Select a fault name to inspect its system, timestamp, state and optional trigger value in the <a href="description-list.html">description list</a>.</p>
+    </section>
+    <section class="ds-section" id="variants">
+      <h2>Filters</h2>
+      <p>All shows every fault. Active shows unacknowledged, unshelved items. A fault can appear in both Acknowledged and Shelved. Filtering leaves the selected details in place.</p>
+    </section>
+    <section class="ds-section" id="sizes">
+      <h2>Sizes</h2>
+      <p>Keep compact actions in each row and use narrow labels in the details below.</p>
+    </section>
+    <section class="ds-section" id="states">
+      <h2>States</h2>
+      <div class="fault-card">
+        <div class="fault-card__bar"><strong>Faults (2)</strong><span class="fault-card__meta">Relay online · Map save failed · 58 fps</span></div>
+        <div class="fault-card__row"><span><code>F-104</code> · Thermal limit exceeded</span><strong>Critical · Unacknowledged</strong>
+          <button type="button" class="btn btn--secondary" disabled>Pending…</button>
+        </div>
+        <div class="fault-card__row"><span><code>F-099</code> · Peer latency high</span><span>Warning · Acknowledged · Shelved</span></div>
+      </div>
+      <p>Restricted permissions disable the affected action. Pending requests disable both actions on that fault. Rejections appear in the selected details. Accepted changes arrive through the next list update.</p>
+    </section>
+    <section class="ds-section" id="responsive">
+      <h2>Responsive layout</h2>
+      <p>Filters and actions wrap. On phones keep horizontal scrolling inside the table, with details below it.</p>
+    </section>
+    <section class="ds-section" id="theming">
+      <h2>Theming</h2>
+      <p>Show severity and acknowledgment in words in both themes. Use colour only as reinforcement.</p>
+    </section>
+    <section class="ds-section" id="accessibility">
+      <h2>Accessibility</h2>
+      <p>Tab to a filter, fault name or action. Enter and Space activate the focused button. The current filter exposes its pressed state. The selected fault’s error uses an alert.</p>
+    </section>
+    <section class="ds-section" id="content">
+      <h2>Content</h2>
+      <p>Name the affected system. Include the time zone with each timestamp and units with each trigger reading.</p>
+    </section>
+    <section class="ds-section" id="do-dont">
+      <h2>Do and avoid</h2>
+      <p>Keep operator status, poll questions and notices in the host with <a href="select.html">Select</a>, <a href="text-field.html">TextField</a>, <a href="button.html">Button</a> and a dismissible <a href="banner.html">Banner</a>. Avoid treating a request as confirmation.</p>
+    </section>
+    <section class="ds-section" id="tokens">
+      <h2>Tokens</h2>
+      <p>Use <code>--color-bg-surface</code> for the panel and <code>--font-family-mono</code> for IDs and timestamps.</p>
+    </section>
+    <section class="ds-section" id="code">
+      <h2>Angular API</h2>
+      <p>Import <code>FaultList</code> from <code>@tutti/components</code>. Each <code>FaultItem</code> has id, name, severity (watch, warning or critical), system, timestamp, acknowledged, shelved and optional triggerValue.</p>
+      <pre><code>&lt;tutti-fault-list [faults]="faults()" [(selectedFaultId)]="selectedId"
+  [canAcknowledge]="canAcknowledge()" [canShelve]="canShelve()"
+  [pendingFaultIds]="pending()" [actionErrors]="errors()"
+  (acknowledgeRequest)="submit($event)" (shelveRequest)="submit($event)" /&gt;</code></pre>
+      <p>Bind selectedFaultIdChange to retain selection. Both permissions default to true. Each <code>FaultActionRequest</code> carries faultId and action. Both Shelve and Unshelve emit <code>shelve</code>. Check the current state in the host, mark the ID pending immediately and clear it when the request settles. Key error messages by fault ID.</p>
+    </section>
+    <section class="ds-section" id="sources">
+      <h2>Sources</h2>
+      <p><a href="../../specs/L2.md#l2-234-live-fault-list-and-operational-indicators">L2-234</a> · <a href="../../mocks/components/faults.html">Faults mock</a> · <a href="../../detailed-designs/web-ui/faults/README.md">Detailed design</a> · <a href="../../../frontend/projects/tutti/src/app/faults.spec.ts">Acceptance fixture</a></p>
     </section>
   </main>
 </div>

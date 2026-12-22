@@ -32,7 +32,17 @@
           (click)="select(fault.id)"
         >
           <td class="fault-list__mono">{{ fault.id }}</td>
-          <td>{{ fault.name }}</td>
+          <td>
+            <button
+              type="button"
+              tutti-button
+              variant="link"
+              size="sm"
+              [attr.aria-pressed]="selectedFaultId() === fault.id"
+            >
+              {{ fault.name }}
+            </button>
+          </td>
           <td class="fault-list__sev" [class]="'fault-list__sev fault-list__sev--' + fault.severity">
             {{ fault.severity }}
           </td>

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { Button } from '../button/button';
 import { DescriptionList } from '../description-list/description-list';
 import { Fact } from '../fact/fact';
 import { Table } from '../table/table';
@@ -25,7 +26,7 @@ export interface FaultActionRequest {
 @Component({
   selector: 'tutti-fault-list',
   standalone: true,
-  imports: [Table, DescriptionList, Fact],
+  imports: [Table, DescriptionList, Fact, Button],
   templateUrl: './fault-list.html',
   styleUrl: './fault-list.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

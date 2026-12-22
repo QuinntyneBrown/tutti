@@ -88,6 +88,27 @@ class FaultsHost {
 }
 
 describe('Live fault list and operational indicators (L2-234)', () => {
+  it('lets a read-only operator focus a fault name and open its details without changing state', () => {
+    const fixture = TestBed.createComponent(FaultsHost);
+    const host = fixture.componentInstance;
+    host.canAcknowledge.set(false);
+    host.canShelve.set(false);
+    fixture.detectChanges();
+
+    const el: HTMLElement = fixture.nativeElement;
+    const name = el.querySelector<HTMLButtonElement>('tbody tr:nth-child(2) td:nth-child(2) button');
+    expect(name?.textContent?.trim()).toBe('Peer latency high');
+    name!.focus();
+    expect(document.activeElement).toBe(name);
+    name!.click();
+    fixture.detectChanges();
+
+    expect(host.selectedFaultId()).toBe('F-099');
+    expect(el.querySelector('[tutti-description-list]')?.textContent).toContain('420 ms');
+    expect(host.ackSubmissions()).toBe(0);
+    expect(host.faults()[1].shelved).toBe(false);
+  });
+
   it('composes Table and DescriptionList, prevents duplicate submissions while pending, handles accepted/rejected actions, permissions and operational controls', () => {
     TestBed.configureTestingModule({ imports: [FaultsHost] });
     const fixture = TestBed.createComponent(FaultsHost);
