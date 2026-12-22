@@ -1,0 +1,20 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Containers — Local HTTPS on Windows and Linux
+
+Person(owner, "Computer owner", "Uses browser or tutti CLI on this computer")
+
+System_Boundary(host, "Tutti local installation (Windows / Linux)") {
+  Container(gateway, "Loopback HTTPS gateway", "Node.js (scripts/lib/gateway.mjs)", "Listens on 127.0.0.1:443 and 127.0.0.1:80; enforces Host, Origin, and loopback peers")
+  Container(node, "Tutti.Node", ".NET 10", "Hosts Angular UI, local API, ledger, mesh, and worker on 127.0.0.1:7700")
+  Container(supervisor, "Platform supervisor", "Tutti.Tray (Windows) / systemd (Linux)", "Starts and restarts node and gateway at sign-in or boot")
+  ContainerDb(tls, "Local TLS store", "Per-user data folder (tls/)", "Holds ca.pem, ca-key.pem, tutti.local.pem, tutti.local-key.pem")
+}
+
+Rel(owner, gateway, "Requests https://tutti.local or http://tutti.local", "HTTPS/443, HTTP/80")
+Rel(gateway, node, "Proxies with rewritten loopback Host and Origin", "HTTP/127.0.0.1:7700")
+Rel(gateway, tls, "Loads server certificate and key", "PEM files")
+Rel(supervisor, gateway, "Supervises process lifecycle")
+Rel(supervisor, node, "Supervises process lifecycle")
+@enduml

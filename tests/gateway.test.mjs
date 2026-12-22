@@ -1,6 +1,6 @@
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { createGateway, requestHostname, toHostCookie, fromHostCookies, configFromEnv } from '../scripts/lib/gateway.mjs';
+import { createGateway, requestHostname, toHostCookie, fromHostCookies, configFromEnv, isDirectRun } from '../scripts/lib/gateway.mjs';
 import { makeSite, listen, request } from './helpers.mjs';
 
 describe('gateway issues virtual host', () => {
@@ -109,5 +109,80 @@ describe('gateway helpers', () => {
     assert.equal(cfg.issuesHostname, 'issues.tutti.qb');
     assert.equal(cfg.httpsPort, 443);
     assert.equal(cfg.httpPort, 80);
+  });
+
+  // L2-058 AC8: Windows drive-letter casing differences must still launch gateway.mjs when invoked directly.
+  test('isDirectRun matches Windows paths regardless of drive-letter case and stays exact on POSIX', () => {
+    assert.equal(isDirectRun('c:\\Users\\ada\\AppData\\Local\\Programs\\Tutti\\gateway\\gateway.mjs',
+      'file:///C:/Users/ada/AppData/Local/Programs/Tutti/gateway/gateway.mjs', 'win32'), true);
+    assert.equal(isDirectRun('C:\\other\\gateway.mjs',
+      'file:///C:/Users/ada/gateway/gateway.mjs', 'win32'), false);
+    assert.equal(isDirectRun('/opt/tutti/gateway.mjs', 'file:///opt/tutti/gateway.mjs', 'linux'), true);
+    assert.equal(isDirectRun('/opt/Tutti/gateway.mjs', 'file:///opt/tutti/gateway.mjs', 'linux'), false);
+    assert.equal(isDirectRun('', 'file:///opt/tutti/gateway.mjs', 'linux'), false);
+  });
+});
+
+// Traces to: L2-058 AC2, AC8
+describe('gateway app-host mode for tutti.local', () => {
+  let node;
+  let hits;
+  let httpsServer;
+  let httpServer;
+
+  before(async () => {
+    hits = [];
+    node = await listen((req, res) => {
+      hits.push({ url: req.url, host: req.headers.host, origin: req.headers.origin, cookie: req.headers.cookie });
+      res.writeHead(200, { 'Set-Cookie': '__Host-tutti-session=ok; Path=/; Secure; HttpOnly', 'Content-Type': 'application/json' });
+      res.end('{"status":"healthy"}');
+    });
+    const gw = createGateway({
+      apiUrl: `http://127.0.0.1:${node.port}`,
+      publicHostname: 'tutti.local',
+      upstreamHost: `127.0.0.1:${node.port}`,
+      httpsPort: 443,
+    });
+    httpsServer = await listen(gw.handleRequest);
+    httpServer = await listen(gw.handleHttpRedirect);
+  });
+  after(async () => {
+    await httpsServer.close();
+    await httpServer.close();
+    await node.close();
+  });
+
+  test('rewrites Host and Origin for tutti.local, keeps __Host- cookies and adds HSTS', async () => {
+    hits.length = 0;
+    const res = await request(httpsServer.port, {
+      path: '/api/health',
+      headers: { host: 'tutti.local', origin: 'https://tutti.local', cookie: '__Host-tutti-session=ok' },
+    });
+    assert.equal(res.status, 200);
+    assert.equal(hits.length, 1);
+    assert.equal(hits[0].host, `127.0.0.1:${node.port}`);
+    assert.equal(hits[0].origin, `http://127.0.0.1:${node.port}`);
+    assert.equal(hits[0].cookie, '__Host-tutti-session=ok');
+    assert.deepEqual(res.headers['set-cookie'], ['__Host-tutti-session=ok; Path=/; Secure; HttpOnly']);
+    assert.match(res.headers['strict-transport-security'], /max-age/);
+  });
+
+  test('refuses unknown Host with 421 and foreign Origin with 403 before reaching the node', async () => {
+    hits.length = 0;
+    const badHost = await request(httpsServer.port, { path: '/api/health', headers: { host: 'evil.example' } });
+    assert.equal(badHost.status, 421);
+    const badOrigin = await request(httpsServer.port, {
+      method: 'POST',
+      path: '/api/jobs',
+      headers: { host: 'tutti.local', origin: 'https://evil.example' },
+    });
+    assert.equal(badOrigin.status, 403);
+    assert.equal(hits.length, 0);
+  });
+
+  test('redirects plain HTTP for tutti.local with 308 to HTTPS', async () => {
+    const res = await request(httpServer.port, { path: '/jobs?q=1', headers: { host: 'tutti.local' } });
+    assert.equal(res.status, 308);
+    assert.equal(res.headers.location, 'https://tutti.local/jobs?q=1');
   });
 });

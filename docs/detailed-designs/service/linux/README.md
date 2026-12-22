@@ -10,9 +10,10 @@ On Linux the node runs as a `systemd --user` unit. The user's own service manage
 ## Description
 
 - **`installer/linux/install.sh`**:
-  - With no arguments it builds the UI (`npm ci`, `npm run build` in `frontend`) and publishes the node, self-contained, for the processor `uname -m` reports, into `~/.local/lib/tutti-node` (`TUTTI_APP_DIR` overrides). Then it installs the unit.
+  - With no arguments it builds the UI (`npm ci`, `npm run build` in `frontend`) and publishes the node and `tutti` CLI, self-contained, for the processor `uname -m` reports, into `~/.local/lib/tutti-node` (`TUTTI_APP_DIR` overrides). Then it installs the unit.
   - `--app <dir>` installs a node that is already published.
-  - `--uninstall` stops, disables and removes the unit. The data in `~/.local/share/tutti` stays.
+  - Unless `--no-https` is passed, it configures local HTTPS at `https://tutti.local` (see [Local HTTPS on Windows and Linux](../local-https/README.md)).
+  - `--uninstall` stops, disables and removes the unit and any local HTTPS gateway setup. The data in `~/.local/share/tutti` stays.
 - **`installer/linux/lib.sh`** holds the functions, which the tests source:
   - `render_tutti_unit <app> <path>` prints the unit.
   - `install_tutti_unit <app>` writes the unit atomically, then runs `daemon-reload`, `enable` and `restart`. It waits up to 15 s for `is-active` to print `active` (L2-031 AC2), or fails and names `journalctl --user -u tutti-node.service`.

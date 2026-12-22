@@ -19,7 +19,7 @@ public enum NodeState { Running, Restarting, Stopped }
 /// not ask for, and after 5 starts within a minute waits a minute instead, so a broken install does not spin. Cancelling
 /// <see cref="RunAsync"/> asks the node to stop and waits up to 60 s (its 30 s grace plus margin) before killing it.
 /// </summary>
-public sealed class NodeSupervisor(Func<INodeProcess> start, TimeProvider time, Action<string> log)
+public sealed class NodeSupervisor(Func<INodeProcess> start, TimeProvider time, Action<string> log, string processName = "Tutti.Node")
 {
     public static readonly TimeSpan RestartDelay = TimeSpan.FromSeconds(2);
     public static readonly TimeSpan QuickStartWindow = TimeSpan.FromMinutes(1);
@@ -45,7 +45,7 @@ public sealed class NodeSupervisor(Func<INodeProcess> start, TimeProvider time, 
                 process.RequestStop();
                 if (await Task.WhenAny(process.Exited, Task.Delay(StopTimeout, time)) != process.Exited)
                 {
-                    log($"Tutti.Node did not stop within {StopTimeout.TotalSeconds:0} s, so it was ended");
+                    log($"{processName} did not stop within {StopTimeout.TotalSeconds:0} s, so it was ended");
                     process.Kill();
                     await process.Exited;
                 }
@@ -54,7 +54,7 @@ public sealed class NodeSupervisor(Func<INodeProcess> start, TimeProvider time, 
 
             while (starts.Count > 0 && time.GetUtcNow() - starts.Peek() > QuickStartWindow) starts.Dequeue();
             var delay = starts.Count >= QuickStartLimit ? BackoffDelay : RestartDelay;
-            log($"Tutti.Node exited with code {process.Exited.Result}; starting it again in {delay.TotalSeconds:0} s");
+            log($"{processName} exited with code {process.Exited.Result}; starting it again in {delay.TotalSeconds:0} s");
             StateChanged?.Invoke(NodeState.Restarting);
             if (await Task.WhenAny(Task.Delay(delay, time), stopped.Task) == stopped.Task) break;
         }
@@ -69,4 +69,8 @@ public static class NodeAddress
 
     public static string From(Func<string, string?> environment) =>
         $"http://localhost:{(int.TryParse(environment("Tutti__Web__Port"), out var port) && port is > 0 and < 65536 ? port : DefaultPort)}";
+
+    /// <summary>The address shown in the tray: the local HTTPS gateway URL when configured, else loopback HTTP (L2-058 AC7).</summary>
+    public static string DisplayAddress(Func<string, string?> environment, GatewayConfig? gateway) =>
+        gateway is not null ? gateway.PublicUrl : From(environment);
 }

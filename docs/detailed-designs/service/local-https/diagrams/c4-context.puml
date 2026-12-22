@@ -1,0 +1,13 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System Context — Local HTTPS on Windows and Linux
+
+Person(owner, "Computer owner", "Opens Tutti in a browser or runs the tutti command on this computer")
+System(tutti, "Tutti local installation", "Loopback HTTPS gateway, local node service, and per-user TLS authority")
+System_Ext(os_trust, "OS trust store and hosts file", "Resolves tutti.local to 127.0.0.1 and trusts the local CA")
+
+Rel(owner, tutti, "Opens https://tutti.local and runs tutti CLI", "HTTPS/443, HTTP/80")
+Rel(owner, os_trust, "Resolves tutti.local and validates certificate via")
+Rel(tutti, os_trust, "Installs marked hosts entry and local CA during setup")
+@enduml

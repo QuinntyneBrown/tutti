@@ -1,0 +1,74 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Local HTTPS supervision on Windows
+
+interface INodeProcess {
+  +Exited : Task<int>
+  +RequestStop() : void
+  +Kill() : void
+  +Dispose() : void
+}
+
+class NodeSupervisor {
+  +RestartDelay : TimeSpan
+  +QuickStartWindow : TimeSpan
+  +BackoffDelay : TimeSpan
+  +StopTimeout : TimeSpan
+  +StateChanged : event Action<NodeState>
+  +RunAsync(stop : CancellationToken) : Task
+}
+
+class GatewayConfig {
+  +NodePath : string
+  +ScriptPath : string
+  +PublicHostname : string
+  +UpstreamHost : string
+  +ApiUrl : string
+  +BindAddress : string
+  +HttpsPort : int
+  +HttpPort : int
+  +TlsCert : string
+  +TlsKey : string
+  +LogFile : string?
+  +PublicUrl : string
+  +TryLoad(path : string) : GatewayConfig?
+  +ToEnvironment() : IReadOnlyDictionary<string, string>
+}
+
+class NodeAddress {
+  +From(environment : Func<string, string?>) : string
+  +DisplayAddress(environment : Func<string, string?>, gateway : GatewayConfig?) : string
+}
+
+class NodeProcess {
+  +Start(executable : string, stopEvent : string, job : WindowsJob) : INodeProcess
+}
+
+class GatewayProcess {
+  +Start(config : GatewayConfig, job : WindowsJob, log : Action<string>) : INodeProcess
+}
+
+class TrayContext {
+  -_address : string
+  -_job : WindowsJob
+  -_run : Task
+  -_gatewayRun : Task
+}
+
+INodeProcess <|.. NodeProcess
+INodeProcess <|.. GatewayProcess
+NodeSupervisor --> INodeProcess : supervises
+TrayContext *-- NodeSupervisor : runs 1..2
+TrayContext ..> GatewayConfig : loads
+TrayContext ..> NodeAddress : resolves URL
+GatewayProcess ..> GatewayConfig : reads settings
+@enduml

@@ -455,7 +455,18 @@ export function startGateway(config = configFromEnv(), deps = {}) {
   return { gateway, httpsServer, httpServer, networkServer, keeper, stop };
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+/** True when this module was invoked directly as the entry point (case-insensitive on Windows). */
+export function isDirectRun(argv1, metaUrl, platform = process.platform) {
+  if (!argv1 || !metaUrl) return false;
+  const file = fileURLToPath(metaUrl);
+  if (platform === 'win32') {
+    const norm = (p) => path.win32.resolve(String(p).replace(/^\/([A-Za-z]:)/, '$1')).toLowerCase();
+    return norm(argv1) === norm(file);
+  }
+  return path.resolve(argv1) === file;
+}
+
+if (isDirectRun(process.argv[1], import.meta.url)) {
   const config = configFromEnv();
   const { gateway, httpsServer, httpServer, networkServer, stop } = startGateway(config);
   httpsServer.on('listening', () =>

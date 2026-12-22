@@ -19,8 +19,11 @@ const node = 'C:\\Users\\ada\\AppData\\Local\\Programs\\Tutti\\Tutti.Node.exe';
 // Stubs shadow the firewall, elevation and task cmdlets and log each call; nothing reaches the real firewall or UAC.
 // TUTTI_TEST_RULE=present makes Get-NetFirewallRule find the rule; TUTTI_TEST_UAC=declined makes Start-Process throw
 // as Windows does when the user says no.
-const stubs = (log) => `
+const stubs = (log, root = path.dirname(log)) => `
 $global:TuttiLog = '${log.replaceAll("'", "''")}'
+$env:TUTTI_DATA_DIR = '${path.join(root, 'data').replaceAll("'", "''")}'
+$env:TUTTI_HOSTS_FILE = '${path.join(root, 'hosts').replaceAll("'", "''")}'
+function global:Test-TuttiCaTrusted([string]$CaCertPath) { $true }
 function New-NetFirewallRule { param($DisplayName, $Description, $Direction, $Protocol, $LocalPort, $RemoteAddress, $Program, $Action, $Profile)
   Add-Content $global:TuttiLog "new $DisplayName $Direction $Protocol $($LocalPort -join ',') $RemoteAddress $Action $Profile $Program" }
 function Remove-NetFirewallRule { param($DisplayName, $ErrorAction) Add-Content $global:TuttiLog "remove $DisplayName" }

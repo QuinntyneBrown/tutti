@@ -15,8 +15,11 @@ const skip = process.platform !== 'win32' ? 'the installer builds Windows paths 
   : pwsh ? false : 'PowerShell 7 (pwsh) is not installed';
 
 // Stubs shadow the ScheduledTasks cmdlets (a function wins over a cmdlet) and log each call.
-const stubs = (log) => `
+const stubs = (log, root) => `
 $global:TuttiLog = '${log.replaceAll("'", "''")}'
+$env:TUTTI_DATA_DIR = '${path.join(root, 'data').replaceAll("'", "''")}'
+$env:TUTTI_HOSTS_FILE = '${path.join(root, 'hosts').replaceAll("'", "''")}'
+function global:Test-TuttiCaTrusted([string]$CaCertPath) { $true }
 function Register-ScheduledTask { param($TaskName, $Xml, [switch]$Force) Add-Content $global:TuttiLog "register $TaskName"; Set-Content "$global:TuttiLog.xml" $Xml }
 function Start-ScheduledTask { param($TaskName) Add-Content $global:TuttiLog "start $TaskName" }
 function Stop-ScheduledTask { param($TaskName) Add-Content $global:TuttiLog "stop $TaskName" }
@@ -75,7 +78,7 @@ test('task values are XML-escaped', { skip }, () => {
 
 test('install registers and starts the task, and waits for the node to answer', { skip }, () => {
   const s = sandbox();
-  const result = ps(`${stubs(s.log)}; . '${lib}'; Install-TuttiTask -AppDir '${s.app}'`);
+  const result = ps(`${stubs(s.log, s.root)}; . '${lib}'; Install-TuttiTask -AppDir '${s.app}'`);
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(s.calls(), ['register Tutti Node', 'start Tutti Node', 'health http://localhost:7700/api/health']);
   assert.match(readFileSync(`${s.log}.xml`, 'utf8'), /Tutti\.Tray\.exe<\/Command>/);
@@ -84,14 +87,14 @@ test('install registers and starts the task, and waits for the node to answer', 
 
 test('install fails when the node does not answer', { skip }, () => {
   const s = sandbox();
-  const result = ps(`$env:TUTTI_TEST_HEALTH = 'down'; ${stubs(s.log)}; . '${lib}'; Install-TuttiTask -AppDir '${s.app}'`);
+  const result = ps(`$env:TUTTI_TEST_HEALTH = 'down'; ${stubs(s.log, s.root)}; . '${lib}'; Install-TuttiTask -AppDir '${s.app}'`);
   assert.notEqual(result.status, 0);
   assert.match(result.stderr + result.stdout, /did not answer/);
 });
 
 test('install refuses a folder without the tray and the node', { skip }, () => {
   const s = sandbox();
-  const result = ps(`${stubs(s.log)}; . '${lib}'; Install-TuttiTask -AppDir '${path.join(s.root, 'empty')}'`);
+  const result = ps(`${stubs(s.log, s.root)}; . '${lib}'; Install-TuttiTask -AppDir '${path.join(s.root, 'empty')}'`);
   assert.notEqual(result.status, 0);
   assert.match(result.stderr + result.stdout, /No Tutti\.Tray\.exe/);
   assert.deepEqual(s.calls(), []);
@@ -99,9 +102,9 @@ test('install refuses a folder without the tray and the node', { skip }, () => {
 
 test('install.ps1 -App installs and -Uninstall removes the task but keeps the data', { skip }, () => {
   const s = sandbox();
-  const installed = ps(`${stubs(s.log)}; & '${installer}' -App '${s.app}'`);
+  const installed = ps(`${stubs(s.log, s.root)}; & '${installer}' -App '${s.app}'`);
   assert.equal(installed.status, 0, installed.stderr);
-  const removed = ps(`${stubs(s.log)}; & '${installer}' -Uninstall`);
+  const removed = ps(`${stubs(s.log, s.root)}; & '${installer}' -Uninstall`);
   assert.equal(removed.status, 0, removed.stderr);
   assert.deepEqual(s.calls().slice(-4), ['quit tray', 'get Tutti Node', 'stop Tutti Node', 'unregister Tutti Node']);
   assert.match(removed.stdout, /Your data stays in/);

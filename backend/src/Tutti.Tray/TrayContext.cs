@@ -11,7 +11,8 @@ internal sealed class TrayContext : ApplicationContext
 {
     public const string QuitEventName = @"Local\Tutti.Tray.Quit";
 
-    private readonly string _address = NodeAddress.From(Environment.GetEnvironmentVariable);
+    private readonly GatewayConfig? _gateway = GatewayConfig.TryLoad(Path.Combine(AppContext.BaseDirectory, "gateway", GatewayConfig.FileName));
+    private readonly string _address;
     private readonly NotifyIcon _icon;
     private readonly ToolStripMenuItem _status = new() { Enabled = false };
     private readonly CancellationTokenSource _stop = new();
@@ -21,9 +22,11 @@ internal sealed class TrayContext : ApplicationContext
     private readonly StreamWriter? _log = TrayLog.Open();
     private readonly WindowsJob _job;
     private readonly Task _run;
+    private readonly Task _gatewayRun;
 
     public TrayContext()
     {
+        _address = NodeAddress.DisplayAddress(Environment.GetEnvironmentVariable, _gateway);
         _ui.CreateControl();
         var open = new ToolStripMenuItem("Open Tutti", null, (_, _) => Open()) { Font = new Font(SystemFonts.MenuFont!, FontStyle.Bold) };
         var copy = new ToolStripMenuItem("Copy address", null, (_, _) => Clipboard.SetText(_address));
@@ -49,7 +52,17 @@ internal sealed class TrayContext : ApplicationContext
             _ => "Tutti has stopped",
         }));
         _run = Task.Run(() => supervisor.RunAsync(_stop.Token));
-        Log($"Tray started; supervising {node}");
+        if (_gateway is not null)
+        {
+            var gatewaySupervisor = new NodeSupervisor(() => GatewayProcess.Start(_gateway, _job, Log), TimeProvider.System, Log, "Tutti gateway");
+            _gatewayRun = Task.Run(() => gatewaySupervisor.RunAsync(_stop.Token));
+            Log($"Tray started; supervising {node} and gateway {_gateway.PublicUrl}");
+        }
+        else
+        {
+            _gatewayRun = Task.CompletedTask;
+            Log($"Tray started; supervising {node}");
+        }
     }
 
     private void Show(string text)
@@ -66,7 +79,7 @@ internal sealed class TrayContext : ApplicationContext
         Show("Tutti is stopping…");
         _icon.ContextMenuStrip!.Enabled = false;
         _stop.Cancel();
-        await _run;
+        await Task.WhenAll(_run, _gatewayRun);
         Log("Tray stopped");
         _icon.Visible = false;
         ExitThread();

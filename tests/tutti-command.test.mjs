@@ -127,7 +127,7 @@ test('the Linux installer links tutti from the published folder; --uninstall rem
   writeFileSync(path.join(app, 'Tutti.Node'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
   writeFileSync(path.join(app, 'tutti'), '#!/bin/sh\necho 0.1.99\n', { mode: 0o755 });
   writeFileSync(path.join(shims, 'systemctl'), '#!/bin/sh\n[ "$2" = "is-active" ] && echo active\nexit 0\n', { mode: 0o755 });
-  const env = { ...process.env, HOME: root, XDG_CONFIG_HOME: path.join(root, 'config'), TUTTI_ACTIVE_TIMEOUT: '1', PATH: `${shims}:${process.env.PATH}` };
+  const env = { ...process.env, HOME: root, XDG_CONFIG_HOME: path.join(root, 'config'), XDG_DATA_HOME: path.join(root, 'data'), TUTTI_ACTIVE_TIMEOUT: '1', TUTTI_ALLOW_SUDO: '0', TUTTI_HOSTS_FILE: path.join(root, 'hosts'), TUTTI_SYSTEMD_DIR: path.join(root, 'systemd'), TUTTI_CA_TRUST_DIR: path.join(root, 'ca'), PATH: `${shims}:${process.env.PATH}` };
   const installer = path.join(repoRoot, 'installer/linux/install.sh');
 
   const res = spawnSync('bash', [installer, '--app', app], { env, encoding: 'utf8' });

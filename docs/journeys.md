@@ -17,7 +17,7 @@
 | J13 | See the factory's computers | View computers on the network ring and table: capabilities, load, latency, online status even with one-way multicast | 8.5 | 100% |
 | J14 | Recover interrupted jobs | Retry lost jobs within the attempt limit, protect active workers during observer outages and retain interrupted checkouts | 6.5 | 100% |
 | J15 | Stay in sync through network drops | Keep working offline, sleep or partitioned; reconcile on reconnect, repair one-way links and stalled sync | 26 | 100% |
-| J16 | Install the node service | Run Tutti as a background service on Windows, macOS and Linux, locate native Windows Codex and test the installer while the worker stays online | 20 | 100% |
+| J16 | Install the node service | Run Tutti as a background service at https://tutti.local on Windows, macOS and Linux, locate native Windows Codex and test the installer while the worker stays online | 22 | 100% |
 | J17 | Diagnose the factory | Review logs, job history, health and metrics. Diagnose blockers, export evidence, verify three workers, track restarts and return to Jobs from the page header | 25 | 100% |
 | J18 | Connect a client program | Owner creates, names, renames and revokes client tokens under Clients & network; a client signs in with its token | 7.5 | 100% |
 | J19 | Run jobs from a client program | Client submits through the jobs endpoint with an output format, schema and time limit, reads the output, cancels; sees only its own jobs; the Jobs page and the job's page show the client, its key and why no computer can take a job | 19 | 100% |

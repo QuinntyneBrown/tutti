@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Installs the Tutti node as a systemd user unit, so it runs in your session, starts when you sign in and restarts
-# after a crash (L2-031, L2-041), and links the tutti command into ~/.local/bin (L2-079).
+# after a crash (L2-031, L2-041), links the tutti command into ~/.local/bin (L2-079), and unless --no-https serves
+# the local node at https://tutti.local over a trusted local certificate (L2-058).
 #
 #   install.sh                 publish the node from this checkout (needs dotnet and npm) and install it
 #   install.sh --app <dir>     install an already published node (a folder holding Tutti.Node)
-#   install.sh --uninstall     stop and remove the unit; your data is kept
+#   install.sh --no-https      skip local https://tutti.local setup
+#   install.sh --uninstall     stop and remove the units, gateway, system CA and marked hosts entry; your data is kept
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -16,18 +18,32 @@ repo="$(cd "$here/../.." && pwd)"
 
 target="${TUTTI_APP_DIR:-$HOME/.local/lib/tutti-node}"
 app=""
-case "${1:-}" in
-  --uninstall)
-    uninstall_tutti_unit
-    # The link points into the folder installed from, which --app may have named: it is Tutti's if it holds Tutti.Node.
-    linked="$(readlink "$HOME/.local/bin/tutti" 2>/dev/null || true)"
-    if [ -n "$linked" ] && [ -e "$(dirname "$linked")/Tutti.Node" ]; then from="$(dirname "$linked")"; else from="$target"; fi
-    unlink_tutti_command "$from" "$HOME" .profile .bash_profile .zprofile
-    exit 0 ;;
-  --app) app="${2:?--app needs a folder}" ;;
-  "") ;;
-  *) echo "Usage: install.sh [--app <dir> | --uninstall]" >&2; exit 2 ;;
-esac
+host="tutti.local"
+port="${Tutti__Web__Port:-7700}"
+uninstall=0
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --uninstall) uninstall=1 ;;
+    --app) app="${2:?--app needs a folder}"; shift ;;
+    --host) host="${2:?--host needs a hostname}"; shift ;;
+    --port) port="${2:?--port needs a port}"; shift ;;
+    --no-https) host="" ;;
+    -h|--help) sed -n '2,9p' "$0"; exit 0 ;;
+    *) echo "Usage: install.sh [--app <dir>] [--host <name> | --no-https] [--port <port>] [--uninstall]" >&2; exit 2 ;;
+  esac
+  shift
+done
+
+if [ "$uninstall" = 1 ]; then
+  # The link points into the folder installed from, which --app may have named: it is Tutti's if it holds Tutti.Node.
+  linked="$(readlink "$HOME/.local/bin/tutti" 2>/dev/null || true)"
+  if [ -n "$linked" ] && [ -e "$(dirname "$linked")/Tutti.Node" ]; then from="$(dirname "$linked")"; else from="$target"; fi
+  uninstall_linux_https "$from"
+  uninstall_tutti_unit
+  unlink_tutti_command "$from" "$HOME" .profile .bash_profile .zprofile
+  exit 0
+fi
 
 if [ -z "$app" ]; then
   case "$(uname -m)" in
@@ -41,6 +57,11 @@ if [ -z "$app" ]; then
   app="$target"
 fi
 
+app="$(cd "$app" && pwd)"
 install_tutti_unit "$app"
 # L2-079: tutti on the PATH of new terminals (login shells read ~/.profile, or ~/.bash_profile or ~/.zprofile if present).
-link_tutti_command "$(cd "$app" && pwd)" "$HOME" .profile .bash_profile .zprofile
+link_tutti_command "$app" "$HOME" .profile .bash_profile .zprofile
+
+if [ -n "$host" ]; then
+  install_linux_https "$repo" "$app" "$host" "$port"
+fi

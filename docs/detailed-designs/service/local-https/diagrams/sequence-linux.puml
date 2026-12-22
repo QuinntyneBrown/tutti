@@ -1,0 +1,52 @@
+@startuml
+title UML sequence behaviour — Linux local HTTPS install and request
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam rectangle {
+  BorderColor #344054
+  FontColor #101828
+}
+skinparam package {
+  BorderColor #667085
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+
+actor "Computer owner" as owner
+box "Frontend — Browser or tutti CLI" #E0F2FE
+  participant "Client" as client
+end box
+box "Backend — Linux Installer" #D1FADF
+  participant "install.sh / lib.sh" as installer
+end box
+box "Backend — systemd Services" #ECFDF3
+  participant "tutti-gateway.service" as gateway
+  participant "tutti-node.service" as node
+end box
+box "Backend — Linux Infrastructure" #FFF4E5
+  database "TLS dir + /etc/hosts + CA stores" as infra
+end box
+
+owner -> installer : Run installer/linux/install.sh
+installer -> node : Install and start user unit (L2-031 AC2)
+installer -> infra : ensure_linux_local_cert with openssl (L2-058 AC9)
+installer -> infra : Import ca.pem into ~/.pki/nssdb if certutil present
+installer -> infra : Copy gateway scripts into <app>/gateway
+alt Root or sudo available
+  installer -> infra : Single sudo step: /etc/hosts, system CA trust, tutti-gateway.service
+  infra -> gateway : Start as User=<user> with CAP_NET_BIND_SERVICE on 127.0.0.1:443,80
+else Elevation unavailable or declined
+  installer --> owner : Warn with exact sudo command; keep tutti-node active (L2-058 AC10)
+end
+owner -> client : Open https://tutti.local
+client -> infra : Resolve tutti.local -> 127.0.0.1 and verify CA chain
+client -> gateway : HTTPS GET /api/health (Host: tutti.local)
+gateway -> gateway : Verify loopback peer, Host, and Origin (L2-058 AC2)
+gateway -> node : HTTP GET /api/health (Host: 127.0.0.1:7700)
+node --> gateway : 200 OK JSON health
+gateway --> client : 200 OK with HSTS
+client --> owner : Display Tutti UI
+@enduml

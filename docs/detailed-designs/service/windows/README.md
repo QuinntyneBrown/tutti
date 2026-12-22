@@ -12,10 +12,10 @@ On Windows the node runs while the user is signed in, in their own session, as t
 ## Description
 
 - **`installer/windows/install.ps1`**:
-  - With no arguments it quits any running copy, builds the UI and publishes `Tutti.Node`, then `Tutti.Tray`, self-contained, into `%LOCALAPPDATA%\Programs\Tutti` (`TUTTI_APP_DIR` overrides). The tray goes second because its runtime, which includes Windows Forms, is a superset of the node's.
+  - With no arguments it quits any running copy, builds the UI and publishes `Tutti.Node`, `Tutti.Cli`, then `Tutti.Tray`, self-contained, into `%LOCALAPPDATA%\Programs\Tutti` (`TUTTI_APP_DIR` overrides). The tray goes second because its runtime, which includes Windows Forms, is a superset of the node's.
   - `-App <dir>` installs an already published folder.
-  - After the task, it calls `Install-TuttiFirewallRule` for the installed `Tutti.Node.exe` (L2-031 AC4).
-  - `-Uninstall` removes the task and the mesh rule, and keeps `%LOCALAPPDATA%\Tutti`.
+  - Unless `-NoHttps` is passed, it configures local HTTPS at `https://tutti.local` (see [Local HTTPS on Windows and Linux](../local-https/README.md)), combining the `Tutti mesh` firewall rule (L2-031 AC4), the marked `hosts` entry, and `LocalMachine\Root` CA trust into one elevated step.
+  - `-Uninstall` removes the task, the gateway configuration, the mesh rule, and Tutti's marked `hosts` entry, and keeps `%LOCALAPPDATA%\Tutti`.
 - **`installer/windows/lib.ps1`**:
   - `Get-TuttiTaskXml` renders the task:
     - a `LogonTrigger` for the user, with the principal set to `InteractiveToken` and `LeastPrivilege` (L2-031)

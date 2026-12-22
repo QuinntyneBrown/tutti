@@ -28,7 +28,7 @@ function sandbox(isActive = 'active') {
   writeFileSync(path.join(app, 'Tutti.Node'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
   writeFileSync(path.join(bin, 'systemctl'),
     `#!/bin/sh\necho "$*" >> "${posix(path.join(root, 'calls.log'))}"\n[ "$2" = "is-active" ] && echo ${isActive}\nexit 0\n`, { mode: 0o755 });
-  const env = { ...process.env, HOME: posix(root), XDG_CONFIG_HOME: posix(path.join(root, 'config')), TUTTI_ACTIVE_TIMEOUT: '1' };
+  const env = { ...process.env, HOME: posix(root), XDG_CONFIG_HOME: posix(path.join(root, 'config')), XDG_DATA_HOME: posix(path.join(root, 'data')), TUTTI_ACTIVE_TIMEOUT: '1', TUTTI_ALLOW_SUDO: '0', TUTTI_HOSTS_FILE: posix(path.join(root, 'hosts')), TUTTI_SYSTEMD_DIR: posix(path.join(root, 'systemd')), TUTTI_CA_TRUST_DIR: posix(path.join(root, 'ca')) };
   const run = (script, args = []) => spawnSync('bash', ['-c', `export PATH="${pathEntry(bin)}:$PATH"; ${script}`, ...args], { env, encoding: 'utf8' });
   const calls = () => (existsSync(path.join(root, 'calls.log')) ? readFileSync(path.join(root, 'calls.log'), 'utf8').trim().split('\n') : []);
   const unit = path.join(root, 'config', 'systemd', 'user', 'tutti-node.service');

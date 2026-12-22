@@ -1,0 +1,54 @@
+@startuml
+title UML sequence behaviour — Windows local HTTPS install and request
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam rectangle {
+  BorderColor #344054
+  FontColor #101828
+}
+skinparam package {
+  BorderColor #667085
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+
+actor "Computer owner" as owner
+box "Frontend — Browser or tutti CLI" #E0F2FE
+  participant "Client" as client
+end box
+box "Backend — Windows Installer" #D1FADF
+  participant "install.ps1 / lib.ps1" as installer
+end box
+box "Backend — User Session Service" #ECFDF3
+  participant "Tutti.Tray" as tray
+  participant "gateway.mjs" as gateway
+  participant "Tutti.Node" as node
+end box
+box "Backend — Windows Infrastructure" #FFF4E5
+  database "TLS dir + hosts + Root store" as infra
+end box
+
+owner -> installer : Run installer\\windows\\install.ps1
+installer -> infra : Ensure-TuttiLocalCert (L2-058 AC6)
+installer -> installer : Copy gateway scripts and write gateway.json
+installer -> tray : Register and start Tutti Node task
+tray -> node : Start Tutti.Node.exe on 127.0.0.1:7700
+tray -> gateway : Start node.exe gateway.mjs on 127.0.0.1:443,80 (L2-058 AC7)
+installer -> infra : Single elevated step: firewall rule, hosts entry, LocalMachine\\Root CA
+alt Elevation approved
+  infra --> installer : Firewall, hosts, and CA trust applied
+else Elevation declined
+  infra --> installer : Warning printed with admin command; node stays running
+end
+owner -> client : Open https://tutti.local
+client -> infra : Resolve tutti.local -> 127.0.0.1 and verify CA chain
+client -> gateway : HTTPS GET /api/health (Host: tutti.local)
+gateway -> gateway : Verify loopback peer, Host, and Origin (L2-058 AC2, AC8)
+gateway -> node : HTTP GET /api/health (Host: 127.0.0.1:7700)
+node --> gateway : 200 OK JSON health
+gateway --> client : 200 OK with HSTS
+client --> owner : Display Tutti UI
+@enduml

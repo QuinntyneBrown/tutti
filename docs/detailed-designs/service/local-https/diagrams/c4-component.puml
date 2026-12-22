@@ -1,0 +1,23 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Windows Tray and Shared Gateway Supervision
+
+Container_Boundary(tray, "Tutti.Tray + Tutti.Service") {
+  Component(ctx, "TrayContext", "Windows Forms ApplicationContext", "Owns tray menu, address display, quit event, and both supervisors")
+  Component(cfg, "GatewayConfig", "Tutti.Service record", "Reads gateway/gateway.json and builds TUTTI_* environment variables")
+  Component(addr, "NodeAddress", "Tutti.Service helper", "Selects https://tutti.local when gateway.json exists, else http://localhost:7700")
+  Component(sup, "NodeSupervisor", "Tutti.Service", "Restarts crashed child processes after 2 s with 5-per-minute backoff")
+  Component(node_proc, "NodeProcess", "Tutti.Tray (INodeProcess)", "Runs Tutti.Node.exe inside WindowsJob with graceful stop event")
+  Component(gw_proc, "GatewayProcess", "Tutti.Tray (INodeProcess)", "Runs node.exe gateway.mjs inside WindowsJob and logs to gateway.log")
+  Component(job, "WindowsJob", "Win32 Job Object", "Ends child process tree on tray close and suppresses crash dialogs")
+}
+
+Rel(ctx, cfg, "Loads at startup")
+Rel(ctx, addr, "Resolves displayed URL using")
+Rel(ctx, sup, "Runs one instance per child process")
+Rel(sup, node_proc, "Supervises Tutti.Node.exe")
+Rel(sup, gw_proc, "Supervises gateway.mjs")
+Rel(node_proc, job, "Assigns process to")
+Rel(gw_proc, job, "Assigns process to")
+@enduml

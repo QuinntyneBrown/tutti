@@ -1,13 +1,45 @@
-# Per-user logon task helpers for the Tutti node on Windows (L2-031, L2-041). Dot-source this file; it defines functions only.
+# Per-user logon task, firewall, local HTTPS and PATH helpers for the Tutti node on Windows (L2-031, L2-041, L2-058).
+# Dot-source this file; it defines functions only.
 #
 #   Get-TuttiTaskXml -TrayPath <exe> -UserId <DOMAIN\user>   -> the task definition
 #   Install-TuttiTask -AppDir <dir>                          -> registers and starts the task, waits for the node to answer
 #   Uninstall-TuttiTask                                      -> quits the tray gracefully, stops and removes the task
+#   Ensure-TuttiLocalCert -TlsDir <dir> -HostName <host>     -> creates local CA once and server certificate (<= 825 days)
+#   Install-TuttiGatewayFiles / Write-TuttiGatewayConfig     -> stages scripts/lib/gateway.mjs and gateway.json for Tutti.Tray
+#   Install-TuttiElevatedSetup / Uninstall-TuttiElevatedSetup -> runs firewall, hosts and Root CA trust in one elevated step
 
 $TuttiTaskName = 'Tutti Node'
+$TuttiFirewallRuleName = 'Tutti mesh'
+$TuttiHostsMarker = '# Added by Tutti'
 
 function ConvertTo-TuttiXmlText([string]$Value) {
     [System.Security.SecurityElement]::Escape($Value)
+}
+
+function Get-TuttiDataDir {
+    if ($env:TUTTI_DATA_DIR) { return $env:TUTTI_DATA_DIR }
+    if ($env:LOCALAPPDATA) { return Join-Path $env:LOCALAPPDATA 'Tutti' }
+    Join-Path $HOME '.local/share/tutti'
+}
+
+if (-not (Get-Command Get-TuttiCurrentUser -CommandType Function -ErrorAction SilentlyContinue)) {
+    function global:Get-TuttiCurrentUser { [System.Security.Principal.WindowsIdentity]::GetCurrent().Name }
+}
+
+if (-not (Get-Command Get-TuttiHostsPath -CommandType Function -ErrorAction SilentlyContinue)) {
+    function global:Get-TuttiHostsPath {
+        if ($env:TUTTI_HOSTS_FILE) { return $env:TUTTI_HOSTS_FILE }
+        $sysRoot = if ($env:SystemRoot) { $env:SystemRoot } else { 'C:\Windows' }
+        Join-Path $sysRoot 'System32\drivers\etc\hosts'
+    }
+}
+
+if (-not (Get-Command Get-TuttiNodePath -CommandType Function -ErrorAction SilentlyContinue)) {
+    function global:Get-TuttiNodePath {
+        $cmd = Get-Command node -ErrorAction SilentlyContinue
+        if ($cmd) { return $cmd.Source }
+        $null
+    }
 }
 
 function Get-TuttiTaskXml {
@@ -66,24 +98,30 @@ function Get-TuttiTaskXml {
 "@
 }
 
-function Get-TuttiAddress {
-    $port = 7700
+function Get-TuttiPort {
+    param([int]$Port = 0)
+    if ($Port -gt 0 -and $Port -lt 65536) { return $Port }
     $configured = 0
-    if ([int]::TryParse($env:Tutti__Web__Port, [ref]$configured) -and $configured -gt 0 -and $configured -lt 65536) { $port = $configured }
-    "http://localhost:$port"
+    if ([int]::TryParse($env:Tutti__Web__Port, [ref]$configured) -and $configured -gt 0 -and $configured -lt 65536) { return $configured }
+    7700
+}
+
+function Get-TuttiAddress {
+    param([int]$Port = 0)
+    "http://localhost:$(Get-TuttiPort -Port $Port)"
 }
 
 function Install-TuttiTask {
-    param([Parameter(Mandatory)][string]$AppDir)
+    param([Parameter(Mandatory)][string]$AppDir, [int]$Port = 0)
     foreach ($exe in 'Tutti.Tray.exe', 'Tutti.Node.exe') {
         if (-not (Test-Path (Join-Path $AppDir $exe))) { throw "No $exe in $AppDir" }
     }
     $tray = Join-Path (Resolve-Path $AppDir).Path 'Tutti.Tray.exe'
-    $user = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+    $user = Get-TuttiCurrentUser
     Register-ScheduledTask -TaskName $TuttiTaskName -Xml (Get-TuttiTaskXml -TrayPath $tray -UserId $user) -Force | Out-Null
     Start-ScheduledTask -TaskName $TuttiTaskName
 
-    $address = Get-TuttiAddress
+    $address = Get-TuttiAddress -Port $Port
     $timeout = if ($env:TUTTI_HEALTH_TIMEOUT) { [int]$env:TUTTI_HEALTH_TIMEOUT } else { 30 }
     $deadline = (Get-Date).AddSeconds($timeout)
     do {
@@ -94,7 +132,7 @@ function Install-TuttiTask {
             }
         } catch { Start-Sleep -Milliseconds 500 }
     } while ((Get-Date) -lt $deadline)
-    throw "The task started, but the node did not answer at $address within $timeout s. See $env:LOCALAPPDATA\Tutti\tray.log"
+    throw "The task started, but the node did not answer at $address within $timeout s. See $(Get-TuttiDataDir)\tray.log"
 }
 
 # Installer tests provide their own shutdown function so they never signal the signed-in user's tray.
@@ -116,7 +154,7 @@ function Uninstall-TuttiTask {
         Stop-ScheduledTask -TaskName $TuttiTaskName
         Unregister-ScheduledTask -TaskName $TuttiTaskName -Confirm:$false
     }
-    Write-Output "Tutti is removed. Your data stays in $env:LOCALAPPDATA\Tutti."
+    Write-Output "Tutti is removed. Your data stays in $(Get-TuttiDataDir)."
 }
 
 # The inbound Windows Firewall rule for the mesh (L2-031 AC4, L2-010). Without it a Public network drops the other nodes'
@@ -125,8 +163,6 @@ function Uninstall-TuttiTask {
 #   Get-TuttiFirewallCommand -NodePath <exe>   -> the command that replaces the rule
 #   Install-TuttiFirewallRule -NodePath <exe>  -> runs it, asking for approval when not elevated; warns if declined
 #   Uninstall-TuttiFirewallRule                -> removes the rule, asking for approval only if there is one
-
-$TuttiFirewallRuleName = 'Tutti mesh'
 
 function Get-TuttiMeshPorts {
     $ports = @(47700, 47701)
@@ -151,9 +187,11 @@ function Get-TuttiFirewallCommand {
     "-Direction Inbound -Protocol UDP -LocalPort $ports -RemoteAddress LocalSubnet -Program $program -Action Allow -Profile Any | Out-Null"
 }
 
-function Test-TuttiElevated {
-    ([System.Security.Principal.WindowsPrincipal][System.Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(
-        [System.Security.Principal.WindowsBuiltInRole]::Administrator)
+if (-not (Get-Command Test-TuttiElevated -CommandType Function -ErrorAction SilentlyContinue)) {
+    function Test-TuttiElevated {
+        ([System.Security.Principal.WindowsPrincipal][System.Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(
+            [System.Security.Principal.WindowsBuiltInRole]::Administrator)
+    }
 }
 
 # Runs $Command as an administrator: directly when elevated, otherwise in an elevated copy of this PowerShell, so Windows
@@ -164,8 +202,9 @@ function Invoke-TuttiElevated([string]$Command) {
     }
     $wrapped = "`$ErrorActionPreference = 'Stop'; try { $Command; exit 0 } catch { exit 1 }"
     $encoded = [Convert]::ToBase64String([System.Text.Encoding]::Unicode.GetBytes($wrapped))
+    $psExe = if ([Environment]::ProcessPath) { [Environment]::ProcessPath } else { (Get-Process -Id $PID).Path }
     try {
-        $process = Start-Process -FilePath ([Environment]::ProcessPath) -Verb RunAs -Wait -PassThru -WindowStyle Hidden `
+        $process = Start-Process -FilePath $psExe -Verb RunAs -Wait -PassThru -WindowStyle Hidden `
             -ArgumentList @('-NoProfile', '-NonInteractive', '-EncodedCommand', $encoded)
         return $process.ExitCode -eq 0
     } catch {
@@ -189,6 +228,394 @@ function Uninstall-TuttiFirewallRule {
     $command = "Remove-NetFirewallRule -DisplayName $(ConvertTo-TuttiPowerShellLiteral $TuttiFirewallRuleName)"
     if (-not (Invoke-TuttiElevated $command)) {
         Write-Warning "The Windows Firewall rule '$TuttiFirewallRuleName' is still there. Run this in PowerShell as an administrator:`n$command"
+    }
+}
+
+# Local HTTPS at https://tutti.local (L2-058 AC6-AC7): local CA and server certificate via .NET cryptography (no openssl
+# dependency), gateway files and gateway.json for Tutti.Tray, marked hosts file entry, and LocalMachine\Root CA trust.
+
+function ConvertTo-TuttiPem {
+    param([Parameter(Mandatory)][string]$Label, [Parameter(Mandatory)][byte[]]$Bytes)
+    $b64 = [Convert]::ToBase64String($Bytes, [Base64FormattingOptions]::InsertLineBreaks)
+    "-----BEGIN $Label-----`n$b64`n-----END $Label-----`n"
+}
+
+function Add-TuttiDerLength {
+    param([AllowEmptyCollection()][System.Collections.Generic.List[byte]]$Target, [int]$Length)
+    if ($Length -lt 128) { $Target.Add([byte]$Length); return }
+    $bytes = New-Object System.Collections.Generic.List[byte]
+    $n = $Length
+    while ($n -gt 0) {
+        $bytes.Insert(0, [byte]($n -band 0xFF))
+        $n = $n -shr 8
+    }
+    $Target.Add([byte](0x80 -bor $bytes.Count))
+    $Target.AddRange($bytes)
+}
+
+function Add-TuttiDerInteger {
+    param([AllowEmptyCollection()][System.Collections.Generic.List[byte]]$Target, [byte[]]$Value)
+    $start = 0
+    while ($start -lt ($Value.Length - 1) -and $Value[$start] -eq 0) { $start++ }
+    $slice = New-Object System.Collections.Generic.List[byte]
+    if ($Value[$start] -ge 0x80) { $slice.Add(0) }
+    for ($i = $start; $i -lt $Value.Length; $i++) { $slice.Add($Value[$i]) }
+    $Target.Add(0x02)
+    Add-TuttiDerLength -Target $Target -Length $slice.Count
+    $Target.AddRange($slice)
+}
+
+function New-TuttiRsa2048 {
+    if ([System.Security.Cryptography.RSA].GetMethod('Create', [type[]]@([int]))) {
+        return [System.Security.Cryptography.RSA]::Create(2048)
+    }
+    # Windows PowerShell 5.1 (.NET Framework 4.8): RSA.Create(int) does not exist, and RSACng needs AllowPlaintextExport.
+    $params = New-Object System.Security.Cryptography.CngKeyCreationParameters
+    $params.ExportPolicy = [System.Security.Cryptography.CngExportPolicies]::AllowPlaintextExport
+    $params.Parameters.Add((New-Object System.Security.Cryptography.CngProperty(
+        'Length', [BitConverter]::GetBytes([int]2048), [System.Security.Cryptography.CngPropertyOptions]::None)))
+    $cng = [System.Security.Cryptography.CngKey]::Create([System.Security.Cryptography.CngAlgorithm]::Rsa, $null, $params)
+    New-Object System.Security.Cryptography.RSACng($cng)
+}
+
+function ConvertTo-TuttiRsaPkcs1Pem {
+    param([Parameter(Mandatory)][System.Security.Cryptography.RSA]$Rsa)
+    $p = $Rsa.ExportParameters($true)
+    $body = New-Object System.Collections.Generic.List[byte]
+    Add-TuttiDerInteger -Target $body -Value ([byte[]]@(0))
+    Add-TuttiDerInteger -Target $body -Value $p.Modulus
+    Add-TuttiDerInteger -Target $body -Value $p.Exponent
+    Add-TuttiDerInteger -Target $body -Value $p.D
+    Add-TuttiDerInteger -Target $body -Value $p.P
+    Add-TuttiDerInteger -Target $body -Value $p.Q
+    Add-TuttiDerInteger -Target $body -Value $p.DP
+    Add-TuttiDerInteger -Target $body -Value $p.DQ
+    Add-TuttiDerInteger -Target $body -Value $p.InverseQ
+    $seq = New-Object System.Collections.Generic.List[byte]
+    $seq.Add(0x30)
+    Add-TuttiDerLength -Target $seq -Length $body.Count
+    $seq.AddRange($body)
+    ConvertTo-TuttiPem -Label 'RSA PRIVATE KEY' -Bytes ([byte[]]$seq.ToArray())
+}
+
+function ConvertTo-TuttiRsaKeyPem {
+    param([Parameter(Mandatory)][System.Security.Cryptography.RSA]$Rsa)
+    if ($Rsa.PSObject.Methods['ExportPkcs8PrivateKeyPem']) {
+        return ($Rsa.ExportPkcs8PrivateKeyPem().TrimEnd("`r", "`n") + "`n")
+    }
+    ConvertTo-TuttiRsaPkcs1Pem -Rsa $Rsa
+}
+
+function Write-TuttiUtf8Atomic {
+    param([Parameter(Mandatory)][string]$Path, [Parameter(Mandatory)][string]$Content)
+    $tmp = "$Path.tmp.$PID"
+    $utf8 = New-Object System.Text.UTF8Encoding($false)
+    [System.IO.File]::WriteAllText($tmp, $Content, $utf8)
+    Move-Item -LiteralPath $tmp -Destination $Path -Force
+}
+
+function Test-TuttiLeafCertificateValid {
+    param(
+        [Parameter(Mandatory)][string]$LeafCertPath,
+        [Parameter(Mandatory)][string]$LeafKeyPath,
+        [Parameter(Mandatory)][string]$CaCertPath,
+        [Parameter(Mandatory)][string]$HostName,
+        [int]$RenewBeforeDays = 30
+    )
+    if (-not ((Test-Path -LiteralPath $LeafCertPath) -and (Test-Path -LiteralPath $LeafKeyPath) -and (Test-Path -LiteralPath $CaCertPath))) {
+        return $false
+    }
+    $leaf = $null
+    $ca = $null
+    try {
+        $leaf = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new([string]$LeafCertPath)
+        $ca = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new([string]$CaCertPath)
+        if ($leaf.NotAfter.ToUniversalTime() -le [DateTime]::UtcNow.AddDays($RenewBeforeDays)) { return $false }
+        if ($leaf.Issuer -ne $ca.Subject) { return $false }
+        $sanExt = $leaf.Extensions | Where-Object { $_.Oid.Value -eq '2.5.29.17' } | Select-Object -First 1
+        if (-not $sanExt) { return $false }
+        $formatted = $sanExt.Format($false)
+        $escaped = [regex]::Escape($HostName)
+        return $formatted -match "(?:DNS Name=|DNS:)$escaped(?:\s|,|$)"
+    } catch {
+        return $false
+    } finally {
+        if ($leaf) { $leaf.Dispose() }
+        if ($ca) { $ca.Dispose() }
+    }
+}
+
+function Ensure-TuttiLocalCert {
+    param(
+        [Parameter(Mandatory)][string]$TlsDir,
+        [string]$HostName = 'tutti.local',
+        [int]$LeafDays = 825,
+        [int]$RenewBeforeDays = 30,
+        [switch]$ForceLeaf
+    )
+    New-Item -ItemType Directory -Path $TlsDir -Force | Out-Null
+    $caCertPath = Join-Path $TlsDir 'ca.pem'
+    $caKeyPath = Join-Path $TlsDir 'ca-key.pem'
+    $caPfxPath = Join-Path $TlsDir 'ca.pfx'
+    $leafCertPath = Join-Path $TlsDir "$HostName.pem"
+    $leafKeyPath = Join-Path $TlsDir "$HostName-key.pem"
+
+    $caWithKey = $null
+    $caKeyToDispose = $null
+    try {
+        $haveCa = (Test-Path -LiteralPath $caCertPath) -and (Test-Path -LiteralPath $caKeyPath)
+        if ($haveCa) {
+            try {
+                if ([System.Security.Cryptography.X509Certificates.X509Certificate2].GetMethod('CreateFromPemFile', [type[]]@([string], [string]))) {
+                    $caWithKey = [System.Security.Cryptography.X509Certificates.X509Certificate2]::CreateFromPemFile($caCertPath, $caKeyPath)
+                } elseif (Test-Path -LiteralPath $caPfxPath) {
+                    $caWithKey = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2(
+                        $caPfxPath, '', [System.Security.Cryptography.X509Certificates.X509KeyStorageFlags]::Exportable)
+                }
+            } catch {
+                $caWithKey = $null
+            }
+        }
+
+        if (-not $caWithKey) {
+            # A new CA invalidates any previously issued server certificate.
+            Remove-Item -LiteralPath $leafCertPath, $leafKeyPath, $caPfxPath -ErrorAction SilentlyContinue
+            $caKeyToDispose = New-TuttiRsa2048
+            $owner = if ($env:USERNAME) { $env:USERNAME } elseif ($env:USER) { $env:USER } else { 'local' }
+            $caReq = [System.Security.Cryptography.X509Certificates.CertificateRequest]::new(
+                "CN=Tutti Local CA ($owner)",
+                $caKeyToDispose,
+                [System.Security.Cryptography.HashAlgorithmName]::SHA256,
+                [System.Security.Cryptography.RSASignaturePadding]::Pkcs1)
+            $caReq.CertificateExtensions.Add(
+                [System.Security.Cryptography.X509Certificates.X509BasicConstraintsExtension]::new($true, $false, 0, $true))
+            $caReq.CertificateExtensions.Add(
+                [System.Security.Cryptography.X509Certificates.X509KeyUsageExtension]::new(
+                    [System.Security.Cryptography.X509Certificates.X509KeyUsageFlags]::KeyCertSign -bor
+                    [System.Security.Cryptography.X509Certificates.X509KeyUsageFlags]::CrlSign, $true))
+            $caReq.CertificateExtensions.Add(
+                [System.Security.Cryptography.X509Certificates.X509SubjectKeyIdentifierExtension]::new($caReq.PublicKey, $false))
+            $now = [DateTimeOffset]::UtcNow
+            $caWithKey = $caReq.CreateSelfSigned($now.AddMinutes(-5), $now.AddDays(3650))
+
+            $caPem = ConvertTo-TuttiPem -Label 'CERTIFICATE' -Bytes $caWithKey.RawData
+            $caKeyPem = ConvertTo-TuttiRsaKeyPem -Rsa $caKeyToDispose
+            Write-TuttiUtf8Atomic -Path $caCertPath -Content $caPem
+            Write-TuttiUtf8Atomic -Path $caKeyPath -Content $caKeyPem
+            [System.IO.File]::WriteAllBytes($caPfxPath, $caWithKey.Export([System.Security.Cryptography.X509Certificates.X509ContentType]::Pfx, ''))
+        }
+
+        if (-not $ForceLeaf -and (Test-TuttiLeafCertificateValid -LeafCertPath $leafCertPath -LeafKeyPath $leafKeyPath -CaCertPath $caCertPath -HostName $HostName -RenewBeforeDays $RenewBeforeDays)) {
+            return
+        }
+
+        $leafKey = New-TuttiRsa2048
+        $leafCert = $null
+        try {
+            $leafReq = [System.Security.Cryptography.X509Certificates.CertificateRequest]::new(
+                "CN=$HostName",
+                $leafKey,
+                [System.Security.Cryptography.HashAlgorithmName]::SHA256,
+                [System.Security.Cryptography.RSASignaturePadding]::Pkcs1)
+            $leafReq.CertificateExtensions.Add(
+                [System.Security.Cryptography.X509Certificates.X509BasicConstraintsExtension]::new($false, $false, 0, $false))
+            $leafReq.CertificateExtensions.Add(
+                [System.Security.Cryptography.X509Certificates.X509KeyUsageExtension]::new(
+                    [System.Security.Cryptography.X509Certificates.X509KeyUsageFlags]::DigitalSignature -bor
+                    [System.Security.Cryptography.X509Certificates.X509KeyUsageFlags]::KeyEncipherment, $true))
+            $eku = [System.Security.Cryptography.OidCollection]::new()
+            [void]$eku.Add([System.Security.Cryptography.Oid]::new('1.3.6.1.5.5.7.3.1', 'Server Authentication'))
+            $leafReq.CertificateExtensions.Add(
+                [System.Security.Cryptography.X509Certificates.X509EnhancedKeyUsageExtension]::new($eku, $false))
+            $san = [System.Security.Cryptography.X509Certificates.SubjectAlternativeNameBuilder]::new()
+            $san.AddDnsName($HostName)
+            $leafReq.CertificateExtensions.Add($san.Build())
+
+            $serial = New-Object byte[] 16
+            $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+            try { $rng.GetBytes($serial) } finally { $rng.Dispose() }
+            $serial[0] = $serial[0] -band 0x7F
+            if ($serial[0] -eq 0) { $serial[0] = 1 }
+
+            $now = [DateTimeOffset]::UtcNow
+            $notAfter = $now.AddDays($LeafDays)
+            if ($notAfter -gt $caWithKey.NotAfter.ToUniversalTime()) { $notAfter = $caWithKey.NotAfter.ToUniversalTime() }
+            $leafCert = $leafReq.Create($caWithKey, $now.AddMinutes(-5), $notAfter, $serial)
+
+            $leafPem = ConvertTo-TuttiPem -Label 'CERTIFICATE' -Bytes $leafCert.RawData
+            $leafKeyPem = ConvertTo-TuttiRsaKeyPem -Rsa $leafKey
+            Write-TuttiUtf8Atomic -Path $leafKeyPath -Content $leafKeyPem
+            Write-TuttiUtf8Atomic -Path $leafCertPath -Content $leafPem
+        } finally {
+            if ($leafCert) { $leafCert.Dispose() }
+            $leafKey.Dispose()
+        }
+    } finally {
+        if ($caWithKey) { $caWithKey.Dispose() }
+        if ($caKeyToDispose) { $caKeyToDispose.Dispose() }
+    }
+}
+
+function Update-TuttiHostsLines {
+    param([AllowEmptyCollection()][string[]]$Lines = @(), [Parameter(Mandatory)][string]$HostName)
+    $escaped = [regex]::Escape($HostName)
+    $kept = @($Lines | Where-Object { $_ -notmatch [regex]::Escape($TuttiHostsMarker) })
+    $alreadyPresent = @($kept | Where-Object { $_ -match "^\s*127\.0\.0\.1\s+(?:.*\s)?$escaped(?:\s|#|$)" }).Count -gt 0
+    if ($alreadyPresent) { return ,$kept }
+    return ,(@($kept) + "127.0.0.1 $HostName $TuttiHostsMarker")
+}
+
+function Remove-TuttiHostsLines {
+    param([AllowEmptyCollection()][string[]]$Lines = @())
+    return ,@($Lines | Where-Object { $_ -notmatch [regex]::Escape($TuttiHostsMarker) })
+}
+
+function Test-TuttiHostsHasEntry {
+    param([Parameter(Mandatory)][string]$HostsPath, [Parameter(Mandatory)][string]$HostName)
+    if (-not (Test-Path -LiteralPath $HostsPath)) { return $false }
+    $escaped = [regex]::Escape($HostName)
+    $lines = Get-Content -LiteralPath $HostsPath -ErrorAction SilentlyContinue
+    @($lines | Where-Object { $_ -match "^\s*127\.0\.0\.1\s+(?:.*\s)?$escaped(?:\s|#|$)" }).Count -gt 0
+}
+
+function Test-TuttiHostsHasMarker {
+    param([Parameter(Mandatory)][string]$HostsPath)
+    if (-not (Test-Path -LiteralPath $HostsPath)) { return $false }
+    $lines = Get-Content -LiteralPath $HostsPath -ErrorAction SilentlyContinue
+    @($lines | Where-Object { $_ -match [regex]::Escape($TuttiHostsMarker) }).Count -gt 0
+}
+
+if (-not (Get-Command Test-TuttiCaTrusted -CommandType Function -ErrorAction SilentlyContinue)) {
+    function global:Test-TuttiCaTrusted([string]$CaCertPath) {
+        if (-not (Test-Path -LiteralPath $CaCertPath)) { return $false }
+        $cert = $null
+        try {
+            $cert = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new([string]$CaCertPath)
+            foreach ($location in [System.Security.Cryptography.X509Certificates.StoreLocation]::LocalMachine, [System.Security.Cryptography.X509Certificates.StoreLocation]::CurrentUser) {
+                $store = New-Object System.Security.Cryptography.X509Certificates.X509Store([System.Security.Cryptography.X509Certificates.StoreName]::Root, $location)
+                try {
+                    $store.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadOnly)
+                    if ($store.Certificates.Find([System.Security.Cryptography.X509Certificates.X509FindType]::FindByThumbprint, $cert.Thumbprint, $false).Count -gt 0) {
+                        return $true
+                    }
+                } finally { $store.Close() }
+            }
+            return $false
+        } catch {
+            return $false
+        } finally {
+            if ($cert) { $cert.Dispose() }
+        }
+    }
+}
+
+function Get-TuttiHostsCommand {
+    param([Parameter(Mandatory)][string]$HostName, [string]$HostsPath = (Get-TuttiHostsPath))
+    $p = ConvertTo-TuttiPowerShellLiteral $HostsPath
+    $entry = ConvertTo-TuttiPowerShellLiteral "127.0.0.1 $HostName $TuttiHostsMarker"
+    $marker = ConvertTo-TuttiPowerShellLiteral $TuttiHostsMarker
+    "`$p = $p; `$lines = if (Test-Path -LiteralPath `$p) { @(Get-Content -LiteralPath `$p) } else { @() }; " +
+    "`$lines = @(`$lines | Where-Object { `$_ -notmatch [regex]::Escape($marker) }); " +
+    "`$lines += $entry; Set-Content -LiteralPath `$p -Value `$lines -Encoding ASCII; " +
+    "if (Get-Command ipconfig -ErrorAction SilentlyContinue) { ipconfig /flushdns | Out-Null }"
+}
+
+function Get-TuttiRemoveHostsCommand {
+    param([string]$HostsPath = (Get-TuttiHostsPath))
+    $p = ConvertTo-TuttiPowerShellLiteral $HostsPath
+    $marker = ConvertTo-TuttiPowerShellLiteral $TuttiHostsMarker
+    "`$p = $p; if (Test-Path -LiteralPath `$p) { `$lines = @(Get-Content -LiteralPath `$p | Where-Object { `$_ -notmatch [regex]::Escape($marker) }); Set-Content -LiteralPath `$p -Value `$lines -Encoding ASCII }"
+}
+
+function Get-TuttiTrustCaCommand {
+    param([Parameter(Mandatory)][string]$CaCertPath)
+    $p = ConvertTo-TuttiPowerShellLiteral $CaCertPath
+    "`$c = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new([string]$p); " +
+    "`$s = New-Object System.Security.Cryptography.X509Certificates.X509Store([System.Security.Cryptography.X509Certificates.StoreName]::Root, [System.Security.Cryptography.X509Certificates.StoreLocation]::LocalMachine); " +
+    "try { `$s.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadWrite); if (`$s.Certificates.Find([System.Security.Cryptography.X509Certificates.X509FindType]::FindByThumbprint, `$c.Thumbprint, `$false).Count -eq 0) { `$s.Add(`$c) } } finally { `$s.Close(); `$c.Dispose() }"
+}
+
+function Install-TuttiGatewayFiles {
+    param([Parameter(Mandatory)][string]$RepoRoot, [Parameter(Mandatory)][string]$AppDir)
+    $gwDir = Join-Path $AppDir 'gateway'
+    New-Item -ItemType Directory -Path $gwDir -Force | Out-Null
+    $libDir = Join-Path $RepoRoot 'scripts/lib'
+    foreach ($file in 'gateway.mjs', 'issues-viewer-handler.mjs', 'network-cert.mjs', 'home-network.mjs') {
+        $src = Join-Path $libDir $file
+        if (Test-Path -LiteralPath $src) {
+            Copy-Item -LiteralPath $src -Destination (Join-Path $gwDir $file) -Force
+        }
+    }
+    Test-Path -LiteralPath (Join-Path $gwDir 'gateway.mjs')
+}
+
+function Write-TuttiGatewayConfig {
+    param(
+        [Parameter(Mandatory)][string]$AppDir,
+        [Parameter(Mandatory)][string]$TlsDir,
+        [Parameter(Mandatory)][string]$DataDir,
+        [string]$HostName = 'tutti.local',
+        [int]$Port = 7700,
+        [Parameter(Mandatory)][string]$NodePath
+    )
+    $gwDir = Join-Path $AppDir 'gateway'
+    New-Item -ItemType Directory -Path $gwDir -Force | Out-Null
+    $cfg = [ordered]@{
+        nodePath       = $NodePath
+        scriptPath     = (Join-Path $gwDir 'gateway.mjs')
+        publicHostname = $HostName
+        upstreamHost   = "127.0.0.1:$Port"
+        apiUrl         = "http://127.0.0.1:$Port"
+        bindAddress    = '127.0.0.1'
+        httpsPort      = 443
+        httpPort       = 80
+        tlsCert        = (Join-Path $TlsDir "$HostName.pem")
+        tlsKey         = (Join-Path $TlsDir "$HostName-key.pem")
+        logFile        = (Join-Path $DataDir 'gateway.log')
+    }
+    Write-TuttiUtf8Atomic -Path (Join-Path $gwDir 'gateway.json') -Content (($cfg | ConvertTo-Json -Depth 4) + "`n")
+}
+
+function Install-TuttiElevatedSetup {
+    param(
+        [Parameter(Mandatory)][string]$NodePath,
+        [string]$HostName = '',
+        [string]$CaCertPath = '',
+        [string]$HostsPath = (Get-TuttiHostsPath)
+    )
+    $parts = New-Object System.Collections.Generic.List[string]
+    $parts.Add((Get-TuttiFirewallCommand -NodePath $NodePath))
+    $needHosts = $HostName -and -not (Test-TuttiHostsHasEntry -HostsPath $HostsPath -HostName $HostName)
+    $needCa = $CaCertPath -and (Test-Path -LiteralPath $CaCertPath) -and -not (Test-TuttiCaTrusted $CaCertPath)
+    if ($needHosts) { $parts.Add((Get-TuttiHostsCommand -HostName $HostName -HostsPath $HostsPath)) }
+    if ($needCa) { $parts.Add((Get-TuttiTrustCaCommand -CaCertPath $CaCertPath)) }
+
+    $command = $parts -join '; '
+    if (Invoke-TuttiElevated $command) {
+        Write-Output "Windows Firewall lets other computers on this network reach Tutti (rule '$TuttiFirewallRuleName')."
+        if ($needHosts) { Write-Output "Added 127.0.0.1 $HostName to $HostsPath." }
+        if ($needCa) { Write-Output "Trusted the Tutti local certificate authority in LocalMachine\Root." }
+        return $true
+    }
+    Write-Warning ("Administrator approval was declined or unavailable, so Windows Firewall" +
+        $(if ($needHosts -or $needCa) { " and https://$HostName setup were" } else { " was" }) +
+        " not changed yet. Run this in PowerShell as an administrator:`n$command")
+    return $false
+}
+
+function Uninstall-TuttiElevatedSetup {
+    param([string]$HostsPath = (Get-TuttiHostsPath))
+    $parts = New-Object System.Collections.Generic.List[string]
+    if (Get-NetFirewallRule -DisplayName $TuttiFirewallRuleName -ErrorAction SilentlyContinue) {
+        $parts.Add("Remove-NetFirewallRule -DisplayName $(ConvertTo-TuttiPowerShellLiteral $TuttiFirewallRuleName)")
+    }
+    if (Test-TuttiHostsHasMarker -HostsPath $HostsPath) {
+        $parts.Add((Get-TuttiRemoveHostsCommand -HostsPath $HostsPath))
+    }
+    if ($parts.Count -eq 0) { return }
+    $command = $parts -join '; '
+    if (-not (Invoke-TuttiElevated $command)) {
+        Write-Warning "Some administrator settings remain. Run this in PowerShell as an administrator:`n$command"
     }
 }
 
