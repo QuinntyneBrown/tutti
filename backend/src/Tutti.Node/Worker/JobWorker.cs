@@ -667,6 +667,8 @@ public sealed class JobWorker(
             text.Append(job.Draft.Output?.Format == OutputFormat.Json
                 ? " On failure instead write {\"failure\":\"specific blocker\"}. Never substitute empty tasks for blocked work."
                 : " Mandatory workflow file format: first line exactly TUTTI_OK followed on a new line by evidence of completed work. For blocked, failed or incomplete work use TUTTI_FAILED instead, then the specific reason on the next line.");
+        else if (job.Draft.Output?.Format != OutputFormat.Json)
+            text.Append(" If blocked, failed or incomplete, write TUTTI_FAILED alone on the first line of that file and the specific reason on the next line.");
         // L2-066 AC5: the agent is given the schema its answer must match.
         if (job.Draft.Output?.Schema is { } outputSchema)
             text.Append("\n\nYour answer must match this JSON Schema:\n\n").Append(System.Text.Json.JsonSerializer.Serialize(outputSchema, PrettyJson));

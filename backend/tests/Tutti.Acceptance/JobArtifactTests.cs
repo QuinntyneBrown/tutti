@@ -25,13 +25,13 @@ public sealed class JobArtifactTests
     private static extern bool CreateHardLinkW(string target, string source, nint security);
 
     private static string ListUrl(Guid id) => $"/api/jobs/{id}/artifacts";
-    private static async Task<JobState> Submit(TestNode node, HttpClient client)
+    private static async Task<JobState> Submit(TestNode node, HttpClient client, int timeoutMs = 5000)
     {
         var response = await client.PostAsJsonAsync("/api/jobs", JobOutputTests.Draft());
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
         var id = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid();
         var store = node.Services.GetRequiredService<LedgerStore>();
-        await TestNode.Eventually(() => store.GetJob(id)!.Status.IsTerminal());
+        await TestNode.Eventually(() => store.GetJob(id)!.Status.IsTerminal(), timeoutMs);
         return store.GetJob(id)!;
     }
 
@@ -261,7 +261,8 @@ public sealed class JobArtifactTests
             using var second = File.Create(Path.Combine(dir, "other.bin"));
             second.SetLength(size);
         });
-        var job = await Submit(node, owner);
+        // This fixture persists 32 MiB before reaching the terminal state. Allow for slower disks.
+        var job = await Submit(node, owner, timeoutMs: 30000);
         Assert.Equal(JobStatus.Succeeded, job.Status);
         var root = ListUrl(job.JobId);
         var index = await owner.GetByteArrayAsync(root);

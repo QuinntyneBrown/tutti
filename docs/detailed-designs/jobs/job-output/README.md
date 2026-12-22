@@ -12,6 +12,16 @@ A client program wants the agent's answer, not its log. A job asks for `text` or
 
 ## Description
 
+For a standalone text job, the preamble requests a first line of TUTTI_FAILED followed by the reason when work cannot finish. JobOutputReader checks the redacted answer file before JobWorker can publish. Accept an explicit leading Blocked heading from older agents too. Keep the existing summary fallback for absent files. Never scan logs for keywords.
+
+~~~mermaid
+flowchart LR
+    A[Redacted text file] --> B{Failure marker or blocked heading?}
+    B -->|Yes| C[Bound reason and record Failed]
+    B -->|No| D[Normal publication and completion]
+~~~
+
+
 - **Draft** — `JobDraft.Output` is a `JobOutputSpec { Format }` (`OutputFormat.Text` or `Json`), or none for text. `JobDraftParser` accepts `output: { format }`, refuses any other property inside it (`output.<name>`, "Unknown property.") and any other format (`output.format`, "Use text or json."). Issue 103 adds `output.schema`. The format does not take part in the dedup identity: the same prompt with another format is still the same work.
 - **Environment** — `AgentRunRequest` gains `Environment`. `JobWorker` sets `TUTTI_OUTPUT_FILE` to `<workspace>/.tutti-output` and passes it through `AgentRunner` to `ProcessSpec.Environment`. When the workspace is a git checkout, `.tutti-output` is added to `.git/info/exclude`, so a pushed branch never carries it.
 - **Preamble** — after the summary line it adds: "Write your final answer to the file named by the environment variable TUTTI_OUTPUT_FILE (<path>)." and, for `json`, "Write exactly one JSON value to it, and nothing else."

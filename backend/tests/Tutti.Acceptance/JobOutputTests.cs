@@ -63,6 +63,26 @@ public class JobOutputTests
         return (node, node.Services.GetRequiredService<FakeAgentRunner>());
     }
 
+    // L2-065 AC7. A successful process can report a blocked task.
+    [Theory]
+    [InlineData("**Blocked.** GitHub refused the connection.", "Failed")]
+    [InlineData("TUTTI_FAILED\r\nGitHub refused the connection.", "Failed")]
+    [InlineData("Blocked: GitHub refused the connection.", "Failed")]
+    [InlineData("Fixed the blocked connection.", "Succeeded")]
+    [InlineData("Blocked requests now retry.", "Succeeded")]
+    public async Task Standalone_text_uses_the_answer_to_detect_a_blocker(string answer, string expected)
+    {
+        var (node, runner) = await NodeWithAgent();
+        await using var _ = node;
+        runner.Script = Writes(answer, "Blocked: stale log message");
+
+        var job = await Finished(node, await Submit(node, Draft()));
+
+        Assert.Equal(expected, job.GetProperty("status").GetString());
+        if (expected == "Failed")
+            Assert.Contains("GitHub refused", job.GetProperty("result").GetProperty("summary").GetString());
+    }
+
     // L2-065 AC1 (this computer): JSON written to the file comes back parsed as result.output.
     [Fact]
     public async Task Json_output_comes_back_parsed_in_the_result()

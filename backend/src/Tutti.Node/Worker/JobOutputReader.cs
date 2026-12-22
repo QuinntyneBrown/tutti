@@ -47,6 +47,21 @@ public static class JobOutputReader
                 return new(null, Bound("Missing workflow completion evidence. " + redactor.Redact(text).Trim()));
             }
             var content = text.Length > 0 ? redactor.Redact(text) : redactor.RedactOrNull(summary) ?? "";
+            // Only the answer file can signal failure. The fallback may contain logs or quoted instructions.
+            if (text.Length > 0)
+            {
+                var answer = content.TrimStart();
+                var first = answer.Split('\n', 2)[0].TrimEnd();
+                if (first == "TUTTI_FAILED")
+                {
+                    var reason = answer[first.Length..].Trim();
+                    return new(null, reason.Length == 0 ? "The agent reported failure." : Bound(reason));
+                }
+                var heading = first.Split([' ', '\t'], 2)[0].Trim('*');
+                if (heading.TrimEnd('.', ':').Equals("Blocked", StringComparison.OrdinalIgnoreCase)
+                    && (heading.EndsWith('.') || heading.EndsWith(':') || first.Trim('*').Equals("Blocked", StringComparison.OrdinalIgnoreCase)))
+                    return new(null, Bound(answer));
+            }
             return new OutputRead(JsonSerializer.SerializeToElement(content), null, FromSummary: text.Length == 0);
         }
 
