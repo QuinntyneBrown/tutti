@@ -16,6 +16,19 @@ The [CCSDS primary header](https://ccsds.org/Pubs/133x0b2e2.pdf) uses three big-
 
 CyclicPublisher runs only with a destination. A monotonic deadline advances by 50 ms per tick and skips elapsed intervals. Each cycle reads one immutable snapshot from each source. Source loops refresh independently. The envelope carries cycle, capturedMs, sampledMs, ageMs, stale and data. Missing samples carry null times and stale=true. APIDs 1–12 cover Identity, Lifecycle, Process, CPU, Memory, Runtime, Disk, Interfaces, Membership, Peers, Transport and Publisher. APIDs 13–20 cover Queue, Job, Workflow, Agent, Progress, Timing, Result and Command. Publisher reports local drops including socket errors. UDP cannot confirm remote receipt.
 
+### Report current work, timing and results
+
+`WorkSource` (`SampleSource`, refreshing every 250 ms) captures immutable snapshots for APIDs 13–20 alongside `MachineSource` (APIDs 1–11) and `CyclicPublisher` (APID 12):
+
+- **13 Queue**: total, blocked, queued, running, succeeded, failed, cancelled, localRunning, localClaiming, claimConflicts, oldestQueuedMs
+- **14 Job**: active, jobId, attempt, maxAttempts, title, kind, priority, status, repository, branch, targetRef, cancelRequested, clientName, retryOf
+- **15 Workflow**: totalRuns, activeRuns, reviewRuns, failedRuns, activeWorkflowId, activeWorkflowTitle, activeWorkflowStatus, activeWorkflowJobCount
+- **16 Agent**: installedCount, profileCount, healthy, activeAgent, activeModel, degradedReason
+- **17 Progress**: active, jobId, stage, activeTask, outputLines, outputBytes, lastOutputAgeMs, lastHeartbeatAgeMs
+- **18 Timing**: active, queueDelayMs, elapsedMs, retries, lastDurationMs, completedCount, avgDurationMs, createdMs, startedMs
+- **19 Result**: hasResult, jobId, attempt, outcome, exitCode, finalDurationMs, completedMs, branch, headCommit, artifactCount, artifacts (bounded to 6 paths), reason, succeededTotal, failedTotal, cancelledTotal (preserved while idle)
+- **20 Command**: hasCommand, id, command, status, acceptedMs, finishedMs, active, durationMs
+
 ### Emit one event per failure occurrence
 
 `FailureEvents` emits best-effort APID 21 packets on distinct failure transitions (`JobFailed`, `NodeFailed`, `NetworkFailed`, `CommandFailed`). Each event carries `eventType`, `eventId` (UUID), `utcMs`, `nodeId`, `operation`, `jobId`, `commandId`, `severity`, `errorCode` and a `Redactor`-sanitized `reason`. Active fault keys `(eventType, faultKey)` suppress duplicate emissions while the same fault persists; clearing the fault on recovery allows a future recurrence to emit with a fresh `eventId`. `FailureObserver` bridges `CommandSlot.Failed`, job failures from `LedgerStore`, storage health degradation and mesh network faults into `FailureEvents`. Cyclic 20 Hz ticks never replay APID 21 events.
@@ -46,6 +59,7 @@ SubmitJob takes draft (owner job schema, no callbacks). PickUpJob, CancelJob, Re
 | L2-238 | L1-030 | The publisher shall send twenty state groups every 50 ms independently of job execution. |
 | L2-242 | L1-030 | The node shall authenticate, authorize and validate commands and admit at most one at a time. |
 | L2-239 | L1-030 | Operators shall see node health, resource utilization, network membership and peer reachability without credentials. |
+| L2-240 | L1-030 | The node shall publish queue, current job, workflow, agent, progress, timing, last result and command state across APIDs 13–20, preserving the last result while idle. |
 | L2-243 | L1-030 | The node shall restrict typed telecommands to granted operations and preserve worker, network and job ownership rules. |
 | L2-241 | L1-030 | The node shall emit one failure event on APID 21 per distinct occurrence with sanitized reason and recurrence deduplication. |
 
@@ -90,3 +104,7 @@ Given a stopped worker, when the station requests StartNode then the same superv
 Distinct failures emit once on APID 21 with a redacted reason, suppress duplicates while persistent, and assign a new ID after recovery.
 
 ![Emit one event per failure occurrence](diagrams/241.png)
+
+Queue, active job, workflow, agent, progress, timing, preserved last result and command slot state publish on APIDs 13–20.
+
+![Report current work, timing and results](diagrams/240.png)

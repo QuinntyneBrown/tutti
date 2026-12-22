@@ -1,0 +1,14 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+participant "WorkSource\n(250 ms loop)" as Src
+participant "Ledger / Worker /\nWorkflows / OutputLog /\nCommandSlot" as Node
+participant "CyclicPublisher\n(50 ms loop)" as Pub
+participant "TelemetryLink\n(UDP)" as Link
+
+Src -> Node : Read queue, active job, workflow, agent,\nprogress, timing, last result, command slot
+Src -> Src : Swap Snapshot[13..20] (preserve last Result when idle)
+Pub -> Src : Read Snapshot[13..20]
+loop APID 13..20
+  Pub -> Link : Send CCSDS packet (< PathMtu - 48)
+end
+@enduml
