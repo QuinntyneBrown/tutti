@@ -7,6 +7,14 @@
 <link rel="stylesheet" href="../tokens/tokens.css">
 <link rel="stylesheet" href="../assets/components.css">
 <link rel="stylesheet" href="../assets/ds.css">
+<style>
+  .cond-summary, .cond-widget, .cond-derived {
+    --color-border-subtle: var(--color-border-default);
+    --color-status-success: var(--color-success-fg);
+    --color-status-warning: var(--color-warning-fg);
+    --color-status-danger: var(--color-danger-fg);
+  }
+</style>
 </head>
 <body id="top">
 <a class="skip-link" href="#main">Skip to content</a>
@@ -19,26 +27,38 @@
     <header class="ds-header">
       <p class="ds-kicker">Components · Data display</p>
       <h1>Conditions, filters and summary widgets</h1>
-      <p class="ds-lead">Compose condition sets, derived calculations, telemetry filter rules and condition-driven summary and status widgets with non-destructive test data mode.</p>
+      <p class="ds-lead">Turn readings into named conditions, check calculations and preview a rule against test data while live readings continue.</p>
     </header>
 
-    <section class="ds-section" id="exports">
-      <h2>Angular exports (<code>@tutti/components</code>)</h2>
+    <section class="ds-section" id="overview">
+      <h2>When to use conditions</h2>
+      <p>Use a rule when an operator needs a decision such as “Throttle jobs” above 80 °C. Use a derived reading for the remaining temperature margin and a filter to narrow the list of affected machines.</p>
+    </section>
+    <section class="ds-section" id="anatomy">
+      <h2>Anatomy</h2>
+      <p>A rule groups a name, trigger, criteria, output and tone. The first matching rule wins. The widget shows its output below the title and badge, followed by the rule name and data mode.</p>
+    </section>
+    <section class="ds-section" id="variants">
+      <h2 id="exports">Angular exports (<code>@tutti/components</code>)</h2>
       <ul>
         <li><code>ConditionSetView</code> (<code>&lt;tutti-condition-set-view&gt;</code>) — edits conditions, criteria, trigger logic (<code>any</code>, <code>all</code>, <code>not</code>), outputs, semantic tones, default fallback and test-data overrides.</li>
         <li><code>DerivedView</code> (<code>&lt;tutti-derived-view&gt;</code>) — computes numeric formulas (<code>add</code>, <code>subtract</code>, <code>multiply</code>, <code>divide</code>, <code>avg</code>, <code>min</code>, <code>max</code>) or condition outputs from live or test readings, surfacing missing inputs explicitly.</li>
         <li><code>FilterInspectorView</code> (<code>&lt;tutti-filter-inspector-view&gt;</code>) — configures filter scope (<code>all</code> or <code>per-source</code>) and individual rules with live matching counts.</li>
         <li><code>SummaryWidgetView</code> (<code>&lt;tutti-summary-widget-view&gt;</code>) — displays the active condition rule label, output text, tone badge and live/test-data state.</li>
-        <li><code>ConditionWidgetView</code> (<code>&lt;tutti-condition-widget-view&gt;</code>) — displays a condition-driven status tile with optional host action callback and fallback state.</li>
+        <li><code>ConditionWidgetView</code> (<code>&lt;tutti-condition-widget-view&gt;</code>) — displays a condition-driven status tile with an optional <code>action</code> event and fallback state.</li>
         <li><code>evaluateConditionSet</code>, <code>evaluateDerived</code>, <code>evaluateFilterRules</code> — pure deterministic helpers shared across widgets.</li>
       </ul>
     </section>
 
-    <section class="ds-section" id="examples">
-      <h2>Examples</h2>
-      <div style="display:grid;gap:var(--space-4);grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
+    <section class="ds-section" id="sizes">
+      <h2>Sizes</h2>
+      <p>All widgets use one size. Summary text uses <code>--font-size-md</code>. Status and calculated values use <code>--font-size-xl</code> with monospaced digits.</p>
+    </section>
+    <section class="ds-section" id="states">
+      <h2 id="examples">States</h2>
+      <div style="display:grid;gap:var(--space-4);grid-template-columns:repeat(auto-fit,minmax(min(100%, 15rem),1fr))">
         <div class="cond-summary cond-summary--success">
-          <div class="cond-summary__head"><span class="cond-summary__label">Mesh Link</span><span class="badge badge--success">Success</span></div>
+          <div class="cond-summary__head"><span class="cond-summary__label">Mesh Link</span><span class="badge badge--success">Nominal</span></div>
           <p class="cond-summary__output">All peers healthy</p>
           <p class="cond-summary__meta">Condition: Default · Live data</p>
         </div>
@@ -48,16 +68,66 @@
           <p class="cond-summary__meta">Condition: High temp · Test data</p>
         </div>
         <div class="cond-widget cond-widget--danger">
-          <div class="cond-widget__head"><span class="cond-widget__label">Dispatch Gate</span><span class="badge badge--danger">Danger</span></div>
+          <div class="cond-widget__head"><span class="cond-widget__label">Dispatch Gate</span><span class="badge badge--danger">Critical</span></div>
           <div class="cond-widget__value">Halt</div>
-          <div class="cond-widget__meta">Condition: Over limit</div>
+          <div class="cond-widget__meta">Over limit · Live data</div>
         </div>
       </div>
+      <p>With no matching rule, the set returns its default. A missing numeric source or division by zero shows a dash with “Missing input” or “Invalid calculation”. Disabled filter rules are ignored. With no active rules, all items match.</p>
     </section>
 
+    <section class="ds-section" id="responsive">
+      <h2>Responsive behaviour</h2>
+      <p>Let criteria wrap in source order. Test fields use as many 140 px columns as fit. Stack widgets in a narrow pane so the rule and data mode stay visible.</p>
+    </section>
+    <section class="ds-section" id="theming">
+      <h2>Theming</h2>
+      <div class="ds-themes">
+        <div data-theme="light"><div class="cond-derived"><div class="cond-derived__head">Headroom <span class="badge badge--warning">Missing input</span></div><div class="cond-derived__value">—</div><p class="cond-derived__meta">Missing source · limit</p></div></div>
+        <div data-theme="dark"><div class="cond-derived"><div class="cond-derived__head">Headroom <span class="badge badge--warning">Missing input</span></div><div class="cond-derived__value">—</div><p class="cond-derived__meta">Missing source · limit</p></div></div>
+      </div>
+    </section>
     <section class="ds-section" id="accessibility">
-      <h2>Accessibility and states</h2>
-      <p>Every condition tone pairs colour with explicit text labels (Nominal, Info, Warning, Danger, Missing input, Test data). Test-data mode never mutates host live readings. All inputs, selects, switches and buttons use native focusable controls that reflow from 320 px to 2560 px.</p>
+      <h2>Accessibility</h2>
+      <p>Tab through labelled controls. Use Space to toggle test data, arrow keys to change a selection and Enter to activate the optional action button. Keep the text badge beside the title so severity remains clear without colour.</p>
+      <div class="ds-pair">Rule and data mode on the widget surface<span class="ds-pair__ratio" data-contrast="--color-fg-muted|--color-bg-surface" data-min="4.5"></span></div>
+    </section>
+    <section class="ds-section" id="content">
+      <h2>Content</h2>
+      <p>Name the condition “High temperature” and the response “Throttle jobs”. Give numeric results a unit and name missing inputs in the supporting text.</p>
+    </section>
+    <section class="ds-section" id="do-dont">
+      <h2>Do and don’t</h2>
+      <ul><li>Order overlapping rules by priority. Avoid placing a broad warning before a critical threshold.</li><li>Show “Test data” beside simulated results. Keep test edits out of the live readings map.</li></ul>
+    </section>
+    <section class="ds-section" id="tokens">
+      <h2>Tokens</h2>
+      <div class="ds-table-wrap"><table class="ds-table">
+        <thead><tr><th>Token</th><th>Light</th><th>Dark</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><code>--color-bg-surface</code></th><td data-theme="light" data-token="--color-bg-surface"></td><td data-theme="dark" data-token="--color-bg-surface"></td></tr>
+          <tr><th scope="row"><code>--color-fg-muted</code></th><td data-theme="light" data-token="--color-fg-muted"></td><td data-theme="dark" data-token="--color-fg-muted"></td></tr>
+          <tr><th scope="row"><code>--color-warning-fg</code></th><td data-theme="light" data-token="--color-warning-fg"></td><td data-theme="dark" data-token="--color-warning-fg"></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+    <section class="ds-section" id="code">
+      <h2>Angular usage</h2>
+      <p>Bind the editor’s changes back to the host. The host selects the readings for each widget. Setting <code>testMode</code> alone changes the widget label.</p>
+      <pre><code>&lt;tutti-condition-set-view
+  [(conditionSet)]="conditionSet"
+  [liveReadings]="liveReadings()"
+  [(testReadings)]="testReadings"
+  [(testMode)]="testMode" /&gt;
+&lt;tutti-summary-widget-view
+  label="Thermal watch"
+  [conditionSet]="conditionSet()"
+  [testMode]="testMode()"
+  [readings]="testMode() ? testReadings() : liveReadings()" /&gt;</code></pre>
+    </section>
+    <section class="ds-section" id="sources">
+      <h2>Sources</h2>
+      <p><a href="../../mocks/components/conditions.html">HTML mock</a> · <a href="../../detailed-designs/web-ui/conditions/README.md">Detailed design</a> · <a href="../../issues/227-cupola-conditions.md">Issue 227</a> · <a href="../../../frontend/projects/components/src/public-api.ts">Public exports</a> · <a href="../../../frontend/projects/tutti/src/app/conditions.spec.ts">Acceptance test</a></p>
     </section>
   </main>
 </div>
