@@ -45,6 +45,9 @@ test('the published template reproduces the same plan in a clean checkout', t =>
   assert.equal(card.generation, 'review');
   assert.match(card.prompt, /^@issue-graph\n/);
   assert.equal(card.pushBranch, false);
+  assert.ok(card.prompt.startsWith('@issue-graph\n@quality-gate\n'));
+  assert.ok(card.prompt.includes('@review-issue\n{{Review}}\n@verify-integration\n{{Integration}}\n@each-issue'));
+
   const dir = mkdtempSync(join(tmpdir(), 'tutti-plan-'));
   t.after(() => rmSync(dir, {recursive: true, force: true}));
   const output = join(dir, 'plan.json');

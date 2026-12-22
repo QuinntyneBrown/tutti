@@ -205,7 +205,10 @@ Open [Parallel Epics](docs/workflows/README.md#parallel-epics), check its reposi
 and ref, and enter the issue directory. Choose `all` or a comma-separated list
 of epic numbers. The first job inspects the checkout and lists each issue’s open
 prerequisites for review. Ready jobs can run at the same time, across epics.
-A failed branch cancels only the work that depends on it.
+Parallel Epics checks each submitted artifact, schedules an independent review,
+retries rejected work up to twice per round and waits for an integrated build
+check. Use the run’s **Review tasks** action for exhausted attempts and to
+release final verification. Unrelated work continues throughout.
 
 To build your own generator, put `@issue-graph` alone on its first line.
 Each task must then include a positive integer `id` and an `after` array of

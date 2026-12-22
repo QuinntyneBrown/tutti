@@ -62,6 +62,7 @@ public static class NodeApp
         builder.Services.AddSingleton<Workflows.WorkflowSchedules>();
         builder.Services.AddSingleton<Workflows.WorkflowStore>();
         builder.Services.AddSingleton<Workflows.WorkflowTaskStore>();
+        builder.Services.AddSingleton<Workflows.IssueReview>();
         builder.Services.AddSingleton<Workflows.WorkflowTasks>();
         builder.Services.AddSingleton<Workflows.WorkflowTemplates>();
         builder.Services.AddSingleton<Workflows.WorkflowService>();

@@ -20,6 +20,18 @@ The planner reads local Markdown as data. Selected epics expand to open work plu
 
 **Durability.** WorkflowService serializes decisions and ticks. Each child has a fresh ID and deduplication key, depends on the parent and has no output schema or generator registration. LocalLedger.RecordBatch writes each child event and updates the batch conditionally from its prior state in one transaction. A failed write leaves the original state for a retry. Only the originating node has the registration. On restart it resumes waiting and review batches. WorkflowStore combines batch states and projected child jobs with the original graph to compute run status and counts. Leaving the factory removes all registrations.
 
+## Independent issue review
+
+![Long-running workflow checkpoints](diagrams/sequence-quality.png)
+
+A generator can put `@quality-gate` on the line following `@issue-graph`. The planner gives only issue numbers and edges. The owner supplies review instructions under `@review-issue`, integration instructions under `@verify-integration` and assignment instructions under `@each-issue`. A repository is required and branch publication is disabled.
+
+The origin persists the proposed issues, direct predecessors, job IDs, phases, rounds, outcomes and feedback in the existing task batch. It dispatches only work whose predecessors have accepted reviews. This prevents a failed attempt from cancelling its entire dependency chain. The existing worker schema requires a Git commit, summary, checks and the exact change text. The origin verifies its size and digest against a published artifact. An independent reviewer receives the change as data and must give a decision, reasons, checks and the same base commit. The worker cannot choose a different repository, ref, agent profile or dependency.
+
+After a rejection the next implementation receives the prior change and actionable feedback. A technical failure of a review retries that review. Two automatic redos per round bound cost. A cancellation or an exhausted round needs an owner decision. The workflow keeps unrelated work moving before it asks. A final review waits for the owner to integrate accepted artifacts. A failing integration check returns to review so the owner can fix the source before checking again.
+
+All transitions and any newly created jobs share the ledger transaction. Only the origin evaluates terminal jobs. The active list excludes unissued rows. The owner sees only the proposed next actions at review, while the attempt history retains links to past artifacts. The batch decides run status so a corrected failure cannot mask a later success. The default job timeout and the worker’s claim recovery policy still apply to each attempt.
+
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |

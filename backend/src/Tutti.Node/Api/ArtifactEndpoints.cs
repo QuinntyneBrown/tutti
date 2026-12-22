@@ -56,8 +56,8 @@ internal static class ArtifactEndpoints
             yield return (card.JobId, card.CardId, null);
             var batch = run.TaskLists?.FirstOrDefault(b => b.ParentId == card.JobId);
             if (batch is null) continue;
-            for (var i = 0; i < batch.Tasks.Length; i++)
-                if (batch.Tasks[i].JobId is { } child) yield return (child, card.CardId, i + 1);
+            for (var i = 0; i < batch.Jobs.Length; i++)
+                if (batch.Jobs[i].JobId is { } child) yield return (child, card.CardId, i + 1);
         }
     }
 

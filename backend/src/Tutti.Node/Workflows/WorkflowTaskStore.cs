@@ -5,10 +5,48 @@ using Tutti.Node.Storage;
 
 namespace Tutti.Node.Workflows;
 
+public sealed record WorkflowCheck(string Step, int Attempt = 1, string? Outcome = null,
+    string? Feedback = null, Guid? Submission = null, bool Hold = false);
 public sealed record WorkflowTaskItem(string Title, string Kind, string Prompt, Guid? JobId = null, string? Status = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Id = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int[]? After = null);
-public sealed record WorkflowTaskBatch(int CardId, Guid ParentId, string State, WorkflowTaskItem[] Tasks);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int[]? After = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkflowCheck? Check = null);
+public sealed record WorkflowTaskBatch(int CardId, Guid ParentId, string State, WorkflowTaskItem[] Tasks,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkflowTaskItem[]? History = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Stage = null)
+{
+    internal WorkflowTaskItem[] Jobs => History ?? Tasks;
+
+    // The editor already has a review view and a linked job list. Show only actionable
+    // requests at a checkpoint, and keep every prior job available to artifact callers.
+    internal WorkflowTaskBatch Present()
+    {
+        if (Tasks.FirstOrDefault()?.Check is null) return this;
+        var issued = Tasks.Where(t => t.JobId is not null).ToArray();
+        if (State == "Review" && issued.Length > 0)
+            return this with
+            {
+                Stage = State, History = issued,
+                Tasks = Tasks.Where(t => t.Check!.Hold && t.JobId is null)
+                    .Select(t => t with { Prompt = t.Prompt + "\n\n" + t.Check!.Feedback }).ToArray()
+            };
+        if (State == "Review") return this with { Stage = State };
+        return this with { State = State is "Auditing" or "Verified" ? "Queued" : State, Stage = State, Tasks = issued };
+    }
+
+    internal IEnumerable<string> Outcomes()
+    {
+        if (Stage is not null)
+        {
+            // Rejected attempts remain visible but cannot permanently fail a corrected run.
+            yield return Stage == "Auditing" ? (Jobs.Any(t => t.Status == "Running") ? "Running" : "Queued") : Stage;
+            yield break;
+        }
+        if (State != "Queued") yield return State;
+        foreach (var item in Jobs)
+            if (item.JobId is not null) yield return item.Status ?? "Queued";
+    }
+}
 
 /// <summary>One generator per card and run, registered and dispatched alongside ledger events (L2-093).</summary>
 public sealed class WorkflowTaskStore(NodeDatabase database)
@@ -45,6 +83,26 @@ public sealed class WorkflowTaskStore(NodeDatabase database)
         while (reader.Read())
             ready.Add((new(reader.GetInt32(0), Guid.Parse(reader.GetString(1)), "Waiting", []), reader.GetString(2)));
         return ready;
+    }
+
+    // Read only active batches with a new terminal attempt. A restart picks up the same query.
+    public IReadOnlyList<(Guid RunId, int CardId)> AwaitingChecks()
+    {
+        using var connection = database.Open();
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = """
+            SELECT g.run_id, g.card_id FROM workflow_generators g
+            WHERE g.state = 'Auditing' AND EXISTS (
+                SELECT 1 FROM json_each(g.tasks) t
+                JOIN jobs j ON j.job_id = json_extract(t.value, '$.jobId')
+                WHERE json_extract(t.value, '$.check.outcome') IS NULL
+                  AND j.status IN ('Succeeded','Failed','Cancelled')
+            );
+            """;
+        using var reader = cmd.ExecuteReader();
+        var result = new List<(Guid, int)>();
+        while (reader.Read()) result.Add((Guid.Parse(reader.GetString(0)), reader.GetInt32(1)));
+        return result;
     }
 
     public WorkflowTaskBatch[] ForRun(Guid id, int? cardId = null)

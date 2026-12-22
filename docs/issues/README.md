@@ -293,3 +293,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 201 | [Investigate intermittent remote artifact acceptance failure](201-remote-artifact-intermittent.md) | Bug | Completed |
 | 202 | [Show one header on Troubleshoot](202-diagnostics-header.md) | Bug | Completed |
 | 203 | [Run a dependency graph from several epics](203-parallel-issue-workflows.md) | Slice | Completed |
+| 204 | [Review generated changes and retry rejected work](204-reviewed-issue-workflows.md) | Slice | Completed |

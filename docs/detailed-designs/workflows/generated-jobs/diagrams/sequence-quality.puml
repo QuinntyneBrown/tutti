@@ -1,0 +1,31 @@
+@startuml
+skinparam shadowing false
+actor Owner
+participant "Origin" as origin
+database "Task batch + ledger" as store
+participant "Implementation job" as work
+participant "Review job" as review
+Owner -> origin : Approve dependency list
+loop Whenever an issue becomes ready
+  origin -> store : Save attempt and jobs together
+  store -> work : Checkout and implement
+  work --> origin : Commit, checks, change and file digest
+  alt Matching evidence
+    origin -> review : Inspect submitted change in another checkout
+    review --> origin : Accept or request corrections with reasons
+  else Invalid evidence
+    origin -> origin : Reject with diagnostic
+  end
+  alt Accepted
+    origin -> store : Save acceptance, release ready issues
+  else Automatic attempts remain
+    origin -> store : Save feedback and retry affected step
+  else Exhausted or cancelled
+    origin -> store : Hold for owner, continue other issues
+  end
+end
+Owner -> origin : Integrate artifacts and approve final check
+origin -> review : Verify combined repository
+review --> origin : Commit and evidence
+origin -> store : Complete or await another owner decision
+@enduml

@@ -10,17 +10,16 @@ public sealed record WorkflowRun(Guid Id, WorkflowDefinition Definition, DateTim
     WorkflowSchedule? Schedule = null, WorkflowTaskBatch[]? TaskLists = null, WorkflowDefinition? Source = null)
 {
     private IEnumerable<WorkflowTaskItem> Children =>
-        (TaskLists ?? []).SelectMany(b => b.Tasks).Where(t => t.JobId is not null);
+        (TaskLists ?? []).SelectMany(b => b.Jobs).Where(t => t.JobId is not null);
     // A failed branch can mask another branch that is still running in the summary.
     internal bool HasPendingWork => Jobs.Any(j => Active(j.Status)) || Children.Any(t => Active(t.Status))
-        || (TaskLists ?? []).Any(b => b.State is "Waiting" or "Review");
+        || (TaskLists ?? []).Any(b => b.State is "Waiting" or "Review" || b.Stage == "Auditing");
 
     private static bool Active(string? status) => status is "Queued" or "Blocked" or "Running";
 
     public int Count => Jobs.Length + Children.Count();
     public string Status => WorkflowStore.StatusOf(Jobs.Select(j => j.Status)
-        .Concat(Children.Select(t => t.Status ?? "Queued"))
-        .Concat((TaskLists ?? []).Where(b => b.State != "Queued").Select(b => b.State)));
+        .Concat((TaskLists ?? []).SelectMany(b => b.Outcomes())));
 }
 
 /// <summary>Local run definitions with job statuses read from the current ledger projection (L2-090).</summary>
@@ -100,7 +99,7 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
         {
             jobs.Add(new(reader.GetInt32(2), Guid.Parse(reader.GetString(3)), reader.GetString(4)));
         } while (reader.Read());
-        return new(id, definition, created, jobs.ToArray(), schedule, tasks.ForRun(id), source);
+        return new(id, definition, created, jobs.ToArray(), schedule, tasks.ForRun(id).Select(b => b.Present()).ToArray(), source);
     }
 
     // Avoid shipping prompts or materialising every job draft to draw the recent list.
@@ -119,11 +118,14 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
                 SELECT r.id, j.status, 1 FROM recent r, json_each(r.jobs) link
                 JOIN jobs j ON j.job_id = json_extract(link.value, '$.jobId')
                 UNION ALL
-                SELECT r.id, j.status, 1 FROM recent r JOIN workflow_generators g ON g.run_id = r.id,
+                SELECT r.id, CASE WHEN json_extract(t.value, '$.check') IS NULL THEN j.status
+                             WHEN g.state = 'Auditing' AND j.status = 'Running' THEN 'Running'
+                             ELSE 'Succeeded' END, 1
+                FROM recent r JOIN workflow_generators g ON g.run_id = r.id,
                     json_each(g.tasks) t JOIN jobs j ON j.job_id = json_extract(t.value, '$.jobId')
                 UNION ALL
-                SELECT r.id, g.state, 0 FROM recent r JOIN workflow_generators g ON g.run_id = r.id
-                WHERE g.state IN ('Waiting','Review','Failed')
+                SELECT r.id, CASE WHEN g.state = 'Auditing' THEN 'Waiting' ELSE g.state END, 0 FROM recent r JOIN workflow_generators g ON g.run_id = r.id
+                WHERE g.state IN ('Waiting','Review','Failed','Auditing','Cancelled')
             )
             SELECT r.id, r.title, r.created_at, SUM(s.job_count), group_concat(s.status)
             FROM recent r JOIN states s ON r.id = s.id GROUP BY r.id

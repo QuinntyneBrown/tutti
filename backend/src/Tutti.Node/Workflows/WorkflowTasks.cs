@@ -10,7 +10,7 @@ namespace Tutti.Node.Workflows;
 
 /// <summary>Processes task lists on the computer that started the workflow, independently of the browser (L2-093).</summary>
 public sealed class WorkflowTasks(WorkflowTaskStore store, LedgerStore jobs, LocalLedger ledger,
-    CurrentFactory factory, ILogger<WorkflowTasks> logger)
+    CurrentFactory factory, IssueReview reviews, ILogger<WorkflowTasks> logger)
 {
     public static readonly JobOutputSpec Output = new()
     {
@@ -86,6 +86,7 @@ public sealed class WorkflowTasks(WorkflowTaskStore store, LedgerStore jobs, Loc
         }
         if (OutputSchemas.Check(root, spec.Schema!.Value).Count != 0) return null;
         var common = graph ? SharedInstructions(prompt) : "";
+        var quality = graph && IssueReview.Enabled(prompt);
         var bytes = 0;
         var tasks = new List<WorkflowTaskItem>();
         foreach (var item in list.EnumerateArray())
@@ -114,7 +115,8 @@ public sealed class WorkflowTasks(WorkflowTaskStore store, LedgerStore jobs, Loc
             if (draft is null) return null;
             bytes += Encoding.UTF8.GetByteCount(draft.Title) + Encoding.UTF8.GetByteCount(draft.Prompt);
             if (bytes > JobOutputReader.MaxBytes) return null;
-            tasks.Add(new(draft.Title, draft.Kind.ToString().ToLowerInvariant(), draft.Prompt, Id: issue, After: after));
+            tasks.Add(new(draft.Title, draft.Kind.ToString().ToLowerInvariant(), draft.Prompt, Id: issue, After: after,
+                Check: quality ? new WorkflowCheck("work") : null));
         }
         return graph ? Order(tasks) : tasks.ToArray();
     }
@@ -147,6 +149,20 @@ public sealed class WorkflowTasks(WorkflowTaskStore store, LedgerStore jobs, Loc
 
     public void Process(FactoryMembership member)
     {
+        foreach (var (runId, card) in store.AwaitingChecks())
+        {
+            try
+            {
+                if (factory.Membership != member) return;
+                if (store.ForRun(runId, card).SingleOrDefault() is { State: "Auditing" } current &&
+                    jobs.GetJob(current.ParentId) is { Status: JobStatus.Succeeded } parent)
+                    reviews.Advance(member, parent, current);
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "Could not review workflow {Run} card {Card}", runId, card);
+            }
+        }
         foreach (var (batch, mode) in store.Ready())
         {
             try
@@ -178,8 +194,12 @@ public sealed class WorkflowTasks(WorkflowTaskStore store, LedgerStore jobs, Loc
         var batch = store.ForRun(id, cardId).SingleOrDefault();
         if (batch is null) return false;
         if (batch.State == (approve ? "Queued" : "Dismissed")) return true;
+        if (approve && batch.State is "Auditing" or "Verified") return true;
+        if (!approve && batch.State == "Cancelled") return true;
         if (batch.State != "Review") throw new WorkflowException("These tasks are not awaiting review.", conflict: true);
-        if (!approve) store.Transition(batch, "Dismissed");
+        if (!approve && batch.Tasks.Any(t => t.Check is not null))
+            store.Transition(batch, "Cancelled", batch.Tasks.Where(t => t.JobId is not null).ToArray());
+        else if (!approve) store.Transition(batch, "Dismissed");
         else if (jobs.GetJob(batch.ParentId) is { Status: JobStatus.Succeeded } parent)
             Queue(member, parent, batch, batch.Tasks);
         else throw new WorkflowException("The parent job is unavailable.", conflict: true);
@@ -188,6 +208,11 @@ public sealed class WorkflowTasks(WorkflowTaskStore store, LedgerStore jobs, Loc
 
     private void Queue(FactoryMembership member, JobState parent, WorkflowTaskBatch batch, WorkflowTaskItem[] tasks)
     {
+        if (IssueReview.Enabled(parent.Draft.Prompt))
+        {
+            reviews.Advance(member, parent, batch with { Tasks = tasks }, approve: true);
+            return;
+        }
         var children = tasks.Select(t => t with { JobId = Guid.NewGuid() }).ToArray();
         var ids = children.Where(t => t.Id.HasValue).ToDictionary(t => t.Id!.Value, t => t.JobId!.Value);
         var events = children.Select(t => new JobCreated

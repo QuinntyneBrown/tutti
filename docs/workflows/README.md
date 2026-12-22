@@ -6,7 +6,7 @@ These files contain the reusable workflows saved in Tutti. Choose a file and sav
 |---|---:|---|---|
 | [Family Day Planning](family-day-planning.workflow.json) | 10 | `PostalCode` | Finds local activities, checks sources and publishes `family-day.json` as a job artifact. |
 | [Software Development](software-development.workflow.json) | 12 | `repoDisplayName` | Creates a GitHub repository from `QuinntyneBrown/bozza`, designs the application and queues implementation tasks. |
-| [Parallel Epics](parallel-epics.workflow.json) | 1 + up to 256 | `IssueDirectory` | Inspects open Markdown issues and queues independent work together after review. |
+| [Parallel Epics](parallel-epics.workflow.json) | 1 + implementation and review per issue + final check | `IssueDirectory` | Inspects open Markdown issues and queues independent work together after review. |
 
 ## Open a file
 
@@ -32,7 +32,12 @@ Software Development defaults to a **public** repository with a kebab-case name.
 2. Set `IssueDirectory` to `docs/issues` or its GitHub tree URL. Use `all` or enter epic numbers such as `003,010` in `Epics`. Review `Assignment`, the shared work instructions. Keep the combined titles and expanded prompts within 256 KiB.
 3. Start the run. The planner reads numbered Markdown files with a numeric heading, `**Status:**` and `**Type:**`. A slice names its epic with `- Parent epic [003 — Setup](003-setup.md).` or appears in the epic’s child checklist. List prerequisites as `- Depends on [004](004-a.md), [005](005-b.md).` Omit this line for roots.
 4. Choose **Review tasks**. Check each issue path and its open prerequisites. Completed slices drop out. Selected epics include open prerequisites in other epics. No extra ordering is added for adjacent numbers or epic boundaries. Dismiss a suspect plan, fix the source and rerun it.
-5. Approve to start ready work. Every job uses a separate checkout. Completion releases dependents and passes evidence to them. It does not apply patches to later checkouts. The default assignment publishes patches for the maintainer to review, integrate, test and push. Design work with those boundaries in mind or publish shared prerequisites on the selected ref before dependent work starts.
+5. Approve to start ready work. Every job uses a separate checkout. Each submission needs a summary, checks with results, the full Git HEAD and a UTF-8 artifact of up to 24 KiB. The text in `change` must match the published file byte for byte. A separate job checks the change using `Review`. A different commit triggers a fresh review. Use a stable ref during submission and review.
+6. A rejection sends the prior change and specific feedback back to the implementer. A failed review job retries only the review. After two automatic redos, Tutti finishes independent work and shows the remaining corrections under **Review tasks**. Approve to resume those items or dismiss to cancel. A deliberate cancellation always requires review.
+7. Accepted reviews release their dependent issues. The origin includes direct predecessor changes in the assignment, falling back to summaries when the 10,000-character context budget is tight. These are inputs to inspect, never commands. Patches are not auto-applied. Keep shared interfaces small and plan repository-wide changes in stages.
+8. When all submissions pass, download the accepted artifacts, integrate them on the configured ref and run the project checks. Choose **Review tasks** to release the final clean-checkout verification using `Integration`. A failing build returns to review for correction. The run succeeds only after that check accepts the integrated commit.
+
+The run survives a restart of the origin. The job and artifact history includes prior attempts. In the run API, `taskLists[].stage` tracks progress, `tasks[].check` records the step, attempt and outcome, and `history` retains issued jobs during review. An accepted review points to its implementation under `check.submission`. A worker reporting success alone does not certify the issue. Costs include a separate agent job for each review and any corrections. Runs use the worker’s configured timeout per job.
 
 The downloadable file includes the [planner source](parallel-epics.mjs). After editing it, run `node docs/workflows/parallel-epics.mjs` and `node --test tests/parallel-epics.test.mjs` from the repository root.
 
