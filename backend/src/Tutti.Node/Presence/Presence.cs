@@ -84,6 +84,8 @@ public sealed class PeerTable(TimeProvider time, IRealtimeNotifier notifier)
         if (changed) notifier.Publish(Scope);
     }
 
+    public event Action<Guid>? DeliveryFailed;
+
     /// <summary>Directed messages to the peer failed (L2-014 AC2); cleared by its next Announce.</summary>
     public void Unreachable(Guid sender)
     {
@@ -92,6 +94,7 @@ public sealed class PeerTable(TimeProvider time, IRealtimeNotifier notifier)
             if (!_peers.TryGetValue(sender, out var old) || old.Unreachable) return;
             _peers[sender] = old with { Unreachable = true };
         }
+        DeliveryFailed?.Invoke(sender);
         notifier.Publish(Scope);
     }
 

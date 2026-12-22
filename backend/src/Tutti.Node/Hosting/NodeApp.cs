@@ -53,9 +53,9 @@ public static class NodeApp
         builder.Services.AddSingleton<CommandSlot>();
         builder.Services.AddSingleton<ICommandReceiver>(sp => sp.GetRequiredService<CommandSlot>());
         builder.Services.AddSingleton<TelemetryLink>();
-        builder.Services.AddHostedService(sp => sp.GetRequiredService<TelemetryLink>());
         builder.Services.AddSingleton<FailureEvents>();
         builder.Services.AddHostedService<FailureObserver>();
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<TelemetryLink>());
         builder.Services.AddSingleton<MachineSource>();
         builder.Services.AddSingleton<IStateSource>(sp => sp.GetRequiredService<MachineSource>());
         builder.Services.AddHostedService(sp => sp.GetRequiredService<MachineSource>());

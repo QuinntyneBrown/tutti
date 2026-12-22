@@ -19,7 +19,8 @@ public interface ICommandHandler
     Task ExecuteAsync(string command, JsonElement parameters, CancellationToken cancellation);
 }
 
-public sealed record CommandState(Guid Id, string Command, string Status, long AcceptedMs, long? FinishedMs);
+public sealed record CommandState(Guid Id, string Command, string Status, long AcceptedMs, long? FinishedMs,
+    Guid? JobId = null, Guid? NetworkId = null);
 
 public sealed class CommandSlot(TelemetryOptions options, IAppDataPaths paths, TimeProvider clock,
     IEnumerable<ICommandHandler> handlers) : ICommandReceiver
@@ -67,7 +68,9 @@ public sealed class CommandSlot(TelemetryOptions options, IAppDataPaths paths, T
                 if (current is { FinishedMs: null }) { Reply("Busy"); return; }
                 var handler = handlers.FirstOrDefault(h => h.Valid(command, args));
                 if (handler == null) { Reply("Invalid"); return; }
-                current = new(id, command, "Accepted", now, null);
+                Guid? Related(string name) => args.TryGetProperty(name, out var field) &&
+                    field.ValueKind == JsonValueKind.String && field.TryGetGuid(out var value) ? value : null;
+                current = new(id, command, "Accepted", now, null, Related("jobId"), Related("networkId"));
                 Reply("Accepted");
                 _ = Task.Run(() => RunAsync(handler, command, args, Reply, stopping));
             }

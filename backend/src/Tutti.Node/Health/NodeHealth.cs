@@ -15,7 +15,13 @@ public sealed class NodeHealth
     /// <summary>True when storage is usable. The mesh shall not start while this is false (L2-018 AC3).</summary>
     public bool CanJoinMesh => _storage.Status == HealthState.Healthy;
 
-    public void SetStorage(ComponentHealth health) => _storage = health;
+    public event Action<ComponentHealth>? StorageChanged;
+
+    public void SetStorage(ComponentHealth health)
+    {
+        _storage = health;
+        StorageChanged?.Invoke(health);
+    }
 
     public HealthState Overall => _storage.Status;
 }

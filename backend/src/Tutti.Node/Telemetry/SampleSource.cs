@@ -14,6 +14,7 @@ public abstract class SampleSource(TelemetryOptions options, TimeProvider clock,
     volatile IReadOnlyDictionary<int, Sample> snapshot = new Dictionary<int, Sample>();
     public IReadOnlyDictionary<int, Sample> Snapshot => snapshot;
     public abstract IReadOnlyDictionary<int, Sample> Capture();
+    public event Action<SampleSource>? SamplingFailed;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -29,7 +30,11 @@ public abstract class SampleSource(TelemetryOptions options, TimeProvider clock,
             catch (Exception ex)
             {
                 // Preserve the last sample and its timestamp. Avoid logging paths or other inputs.
-                if (!failing) logger.LogWarning("Sampling failed ({Error})", ex.GetType().Name);
+                if (!failing)
+                {
+                    logger.LogWarning("Sampling failed ({Error})", ex.GetType().Name);
+                    SamplingFailed?.Invoke(this);
+                }
                 failing = true;
             }
             await Task.Delay(TimeSpan.FromMilliseconds(intervalMs), clock, stoppingToken);

@@ -95,7 +95,7 @@ public class TelemetryDocsTests
         // Verify Publisher (12), FailureEvent (21), and CommandResponse (22)
         foreach (var f in new[] { "missed", "dropped", "errors", "sent", "periodMs", "groups", "pathMtu" })
             Assert.Contains($"Publisher:{f}", telemetrySet);
-        foreach (var f in new[] { "eventType", "eventId", "utcMs", "nodeId", "operation", "jobId", "commandId", "severity", "errorCode", "reason" })
+        foreach (var f in new[] { "eventType", "eventId", "utcMs", "nodeId", "operation", "jobId", "commandId", "ledgerSequence", "networkId", "peerId", "severity", "errorCode", "reason" })
             Assert.Contains($"FailureEvent:{f}", telemetrySet);
         foreach (var f in new[] { "id", "status" })
             Assert.Contains($"CommandResponse:{f}", telemetrySet);

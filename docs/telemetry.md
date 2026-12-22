@@ -246,11 +246,14 @@ All cyclic state messages, failure events and command responses emitted by a Tut
 | Command | durationMs | Command elapsed or final duration in milliseconds |
 | FailureEvent | eventType | Failure kind: JobFailed, NodeFailed, NetworkFailed, CommandFailed |
 | FailureEvent | eventId | Unique UUID for this failure occurrence |
-| FailureEvent | utcMs | Failure emission time in Unix milliseconds UTC |
+| FailureEvent | utcMs | Failure detection time in Unix milliseconds UTC |
 | FailureEvent | nodeId | Originating node UUID |
 | FailureEvent | operation | Subsystem or operation experiencing failure |
 | FailureEvent | jobId | Related job UUID or null |
 | FailureEvent | commandId | Related command UUID or null |
+| FailureEvent | ledgerSequence | Local ledger sequence of the failed attempt or null |
+| FailureEvent | networkId | Target or current factory UUID or null |
+| FailureEvent | peerId | Unreachable peer UUID or null |
 | FailureEvent | severity | Failure severity level text |
 | FailureEvent | errorCode | Machine-readable failure classification code |
 | FailureEvent | reason | Redacted human-readable failure description |

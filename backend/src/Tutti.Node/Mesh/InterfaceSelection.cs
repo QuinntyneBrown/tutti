@@ -80,7 +80,13 @@ public sealed class MeshNetworkStatus
 
     public InterfaceSelection Current => _current;
 
-    public void Set(InterfaceSelection selection) => _current = selection;
+    public event Action<InterfaceSelection>? Changed;
+
+    public void Set(InterfaceSelection selection)
+    {
+        _current = selection;
+        Changed?.Invoke(selection);
+    }
 }
 
 /// <summary>Selects interfaces once at start and logs the choice (L2-010 AC1, AC2).</summary>

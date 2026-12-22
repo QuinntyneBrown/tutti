@@ -1,3 +1,6 @@
+using System.Threading.Channels;
+using Tutti.Node.Factory;
+using Tutti.Node.Presence;
 using Tutti.Node.Health;
 using Tutti.Node.Ledger;
 using Tutti.Node.Mesh;
@@ -44,23 +47,13 @@ public sealed class FailureEvents(TelemetryLink link, CurrentNode node, Redactor
             _active[key] = eventId;
         }
 
-        var utcMs = clock.GetUtcNow().ToUnixTimeMilliseconds();
-        var safeReason = Sanitize(reason);
-        link.Send(21, utcMs, new
-        {
-            eventType = type.ToString(),
-            eventId,
-            utcMs,
-            nodeId = node.Identity?.NodeId,
-            operation,
-            jobId,
-            commandId,
-            severity,
-            errorCode,
-            reason = safeReason,
-        });
+        Send(new(type.ToString(), eventId, clock.GetUtcNow().ToUnixTimeMilliseconds(),
+            node.Identity?.NodeId, operation, severity, errorCode, reason ?? "", jobId, null, commandId, null, null));
         return eventId;
     }
+
+    internal void Send(FailurePacket packet) =>
+        link.Send(21, packet.UtcMs, packet with { Reason = Sanitize(packet.Reason) });
 
     public bool Clear(FailureEventType type, string faultKey)
     {
@@ -80,105 +73,92 @@ public sealed class FailureEvents(TelemetryLink link, CurrentNode node, Redactor
     }
 }
 
-/// <summary>
-/// Watches node command failures, failed jobs, storage health and mesh faults and forwards distinct
-/// failure transitions to <see cref="FailureEvents"/> (L2-241).
-/// </summary>
-public sealed class FailureObserver(
-    FailureEvents events,
-    CommandSlot commandSlot,
-    LedgerStore ledgerStore,
-    NodeHealth nodeHealth,
-    MeshNetworkStatus meshStatus,
-    TimeProvider clock) : BackgroundService
+internal sealed record FailurePacket(string EventType, Guid EventId, long UtcMs, Guid? NodeId, string Operation,
+    string Severity, string ErrorCode, string Reason, Guid? JobId, long? LedgerSequence,
+    Guid? CommandId, Guid? NetworkId, Guid? PeerId);
+
+/// <summary>Observe transitions at their source. Never reconstruct failures from cyclic state.</summary>
+public sealed class FailureObserver(FailureEvents sender, TelemetryOptions options, TelemetryLink link, TimeProvider clock,
+    CurrentNode node, CurrentFactory factory, NodeHealth health, MeshNetworkStatus network,
+    PeerTable peers, LocalLedger ledger, CommandSlot commands, IEnumerable<IStateSource> sources) : BackgroundService
 {
-    private static readonly TimeSpan HealthPollInterval = TimeSpan.FromSeconds(1);
+    readonly Channel<FailurePacket> events = Channel.CreateBounded<FailurePacket>(256);
+    int storageDown, networkDown;
+
+    public override Task StartAsync(CancellationToken cancellationToken)
+    {
+        if (options.Destination == null) return Task.CompletedTask;
+        health.StorageChanged += Storage;
+        network.Changed += Network;
+        peers.DeliveryFailed += Peer;
+        ledger.Recorded += Recorded;
+        commands.Failed += Command;
+        foreach (var source in sources.OfType<SampleSource>()) source.SamplingFailed += Sampling;
+        Storage(health.Storage);
+        Network(network.Current);
+        return base.StartAsync(cancellationToken);
+    }
+
+    public override Task StopAsync(CancellationToken cancellationToken)
+    {
+        health.StorageChanged -= Storage;
+        network.Changed -= Network;
+        peers.DeliveryFailed -= Peer;
+        ledger.Recorded -= Recorded;
+        commands.Failed -= Command;
+        foreach (var source in sources.OfType<SampleSource>()) source.SamplingFailed -= Sampling;
+        events.Writer.TryComplete();
+        return base.StopAsync(cancellationToken);
+    }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        commandSlot.Failed += OnCommandFailed;
-        ledgerStore.JobChanged += OnJobChanged;
-        try
-        {
-            CheckHealthAndNetwork();
-            while (!stoppingToken.IsCancellationRequested)
-            {
-                try { await Task.Delay(HealthPollInterval, clock, stoppingToken); }
-                catch (OperationCanceledException) { break; }
-                CheckHealthAndNetwork();
-            }
-        }
-        finally
-        {
-            commandSlot.Failed -= OnCommandFailed;
-            ledgerStore.JobChanged -= OnJobChanged;
-        }
+        await link.Bound.WaitAsync(stoppingToken);
+        await foreach (var item in events.Reader.ReadAllAsync(stoppingToken))
+            sender.Send(item);
     }
 
-    private void OnCommandFailed(CommandState state)
+    void Emit(string type, string operation, string code, string reason, Guid? jobId = null,
+        long? sequence = null, Guid? commandId = null, Guid? networkId = null, Guid? peerId = null)
     {
-        events.Report(
-            FailureEventType.CommandFailed,
-            $"cmd:{state.Id}",
-            state.Command,
-            "error",
-            state.Status == "TimedOut" ? "command-timed-out" : "command-failed",
-            $"Command {state.Command} ended with {state.Status}",
-            commandId: state.Id);
+        if (node.Identity is not { } identity) return;
+        events.Writer.TryWrite(new(type, Guid.NewGuid(), clock.GetUtcNow().ToUnixTimeMilliseconds(),
+            identity.NodeId, operation, type switch { "NodeFailed" => "critical", "NetworkFailed" => "warning", _ => "error" },
+            code, reason, jobId, sequence, commandId,
+            networkId ?? factory.Membership?.FactoryId, peerId));
     }
 
-    private void OnJobChanged(JobState job)
+    void Storage(ComponentHealth state)
     {
-        if (job.Status == JobStatus.Failed)
-        {
-            var code = job.Result?.ExitCode is int exit ? $"exit-{exit}" : "job-failed";
-            var reason = job.Reason ?? job.Result?.Summary ?? "Job failed";
-            events.Report(
-                FailureEventType.JobFailed,
-                $"job:{job.JobId}:{job.AttemptCount}",
-                job.Draft.Kind.ToString(),
-                "error",
-                code,
-                reason,
-                jobId: job.JobId);
-        }
-        else if (job.Status is JobStatus.Queued or JobStatus.Running or JobStatus.Succeeded)
-        {
-            events.Clear(FailureEventType.JobFailed, $"job:{job.JobId}:{job.AttemptCount}");
-        }
+        bool down = state.Status == HealthState.Unhealthy;
+        if (Interlocked.Exchange(ref storageDown, down ? 1 : 0) == 0 && down)
+            Emit("NodeFailed", "storage", "storage-unhealthy", "Node storage is unavailable");
     }
 
-    public void CheckHealthAndNetwork()
+    void Network(InterfaceSelection selection)
     {
-        if (nodeHealth.Storage.Status == HealthState.Unhealthy)
-        {
-            events.Report(
-                FailureEventType.NodeFailed,
-                "storage",
-                "storage",
-                "critical",
-                "storage-unhealthy",
-                nodeHealth.Storage.Detail ?? "Storage is unhealthy");
-        }
-        else
-        {
-            events.Clear(FailureEventType.NodeFailed, "storage");
-        }
+        bool down = selection.Mode is MeshModes.Isolated or MeshModes.InterfaceNotFound || selection.Error != null;
+        if (Interlocked.Exchange(ref networkDown, down ? 1 : 0) == 0 && down)
+            Emit("NetworkFailed", "mesh", selection.Mode, "Mesh network unavailable");
+    }
 
-        var mesh = meshStatus.Current;
-        if (mesh.Mode is MeshModes.Isolated or MeshModes.InterfaceNotFound || mesh.Error is not null)
-        {
-            events.Report(
-                FailureEventType.NetworkFailed,
-                "mesh",
-                "mesh",
-                "warning",
-                mesh.Mode,
-                mesh.Error ?? $"Mesh is {mesh.Mode}");
-        }
-        else if (mesh.Mode == MeshModes.Connected)
-        {
-            events.Clear(FailureEventType.NetworkFailed, "mesh");
-        }
+    void Peer(Guid id) =>
+        Emit("NetworkFailed", "Send", "PeerUnreachable", "Peer delivery failed", peerId: id);
+
+    void Sampling(SampleSource source) =>
+        Emit("NodeFailed", source.GetType().Name, "SamplingFailed", "State sampling failed");
+
+    void Command(CommandState state) =>
+        Emit("CommandFailed", state.Command, state.Status == "TimedOut" ? "command-timed-out" : "command-failed",
+            state.Status == "TimedOut" ? "Command timed out" : "Command execution failed",
+            state.JobId, commandId: state.Id, networkId: state.NetworkId);
+
+    void Recorded(LedgerEvent entry)
+    {
+        if (entry is JobCompleted { Outcome: JobOutcome.Failed } failed)
+            Emit("JobFailed", "Execute", failed.ExitCode is int exit ? $"exit-{exit}" : "job-failed",
+                "Job execution failed", entry.JobId, entry.Sequence);
+        else if (entry is JobRequeued { ConsumesAttempt: true })
+            Emit("JobFailed", "Execute", "AttemptLost", "Job attempt interrupted", entry.JobId, entry.Sequence);
     }
 }

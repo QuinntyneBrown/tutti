@@ -29,6 +29,8 @@ See [the definition of done](../definition-of-done.md). Mark steps that don't ap
 
 ## Notes
 
+The [loopback test](../../backend/tests/Tutti.Acceptance/FailureEventTests.cs) checks transitions between ticks, attempt and command correlation, peer delivery failures and fixed reasons. No UI changes. J17 effort remains 47 days.
+
 Emit one JobFailed, NodeFailed, NetworkFailed or CommandFailed event per distinct occurrence. Include event ID, UTC timestamp, node, operation, related IDs, severity, error code and sanitized reason. Suppress repeats while the same fault persists. A recurrence after recovery gets a new ID. Never replay failures on cyclic ticks. UDP delivery is best effort.
 
 Parent epic · [236 — Observe and command Tutti nodes over UDP](236-epic-node-telemetry.md)
