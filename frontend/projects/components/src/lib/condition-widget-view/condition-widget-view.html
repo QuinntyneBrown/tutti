@@ -1,0 +1,22 @@
+<article class="cond-widget" [class]="'cond-widget cond-widget--' + evaluation().tone" [attr.aria-label]="label()">
+  <header class="cond-widget__head">
+    <span class="cond-widget__label">{{ label() }}</span>
+    <span class="cond-widget__badge" [class]="'cond-widget__badge cond-widget__badge--' + evaluation().tone">
+      {{ stateText() }}
+    </span>
+  </header>
+  <div class="cond-widget__value">{{ evaluation().output }}</div>
+  <div class="cond-widget__foot">
+    <span class="cond-widget__meta">
+      {{ evaluation().matchedRuleName }} · {{ testMode() ? 'Test data' : 'Live data' }}
+      @if (evaluation().missingSources.length > 0) {
+        · Missing: {{ evaluation().missingSources.join(', ') }}
+      }
+    </span>
+    @if (actionLabel()) {
+      <button type="button" class="cond-widget__btn" data-widget-action (click)="triggerAction()">
+        {{ actionLabel() }}
+      </button>
+    }
+  </div>
+</article>

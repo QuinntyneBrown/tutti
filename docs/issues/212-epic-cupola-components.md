@@ -134,6 +134,12 @@ Cupola autocomplete emits editable text. JobPicker chooses multiple jobs, so Sug
 
 [L2-226](../specs/L2.md#l2-226-configurable-dial-and-meter-gauges) · [Public data](../../frontend/projects/components/src/lib/public-data.ts) · [Acceptance fixture](../../frontend/projects/tutti/src/app/gauges.spec.ts) · [Gauges](../design-system/components/gauges.html)
 
+### Conditions, filters and summary widgets (227)
+
+`ConditionSetView`, `DerivedView`, `FilterInspectorView`, `SummaryWidgetView` and `ConditionWidgetView` share deterministic evaluators (`evaluateConditionSet`, `evaluateDerived`, `evaluateFilterRules`) for editing criteria, triggers (`any`/`all`/`not`), outputs, derived calculations, filter scopes and non-destructive test-data mode without mutating live readings or modifying existing Tutti form primitives.
+
+[L2-227](../specs/L2.md#l2-227-conditions-filters-and-summary-widgets) · [Public data](../../frontend/projects/components/src/lib/public-data.ts) · [Acceptance fixture](../../frontend/projects/tutti/src/app/conditions.spec.ts) · [Conditions &amp; filters](../design-system/components/conditions.html)
+
 ### Selection inspector (221)
 
 Cupola’s data-visualization view routes by image hint. SelectionInspector uses a typed image or numeric snapshot and keeps the numeric view’s 30-point trend and two-decimal default. The host provides updates and image descriptions. Elements and properties stay with List, ListItem, DescriptionList and Fact as above. ObjectBrowser previews a child without editing it.
@@ -170,7 +176,7 @@ Cupola notebook-embed resolves a live object path for its preview. ObjectBrowser
 - [x] [224 — Explore live plots with legends and a shared cursor](224-cupola-plots.md) (3 days)
 - [x] [225 — Configure bar, scatter and series displays](225-cupola-charts.md) (3 days)
 - [x] [226 — Add configurable dial and meter gauges](226-cupola-gauges.md) (2 days)
-- [ ] [227 — Compose conditions, filters and summary widgets](227-cupola-conditions.md) (3 days)
+- [x] [227 — Compose conditions, filters and summary widgets](227-cupola-conditions.md) (3 days)
 - [x] [228 — Arrange embedded views on a dashboard canvas](228-cupola-canvas.md) (3 days)
 - [ ] [229 — Compose flexible panes, tabs and safe linked views](229-cupola-layouts.md) (3 days)
 - [ ] [230 — Explore image history with annotations and orientation](230-cupola-imagery.md) (3 days)

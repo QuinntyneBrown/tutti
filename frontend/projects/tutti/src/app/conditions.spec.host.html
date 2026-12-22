@@ -1,0 +1,42 @@
+<div class="conditions-host">
+  <tutti-condition-set-view
+    [conditionSet]="conditionSet()"
+    [liveReadings]="liveReadings()"
+    [availableSources]="['cpu_temp', 'limit']"
+    [testMode]="testMode()"
+    [testReadings]="testReadings()"
+    (conditionSetChange)="conditionSet.set($event)"
+    (testModeChange)="testMode.set($event)"
+    (testReadingsChange)="testReadings.set($event)"
+  />
+
+  <tutti-derived-view
+    [spec]="derivedSpec()"
+    [readings]="activeReadings()"
+    [conditionSet]="conditionSet()"
+    [testMode]="testMode()"
+  />
+
+  <tutti-summary-widget-view
+    label="Thermal Watch"
+    [conditionSet]="conditionSet()"
+    [readings]="activeReadings()"
+    [testMode]="testMode()"
+  />
+
+  <tutti-condition-widget-view
+    label="Dispatch Gate"
+    [conditionSet]="conditionSet()"
+    [readings]="activeReadings()"
+    [testMode]="testMode()"
+    actionLabel="Inspect"
+    (action)="lastAction.set($event.output)"
+  />
+
+  <tutti-filter-inspector-view
+    [config]="filterConfig()"
+    [items]="items()"
+    [availableSources]="['cpu_temp', 'node']"
+    (configChange)="filterConfig.set($event)"
+  />
+</div>

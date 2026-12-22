@@ -316,7 +316,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 224 | [Explore live plots with legends and a shared cursor](224-cupola-plots.md) | Slice | Completed |
 | 225 | [Configure bar, scatter and series displays](225-cupola-charts.md) | Slice | Completed |
 | 226 | [Add configurable dial and meter gauges](226-cupola-gauges.md) | Slice | Completed |
-| 227 | [Compose conditions, filters and summary widgets](227-cupola-conditions.md) | Slice | Open |
+| 227 | [Compose conditions, filters and summary widgets](227-cupola-conditions.md) | Slice | Completed |
 | 228 | [Arrange embedded views on a dashboard canvas](228-cupola-canvas.md) | Slice | Completed |
 | 229 | [Compose flexible panes, tabs and safe linked views](229-cupola-layouts.md) | Slice | Open |
 | 230 | [Explore image history with annotations and orientation](230-cupola-imagery.md) | Slice | Open |

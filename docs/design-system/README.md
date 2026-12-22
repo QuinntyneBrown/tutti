@@ -112,6 +112,7 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 | [Status dot](components/status-dot.html) | A computer's state as a 10px dot | running, idle, paused, offline, incompatible | — |
 | [Meter](components/meter.html) | CPU as a thin bar and a mono percentage | normal, hot, none | — |
 | [Dial and meter gauges](components/gauges.html) | Configurable filled/needle dials, vertical/inverted meters and options inspector | GaugeView, GaugeOptionsInspector | nominal, warning, critical, out-of-range, zero, stale, missing |
+| [Conditions, filters and summaries](components/conditions.html) | Condition sets, derived values, telemetry filters and condition-driven widgets | ConditionSetView, DerivedView, FilterInspectorView, SummaryWidgetView, ConditionWidgetView | live, test-data, matched, fallback, missing-input, filtered |
 | [Slots](components/slots.html) | One pip per job slot, filled when busy | 1–8 slots | — |
 | [Latency](components/latency.html) | Three rising bars and the round trip in ms | 3, 2, 1 bars; local; none | — |
 | [Code block and output](components/code-block.html) | Inline code and preformatted output | inline, block, output, with Copy | — |

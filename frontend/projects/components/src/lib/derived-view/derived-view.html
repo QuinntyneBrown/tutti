@@ -1,0 +1,22 @@
+<section class="cond-derived" [attr.aria-label]="spec().label">
+  <header class="cond-derived__head">
+    <span class="cond-derived__label">{{ spec().label }}</span>
+    <div class="cond-derived__badges">
+      @if (testMode()) {
+        <span class="cond-derived__badge cond-derived__badge--info">Test data</span>
+      }
+      @if (result().status === 'missing') {
+        <span class="cond-derived__badge cond-derived__badge--warning">Missing input</span>
+      } @else if (result().status === 'invalid') {
+        <span class="cond-derived__badge cond-derived__badge--danger">Invalid calculation</span>
+      }
+    </div>
+  </header>
+  <div class="cond-derived__value">{{ result().formatted }}</div>
+  <p class="cond-derived__meta">
+    Operation: {{ spec().operation }}({{ spec().sources.join(', ') }})
+    @if (result().missingSources.length > 0) {
+      · Missing: {{ result().missingSources.join(', ') }}
+    }
+  </p>
+</section>

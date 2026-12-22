@@ -1,0 +1,80 @@
+<section class="filter-inspector" aria-label="Telemetry filter inspector">
+  <header class="filter-inspector__bar">
+    <div class="filter-inspector__title-group">
+      <h3 class="filter-inspector__title">Filters</h3>
+      <span class="filter-inspector__counts">
+        {{ evaluation().matched.length }} of {{ items().length }} items match
+      </span>
+    </div>
+    <div class="filter-inspector__controls">
+      <label class="filter-inspector__scope">
+        <span>Scope</span>
+        <select
+          class="filter-inspector__select"
+          aria-label="Filter scope"
+          [value]="config().scope"
+          (change)="setScope($any($event.target).value)"
+        >
+          <option value="all">All items</option>
+          <option value="per-source">Per source</option>
+        </select>
+      </label>
+      <button type="button" class="filter-inspector__btn" data-add-filter (click)="addRule()">Add filter</button>
+    </div>
+  </header>
+
+  @if (config().rules.length === 0) {
+    <p class="filter-inspector__empty">No filter rules configured. All items are shown.</p>
+  } @else {
+    <div class="filter-inspector__rules">
+      @for (rule of config().rules; track rule.id) {
+        <div class="filter-inspector__rule">
+          <label class="filter-inspector__check">
+            <input
+              type="checkbox"
+              [attr.data-filter-enabled]="rule.id"
+              [checked]="rule.enabled"
+              (change)="updateRule(rule.id, { enabled: $any($event.target).checked })"
+            />
+            <span>Active</span>
+          </label>
+          <input
+            type="text"
+            class="filter-inspector__input"
+            aria-label="Filter source"
+            [value]="rule.source"
+            (input)="updateRule(rule.id, { source: $any($event.target).value })"
+          />
+          <select
+            class="filter-inspector__select"
+            aria-label="Filter operator"
+            [value]="rule.operator"
+            (change)="updateRule(rule.id, { operator: $any($event.target).value })"
+          >
+            @for (op of operators; track op) {
+              <option [value]="op">{{ op }}</option>
+            }
+          </select>
+          <input
+            type="text"
+            class="filter-inspector__input"
+            aria-label="Filter value"
+            [attr.data-filter-value]="rule.id"
+            [value]="rule.value"
+            (input)="updateRule(rule.id, { value: $any($event.target).value })"
+          />
+          @if (rule.operator === 'between') {
+            <input
+              type="text"
+              class="filter-inspector__input"
+              aria-label="Filter upper value"
+              [value]="rule.valueHigh ?? ''"
+              (input)="updateRule(rule.id, { valueHigh: $any($event.target).value })"
+            />
+          }
+          <button type="button" class="filter-inspector__btn" (click)="removeRule(rule.id)">Remove</button>
+        </div>
+      }
+    </div>
+  }
+</section>

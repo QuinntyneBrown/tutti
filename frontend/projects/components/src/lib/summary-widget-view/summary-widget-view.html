@@ -1,0 +1,12 @@
+<article class="cond-summary" [class]="'cond-summary cond-summary--' + evaluation().tone" [attr.aria-label]="label()">
+  <header class="cond-summary__head">
+    <span class="cond-summary__label">{{ label() }}</span>
+    <span class="cond-summary__badge" [class]="'cond-summary__badge cond-summary__badge--' + evaluation().tone">
+      {{ stateText() }}
+    </span>
+  </header>
+  <p class="cond-summary__output">{{ evaluation().output }}</p>
+  <p class="cond-summary__meta">
+    Condition: {{ evaluation().matchedRuleName }} · {{ testMode() ? 'Test data' : 'Live data' }}
+  </p>
+</article>

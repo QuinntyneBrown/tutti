@@ -1,0 +1,168 @@
+<section class="cond-set" [attr.aria-label]="conditionSet().name">
+  <header class="cond-set__bar">
+    <div class="cond-set__title-group">
+      <h3 class="cond-set__title">{{ conditionSet().name }}</h3>
+      <span class="cond-set__badge" [class]="'cond-set__badge cond-set__badge--' + evaluation().tone">
+        {{ activeToneLabel() }}: {{ evaluation().output }}
+      </span>
+      @if (testMode()) {
+        <span class="cond-set__badge cond-set__badge--info">Test data</span>
+      }
+    </div>
+    <div class="cond-set__actions">
+      <label class="cond-set__toggle">
+        <input
+          type="checkbox"
+          data-test-mode-toggle
+          [checked]="testMode()"
+          (change)="toggleTestMode($any($event.target).checked)"
+        />
+        <span>Test data</span>
+      </label>
+      <button type="button" class="cond-set__btn" data-add-condition (click)="addCondition()">Add condition</button>
+    </div>
+  </header>
+
+  @if (testMode()) {
+    <div class="cond-set__test-panel" aria-label="Test data inputs">
+      <p class="cond-set__hint">Test values evaluate rules without changing live readings.</p>
+      <div class="cond-set__test-grid">
+        @for (src of testSources(); track src) {
+          <label class="cond-set__field">
+            <span class="cond-set__field-label">{{ src }}</span>
+            <input
+              type="text"
+              class="cond-set__input"
+              [attr.data-test-input]="src"
+              [value]="testReadings()[src] ?? ''"
+              (input)="updateTestReading(src, $any($event.target).value)"
+            />
+          </label>
+        }
+      </div>
+    </div>
+  }
+
+  <div class="cond-set__rules">
+    @for (rule of conditionSet().conditions; track rule.id) {
+      <article class="cond-set__rule" [class.cond-set__rule--matched]="evaluation().matchedRuleId === rule.id">
+        <div class="cond-set__rule-head">
+          <input
+            type="text"
+            class="cond-set__input"
+            aria-label="Condition name"
+            [value]="rule.name"
+            (input)="updateRule(rule.id, { name: $any($event.target).value })"
+          />
+          <select
+            class="cond-set__select"
+            aria-label="Trigger mode"
+            [value]="rule.trigger"
+            (change)="updateRule(rule.id, { trigger: $any($event.target).value })"
+          >
+            @for (t of triggers; track t) {
+              <option [value]="t">Trigger: {{ t }}</option>
+            }
+          </select>
+          <input
+            type="text"
+            class="cond-set__input"
+            aria-label="Output value"
+            [value]="rule.output"
+            (input)="updateRule(rule.id, { output: $any($event.target).value })"
+          />
+          <select
+            class="cond-set__select"
+            aria-label="Tone"
+            [value]="rule.tone"
+            (change)="updateRule(rule.id, { tone: $any($event.target).value })"
+          >
+            @for (tone of tones; track tone) {
+              <option [value]="tone">{{ tone }}</option>
+            }
+          </select>
+          <button
+            type="button"
+            class="cond-set__btn cond-set__btn--danger"
+            [attr.data-remove-condition]="rule.id"
+            (click)="removeCondition(rule.id)"
+          >
+            Remove
+          </button>
+        </div>
+
+        <div class="cond-set__criteria">
+          @for (crit of rule.criteria; track crit.id) {
+            <div class="cond-set__criterion">
+              <input
+                type="text"
+                class="cond-set__input"
+                aria-label="Criterion source"
+                [value]="crit.source"
+                (input)="updateCriterion(rule.id, crit.id, { source: $any($event.target).value })"
+              />
+              <select
+                class="cond-set__select"
+                aria-label="Criterion operator"
+                [value]="crit.operator"
+                (change)="updateCriterion(rule.id, crit.id, { operator: $any($event.target).value })"
+              >
+                @for (op of operators; track op) {
+                  <option [value]="op">{{ op }}</option>
+                }
+              </select>
+              @if (crit.operator !== 'defined') {
+                <input
+                  type="text"
+                  class="cond-set__input"
+                  aria-label="Criterion value"
+                  [attr.data-criterion-value]="crit.id"
+                  [value]="crit.value ?? ''"
+                  (input)="updateCriterion(rule.id, crit.id, { value: parseCriterionValue($any($event.target).value) })"
+                />
+              }
+              @if (crit.operator === 'between') {
+                <input
+                  type="number"
+                  class="cond-set__input"
+                  aria-label="Criterion upper bound"
+                  [value]="crit.valueHigh ?? ''"
+                  (input)="updateCriterion(rule.id, crit.id, { valueHigh: +$any($event.target).value })"
+                />
+              }
+              <button
+                type="button"
+                class="cond-set__btn"
+                (click)="removeCriterion(rule.id, crit.id)"
+              >
+                Delete criterion
+              </button>
+            </div>
+          }
+          <button type="button" class="cond-set__btn" (click)="addCriterion(rule.id)">Add criterion</button>
+        </div>
+      </article>
+    }
+  </div>
+
+  <footer class="cond-set__default">
+    <span class="cond-set__field-label">Default fallback</span>
+    <input
+      type="text"
+      class="cond-set__input"
+      aria-label="Default output"
+      [value]="conditionSet().defaultOutput"
+      (input)="updateDefault({ defaultOutput: $any($event.target).value })"
+    />
+    <select
+      class="cond-set__select"
+      aria-label="Default tone"
+      [value]="conditionSet().defaultTone"
+      (change)="updateDefault({ defaultTone: $any($event.target).value })"
+    >
+      @for (tone of tones; track tone) {
+        <option [value]="tone">{{ tone }}</option>
+      }
+    </select>
+  </footer>
+</section>

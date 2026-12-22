@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conditions, filters and summary widgets — Tutti design system</title>
+<link rel="stylesheet" href="../tokens/tokens.css">
+<link rel="stylesheet" href="../assets/components.css">
+<link rel="stylesheet" href="../assets/ds.css">
+</head>
+<body id="top">
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="ds-shell">
+  <nav class="ds-nav" aria-label="Design system">
+    <div class="ds-nav__brand"><a href="../index.html">Tutti DS</a><button class="ds-theme-toggle" type="button" aria-pressed="false">☾ Dark</button></div>
+    <p><a href="../index.html">← All components</a></p>
+  </nav>
+  <main id="main" class="ds-main">
+    <header class="ds-header">
+      <p class="ds-kicker">Components · Data display</p>
+      <h1>Conditions, filters and summary widgets</h1>
+      <p class="ds-lead">Compose condition sets, derived calculations, telemetry filter rules and condition-driven summary and status widgets with non-destructive test data mode.</p>
+    </header>
+
+    <section class="ds-section" id="exports">
+      <h2>Angular exports (<code>@tutti/components</code>)</h2>
+      <ul>
+        <li><code>ConditionSetView</code> (<code>&lt;tutti-condition-set-view&gt;</code>) — edits conditions, criteria, trigger logic (<code>any</code>, <code>all</code>, <code>not</code>), outputs, semantic tones, default fallback and test-data overrides.</li>
+        <li><code>DerivedView</code> (<code>&lt;tutti-derived-view&gt;</code>) — computes numeric formulas (<code>add</code>, <code>subtract</code>, <code>multiply</code>, <code>divide</code>, <code>avg</code>, <code>min</code>, <code>max</code>) or condition outputs from live or test readings, surfacing missing inputs explicitly.</li>
+        <li><code>FilterInspectorView</code> (<code>&lt;tutti-filter-inspector-view&gt;</code>) — configures filter scope (<code>all</code> or <code>per-source</code>) and individual rules with live matching counts.</li>
+        <li><code>SummaryWidgetView</code> (<code>&lt;tutti-summary-widget-view&gt;</code>) — displays the active condition rule label, output text, tone badge and live/test-data state.</li>
+        <li><code>ConditionWidgetView</code> (<code>&lt;tutti-condition-widget-view&gt;</code>) — displays a condition-driven status tile with optional host action callback and fallback state.</li>
+        <li><code>evaluateConditionSet</code>, <code>evaluateDerived</code>, <code>evaluateFilterRules</code> — pure deterministic helpers shared across widgets.</li>
+      </ul>
+    </section>
+
+    <section class="ds-section" id="examples">
+      <h2>Examples</h2>
+      <div style="display:grid;gap:var(--space-4);grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
+        <div class="cond-summary cond-summary--success">
+          <div class="cond-summary__head"><span class="cond-summary__label">Mesh Link</span><span class="badge badge--success">Success</span></div>
+          <p class="cond-summary__output">All peers healthy</p>
+          <p class="cond-summary__meta">Condition: Default · Live data</p>
+        </div>
+        <div class="cond-summary cond-summary--warning">
+          <div class="cond-summary__head"><span class="cond-summary__label">Thermal Watch</span><span class="badge badge--warning">Warning</span></div>
+          <p class="cond-summary__output">Throttle jobs</p>
+          <p class="cond-summary__meta">Condition: High temp · Test data</p>
+        </div>
+        <div class="cond-widget cond-widget--danger">
+          <div class="cond-widget__head"><span class="cond-widget__label">Dispatch Gate</span><span class="badge badge--danger">Danger</span></div>
+          <div class="cond-widget__value">Halt</div>
+          <div class="cond-widget__meta">Condition: Over limit</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="ds-section" id="accessibility">
+      <h2>Accessibility and states</h2>
+      <p>Every condition tone pairs colour with explicit text labels (Nominal, Info, Warning, Danger, Missing input, Test data). Test-data mode never mutates host live readings. All inputs, selects, switches and buttons use native focusable controls that reflow from 320 px to 2560 px.</p>
+    </section>
+  </main>
+</div>
+<script src="../assets/ds.js"></script>
+</body>
+</html>

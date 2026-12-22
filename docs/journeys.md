@@ -31,6 +31,8 @@
 
 ## Stream C — Shared components
 
+[227 — Conditions, filters and summary widgets](issues/227-cupola-conditions.md) adds condition/criterion editing, derived values, filter inspection, test-data mode and condition-driven summary and status widgets (3 days, 100% complete). No existing route or journey estimate changes.
+
 [226 — Dial and meter gauges](issues/226-cupola-gauges.md) adds configurable filled/needle dials, vertical/inverted meters and a gauge options inspector while keeping Meter unchanged (2 days, 100% complete). No existing route or journey estimate changes.
 
 [225 — Bar, scatter and series displays](issues/225-cupola-charts.md) adds categorical bar charts, paired X/Y scatter plots and series display configuration with SwatchPicker and restore (3 days, 100% complete). No existing route or journey estimate changes.

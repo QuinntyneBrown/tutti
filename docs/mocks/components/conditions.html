@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conditions, filters and summary widgets — Tutti Mock</title>
+<link rel="stylesheet" href="../../design-system/tokens/tokens.css">
+<link rel="stylesheet" href="../../design-system/assets/components.css">
+<style>
+  body { margin: 0; padding: var(--space-6); background: var(--color-bg-canvas); color: var(--color-fg); font-family: var(--font-family-sans); }
+  .mock-grid { display: grid; gap: var(--space-5); max-width: 1120px; margin: 0 auto; }
+  .mock-row { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+</style>
+</head>
+<body>
+  <main class="mock-grid">
+    <header style="display:flex;justify-content:space-between;align-items:center;gap:var(--space-3);flex-wrap:wrap">
+      <div>
+        <h1 style="margin:0;font-size:var(--font-size-xl)">Conditions, filters and summary widgets</h1>
+        <p style="margin:var(--space-1) 0 0;color:var(--color-fg-muted)">Condition sets, derived readings, filter rules, test data and condition-driven widgets.</p>
+      </div>
+      <button type="button" class="btn btn--secondary" onclick="document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'">Toggle theme</button>
+    </header>
+
+    <section class="mock-row" aria-label="Condition widgets and summaries">
+      <div class="cond-summary cond-summary--warning">
+        <div class="cond-summary__head"><span class="cond-summary__label">Thermal Watch</span><span class="badge badge--warning">Warning</span></div>
+        <p class="cond-summary__output">Throttle jobs — CPU 88 °C</p>
+        <p class="cond-summary__meta">Condition: High temperature · Live data</p>
+      </div>
+      <div class="cond-widget cond-widget--danger">
+        <div class="cond-widget__head"><span class="cond-widget__label">Node Readiness</span><span class="badge badge--danger">Critical</span></div>
+        <div class="cond-widget__value">Halt dispatch</div>
+        <div class="cond-widget__meta">Test data active · Live readings unchanged</div>
+      </div>
+      <div class="cond-derived">
+        <div class="cond-derived__head"><span class="cond-derived__label">Headroom Margin</span><span class="badge badge--neutral">Missing input</span></div>
+        <div class="cond-derived__value">—</div>
+        <div class="cond-derived__meta">Formula: subtract(limit, temp) · Missing: limit</div>
+      </div>
+    </section>
+
+    <section class="cond-set" aria-label="Condition set editor">
+      <div class="cond-set__bar">
+        <strong>Thermal Rules</strong>
+        <span class="badge badge--info">Test data</span>
+      </div>
+      <div class="cond-set__rule">
+        <div class="cond-set__rule-head"><span>1. High temperature (trigger: any)</span><span class="badge badge--warning">Matched</span></div>
+        <p class="cond-set__meta">Criteria: <code>cpu_temp &gt; 80</code> → Output: <strong>Throttle jobs</strong></p>
+      </div>
+      <div class="cond-set__rule">
+        <div class="cond-set__rule-head"><span>Default</span><span class="badge badge--success">Fallback</span></div>
+        <p class="cond-set__meta">Output: <strong>Nominal</strong></p>
+      </div>
+    </section>
+
+    <section class="filter-inspector" aria-label="Filter inspector">
+      <div class="filter-inspector__bar">
+        <strong>Telemetry Filters</strong>
+        <span class="filter-inspector__counts">Scope: per-source · 2 of 3 items match</span>
+      </div>
+      <div class="filter-inspector__rule">
+        <span><code>cpu_temp</code> &gt;= <code>75</code></span>
+        <span class="badge badge--info">Enabled</span>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

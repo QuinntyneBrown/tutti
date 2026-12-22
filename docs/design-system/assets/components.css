@@ -1609,3 +1609,15 @@ a.clients__name:hover, button.clients__name:hover { text-decoration: underline; 
 .gauge-card__fill--danger { stroke: var(--color-danger-fg); }
 .gauge-card__readout { margin: 0; text-align: center; font-family: var(--font-family-mono); font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; color: var(--color-fg-default); }
 .gauge-card__bounds { display: flex; justify-content: space-between; font-family: var(--font-family-mono); font-size: var(--font-size-xs); color: var(--color-fg-subtle); }
+
+/* Conditions, filters and summary widgets */
+.cond-set, .cond-derived, .filter-inspector, .cond-summary, .cond-widget { background: var(--color-bg-surface); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-md); padding: var(--space-4); display: grid; gap: var(--space-3); }
+.cond-set__bar, .cond-set__rule-head, .cond-derived__head, .filter-inspector__bar, .filter-inspector__rule, .cond-summary__head, .cond-widget__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }
+.cond-set__rule, .filter-inspector__rule { border: 1px solid var(--color-border-subtle); border-radius: var(--radius-sm); padding: var(--space-3); background: var(--color-bg-raised); }
+.cond-set__meta, .cond-derived__meta, .cond-summary__meta, .cond-widget__meta, .filter-inspector__counts { margin: 0; font-size: var(--font-size-xs); color: var(--color-fg-muted); }
+.cond-derived__value, .cond-widget__value { font-family: var(--font-family-mono); font-size: var(--font-size-xl); font-weight: 600; color: var(--color-fg); }
+.cond-summary__output { margin: 0; font-size: var(--font-size-md); font-weight: 600; color: var(--color-fg); }
+.cond-summary--success, .cond-widget--success { border-left: 3px solid var(--color-status-success); }
+.cond-summary--info, .cond-widget--info { border-left: 3px solid var(--color-accent-signal); }
+.cond-summary--warning, .cond-widget--warning { border-left: 3px solid var(--color-status-warning); }
+.cond-summary--danger, .cond-widget--danger { border-left: 3px solid var(--color-status-danger); }

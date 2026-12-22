@@ -1,0 +1,19 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam componentStyle rectangle
+
+package "@tutti/components" {
+  [conditions-model.ts\n(evaluateConditionSet,\nevaluateDerived,\nevaluateFilterRules)] as Model
+  [ConditionSetView] as SetView
+  [DerivedView] as Derived
+  [FilterInspectorView] as Filter
+  [SummaryWidgetView] as Summary
+  [ConditionWidgetView] as Widget
+}
+
+SetView --> Model : evaluates live or test readings
+Derived --> Model : computes formula / condition output
+Filter --> Model : filters items by scope & rules
+Summary --> Model : displays active rule & tone
+Widget --> Model : displays condition output & tone
+@enduml
