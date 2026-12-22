@@ -21,14 +21,25 @@ A Tutti node talks to the outside world in five ways: it starts agent CLI proces
   - `TestServices.AddTuttiFakes()` replaces every seam in a service collection, including a `FakeTimeProvider`.
   - A module initializer sets `RealWorldGuard.Blocked` in any process that loads `Tutti.Testing`.
 - **`TestNode`** (`backend/tests/Tutti.Acceptance/Support/TestNode.cs`) — the in-process node used by acceptance tests calls `AddTuttiFakes()`, so every acceptance test runs on fakes.
+- **Windows test isolation** — both installer suites supply a `Stop-TuttiTray` function before loading the installer, alongside their Task Scheduler and user PATH substitutes. The real function owns the named event and the process wait. The tests record the quit request and check its order against the task removal.
+- **Host disposal** — the host owns its singleton `NodeDatabase`. On disposal, `SqliteConnection.ClearPool` releases the handles for that database's connection string. Other hosts retain their pools. This lets tests inspect the files and clean up the directory immediately on Windows.
+- **Cross-platform checks** — normalize line endings before comparing CLI diagnostics and locating a Markdown heading. Advance simulated retries by 200 ms, the smallest protocol interval, so the Windows timer tick leaves time for delivery within the existing one-second limit.
+- **Client examples** — run the scripts against the local test gateway. On Windows, select the installed Python interpreter and Bash from the test path. Pass the Windows system, browser cache and temporary directory locations through the example environment so child processes can start with the test credentials.
 
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |
 | --- | --- | --- |
+| [L2-057 AC4–7](../../../specs/L2.md#l2-057-test-seams) | [L1-019](../../../specs/L1.md#l1-019-testability) | Windows tests simulate tray shutdown, release temporary databases, account for platform line endings and clocks, and run examples with isolated credentials. |
 | [`L2-057`](../../../../docs/specs/L2.md#l2-057-test-seams) | [`L1-019`](../../../../docs/specs/L1.md#l1-019-testability) | The backend defines `IAgentRunner`, `IMeshTransport`, `IRealtimeNotifier`, `IWorkspaceProvider`, `ISecretStore` and uses `TimeProvider`. Every automated test uses in-memory fakes for these, so tests never start an agent, open a real socket, or touch the user's credential store. An in-memory `SimulatedNetwork` connects many nodes in one process, with latency, loss, partitions and clock skew that can be configured. |
 
 ## Diagrams
+
+### Isolate the Windows uninstall test
+
+Both Windows suites record the shutdown request in the temporary test folder. The installer can exercise the normal uninstall path without reaching the installed worker.
+
+![Simulated Windows tray shutdown](diagrams/sequence-windows-test.png)
 
 ### System context
 

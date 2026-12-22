@@ -297,3 +297,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 205 | [Deliver large Codex prompts across a mixed-version factory](205-large-codex-prompts.md) | Slice | Completed |
 | 206 | [Run Software Development for Tutti Dispatch](206-tutti-dispatch.md) | Slice | Completed |
 | 207 | [Keep Windows jobs running without crash dialogs](207-windows-worker-crash-dialogs.md) | Slice | Completed |
+| 208 | [Isolate Windows tests from the installed worker](208-windows-test-isolation.md) | Slice | Completed |

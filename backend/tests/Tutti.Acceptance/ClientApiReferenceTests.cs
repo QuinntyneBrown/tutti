@@ -34,6 +34,7 @@ public sealed partial class ClientApiReferenceTests
 
     private static string Section(string markdown, string heading)
     {
+        markdown = markdown.ReplaceLineEndings("\n");
         var start = markdown.IndexOf($"\n## {heading}\n", StringComparison.Ordinal);
         if (start < 0) return "";
         var end = markdown.IndexOf("\n## ", start + 4, StringComparison.Ordinal);

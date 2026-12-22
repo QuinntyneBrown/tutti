@@ -202,7 +202,7 @@ public sealed class TuttiWaitTests : IAsyncDisposable
         var run = await waiting.WaitAsync(TimeSpan.FromSeconds(20));
         Assert.Equal(0, run.Exit);
         Assert.Equal("{\"total\":3}\n", run.Out);
-        Assert.Single(run.Err.Split('\n'), l => l == "Lost touch with Tutti. Trying again…");
+        Assert.Single(run.Err.ReplaceLineEndings("\n").Split('\n'), l => l == "Lost touch with Tutti. Trying again…");
     }
 
     // L2-080 AC6

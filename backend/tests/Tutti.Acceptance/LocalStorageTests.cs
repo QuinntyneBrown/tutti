@@ -1,4 +1,4 @@
-// Traces to: L2-018
+// Traces to: L2-018, L2-057
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -9,6 +9,18 @@ namespace Tutti.Acceptance;
 public class LocalStorageTests
 {
     private sealed record NodeInfo(Guid NodeId, string Name);
+
+    // L2-057 AC5. The host has released the last SQLite handle before test cleanup starts.
+    [Fact]
+    public async Task Disposing_the_node_releases_its_database_files()
+    {
+        var data = TestNode.NewDataDirectory();
+        await using (var node = TestNode.WithData(data))
+            (await node.CreateClient().GetAsync("/api/health")).EnsureSuccessStatusCode();
+
+        using (File.Open(Path.Combine(data, "tutti.db"), FileMode.Open, FileAccess.Read, FileShare.None)) { }
+        Directory.Delete(data, recursive: true);
+    }
 
     // L2-018 AC2: the node keeps its ID and name across restarts.
     [Fact]

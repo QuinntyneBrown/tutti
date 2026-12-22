@@ -37,6 +37,7 @@ function Stop-ScheduledTask { param($TaskName) Add-Content $global:TuttiLog "sto
 function Get-ScheduledTask { param($TaskName, $ErrorAction) [pscustomobject]@{ TaskName = $TaskName } }
 function Unregister-ScheduledTask { param($TaskName, [switch]$Confirm) Add-Content $global:TuttiLog "unregister $TaskName" }
 function Invoke-WebRequest { param($Uri, $TimeoutSec, [switch]$UseBasicParsing) [pscustomobject]@{ StatusCode = 200 } }
+function global:Stop-TuttiTray { Add-Content $global:TuttiLog 'quit tray' }
 function global:Get-TuttiUserPath { 'C:\\Tools' }
 function global:Set-TuttiUserPath([string]$Value) { Add-Content $global:TuttiLog "user path $Value" }
 `;
@@ -124,7 +125,7 @@ test('install.ps1 -App installs the task and then the rule; -Uninstall removes b
   const removed = ps(`${stubs(s.log)}; & '${installer}' -Uninstall`, { TUTTI_TEST_RULE: 'present' });
   assert.equal(removed.status, 0, removed.stderr);
   const all = s.calls();
-  assert.ok(all.includes('unregister Tutti Node'));
+  assert.deepEqual(all.slice(after.length, after.length + 3), ['quit tray', 'stop Tutti Node', 'unregister Tutti Node']);
   assert.ok(all.at(-1) === 'remove Tutti mesh' || (all.at(-1) === 'elevate RunAs' && /Remove-NetFirewallRule/.test(readFileSync(`${s.log}.cmd`, 'utf8'))), all.join('\n'));
 });
 

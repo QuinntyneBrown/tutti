@@ -97,14 +97,21 @@ function Install-TuttiTask {
     throw "The task started, but the node did not answer at $address within $timeout s. See $env:LOCALAPPDATA\Tutti\tray.log"
 }
 
-function Uninstall-TuttiTask {
-    # Ask the tray to quit first, so the node runs its graceful stop (up to 60 s) instead of being ended with the task.
-    $quit = $null
-    if ([System.Threading.EventWaitHandle]::TryOpenExisting('Local\Tutti.Tray.Quit', [ref]$quit)) {
-        $quit.Set() | Out-Null
-        $quit.Dispose()
-        Get-Process -Name 'Tutti.Tray' -ErrorAction SilentlyContinue | Wait-Process -Timeout 70 -ErrorAction SilentlyContinue
+# Installer tests provide their own shutdown function so they never signal the signed-in user's tray.
+if (-not (Get-Command Stop-TuttiTray -CommandType Function -ErrorAction SilentlyContinue)) {
+    function Stop-TuttiTray {
+        $quit = $null
+        if ([System.Threading.EventWaitHandle]::TryOpenExisting('Local\Tutti.Tray.Quit', [ref]$quit)) {
+            $quit.Set() | Out-Null
+            $quit.Dispose()
+            Get-Process -Name 'Tutti.Tray' -ErrorAction SilentlyContinue | Wait-Process -Timeout 70 -ErrorAction SilentlyContinue
+        }
     }
+}
+
+function Uninstall-TuttiTask {
+    # Let the node run its graceful stop (up to 60 s) before ending the task.
+    Stop-TuttiTray
     if (Get-ScheduledTask -TaskName $TuttiTaskName -ErrorAction SilentlyContinue) {
         Stop-ScheduledTask -TaskName $TuttiTaskName
         Unregister-ScheduledTask -TaskName $TuttiTaskName -Confirm:$false

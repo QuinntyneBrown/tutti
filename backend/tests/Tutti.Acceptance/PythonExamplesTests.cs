@@ -12,14 +12,15 @@ using Tutti.Node.Seams;
 namespace Tutti.Acceptance;
 
 /// <summary>
-/// Runs each example in <c>docs/client-api/examples/python/</c> with <c>python3</c> against a node behind the gateway, with
-/// a certificate from a test authority, and with no environment but <c>PATH</c> and the variables the reference names.
+/// Runs each example in <c>docs/client-api/examples/python/</c> with Python 3 against a node behind the gateway, with
+/// a certificate from a test authority and the variables the reference names.
 /// <c>-B</c> keeps Python from writing <c>__pycache__</c> into the repository.
 /// </summary>
 [Collection(nameof(Examples))]
 public sealed partial class PythonExamplesTests : IAsyncDisposable
 {
     internal static readonly string Examples = Path.Combine(DocsNode.RepoRoot(), "docs", "client-api", "examples", "python");
+    private static readonly string Python = OperatingSystem.IsWindows() ? "python" : "python3";
     private const string Secret = "a long random string of your own";
     private DocsNode? _docs;
     private DocsNode Docs => _docs!;
@@ -45,7 +46,7 @@ public sealed partial class PythonExamplesTests : IAsyncDisposable
 
     internal static Task<ExampleProcess.Run> PythonAsync(string example, IEnumerable<string> args, IReadOnlyDictionary<string, string> env,
         Action<string>? onOut = null) =>
-        ExampleProcess.RunAsync("python3", args.Prepend(Path.Combine(Examples, example)).Prepend("-B"), env, Examples, onOut);
+        ExampleProcess.RunAsync(Python, args.Prepend(Path.Combine(Examples, example)).Prepend("-B"), env, Examples, onOut);
 
     private JobState Job(Guid id) => Docs.Node.Services.GetRequiredService<LedgerStore>().GetJob(id)!;
 
@@ -137,7 +138,7 @@ public sealed partial class PythonExamplesTests : IAsyncDisposable
     {
         var env = await EnvAsync();
         var serverEnv = new Dictionary<string, string> { ["TUTTI_CALLBACK_SECRET"] = Secret };
-        await using var server = ExampleProcess.Start("python3", ["-B", Path.Combine(Examples, "callback_server.py"), "0"], serverEnv, Examples);
+        await using var server = ExampleProcess.Start(Python, ["-B", Path.Combine(Examples, "callback_server.py"), "0"], serverEnv, Examples);
         await server.WaitForLineAsync(l => Listening().IsMatch(l), TimeSpan.FromSeconds(20));
         var port = int.Parse(Listening().Match(server.Out).Groups[1].Value);
 
@@ -181,7 +182,7 @@ public sealed partial class PythonExamplesTests : IAsyncDisposable
     [Fact]
     public void The_reference_describes_every_example_and_how_Python_trusts_Tutti()
     {
-        var reference = File.ReadAllText(Path.Combine(DocsNode.RepoRoot(), "docs", "client-api", "README.md"));
+        var reference = File.ReadAllText(Path.Combine(DocsNode.RepoRoot(), "docs", "client-api", "README.md")).ReplaceLineEndings("\n");
         var examples = Directory.Exists(Examples) ? Directory.GetFiles(Examples, "*.py").Select(Path.GetFileName).ToList() : [];
         Assert.NotEmpty(examples);
         var missing = examples.Where(e => !reference.Contains($"examples/python/{e}", StringComparison.Ordinal)).ToList();

@@ -11,7 +11,7 @@ namespace Tutti.Acceptance;
 
 /// <summary>
 /// Runs each script in <c>docs/client-api/examples/curl/</c> against a node behind the gateway, with a certificate from a
-/// test authority, and with no environment but <c>PATH</c>, <c>TUTTI_URL</c>, <c>TUTTI_TOKEN</c> and <c>TUTTI_CA_CERT</c>.
+/// test authority and the variables the reference names.
 /// </summary>
 [Collection(nameof(Examples))]
 public sealed partial class CurlExamplesTests : IAsyncDisposable
@@ -36,10 +36,16 @@ public sealed partial class CurlExamplesTests : IAsyncDisposable
         return new() { ["TUTTI_URL"] = Docs.Url, ["TUTTI_TOKEN"] = token, ["TUTTI_CA_CERT"] = Docs.CaFile };
     }
 
-    /// <summary>Runs a script with bash, with only PATH and the given variables set.</summary>
+    // On Windows CreateProcess would find the WSL launcher in System32 before Git Bash on PATH.
+    private static readonly string Bash = OperatingSystem.IsWindows()
+        ? (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
+            .Select(dir => Path.Combine(dir, "bash.exe")).FirstOrDefault(File.Exists) ?? "bash"
+        : "bash";
+
+    /// <summary>Runs the example script in Bash.</summary>
     internal static Task<ExampleProcess.Run> ScriptAsync(string script, IEnumerable<string> args, IReadOnlyDictionary<string, string> env,
         Action<string>? onOut = null) =>
-        ExampleProcess.RunAsync("bash", args.Prepend(Path.Combine(Examples, script)), env, Examples, onOut);
+        ExampleProcess.RunAsync(Bash, args.Prepend(Path.Combine(Examples, script)), env, Examples, onOut);
 
     private JobState Job(Guid id) => Docs.Node.Services.GetRequiredService<LedgerStore>().GetJob(id)!;
 
@@ -187,7 +193,7 @@ public sealed partial class CurlExamplesTests : IAsyncDisposable
     [Fact]
     public void The_certificate_section_shows_curl_on_macOS_Linux_and_Windows()
     {
-        var reference = File.ReadAllText(Path.Combine(DocsNode.RepoRoot(), "docs", "client-api", "README.md"));
+        var reference = File.ReadAllText(Path.Combine(DocsNode.RepoRoot(), "docs", "client-api", "README.md")).ReplaceLineEndings("\n");
         var start = reference.IndexOf("\n## Certificates\n", StringComparison.Ordinal);
         Assert.True(start >= 0, "The reference has no Certificates section.");
         var end = reference.IndexOf("\n## ", start + 4, StringComparison.Ordinal);

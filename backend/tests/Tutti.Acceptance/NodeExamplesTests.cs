@@ -13,7 +13,7 @@ namespace Tutti.Acceptance;
 
 /// <summary>
 /// Runs each example in <c>docs/client-api/examples/node/</c> with <c>node</c> against a node behind the gateway, with a
-/// certificate from a test authority, and with no environment but <c>PATH</c> and the variables the reference names.
+/// certificate from a test authority and the variables the reference names.
 /// </summary>
 [Collection(nameof(Examples))]
 public sealed partial class NodeExamplesTests : IAsyncDisposable

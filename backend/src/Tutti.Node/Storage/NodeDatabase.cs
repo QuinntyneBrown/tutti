@@ -6,7 +6,7 @@ namespace Tutti.Node.Storage;
 /// The node's SQLite database in WAL mode with full synchronous writes, so a committed
 /// write is on disk before the node acts on it (L2-018). Migrations run on open.
 /// </summary>
-public sealed class NodeDatabase(IAppDataPaths paths)
+public sealed class NodeDatabase(IAppDataPaths paths) : IDisposable
 {
     private readonly string _connectionString = new SqliteConnectionStringBuilder
     {
@@ -16,6 +16,13 @@ public sealed class NodeDatabase(IAppDataPaths paths)
     }.ToString();
 
     public string Path => paths.DatabasePath;
+
+    // A stopped host must release its files on Windows even when other nodes share this process.
+    public void Dispose()
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        SqliteConnection.ClearPool(connection);
+    }
 
     /// <summary>Ordered schema migrations; index + 1 is the schema version stored in <c>PRAGMA user_version</c>.</summary>
     private static readonly string[] Migrations =

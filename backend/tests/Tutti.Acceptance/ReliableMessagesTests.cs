@@ -50,7 +50,7 @@ public sealed class ReliableMessagesTests : IDisposable
     }
 
     /// <summary>
-    /// Advances the fake clock in 100 ms steps until the task completes, returning the fake time it took. Before each
+    /// Advances by the smallest retry interval (200 ms), returning the fake time the task took. Before each
     /// step it lets the real work settle (<see cref="SettleAsync"/>), so a stall on a loaded machine is not charged to
     /// node time as a lost Ack (130).
     /// </summary>
@@ -61,7 +61,7 @@ public sealed class ReliableMessagesTests : IDisposable
         {
             await SettleAsync(task);
             if (task.IsCompleted) break;
-            _time.Advance(TimeSpan.FromMilliseconds(100));
+            _time.Advance(TimeSpan.FromMilliseconds(200));
             Assert.True(_time.GetUtcNow() - started < TimeSpan.FromSeconds(10), "the send never finished");
         }
         return (await task, _time.GetUtcNow() - started);

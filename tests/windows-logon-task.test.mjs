@@ -23,6 +23,7 @@ function Stop-ScheduledTask { param($TaskName) Add-Content $global:TuttiLog "sto
 function Get-ScheduledTask { param($TaskName, $ErrorAction) Add-Content $global:TuttiLog "get $TaskName"; [pscustomobject]@{ TaskName = $TaskName } }
 function Unregister-ScheduledTask { param($TaskName, [switch]$Confirm) Add-Content $global:TuttiLog "unregister $TaskName" }
 function Invoke-WebRequest { param($Uri, $TimeoutSec, [switch]$UseBasicParsing) Add-Content $global:TuttiLog "health $Uri"; if ($env:TUTTI_TEST_HEALTH -eq 'down') { throw 'refused' }; [pscustomobject]@{ StatusCode = 200 } }
+function global:Stop-TuttiTray { Add-Content $global:TuttiLog 'quit tray' }
 function global:Get-TuttiUserPath { 'C:\\Tools' }
 function global:Set-TuttiUserPath([string]$Value) { Add-Content $global:TuttiLog "user path $Value" }
 # install.ps1 also adds the mesh firewall rule (L2-031 AC4, windows-firewall.test.mjs): keep it off the real firewall and UAC.
@@ -102,6 +103,6 @@ test('install.ps1 -App installs and -Uninstall removes the task but keeps the da
   assert.equal(installed.status, 0, installed.stderr);
   const removed = ps(`${stubs(s.log)}; & '${installer}' -Uninstall`);
   assert.equal(removed.status, 0, removed.stderr);
-  assert.deepEqual(s.calls().slice(-3), ['get Tutti Node', 'stop Tutti Node', 'unregister Tutti Node']);
+  assert.deepEqual(s.calls().slice(-4), ['quit tray', 'get Tutti Node', 'stop Tutti Node', 'unregister Tutti Node']);
   assert.match(removed.stdout, /Your data stays in/);
 });

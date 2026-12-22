@@ -1,0 +1,25 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title Windows installer test isolation
+participant "Installer test" as test
+box "Backend — Windows installer" #D1FADF
+  participant "install.ps1" as installer
+  participant "Uninstall-TuttiTask" as task
+end box
+box "Backend — PowerShell test functions" #FFF4E5
+  participant "Stop-TuttiTray" as tray
+  participant "Task Scheduler stubs" as scheduler
+end box
+test -> installer : Provide test functions and run -Uninstall
+installer -> task : Uninstall-TuttiTask
+task -> tray : Stop-TuttiTray (L2-057 AC4)
+tray --> task : Record quit in the test log
+task -> scheduler : Stop and unregister
+scheduler --> task : Record task calls
+task --> installer : Completed
+installer --> test : Check the call order
+@enduml

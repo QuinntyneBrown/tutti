@@ -5,7 +5,7 @@ namespace Tutti.Acceptance.Support;
 
 /// <summary>
 /// Runs an example from <c>docs/client-api/examples/</c> as a reader would (L2-085, L2-086, L2-087): a child process
-/// with no environment but <c>PATH</c> and the variables given, its output read line by line while it runs.
+/// with only the runtime's environment and the variables given, its output read line by line while it runs.
 /// </summary>
 public sealed class ExampleProcess : IAsyncDisposable
 {
@@ -27,6 +27,10 @@ public sealed class ExampleProcess : IAsyncDisposable
         foreach (var arg in args) start.ArgumentList.Add(arg);
         start.Environment.Clear();
         start.Environment["PATH"] = Environment.GetEnvironmentVariable("PATH");
+        // Node needs SystemRoot to start on Windows. Playwright needs its browser cache and a writable profile.
+        if (OperatingSystem.IsWindows())
+            foreach (var key in new[] { "SystemRoot", "LOCALAPPDATA", "TEMP", "TMP" })
+                if (Environment.GetEnvironmentVariable(key) is { } value) start.Environment[key] = value;
         foreach (var (name, value) in env) start.Environment[name] = value;
 
         _process = Process.Start(start)!;
