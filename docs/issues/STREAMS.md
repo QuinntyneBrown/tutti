@@ -77,6 +77,14 @@ The integrator also owns the shared files when they conflict: `docs/specs/L2.md`
 | 26 | [204 — Review generated changes and retry rejected work](204-reviewed-issue-workflows.md) | 203 |
 | 27 | [207 — Keep Windows jobs running without crash dialogs](207-windows-worker-crash-dialogs.md) | 074, 205 |
 | 28 | [208 — Isolate Windows tests from the installed worker](208-windows-test-isolation.md) | 074, 092 |
+| 29 | [237 — Define bidirectional CCSDS packets over UDP](237-ccsds-udp.md) | — |
+| 30 | [238 — Publish every state message at 20 Hz](238-cyclic-publisher.md) | 237 |
+| 31 | [239 — Report node health, resources and connected networks](239-node-metrics.md) | 238 |
+| 32 | [240 — Report current work, timing and results](240-job-metrics.md) | 238 |
+| 33 | [241 — Emit one event per failure occurrence](241-failure-events.md) | 237 |
+| 34 | [242 — Accept one command and reject concurrent requests](242-command-slot.md) | 237 |
+| 35 | [243 — Expose node operations as telecommands](243-node-commands.md) | 242 |
+| 36 | [244 — Document telemetry and commands in two simple tables](244-message-tables.md) | 238–243 |
 
 ## Stream C — UI
 

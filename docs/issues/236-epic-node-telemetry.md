@@ -1,0 +1,30 @@
+# 236 — Observe and command Tutti nodes over UDP
+
+**Status:** Open · **Type:** Epic · **Journey:** J17 · **Effort:** 22 days
+
+## Goal
+
+Operators can inspect every node at 20 Hz and direct its work remotely.
+
+## Requirements
+
+- To be added (L2-NNN)
+
+## Design
+
+- To be written.
+
+## Child issues
+
+- [ ] [237 — Define bidirectional CCSDS packets over UDP](237-ccsds-udp.md)
+- [ ] [238 — Publish every state message at 20 Hz](238-cyclic-publisher.md)
+- [ ] [239 — Report node health, resources and connected networks](239-node-metrics.md)
+- [ ] [240 — Report current work, timing and results](240-job-metrics.md)
+- [ ] [241 — Emit one event per failure occurrence](241-failure-events.md)
+- [ ] [242 — Accept one command and reject concurrent requests](242-command-slot.md)
+- [ ] [243 — Expose node operations as telecommands](243-node-commands.md)
+- [ ] [244 — Document telemetry and commands in two simple tables](244-message-tables.md)
+
+## Notes
+
+Group hundreds of data points into roughly 20 cyclic messages per node. Emit failures only when they occur.
