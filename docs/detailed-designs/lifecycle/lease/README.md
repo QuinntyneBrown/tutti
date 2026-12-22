@@ -2,17 +2,17 @@
 
 ## Overview
 
-A computer can be unplugged, put to sleep or cut off in the middle of a job. Its job must not stay `Running` for ever. The node running a job proves it is alive by writing a heartbeat every 5 s; when the heartbeats stop for 20 s, one other member hands the job back to the queue, or fails it on its last attempt. If the lost computer comes back, it stops the run it no longer owns and keeps no result.
+A computer can be unplugged, put to sleep or cut off in the middle of a job. Its job must not stay `Running` for ever. The node running a job proves it is alive by writing a heartbeat every 5 s; when both job heartbeats and announcements listing the job stop for 20 s, one connected member hands the job back to the queue, or fails it on its last attempt. If the lost computer comes back, it stops the run it no longer owns and keeps no result.
 
 - **heartbeat** — a `JobHeartbeat { node }` ledger event, written every 5 s by the node running the job
-- **lease** — 20 s from the last heartbeat (or the claim); after that the lease has expired
+- **lease** — 20 s from the most recent claim, start, heartbeat or announcement listing this job; after that the lease has expired
 - **requeuer** — the online member with the lowest node ID, the only one that acts on an expired lease
 - **superseded run** — a run still going on a node whose ledger no longer gives the job to it
 
 ## Description
 
 - **Heartbeats** — `JobWorker.RunAsync` starts `HeartbeatAsync` at once, so a long clone keeps the lease too. Every `HeartbeatEvery` (5 s, on the node's `TimeProvider`) it writes `JobHeartbeat` while the job is `Running` on this node. The reducer sets `lastHeartbeatAt`; `JobClaimed` and `JobStarted` set it too. Heartbeats replicate like every event and are hidden from the drawer's history.
-- **`LeaseMonitor`** (`backend/src/Tutti.Node/Scheduling/LeaseMonitor.cs`) — a hosted service that checks every second. It does nothing outside a factory (start-up recovery, [057](../../../issues/057-startup-recovery.md), covers a single node's own runs) or when an online peer in `PeerTable` has a lower node ID (L2-025 AC3). Otherwise, for each `Running` job on another node whose `lastHeartbeatAt` is more than 20 s old:
+- **`LeaseMonitor`** (`backend/src/Tutti.Node/Scheduling/LeaseMonitor.cs`) — a hosted service that checks every second. It does nothing outside a factory (start-up recovery, [057](../../../issues/057-startup-recovery.md), covers a single node's own runs) or when an online peer in `PeerTable` has a lower node ID (L2-025 AC3). An authenticated announcement listing the job also keeps it alive for 20 s from local receipt. In a factory with at least two known peers, the observer needs a reachable online peer other than the runner. An empty peer table cannot establish that the observer belongs to a pair. After an outage the observer waits five seconds for replication before acting. A two-computer factory can still recover a sleeping peer. If both other computers disappear together, recovery waits for one to reconnect. For each eligible expired run (L2-025 AC5–6):
   - attempts remain (`attemptCount + 1 < maxAttempts`) — `JobRequeued { node, reason: "lease-expired", consumesAttempt: true }`: the job is `Queued` with `attemptCount` incremented, and the [claim protocol](../../scheduling/claim-protocol/README.md) gives it to another eligible node (AC1);
   - last attempt — `JobCompleted { node, outcome: Failed, summary: "Lease expired - node <name> stopped responding" }`, the name from `PeerTable`, or `computer <8 chars>` (AC2).
 - **Exactly once** — both events name the stale node and apply only while the job is `Running` on it, so the job changes state once. Only the lowest-ID member writes, so one `JobRequeued` is written factory-wide; if two members ever disagree about who is lowest, the reducer applies the first event in HLC order and ignores the other.

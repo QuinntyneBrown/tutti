@@ -43,6 +43,32 @@ public class JobWorkspaceTests
         Assert.False(Directory.Exists(path));
     }
 
+    // L2-029 AC6: interrupted attempts remain locally recoverable, isolated and subject to cleanup.
+    [Fact]
+    public async Task Repeated_attempts_retain_each_checkout_until_cleanup()
+    {
+        var provider = new WorkspaceProvider(new AppDataPaths(TestNode.NewDataDirectory()));
+        var id = Guid.NewGuid();
+        var other = await provider.CreateAsync(Guid.NewGuid(), default);
+        for (var attempt = 1; attempt <= 2; attempt++)
+        {
+            var path = await provider.CreateAsync(id, default);
+            Directory.CreateDirectory(Path.Combine(path, ".git"));
+            File.WriteAllText(Path.Combine(path, ".git", "HEAD"), $"commit-{attempt}");
+            File.WriteAllText(Path.Combine(path, "edit"), $"edit-{attempt}");
+        }
+        var fresh = await provider.CreateAsync(id, default);
+        Assert.Empty(Directory.EnumerateFileSystemEntries(fresh));
+        var saved = Directory.GetDirectories(provider.Root, $"{id:N}.attempt-*");
+        Assert.Equal(2, saved.Length);
+        Assert.Equal(["commit-1", "commit-2"], saved.Select(x => File.ReadAllText(Path.Combine(x, ".git", "HEAD"))).Order());
+        Assert.Equal(["edit-1", "edit-2"], saved.Select(x => File.ReadAllText(Path.Combine(x, "edit"))).Order());
+        Directory.Delete(fresh);
+        Assert.Single(await provider.ListAsync(default), x => x == id);
+        await provider.DeleteAsync(id, default);
+        Assert.Equal([other], Directory.GetDirectories(provider.Root));
+    }
+
     // L2-029 AC1: a job with a repository runs in a fresh clone at the requested ref, through the user's git, without prompts.
     [Fact]
     public async Task Repository_is_cloned_at_the_ref()

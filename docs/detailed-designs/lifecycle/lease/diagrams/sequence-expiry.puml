@@ -26,7 +26,8 @@ loop every 5 s while running
 end
 note over wb : cut off
 ... 20 s without a heartbeat ...
-m -> m : Check(): Running on B, last heartbeat > 20 s
+m -> m : Check heartbeat and job announcement ages > 20 s
+m -> m : Confirm contact with C and allow catch-up after isolation
 alt attempts remain
   m -> la : JobRequeued(node B, lease-expired, uses an attempt)
   la -> wc : replicated: job Queued

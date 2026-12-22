@@ -1,4 +1,4 @@
-// Traces to: L2-025 AC1-AC4 (lease and job heartbeat)
+// Traces to: L2-025 AC1-AC6 (lease and job heartbeat)
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -168,5 +168,51 @@ public sealed class LeaseTests : IAsyncDisposable
         await Settle(3_000);
         Assert.DoesNotContain(EventsOn(a, id), e => e.Origin == IdOf(b) && e is JobCompleted or JobCancelled or JobRequeued);
         Assert.DoesNotContain(EventsOn(b, id), e => e.Origin == IdOf(b) && e is JobCompleted or JobCancelled or JobRequeued);
+    }
+
+    // L2-025 AC5: even the lowest-ID observer must not take over when it loses both peers.
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public async Task Isolated_observer_cannot_end_a_healthy_run(int attempts)
+    {
+        var (a, b, c, stopped) = await FactoryAsync();
+        await SetAsync(b, new JsonObject { ["accepting"] = true });
+        var id = await SubmitAsync(a, attempts);
+        await Drive(() => new[] { a, b, c }.All(n => JobOn(n, id)?.StartedAt != null));
+        _network.Partition(["a"], ["b", "c"]);
+        // Rejoining the mesh clears the peer table. An empty table must not
+        // give this observer permission to expire every other node's work.
+        if (attempts == 1) a.Services.GetRequiredService<PeerTable>().Clear();
+        await Settle(32_000);
+        Assert.Equal(JobStatus.Running, JobOn(a, id)!.Status);
+        _network.Heal();
+        await Settle(15_000);
+        foreach (var node in new[] { a, b, c })
+        {
+            Assert.Equal(IdOf(b), JobOn(node, id)!.Node);
+            Assert.Equal(0, JobOn(node, id)!.AttemptCount);
+            Assert.DoesNotContain(EventsOn(node, id), e => e is JobRequeued or JobCompleted);
+        }
+        Assert.False(stopped.Task.IsCompleted);
+    }
+
+    // L2-025 AC6: the ledger stalls but the worker still announces this exact job.
+    [Fact]
+    public async Task Fresh_job_announcements_protect_a_run_until_they_also_stop()
+    {
+        var (a, b, c, _) = await FactoryAsync();
+        var id = await RunOnBThenCutItOff(a, b);
+        var observer = IdOf(a).CompareTo(IdOf(c)) < 0 ? a : c;
+        var peers = observer.Services.GetRequiredService<PeerTable>();
+        var endpoint = new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, 47701);
+        for (var i = 0; i < 8; i++)
+        {
+            peers.Seen(IdOf(b), endpoint, new Tutti.Node.Mesh.Announce("b", 1, endpoint, [], 1, 0, true, [id], []));
+            await Settle(4_000);
+        }
+        Assert.Equal(JobStatus.Running, JobOn(observer, id)!.Status);
+        await Drive(() => JobOn(observer, id)?.Status == JobStatus.Queued);
+        Assert.Single(EventsOn(observer, id).OfType<JobRequeued>());
     }
 }

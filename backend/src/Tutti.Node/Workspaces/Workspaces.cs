@@ -25,7 +25,9 @@ public sealed class WorkspaceProvider(IAppDataPaths paths) : IWorkspaceProvider
     public Task<string> CreateAsync(Guid jobId, CancellationToken cancellationToken)
     {
         var path = PathFor(jobId);
-        if (Directory.Exists(path)) ForceDelete(path);
+        // Preserve the entire checkout, including unpushed commits. A failed rename must
+        // leave the old folder in place and fail preparation instead of falling back to deletion.
+        if (Directory.Exists(path)) Directory.Move(path, $"{path}.attempt-{Guid.NewGuid():N}");
         if (OperatingSystem.IsWindows()) Directory.CreateDirectory(path);
         else Directory.CreateDirectory(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         return Task.FromResult(path);
@@ -35,13 +37,22 @@ public sealed class WorkspaceProvider(IAppDataPaths paths) : IWorkspaceProvider
     {
         var path = PathFor(jobId);
         if (Directory.Exists(path)) ForceDelete(path);
+        if (Directory.Exists(Root))
+            foreach (var saved in Directory.EnumerateDirectories(Root, $"{jobId:N}.attempt-*"))
+                if (WorkspaceId(saved) == jobId) ForceDelete(saved);
         return Task.CompletedTask;
     }
 
     public Task<IReadOnlyList<Guid>> ListAsync(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<Guid>>(!Directory.Exists(Root) ? [] : Directory.EnumerateDirectories(Root)
-            .Select(d => Guid.TryParseExact(Path.GetFileName(d), "N", out var id) ? id : Guid.Empty)
-            .Where(id => id != Guid.Empty).ToList());
+            .Select(WorkspaceId).Where(id => id != Guid.Empty).Distinct().ToList());
+
+    private static Guid WorkspaceId(string path)
+    {
+        var parts = Path.GetFileName(path).Split(".attempt-", StringSplitOptions.None);
+        if (parts.Length > 2 || (parts.Length == 2 && !Guid.TryParseExact(parts[1], "N", out _))) return Guid.Empty;
+        return Guid.TryParseExact(parts[0], "N", out var id) ? id : Guid.Empty;
+    }
 
     /// <summary>Deletes a folder even when git left read-only files in it (Windows).</summary>
     public static void ForceDelete(string path)

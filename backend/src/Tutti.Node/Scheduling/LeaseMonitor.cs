@@ -7,7 +7,8 @@ namespace Tutti.Node.Scheduling;
 
 /// <summary>
 /// Hands back the runs of nodes that stopped heartbeating (L2-025). Every second, the online member with the lowest
-/// node ID looks for <c>Running</c> jobs on other nodes whose last heartbeat is more than <see cref="Lease"/> old, and
+/// node ID checks for runs with no recent heartbeat or job announcement. A lone observer in a larger
+/// factory waits for contact with another member. For an expired run it
 /// writes <c>JobRequeued(lease-expired)</c>, which uses an attempt, or, on the last attempt,
 /// <c>JobCompleted(Failed, "Lease expired - node &lt;name&gt; stopped responding")</c>. Only one member acts, so a lease
 /// expires once factory-wide; the reducer applies only the first, should two members ever disagree about who is lowest.
@@ -21,10 +22,15 @@ public sealed class LeaseMonitor(
     TimeProvider time,
     ILogger<LeaseMonitor> logger) : BackgroundService
 {
-    /// <summary>A run whose last heartbeat is older than this has an expired lease.</summary>
+    /// <summary>Minimum silence before the connected observer can expire a run.</summary>
     public static readonly TimeSpan Lease = TimeSpan.FromSeconds(20);
 
     public static readonly TimeSpan CheckEvery = TimeSpan.FromSeconds(1);
+
+    // A peer returning from isolation needs a heartbeat interval to catch up before it can
+    // decide that other nodes are silent. Track continuity even while a lower ID is leading.
+    private readonly Dictionary<Guid, DateTimeOffset> _connectedSince = new();
+    private static readonly TimeSpan CatchUp = Worker.JobWorker.HeartbeatEvery;
 
     public const string Reason = "lease-expired";
 
@@ -42,13 +48,22 @@ public sealed class LeaseMonitor(
     /// <summary>Expires the leases this node is responsible for; public for tests.</summary>
     public void Check()
     {
-        if (factory.Membership is null) return; // isolated: only this node's own runs, which start-up recovery handles (057)
-        var me = ledger.NodeId;
         var known = peers.Snapshot();
+        if (factory.Membership is null || known.Count == 0)
+        {
+            _connectedSince.Clear();
+            return;
+        }
+        var me = ledger.NodeId;
+        var now = time.GetUtcNow();
+        var connected = known.Where(p => p.Status == PeerStatus.Online && !p.Unreachable && !p.ClockSkew
+            && now - p.LastSeen < PeerTable.SuspectAfter).Select(p => p.NodeId).ToHashSet();
+        foreach (var lost in _connectedSince.Keys.Except(connected).ToArray()) _connectedSince.Remove(lost);
+        foreach (var id in connected) _connectedSince.TryAdd(id, now);
+
         // L2-025 AC3: only the online member with the lowest node ID writes the requeue.
         if (known.Any(p => p.Status == PeerStatus.Online && p.NodeId.CompareTo(me) < 0)) return;
 
-        var now = time.GetUtcNow();
         string? cursor = null;
         do
         {
@@ -57,7 +72,14 @@ public sealed class LeaseMonitor(
             {
                 if (store.GetJob(summary.JobId) is not { Status: JobStatus.Running, Node: { } node } job || node == me) continue;
                 if (job.LastHeartbeatAt is not { } beat || now - beat <= Lease) continue;
-                Expire(job, node, known.FirstOrDefault(p => p.NodeId == node)?.Name);
+                var runner = known.FirstOrDefault(p => p.NodeId == node);
+                if (runner != null && runner.RunningJobs.Contains(job.JobId) && now - runner.LastSeen <= Lease) continue;
+
+                // In a pair, the survivor must still be able to recover a sleeping worker.
+                // Otherwise silence from everyone can mean this observer itself is isolated.
+                if (known.Any(p => p.NodeId != node) &&
+                    !_connectedSince.Any(pair => pair.Key != node && now - pair.Value >= CatchUp)) continue;
+                Expire(job, node, runner?.Name);
             }
             cursor = page.NextCursor;
         } while (cursor is not null);

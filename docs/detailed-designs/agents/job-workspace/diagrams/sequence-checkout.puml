@@ -20,6 +20,9 @@ end box
 participant "git" as git
 w -> jw : PrepareAsync(job)
 jw -> p : CreateAsync(jobId)
+opt previous attempt exists
+  p -> p : Move checkout to unique sibling or fail safely
+end
 p --> jw : <data>/workspaces/<id> (empty)
 jw -> r : git clone --depth 1 --branch ref -- url path
 r -> git : start (GIT_TERMINAL_PROMPT=0)

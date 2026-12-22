@@ -38,6 +38,32 @@ public class WorkspaceCheckoutTests
         Assert.Equal(repo.FeatureCommit, (await GitFixture.Git(prepared.Path, "rev-parse", "HEAD")).Trim());
     }
 
+    // L2-029 AC6. A retry must not erase unpublished commits or expose them to the next agent.
+    [IntegrationFact]
+    public async Task Saved_checkout_keeps_unpublished_commit_and_dirty_files_after_retry()
+    {
+        var repo = await GitFixture.CreateAsync();
+        var workspaces = Workspaces();
+        var job = Job(repo.Bare, "main");
+        var first = await workspaces.PrepareAsync(job, default);
+        Assert.True(first.Succeeded, first.Error);
+        var path = first.Path!;
+        File.WriteAllText(Path.Combine(path, "README.md"), "worker edit");
+        await GitFixture.Git(path, "commit", "-am", "worker checkpoint");
+        var commit = await GitFixture.Git(path, "rev-parse", "HEAD");
+        File.WriteAllText(Path.Combine(path, "draft.txt"), "unpublished");
+
+        var retry = await workspaces.PrepareAsync(job, default);
+        Assert.True(retry.Succeeded, retry.Error);
+        Assert.Equal(first.BaseCommit, retry.BaseCommit);
+        Assert.Empty(await GitFixture.Git(retry.Path, "status", "--porcelain"));
+        var saved = Assert.Single(Directory.GetDirectories(Path.GetDirectoryName(path)!, $"{job.JobId:N}.attempt-*"));
+        Assert.Equal(commit, await GitFixture.Git(saved, "rev-parse", "HEAD"));
+        Assert.Equal("unpublished", File.ReadAllText(Path.Combine(saved, "draft.txt")));
+        await GitFixture.Git(saved, "push", "origin", "main");
+        Assert.Equal(commit, await GitFixture.Git(repo.Bare, "rev-parse", "main"));
+    }
+
     // L2-030 AC7. A concurrent push must not make the access check fail or replace the other worker's commit.
     [IntegrationFact]
     public async Task Publication_checks_the_fetched_tip_before_rebase_and_normal_push()
