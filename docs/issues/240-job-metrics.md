@@ -29,6 +29,8 @@ See [the definition of done](../definition-of-done.md). Mark steps that don't ap
 
 ## Notes
 
+The concurrency follow-up covers queues larger than one page, stable attempt and artifact IDs, safe repository URLs and progress from the executing agent. The live host test checks all twenty datagrams and at least 200 fields. These remain backend-only changes.
+
 Group queue, current job, workflow, agent, progress, timing, results and command state alongside the machine groups. Include job and attempt IDs, repository, stage, active task, queue delay, elapsed time, retries, final duration, outcome, exit code, artifact references and totals. Preserve the last result while idle. Cover hundreds of distinct fields across both slices.
 
 Parent epic · [236 — Observe and command Tutti nodes over UDP](236-epic-node-telemetry.md)

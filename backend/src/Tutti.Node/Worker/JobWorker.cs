@@ -56,6 +56,9 @@ public sealed class JobWorker(
     private readonly Dictionary<Guid, Task<bool>> _claiming = [];
     private readonly Lock _gate = new();
     private int _holds;
+    internal sealed record Activity(string Agent, string Stage, long Lines = 0, long Bytes = 0, long? LastOutputMs = null);
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, Activity> _activities = new();
+    internal Activity? ActivityFor(Guid id) => _activities.GetValueOrDefault(id);
     private readonly Lock _admission = new();
     private CancellationToken _lifetime;
     private volatile bool _ready, _stopped;
@@ -476,6 +479,8 @@ public sealed class JobWorker(
                 await agents.ProbeAllAsync(runToken);
             }
             var profile = settings.Apply(ProfileFor(job) ?? throw new InvalidOperationException("No installed agent for the job."));
+            var activity = new Activity(profile.Name, "Preparing");
+            _activities[job.JobId] = activity;
             var executable = agents.StatusOf(profile.Name)?.Path ?? throw new InvalidOperationException($"Agent {profile.Name} has no path.");
 
             var publish = job.Draft.RequiredCapabilities.Contains(Scheduling.Eligibility.Publish);
@@ -537,14 +542,24 @@ public sealed class JobWorker(
                 workspace.Path!, timeout, environment, StandardInput: pipe ? prompt : null);
             logger.LogInformation("Job {JobId}: starting agent {Agent} in {Workspace}", job.JobId, profile.Name, workspace.Path);
 
+            activity = activity with { Stage = "Running" };
+            _activities[job.JobId] = activity;
             var result = await runner.RunAsync(request, raw =>
             {
                 var line = redactor.Redact(raw); // L2-048: before it is stored, streamed or summarised
                 output.Append(job.JobId, line);
+                activity = activity with
+                {
+                    Lines = activity.Lines + 1,
+                    Bytes = activity.Bytes + Encoding.UTF8.GetByteCount(line),
+                    LastOutputMs = time.GetUtcNow().ToUnixTimeMilliseconds()
+                };
+                _activities[job.JobId] = activity;
                 tail.Add(line);
                 return ValueTask.CompletedTask;
             }, runToken);
 
+            _activities[job.JobId] = activity with { Stage = "Collecting" };
             // A runner may return, rather than throw, when its process is killed for a stop (L2-006).
             if (StopEvent(job.JobId) is { } stopped)
             {
@@ -618,6 +633,7 @@ public sealed class JobWorker(
         {
             beating.Cancel();
             try { await heartbeat; } catch (OperationCanceledException) { }
+            _activities.TryRemove(job.JobId, out _);
             output.End(job.JobId);
             lock (_gate)
             {

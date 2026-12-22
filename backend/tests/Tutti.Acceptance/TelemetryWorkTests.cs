@@ -85,4 +85,69 @@ public class TelemetryWorkTests
         // APID 20 Command reports idle slot cleanly
         Assert.False(Read(idleSnap, 20).GetProperty("hasCommand").GetBoolean());
     }
+    [Fact]
+    public async Task LiveHostPublishesAllGroupsWithinTheDatagramBudget()
+    {
+        using var udp = new System.Net.Sockets.UdpClient(new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, 0));
+        await using var node = new TestNode().WithSetting("Tutti:Telemetry:Destination", udp.Client.LocalEndPoint!.ToString()!);
+        var clock = node.Services.GetRequiredService<Microsoft.Extensions.Time.Testing.FakeTimeProvider>();
+        var sources = node.Services.GetServices<IStateSource>().ToList();
+        await TestNode.Eventually(() => sources.All(s => s.Snapshot.Count > 0));
+        await TestNode.Eventually(() => udp.Available > 0, clock);
+        var groups = new Dictionary<int, JsonElement>();
+        using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        while (groups.Count < 20)
+        {
+            if (udp.Available == 0) await TestNode.Eventually(() => udp.Available > 0, clock);
+            var packet = SpacePacket.Decode((await udp.ReceiveAsync(stop.Token)).Buffer, 1452)!;
+            if (packet.Apid <= 20 && !packet.Body.GetProperty("stale").GetBoolean())
+                groups[packet.Apid] = packet.Body.GetProperty("data");
+        }
+        Assert.True(groups.Values.Sum(g => g.GetPropertyCount()) >= 200);
+    }
+
+    [Fact]
+    public async Task ObserveAttemptsThenRetainTheLastLocalResult()
+    {
+        await using var node = new TestNode();
+        var ledger = node.Services.GetRequiredService<LocalLedger>();
+        var source = node.Services.GetRequiredService<WorkSource>();
+        var id = Guid.NewGuid();
+        ledger.Record(new JobCreated { JobId = id, Draft = new JobDraft { Prompt = "sensitive",
+            Repository = new("https://user:sensitive@example.org/team/repo?token=sensitive") } });
+        var claim = ledger.Record(new JobClaimed { JobId = id, Node = ledger.NodeId });
+        ledger.Record(new JobStarted { JobId = id, Node = ledger.NodeId });
+        var second = Guid.NewGuid();
+        ledger.Record(new JobCreated { JobId = second, Draft = new JobDraft { Title = "Second" } });
+        ledger.Record(new JobClaimed { JobId = second, Node = ledger.NodeId });
+        for (int i = 0; i < 201; i++)
+            ledger.Record(new JobCreated { JobId = Guid.NewGuid(), Draft = new JobDraft { Title = $"waiting {i}" } });
+        var state = source.Capture();
+        JsonElement Read(int apid) => JsonSerializer.SerializeToElement(state[apid].Data, JsonSerializerOptions.Web);
+        Assert.Equal(203, Read(13).GetProperty("total").GetInt32());
+        var first = Read(14).GetProperty("jobId").GetGuid();
+        state = source.Capture();
+        Assert.NotEqual(first, Read(14).GetProperty("jobId").GetGuid());
+        if (first == id) state = source.Capture();
+        Assert.DoesNotContain("sensitive", JsonSerializer.Serialize(state));
+        Assert.Equal(id, Read(14).GetProperty("jobId").GetGuid());
+        Assert.Equal("https://example.org/team/repo", Read(14).GetProperty("repository").GetString());
+        Assert.Equal("Running", Read(17).GetProperty("stage").GetString());
+        Assert.True(Read(18).GetProperty("queueDelayMs").GetInt64() >= 0);
+        ledger.Record(new JobCancelled { JobId = second });
+        node.Services.GetRequiredService<FakeTimeProvider>().Advance(TimeSpan.FromSeconds(1));
+        var artifact = Guid.NewGuid();
+        ledger.Record(new JobCompleted { JobId = id, Node = ledger.NodeId, Outcome = JobOutcome.Succeeded,
+            Summary = "sensitive", ExitCode = 0, Artifacts = [ArtifactInfo.Describe(artifact, "file.txt", [1,2])] });
+        state = source.Capture();
+        Assert.Equal(JsonValueKind.Null, Read(14).GetProperty("jobId").ValueKind);
+        Assert.Equal(1, Read(13).GetProperty("succeeded").GetInt32());
+        Assert.Equal($"{ledger.NodeId:N}-{claim.Sequence}", Read(19).GetProperty("attemptId").GetString());
+        Assert.Equal(artifact, Read(19).GetProperty("artifactId").GetGuid());
+        Assert.Equal(0, Read(19).GetProperty("exitCode").GetInt32());
+        Assert.True(Read(19).GetProperty("finalDurationMs").GetInt64() >= 0);
+        Assert.DoesNotContain("sensitive", JsonSerializer.Serialize(state));
+        Assert.Equal(id, JsonSerializer.SerializeToElement(source.Capture()[19].Data, JsonSerializerOptions.Web)
+            .GetProperty("jobId").GetGuid());
+    }
 }

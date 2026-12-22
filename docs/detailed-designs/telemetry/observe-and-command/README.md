@@ -18,15 +18,17 @@ CyclicPublisher runs only with a destination. A monotonic deadline advances by 5
 
 ### Report current work, timing and results
 
+WorkSource counts every job by status and rotates local running rows in job ID order. Job, Progress, Timing and Result identify attempts by the claim origin UUID and ledger sequence. Worker activity supplies the actual agent and stage. Workflow membership comes from direct cards or generated tasks. Repository URLs omit credentials, query and fragment. The result query selects by completion time independently of queue paging. Each sample rotates through artifact IDs.
+
 `WorkSource` (`SampleSource`, refreshing every 250 ms) captures immutable snapshots for APIDs 13–20 alongside `MachineSource` (APIDs 1–11) and `CyclicPublisher` (APID 12):
 
 - **13 Queue**: total, blocked, queued, running, succeeded, failed, cancelled, localRunning, localClaiming, claimConflicts, oldestQueuedMs
-- **14 Job**: active, jobId, attempt, maxAttempts, title, kind, priority, status, repository, branch, targetRef, cancelRequested, clientName, retryOf
-- **15 Workflow**: totalRuns, activeRuns, reviewRuns, failedRuns, activeWorkflowId, activeWorkflowTitle, activeWorkflowStatus, activeWorkflowJobCount
+- **14 Job**: active, jobId, attemptId, attempt, maxAttempts, title, kind, priority, status, repository, branch, targetRef, cancelRequested, clientName, retryOf
+- **15 Workflow**: totalRuns, activeRuns, reviewRuns, failedRuns, activeWorkflowId, activeWorkflowTitle, activeWorkflowStatus, activeWorkflowJobCount, cardId, parentJobId, taskStage
 - **16 Agent**: installedCount, profileCount, healthy, activeAgent, activeModel, degradedReason
-- **17 Progress**: active, jobId, stage, activeTask, outputLines, outputBytes, lastOutputAgeMs, lastHeartbeatAgeMs
-- **18 Timing**: active, queueDelayMs, elapsedMs, retries, lastDurationMs, completedCount, avgDurationMs, createdMs, startedMs
-- **19 Result**: hasResult, jobId, attempt, outcome, exitCode, finalDurationMs, completedMs, branch, headCommit, artifactCount, artifacts (bounded to 6 paths), reason, succeededTotal, failedTotal, cancelledTotal (preserved while idle)
+- **17 Progress**: active, jobId, attemptId, stage, activeTask, outputLines, outputBytes, lastOutputAgeMs, lastHeartbeatAgeMs
+- **18 Timing**: active, jobId, attemptId, queuedMs, claimedMs, preparationMs, queueDelayMs, elapsedMs, retries, lastDurationMs, completedCount, avgDurationMs, createdMs, startedMs
+- **19 Result**: hasResult, jobId, attemptId, artifactId, artifactBytes, attempt, outcome, exitCode, finalDurationMs, completedMs, branch, headCommit, artifactCount, artifacts (bounded to 6 paths), reason, succeededTotal, failedTotal, cancelledTotal (preserved while idle)
 - **20 Command**: hasCommand, id, command, status, acceptedMs, finishedMs, active, durationMs
 
 ### Emit one event per failure occurrence

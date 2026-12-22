@@ -163,6 +163,7 @@ All cyclic state messages, failure events and command responses emitted by a Tut
 | Queue | localClaiming | Jobs currently being claimed here |
 | Queue | claimConflicts | Cumulative job claim conflicts lost |
 | Queue | oldestQueuedMs | Oldest queued job creation in Unix milliseconds |
+| Job | attemptId | Claim origin and ledger sequence identifying this attempt |
 | Job | active | True when this node runs job |
 | Job | jobId | Active job UUID or null |
 | Job | attempt | Current 1-based job attempt number |
@@ -171,12 +172,15 @@ All cyclic state messages, failure events and command responses emitted by a Tut
 | Job | kind | Active job work kind or null |
 | Job | priority | Active job scheduling priority or null |
 | Job | status | Active job ledger status or null |
-| Job | repository | Active job repository URL or null |
+| Job | repository | Repository URL without credentials, query or fragment |
 | Job | branch | Active job output branch or null |
 | Job | targetRef | Active job target git ref |
 | Job | cancelRequested | True when job cancellation was requested |
 | Job | clientName | Submitting client name or null |
 | Job | retryOf | Original job UUID when retried |
+| Workflow | cardId | Workflow card number for this job or generator |
+| Workflow | parentJobId | Generator job UUID for a generated task |
+| Workflow | taskStage | Current generated task processing stage |
 | Workflow | totalRuns | Total recent workflow run count |
 | Workflow | activeRuns | Currently queued or running workflow count |
 | Workflow | reviewRuns | Workflow runs awaiting human review |
@@ -188,19 +192,25 @@ All cyclic state messages, failure events and command responses emitted by a Tut
 | Agent | installedCount | Installed agent CLI count |
 | Agent | profileCount | Total configured agent profile count |
 | Agent | healthy | True when usable agents are healthy |
-| Agent | activeAgent | Active or primary agent profile name |
+| Agent | activeAgent | Profile selected by the worker for this attempt |
 | Agent | activeModel | Configured default model name or null |
 | Agent | degradedReason | Agent degradation reason or null |
+| Progress | attemptId | Attempt responsible for these progress measurements |
 | Progress | active | True when active job is progressing |
 | Progress | jobId | Active job UUID or null |
 | Progress | stage | Current job stage or kind |
 | Progress | activeTask | Current active job title or task |
-| Progress | outputLines | Recorded output log line count |
-| Progress | outputBytes | Recorded output log size in bytes |
+| Progress | outputLines | Output lines emitted during this attempt |
+| Progress | outputBytes | UTF-8 output bytes this attempt, excluding timestamps and separators |
 | Progress | lastOutputAgeMs | Elapsed time since last output in milliseconds |
 | Progress | lastHeartbeatAgeMs | Elapsed time since last heartbeat in milliseconds |
+| Timing | jobId | Running job UUID or last local completion |
+| Timing | attemptId | Claim identifier for the timed attempt |
+| Timing | queuedMs | Submission or requeue time in Unix milliseconds |
+| Timing | claimedMs | Claim time in Unix milliseconds |
+| Timing | preparationMs | Time between claim and agent start in milliseconds |
 | Timing | active | True when timing reflects running job |
-| Timing | queueDelayMs | Wait time from creation to start in milliseconds |
+| Timing | queueDelayMs | Time queued before this claim in milliseconds |
 | Timing | elapsedMs | Elapsed time of running job in milliseconds |
 | Timing | retries | Prior attempt count on tracked job |
 | Timing | lastDurationMs | Last finished job duration in milliseconds |
@@ -208,6 +218,9 @@ All cyclic state messages, failure events and command responses emitted by a Tut
 | Timing | avgDurationMs | Mean completed job duration in milliseconds |
 | Timing | createdMs | Active job creation in Unix milliseconds |
 | Timing | startedMs | Active job start in Unix milliseconds |
+| Result | attemptId | Final attempt claim identifier |
+| Result | artifactId | Rotating UUID covering every published artifact |
+| Result | artifactBytes | Total published artifact size in bytes |
 | Result | hasResult | True when last finished result exists |
 | Result | jobId | Last finished job UUID or null |
 | Result | attempt | Final attempt count of last job |

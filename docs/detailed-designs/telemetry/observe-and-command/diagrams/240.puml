@@ -6,6 +6,7 @@ participant "CyclicPublisher\n(50 ms loop)" as Pub
 participant "TelemetryLink\n(UDP)" as Link
 
 Src -> Node : Read queue, active job, workflow, agent,\nprogress, timing, last result, command slot
+Src -> Src : Rotate local attempts and select latest completion (L2-240)
 Src -> Src : Swap Snapshot[13..20] (preserve last Result when idle)
 Pub -> Src : Read Snapshot[13..20]
 loop APID 13..20

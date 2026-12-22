@@ -18,84 +18,132 @@ public sealed class WorkSource(
     ILogger<WorkSource> logger,
     CurrentNode currentNode,
     LedgerStore store,
-    JobQueries queries,
+    NodeDatabase database,
+    Security.Redactor redactor,
     JobWorker worker,
     WorkflowStore workflows,
     AgentRegistry agents,
     NodeSettingsStore settings,
-    OutputLog outputLog,
     NodeMetrics metrics,
     CommandSlot commandSlot) : SampleSource(options, clock, 250, logger)
 {
+    sealed record Attempt(JobState Job, string? Id, long? ClaimedMs, long QueuedMs, WorkflowRun? Run);
+    readonly Dictionary<string, int> counts = [];
+    Attempt[] running = [];
+    Attempt? last;
+    long? oldestQueuedMs;
+    IReadOnlyList<WorkflowSummary> recentWorkflows = [];
+    long? refreshed;
+    int dirty = 1;
+    uint index;
+
+    protected override async Task ExecuteAsync(CancellationToken token)
+    {
+        void Invalidate(JobState _) => Interlocked.Exchange(ref dirty, 1);
+        if (Options.Destination == null) return;
+        store.JobChanged += Invalidate;
+        try { await base.ExecuteAsync(token); }
+        finally { store.JobChanged -= Invalidate; }
+    }
+
+    Attempt? Load(Guid id)
+    {
+        var job = store.GetJob(id);
+        if (job == null || job.Node != currentNode.Identity?.NodeId) return null;
+        var events = store.EventsFor(id);
+        var claim = events.OfType<JobClaimed>().LastOrDefault(e => e.Node == job.Node);
+        var queued = events.OfType<JobRequeued>().LastOrDefault(e => e.Timestamp <= claim?.Timestamp);
+        using var connection = database.Open();
+        using var query = connection.CreateCommand();
+        query.CommandText = """
+            SELECT id FROM workflow_runs WHERE EXISTS (
+                SELECT 1 FROM json_each(jobs) WHERE json_extract(value,'$.jobId') = $id
+            )
+            UNION ALL
+            SELECT run_id FROM workflow_generators WHERE EXISTS (
+                SELECT 1 FROM json_each(tasks) WHERE json_extract(value,'$.jobId') = $id
+            ) LIMIT 1
+            """;
+        query.Parameters.AddWithValue("$id", id.ToString());
+        return new(job, claim == null ? null : $"{claim.Origin:N}-{claim.Sequence}",
+            claim?.At.ToUnixTimeMilliseconds(), (queued?.At ?? job.CreatedAt).ToUnixTimeMilliseconds(),
+            Guid.TryParse(query.ExecuteScalar() as string, out var run) ? workflows.Get(run) : null);
+    }
+
+    void Refresh()
+    {
+        using var connection = database.Open();
+        using var query = connection.CreateCommand();
+        query.CommandText = "SELECT status, COUNT(*) FROM jobs GROUP BY status";
+        counts.Clear();
+        using (var reader = query.ExecuteReader())
+            while (reader.Read()) counts[reader.GetString(0)] = reader.GetInt32(1);
+        query.CommandText = "SELECT MIN(created_hlc) FROM jobs WHERE status='Queued'";
+        oldestQueuedMs = query.ExecuteScalar() is long hlc ? HybridTimestamp.Milliseconds(hlc) : null;
+        var identity = currentNode.Identity ?? throw new InvalidOperationException("Node storage unavailable");
+        query.Parameters.AddWithValue("$node", identity.NodeId.ToString());
+        query.CommandText = "SELECT job_id FROM jobs WHERE status='Running' AND node_id=$node ORDER BY job_id";
+        var ids = new List<Guid>();
+        using (var reader = query.ExecuteReader())
+            while (reader.Read()) ids.Add(reader.GetGuid(0));
+        running = ids.Select(Load).OfType<Attempt>().Where(a => a.Job.Status == JobStatus.Running).ToArray();
+        query.CommandText = """
+            SELECT job_id FROM jobs WHERE node_id=$node AND status IN ('Succeeded','Failed','Cancelled')
+            ORDER BY json_extract(state,'$.completedAt') DESC, updated_hlc DESC LIMIT 1
+            """;
+        var completed = Guid.TryParse(query.ExecuteScalar() as string, out var id) ? Load(id) : null;
+        last = completed?.Job.Status.IsTerminal() == true ? completed : null;
+        recentWorkflows = workflows.Recent();
+        refreshed = Clock.GetTimestamp();
+    }
+
+    string? Safe(string? value, int limit = 96)
+    {
+        if (value == null) return null;
+        var text = redactor.Redact(value);
+        // Bound escaped JSON as non-ASCII characters can expand on the wire.
+        if (text.Length > limit) text = text[..limit];
+        while (System.Text.Json.JsonEncodedText.Encode(text).EncodedUtf8Bytes.Length > limit)
+            text = text[..(text.Length * 3 / 4)];
+        return text;
+    }
+
+    string? Repository(string? url)
+    {
+        if (url == null) return null;
+        if (url.StartsWith("git@", StringComparison.Ordinal)) url = "ssh://" + url.Replace(':', '/');
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Host.Length == 0) return null;
+        return Safe(new UriBuilder(uri) { UserName = "", Password = "", Query = "", Fragment = "" }
+            .Uri.GetLeftPart(UriPartial.Path), 192);
+    }
+
     public override IReadOnlyDictionary<int, Sample> Capture()
     {
+        if (Interlocked.Exchange(ref dirty, 0) != 0 || refreshed == null ||
+            Clock.GetElapsedTime(refreshed.Value).TotalSeconds >= 5 || Options.Destination == null)
+        {
+            refreshed = null; // A failed query must retry before publishing any partial state.
+            Refresh();
+        }
         var now = Clock.GetUtcNow();
         var nowMs = now.ToUnixTimeMilliseconds();
         Sample Read(object data) => new(nowMs, 3000, data);
 
-        var selfId = currentNode.Identity?.NodeId;
-
-        // Read recent jobs across statuses safely (before storage starts, return empty)
-        IReadOnlyList<JobSummary> allJobs = [];
-        if (selfId is not null)
-        {
-            try { allJobs = queries.List(new JobQuery(Limit: JobQueries.MaxLimit)).Items; }
-            catch { allJobs = []; }
-        }
-
-        int blocked = 0, queued = 0, running = 0, succeeded = 0, failed = 0, cancelled = 0;
-        long? oldestQueuedMs = null;
-        foreach (var j in allJobs)
-        {
-            switch (j.Status)
-            {
-                case JobStatus.Blocked: blocked++; break;
-                case JobStatus.Queued:
-                    queued++;
-                    var createdMs = j.CreatedAt.ToUnixTimeMilliseconds();
-                    oldestQueuedMs = oldestQueuedMs is null ? createdMs : Math.Min(oldestQueuedMs.Value, createdMs);
-                    break;
-                case JobStatus.Running: running++; break;
-                case JobStatus.Succeeded: succeeded++; break;
-                case JobStatus.Failed: failed++; break;
-                case JobStatus.Cancelled: cancelled++; break;
-            }
-        }
-
-        // Current active job owned by this node (prefer worker's running IDs, else ledger Running owned by self)
-        JobState? activeJob = null;
-        if (selfId is not null)
-        {
-            foreach (var id in worker.RunningJobIds)
-            {
-                activeJob = store.GetJob(id);
-                if (activeJob is not null) break;
-            }
-            if (activeJob is null)
-            {
-                var runningSummary = allJobs.FirstOrDefault(j => j.Status == JobStatus.Running && j.Node == selfId);
-                if (runningSummary is not null) activeJob = store.GetJob(runningSummary.JobId);
-            }
-        }
-
-        // Most recently completed job owned by this node (preserved while idle!)
-        JobState? lastFinished = null;
-        if (selfId is not null)
-        {
-            var doneSummary = allJobs
-                .Where(j => j.Status.IsTerminal() && j.Node == selfId)
-                .OrderByDescending(j => j.CompletedAt ?? j.CreatedAt)
-                .FirstOrDefault();
-            if (doneSummary is not null) lastFinished = store.GetJob(doneSummary.JobId);
-        }
+        var active = running.Length == 0 ? null : running[index % running.Length];
+        var activeJob = active?.Job;
+        var activity = activeJob == null ? null : worker.ActivityFor(activeJob.JobId);
+        var lastFinished = last?.Job;
+        var succeeded = counts.GetValueOrDefault("Succeeded");
+        var failed = counts.GetValueOrDefault("Failed");
+        var cancelled = counts.GetValueOrDefault("Cancelled");
 
         // APID 13: Queue
         var apid13 = new
         {
-            total = allJobs.Count,
-            blocked,
-            queued,
-            running,
+            total = counts.Values.Sum(),
+            blocked = counts.GetValueOrDefault("Blocked"),
+            queued = counts.GetValueOrDefault("Queued"),
+            running = counts.GetValueOrDefault("Running"),
             succeeded,
             failed,
             cancelled,
@@ -110,28 +158,25 @@ public sealed class WorkSource(
         {
             active = activeJob is not null,
             jobId = activeJob?.JobId,
+            attemptId = active?.Id,
             attempt = activeJob is not null ? activeJob.AttemptCount + 1 : (int?)null,
             maxAttempts = activeJob?.Draft.MaxAttempts,
-            title = activeJob?.Draft.Title,
+            title = Safe(activeJob?.Draft.Title),
             kind = activeJob?.Draft.Kind.ToString(),
             priority = activeJob?.Draft.Priority.ToString(),
             status = activeJob?.Status.ToString(),
-            repository = activeJob?.Draft.Repository?.Url,
-            branch = activeJob?.Result?.Branch,
-            targetRef = activeJob?.Draft.Repository?.Ref,
+            repository = Repository(activeJob?.Draft.Repository?.Url),
+            branch = Safe(activeJob?.Result?.Branch),
+            targetRef = Safe(activeJob?.Draft.Repository?.Ref),
             cancelRequested = activeJob?.CancelRequested ?? false,
-            clientName = activeJob?.Client?.Name,
+            clientName = Safe(activeJob?.Client?.Name),
             retryOf = activeJob?.RetryOf,
         };
 
         // APID 15: Workflow
-        IReadOnlyList<WorkflowSummary> recentWorkflows = [];
-        if (selfId is not null)
-        {
-            try { recentWorkflows = workflows.Recent(); }
-            catch { recentWorkflows = []; }
-        }
-        var activeWf = recentWorkflows.FirstOrDefault(w => w.Status is "Running" or "Queued" or "Needs review");
+        var activeWf = active?.Run;
+        var card = activeWf?.Jobs.FirstOrDefault(c => c.JobId == activeJob?.JobId);
+        var batch = activeWf?.TaskLists?.FirstOrDefault(b => b.Jobs.Any(t => t.JobId == activeJob?.JobId));
         var apid15 = new
         {
             totalRuns = recentWorkflows.Count,
@@ -139,7 +184,10 @@ public sealed class WorkSource(
             reviewRuns = recentWorkflows.Count(w => w.Status == "Needs review"),
             failedRuns = recentWorkflows.Count(w => w.Status == "Failed"),
             activeWorkflowId = activeWf?.Id,
-            activeWorkflowTitle = activeWf?.Title,
+            activeWorkflowTitle = Safe(activeWf?.Definition.Title),
+            cardId = card?.CardId ?? batch?.CardId,
+            parentJobId = batch?.ParentId,
+            taskStage = batch?.Stage,
             activeWorkflowStatus = activeWf?.Status,
             activeWorkflowJobCount = activeWf?.Count,
         };
@@ -147,10 +195,7 @@ public sealed class WorkSource(
         // APID 16: Agent
         var statuses = agents.Statuses;
         var installed = statuses.Where(s => s.Installed).ToArray();
-        var primaryAgent = installed.FirstOrDefault();
-        var requiredAgent = activeJob?.Draft.RequiredCapabilities
-            .FirstOrDefault(c => c.StartsWith("agent:", StringComparison.OrdinalIgnoreCase))?["agent:".Length..];
-        var activeAgentName = requiredAgent ?? primaryAgent?.Name;
+        var activeAgentName = activity?.Agent;
         var activeModel = activeAgentName is not null ? settings.Current.AgentOf(activeAgentName)?.DefaultModel : null;
         var degradedAgent = statuses.FirstOrDefault(s => !s.Installed && (s.Reason != "not-found" || agents.IsConfigured(s.Name)));
         var apid16 = new
@@ -159,35 +204,23 @@ public sealed class WorkSource(
             profileCount = statuses.Count,
             healthy = installed.Length > 0 && degradedAgent is null,
             activeAgent = activeAgentName,
-            activeModel,
-            degradedReason = degradedAgent?.Reason,
+            activeModel = Safe(activeModel),
+            degradedReason = Safe(degradedAgent?.Reason),
         };
 
         // APID 17: Progress
-        int outputLines = 0;
-        long outputBytes = 0;
-        long? lastOutputAgeMs = null;
-        if (activeJob is not null)
-        {
-            try
-            {
-                var lines = outputLog.Read(activeJob.JobId);
-                outputLines = lines.Count;
-                var path = outputLog.PathFor(activeJob.JobId);
-                if (File.Exists(path)) outputBytes = new FileInfo(path).Length;
-                if (lines.Count > 0)
-                    lastOutputAgeMs = Math.Max(0L, nowMs - lines[^1].At.ToUnixTimeMilliseconds());
-            }
-            catch { }
-        }
+        var outputLines = activity?.Lines ?? 0;
+        var outputBytes = activity?.Bytes ?? 0;
+        var lastOutputAgeMs = nowMs - activity?.LastOutputMs;
         var lastHbAgeMs = activeJob?.LastHeartbeatAt is DateTimeOffset hb
             ? Math.Max(0L, nowMs - hb.ToUnixTimeMilliseconds()) : (long?)null;
         var apid17 = new
         {
             active = activeJob is not null,
             jobId = activeJob?.JobId,
-            stage = activeJob?.Draft.Kind.ToString(),
-            activeTask = activeJob?.Draft.Title,
+            attemptId = active?.Id,
+            stage = activity?.Stage ?? (activeJob == null ? "Idle" : activeJob.StartedAt == null ? "Preparing" : "Running"),
+            activeTask = Safe(activeJob?.Draft.Title),
             outputLines,
             outputBytes,
             lastOutputAgeMs,
@@ -196,22 +229,27 @@ public sealed class WorkSource(
 
         // APID 18: Timing
         var (_, completedRuns, durationSumSec) = metrics.Durations();
-        long? queueDelayMs = activeJob?.StartedAt is DateTimeOffset sAt
-            ? Math.Max(0L, (long)(sAt - activeJob.CreatedAt).TotalMilliseconds)
-            : (lastFinished?.StartedAt is DateTimeOffset lsAt
-                ? Math.Max(0L, (long)(lsAt - lastFinished.CreatedAt).TotalMilliseconds) : null);
+        var timed = active ?? last;
+        long? queueDelayMs = timed?.ClaimedMs - timed?.QueuedMs;
+        int? finalAttempt = lastFinished == null ? null : Math.Max(1, lastFinished.AttemptCount +
+            (lastFinished.Status == JobStatus.Failed ? 0 : 1));
         long? elapsedMs = activeJob?.StartedAt is DateTimeOffset runStart
             ? Math.Max(0L, (long)(now - runStart).TotalMilliseconds) : null;
-        long? lastDurationMs = lastFinished?.StartedAt is DateTimeOffset fStart && lastFinished.CompletedAt is DateTimeOffset fEnd
-            ? Math.Max(0L, (long)(fEnd - fStart).TotalMilliseconds) : null;
+        long? lastDurationMs = lastFinished?.CompletedAt?.ToUnixTimeMilliseconds()
+            - (lastFinished?.StartedAt?.ToUnixTimeMilliseconds() ?? last?.ClaimedMs);
         double? avgDurationMs = completedRuns > 0 ? Math.Round(durationSumSec / completedRuns * 1000.0, 1) : null;
 
         var apid18 = new
         {
             active = activeJob is not null,
+            jobId = timed?.Job.JobId,
+            attemptId = timed?.Id,
+            queuedMs = timed?.QueuedMs,
+            claimedMs = timed?.ClaimedMs,
+            preparationMs = timed?.Job.StartedAt?.ToUnixTimeMilliseconds() - timed?.ClaimedMs,
             queueDelayMs,
             elapsedMs,
-            retries = activeJob?.AttemptCount ?? lastFinished?.AttemptCount ?? 0,
+            retries = activeJob?.AttemptCount ?? (finalAttempt - 1) ?? 0,
             lastDurationMs,
             completedCount = completedRuns,
             avgDurationMs,
@@ -225,20 +263,25 @@ public sealed class WorkSource(
         {
             hasResult = lastFinished is not null,
             jobId = lastFinished?.JobId,
-            attempt = lastFinished is not null ? Math.Max(1, lastFinished.AttemptCount) : (int?)null,
+            attempt = finalAttempt,
+            attemptId = last?.Id,
+            artifactId = artifacts.Count == 0 ? (Guid?)null : artifacts[(int)(index % artifacts.Count)].Id,
+            artifactBytes = artifacts.Sum(a => (long)a.Size),
             outcome = lastFinished?.Status.ToString(),
             exitCode = lastFinished?.Result?.ExitCode,
             finalDurationMs = lastDurationMs,
             completedMs = lastFinished?.CompletedAt?.ToUnixTimeMilliseconds(),
-            branch = lastFinished?.Result?.Branch,
-            headCommit = lastFinished?.Result?.HeadCommit,
+            branch = Safe(lastFinished?.Result?.Branch),
+            headCommit = Safe(lastFinished?.Result?.HeadCommit),
             artifactCount = artifacts.Count,
-            artifacts = artifacts.Take(6).Select(a => a.Name).ToArray(),
-            reason = lastFinished?.Reason,
+            artifacts = artifacts.Take(6).Select(a => Safe(a.Name, 48)).ToArray(),
+            reason = Safe(lastFinished?.Reason),
             succeededTotal = succeeded,
             failedTotal = failed,
             cancelledTotal = cancelled,
         };
+
+        index++;
 
         // APID 20: Command slot state
         var cmd = commandSlot.Current;
