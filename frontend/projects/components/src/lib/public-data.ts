@@ -55,3 +55,4 @@ export * from './gantt-view/gantt-view';
 export * from './time-list-view/time-list-view';
 export * from './activity-inspector-view/activity-inspector-view';
 export * from './plan-monitoring-view/plan-monitoring-view';
+export * from './fault-list/fault-list';

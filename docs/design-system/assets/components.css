@@ -1658,3 +1658,10 @@ a.clients__name:hover, button.clients__name:hover { text-decoration: underline; 
 .plan-card__track { position: relative; height: 32px; background: var(--color-bg-raised); border-radius: var(--radius-sm); }
 .plan-card__bar-item { position: absolute; top: 4px; bottom: 4px; padding: 0 var(--space-2); display: inline-flex; align-items: center; border-radius: var(--radius-xs); border: 1px solid var(--color-border-strong); background: var(--color-bg-surface); font-size: var(--font-size-xs); }
 .plan-card__bar-item--selected { border-color: var(--color-accent-signal); }
+
+/* Fault list */
+.fault-card { display: grid; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-md); background: var(--color-bg-surface); }
+.fault-card__bar, .fault-card__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }
+.fault-card__meta { font-family: var(--font-family-mono); font-size: var(--font-size-xs); color: var(--color-fg-muted); }
+.fault-card__row { padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-sm); background: var(--color-bg-raised); }
+.fault-card__row--critical { border-left: 3px solid var(--color-status-danger); }

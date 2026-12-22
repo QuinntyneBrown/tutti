@@ -1,6 +1,6 @@
 # 212 — Bring Cupola’s missing Angular components into Tutti’s library and design system
 
-**Status:** Open · **Type:** Epic · **Journey:** n/a · **Effort:** 59 days
+**Status:** Completed · **Type:** Epic · **Journey:** n/a · **Effort:** 59 days
 
 ## Goal
 
@@ -164,6 +164,12 @@ Cupola autocomplete emits editable text. JobPicker chooses multiple jobs, so Sug
 
 [L2-232](../specs/L2.md#l2-232-plans-gantt-charts-time-lists-and-activity-inspectors) · [Public data](../../frontend/projects/components/src/lib/public-data.ts) · [Acceptance fixture](../../frontend/projects/tutti/src/app/plans.spec.ts) · [Plans &amp; Gantt](../design-system/components/plans.html)
 
+### Live fault list and operational indicators (234)
+
+`FaultList` composes unchanged Tutti `Table` and `DescriptionList`/`Fact` for live fault rows and selected fault details with permission checks, duplicate-submission guards while pending, and accepted/rejected acknowledge and shelve feedback. Operational indicators compose unchanged `StatusStrip`, `Select`, `TextField`, `Button` and `Banner`, keeping Cupola's `fault-inspector`, `notification-area`, `operator-status-indicator` and `poll-question` skipped.
+
+[L2-234](../specs/L2.md#l2-234-live-fault-list-and-operational-indicators) · [Public data](../../frontend/projects/components/src/lib/public-data.ts) · [Acceptance fixture](../../frontend/projects/tutti/src/app/faults.spec.ts) · [Fault list &amp; operations](../design-system/components/faults.html)
+
 ### Selection inspector (221)
 
 Cupola’s data-visualization view routes by image hint. SelectionInspector uses a typed image or numeric snapshot and keeps the numeric view’s 30-point trend and two-decimal default. The host provides updates and image descriptions. Elements and properties stay with List, ListItem, DescriptionList and Fact as above. ObjectBrowser previews a child without editing it.
@@ -207,7 +213,7 @@ Cupola notebook-embed resolves a live object path for its preview. ObjectBrowser
 - [x] [231 — Coordinate event tracks on a shared timeline](231-cupola-timeline.md) (3 days)
 - [x] [232 — Review activities in plans, Gantt charts and time lists](232-cupola-plans.md) (3 days)
 - [x] [233 — Capture notes and inspect embedded snapshots](233-cupola-notebook.md) (3 days)
-- [ ] [234 — Inspect faults and monitor operational indicators](234-cupola-operations.md) (3 days)
+- [x] [234 — Inspect faults and monitor operational indicators](234-cupola-operations.md) (3 days)
 
 ## Notes
 

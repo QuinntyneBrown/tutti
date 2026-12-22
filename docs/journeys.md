@@ -31,6 +31,8 @@
 
 ## Stream C — Shared components
 
+[234 — Faults and operational indicators](issues/234-cupola-operations.md) adds a live fault list with acknowledgement, shelving, permission checks and duplicate-submission protection around unchanged Table and DescriptionList, plus operational indicator composition with unchanged StatusStrip and form controls (3 days, 100% complete). No existing route or journey estimate changes.
+
 [232 — Plans, Gantt charts and time lists](issues/232-cupola-plans.md) adds grouped plan swimlanes, Gantt progress bars, sortable/filterable time lists, activity editing and plan monitoring inspectors (3 days, 100% complete). No existing route or journey estimate changes.
 
 [231 — Coordinated timeline and event tracks](issues/231-cupola-timeline.md) adds aligned time axes, resizable time-strip rows, event tracks, fixed/real-time modes and independent bounds (3 days, 100% complete). No existing route or journey estimate changes.

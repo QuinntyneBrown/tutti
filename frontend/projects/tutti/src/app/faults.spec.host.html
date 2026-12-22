@@ -1,0 +1,35 @@
+<div class="faults-host">
+  <tutti-status-strip [entries]="statusEntries()" />
+
+  @if (noticeVisible()) {
+    <tutti-banner tone="warning" action="Dismiss" (acted)="noticeVisible.set(false)">
+      Save failure on node M5.
+    </tutti-banner>
+  }
+
+  <div class="ops-bar">
+    <tutti-select
+      ariaLabel="Operator status"
+      [options]="operatorOptions"
+      [(value)]="operatorStatus"
+    />
+    <tutti-text-field
+      ariaLabel="Poll question"
+      [(value)]="pollDraft"
+    />
+    <button tutti-button variant="secondary" data-poll-submit (click)="activePoll.set(pollDraft())">Set</button>
+    <span data-active-poll>{{ activePoll() }}</span>
+  </div>
+
+  <tutti-fault-list
+    [faults]="faults()"
+    [selectedFaultId]="selectedFaultId()"
+    [canAcknowledge]="canAcknowledge()"
+    [canShelve]="canShelve()"
+    [pendingFaultIds]="pendingFaultIds()"
+    [actionErrors]="actionErrors()"
+    (selectedFaultIdChange)="selectedFaultId.set($event)"
+    (acknowledgeRequest)="onAcknowledge($event)"
+    (shelveRequest)="onShelve($event)"
+  />
+</div>

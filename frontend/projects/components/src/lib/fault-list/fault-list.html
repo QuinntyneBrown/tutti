@@ -1,0 +1,83 @@
+<section class="fault-list" aria-label="Live fault list">
+  <header class="fault-list__bar">
+    <div class="fault-list__title-group">
+      <h3 class="fault-list__title">Faults ({{ filteredFaults().length }})</h3>
+      @if (!canAcknowledge() || !canShelve()) {
+        <span class="fault-list__perm">Restricted permissions</span>
+      }
+    </div>
+    <div class="fault-list__filters" role="group" aria-label="Filter faults">
+      <button type="button" class="fault-list__btn" [attr.aria-pressed]="filter() === 'all'" (click)="filter.set('all')">All</button>
+      <button type="button" class="fault-list__btn" [attr.aria-pressed]="filter() === 'active'" (click)="filter.set('active')">Active</button>
+      <button type="button" class="fault-list__btn" [attr.aria-pressed]="filter() === 'acknowledged'" (click)="filter.set('acknowledged')">Acknowledged</button>
+      <button type="button" class="fault-list__btn" [attr.aria-pressed]="filter() === 'shelved'" (click)="filter.set('shelved')">Shelved</button>
+    </div>
+  </header>
+
+  <tutti-table caption="Live faults">
+    <thead>
+      <tr>
+        <th scope="col">ID</th>
+        <th scope="col">Fault</th>
+        <th scope="col">Severity</th>
+        <th scope="col">Status</th>
+        <th scope="col">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (fault of filteredFaults(); track fault.id) {
+        <tr
+          class="fault-list__row"
+          [attr.aria-selected]="selectedFaultId() === fault.id"
+          (click)="select(fault.id)"
+        >
+          <td class="fault-list__mono">{{ fault.id }}</td>
+          <td>{{ fault.name }}</td>
+          <td class="fault-list__sev" [class]="'fault-list__sev fault-list__sev--' + fault.severity">
+            {{ fault.severity }}
+          </td>
+          <td>{{ statusText(fault) }}</td>
+          <td class="fault-list__actions">
+            <button
+              type="button"
+              class="fault-list__btn"
+              [attr.data-fault-ack]="fault.id"
+              [disabled]="!canAcknowledge() || fault.acknowledged || isPending(fault.id)"
+              (click)="requestAcknowledge(fault, $event)"
+            >
+              {{ isPending(fault.id) ? 'Pending…' : fault.acknowledged ? 'Acknowledged' : 'Acknowledge' }}
+            </button>
+            <button
+              type="button"
+              class="fault-list__btn"
+              [attr.data-fault-shelve]="fault.id"
+              [disabled]="!canShelve() || isPending(fault.id)"
+              (click)="requestShelve(fault, $event)"
+            >
+              {{ fault.shelved ? 'Unshelve' : 'Shelve' }}
+            </button>
+          </td>
+        </tr>
+      }
+    </tbody>
+  </tutti-table>
+
+  @if (selectedFault(); as sel) {
+    <section class="fault-list__detail" aria-label="Selected fault details">
+      <h4 class="fault-list__detail-title">Selected fault: {{ sel.id }}</h4>
+      @if (errorFor(sel.id); as err) {
+        <p class="fault-list__error" role="alert">{{ err }}</p>
+      }
+      <dl tutti-description-list narrow>
+        <div tutti-fact term="Name">{{ sel.name }}</div>
+        <div tutti-fact term="System" mono>{{ sel.system }}</div>
+        <div tutti-fact term="Severity">{{ sel.severity }}</div>
+        <div tutti-fact term="State">{{ statusText(sel) }}</div>
+        <div tutti-fact term="Timestamp" mono>{{ sel.timestamp }}</div>
+        @if (sel.triggerValue) {
+          <div tutti-fact term="Trigger" mono>{{ sel.triggerValue }}</div>
+        }
+      </dl>
+    </section>
+  }
+</section>

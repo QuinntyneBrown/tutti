@@ -1,0 +1,16 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam componentStyle rectangle
+
+package "@tutti/components" {
+  [FaultList] as Faults
+  [Table (unchanged)] as Table
+  [DescriptionList + Fact (unchanged)] as Desc
+  [StatusStrip (217, unchanged)] as Strip
+  [Select / TextField / Button / Banner\n(unchanged)] as Primitives
+}
+
+Faults --> Table : fault rows
+Faults --> Desc : selected fault facts
+Strip ..> Primitives : operational host composition
+@enduml

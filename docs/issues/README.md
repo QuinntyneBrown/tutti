@@ -301,7 +301,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 209 | [Preserve multiline editor layout in Windows builds](209-windows-monaco-build.md) | Slice | Completed |
 | 210 | [Publish tested GitHub commits throughout Software Development](210-software-development-checkpoints.md) | Slice | Completed |
 | 211 | [Verify the RIMLIGHT Parallel Epics run](211-rimlight-verification.md) | Slice | Open |
-| 212 | [Bring Cupola’s missing Angular components into Tutti’s library and design system](212-epic-cupola-components.md) | Epic | Open |
+| 212 | [Bring Cupola’s missing Angular components into Tutti’s library and design system](212-epic-cupola-components.md) | Epic | Completed |
 | 213 | [Add numeric entry alongside existing Tutti form controls](213-cupola-numeric-field.md) | Slice | Completed |
 | 214 | [Add suggestions, local date and time, files and destination selection](214-cupola-field-types.md) | Slice | Completed |
 | 215 | [Add range sliders and palette swatches to the Tutti design system and library](215-cupola-visual-controls.md) | Slice | Completed |
@@ -323,7 +323,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 231 | [Coordinate event tracks on a shared timeline](231-cupola-timeline.md) | Slice | Completed |
 | 232 | [Review activities in plans, Gantt charts and time lists](232-cupola-plans.md) | Slice | Completed |
 | 233 | [Capture notes and inspect embedded snapshots](233-cupola-notebook.md) | Slice | Completed |
-| 234 | [Inspect faults and monitor operational indicators](234-cupola-operations.md) | Slice | Open |
+| 234 | [Inspect faults and monitor operational indicators](234-cupola-operations.md) | Slice | Completed |
 | 235 | [Let workers commit and push GitHub checkpoints](235-worker-git-access.md) | Slice | Completed |
 | 236 | [Observe and command Tutti nodes over UDP](236-epic-node-telemetry.md) | Epic | Open |
 | 237 | [Define bidirectional CCSDS packets over UDP](237-ccsds-udp.md) | Slice | Completed |
