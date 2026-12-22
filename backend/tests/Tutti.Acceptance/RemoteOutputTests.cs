@@ -65,7 +65,7 @@ public sealed class RemoteOutputTests : IAsyncDisposable
     {
         while (true)
         {
-            var next = await Drive(stream.NextAsync(timeoutMs: 20_000));
+            var next = await _time.DriveSettled(stream.NextAsync(timeoutMs: 20_000));
             if (!next.Name.StartsWith(':')) return next;
         }
     }

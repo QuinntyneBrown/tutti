@@ -55,33 +55,6 @@ public sealed class LedgerReplicationTests : IAsyncDisposable
         return true;
     }));
 
-    /// <summary>
-    /// Drives node time for a step whose node-time budget is asserted (L2-020 AC1, L2-033 AC1). <see cref="Drive{T}"/>
-    /// moves the clock 20 ms every couple of real milliseconds whether or not the nodes have finished their real work, so a
-    /// real stall (a SQLite commit waiting on a busy disk, a loaded CPU) is charged to node time ten times over: a 400 ms
-    /// stall reads as 1 s of replication that needed no timer at all (084). This waits up to <see cref="Settle"/> of real
-    /// time for the work before each step, so only time the protocol really waits on its own clock is counted.
-    /// </summary>
-    private async Task<T> DriveSettled<T>(Task<T> task, int stepMs = 20, int maxMs = 30_000)
-    {
-        var moved = 0;
-        while (await Task.WhenAny(task, Task.Delay(Settle)) != task)
-        {
-            _time.Advance(TimeSpan.FromMilliseconds(stepMs));
-            moved += stepMs;
-            if (moved > maxMs) throw new TimeoutException("Nothing happened in 30 s of node time.");
-        }
-        return await task;
-    }
-
-    private static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(100);
-
-    private Task DriveSettled(Func<bool> condition) => DriveSettled(Task.Run(async () =>
-    {
-        while (!condition()) await Task.Delay(5);
-        return true;
-    }));
-
     /// <summary>Three members that see each other online.</summary>
     private async Task<TestNode[]> FactoryOfThreeAsync()
     {
@@ -113,7 +86,7 @@ public sealed class LedgerReplicationTests : IAsyncDisposable
 
         var posted = _time.GetUtcNow();
         var id = await SubmitAsync(a, $"Replicate {Guid.NewGuid()}");
-        await DriveSettled(() => JobOn(b, id) is not null && JobOn(c, id) is not null);
+        await _time.DriveSettled(() => JobOn(b, id) is not null && JobOn(c, id) is not null);
 
         Assert.True(_time.GetUtcNow() - posted < TimeSpan.FromSeconds(1), $"took {(_time.GetUtcNow() - posted).TotalMilliseconds} ms of node time");
         foreach (var peer in new[] { b, c })
@@ -134,7 +107,7 @@ public sealed class LedgerReplicationTests : IAsyncDisposable
 
         var posted = _time.GetUtcNow();
         var id = await SubmitAsync(a, prompt);
-        await DriveSettled(() => JobOn(b, id) is not null && JobOn(c, id) is not null);
+        await _time.DriveSettled(() => JobOn(b, id) is not null && JobOn(c, id) is not null);
 
         Assert.True(_time.GetUtcNow() - posted < TimeSpan.FromSeconds(1), $"took {(_time.GetUtcNow() - posted).TotalMilliseconds} ms of node time");
         Assert.Equal(prompt, JobOn(b, id)!.Draft.Prompt);
@@ -188,7 +161,7 @@ public sealed class LedgerReplicationTests : IAsyncDisposable
         var id = await SubmitAsync(a, $"Announce me {Guid.NewGuid()}");
         while (true)
         {
-            var (name, data) = await DriveSettled(events.NextAsync(timeoutMs: 20_000));
+            var (name, data) = await _time.DriveSettled(events.NextAsync(timeoutMs: 20_000));
             if (name != "data-changed") continue;
             var scopes = JsonDocument.Parse(data).RootElement.GetProperty("scopes").EnumerateArray().Select(s => s.GetString()).ToArray();
             if (!scopes.Contains($"job:{id}")) continue;

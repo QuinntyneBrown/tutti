@@ -105,7 +105,7 @@ public sealed class DependenciesTests : IAsyncDisposable
         finish("Design", 0);
         await Drive(() => JobOn(a, design)?.Status == JobStatus.Succeeded);
         var done = _time.GetUtcNow();
-        await Drive(() => new[] { a, b, c }.All(n => JobOn(n, implement)?.Status is JobStatus.Queued or JobStatus.Running));
+        await _time.DriveSettled(() => new[] { a, b, c }.All(n => JobOn(n, implement)?.Status is JobStatus.Queued or JobStatus.Running));
         Assert.True(_time.GetUtcNow() - done < TimeSpan.FromSeconds(1), $"took {(_time.GetUtcNow() - done).TotalMilliseconds} ms of node time");
 
         await Drive(() => JobOn(c, implement)?.Status == JobStatus.Running); // and it runs

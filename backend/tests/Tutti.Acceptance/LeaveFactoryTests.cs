@@ -107,10 +107,10 @@ public sealed class LeaveFactoryTests : IAsyncDisposable
         Assert.NotEmpty(b.Secrets.FactorySecrets);
 
         var left = _time.GetUtcNow();
-        var response = await Drive(LeaveAsync(b, null));
+        var response = await _time.DriveSettled(LeaveAsync(b, null));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        await Drive(() => StatusOn(a, b) == PeerStatus.Offline, maxMs: 1000);
+        await _time.DriveSettled(() => StatusOn(a, b) == PeerStatus.Offline, maxMs: 1000);
         Assert.True(_time.GetUtcNow() - left <= TimeSpan.FromSeconds(1));
         Assert.Empty(b.Secrets.FactorySecrets);
         Assert.Null(b.Services.GetRequiredService<CurrentFactory>().Membership);

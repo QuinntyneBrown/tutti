@@ -289,7 +289,7 @@ public sealed class IdempotencyKeyReplicationTests : IAsyncDisposable
         var sent = _time.GetUtcNow();
         (await IdempotencyKeyTests.PostAsync(bot, IdempotencyKeyTests.Draft(), "inv-2041")).EnsureSuccessStatusCode();
 
-        await Drive(() => On(b)?.ReceivedAt?.Count == 2);
+        await _time.DriveSettled(() => On(b)?.ReceivedAt?.Count == 2);
         Assert.True(_time.GetUtcNow() - sent < TimeSpan.FromSeconds(1), $"took {(_time.GetUtcNow() - sent).TotalMilliseconds} ms of node time");
         Assert.Equal("inv-2041", On(b)!.IdempotencyKey);
         Assert.Equal(On(a)!.ReceivedAt, On(b)!.ReceivedAt);

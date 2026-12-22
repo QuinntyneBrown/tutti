@@ -261,7 +261,7 @@ public sealed class JobEventStreamPeerOutputTests : IAsyncDisposable
         var name = "";
         while (name != "end")
         {
-            (name, var data) = await Drive(JobEventStreamOutputTests.NextEventAsync(stream, timeoutMs: 30_000));
+            (name, var data) = await _time.DriveSettled(JobEventStreamOutputTests.NextEventAsync(stream, timeoutMs: 30_000));
             if (name != "output") continue;
             var line = data.GetProperty("line").GetString()!;
             lines.Add(line);

@@ -76,3 +76,19 @@ Datagrams cross only between members of the same group while partitioned; after 
 Loading `Tutti.Testing` blocks the real world, so a real adapter that a test reaches by mistake throws instead of starting a process (L2-057 AC1).
 
 ![Block a real adapter in a test — Test seams and the simulated network](diagrams/sequence-guard.png)
+
+## Measuring short deadlines (L2-057 AC8)
+
+For measured waits of up to two seconds, use the settling rule from issue 084.
+Keep the faster driver for setup and long simulations. Check the condition
+on the calling task so a timeout leaves no polling task running.
+
+```mermaid
+flowchart LR
+    A[Check task or condition] -->|Complete| B[Assert original node deadline]
+    A -->|Pending| C[Allow up to 100 ms of real work]
+    C -->|Complete| B
+    C -->|Still pending within budget| D[Advance fake clock 20 ms]
+    D --> A
+    C -->|Budget exhausted| E[Fail with timeout]
+```

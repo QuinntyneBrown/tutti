@@ -346,7 +346,7 @@ public sealed class ClientJobReplicationTests : IAsyncDisposable
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
         var id = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid();
         JobState? On(TestNode n) => n.Services.GetRequiredService<LedgerStore>().GetJob(id);
-        await Drive(() => On(nodes[1]) is not null && On(nodes[2]) is not null);
+        await _time.DriveSettled(() => On(nodes[1]) is not null && On(nodes[2]) is not null);
 
         Assert.True(_time.GetUtcNow() - posted < TimeSpan.FromSeconds(1), $"took {(_time.GetUtcNow() - posted).TotalMilliseconds} ms of node time");
         var expected = new Tutti.Node.Jobs.JobClient(created.GetProperty("id").GetGuid(), "Invoice bot", Tutti.Node.Jobs.ClientKind.Cli);

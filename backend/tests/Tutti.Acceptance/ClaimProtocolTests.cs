@@ -55,6 +55,15 @@ public sealed class ClaimProtocolTests : IAsyncDisposable
         return nodes;
     }
 
+    // L2-057 AC8
+    [Fact]
+    public async Task Real_work_does_not_spend_a_second_of_node_time()
+    {
+        var start = _time.GetUtcNow();
+        await _time.DriveSettled(Task.Run(async () => { await Task.Delay(400); return true; }));
+        Assert.True(_time.GetUtcNow() - start < TimeSpan.FromSeconds(1), (_time.GetUtcNow() - start).ToString());
+    }
+
     private async Task<T> Drive<T>(Task<T> task, int stepMs = 20, int maxMs = 30_000)
     {
         var moved = 0;
@@ -119,7 +128,7 @@ public sealed class ClaimProtocolTests : IAsyncDisposable
 
         var start = _time.GetUtcNow();
         await Task.WhenAll(nodes.Select(n => SetAsync(n, new JsonObject { ["accepting"] = true })));
-        await Drive(() => nodes.Sum(Runs) == 1 && nodes.Count(n => Worker(n).RunningCount == 1) == 1
+        await _time.DriveSettled(() => nodes.Sum(Runs) == 1 && nodes.Count(n => Worker(n).RunningCount == 1) == 1
             && nodes.All(n => Worker(n).ClaimingCount == 0));
         Assert.True(_time.GetUtcNow() - start < TimeSpan.FromSeconds(1), $"took {(_time.GetUtcNow() - start).TotalMilliseconds} ms of node time");
 
@@ -145,7 +154,7 @@ public sealed class ClaimProtocolTests : IAsyncDisposable
 
         var start = _time.GetUtcNow();
         await Task.WhenAll(nodes.Select(n => SetAsync(n, new JsonObject { ["accepting"] = true })));
-        await Drive(() => nodes.All(n => Worker(n).RunningCount == 1));
+        await _time.DriveSettled(() => nodes.All(n => Worker(n).RunningCount == 1));
         Assert.True(_time.GetUtcNow() - start < TimeSpan.FromSeconds(2), $"took {(_time.GetUtcNow() - start).TotalMilliseconds} ms of node time");
 
         await Drive(() => nodes.All(n => ids.Count(id => JobOn(n, id)?.Status == JobStatus.Running) == 4));
