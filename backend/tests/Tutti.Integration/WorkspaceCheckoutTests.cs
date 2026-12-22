@@ -38,6 +38,45 @@ public class WorkspaceCheckoutTests
         Assert.Equal(repo.FeatureCommit, (await GitFixture.Git(prepared.Path, "rev-parse", "HEAD")).Trim());
     }
 
+    // L2-030 AC7. A concurrent push must not make the access check fail or replace the other worker's commit.
+    [IntegrationFact]
+    public async Task Publication_checks_the_fetched_tip_before_rebase_and_normal_push()
+    {
+        var repo = await GitFixture.CreateAsync();
+        var workspaces = Workspaces();
+        async Task<string> Checkout()
+        {
+            var result = await workspaces.PrepareAsync(Job(repo.Bare, "main"), CancellationToken.None);
+            Assert.True(result.Succeeded, result.Error);
+            await GitFixture.Git(result.Path, "config", "user.name", "Worker");
+            await GitFixture.Git(result.Path, "config", "user.email", "worker@example.invalid");
+            return result.Path!;
+        }
+        var first = await Checkout();
+        var second = await Checkout();
+        File.WriteAllText(Path.Combine(first, "first.txt"), "concurrent change");
+        await GitFixture.Git(first, "add", "first.txt");
+        await GitFixture.Git(first, "commit", "-m", "first");
+        await GitFixture.Git(first, "push", "origin", "main");
+        var tip = await GitFixture.Git(first, "rev-parse", "HEAD");
+
+        Assert.Null(await workspaces.CheckPublicationAsync(second, CancellationToken.None));
+        Assert.Equal(tip, await GitFixture.Git(repo.Bare, "rev-parse", "main"));
+        Assert.Equal(tip, await GitFixture.Git(second, "rev-parse", "origin/main"));
+        Assert.NotEqual(tip, await GitFixture.Git(second, "rev-parse", "HEAD"));
+        File.WriteAllText(Path.Combine(second, "second.txt"), "worker change");
+        await GitFixture.Git(second, "add", "second.txt");
+        await GitFixture.Git(second, "commit", "-m", "second");
+        await GitFixture.Git(second, "fetch", "origin", "main");
+        await GitFixture.Git(second, "rebase", "origin/main");
+        await GitFixture.Git(second, "push", "origin", "main");
+        Assert.Equal(await GitFixture.Git(second, "rev-parse", "HEAD"), await GitFixture.Git(repo.Bare, "rev-parse", "main"));
+        Assert.Equal(tip, await GitFixture.Git(repo.Bare, "rev-parse", "main^"));
+
+        await GitFixture.Git(second, "remote", "set-url", "--push", "origin", Path.Combine(second, "missing.git"));
+        Assert.Contains("push dry run failed", await workspaces.CheckPublicationAsync(second, CancellationToken.None));
+    }
+
     // L2-096 AC2. Both a previous attempt and the current outbox stay out of git add.
     [IntegrationFact]
     public async Task Published_artifacts_are_excluded_from_git_across_attempts()

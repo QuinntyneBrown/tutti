@@ -115,6 +115,24 @@ public sealed partial class JobWorkspaces(IWorkspaceProvider provider, IProcessR
         return error is null && sha is not null && CommitSha().IsMatch(sha) ? sha.ToLowerInvariant() : null;
     }
 
+    // No ref is published here. Check the fetched branch, so a newer remote tip is not mistaken for denied access.
+    // Do not expose identity data or credential-helper output in the ledger.
+    public async Task<string?> CheckPublicationAsync(string path, CancellationToken ct)
+    {
+        if (await GitAsync(["var", "GIT_AUTHOR_IDENT"], path, ct) is not null)
+            return "Git publication failed: configure the Git author name and email on this computer.";
+        if (await GitAsync(["var", "GIT_COMMITTER_IDENT"], path, ct) is not null)
+            return "Git publication failed: configure the Git committer name and email on this computer.";
+        var (error, lines) = await GitWithOutputAsync(["symbolic-ref", "--quiet", "--short", "HEAD"], path, ct);
+        if (error is not null || lines.LastOrDefault() is not { Length: > 0 } branch)
+            return "Git publication failed: select a branch instead of a detached revision.";
+        if (await GitAsync(["fetch", "--no-tags", "origin"], path, ct) is not null)
+            return "Git publication failed: cannot fetch from origin. Check this computer's network and Git credentials.";
+        if (await GitAsync(["push", "--dry-run", "origin", $"refs/remotes/origin/{branch}:refs/heads/{branch}"], path, ct) is not null)
+            return "Git publication failed: push dry run failed. Check this computer's write access to origin.";
+        return null;
+    }
+
     public const string PushFailed = "Branch push failed: ";
 
     /// <summary>

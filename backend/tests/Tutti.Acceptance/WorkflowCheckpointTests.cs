@@ -46,6 +46,8 @@ public sealed partial class WorkflowTests
         for (var id = 1; id <= 12; id++)
         {
             var draft = store.GetJob(JobId(run, id))!.Draft;
+            Assert.Contains("git:publish", draft.RequiredCapabilities);
+            Assert.Contains("tool:git", draft.RequiredCapabilities);
             Assert.StartsWith("@github-checkpoints\n", draft.Prompt);
             var parts = draft.Prompt.Split("\n@task\n", 2);
             Assert.Equal(2, parts.Length);
@@ -164,6 +166,7 @@ public sealed partial class WorkflowTests
         {
             var child = store.GetJob(task!["jobId"]!.GetValue<Guid>())!.Draft;
             Assert.Equal(prompt, child.Prompt);
+            Assert.Contains("git:publish", child.RequiredCapabilities);
             Assert.Equal([parent], child.DependsOn);
             Assert.Null(child.Repository);
             Assert.False(child.PushBranch);

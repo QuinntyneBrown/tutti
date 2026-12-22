@@ -28,6 +28,10 @@ Software Development defaults to a **public** repository with a kebab-case name.
 
 ### Publishing to GitHub
 
+Update the origin and workers to [235](../issues/235-worker-git-access.md) before starting a new run. Confirm that each computer advertises `git:publish` and `tool:git`. Older workers cannot claim new publication jobs. Existing runs keep their original requirements. Start a new run after upgrading an older origin.
+
+**Use trusted work only.** Publication jobs run built-in Codex with full access to the signed-in user’s files and network. Built-in Claude Code keeps its existing permission mode. Each account needs a Git author and committer identity and permission to push to the intended repository. Never paste credentials into a workflow. Tutti disables interactive Git prompts and sets `TUTTI_NO_DEPLOY=1` for these jobs. For a supplied checkout it checks identity, fetch and a dry-run push before starting the agent. A dry run can detect access problems but cannot prove that a real push will pass branch rules.
+
 Each job pushes a tested change before moving to independent work and before handoff. During longer work the agent checks at least every 15 minutes for changes ready to publish. If tests fail, access is blocked or a conflict needs attention, the agent keeps the work and records the reason. A clean checkout with no changes does not require a new commit. The interval is a check for ready work. There is no background push or guarantee of a new commit every 15 minutes.
 
 The first prompt line `@github-checkpoints` enables the evidence requirement. Put the shared instructions above a separate `@task` line and the assignment below it. Tutti adds the generator's shared instructions to each implementation task. Keep individual prompts at most 6,500 characters so the expanded text fits within 8,192 characters. The 20-task limit still applies. Use a version of Tutti with [checkpoint support](../issues/210-software-development-checkpoints.md) on the originating computer.

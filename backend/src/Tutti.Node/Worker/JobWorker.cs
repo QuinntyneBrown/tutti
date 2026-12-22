@@ -375,8 +375,14 @@ public sealed class JobWorker(
     private AgentProfile? ProfileFor(JobState job)
     {
         var wanted = job.Draft.RequiredCapabilities.FirstOrDefault(c => c.StartsWith("agent:", StringComparison.Ordinal))?["agent:".Length..];
-        var name = wanted ?? settings.Current.Agents.FirstOrDefault(a => agents.StatusOf(a.Name)?.Installed == true)?.Name;
-        return name is not null && agents.StatusOf(name)?.Installed == true ? agents.Find(name) : null;
+        var publish = job.Draft.RequiredCapabilities.Contains(Scheduling.Eligibility.Publish);
+        foreach (var agent in settings.Current.Agents)
+        {
+            if (wanted is not null && wanted != agent.Name) continue;
+            if (agents.StatusOf(agent.Name)?.Installed == true && agents.Find(agent.Name) is { } profile &&
+                (!publish || profile.SupportsPublication)) return profile;
+        }
+        return null;
     }
 
     /// <summary>
@@ -409,6 +415,13 @@ public sealed class JobWorker(
             var profile = settings.Apply(ProfileFor(job) ?? throw new InvalidOperationException("No installed agent for the job."));
             var executable = agents.StatusOf(profile.Name)?.Path ?? throw new InvalidOperationException($"Agent {profile.Name} has no path.");
 
+            var publish = job.Draft.RequiredCapabilities.Contains(Scheduling.Eligibility.Publish);
+            if (publish && (verifying || job.Client is not null || job.RetryOf is { } prior && store.GetJob(prior)?.Client is not null ||
+                job.Draft.Repository is null && !IsWorkflow(job)))
+            {
+                Complete(job, nodeId, JobOutcome.Failed, "Git publication requires an owner-authorized job.", null);
+                return;
+            }
             var workspace = await workspaces.PrepareAsync(job, runToken);
             if (!workspace.Succeeded)
             {
@@ -417,6 +430,12 @@ public sealed class JobWorker(
                 return;
             }
 
+            if (publish && job.Draft.Repository is not null &&
+                await workspaces.CheckPublicationAsync(workspace.Path!, runToken) is { } blocker)
+            {
+                Complete(job, nodeId, JobOutcome.Failed, blocker, null);
+                return;
+            }
             if (agents.StatusOf(profile.Name) is not { Installed: true } ready || ready.Path != executable)
             {
                 Complete(job, nodeId, JobOutcome.Failed, "Agent readiness changed during preparation", null);
@@ -440,9 +459,18 @@ public sealed class JobWorker(
             var artifactDir = ArtifactCollector.Prepare(workspace.Path!);
             var pipe = builtInCodex &&
                 (CodexInput.OverBudget(prompt) || job.Draft.RequiredCapabilities.Contains(CodexInput.Capability));
-            var request = new AgentRunRequest(executable, AgentArguments.Build(profile, pipe ? "-" : prompt, null, workspace.Path!), workspace.Path!, timeout,
-                new Dictionary<string, string?> { [JobOutputReader.EnvironmentVariable] = outputFile, [ArtifactCollector.EnvironmentVariable] = artifactDir },
-                StandardInput: pipe ? prompt : null);
+            var environment = new Dictionary<string, string?>
+            {
+                [JobOutputReader.EnvironmentVariable] = outputFile,
+                [ArtifactCollector.EnvironmentVariable] = artifactDir,
+            };
+            if (publish)
+            {
+                foreach (var (key, value) in JobWorkspaces.GitEnvironment) environment[key] = value;
+                environment["TUTTI_NO_DEPLOY"] = "1";
+            }
+            var request = new AgentRunRequest(executable, AgentArguments.Build(profile, pipe ? "-" : prompt, null, workspace.Path!, publish),
+                workspace.Path!, timeout, environment, StandardInput: pipe ? prompt : null);
             logger.LogInformation("Job {JobId}: starting agent {Agent} in {Workspace}", job.JobId, profile.Name, workspace.Path);
 
             var result = await runner.RunAsync(request, raw =>
@@ -620,8 +648,12 @@ public sealed class JobWorker(
             When you have finished, end your output with a short summary of what you did and what is left to do.
 
             """);
+        if (job.Draft.RequiredCapabilities.Contains(Scheduling.Eligibility.Publish))
+            text.AppendLine("Once the authorized repository exists, before implementation check Git identity, git fetch origin and git push --dry-run " +
+                "to the authorized branch. Stop and report a blocker on failure. Never include credentials. Keep TUTTI_NO_DEPLOY=1. " +
+                "Before publishing, fetch and rebase your own commits on the latest target, run required tests, push normally and verify the remote SHA.");
         if (windowsCodex)
-            text.AppendLine("For browser checks in this Windows sandbox, use the project's tests. " +
+            text.AppendLine("For browser checks on Windows, use the project's tests. " +
                 "Never launch chrome-headless-shell.exe or other Chromium binaries directly. " +
                 "If a browser launch is denied (EPERM or Access is denied), do not retry with other binaries, flags or sandbox settings. " +
                 "Run available static checks and list unverified browser checks. " +

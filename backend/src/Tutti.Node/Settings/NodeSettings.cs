@@ -325,6 +325,8 @@ public sealed class NodeCapabilities(AgentRegistry agents, NodeSettingsStore set
     [
         OperatingSystemCapability,
         .. agents.Capabilities,
+        .. agents.Profiles.Any(p => p.SupportsPublication && agents.StatusOf(p.Name)?.Installed == true) && OnPath("git")
+            ? new[] { Scheduling.Eligibility.Publish } : Array.Empty<string>(),
         .. agents.StatusOf("codex") is { Installed: true } && CodexInput.Supported(agents.Find("codex"))
             ? new[] { CodexInput.Capability } : Array.Empty<string>(),
         .. node.Identity is { } self ? new[] { $"verify:{self.NodeId:N}" } : Array.Empty<string>(),

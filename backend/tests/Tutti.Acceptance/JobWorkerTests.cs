@@ -218,6 +218,93 @@ public class JobWorkerTests
         Assert.EndsWith(job.Draft.Prompt, run.Arguments[^1]);
     }
 
+    // L2-028 AC14, L2-030 AC7. Exercise both Codex transports on a real worker with a scripted git.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Publication_checks_git_before_launch_and_grants_the_worker_access(bool pipe)
+    {
+        await using var node = new TestNode();
+        await ProbeCodex(node, withClaude: false);
+        InstallGit(node);
+        var draft = PublicationDraft();
+        if (pipe) draft["prompt"] = new string('x', CodexInput.ArgumentBudget);
+        var capabilities = node.Services.GetRequiredService<Tutti.Node.Settings.NodeCapabilities>().All;
+        Assert.Contains("git:publish", capabilities);
+        Assert.Equal(JobStatus.Succeeded, (await Finished(node, await Submit(node, draft))).Status);
+        var run = Assert.Single(node.Services.GetRequiredService<FakeAgentRunner>().Runs);
+        Assert.Contains("danger-full-access", run.Arguments);
+        Assert.DoesNotContain("workspace-write", run.Arguments);
+        Assert.Equal(pipe, run.StandardInput != null);
+        Assert.Contains("git push --dry-run", run.StandardInput ?? run.Arguments[^1]);
+        Assert.Equal("1", run.Environment!["TUTTI_NO_DEPLOY"]);
+        Assert.Equal("0", run.Environment["GIT_TERMINAL_PROMPT"]);
+        Assert.Equal("never", run.Environment["GCM_INTERACTIVE"]);
+        var commands = node.Services.GetRequiredService<FakeProcessRunner>().Runs
+            .Where(r => r.FileName == "git").Select(r => string.Join(" ", r.Arguments)).ToList();
+        Assert.Contains("var GIT_AUTHOR_IDENT", commands);
+        Assert.Contains("var GIT_COMMITTER_IDENT", commands);
+        Assert.Contains(commands, cmd => cmd.StartsWith("fetch "));
+        Assert.Equal("push --dry-run origin refs/remotes/origin/main:refs/heads/main", commands.Last());
+        Assert.Equal(JobStatus.Succeeded, (await Finished(node, await Submit(node, Draft()))).Status);
+        Assert.Contains("workspace-write", node.Services.GetRequiredService<FakeAgentRunner>().Runs.Last().Arguments);
+    }
+
+    [Fact]
+    public async Task Publication_only_uses_an_installed_builtin_and_never_prompt_text()
+    {
+        await using var node = new TestNode();
+        await ProbeCodex(node, withClaude: false);
+        Assert.DoesNotContain("git:publish", node.Services.GetRequiredService<Tutti.Node.Settings.NodeCapabilities>().All);
+        InstallGit(node);
+        var draft = PublicationDraft();
+        draft.Remove("requiredCapabilities");
+        draft["prompt"] = "@github-checkpoints\nPush changes.\n@task\nRun tests.";
+        Assert.Equal(JobStatus.Succeeded, (await Finished(node, await Submit(node, draft))).Status);
+        Assert.Contains("workspace-write", Assert.Single(node.Services.GetRequiredService<FakeAgentRunner>().Runs).Arguments);
+        await using var custom = new TestNode();
+        custom.WithSetting("Tutti:Agents:codex:Arguments:0", "{prompt}");
+        await ProbeCodex(custom, withClaude: false);
+        InstallGit(custom);
+        Assert.DoesNotContain("git:publish", custom.Services.GetRequiredService<Tutti.Node.Settings.NodeCapabilities>().All);
+    }
+
+    private static JsonObject PublicationDraft()
+    {
+        var draft = Draft();
+        draft["repository"] = new JsonObject { ["url"] = "https://github.com/example/project.git", ["ref"] = "main" };
+        draft["requiredCapabilities"] = new JsonArray("agent:codex", "git:publish");
+        return draft;
+    }
+
+    private static void InstallGit(TestNode node, string? failure = null)
+    {
+        File.WriteAllText(Path.Combine(node.DataDirectory, "bin", OperatingSystem.IsWindows() ? "git.exe" : "git"), "");
+        node.Services.GetRequiredService<FakeProcessRunner>().Script = (spec, _) =>
+            Task.FromResult(spec.FileName == "git" && spec.Arguments.Contains(failure)
+                ? FakeProcessRunner.Exit(128, "fatal: private helper details")
+                : FakeProcessRunner.Exit(0, spec.Arguments[0] == "symbolic-ref" ? "main" : new string('a', 40)));
+    }
+
+    [Theory]
+    [InlineData("GIT_AUTHOR_IDENT", "author")]
+    [InlineData("GIT_COMMITTER_IDENT", "committer")]
+    [InlineData("fetch", "fetch")]
+    [InlineData("push", "push")]
+    public async Task Publication_reports_git_failure_before_implementation(string failure, string operation)
+    {
+        await using var node = new TestNode();
+        await ProbeCodex(node, withClaude: false);
+        InstallGit(node, failure);
+        Assert.Contains("git:publish", node.Services.GetRequiredService<Tutti.Node.Settings.NodeCapabilities>().All);
+        var job = await Finished(node, await Submit(node, PublicationDraft()));
+        Assert.Equal(JobStatus.Failed, job.Status);
+        Assert.Null(job.StartedAt);
+        Assert.Contains(operation, job.Result!.Summary, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("private helper details", job.Result.Summary);
+        Assert.Empty(node.Services.GetRequiredService<FakeAgentRunner>().Runs);
+    }
+
     // L2-028 AC7, L2-054 AC4
     [Fact]
     public async Task A_failed_Codex_probe_leaves_Claude_available()

@@ -258,8 +258,13 @@ path and restart the node. On Windows use a native `.exe`.
 
 Set each agent's model and timeout independently in **Settings**. A blank
 model uses the profile default, which defers to the CLI for Codex, Antigravity
-and Copilot unless configured otherwise. Codex uses its `workspace-write`
-sandbox. Antigravity runs in auto mode and Copilot uses assisted approval
+and Copilot unless configured otherwise. For Git publication, use an owner
+repository job with `git:publish` or an owner workflow with
+[`@github-checkpoints`](docs/workflows/README.md#publishing-to-github).
+Built-in Codex runs these jobs with `danger-full-access`. This gives the
+agent the signed-in account’s filesystem and network access. Use trusted
+repositories, prompts and computers only. Other Codex jobs keep
+`workspace-write`. Antigravity runs in auto mode and Copilot uses assisted approval
 with file writes allowed. Both request command sandboxing. Check job logs
 for any actions the CLI denied during unattended execution.
 

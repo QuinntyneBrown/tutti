@@ -22,6 +22,14 @@ A node runs jobs by invoking a local agent CLI such as `claude` or `codex`. Befo
 - **`IProcessRunner` / `ProcessRunner`** (`backend/src/Tutti.Node/Adapters/ProcessRunner.cs`) — starts a process with an argument list, streams stdout and stderr lines, and on timeout or cancellation sends SIGTERM (Unix), waits 5 s, then kills the process tree. `IProcessEnvironment` reads environment variables. Tests use `FakeProcessRunner` and `FakeEnvironment`; real-process checks are in the opt-in `Tutti.Integration` project.
 - **`GET /api/node`** — now includes `agents`, the probe result of each profile.
 
+### Git publication
+
+An owner who starts a workflow with `@github-checkpoints` authorizes publication on the computers accepting the work. The planner requires `git:publish` and `tool:git`. Generated jobs inherit both requirements. An owner can also request `git:publish` on a repository job. A client token, prompt text alone or dependency output cannot enable full access.
+
+The worker checks the Git identity, fetches origin and dry-runs a push of the remote tracking branch to its matching branch. Using the fetched revision keeps a concurrent update from turning a clean access check into a stale push. The check never writes a remote ref. The worker reports the failed operation without copying credential helper output. When the workflow prepares its own repository, the agent checks access there before implementation.
+
+At launch, built-in Codex uses `--sandbox danger-full-access` for publication. This grants the CLI the operating system access of the signed-in account. Only use trusted workflows, factory members and repositories. Keep argument handling, standard input, login checks and timeouts intact. Set `TUTTI_NO_DEPLOY=1` and disable interactive Git prompts. The agent checks its own Git access and verifies actual pushes against the remote. Repository rules still govern testing and the destination.
+
 ### Large Codex jobs
 
 The built-in Codex profile can send a complete prompt through standard input. Its worker advertises `input:codex-stdin` when the normal executable and readiness checks pass. A custom argument list keeps its existing transport. Saved model or timeout overrides alone do not change it.

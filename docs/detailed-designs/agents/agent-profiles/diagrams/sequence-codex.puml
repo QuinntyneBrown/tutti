@@ -22,6 +22,13 @@ worker -> registry : Find installed profile (L2-028 AC5, AC6)
 registry --> worker : codex profile and path
 worker -> settings : Apply(profile)
 settings --> worker : effective model and timeout
+opt Owner-authorized Git publication
+  worker -> worker : Check identity, fetch and dry-run push for checkout
+  break Git check failed
+    worker -> worker : Fail with operation name before agent starts
+  end
+  worker -> worker : Use full access and suppress local deployment
+end
 worker -> worker : Include schema and dependency summaries
 alt Built-in input over 24 KiB (L2-028 AC12)
   worker -> args : Build(profile, "-", null, workspace)

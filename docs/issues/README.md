@@ -324,3 +324,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 232 | [Review activities in plans, Gantt charts and time lists](232-cupola-plans.md) | Slice | Open |
 | 233 | [Capture notes and inspect embedded snapshots](233-cupola-notebook.md) | Slice | Open |
 | 234 | [Inspect faults and monitor operational indicators](234-cupola-operations.md) | Slice | Open |
+| 235 | [Let workers commit and push GitHub checkpoints](235-worker-git-access.md) | Slice | Completed |

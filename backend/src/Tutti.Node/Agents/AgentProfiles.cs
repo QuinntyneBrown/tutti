@@ -36,6 +36,9 @@ public sealed record AgentProfile(string Name, IReadOnlyList<string> ArgumentTem
         TimeSpan.FromSeconds(DefaultTimeoutSeconds))
     { OptionalModel = true };
 
+    // L2-028 AC14: an owner may authorize Git access on a specific job. Never rewrite a custom template.
+    internal bool SupportsPublication => CodexInput.Supported(this) || ArgumentTemplate == Claude.ArgumentTemplate;
+
     public static AgentProfile Antigravity { get; } = new(
         "agy",
         ["--sandbox", "--mode", "auto", "--model={model}", "--print", "{prompt}"],
@@ -89,12 +92,14 @@ public static class AgentArguments
     /// Each template entry becomes exactly one argument, with placeholders substituted as literal text,
     /// so a prompt like <c>; rm -rf ~</c> reaches the agent unchanged and never meets a shell.
     /// </summary>
-    public static IReadOnlyList<string> Build(AgentProfile profile, string prompt, string? model, string workspace)
+    public static IReadOnlyList<string> Build(AgentProfile profile, string prompt, string? model, string workspace, bool publish = false)
     {
         model ??= profile.DefaultModel;
         var omitModel = profile.OptionalModel && string.IsNullOrWhiteSpace(model);
         return profile.ArgumentTemplate
             .Where(entry => !omitModel || entry != "--model={model}")
+            .Select(entry => publish && CodexInput.Supported(profile) && entry == "workspace-write"
+                ? "danger-full-access" : entry)
             .Select(entry => entry
                 .Replace("{prompt}", "\u0000P\u0000", StringComparison.Ordinal)
                 .Replace("{model}", model ?? "", StringComparison.Ordinal)

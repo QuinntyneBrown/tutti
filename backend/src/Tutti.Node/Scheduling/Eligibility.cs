@@ -11,6 +11,7 @@ namespace Tutti.Node.Scheduling;
 public static class Eligibility
 {
     public const string Git = "tool:git";
+    public const string Publish = "git:publish";
 
     /// <summary>What a node must have to run the job: its required capabilities, plus <c>tool:git</c> for a repository.</summary>
     public static IReadOnlyList<string> Required(JobDraft draft) =>

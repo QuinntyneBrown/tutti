@@ -40,6 +40,18 @@ public sealed class ClientJobsTests : IAsyncDisposable
         ["prompt"] = prompt ?? $"Export the invoices {Guid.NewGuid()}",
     };
 
+    [Fact]
+    public async Task Publication_cannot_be_enabled_by_a_token_or_a_scratch_job()
+    {
+        var (client, _) = await ClientAsync(_node, "Invoice bot");
+        var owner = await _node.CreateSessionClientAsync();
+        var draft = Draft();
+        draft["requiredCapabilities"] = new JsonArray("git:publish");
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.PostAsJsonAsync("/api/jobs", draft)).StatusCode);
+        draft["repository"] = new JsonObject { ["url"] = "https://github.com/example/project.git" };
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/jobs", draft)).StatusCode);
+    }
+
     private static async Task<JsonElement> PostAsync(HttpClient http, JsonObject draft)
     {
         var response = await http.PostAsJsonAsync("/api/jobs", draft);
