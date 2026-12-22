@@ -71,3 +71,11 @@ When a component is added to the design system, add its Angular component here i
 Use a native number input with unrestricted decimal step. Check badInput before testing for an empty value because browsers can expose an unfinished sign as an empty string. Emit the parse flag separately so the host can display an error and prevent saving. Only commit finite values or an intentional clear. Avoid rewriting equivalent input during editing so a trailing decimal point survives. The host owns range validation and persistence. No API or storage changes.
 
 The [consumer fixture](../../../../frontend/projects/tutti/src/app/number-field.spec.ts) checks model and feedback transitions through the public package.
+
+## Local field choices
+
+[L2-214](../../../specs/L2.md#l2-214-local-field-choices) extends the public forms barrel. FormField supplies label identity, descriptions and invalid state. SuggestionField associates a unique native datalist with the input so cancellation never commits a highlighted choice. LocalDateTime binds the native local string directly. FileField leaves selection with the browser and emits only the first basename or null on change. No network, persistence or timezone service participates.
+
+DestinationPicker projects immutable host nodes into ObjectTree rows. Each level resolves by sibling ID, preserving duplicate IDs in different branches. Append the reason to blocked labels. On activation validate against the current roots and restore the previous selection for blocked or stale paths. Expansion stays independent. Refresh loaded branches on root replacement. Hosts own authorization and reset obsolete paths. See the [consumer fixture](../../../../frontend/projects/tutti/src/app/local-fields.spec.host.html).
+
+![Local field interactions](diagrams/local-fields.png)

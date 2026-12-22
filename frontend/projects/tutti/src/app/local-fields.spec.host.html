@@ -1,0 +1,11 @@
+<tutti-form-row>
+  <tutti-form-field label="Locator"><tutti-text-field /></tutti-form-field>
+  <tutti-form-field label="Computer" help="Type or choose">
+    <tutti-suggestion-field [suggestions]="hosts" [(value)]="computer" />
+  </tutti-form-field>
+</tutti-form-row>
+<tutti-form-field label="Start"><tutti-local-date-time [(value)]="start" /></tutti-form-field>
+<tutti-form-field label="Source"
+  ><tutti-file-field (filenameChange)="name.set($event)"
+/></tutti-form-field>
+<tutti-destination-picker [roots]="roots" [(value)]="path" />

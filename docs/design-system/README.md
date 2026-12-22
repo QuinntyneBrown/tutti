@@ -38,6 +38,10 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 
 | Component | What it is | Variants | States |
 |---|---|---|---|
+| [Suggestion field](components/suggestion-field.html) | Local choices | Suggestion field | free text, suggested |
+| [Local date and time](components/local-date-time.html) | Local choices | Local date and time | set, cleared |
+| [File field](components/file-field.html) | Local choices | File field | selected, empty |
+| [Destination picker](components/destination-picker.html) | Local choices | Destination picker | eligible, blocked |
 | [Number field](components/number-field.html) | Optional numeric quantities | signed decimals | zero, empty, invalid, focus |
 | [Text field](components/text-field.html) | Single-line text, mono for machine values | text, mono, search 32px; sm/md | hover, focus, invalid, disabled |
 | [Textarea](components/textarea.html) | Multi-line text: the prompt and the join code | plain, mono, with counter | focus, invalid, disabled |

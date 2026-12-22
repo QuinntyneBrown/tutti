@@ -1,6 +1,6 @@
 # 214 — Add suggestions, local date and time, files and destination selection
 
-**Status:** Open · **Type:** Slice · **Journey:** n/a · **Effort:** 3 days
+**Status:** Completed · **Type:** Slice · **Journey:** n/a · **Effort:** 3 days
 
 ## Goal
 
@@ -8,7 +8,7 @@ Let people enter a suggested value, choose a date and time, select a local file 
 
 ## Requirements
 
-- To be added (L2-NNN) — define the missing library behaviour during implementation.
+- [L2-214 — Local field choices](../specs/L2.md#l2-214-local-field-choices)
 - [L2-055 — Responsive layouts](../specs/L2.md#l2-055-responsive-layouts)
 - [L2-056 — Accessibility](../specs/L2.md#l2-056-accessibility)
 
@@ -17,6 +17,11 @@ Let people enter a suggested value, choose a date and time, select a local file 
 - [Tutti design system and app shell](../detailed-designs/web-ui/design-system-and-shell/README.md)
 - [Tutti component catalog](../design-system/README.md#components) and [visual examples](../design-system/index.html)
 - Detailed design for the additions is to be written during implementation.
+
+- [Factory fields](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=nYebts8Y4KGQHa4cuTVSVK) and [Object tree](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=u7KCU2HthPnEhGU1o7n3DB) supply existing field and row treatments. Native chooser popups follow browser appearance. No application screen changed.
+- Mocks — [SuggestionField](../mocks/components/suggestion-field.html) · [LocalDateTime](../mocks/components/local-date-time.html) · [FileField](../mocks/components/file-field.html) · [DestinationPicker](../mocks/components/destination-picker.html)
+- Catalog — [SuggestionField](../design-system/components/suggestion-field.html) · [LocalDateTime](../design-system/components/local-date-time.html) · [FileField](../design-system/components/file-field.html) · [DestinationPicker](../design-system/components/destination-picker.html)
+- [Interaction design](../detailed-designs/web-ui/design-system-and-shell/README.md#local-field-choices)
 
 ## Source and dependencies
 
@@ -37,15 +42,15 @@ Let people enter a suggested value, choose a date and time, select a local file 
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI)
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI)
+- [x] 4. HTML mocks match the design (UI)
+- [x] 5. Design system updated (UI)
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
-Track shared library work under Stream C. Review journey impact when implementing this slice.
+Stream C, 3 days. No journey changes. The [public consumer test](../../frontend/projects/tutti/src/app/local-fields.spec.ts) failed on missing exports before implementation and passed afterward. Chromium covered both themes at 320 and 2560 px with reduced motion, fixture keyboard and pointer interaction, and mock and catalog widths.

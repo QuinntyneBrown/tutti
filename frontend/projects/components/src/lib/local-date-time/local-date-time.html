@@ -1,0 +1,10 @@
+<input
+  #control
+  class="local-date-time__input"
+  type="datetime-local"
+  [id]="id"
+  [attr.aria-describedby]="field.describedBy()"
+  [attr.aria-invalid]="field.invalid() ? 'true' : null"
+  [value]="value()"
+  (input)="value.set(control.value)"
+/>

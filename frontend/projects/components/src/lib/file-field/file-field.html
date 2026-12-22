@@ -1,0 +1,9 @@
+<input
+  #control
+  class="file-field__input"
+  type="file"
+  [id]="id"
+  [attr.aria-describedby]="field.describedBy()"
+  [attr.aria-invalid]="field.invalid() ? 'true' : null"
+  (change)="filenameChange.emit(control.files?.[0]?.name ?? null)"
+/>

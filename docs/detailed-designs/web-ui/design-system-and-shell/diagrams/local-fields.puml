@@ -1,0 +1,18 @@
+@startuml
+actor User
+participant "Native input" as Input
+participant "Field" as Field
+participant ObjectTree
+participant DestinationPicker
+participant Host
+User -> Input : edit or choose
+Input -> Field : input / file change
+Field -> Host : string or empty selection
+User -> ObjectTree : activate
+ObjectTree -> DestinationPicker : full path
+alt eligible
+DestinationPicker -> Host : valueChange(path)
+else blocked
+DestinationPicker -> ObjectTree : restore previous path
+end
+@enduml

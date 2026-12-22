@@ -1,0 +1,12 @@
+@use '../form-field/control';
+
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+.file-field__input {
+  @include control.box;
+  box-sizing: border-box;
+  padding-block: var(--space-2);
+}

@@ -1,0 +1,16 @@
+<input
+  #control
+  class="suggestion-field__input"
+  type="text"
+  [id]="id"
+  [attr.aria-describedby]="field.describedBy()"
+  [attr.aria-invalid]="field.invalid() ? 'true' : null"
+  [value]="value()"
+  (input)="value.set(control.value)"
+  [attr.list]="id + '-choices'"
+/>
+<datalist [id]="id + '-choices'">
+  @for (choice of suggestions(); track $index) {
+    <option [value]="choice"></option>
+  }
+</datalist>

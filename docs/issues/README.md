@@ -303,7 +303,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 211 | [Verify the RIMLIGHT Parallel Epics run](211-rimlight-verification.md) | Slice | Open |
 | 212 | [Bring Cupola’s missing Angular components into Tutti’s library and design system](212-epic-cupola-components.md) | Epic | Open |
 | 213 | [Add numeric entry alongside existing Tutti form controls](213-cupola-numeric-field.md) | Slice | Completed |
-| 214 | [Add suggestions, local date and time, files and destination selection](214-cupola-field-types.md) | Slice | Open |
+| 214 | [Add suggestions, local date and time, files and destination selection](214-cupola-field-types.md) | Slice | Completed |
 | 215 | [Add range sliders and palette swatches to the Tutti design system and library](215-cupola-visual-controls.md) | Slice | Open |
 | 216 | [Navigate an object tree and resize its pane](216-cupola-tree.md) | Slice | Completed |
 | 217 | [Compose a resizable Tutti workspace and status strip](217-cupola-shell.md) | Slice | Open |

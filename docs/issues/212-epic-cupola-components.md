@@ -89,10 +89,16 @@ Cupola’s number-field converts raw input to a number or null through an untype
 
 [L2-213 — Numeric form entry](../specs/L2.md#l2-213-numeric-form-entry) · [Public forms](../../frontend/projects/components/src/lib/public-forms.ts) · [Catalog and API](../design-system/components/number-field.html) · [Acceptance test](../../frontend/projects/tutti/src/app/number-field.spec.ts)
 
+### Local field choices (214)
+
+Cupola autocomplete emits editable text. JobPicker chooses multiple jobs, so SuggestionField uses a native list with free entry. LocalDateTime keeps one local string where TextField handles separate dates and times. FileField matches Cupola’s filename or null without reading bytes. The design-only destination choice uses ObjectTree with path validation and inline reasons. Unavailable rows remain navigable to reach children. Keep the simple locator as TextField and composite as FormRow.
+
+[L2-214](../specs/L2.md#l2-214-local-field-choices) · [Public exports](../../frontend/projects/components/src/lib/public-forms.ts) · [Acceptance fixture](../../frontend/projects/tutti/src/app/local-fields.spec.ts) · [SuggestionField](../design-system/components/suggestion-field.html) · [LocalDateTime](../design-system/components/local-date-time.html) · [FileField](../design-system/components/file-field.html) · [DestinationPicker](../design-system/components/destination-picker.html)
+
 ## Child issues
 
 - [x] [213 — Add numeric entry alongside existing Tutti form controls](213-cupola-numeric-field.md) (1 day)
-- [ ] [214 — Add suggestions, local date and time, files and destination selection](214-cupola-field-types.md) (3 days)
+- [x] [214 — Add suggestions, local date and time, files and destination selection](214-cupola-field-types.md) (3 days)
 - [ ] [215 — Add range sliders and palette swatches to the Tutti design system and library](215-cupola-visual-controls.md) (2 days)
 - [x] [216 — Navigate an object tree and resize its pane](216-cupola-tree.md) (3 days)
 - [ ] [217 — Compose a resizable Tutti workspace and status strip](217-cupola-shell.md) (3 days)

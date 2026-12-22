@@ -143,4 +143,12 @@ Legend: ✅ mock exists · ➖ not applicable (reason in manifest) · ❌ missin
 
 <!-- coverage:end -->
 
+[Suggestion field](components/suggestion-field.html)
+
+[Local date and time](components/local-date-time.html)
+
+[File field](components/file-field.html)
+
+[Destination picker](components/destination-picker.html)
+
 [Numeric fields](components/number-field.html) show signed, zero, empty and invalid values. Use the theme switch at phone and desktop widths.

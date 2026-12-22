@@ -1,0 +1,8 @@
+<tutti-object-tree
+  #tree
+  [label]="label()"
+  [roots]="entries()"
+  [resolveChildren]="children"
+  [selectedPath]="value()"
+  (activated)="choose(tree, $event)"
+/>

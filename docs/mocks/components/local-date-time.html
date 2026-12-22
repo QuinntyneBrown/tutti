@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Local date and time — Tutti design system</title>
+<meta name="description" content="Local date and time">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="../../design-system/tokens/tokens.css">
+<link rel="stylesheet" href="../../design-system/assets/components.css">
+<link rel="stylesheet" href="../../design-system/assets/ds.css">
+<link rel="stylesheet" href="../../design-system/assets/object-tree.css">
+</head>
+<body id="top">
+<a class="skip-link" href="#main">Skip to content</a>
+<main id="main" class="ds-main">
+<button class="ds-theme-toggle" type="button">Theme</button>
+<a href="../../design-system/index.html">Tutti design system</a>
+<h1>Local date and time</h1>
+<div class="field" style="max-width:28rem;width:100%;min-width:0">
+<label class="field__label" for="start">Start locally</label>
+<input class="input" id="start" type="datetime-local" value="2026-12-22T09:30">
+<label class="field__label" for="end">End locally</label>
+<input class="input" id="end" type="datetime-local">
+</div>
+<p>Bind value to a local YYYY-MM-DDTHH:mm string. Clearing returns an empty string. The browser localizes display. The host decides which time zone applies.</p>
+</main>
+<script src="../../design-system/assets/ds.js"></script>
+</body></html>
