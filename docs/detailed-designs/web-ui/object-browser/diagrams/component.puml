@@ -1,0 +1,8 @@
+@startuml
+[ObjectTree] --> [Caller]
+[Caller] --> [ObjectBrowser]
+[ObjectBrowser] --> [ButtonGroup]
+[ObjectBrowser] --> [Dialog]
+[Dialog] --> [ObjectView]
+[Dialog] --> [DescriptionList]
+@enduml

@@ -307,7 +307,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 215 | [Add range sliders and palette swatches to the Tutti design system and library](215-cupola-visual-controls.md) | Slice | Open |
 | 216 | [Navigate an object tree and resize its pane](216-cupola-tree.md) | Slice | Completed |
 | 217 | [Compose a resizable Tutti workspace and status strip](217-cupola-shell.md) | Slice | Completed |
-| 218 | [Browse folders and preview selected objects](218-cupola-browse.md) | Slice | Open |
+| 218 | [Browse folders and preview selected objects](218-cupola-browse.md) | Slice | Completed |
 | 219 | [Search objects and annotations from the workspace](219-cupola-search.md) | Slice | Completed |
 | 220 | [Display live and fixed time with clocks and timers](220-cupola-time.md) | Slice | Open |
 | 221 | [Inspect and annotate selected items in Tutti panels](221-cupola-inspectors.md) | Slice | Open |

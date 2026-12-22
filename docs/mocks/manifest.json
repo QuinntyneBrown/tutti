@@ -53,6 +53,25 @@
       ]
     },
     {
+      "id": "object-browser",
+      "kind": "page",
+      "title": "Object browser",
+      "states": [
+        "default",
+        "loading",
+        "empty",
+        "error",
+        "list",
+        "preview",
+        "fallback"
+      ],
+      "requirements": [
+        "L2-218",
+        "L2-055",
+        "L2-056"
+      ]
+    },
+    {
       "id": "object-tree",
       "kind": "page",
       "title": "Object tree",

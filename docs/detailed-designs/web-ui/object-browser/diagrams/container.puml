@@ -1,0 +1,4 @@
+@startuml
+[Workspace] --> [Angular library] : path and presentation
+[Workspace] --> [Folder provider] : authorized read
+@enduml

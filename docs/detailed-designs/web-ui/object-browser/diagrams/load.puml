@@ -1,0 +1,8 @@
+@startuml
+Caller -> Browser : path A
+Browser -> Provider : load A
+Caller -> Browser : path B
+Browser -> Provider : abort A and load B
+Provider --> Browser : B children
+Provider --> Browser : late A ignored
+@enduml

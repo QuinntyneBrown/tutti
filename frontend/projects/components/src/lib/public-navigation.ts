@@ -22,3 +22,4 @@ export * from './object-tree/selectable';
 export * from './splitter/splitter';
 export * from './split-workspace/split-workspace';
 export * from './status-strip/status-strip';
+export * from './object-browser/object-browser';

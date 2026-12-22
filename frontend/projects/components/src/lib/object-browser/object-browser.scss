@@ -1,0 +1,28 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.browse__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--space-3);
+  margin-block-start: var(--space-4);
+}
+
+.browse__card {
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
+.browse__type {
+  display: block;
+  color: var(--color-fg-subtle);
+  font: var(--text-caption);
+}
+
+button[aria-pressed='true'] {
+  box-shadow: inset var(--space-1) 0 var(--color-accent);
+}

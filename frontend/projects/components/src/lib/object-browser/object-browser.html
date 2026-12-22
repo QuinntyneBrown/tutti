@@ -1,0 +1,67 @@
+<tutti-button-group
+  label="Presentation"
+  [options]="options"
+  [value]="presentation()"
+  (valueChange)="$event && presentationChange.emit($event)"
+/>
+
+@if (folder.isLoading()) {
+  <p role="status">Loading folder…</p>
+} @else if (folder.error()) {
+  <p role="alert">Could not load folder.</p>
+  <button tutti-button (click)="folder.reload()">Retry</button>
+} @else if (folder.value(); as children) {
+  @if (!children.length) {
+    <p role="status">This folder is empty.</p>
+  } @else if (presentation() === 'cards') {
+    <div class="browse__cards">
+      @for (item of children; track item.id) {
+        <button
+          type="button"
+          tutti-card
+          interactive
+          class="browse__card"
+          [selected]="selection() === item.id"
+          [attr.aria-pressed]="item.folder ? null : selection() === item.id"
+          (click)="activate(item)"
+        >
+          <strong>{{ item.label }}</strong>
+          <span class="browse__type">{{ item.type }}</span>
+        </button>
+      }
+    </div>
+  } @else {
+    <ul tutti-list>
+      @for (item of children; track item.id) {
+        <li>
+          <button
+            type="button"
+            tutti-list-item
+            interactive
+            [label]="item.label"
+            [meta]="item.type"
+            [attr.aria-pressed]="item.folder ? null : selection() === item.id"
+            (click)="activate(item)"
+          ></button>
+        </li>
+      }
+    </ul>
+  }
+}
+
+<tutti-dialog
+  [open]="!!preview()"
+  [heading]="preview()?.label ?? 'Preview'"
+  (closed)="preview.set(null)"
+>
+  @if (preview(); as item) {
+    @if (views().get(item.type); as view) {
+      <ng-container *ngComponentOutlet="view; inputs: { object: item }" />
+    } @else {
+      <dl tutti-description-list narrow>
+        <div tutti-fact term="Name">{{ item.label }}</div>
+        <div tutti-fact term="Type">{{ item.type }}</div>
+      </dl>
+    }
+  }
+</tutti-dialog>

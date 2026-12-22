@@ -1,0 +1,10 @@
+@startuml
+User -> Browser : activate child
+Browser -> Caller : selected
+Browser -> Dialog : open
+Dialog -> View : bind object
+User -> Dialog : Escape
+Dialog -> Browser : closed
+Browser -> View : destroy
+Dialog -> User : focus opener
+@enduml

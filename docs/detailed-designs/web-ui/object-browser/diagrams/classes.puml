@@ -1,0 +1,11 @@
+@startuml
+class BrowseObject {
+ id: string
+ label: string
+ type: string
+ folder?: boolean
+}
+interface ObjectView
+ObjectView --> BrowseObject : object input
+ObjectBrowser --> ObjectView : views by type
+@enduml

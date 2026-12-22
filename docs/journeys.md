@@ -33,6 +33,8 @@
 
 [217 — Split workspace](issues/217-cupola-shell.md) gives future workspace users independent pane sizing and ordered status updates (3 days, 100% complete). Existing route estimates are unchanged.
 
+[218 — Folder browsing](issues/218-cupola-browse.md) lets users preview a child and return to the selected row or card (3 days, 100% complete). No existing route or estimate changes.
+
 [216 — Object navigation](issues/216-cupola-tree.md) adds tree navigation and pane sizing for future workspaces (3 days, 100% complete). Existing journeys and estimates stay unchanged.
 
 [213 — Numeric entry](issues/213-cupola-numeric-field.md) adds a reusable form control. No screen or journey changes. Effort 1 day, 100% complete.

@@ -1,6 +1,6 @@
 # 218 — Browse folders and preview selected objects
 
-**Status:** Open · **Type:** Slice · **Journey:** n/a · **Effort:** 3 days
+**Status:** Completed · **Type:** Slice · **Journey:** n/a · **Effort:** 3 days
 
 ## Goal
 
@@ -8,7 +8,7 @@ Let users switch presentations, preview an item and return to the same folder an
 
 ## Requirements
 
-- To be added (L2-NNN) — define the missing library behaviour during implementation.
+- [L2-218 — Folder browsing and object previews](../specs/L2.md#l2-218-folder-browsing-and-object-previews)
 - [L2-055 — Responsive layouts](../specs/L2.md#l2-055-responsive-layouts)
 - [L2-056 — Accessibility](../specs/L2.md#l2-056-accessibility)
 
@@ -16,7 +16,8 @@ Let users switch presentations, preview an item and return to the same folder an
 
 - [Tutti design system and app shell](../detailed-designs/web-ui/design-system-and-shell/README.md)
 - [Tutti component catalog](../design-system/README.md#components) and [visual examples](../design-system/index.html)
-- Detailed design for the additions is to be written during implementation.
+- [Magic Patterns · Tutti App](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=xcVrjPPGFALFrqiogNz3dF)
+- [Seven mock states](../mocks/pages/object-browser/default.html) · [Catalog and API](../design-system/components/object-browser.html) · [Detailed design](../detailed-designs/web-ui/object-browser/README.md)
 
 ## Source and dependencies
 
@@ -36,15 +37,15 @@ Let users switch presentations, preview an item and return to the same folder an
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI)
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI)
+- [x] 4. HTML mocks match the design (UI)
+- [x] 5. Design system updated (UI)
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
-Track shared library work under Stream C. Review journey impact when implementing this slice.
+Stream C adds a reusable composition without a new route. The mocks use the standard Tutti shell and show the preview in Dialog over the folder instead of the inline state sample on the design sheet. The [public acceptance fixture](../../frontend/projects/components/src/lib/object-browser/object-browser.spec.ts) failed first on the three missing exports. Chromium checked the built library at 320 and 2560 px in both themes with reduced motion, keyboard, pointer, focus return and axe.
