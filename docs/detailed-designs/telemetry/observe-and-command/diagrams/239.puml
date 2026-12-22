@@ -1,0 +1,16 @@
+@startuml
+title L2-239 Report node health, resources and connected networks
+hide footbox
+autonumber
+box "Operator" #E3F2FD
+participant Station
+end box
+box "Backend · Tutti.Node" #E8F5E9
+participant TelemetryLink
+participant Worker
+end box
+Worker -> TelemetryLink: Cache resource and network readings (L2-239)
+loop 50 ms
+TelemetryLink -> Station: Send groups 1–11, rotate link records
+end
+@enduml

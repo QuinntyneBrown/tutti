@@ -328,7 +328,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 236 | [Observe and command Tutti nodes over UDP](236-epic-node-telemetry.md) | Epic | Open |
 | 237 | [Define bidirectional CCSDS packets over UDP](237-ccsds-udp.md) | Slice | Completed |
 | 238 | [Publish every state message at 20 Hz](238-cyclic-publisher.md) | Slice | Completed |
-| 239 | [Report node health, resources and connected networks](239-node-metrics.md) | Slice | Open |
+| 239 | [Report node health, resources and connected networks](239-node-metrics.md) | Slice | Completed |
 | 240 | [Report current work, timing and results](240-job-metrics.md) | Slice | Open |
 | 241 | [Emit one event per failure occurrence](241-failure-events.md) | Slice | Open |
 | 242 | [Accept one command and reject concurrent requests](242-command-slot.md) | Slice | Completed |

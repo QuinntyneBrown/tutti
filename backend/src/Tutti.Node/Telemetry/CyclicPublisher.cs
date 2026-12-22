@@ -57,7 +57,8 @@ public sealed class CyclicPublisher(TelemetryOptions options, TelemetryLink link
             link.Send(id, capturedMs, new
             {
                 cycle, capturedMs, sampledMs = sample?.SampledMs, ageMs,
-                stale = sample == null || ageMs < 0 || ageMs > sample.ValidMs, data = sample?.Data
+                stale = sample == null || ageMs < 0 || ageMs > sample.ValidMs, data = sample?.Data is Rows rows
+                    ? new { rows.Count, item = rows.At(cycle) } : sample?.Data
             });
         }
     }

@@ -22,6 +22,10 @@ Configure `Tutti:Telemetry:Operators:<name>` with KeyVariable naming an environm
 
 A station gets Accepted then Completed, Failed, Cancelled or TimedOut. Immediate rejections are Invalid, Unauthorized, Expired, Duplicate, Forbidden, Unavailable (journal failure) or Busy. Requests without a usable ID are ignored. The singleton CommandSlot exposes the accepted or last finished command with its ID, name, status and UTC millisecond timestamps. Failed and TimedOut notify observers once. Retain commands.db with the node identity. Each authenticated fresh request consumes one row for the life of the node.
 
+### Report node health, resources and connected networks
+
+MachineSource caches one sample per second outside the send loop. A sample expires after three seconds. Each Interfaces or Peers packet selects one row by cycle modulo row count. An empty set has a null item. Factory and peer projections exclude secrets. Rates use consecutive counters and elapsed time. A first reading, a counter reset or unavailable platform statistics yield null. Interface receive loss measures local discards and errors, not end-to-end delivery. Disk rates refer to process I/O.
+
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |
@@ -29,6 +33,7 @@ A station gets Accepted then Completed, Failed, Cancelled or TimedOut. Immediate
 | L2-237 | L1-030 | The node shall exchange bounded CCSDS packets over configurable UDP endpoints. |
 | L2-238 | L1-030 | The publisher shall send twenty state groups every 50 ms independently of job execution. |
 | L2-242 | L1-030 | The node shall authenticate, authorize and validate commands and admit at most one at a time. |
+| L2-239 | L1-030 | Operators shall see node health, resource utilization, network membership and peer reachability without credentials. |
 
 ## Diagrams
 
@@ -59,3 +64,7 @@ Operators receive a coherent snapshot every 50 ms from each running node.
 Given signed requests from two operators, when one is pending or executing then the other gets Busy immediately and neither ID can execute twice, even after restart.
 
 ![Accept one command and reject concurrent requests](diagrams/242.png)
+
+Operators can identify saturated machines and disconnected peers.
+
+![Report node health, resources and connected networks](diagrams/239.png)

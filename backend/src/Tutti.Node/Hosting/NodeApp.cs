@@ -52,6 +52,9 @@ public static class NodeApp
         builder.Services.AddSingleton<ICommandReceiver>(sp => sp.GetRequiredService<CommandSlot>());
         builder.Services.AddSingleton<TelemetryLink>();
         builder.Services.AddHostedService(sp => sp.GetRequiredService<TelemetryLink>());
+        builder.Services.AddSingleton<MachineSource>();
+        builder.Services.AddSingleton<IStateSource>(sp => sp.GetRequiredService<MachineSource>());
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<MachineSource>());
         builder.Services.AddHostedService<CyclicPublisher>();
         builder.Services.AddSingleton(sp => new LocalSession(sp.GetRequiredService<ISecretStore>()));
         builder.Services.AddSingleton<Tutti.Node.Clients.ClientTokenStore>(); // L2-059: this computer's client tokens
