@@ -426,7 +426,9 @@ public sealed class JobWorker(
             redactor.Refresh();
             var tail = new OutputTail(SummaryLength);
             var dependencies = job.Draft.DependsOn.Select(store.GetJob).OfType<JobState>().ToList();
-            var prompt = Preamble(job, workspace.Path!, dependencies) + job.Draft.Prompt;
+            var builtInCodex = CodexInput.Supported(profile);
+            var prompt = Preamble(job, workspace.Path!, dependencies,
+                windowsCodex: builtInCodex && OperatingSystem.IsWindows()) + job.Draft.Prompt;
             var timeout = TimeoutFor(job, profile);
             JobOutputReader.Prepare(workspace.Path!);
             var outputFile = JobOutputReader.PathIn(workspace.Path!);
@@ -436,7 +438,7 @@ public sealed class JobWorker(
                 return;
             }
             var artifactDir = ArtifactCollector.Prepare(workspace.Path!);
-            var pipe = CodexInput.Supported(profile) &&
+            var pipe = builtInCodex &&
                 (CodexInput.OverBudget(prompt) || job.Draft.RequiredCapabilities.Contains(CodexInput.Capability));
             var request = new AgentRunRequest(executable, AgentArguments.Build(profile, pipe ? "-" : prompt, null, workspace.Path!), workspace.Path!, timeout,
                 new Dictionary<string, string?> { [JobOutputReader.EnvironmentVariable] = outputFile, [ArtifactCollector.EnvironmentVariable] = artifactDir },
@@ -609,7 +611,7 @@ public sealed class JobWorker(
     /// The standard preamble (L2-030): job ID, workspace and the closing-summary instruction, then, for a job with
     /// dependencies, each one's job ID, title, branch and result summary (L2-032 AC5), in the order of <c>dependsOn</c>.
     /// </summary>
-    public static string Preamble(JobState job, string workspace, IReadOnlyList<JobState>? dependencies = null)
+    public static string Preamble(JobState job, string workspace, IReadOnlyList<JobState>? dependencies = null, bool windowsCodex = false)
     {
         var text = new StringBuilder($"""
             You are running as Tutti job {job.JobId} ({job.Draft.Kind.ToString().ToLowerInvariant()}: "{job.Draft.Title}").
@@ -618,6 +620,12 @@ public sealed class JobWorker(
             When you have finished, end your output with a short summary of what you did and what is left to do.
 
             """);
+        if (windowsCodex)
+            text.AppendLine("For browser checks in this Windows sandbox, use the project's tests. " +
+                "Never launch chrome-headless-shell.exe or other Chromium binaries directly. " +
+                "If a browser launch is denied (EPERM or Access is denied), do not retry with other binaries, flags or sandbox settings. " +
+                "Run available static checks and list unverified browser checks. " +
+                "If access denial prevents a required browser check, report the task as blocked.");
         // L2-065: where the answer goes, and for json that it is one JSON value.
         text.Append($"Write your final answer to the file named by the environment variable {JobOutputReader.EnvironmentVariable} ({JobOutputReader.PathIn(workspace)}).");
         if (job.Draft.Output?.Format == OutputFormat.Json) text.Append(" Write exactly one JSON value to it, and nothing else.");

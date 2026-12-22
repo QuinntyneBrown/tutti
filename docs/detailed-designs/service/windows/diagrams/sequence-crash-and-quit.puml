@@ -12,13 +12,26 @@ skinparam class {
 title UML sequence behaviour — Logon, crash and quit — Windows logon task and tray
 
 participant "Task Scheduler" as ts
+box "Frontend — Windows tray" #E0F2FE
 participant "Tutti.Tray" as tray
 participant NodeSupervisor as sup
+end box
+box "Backend — Windows worker" #D1FADF
 participant "Tutti.Node" as node
+participant "Agent" as agent
+participant "Tool" as tool
+end box
 ts -> tray : logon trigger
 tray -> sup : RunAsync
 sup -> node : start (no window, in the job, with StopEvent)
 node -> node : StopEventListener waits on the event
+opt A tool crashes during a run
+  node -> agent : start in the tray's Windows job
+  agent -> tool : launch
+  tool --> agent : exception code without a prompt (L2-031 AC5)
+  agent --> node : output and agent exit code
+end
+== Node crash ==
 note over node : the node crashes
 node --> sup : exit code
 sup -> tray : Restarting

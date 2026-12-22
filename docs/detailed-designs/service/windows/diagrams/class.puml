@@ -24,14 +24,17 @@ class NodeSupervisor {
   +StateChanged : Action<NodeState>
   +RunAsync(stop)
 }
-enum NodeState { Running
-Restarting
-Stopped }
+enum NodeState {
+  Running
+  Restarting
+  Stopped
+}
 class NodeProcess {
-  +Start(exe, stopEvent) : INodeProcess
+  +Start(exe, stopEvent, job) : INodeProcess
 }
 class WindowsJob {
   KILL_ON_JOB_CLOSE
+  DIE_ON_UNHANDLED_EXCEPTION
   +Add(process)
 }
 class TrayContext {
@@ -47,7 +50,8 @@ class ServiceOptions {
 NodeSupervisor ..> INodeProcess
 NodeSupervisor ..> NodeState
 NodeProcess ..|> INodeProcess
-NodeProcess --> WindowsJob
+NodeProcess ..> WindowsJob
+TrayContext *-- WindowsJob
 TrayContext --> NodeSupervisor
 StopEventListener ..> ServiceOptions
 @enduml

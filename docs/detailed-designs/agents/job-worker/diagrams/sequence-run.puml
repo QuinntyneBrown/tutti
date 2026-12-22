@@ -24,6 +24,10 @@ w -> l : JobClaimed(self)
 w -> ws : PrepareAsync(job)
 ws --> w : workspace
 w -> l : JobStarted(self)
+opt Windows and built-in Codex
+  w -> w : Include guidance for blocked browser checks (L2-030 AC6)
+end
+w -> w : Choose argument or standard input for the complete task
 w -> r : RunAsync(preamble + prompt, min(job timeLimitSeconds, profile timeout))
 r -> a : start (argument list)
 loop output

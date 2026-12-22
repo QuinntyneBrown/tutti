@@ -19,6 +19,7 @@ internal sealed class TrayContext : ApplicationContext
     private readonly RegisteredWaitHandle _quitWait;
     private readonly Control _ui = new();
     private readonly StreamWriter? _log = TrayLog.Open();
+    private readonly WindowsJob _job;
     private readonly Task _run;
 
     public TrayContext()
@@ -39,7 +40,8 @@ internal sealed class TrayContext : ApplicationContext
         _quitWait = ThreadPool.RegisterWaitForSingleObject(_quit, (_, _) => _ui.BeginInvoke(Quit), null, Timeout.Infinite, true);
         var stopEvent = $@"Local\Tutti.Node.Stop.{Environment.ProcessId}";
         var node = Path.Combine(AppContext.BaseDirectory, "Tutti.Node.exe");
-        var supervisor = new NodeSupervisor(() => NodeProcess.Start(node, stopEvent), TimeProvider.System, Log);
+        _job = new WindowsJob(Log);
+        var supervisor = new NodeSupervisor(() => NodeProcess.Start(node, stopEvent, _job), TimeProvider.System, Log);
         supervisor.StateChanged += state => _ui.BeginInvoke(() => Show(state switch
         {
             NodeState.Running => $"Tutti is running at {_address}",
@@ -83,6 +85,7 @@ internal sealed class TrayContext : ApplicationContext
             _quit.Dispose();
             _icon.Dispose();
             _ui.Dispose();
+            _job.Dispose();
             _log?.Dispose();
         }
         base.Dispose(disposing);

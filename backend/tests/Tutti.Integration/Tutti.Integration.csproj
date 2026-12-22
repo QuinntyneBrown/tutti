@@ -20,6 +20,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Tutti.Node\Tutti.Node.csproj" />
+    <ProjectReference Include="..\..\src\Tutti.Service\Tutti.Service.csproj" />
+    <!-- Exercise the tray's process adapter without loading Windows Forms in the test host. -->
+    <Compile Include="..\..\src\Tutti.Tray\NodeProcess.cs" Link="NodeProcess.cs" />
   </ItemGroup>
 
 </Project>

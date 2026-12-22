@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
 using Tutti.Service;
 
 namespace Tutti.Tray;
@@ -10,7 +11,6 @@ namespace Tutti.Tray;
 /// </summary>
 internal sealed class NodeProcess : INodeProcess
 {
-    private static readonly WindowsJob Job = new();
     private readonly Process _process;
     private readonly EventWaitHandle _stop;
 
@@ -21,7 +21,7 @@ internal sealed class NodeProcess : INodeProcess
         Exited = WaitAsync();
     }
 
-    public static INodeProcess Start(string executable, string stopEvent)
+    public static INodeProcess Start(string executable, string stopEvent, WindowsJob job)
     {
         var stop = new EventWaitHandle(false, EventResetMode.ManualReset, stopEvent);
         stop.Reset();
@@ -33,7 +33,7 @@ internal sealed class NodeProcess : INodeProcess
         };
         info.ArgumentList.Add($"--Tutti:Service:StopEvent={stopEvent}");
         var process = Process.Start(info) ?? throw new InvalidOperationException($"Could not start {executable}");
-        Job.Add(process);
+        job.Add(process);
         return new NodeProcess(process, stop);
     }
 
@@ -60,35 +60,48 @@ internal sealed class NodeProcess : INodeProcess
     }
 }
 
-/// <summary>A job object with <c>JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE</c>: its processes end when the tray's handle closes.</summary>
-internal sealed partial class WindowsJob
+/// <summary>Keep the node and its descendants unattended and end the tree when the tray closes.</summary>
+internal sealed class WindowsJob : IDisposable
 {
-    private readonly IntPtr _handle;
+    private const uint JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x2000;
+    private const uint JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION = 0x0400;
+    private readonly SafeFileHandle _handle;
+    private readonly Action<string> _log;
 
-    public WindowsJob()
+    public WindowsJob(Action<string> log)
     {
+        _log = log;
         _handle = CreateJobObject(IntPtr.Zero, null);
-        var info = new JOBOBJECT_EXTENDED_LIMIT_INFORMATION { BasicLimitInformation = { LimitFlags = 0x2000 } };
-        var size = Marshal.SizeOf<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>();
-        var pointer = Marshal.AllocHGlobal(size);
-        try
+        if (_handle.IsInvalid)
         {
-            Marshal.StructureToPtr(info, pointer, false);
-            SetInformationJobObject(_handle, 9 /* JobObjectExtendedLimitInformation */, pointer, (uint)size);
+            log($"Could not create the Windows job (error {Marshal.GetLastWin32Error()})");
+            return;
         }
-        finally { Marshal.FreeHGlobal(pointer); }
+        // CreateNoWindow hides consoles, but a fault in an agent's tool can still prompt the owner to debug it.
+        var info = new JOBOBJECT_EXTENDED_LIMIT_INFORMATION
+        {
+            BasicLimitInformation = { LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION }
+        };
+        if (!SetInformationJobObject(_handle, 9 /* JobObjectExtendedLimitInformation */, in info, (uint)Marshal.SizeOf(info)))
+            log($"Could not apply the Windows job crash and shutdown policies (error {Marshal.GetLastWin32Error()})");
     }
 
-    public void Add(Process process) => AssignProcessToJobObject(_handle, process.Handle);
+    public void Add(Process process)
+    {
+        if (!_handle.IsInvalid && !AssignProcessToJobObject(_handle, process.SafeHandle))
+            _log($"Could not add Tutti.Node to the Windows job (error {Marshal.GetLastWin32Error()})");
+    }
 
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
-    private static extern IntPtr CreateJobObject(IntPtr attributes, string? name);
+    public void Dispose() => _handle.Dispose();
 
-    [DllImport("kernel32.dll")]
-    private static extern bool SetInformationJobObject(IntPtr job, int infoClass, IntPtr info, uint length);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern SafeFileHandle CreateJobObject(IntPtr attributes, string? name);
 
-    [DllImport("kernel32.dll")]
-    private static extern bool AssignProcessToJobObject(IntPtr job, IntPtr process);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool SetInformationJobObject(SafeFileHandle job, int infoClass, in JOBOBJECT_EXTENDED_LIMIT_INFORMATION info, uint length);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool AssignProcessToJobObject(SafeFileHandle job, SafeProcessHandle process);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct JOBOBJECT_BASIC_LIMIT_INFORMATION

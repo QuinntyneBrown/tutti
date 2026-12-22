@@ -36,7 +36,9 @@ On Windows the node runs while the user is signed in, in their own session, as t
     - It logs to `%LOCALAPPDATA%\Tutti\tray.log`.
   - **`NodeProcess`**:
     - It starts `Tutti.Node.exe` with no window, passing `--Tutti:Service:StopEvent=Local\Tutti.Node.Stop.<tray pid>`.
-    - The node runs inside a job object with `KILL_ON_JOB_CLOSE`. If the tray ends, even when it is killed, the node and its agents end too, so no node is ever left without its tray. A later start of the tray would otherwise fail on the instance lock.
+    - The tray places the node in a Windows job object. Its [limit flags](https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-jobobject_basic_limit_information) apply to the node, agents and their tools. `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` still ends the tree when the tray exits, releasing the instance lock.
+    - `JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION` lets a faulting process exit with its exception code without a desktop prompt when no debugger is attached. Only the faulting process exits. An agent can report a tool failure and continue. If the agent itself exits unsuccessfully, the [worker](../../agents/job-worker/README.md) records the failure as usual. The tray keeps its own error mode and leaves machine settings alone.
+    - `TrayContext` owns one job handle across restarts. If Windows rejects job creation, configuration or node assignment, the tray records the Windows error code in `tray.log` and continues supervising the node.
 - **`Tutti.Service`** (`backend/src/Tutti.Service`, plain `net10.0`, unit-tested on every platform):
   - **`NodeSupervisor`**:
     - It starts the node again 2 s after any exit it did not ask for (L2-041 AC1). After 5 starts within a minute it waits a minute instead, so a broken install does not spin.
@@ -52,6 +54,7 @@ On Windows the node runs while the user is signed in, in their own session, as t
 
 | L2 ID | Refines (L1) | Requirement |
 | --- | --- | --- |
+| [L2-031 AC5](../../../specs/L2.md#l2-031-run-in-the-users-session) | [L1-008](../../../specs/L1.md#l1-008-agent-execution-on-a-node) | The Windows tray shall keep unhandled exceptions in the node's process tree from prompting the signed-in user to terminate or debug a program. |
 | [`L2-031`](../../../specs/L2.md#l2-031-run-in-the-users-session) | [`L1-008`](../../../specs/L1.md#l1-008-agent-execution-on-a-node) | The node runs as the signed-in user, inside that user's session (Windows: a per-user logon task), so agent CLIs and `git` use the user's credential helpers without prompts. AC4: the installer adds the `Tutti mesh` firewall rule, asking for approval only for that. |
 | [`L2-041`](../../../specs/L2.md#l2-041-background-service-lifecycle) | [`L1-013`](../../../specs/L1.md#l1-013-node-runtime-and-hosting) | AC1: a killed node is restarted within 10 s and announces again. AC2: a stop requested by the tray is the graceful stop. |
 | [`L2-042`](../../../specs/L2.md#l2-042-local-web-host) | [`L1-013`](../../../specs/L1.md#l1-013-node-runtime-and-hosting) | The node shows its URL in its tray entry. |
@@ -78,7 +81,7 @@ The supervisor sees the node only through `INodeProcess`, which the tests fake.
 
 ### Logon, crash and quit
 
-A crash costs the user about 2 s. Quit and uninstall both go through the node's graceful stop.
+A tool crash returns control to the agent. A node crash triggers a restart after about 2 s. Quit and uninstall both go through the node's graceful stop.
 
 ![Logon, crash and quit — Windows logon task and tray](diagrams/sequence-crash-and-quit.png)
 

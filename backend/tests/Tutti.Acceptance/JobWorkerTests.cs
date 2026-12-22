@@ -149,6 +149,35 @@ public class JobWorkerTests
     }
 
 
+    // L2-030 AC6. Keep the task and sandbox intact on both Codex input paths.
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task Only_builtin_Windows_Codex_gets_browser_failure_guidance(bool custom, bool pipe)
+    {
+        await using var node = new TestNode();
+        if (custom) node.WithSetting("Tutti:Agents:codex:Arguments:0", "{prompt}");
+        await ProbeCodex(node, withClaude: false);
+        var draft = Draft("Build HTML mocks");
+        var task = "Check the layout. " + new string('x', pipe ? CodexInput.ArgumentBudget : 10);
+        draft["prompt"] = task;
+        Assert.Equal(JobStatus.Succeeded, (await Finished(node, await Submit(node, draft))).Status);
+        var run = Assert.Single(node.Services.GetRequiredService<FakeAgentRunner>().Runs);
+        Assert.Equal(pipe, run.StandardInput != null);
+        var input = run.StandardInput ?? run.Arguments[^1];
+        Assert.EndsWith("Task:\n\n" + task, input);
+        if (!custom) Assert.Contains("workspace-write", run.Arguments);
+        if (OperatingSystem.IsWindows() && !custom)
+        {
+            Assert.Contains("chrome-headless-shell", input);
+            Assert.Contains("do not retry", input);
+            Assert.Contains("static checks", input);
+            Assert.Contains("If access denial prevents a required browser check, report the task as blocked.", input);
+        }
+        else Assert.DoesNotContain("chrome-headless-shell", input);
+    }
+
     // L2-028 AC6
     [Fact]
     public async Task Codex_can_be_requested_alongside_Claude_with_independent_settings()
