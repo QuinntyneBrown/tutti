@@ -28,6 +28,16 @@ function sandbox(isActive = 'active') {
   writeFileSync(path.join(app, 'Tutti.Node'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
   writeFileSync(path.join(bin, 'systemctl'),
     `#!/bin/sh\necho "$*" >> "${posix(path.join(root, 'calls.log'))}"\n[ "$2" = "is-active" ] && echo ${isActive}\nexit 0\n`, { mode: 0o755 });
+  if (process.platform === 'win32') {
+    // Git Bash may have no group mapping for a Windows account.
+    writeFileSync(path.join(bin, 'id'), `#!/bin/sh
+case "$1" in
+  -un) echo tester ;;
+  -gn) echo testers ;;
+  *) exec /usr/bin/id "$@" ;;
+esac
+`, { mode: 0o755 });
+  }
   const env = { ...process.env, HOME: posix(root), XDG_CONFIG_HOME: posix(path.join(root, 'config')), XDG_DATA_HOME: posix(path.join(root, 'data')), TUTTI_ACTIVE_TIMEOUT: '1', TUTTI_ALLOW_SUDO: '0', TUTTI_HOSTS_FILE: posix(path.join(root, 'hosts')), TUTTI_SYSTEMD_DIR: posix(path.join(root, 'systemd')), TUTTI_CA_TRUST_DIR: posix(path.join(root, 'ca')) };
   // Git Bash would otherwise turn OpenSSL's /CN= subject into a drive path.
   if (process.platform === 'win32') env.MSYS2_ARG_CONV_EXCL = '/CN=';

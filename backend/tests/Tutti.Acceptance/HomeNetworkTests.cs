@@ -22,15 +22,33 @@ public class HomeNetworkTests
     private static TestNode Mac(string? wifi = "Harbour Labs 5G", string localHostName = "Quinns-Mac", params NetworkInterfaceInfo[] interfaces)
     {
         var node = new TestNode().WithInterfaces(interfaces.Length > 0 ? interfaces : [Vpn, Bridge, WiFi, Loopback]);
+        var ssid = interfaces.Length == 0 || interfaces.Contains(WiFi) ? wifi : null;
         node.Services.GetRequiredService<FakeProcessRunner>().Script = (spec, _) => Task.FromResult(Path.GetFileName(spec.FileName) switch
         {
             "scutil" when spec.Arguments.SequenceEqual(["--get", "LocalHostName"]) => FakeProcessRunner.Exit(0, localHostName),
+            "netsh" when spec.Arguments.SequenceEqual(["wlan", "show", "interfaces"]) =>
+                FakeProcessRunner.Exit(0, $"    SSID : {ssid ?? "<redacted>"}"),
+            "iwgetid" when spec.Arguments.SequenceEqual(["-r"]) => FakeProcessRunner.Exit(0, ssid ?? ""),
+            "nmcli" => FakeProcessRunner.Exit(0),
             "ipconfig" when spec.Arguments.SequenceEqual(["getsummary", "en0"]) && wifi is not null =>
                 FakeProcessRunner.Exit(0, "<dictionary> {", "  InterfaceType : WiFi", $"  SSID : {wifi}", "}"),
             "ipconfig" => FakeProcessRunner.Exit(0, "<dictionary> {", "  InterfaceType : WiFi", "  SSID : <redacted>", "}"),
             _ => FakeProcessRunner.Exit(0, "fake 1.0.0"),
         });
         return node;
+    }
+
+    [Theory]
+    [InlineData("Harbour Labs 5G")]
+    [InlineData(null)]
+    public async Task Network_fixture_uses_the_same_wifi_on_each_host(string? wifi)
+    {
+        await using var node = Mac(wifi);
+        var reader = new Tutti.Node.Settings.WifiReader(node.Services.GetRequiredService<FakeProcessRunner>(),
+            node.Services.GetRequiredService<INetworkInterfaces>());
+        foreach (var platform in new[] { Tutti.Node.Settings.WifiPlatform.Windows, Tutti.Node.Settings.WifiPlatform.MacOS,
+                     Tutti.Node.Settings.WifiPlatform.Linux })
+            Assert.Equal(wifi, await reader.ReadAsync(platform, default));
     }
 
     /// <summary>A device on the home network, as the gateway passes its requests on (L2-076): marked, with its address.</summary>

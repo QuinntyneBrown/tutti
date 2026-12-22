@@ -17,6 +17,7 @@ const skip = process.platform !== 'win32' ? 'the installer builds Windows paths 
 // Stubs shadow the ScheduledTasks cmdlets (a function wins over a cmdlet) and log each call.
 const stubs = (log, root) => `
 $global:TuttiLog = '${log.replaceAll("'", "''")}'
+$env:TUTTI_APP_DIR = '${path.join(root, 'app').replaceAll("'", "''")}'
 $env:TUTTI_DATA_DIR = '${path.join(root, 'data').replaceAll("'", "''")}'
 $env:TUTTI_HOSTS_FILE = '${path.join(root, 'hosts').replaceAll("'", "''")}'
 function global:Test-TuttiCaTrusted([string]$CaCertPath) { $true }
@@ -104,8 +105,12 @@ test('install.ps1 -App installs and -Uninstall removes the task but keeps the da
   const s = sandbox();
   const installed = ps(`${stubs(s.log, s.root)}; & '${installer}' -App '${s.app}'`);
   assert.equal(installed.status, 0, installed.stderr);
+  const gateway = path.join(s.app, 'gateway');
+  mkdirSync(gateway, { recursive: true });
+  writeFileSync(path.join(gateway, 'fixture'), 'temporary gateway');
   const removed = ps(`${stubs(s.log, s.root)}; & '${installer}' -Uninstall`);
   assert.equal(removed.status, 0, removed.stderr);
+  assert.ok(!existsSync(gateway), 'uninstall removes the sandbox gateway');
   assert.deepEqual(s.calls().slice(-4), ['quit tray', 'get Tutti Node', 'stop Tutti Node', 'unregister Tutti Node']);
   assert.match(removed.stdout, /Your data stays in/);
 });

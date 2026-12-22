@@ -10,16 +10,12 @@ namespace Tutti.Acceptance;
 /// </summary>
 public sealed class TuttiCertificateTests : IAsyncDisposable
 {
-    private readonly TestNode _node = new();
-    private readonly TestAuthority _authority = new();
+    private DocsNode? _docs;
     private readonly string _folder = Directory.CreateTempSubdirectory("tutti-cacert-").FullName;
-    private TlsProxy? _tls;
 
     public async ValueTask DisposeAsync()
     {
-        if (_tls is not null) await _tls.DisposeAsync();
-        _authority.Dispose();
-        await _node.DisposeAsync();
+        if (_docs is not null) await _docs.DisposeAsync();
         try { Directory.Delete(_folder, recursive: true); } catch (IOException) { }
     }
 
@@ -28,10 +24,9 @@ public sealed class TuttiCertificateTests : IAsyncDisposable
 
     private async Task<(string Url, string Token)> StartAsync(string certificateFor = "localhost")
     {
-        var http = _node.OnRealPort();
-        var (token, _) = await TokenAsync(_node, "Laptop CLI");
-        _tls = new TlsProxy(http, _authority.Issue(certificateFor));
-        return (_tls.Address(), token);
+        _docs = await DocsNode.StartAsync(certificateFor);
+        var (token, _) = await TokenAsync(_docs.Node, "Laptop CLI");
+        return (_docs.Url, token);
     }
 
     private Task<TuttiCliTests.Run> TuttiAsync(string token, string url, string[] args, string? caCertVariable = null)
@@ -56,8 +51,8 @@ public sealed class TuttiCertificateTests : IAsyncDisposable
     public async Task With_the_authority_in_PEM_or_DER_by_option_or_variable_it_succeeds()
     {
         var (url, token) = await StartAsync();
-        _authority.Write(_folder, "tutti-ca.pem");
-        var der = _authority.Write(_folder, "tutti-ca.crt", der: true);
+        _docs!.Authority.Write(_folder, "tutti-ca.pem");
+        var der = _docs!.Authority.Write(_folder, "tutti-ca.crt", der: true);
 
         var pem = await TuttiAsync(token, url, ["jobs", "--cacert", "tutti-ca.pem"]);
         Assert.True(pem.Exit == 0, pem.Err);
@@ -75,7 +70,7 @@ public sealed class TuttiCertificateTests : IAsyncDisposable
     public async Task The_option_wins_over_the_variable()
     {
         var (url, token) = await StartAsync();
-        _authority.Write(_folder, "tutti-ca.pem");
+        _docs!.Authority.Write(_folder, "tutti-ca.pem");
         using var other = new TestAuthority("Someone else's CA");
         var wrong = other.Write(_folder, "other-ca.pem");
 
@@ -110,7 +105,7 @@ public sealed class TuttiCertificateTests : IAsyncDisposable
     public async Task A_certificate_from_the_trusted_authority_for_another_host_name_exits_5()
     {
         var (url, token) = await StartAsync(certificateFor: "other-mac.local");
-        _authority.Write(_folder, "tutti-ca.pem");
+        _docs!.Authority.Write(_folder, "tutti-ca.pem");
 
         var run = await TuttiAsync(token, url, ["jobs", "--cacert", "tutti-ca.pem"]);
 

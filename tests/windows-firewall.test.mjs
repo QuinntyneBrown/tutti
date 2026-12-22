@@ -21,6 +21,7 @@ const node = 'C:\\Users\\ada\\AppData\\Local\\Programs\\Tutti\\Tutti.Node.exe';
 // as Windows does when the user says no.
 const stubs = (log, root = path.dirname(log)) => `
 $global:TuttiLog = '${log.replaceAll("'", "''")}'
+$env:TUTTI_APP_DIR = '${path.join(root, 'app').replaceAll("'", "''")}'
 $env:TUTTI_DATA_DIR = '${path.join(root, 'data').replaceAll("'", "''")}'
 $env:TUTTI_HOSTS_FILE = '${path.join(root, 'hosts').replaceAll("'", "''")}'
 function global:Test-TuttiCaTrusted([string]$CaCertPath) { $true }
@@ -125,8 +126,12 @@ test('install.ps1 -App installs the task and then the rule; -Uninstall removes b
   const viaUac = after.includes('elevate RunAs') && readFileSync(`${s.log}.cmd`, 'utf8').includes(path.join(s.app, 'Tutti.Node.exe'));
   assert.ok(direct || viaUac, after.join('\n'));
 
+  const gateway = path.join(s.app, 'gateway');
+  mkdirSync(gateway, { recursive: true });
+  writeFileSync(path.join(gateway, 'fixture'), 'temporary gateway');
   const removed = ps(`${stubs(s.log)}; & '${installer}' -Uninstall`, { TUTTI_TEST_RULE: 'present' });
   assert.equal(removed.status, 0, removed.stderr);
+  assert.ok(!existsSync(gateway), 'uninstall removes the sandbox gateway');
   const all = s.calls();
   assert.deepEqual(all.slice(after.length, after.length + 3), ['quit tray', 'stop Tutti Node', 'unregister Tutti Node']);
   assert.ok(all.at(-1) === 'remove Tutti mesh' || (all.at(-1) === 'elevate RunAs' && /Remove-NetFirewallRule/.test(readFileSync(`${s.log}.cmd`, 'utf8'))), all.join('\n'));

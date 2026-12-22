@@ -32,7 +32,7 @@ public sealed class DocsNode : IAsyncDisposable
 
     public FakeAgentRunner Agent => Node.Services.GetRequiredService<FakeAgentRunner>();
 
-    public static async Task<DocsNode> StartAsync()
+    public static async Task<DocsNode> StartAsync(string certificateFor = "localhost")
     {
         var docs = new DocsNode();
         try
@@ -40,7 +40,7 @@ public sealed class DocsNode : IAsyncDisposable
             docs.NodeUrl = docs.Node.OnRealPort();
             await docs.Node.InstallFakeAgentAsync();
             docs.Authority.Write(docs.Folder, "tutti-ca.pem");
-            var (certificate, key) = docs.Authority.WriteServer("localhost", docs.Folder);
+            var (certificate, key) = docs.Authority.WriteServer(certificateFor, docs.Folder);
             await docs.StartGatewayAsync(certificate, key);
             return docs;
         }

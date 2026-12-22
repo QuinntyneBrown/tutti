@@ -177,7 +177,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 084 | [Steady the ledger replication acceptance tests](084-flaky-ledger-replication-tests.md) | Slice | Completed |
 | 085 | [Final visual parity pass against Magic Patterns](085-ui-parity-pass.md) | Slice | Completed |
 | 086 | [Remaining visual differences from Magic Patterns](086-remaining-ui-parity-differences.md) | Slice | Completed |
-| 087 | [Remaining to-dos at wrap-up](087-wrap-up-todos.md) | Slice | Open |
+| 087 | [Remaining to-dos at wrap-up](087-wrap-up-todos.md) | Slice | Completed |
 | 088 | [Install Tutti on this Mac at https://tutti.local](088-local-install-tutti-local.md) | Slice | Completed |
 | 089 | [New job does nothing in a tab opened before a redeploy](089-new-job-dead-after-redeploy.md) | Slice | Completed |
 | 090 | [Accept jobs and Save fail in a tab opened before the node restarted](090-settings-fail-after-node-restart.md) | Slice | Completed |

@@ -104,3 +104,17 @@ flowchart LR
 ```
 
 Check drive letters, UNC paths, POSIX case sensitivity and the install/uninstall cycle with real certificate creation and a simulated systemd service.
+
+### Windows fixture isolation (087, L2-057 AC10)
+
+Use the temporary application folder for both `-App` and the uninstall default `TUTTI_APP_DIR`. Seed a gateway file and assert cleanup there. Git Bash runs systemd tests under simulated Unix user and group names when the Windows account has no POSIX group. Match each Wi-Fi reader command against the same simulated interface. Exercise the CLI against the existing DocsNode loopback gateway with a selectable certificate name. Its test CA writes PEM files in the test directory, avoiding private key import on Windows.
+
+```mermaid
+flowchart LR
+    A[Windows installer tests] --> B[Temporary app and gateway]
+    C[Network API checks] --> D[Fake ipconfig, netsh or iwgetid]
+    E[CLI certificate checks] --> F[DocsNode gateway]
+    F --> G[Temporary certificate and key]
+```
+
+The Windows runs reproduced failures in the wrong uninstall directory, group lookup, missing SSID and PKCS#12 import. Keep all original trust, hostname and uninstall assertions.
