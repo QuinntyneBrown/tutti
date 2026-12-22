@@ -1,0 +1,42 @@
+<tutti-text-field
+  search
+  ariaLabel="Search objects and annotations"
+  placeholder="Search objects and annotations"
+  autocomplete="off"
+  [value]="query()"
+  (valueChange)="query.set($event); open.set(true)"
+  (focusin)="open.set(true)"
+  (touch)="open.set(false)"
+  (keydown)="onKeydown($event)"
+/>
+<p role="status" [class]="message() && !rows().length ? 'workspace-search__panel workspace-search__message' : 'visually-hidden'">{{ message() }}</p>
+@if (rows().length) {
+  <ul
+    tutti-list
+    class="workspace-search__panel"
+    role="listbox"
+    aria-label="Workspace results"
+    [id]="listId"
+    (mousedown)="$event.preventDefault()"
+  >
+    @for (row of rows(); track $index) {
+      <li
+        #option
+        class="workspace-search__option"
+        role="option"
+        [id]="listId + '-' + $index"
+        [attr.aria-selected]="active() === $index"
+        (click)="choose(row.hit)"
+      >
+        <span class="workspace-search__meta">
+          @if (row.hit.kind === 'object') {
+            Object · <span class="workspace-search__target">{{ row.hit.id }}</span>
+          } @else {
+            Annotation · <span class="workspace-search__target">{{ row.hit.objectId }}</span>
+          }
+        </span>
+        <span>{{ row.before }}@if (row.match) {<mark class="workspace-search__match">{{ row.match }}</mark>}{{ row.after }}</span>
+      </li>
+    }
+  </ul>
+}

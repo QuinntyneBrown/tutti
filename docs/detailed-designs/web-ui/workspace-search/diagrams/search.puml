@@ -1,0 +1,32 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor User
+box "Frontend — Tutti components" #E0F2FE
+  participant WorkspaceSearch as Search
+end box
+box "Frontend — Host application" #D1FADF
+  participant Workspace as Host
+end box
+User -> Search : Type "inv"
+Search -> Host : After 250 ms, request "inv" (L2-114)
+User -> Search : Edit to "invoice"
+Search -> Search : Abort earlier request and hide old rows
+Host --> Search : Late response for "inv"
+Search -> Search : Ignore obsolete response
+alt Clear, Escape or blur
+  Search --> User : Close without choosing
+else Still active after 250 ms
+  Search -> Host : Request "invoice"
+  alt Success
+    Host --> Search : Authorised results
+    Search --> User : Options or no matches
+  else Failure
+    Host --> Search : Error
+    Search --> User : Announce retry guidance (L2-056)
+  end
+end
+@enduml

@@ -2,6 +2,12 @@
   "$comment": "Foreground/background token pairs checked by scripts/check_contrast.py. 4.5:1 is WCAG 2.2 AA for normal text (1.4.3); 3:1 is AA for large text, UI component edges and focus indicators (1.4.11).",
   "pairs": [
     {
+      "fg": "--color-focus-ring",
+      "bg": "--color-bg-subtle",
+      "min": 3,
+      "note": "workspace search active row indicator"
+    },
+    {
       "fg": "--color-fg-default",
       "bg": "--color-bg-canvas",
       "min": 4.5,

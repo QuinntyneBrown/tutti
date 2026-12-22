@@ -593,6 +593,25 @@
         "L2-109",
         "L2-111"
       ]
+    },
+    {
+      "id": "workspace-search",
+      "kind": "page",
+      "title": "Workspace search",
+      "states": [
+        "default",
+        "select",
+        "empty",
+        "loading",
+        "no-results",
+        "error",
+        "off"
+      ],
+      "requirements": [
+        "L2-114",
+        "L2-055",
+        "L2-056"
+      ]
     }
   ]
 }

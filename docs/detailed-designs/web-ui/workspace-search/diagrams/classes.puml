@@ -1,0 +1,31 @@
+@startuml
+title Workspace search contract
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+class WorkspaceSearch {
+  +provider: WorkspaceSearchProvider
+  +chosen: OutputEmitterRef<WorkspaceSearchResult>
+  #active: WritableSignal<number>
+  #choose(result: WorkspaceSearchResult)
+}
+interface WorkspaceSearchProvider {
+  +call(term: string, signal: AbortSignal): Promise<readonly WorkspaceSearchResult[]>
+}
+abstract class WorkspaceSearchResult <<union>> {
+  id: string
+}
+class "kind = object" as ObjectHit {
+  name: string
+}
+class "kind = annotation" as NoteHit {
+  text: string
+  objectId: string
+}
+WorkspaceSearch --> WorkspaceSearchProvider
+WorkspaceSearch ..> WorkspaceSearchResult : emits
+WorkspaceSearchProvider ..> WorkspaceSearchResult : returns
+WorkspaceSearchResult <|-- ObjectHit
+WorkspaceSearchResult <|-- NoteHit
+@enduml

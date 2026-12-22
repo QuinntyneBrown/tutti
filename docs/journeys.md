@@ -32,3 +32,5 @@
 ## Stream C — Shared components
 
 [213 — Numeric entry](issues/213-cupola-numeric-field.md) adds a reusable form control. No screen or journey changes. Effort 1 day, 100% complete.
+
+[Workspace search](issues/219-cupola-search.md) belongs to [Stream C](issues/STREAMS.md#stream-c--ui) (2 days, 100% complete). Users can choose an object or its annotation with a keyboard or pointer when a workspace supplies a search provider. J09 still filters the job board and keeps its existing estimate and completion.

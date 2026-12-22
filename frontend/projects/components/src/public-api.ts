@@ -14,3 +14,4 @@ export * from './lib/public-forms';
 export * from './lib/public-feedback';
 export * from './lib/public-navigation';
 export * from './lib/public-data';
+export * from './lib/workspace-search/workspace-search';

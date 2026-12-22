@@ -1,0 +1,15 @@
+@startuml
+!include <C4/C4_Component>
+title Workspace search
+Person(user, "Workspace user")
+Container_Boundary(ui, "Angular application") {
+  Component(host, "Workspace host", "Angular", "Authorises matches and opens destinations")
+  Component(search, "WorkspaceSearch", "@tutti/components", "Coordinates requests and active result")
+  Component(field, "TextField", "Search mode", "Collects the term")
+  Component(list, "List", "Listbox", "Presents typed results")
+}
+Rel(user, field, "Types a term")
+Rel(search, field, "Reads edits and keys")
+Rel(search, list, "Renders matches")
+Rel(search, host, "Requests matches and emits choices")
+@enduml

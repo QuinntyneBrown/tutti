@@ -48,6 +48,7 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 | [Form field](components/form-field.html) | Label, control, help or error | required, optional, with help, with error | default, invalid, disabled |
 | [Form layout](components/form-layout.html) | Fields in a dialog: rows, gaps, actions | one column, form rows | submitting, failed |
 | [Tag input](components/tag-input.html) | Capabilities and labels as removable mono tags | with help, with warning | empty, focus, disabled |
+| [Workspace search](components/workspace-search.html) | Open one object or its annotation | [Search results](patterns/data-tables-and-lists.html#workspace-search) | empty, pending, active, failed, no matches, dismissed |
 | [Job picker](components/job-picker.html) | Pick the jobs a new job runs after, by title | open list, no matches | empty, picked, disabled |
 
 ### Navigation
@@ -143,7 +144,7 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 | [Empty and error states](patterns/empty-and-error-states.html) | Left-aligned states inside panels; alone and isolated |
 | [Navigation and page structure](patterns/navigation.html) | One factory page, the welcome page, overlays on top |
 | [Dialogs and overlays](patterns/dialogs-and-overlays.html) | Dialog vs drawer; scrim, focus, Escape |
-| [Data tables and lists](patterns/data-tables-and-lists.html) | Computers table, job list, activity feed, [artifact downloads](patterns/data-tables-and-lists.html#artifacts), [workflow files](patterns/data-tables-and-lists.html#workflow-files) |
+| [Data tables and lists](patterns/data-tables-and-lists.html) | Computers table, job list, activity feed, [artifact downloads](patterns/data-tables-and-lists.html#artifacts), [workflow files](patterns/data-tables-and-lists.html#workflow-files), [workspace search](patterns/data-tables-and-lists.html#workspace-search) |
 | [Notifications](patterns/notifications.html) | Toast vs banner; tone, persistence, actions |
 | [Content and tone](patterns/content-and-tone.html) | Voice, verbs, numbers, the error formula |
 
@@ -190,3 +191,4 @@ Run on 2026-12-19:
 - 2026-12-21 · Added grouped artifact downloads to Data tables and lists for Job Detail and Workflows. Existing type, space, button, border and feedback tokens cover all states. Underline producer links to distinguish them without colour.
 - 2026-12-21 · [Description lists](components/description-list.html#variants) and job prompts wrap long values inside their columns, including file paths and JSON.
 - 2026-12-21 · Added upload and download icons and extended the workflow list pattern to cover file selection, template actions and draft review.
+- 2026-12-22 · Added workspace search, match highlighting and active options using existing tokens.

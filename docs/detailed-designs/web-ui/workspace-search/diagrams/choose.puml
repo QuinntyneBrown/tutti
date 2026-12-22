@@ -1,0 +1,24 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor User
+box "Frontend — Tutti components" #E0F2FE
+  participant WorkspaceSearch as Search
+end box
+box "Frontend — Host application" #D1FADF
+  participant Workspace as Host
+end box
+alt Keyboard
+  User -> Search : Down to note
+  Search --> User : Reveal and announce active note (L2-056)
+  User -> Search : Enter
+else Pointer
+  User -> Search : Click note
+end
+Search -> Search : Clear term and close
+Search -> Host : chosen(note) (L2-114)
+Host --> User : Open note.id on note.objectId
+@enduml
