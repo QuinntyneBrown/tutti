@@ -90,7 +90,7 @@ public sealed class MachineSource(TelemetryOptions options, TimeProvider clock, 
         var links = peers.Snapshot().OrderBy(p => p.NodeId).ToArray();
         var installed = agents.Statuses.Count(a => a.Installed);
         int free = current.Slots - worker.RunningCount - worker.ClaimingCount;
-        string? blocker = !health.CanJoinMesh ? "storage" : !current.Accepting ? "paused" :
+        string? blocker = !health.CanJoinMesh ? "storage" : worker.Stopped ? "stopped" : !current.Accepting ? "paused" :
             installed == 0 ? "no-agent" : free <= 0 ? "full" : null;
         var drive = DriveInfo.GetDrives().Where(d => paths.DataDirectory.StartsWith(d.Name, StringComparison.OrdinalIgnoreCase))
             .MaxBy(d => d.Name.Length) ?? new DriveInfo(paths.DataDirectory);

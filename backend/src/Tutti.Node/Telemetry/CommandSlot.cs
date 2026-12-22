@@ -64,9 +64,9 @@ public sealed class CommandSlot(TelemetryOptions options, IAppDataPaths paths, T
             {
                 if (!Remember(id)) { Reply("Duplicate"); return; }
                 if (!grant.Commands.Contains(command)) { Reply("Forbidden"); return; }
+                if (current is { FinishedMs: null }) { Reply("Busy"); return; }
                 var handler = handlers.FirstOrDefault(h => h.Valid(command, args));
                 if (handler == null) { Reply("Invalid"); return; }
-                if (current is { FinishedMs: null }) { Reply("Busy"); return; }
                 current = new(id, command, "Accepted", now, null);
                 Reply("Accepted");
                 _ = Task.Run(() => RunAsync(handler, command, args, Reply, stopping));

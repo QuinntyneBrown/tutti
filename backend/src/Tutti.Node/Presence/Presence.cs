@@ -199,7 +199,7 @@ public sealed class LocalAnnouncement(CurrentNode current, Settings.NodeCapabili
             [.. capabilities.All, "tutti:" + HealthReport.Version],  // L2-102
             slots,
             Math.Max(0, slots - running.Count),
-            settings.Current.Accepting, // L2-024 AC1
+            !worker.Stopped && settings.Current.Accepting, // L2-024 AC1
             running,
             Digest: NextDigest(), // L2-017
             Kinds: [.. settings.Current.Kinds.Select(k => k.ToString().ToLowerInvariant())], // L2-069

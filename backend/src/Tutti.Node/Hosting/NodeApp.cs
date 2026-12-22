@@ -48,6 +48,7 @@ public static class NodeApp
         builder.Services.AddSingleton<NodeHealth>();
         builder.Services.AddHostedService<StorageStartup>();
         builder.Services.AddSingleton(builder.Configuration.GetSection("Tutti:Telemetry").Get<TelemetryOptions>() ?? new());
+        builder.Services.AddSingleton<ICommandHandler, NodeCommands>();
         builder.Services.AddSingleton<CommandSlot>();
         builder.Services.AddSingleton<ICommandReceiver>(sp => sp.GetRequiredService<CommandSlot>());
         builder.Services.AddSingleton<TelemetryLink>();

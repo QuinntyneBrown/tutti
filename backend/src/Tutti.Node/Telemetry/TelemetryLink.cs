@@ -8,6 +8,7 @@ namespace Tutti.Node.Telemetry;
 public sealed class TelemetryOptions
 {
     public Dictionary<string, OperatorGrant> Operators { get; set; } = new();
+    public Dictionary<string, string> Networks { get; set; } = new();
     public int CommandTimeoutSeconds { get; set; } = 30;
     public string? Listen { get; set; }
     public string? Destination { get; set; }

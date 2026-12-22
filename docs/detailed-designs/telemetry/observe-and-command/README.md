@@ -26,6 +26,14 @@ A station gets Accepted then Completed, Failed, Cancelled or TimedOut. Immediate
 
 MachineSource caches one sample per second outside the send loop. A sample expires after three seconds. Each Interfaces or Peers packet selects one row by cycle modulo row count. An empty set has a null item. Factory and peer projections exclude secrets. Rates use consecutive counters and elapsed time. A first reading, a counter reset or unavailable platform statistics yield null. Interface receive loss measures local discards and errors, not end-to-end delivery. Disk rates refer to process I/O.
 
+### Expose node operations as telecommands
+
+Each operation requires its exact name in the operator grant. The node host remains reachable. StopNode blocks admission and requeues running jobs without charging attempts. StartNode clears that temporary stop without overriding owner settings. ProbeAgents refreshes availability. UpdateSettings takes a settings object validated like the local settings endpoint.
+
+CreateFactory takes name. Connect takes networkId (factory UUID). Configure Tutti:Telemetry:Networks with UUID keys and environment variable names holding join codes. The decoded ID must match. Disconnect takes networkId and mode (Requeue or Cancel) and performs the normal leave, including clearing the local ledger. RotateSecret takes networkId. Neither keys nor join codes travel over UDP.
+
+SubmitJob takes draft (owner job schema, no callbacks). PickUpJob, CancelJob, RetryJob and RetryCallback take jobId. Cancel and retry require a locally submitted job. Callback retry additionally requires the local signing secret and a failed callback. Pickup shares admission with automatic scheduling, checks capabilities, slots, job kind, competing claims and worker availability, and awaits the winning ledger claim. A command timeout cannot cancel a claimed job. Read operations stay on telemetry and the local API. Client credentials, workflows and host administration are outside node and job control.
+
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |
@@ -34,6 +42,7 @@ MachineSource caches one sample per second outside the send loop. A sample expir
 | L2-238 | L1-030 | The publisher shall send twenty state groups every 50 ms independently of job execution. |
 | L2-242 | L1-030 | The node shall authenticate, authorize and validate commands and admit at most one at a time. |
 | L2-239 | L1-030 | Operators shall see node health, resource utilization, network membership and peer reachability without credentials. |
+| L2-243 | L1-030 | The node shall restrict typed telecommands to granted operations and preserve worker, network and job ownership rules. |
 
 ## Diagrams
 
@@ -68,3 +77,7 @@ Given signed requests from two operators, when one is pending or executing then 
 Operators can identify saturated machines and disconnected peers.
 
 ![Report node health, resources and connected networks](diagrams/239.png)
+
+Given a stopped worker, when the station requests StartNode then the same supervisor can resume eligible claims. Connect uses a provisioned membership and Disconnect checks its ID.
+
+![Expose node operations as telecommands](diagrams/243.png)

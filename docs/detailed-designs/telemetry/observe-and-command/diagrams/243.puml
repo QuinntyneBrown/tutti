@@ -1,0 +1,21 @@
+@startuml
+title L2-243 Expose node operations as telecommands
+hide footbox
+autonumber
+box "Operator" #E3F2FD
+participant Station
+end box
+box "Backend · Tutti.Node" #E8F5E9
+participant NodeCommands
+participant Worker
+end box
+Station -> NodeCommands: Signed PickUpJob (L2-243)
+NodeCommands -> Worker: Check eligibility and reserve capacity
+alt claim won
+Worker --> NodeCommands: Ledger names this node
+NodeCommands -> Station: Completed
+Worker -> Station: Job progress through telemetry
+else ineligible or lost
+NodeCommands -> Station: Failed
+end
+@enduml

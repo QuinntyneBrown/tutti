@@ -53,9 +53,60 @@ public sealed class JobWorker(
     private readonly Dictionary<Guid, CancellationTokenSource> _runTokens = [];
     private readonly Dictionary<Guid, Func<Guid, LedgerEvent?>> _stopping = [];
     private readonly HashSet<Guid> _completing = [];
-    private readonly Dictionary<Guid, Task> _claiming = [];
+    private readonly Dictionary<Guid, Task<bool>> _claiming = [];
     private readonly Lock _gate = new();
     private int _holds;
+    private readonly Lock _admission = new();
+    private CancellationToken _lifetime;
+    private volatile bool _ready, _stopped;
+    public bool Stopped => _stopped;
+
+    public void Resume()
+    {
+        lock (_admission) _stopped = false;
+        Wake();
+    }
+
+    public async Task StopWorkerAsync()
+    {
+        lock (_admission) _stopped = true;
+        await StopAllAsync(id => new JobRequeued
+        {
+            JobId = id, Node = ledger.NodeId, Reason = "Worker stopped", ConsumesAttempt = false
+        }, TimeSpan.FromSeconds(5));
+        if (RunningCount != 0) throw new InvalidOperationException("Worker still draining");
+    }
+
+    public Task<bool> PickUpAsync(Guid id, CancellationToken cancellation)
+    {
+        lock (_admission)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            var current = settings.Current;
+            if (!_ready || _lifetime.IsCancellationRequested || Held || !current.Accepting || !agents.AnyInstalled ||
+                store.GetJob(id) is not { Status: JobStatus.Queued } job || !Eligible(job, current, capabilities.All))
+                return Task.FromResult(false);
+            lock (_gate)
+            {
+                if (_claiming.TryGetValue(id, out var existing)) return existing.WaitAsync(cancellation);
+                if (_running.ContainsKey(id) || _running.Count + _claiming.Count >= current.Slots)
+                    return Task.FromResult(false);
+            }
+            if (HasRivalIntent(job)) return Task.FromResult(false);
+            return HasPeers() ? BeginClaim(job, _lifetime, cancellation) : Task.FromResult(Claim(job, _lifetime));
+        }
+    }
+
+    private Task<bool> BeginClaim(JobState job, CancellationToken lifetime, CancellationToken cancellation)
+    {
+        var intent = ledger.Record(new JobClaimIntent { JobId = job.JobId, Node = ledger.NodeId });
+        lock (_gate) return _claiming[job.JobId] = Task.Run(() => DecideAsync(intent, lifetime, cancellation));
+    }
+
+    private bool Eligible(JobState job, NodeSettings current, IReadOnlyList<string> mine) =>
+        current.AcceptsKind(job.Draft.Kind) && Scheduling.Eligibility.Missing(job.Draft, mine).Count == 0 &&
+        ProfileFor(job) is not null;
+
 
     /// <summary>Concurrent job slots, from the node settings (L2-024).</summary>
     public int Slots => settings.Current.Slots;
@@ -130,13 +181,15 @@ public sealed class JobWorker(
         try { RecoverInterrupted(); }
         catch (Exception ex) { logger.LogError(ex, "Start-up recovery failed"); }
 
+        _lifetime = stoppingToken;
+        _ready = true;
         store.JobChanged += OnJobChanged;
         settings.Changed += OnSettingsChanged;
         try
         {
             while (!stoppingToken.IsCancellationRequested)
             {
-                try { FillSlots(stoppingToken); }
+                try { lock (_admission) FillSlots(stoppingToken); }
                 catch (Exception ex) { logger.LogError(ex, "Job worker loop error"); }
 
                 // Wake on a ledger change or a finished run; poll as a fallback (real time, so a fake clock never stalls it).
@@ -146,6 +199,7 @@ public sealed class JobWorker(
         }
         finally
         {
+            _ready = false;
             store.JobChanged -= OnJobChanged;
             settings.Changed -= OnSettingsChanged;
         }
@@ -243,12 +297,11 @@ public sealed class JobWorker(
                 Claim(next, stoppingToken);
                 continue;
             }
-            var intent = ledger.Record(new JobClaimIntent { JobId = next.JobId, Node = ledger.NodeId });
-            lock (_gate) _claiming[next.JobId] = Task.Run(() => DecideAsync(intent, stoppingToken), CancellationToken.None);
+            _ = BeginClaim(next, stoppingToken, default);
         }
     }
 
-    private bool Held => Volatile.Read(ref _holds) > 0;
+    private bool Held => Stopped || Volatile.Read(ref _holds) > 0;
 
     private bool HasPeers() => peers.Snapshot().Any(p => p.Status is Presence.PeerStatus.Online or Presence.PeerStatus.Suspect);
 
@@ -270,8 +323,9 @@ public sealed class JobWorker(
     }
 
     /// <summary>After the claim window, claims the job if this node's intent sorts first; otherwise withdraws (L2-023).</summary>
-    private async Task DecideAsync(JobClaimIntent intent, CancellationToken stoppingToken)
+    private async Task<bool> DecideAsync(JobClaimIntent intent, CancellationToken stoppingToken, CancellationToken cancellation)
     {
+        using var wait = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken, cancellation);
         try
         {
             // Wait out the claim window, but withdraw as soon as an intent that sorts first is seen: a later one can never
@@ -279,20 +333,29 @@ public sealed class JobWorker(
             var deadline = time.GetUtcNow() + ClaimWindow;
             for (var left = ClaimWindow; left > TimeSpan.Zero; left = deadline - time.GetUtcNow())
             {
-                await Task.Delay(left < LoserCheck ? left : LoserCheck, time, stoppingToken);
+                await Task.Delay(left < LoserCheck ? left : LoserCheck, time, wait.Token);
                 if (store.GetJob(intent.JobId) is { Status: JobStatus.Queued } waiting && Winner(waiting, intent) != ledger.NodeId)
                 {
                     metrics.ClaimConflict();
-                    return;
+                    return false;
                 }
             }
-            var job = store.GetJob(intent.JobId);
-            if (job is null || Held || !settings.Current.Accepting) return;
-            if (job.Status == JobStatus.Queued && Winner(job, intent) == ledger.NodeId) Claim(job, stoppingToken);
-            else if (job.Status is JobStatus.Queued or JobStatus.Running) metrics.ClaimConflict(); // another node's intent or claim won
+            lock (_admission)
+            {
+                wait.Token.ThrowIfCancellationRequested();
+                var job = store.GetJob(intent.JobId);
+                var current = settings.Current;
+                if (job is null || Held || !current.Accepting || !agents.AnyInstalled ||
+                    RunningCount >= current.Slots || !Eligible(job, current, capabilities.All)) return false;
+                if (job.Status == JobStatus.Queued && Winner(job, intent) == ledger.NodeId)
+                    return Claim(job, stoppingToken);
+                if (job.Status is JobStatus.Queued or JobStatus.Running) metrics.ClaimConflict();
+                return false;
+            }
         }
-        catch (OperationCanceledException) { }
-        catch (Exception ex) { logger.LogError(ex, "Claim of job {JobId} failed", intent.JobId); }
+        catch (OperationCanceledException) when (!cancellation.IsCancellationRequested) { return false; }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex) { logger.LogError(ex, "Claim of job {JobId} failed", intent.JobId); return false; }
         finally
         {
             lock (_gate) _claiming.Remove(intent.JobId);
@@ -336,8 +399,7 @@ public sealed class JobWorker(
             {
                 lock (_gate) if (_running.ContainsKey(summary.JobId) || _claiming.ContainsKey(summary.JobId)) continue;
                 var job = store.GetJob(summary.JobId);
-                if (job is null || job.Status != JobStatus.Queued || !current.AcceptsKind(job.Draft.Kind)
-                    || Scheduling.Eligibility.Missing(job.Draft, mine).Count > 0 || ProfileFor(job) is null) continue;
+                if (job is null || job.Status != JobStatus.Queued || !Eligible(job, current, mine)) continue;
                 candidates.Add(job);
             }
             cursor = page.NextCursor;
