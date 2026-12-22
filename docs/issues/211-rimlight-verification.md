@@ -31,11 +31,23 @@ See [the definition of done](../definition-of-done.md).
 - [ ] 7. Verify all 111 accepted inputs, the game tests, the published main revision and the independent integration decision
 - [ ] 8. Record the final workflow state, run `npm test` in Tutti and push the completed issue to main
 
-## Notes
+## Operator handoff — 22 December 2026
 
-Use the active run started on 22 December 2026. Its 13 epics cover 111 slices. Each accepted submission and review must agree on the input revision. Check the bytes against Tutti's published artifact metadata and integrate in [RIMLIGHT](https://github.com/QuinntyneBrown/RIMLIGHT) before releasing the final verification task. The game repository owns the fixes, comparison results and slice statuses.
+The owner deliberately cancelled run `68dff45e-564b-4283-916b-55b85a6d999a`. The owner node confirmed that both the workflow and the task list were **Cancelled**. Preserve that decision. Do not retry, enqueue or approve work on this run.
 
-The initial check found 81 accepted reviews. Worker handoffs interrupted some tasks, including the review of the live match. The workflow retried those tasks and kept the accepted results. Monitor for at least six hours and confirm that the final decision names the published revision.
+Across 13 epics, **110 of 111** inputs passed review and the owner node confirmed their artifact hashes. Slice 125 passed review. RIMLIGHT issue 126 was cancelled and remains the only missing acceptance.
+
+The last verified RIMLIGHT `main` revision was [`e7c398c6cc2a7c1ab0a213cd96b930d88be274af`](https://github.com/QuinntyneBrown/RIMLIGHT/commit/e7c398c6cc2a7c1ab0a213cd96b930d88be274af). Testing of the final candidate was interrupted. The earlier results below do not establish a passing final build or an independent integration decision. Issue 211 remains open.
+
+### Evidence still needed if the owner authorizes separate follow-up
+
+1. Obtain a reviewed submission for RIMLIGHT issue 126. Retain the 110 accepted inputs. For all 111, match each review to its submission commit and check the artifact bytes against Tutti’s recorded size and digest.
+2. Reconcile the accepted changes with [RIMLIGHT](https://github.com/QuinntyneBrown/RIMLIGHT) main, integrate any missing work and run the game checks. Record results in RIMLIGHT and verify the full published commit SHA against GitHub.
+3. Have an independent reviewer build, test and play the game from a fresh checkout of that exact published revision. Record the integration decision, full SHA and supporting results. Keep this run recorded as cancelled regardless of any later outcome.
+
+## Earlier checkpoints
+
+The initial check found 81 accepted reviews. Worker handoffs interrupted some tasks, including the review of the live match. The workflow retried those tasks and kept the accepted results. The original plan called for at least six hours of monitoring and a final decision naming the published revision.
 
 The integrator published the recovered client and the preceding 15 commits at [043c330](https://github.com/QuinntyneBrown/RIMLIGHT/commit/043c3304b2e15db9e12c0666be1af762427b1ef1) after 2 reference checks and 224 frontend tests passed. A fresh GitHub checkout produced the same JavaScript manifest. The next [court selection and Locker checkpoint](https://github.com/QuinntyneBrown/RIMLIGHT/commit/5e12c8fda48a5a90cf2d61bbc72ffbc62f90ac0f) included all 99 inputs accepted by then and passed the same suites.
 
