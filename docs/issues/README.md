@@ -300,3 +300,26 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 208 | [Isolate Windows tests from the installed worker](208-windows-test-isolation.md) | Slice | Completed |
 | 209 | [Preserve multiline editor layout in Windows builds](209-windows-monaco-build.md) | Slice | Completed |
 | 210 | [Publish tested GitHub commits throughout Software Development](210-software-development-checkpoints.md) | Slice | Completed |
+| 212 | [Bring Cupola’s missing Angular components into Tutti’s library and design system](212-epic-cupola-components.md) | Epic | Open |
+| 213 | [Add numeric entry alongside existing Tutti form controls](213-cupola-numeric-field.md) | Slice | Open |
+| 214 | [Add suggestions, local date and time, files and destination selection](214-cupola-field-types.md) | Slice | Open |
+| 215 | [Add range sliders and palette swatches to the Tutti design system and library](215-cupola-visual-controls.md) | Slice | Open |
+| 216 | [Navigate an object tree and resize its pane](216-cupola-tree.md) | Slice | Open |
+| 217 | [Compose a resizable Tutti workspace and status strip](217-cupola-shell.md) | Slice | Open |
+| 218 | [Browse folders and preview selected objects](218-cupola-browse.md) | Slice | Open |
+| 219 | [Search objects and annotations from the workspace](219-cupola-search.md) | Slice | Open |
+| 220 | [Display live and fixed time with clocks and timers](220-cupola-time.md) | Slice | Open |
+| 221 | [Inspect and annotate selected items in Tutti panels](221-cupola-inspectors.md) | Slice | Open |
+| 222 | [Inspect streaming rows and configure table columns](222-cupola-table.md) | Slice | Open |
+| 223 | [Show latest values in tables and flowing columns](223-cupola-latest.md) | Slice | Open |
+| 224 | [Explore live plots with legends and a shared cursor](224-cupola-plots.md) | Slice | Open |
+| 225 | [Configure bar, scatter and series displays](225-cupola-charts.md) | Slice | Open |
+| 226 | [Add configurable dial and meter gauges](226-cupola-gauges.md) | Slice | Open |
+| 227 | [Compose conditions, filters and summary widgets](227-cupola-conditions.md) | Slice | Open |
+| 228 | [Arrange embedded views on a dashboard canvas](228-cupola-canvas.md) | Slice | Open |
+| 229 | [Compose flexible panes, tabs and safe linked views](229-cupola-layouts.md) | Slice | Open |
+| 230 | [Explore image history with annotations and orientation](230-cupola-imagery.md) | Slice | Open |
+| 231 | [Coordinate event tracks on a shared timeline](231-cupola-timeline.md) | Slice | Open |
+| 232 | [Review activities in plans, Gantt charts and time lists](232-cupola-plans.md) | Slice | Open |
+| 233 | [Capture notes and inspect embedded snapshots](233-cupola-notebook.md) | Slice | Open |
+| 234 | [Inspect faults and monitor operational indicators](234-cupola-operations.md) | Slice | Open |

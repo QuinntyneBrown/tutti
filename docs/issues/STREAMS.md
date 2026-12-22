@@ -95,5 +95,27 @@ The integrator also owns the shared files when they conflict: `docs/specs/L2.md`
 | 11 | [196 — Guide owners through verified repairs](196-recovery-console.md) | 190, 191, 193 |
 | 12 | [198 — Verify real work across three computers](198-three-node-canary.md) | 195, 196, 197, 199 |
 | 13 | [209 — Preserve multiline editor layout in Windows builds](209-windows-monaco-build.md) | 171 |
+| 14 | [213 — Add numeric entry alongside existing Tutti form controls](213-cupola-numeric-field.md) | 081, 083 |
+| 15 | [215 — Add range sliders and palette swatches to the Tutti design system and library](215-cupola-visual-controls.md) | 081, 083 |
+| 16 | [216 — Navigate an object tree and resize its pane](216-cupola-tree.md) | 081, 083 |
+| 17 | [214 — Add suggestions, local date and time, files and destination selection](214-cupola-field-types.md) | 213, 216 |
+| 18 | [217 — Compose a resizable Tutti workspace and status strip](217-cupola-shell.md) | 216 |
+| 19 | [218 — Browse folders and preview selected objects](218-cupola-browse.md) | 216 |
+| 20 | [219 — Search objects and annotations from the workspace](219-cupola-search.md) | 081, 083 |
+| 21 | [220 — Display live and fixed time with clocks and timers](220-cupola-time.md) | 081, 083 |
+| 22 | [221 — Inspect and annotate selected items in Tutti panels](221-cupola-inspectors.md) | 214, 217 |
+| 23 | [222 — Inspect streaming rows and configure table columns](222-cupola-table.md) | 220 |
+| 24 | [223 — Show latest values in tables and flowing columns](223-cupola-latest.md) | 222 |
+| 25 | [224 — Explore live plots with legends and a shared cursor](224-cupola-plots.md) | 220 |
+| 26 | [225 — Configure bar, scatter and series displays](225-cupola-charts.md) | 221, 224, 215 |
+| 27 | [226 — Add configurable dial and meter gauges](226-cupola-gauges.md) | 220, 221 |
+| 28 | [227 — Compose conditions, filters and summary widgets](227-cupola-conditions.md) | 221 |
+| 29 | [228 — Arrange embedded views on a dashboard canvas](228-cupola-canvas.md) | 218 |
+| 30 | [229 — Compose flexible panes, tabs and safe linked views](229-cupola-layouts.md) | 228, 221 |
+| 31 | [230 — Explore image history with annotations and orientation](230-cupola-imagery.md) | 220, 221, 215 |
+| 32 | [231 — Coordinate event tracks on a shared timeline](231-cupola-timeline.md) | 220, 218 |
+| 33 | [232 — Review activities in plans, Gantt charts and time lists](232-cupola-plans.md) | 231, 221 |
+| 34 | [233 — Capture notes and inspect embedded snapshots](233-cupola-notebook.md) | 218, 220 |
+| 35 | [234 — Inspect faults and monitor operational indicators](234-cupola-operations.md) | 217, 221 |
 
 [002 — Verify the permanent issues host on macOS](002-verify-issues-host-on-macos.md) needs a person at the Mac, and is outside the streams.
