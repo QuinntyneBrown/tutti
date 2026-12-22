@@ -22,8 +22,13 @@
       <p class="ds-lead">Review scheduled activities across grouped plan swimlanes, Gantt progress bars, sortable and filterable time lists and connected activity and monitoring inspectors.</p>
     </header>
 
-    <section class="ds-section" id="exports">
-      <h2>Angular exports (<code>@tutti/components</code>)</h2>
+    <section class="ds-section" id="overview">
+      <h2>When to use</h2>
+      <p>Compare scheduled work with reported progress. Choose the <a href="timeline.html">timeline</a> to inspect point events or resize tracks.</p>
+    </section>
+
+    <section class="ds-section" id="anatomy">
+      <h2 id="exports">Angular exports (<code>@tutti/components</code>)</h2>
       <ul>
         <li><code>PlanView</code> (<code>&lt;tutti-plan-view&gt;</code>) — grouped activity swimlanes aligned on <code>TimeAxis</code> with temporal and status states.</li>
         <li><code>GanttView</code> (<code>&lt;tutti-gantt-view&gt;</code>) — Gantt bars with duration, progress fill and selection.</li>
@@ -31,6 +36,76 @@
         <li><code>ActivityInspectorView</code> (<code>&lt;tutti-activity-inspector-view&gt;</code>) — host-mediated editor for activity status, duration and progress with read-only and rejected-update handling.</li>
         <li><code>PlanMonitoringView</code> (<code>&lt;tutti-plan-monitoring-view&gt;</code>) — live counts by temporal and execution state plus overall progress.</li>
       </ul>
+    </section>
+
+    <section class="ds-section" id="variants">
+      <h2>Choosing a view</h2>
+      <p>Plan groups work by lane. Gantt gives each activity a row. The time list searches names and groups, filters by time and sorts by start, longest duration, name or status.</p>
+    </section>
+
+    <section class="ds-section" id="sizes">
+      <h2>Layout sizes</h2>
+      <p>Plan reserves 120 px for group names and at least 36 px for tracks. Gantt uses a 160 px label column and 32 px tracks.</p>
+    </section>
+
+    <section class="ds-section" id="states">
+      <h2>States</h2>
+      <figure class="plan-card" style="margin:0">
+        <figcaption class="plan-card__bar"><strong>Release</strong><span class="plan-card__meta">Verify selected · 75% overall</span></figcaption>
+        <div class="plan-card__track">
+          <span class="plan-card__bar-item" style="left:0;width:48%">Build · 100%</span>
+          <strong class="plan-card__bar-item plan-card__bar-item--selected" style="left:50%;width:50%">Verify · 50%</strong>
+        </div>
+      </figure>
+      <p>An activity is upcoming before its start, current from start until end and past at end. Execution status is separate. Monitoring averages progress equally across activities. Missing progress counts as 100% for completed work and 0% otherwise.</p>
+    </section>
+
+    <section class="ds-section" id="responsive">
+      <h2>Responsive layout</h2>
+      <p>At 640 px and below, lane labels stack above bars. Filters wrap and inspector fields fit the available width.</p>
+    </section>
+
+    <section class="ds-section" id="theming">
+      <h2>Theming</h2>
+      <p>Keep percentage and status text visible in both themes so a user can read progress without judging the fill colour.</p>
+    </section>
+
+    <section class="ds-section" id="accessibility">
+      <h2>Keyboard and feedback</h2>
+      <p>Tab to a bar or list entry and press Enter or Space to select it. The time list announces a hidden selection. The inspector announces rejected edits as alerts.</p>
+    </section>
+
+    <section class="ds-section" id="content">
+      <h2>Content</h2>
+      <p>Use short activity names and meaningful groups. “Verify” in “Release” is easier to find than a repeated plan title.</p>
+    </section>
+
+    <section class="ds-section" id="do-dont">
+      <h2>Do and avoid</h2>
+      <p>Keep selection by ID when filters hide a row. Avoid marking an activity completed simply because its end time has passed.</p>
+    </section>
+
+    <section class="ds-section" id="tokens">
+      <h2>Tokens</h2>
+      <p>Use <code>--color-bg-surface</code> for panels, <code>--color-border-strong</code> for bar outlines and <code>--color-fg-muted</code> for timing details.</p>
+    </section>
+
+    <section class="ds-section" id="code">
+      <h2>Connect selection and edits</h2>
+      <p>Share a <code>PlanActivity[]</code> and one <code>nowMs</code> across views. Each activity needs an ID, group, name, start and end in epoch milliseconds and a status. Plan and Gantt also require <code>bounds</code>. Resolve the selected ID to an activity or null for the inspector.</p>
+      <pre><code>&lt;tutti-gantt-view [activities]="activities" [bounds]="bounds"
+  [nowMs]="now" [(selectedActivityId)]="selectedId" /&gt;
+&lt;tutti-activity-inspector-view [activity]="selectedActivity"
+  [nowMs]="now" [readOnly]="locked" [updateError]="error"
+  (updateRequest)="apply($event)" /&gt;
+&lt;tutti-plan-monitoring-view [activities]="activities"
+  [nowMs]="now" /&gt;</code></pre>
+      <p><code>readOnly</code> disables editing. Apply update emits an <code>ActivityUpdateRequest</code> with ID, status, duration in whole minutes (minimum one) and progress from 0 to 100. On acceptance, replace the activity and calculate its end from the start and duration. On rejection, keep the original data and supply <code>updateError</code>.</p>
+    </section>
+
+    <section class="ds-section" id="sources">
+      <h2>Sources</h2>
+      <a href="../../specs/L2.md#l2-232-plans-gantt-charts-time-lists-and-activity-inspectors">L2-232</a> · <a href="../../mocks/components/plans.html">Mock</a> · <a href="../../detailed-designs/web-ui/plans/README.md">Detailed design</a> · <a href="../../../frontend/projects/tutti/src/app/plans.spec.ts">Acceptance tests</a>
     </section>
   </main>
 </div>
