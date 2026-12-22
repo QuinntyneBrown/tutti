@@ -28,3 +28,7 @@
 | J24 | Build and run a workflow | Connect jobs, follow runs, save templates, upload and download workflows, edit multiline inputs on every platform, draft shared and per-job inputs locally, manage loops and review or queue generated jobs, run independent issues across epics, review submissions and verify the combined build, check readiness, require one agent and publish tested GitHub commits throughout Software Development | 34.5 | 100% |
 | J25 | Download job artifacts | Retrieve published files from a job or its workflow run, including concurrent downloads from a delayed worker | 4 | 100% |
 | J26 | Schedule jobs and workflows | Choose a date, repeat hourly or weekly, review schedules and stop future work from Jobs or Workflows | 6 | 100% |
+
+## Stream C — Shared components
+
+[213 — Numeric entry](issues/213-cupola-numeric-field.md) adds a reusable form control. No screen or journey changes. Effort 1 day, 100% complete.

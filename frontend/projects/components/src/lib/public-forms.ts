@@ -5,6 +5,7 @@ export * from './form/form';
 export * from './form-row/form-row';
 export * from './form-actions/form-actions';
 export * from './text-field/text-field';
+export * from './number-field/number-field';
 export * from './textarea/textarea';
 export * from './select/select';
 export * from './checkbox/checkbox';

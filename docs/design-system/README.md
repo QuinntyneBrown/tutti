@@ -38,6 +38,7 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 
 | Component | What it is | Variants | States |
 |---|---|---|---|
+| [Number field](components/number-field.html) | Optional numeric quantities | signed decimals | zero, empty, invalid, focus |
 | [Text field](components/text-field.html) | Single-line text, mono for machine values | text, mono, search 32px; sm/md | hover, focus, invalid, disabled |
 | [Textarea](components/textarea.html) | Multi-line text: the prompt and the join code | plain, mono, with counter | focus, invalid, disabled |
 | [Select](components/select.html) | Native select, used for the kind filter | default, sm mono | focus, invalid, disabled |

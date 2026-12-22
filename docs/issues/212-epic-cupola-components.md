@@ -81,9 +81,15 @@ Also check the [nine component chapters](https://github.com/QuinntyneBrown/Cupol
 | Live plots, dials and tables | Meter, Table, Progress | Time windows, coordinated cursors, streams and dial geometry are separate tasks. Reuse the existing bar for horizontal percentages. |
 | Timeline and notebook | ActivityFeed, OutputLog | Users coordinate events on an axis or edit sections, pages and snapshots. Existing feeds and logs retain their current read behaviour. |
 
+### Numeric entry (213)
+
+Cupola’s number-field converts raw input to a number or null through an untyped output. Tutti’s [NumberField](../../frontend/projects/components/src/lib/number-field/number-field.ts) exports a nullable number model and flags incomplete edits separately. TextField returns strings. Keep the form, field, text, textarea, select, checkbox and switch comparisons above unchanged. The native number input uses FormField for feedback and Form for focus, without a schema renderer.
+
+[L2-213 — Numeric form entry](../specs/L2.md#l2-213-numeric-form-entry) · [Public forms](../../frontend/projects/components/src/lib/public-forms.ts) · [Catalog and API](../design-system/components/number-field.html) · [Acceptance test](../../frontend/projects/tutti/src/app/number-field.spec.ts)
+
 ## Child issues
 
-- [ ] [213 — Add numeric entry alongside existing Tutti form controls](213-cupola-numeric-field.md) (1 day)
+- [x] [213 — Add numeric entry alongside existing Tutti form controls](213-cupola-numeric-field.md) (1 day)
 - [ ] [214 — Add suggestions, local date and time, files and destination selection](214-cupola-field-types.md) (3 days)
 - [ ] [215 — Add range sliders and palette swatches to the Tutti design system and library](215-cupola-visual-controls.md) (2 days)
 - [ ] [216 — Navigate an object tree and resize its pane](216-cupola-tree.md) (3 days)

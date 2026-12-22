@@ -1,0 +1,14 @@
+@startuml
+actor User
+User -> NumberField : edit labelled input
+alt incomplete number
+  NumberField -> Host : badInputChange(true)
+  Host -> FormField : show error
+else accepted
+  NumberField -> Host : badInputChange(false)
+  NumberField -> Host : valueChange(number or null) on change
+  Host -> FormField : update domain feedback
+end
+User -> Form : submit
+Form -> NumberField : focus first invalid input
+@enduml

@@ -1,6 +1,6 @@
 # 213 — Add numeric entry alongside existing Tutti form controls
 
-**Status:** Open · **Type:** Slice · **Journey:** n/a · **Effort:** 1 day
+**Status:** Completed · **Type:** Slice · **Journey:** n/a · **Effort:** 1 day
 
 ## Goal
 
@@ -8,7 +8,7 @@ Let people enter a numeric value or clear it without confusing an empty field wi
 
 ## Requirements
 
-- To be added (L2-NNN) — define the missing library behaviour during implementation.
+- [L2-213 — Numeric form entry](../specs/L2.md#l2-213-numeric-form-entry)
 - [L2-055 — Responsive layouts](../specs/L2.md#l2-055-responsive-layouts)
 - [L2-056 — Accessibility](../specs/L2.md#l2-056-accessibility)
 
@@ -16,7 +16,9 @@ Let people enter a numeric value or clear it without confusing an empty field wi
 
 - [Tutti design system and app shell](../detailed-designs/web-ui/design-system-and-shell/README.md)
 - [Tutti component catalog](../design-system/README.md#components) and [visual examples](../design-system/index.html)
-- Detailed design for the additions is to be written during implementation.
+- [Numeric entry design and sequence](../detailed-designs/web-ui/design-system-and-shell/README.md#numeric-entry)
+- [Magic Patterns Factory](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=nYebts8Y4KGQHa4cuTVSVK) uses Field and inputClass in NewJobDialog. Reuse its mono input and error treatment with native numeric editing. No new screen.
+- [Responsive mock](../mocks/components/number-field.html) and [catalog and API](../design-system/components/number-field.html)
 
 ## Source and dependencies
 
@@ -37,15 +39,15 @@ Let people enter a numeric value or clear it without confusing an empty field wi
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI)
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI)
+- [x] 4. HTML mocks match the design (UI)
+- [x] 5. Design system updated (UI)
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
-Track shared library work under Stream C. Review journey impact when implementing this slice.
+Stream C, one day. No existing journey changes. The [consumer test](../../frontend/projects/tutti/src/app/number-field.spec.ts) first failed with TS2305 for the missing export. Chromium checks of the built Angular fixture, mock and catalog covered label clicks, keyboard focus and partial and signed input at 320 and 2560 px in light and dark with reduced motion. The host supplies domain errors such as a negative retry interval.

@@ -136,3 +136,5 @@ Legend: ✅ mock exists · ➖ not applicable (reason in manifest) · ❌ missin
 | Client toast (`client-toast`) |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [✅](notifications/client-toast/saved.html) | [✅](notifications/client-toast/revoked.html) | `L2-061`, `L2-059`, `L2-055`, `L2-056` |
 
 <!-- coverage:end -->
+
+[Numeric fields](components/number-field.html) show signed, zero, empty and invalid values. Use the theme switch at phone and desktop widths.

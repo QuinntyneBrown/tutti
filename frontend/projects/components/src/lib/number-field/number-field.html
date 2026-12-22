@@ -1,0 +1,10 @@
+<input
+  #control
+  class="number-field__input"
+  type="number"
+  step="any"
+  [id]="id"
+  [attr.aria-describedby]="field.describedBy()"
+  [attr.aria-invalid]="badInput() || field.invalid() ? 'true' : null"
+  (input)="edit(control)"
+/>

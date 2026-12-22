@@ -61,3 +61,13 @@ Every component defined in `docs/design-system/components/` has an Angular compo
 Icons come from a typed registry (`lib/icon/icons/`), one file per group. Domain components (job list, computers table, network ring, activity feed) take plain input models declared next to them and emit outputs; they never read stores or call the API. The app composes pages from them and owns data, routing and timers. Form controls expose `value`/`checked` models and work with `[(value)]` and signal forms; they do not implement `ControlValueAccessor`.
 
 When a component is added to the design system, add its Angular component here in the same change.
+
+## Numeric entry
+
+[Issue 213](../../../issues/213-cupola-numeric-field.md) implements [L2-213](../../../specs/L2.md#l2-213-numeric-form-entry), L2-055 and L2-056. The [catalog example](../../../design-system/components/number-field.html) uses the same control box as TextField. NumberField claims its containing FormField label and reads its description and error signals. Form can therefore focus the native input on invalid submission.
+
+![Number entry sequence](diagrams/number-entry.png)
+
+Use a native number input with unrestricted decimal step. Check badInput before testing for an empty value because browsers can expose an unfinished sign as an empty string. Emit the parse flag separately so the host can display an error and prevent saving. Only commit finite values or an intentional clear. Avoid rewriting equivalent input during editing so a trailing decimal point survives. The host owns range validation and persistence. No API or storage changes.
+
+The [consumer fixture](../../../../frontend/projects/tutti/src/app/number-field.spec.ts) checks model and feedback transitions through the public package.

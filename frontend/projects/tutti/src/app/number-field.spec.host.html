@@ -1,0 +1,5 @@
+<form tutti-form>
+  <tutti-form-field label="Offset" help="Seconds" [error]="bad() ? 'Enter a number.' : ''">
+    <tutti-number-field [(value)]="offset" (badInputChange)="bad.set($event)" />
+  </tutti-form-field>
+</form>
