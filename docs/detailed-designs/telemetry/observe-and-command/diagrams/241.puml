@@ -1,0 +1,18 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+participant "Job / Node / Mesh /\nCommandSlot" as Src
+participant "FailureEvents" as Fail
+participant "Redactor" as Red
+participant "TelemetryLink\n(APID 21)" as Link
+
+Src -> Fail : Report(type, key, op, ids, code, reason)
+alt active fault already recorded
+  Fail -> Fail : Suppress duplicate
+else new fault occurrence
+  Fail -> Red : Redact(reason)
+  Fail -> Link : Send APID 21 (new eventId, sanitized reason)
+end
+Src -> Fail : Clear(type, key) on recovery
+Src -> Fail : Report(type, key, ...) recurrence
+Fail -> Link : Send APID 21 (fresh eventId)
+@enduml

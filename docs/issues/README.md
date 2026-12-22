@@ -330,7 +330,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 238 | [Publish every state message at 20 Hz](238-cyclic-publisher.md) | Slice | Completed |
 | 239 | [Report node health, resources and connected networks](239-node-metrics.md) | Slice | Completed |
 | 240 | [Report current work, timing and results](240-job-metrics.md) | Slice | Open |
-| 241 | [Emit one event per failure occurrence](241-failure-events.md) | Slice | Open |
+| 241 | [Emit one event per failure occurrence](241-failure-events.md) | Slice | Completed |
 | 242 | [Accept one command and reject concurrent requests](242-command-slot.md) | Slice | Completed |
 | 243 | [Expose node operations as telecommands](243-node-commands.md) | Slice | Completed |
 | 244 | [Document telemetry and commands in two simple tables](244-message-tables.md) | Slice | Open |

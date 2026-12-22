@@ -12,6 +12,7 @@ Operators can inspect every node at 20 Hz and direct its work remotely.
 - [L2-238](../specs/L2.md#l2-238-publish-every-state-message-at-20-hz)
 - [L2-242](../specs/L2.md#l2-242-accept-one-command-and-reject-concurrent-requests)
 - [L2-239](../specs/L2.md#l2-239-report-node-health-resources-and-connected-networks)
+- [L2-241](../specs/L2.md#l2-241-emit-one-event-per-failure-occurrence)
 - [L2-243](../specs/L2.md#l2-243-expose-node-operations-as-telecommands)
 
 ## Design
@@ -24,7 +25,7 @@ Operators can inspect every node at 20 Hz and direct its work remotely.
 - [x] [238 — Publish every state message at 20 Hz](238-cyclic-publisher.md)
 - [x] [239 — Report node health, resources and connected networks](239-node-metrics.md)
 - [ ] [240 — Report current work, timing and results](240-job-metrics.md)
-- [ ] [241 — Emit one event per failure occurrence](241-failure-events.md)
+- [x] [241 — Emit one event per failure occurrence](241-failure-events.md)
 - [x] [242 — Accept one command and reject concurrent requests](242-command-slot.md)
 - [x] [243 — Expose node operations as telecommands](243-node-commands.md)
 - [ ] [244 — Document telemetry and commands in two simple tables](244-message-tables.md)

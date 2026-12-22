@@ -16,6 +16,10 @@ The [CCSDS primary header](https://ccsds.org/Pubs/133x0b2e2.pdf) uses three big-
 
 CyclicPublisher runs only with a destination. A monotonic deadline advances by 50 ms per tick and skips elapsed intervals. Each cycle reads one immutable snapshot from each source. Source loops refresh independently. The envelope carries cycle, capturedMs, sampledMs, ageMs, stale and data. Missing samples carry null times and stale=true. APIDs 1–12 cover Identity, Lifecycle, Process, CPU, Memory, Runtime, Disk, Interfaces, Membership, Peers, Transport and Publisher. APIDs 13–20 cover Queue, Job, Workflow, Agent, Progress, Timing, Result and Command. Publisher reports local drops including socket errors. UDP cannot confirm remote receipt.
 
+### Emit one event per failure occurrence
+
+`FailureEvents` emits best-effort APID 21 packets on distinct failure transitions (`JobFailed`, `NodeFailed`, `NetworkFailed`, `CommandFailed`). Each event carries `eventType`, `eventId` (UUID), `utcMs`, `nodeId`, `operation`, `jobId`, `commandId`, `severity`, `errorCode` and a `Redactor`-sanitized `reason`. Active fault keys `(eventType, faultKey)` suppress duplicate emissions while the same fault persists; clearing the fault on recovery allows a future recurrence to emit with a fresh `eventId`. `FailureObserver` bridges `CommandSlot.Failed`, job failures from `LedgerStore`, storage health degradation and mesh network faults into `FailureEvents`. Cyclic 20 Hz ticks never replay APID 21 events.
+
 ### Accept one command and reject concurrent requests
 
 Configure `Tutti:Telemetry:Operators:<name>` with KeyVariable naming an environment variable holding a random 32-byte Base64 key and Commands listing allowed operation names. Use separate keys per operator. No grants exist by default. Set CommandTimeoutSeconds (default 30). APID 100 carries exactly operator, id (nonempty UUID), command, parameters (object) and mac (Base64 HMAC-SHA256). Sign UTF-8 lines tutti-command-v1, target UUID, sequence, UTC milliseconds, operator, ID, command and raw parameters JSON, separated by LF without a trailing newline. Use lowercase dashed UUIDs, decimal numbers and ASCII identifiers. Only authenticated requests within 30 seconds may run. A local SQLite journal records authenticated fresh IDs before admission, including Busy responses. APID 22 returns id and status to the source. The receive loop reserves the slot before scheduling work. Timeout requests cancellation and waits for the handler to return. UDP responses and telemetry require a protected network.
@@ -43,6 +47,7 @@ SubmitJob takes draft (owner job schema, no callbacks). PickUpJob, CancelJob, Re
 | L2-242 | L1-030 | The node shall authenticate, authorize and validate commands and admit at most one at a time. |
 | L2-239 | L1-030 | Operators shall see node health, resource utilization, network membership and peer reachability without credentials. |
 | L2-243 | L1-030 | The node shall restrict typed telecommands to granted operations and preserve worker, network and job ownership rules. |
+| L2-241 | L1-030 | The node shall emit one failure event on APID 21 per distinct occurrence with sanitized reason and recurrence deduplication. |
 
 ## Diagrams
 
@@ -81,3 +86,7 @@ Operators can identify saturated machines and disconnected peers.
 Given a stopped worker, when the station requests StartNode then the same supervisor can resume eligible claims. Connect uses a provisioned membership and Disconnect checks its ID.
 
 ![Expose node operations as telecommands](diagrams/243.png)
+
+Distinct failures emit once on APID 21 with a redacted reason, suppress duplicates while persistent, and assign a new ID after recovery.
+
+![Emit one event per failure occurrence](diagrams/241.png)
