@@ -313,7 +313,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 221 | [Inspect and annotate selected items in Tutti panels](221-cupola-inspectors.md) | Slice | Completed |
 | 222 | [Inspect streaming rows and configure table columns](222-cupola-table.md) | Slice | Completed |
 | 223 | [Show latest values in tables and flowing columns](223-cupola-latest.md) | Slice | Completed |
-| 224 | [Explore live plots with legends and a shared cursor](224-cupola-plots.md) | Slice | Open |
+| 224 | [Explore live plots with legends and a shared cursor](224-cupola-plots.md) | Slice | Completed |
 | 225 | [Configure bar, scatter and series displays](225-cupola-charts.md) | Slice | Open |
 | 226 | [Add configurable dial and meter gauges](226-cupola-gauges.md) | Slice | Open |
 | 227 | [Compose conditions, filters and summary widgets](227-cupola-conditions.md) | Slice | Open |

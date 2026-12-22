@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live plots — Tutti mocks</title>
+<meta name="description" content="Single, overlaid and stacked live plots with legends, limits and synchronized cursor.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="../../design-system/tokens/tokens.css">
+<link rel="stylesheet" href="../../design-system/assets/components.css">
+<link rel="stylesheet" href="../../design-system/assets/ds.css">
+</head>
+<body id="top">
+<a class="skip-link" href="#main">Skip to content</a>
+<main id="main" class="ds-main">
+  <button class="ds-theme-toggle" type="button">Theme</button>
+  <a href="../../design-system/index.html">Tutti design system</a>
+  <h1>Live plots</h1>
+  <section class="plot-view" aria-label="Power bus plot">
+    <div class="plot-view__bar"><span class="plot-view__title">Power bus</span><div class="plot-view__controls"><button class="btn btn--ghost btn--sm" type="button">Pause</button><button class="btn btn--ghost btn--sm" type="button">Zoom in</button><button class="btn btn--ghost btn--sm" type="button">Reset</button></div></div>
+    <svg class="plot-view__svg" viewBox="0 0 600 180" role="img" aria-label="Power bus telemetry plot"><line class="plot-view__grid" x1="48" y1="30" x2="584" y2="30"/><line class="plot-view__limit plot-view__limit--warning" x1="48" y1="60" x2="584" y2="60"/><polyline class="plot-view__line" fill="none" stroke="var(--palette-signal-500)" stroke-width="2" points="48,130 180,95 310,105 440,70 584,82"/></svg>
+    <ul class="plot-legend"><li class="plot-legend__item"><span class="plot-legend__swatch" style="--swatch: var(--palette-signal-500)"></span><span class="plot-legend__name">Bus A</span><span class="plot-legend__value">28.4 V</span></li></ul>
+  </section>
+</main>
+<script src="../../design-system/assets/ds.js"></script>
+</body>
+</html>

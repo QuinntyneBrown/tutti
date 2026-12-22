@@ -1,6 +1,6 @@
 # 224 — Explore live plots with legends and a shared cursor
 
-**Status:** Open · **Type:** Slice · **Journey:** n/a · **Effort:** 3 days
+**Status:** Completed · **Type:** Slice · **Journey:** n/a · **Effort:** 3 days
 
 ## Goal
 
@@ -8,7 +8,7 @@ Let users compare historical and live series over the same interval.
 
 ## Requirements
 
-- To be added (L2-NNN) — define the missing library behaviour during implementation.
+- [L2-224 — Live plots with legends and shared cursor](../specs/L2.md#l2-224-live-plots-with-legends-and-shared-cursor)
 - [L2-055 — Responsive layouts](../specs/L2.md#l2-055-responsive-layouts)
 - [L2-056 — Accessibility](../specs/L2.md#l2-056-accessibility)
 
@@ -16,7 +16,7 @@ Let users compare historical and live series over the same interval.
 
 - [Tutti design system and app shell](../detailed-designs/web-ui/design-system-and-shell/README.md)
 - [Tutti component catalog](../design-system/README.md#components) and [visual examples](../design-system/index.html)
-- Detailed design for the additions is to be written during implementation.
+- Mock — [Live plots](../mocks/components/plots.html) · Catalog — [Live plots](../design-system/components/plots.html) · [Detailed design](../detailed-designs/web-ui/plots/README.md)
 
 ## Source and dependencies
 
@@ -35,14 +35,14 @@ Let users compare historical and live series over the same interval.
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI)
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated (L2-224)
+- [x] 2. Journeys updated at start (Stream C, no existing route change)
+- [x] 3. Magic Patterns design confirmed (UI) — Tutti App surface, border and Signal palette tokens
+- [x] 4. HTML mocks match the design (UI) — `docs/mocks/components/plots.html`
+- [x] 5. Design system updated (UI) — `components/plots.html`, `components.css`, `index.html`, `README.md`
+- [x] 6. Detailed design written (`docs/detailed-designs/web-ui/plots/README.md` + `diagrams/plots.png`)
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green (`tutti` 305/305, `components` 404/404, `ng build components` green)
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 

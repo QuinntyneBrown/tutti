@@ -1,0 +1,12 @@
+<div class="stacked-plots">
+  @for (pane of panes(); track pane.id) {
+    <tutti-plot-view
+      [title]="pane.title"
+      [series]="pane.series"
+      [limits]="pane.limits ?? []"
+      [(paused)]="paused"
+      [(cursorTime)]="cursorTime"
+      [(viewBounds)]="viewBounds"
+    />
+  }
+</div>

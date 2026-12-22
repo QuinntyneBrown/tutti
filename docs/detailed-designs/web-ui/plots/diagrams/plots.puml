@@ -1,0 +1,13 @@
+@startuml
+actor User
+participant "StackedPlotView" as Stack
+participant "PlotView (Pane 1)" as P1
+participant "PlotView (Pane 2)" as P2
+participant "PlotLegend" as Leg
+
+User -> P1 : hover/keyboard cursor or zoom/pan
+P1 -> Stack : cursorTime / viewBounds model update
+Stack -> P2 : synchronized cursorTime & viewBounds
+P1 -> Leg : cursor readout per series (or — on gap)
+P2 -> Leg : cursor readout per series (or — on gap)
+@enduml

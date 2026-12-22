@@ -24,3 +24,7 @@ export * from './latest-values/latest-values';
 export * from './latest-table/latest-table';
 export * from './latest-table-set/latest-table-set';
 export * from './autoflow-view/autoflow-view';
+export * from './plot-view/plot-model';
+export * from './plot-legend/plot-legend';
+export * from './plot-view/plot-view';
+export * from './stacked-plot-view/stacked-plot-view';

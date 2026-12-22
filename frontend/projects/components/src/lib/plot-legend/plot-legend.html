@@ -1,0 +1,17 @@
+<ul class="plot-legend" aria-label="Plot legend">
+  @for (entry of entries(); track entry.id) {
+    <li class="plot-legend__li">
+      <button
+        type="button"
+        class="plot-legend__item"
+        [class.plot-legend__item--hidden]="!entry.visible"
+        [attr.aria-pressed]="entry.visible"
+        (click)="toggleSeries.emit(entry.id)"
+      >
+        <span class="plot-legend__swatch" [style.--swatch]="entry.color" aria-hidden="true"></span>
+        <span class="plot-legend__name">{{ entry.name }}</span>
+        <span class="plot-legend__value">{{ format(entry) }}</span>
+      </button>
+    </li>
+  }
+</ul>

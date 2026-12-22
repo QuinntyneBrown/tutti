@@ -31,6 +31,8 @@
 
 ## Stream C — Shared components
 
+[224 — Live plots and shared cursor](issues/224-cupola-plots.md) adds single/overlaid plots, series legends and synchronized stacked plots with pan, zoom, pause, gap handling and shared cursor (3 days, 100% complete). No existing route or journey estimate changes.
+
 [223 — Latest value tables and autoflow](issues/223-cupola-latest.md) adds single/grouped latest-available-data tables and responsive flowing columns (2 days, 100% complete). No existing route or journey estimate changes.
 
 [222 — Streaming telemetry table](issues/222-cupola-table.md) composes live row buffering, filtering, sorting, marking, column ordering and datum details around unchanged Table (3 days, 100% complete). No existing route or journey estimate changes.

@@ -1,0 +1,70 @@
+<section class="plot-view" [attr.aria-label]="title()">
+  <div class="plot-view__bar">
+    <h3 class="plot-view__title">{{ title() }}</h3>
+    <div class="plot-view__controls">
+      <button tutti-button variant="ghost" size="sm" [attr.aria-pressed]="paused()" (click)="togglePause()">
+        {{ paused() ? 'Resume' : 'Pause' }}
+      </button>
+      <button tutti-button variant="ghost" size="sm" aria-label="Pan left" (click)="pan(-0.2)">←</button>
+      <button tutti-button variant="ghost" size="sm" aria-label="Pan right" (click)="pan(0.2)">→</button>
+      <button tutti-button variant="ghost" size="sm" aria-label="Zoom in" (click)="zoom(0.5)">+</button>
+      <button tutti-button variant="ghost" size="sm" aria-label="Zoom out" (click)="zoom(2)">−</button>
+      <button tutti-button variant="ghost" size="sm" (click)="reset()">Reset</button>
+    </div>
+  </div>
+
+  @if (hasData()) {
+    <svg
+      class="plot-view__svg"
+      viewBox="0 0 600 180"
+      role="img"
+      tabindex="0"
+      [attr.aria-label]="title() + ' plot. Use arrows to pan, plus and minus to zoom, 0 to reset, Space to pause.'"
+      (mousemove)="onPointerMove($event)"
+      (mouseleave)="onPointerLeave()"
+      (keydown)="onKeydown($event)"
+    >
+      @if (showGrid()) {
+        @for (gy of gridLines; track gy) {
+          <line class="plot-view__grid" x1="48" [attr.y1]="gy" x2="584" [attr.y2]="gy" />
+        }
+      }
+      @for (lim of renderedLimits(); track lim.label) {
+        <line
+          class="plot-view__limit"
+          [class.plot-view__limit--warning]="lim.tone === 'warning'"
+          [class.plot-view__limit--danger]="lim.tone === 'danger'"
+          x1="48"
+          [attr.y1]="lim.y"
+          x2="584"
+          [attr.y2]="lim.y"
+        />
+      }
+      @for (s of renderedSeries(); track s.id) {
+        @if (s.showLines) {
+          @for (seg of s.segments; track $index) {
+            <polyline class="plot-view__line" fill="none" [attr.stroke]="s.color" stroke-width="2" [attr.points]="seg" />
+          }
+        }
+        @if (s.showMarkers) {
+          @for (pt of s.markers; track $index) {
+            <circle class="plot-view__marker" [attr.cx]="pt.x" [attr.cy]="pt.y" r="3" [attr.fill]="s.color" />
+          }
+        }
+      }
+      @if (cursorX(); as cx) {
+        <line class="plot-view__cursor" [attr.x1]="cx" y1="16" [attr.x2]="cx" y2="154" />
+      }
+      <text class="plot-view__axis" x="4" y="20">{{ yMaxLabel() }}</text>
+      <text class="plot-view__axis" x="4" y="154">{{ yMinLabel() }}</text>
+      <text class="plot-view__axis" x="48" y="172">{{ xStartLabel() }}</text>
+      <text class="plot-view__axis" x="584" y="172" text-anchor="end">{{ xEndLabel() }}</text>
+    </svg>
+  } @else {
+    <p class="plot-view__empty">No plot data in range.</p>
+  }
+
+  @if (showLegend() && legendEntries().length) {
+    <tutti-plot-legend [entries]="legendEntries()" (toggleSeries)="toggleSeries($event)" />
+  }
+</section>

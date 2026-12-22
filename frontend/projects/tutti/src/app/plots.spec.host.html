@@ -1,0 +1,13 @@
+<tutti-plot-view
+  title="Bus Voltage"
+  [series]="series()"
+  [limits]="limits"
+  [(paused)]="paused"
+  [(cursorTime)]="cursor"
+  [(viewBounds)]="bounds"
+/>
+<tutti-stacked-plot-view
+  [panes]="panes()"
+  [(cursorTime)]="stackCursor"
+  [(viewBounds)]="stackBounds"
+/>

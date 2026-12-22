@@ -1,0 +1,58 @@
+:host {
+  display: block;
+  min-width: 0;
+  width: 100%;
+}
+
+.plot-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.plot-legend__li {
+  display: flex;
+}
+
+.plot-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: var(--border-width-hairline) solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-canvas);
+  font-size: var(--font-size-xs);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid var(--color-focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+}
+
+.plot-legend__item--hidden {
+  opacity: 0.45;
+}
+
+.plot-legend__swatch {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: var(--radius-full);
+  background: var(--swatch, var(--color-accent));
+  flex-shrink: 0;
+}
+
+.plot-legend__name {
+  color: var(--color-fg-default);
+  font-weight: var(--font-weight-medium);
+}
+
+.plot-legend__value {
+  font-family: var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-fg-muted);
+}
