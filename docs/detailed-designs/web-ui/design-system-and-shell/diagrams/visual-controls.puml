@@ -1,0 +1,19 @@
+@startuml
+actor User
+participant "RangeSlider / SwatchPicker" as Control
+participant "FormField" as Field
+participant Host
+
+User -> Control : drag, arrows, Home/End or click
+alt RangeSlider
+  Control -> Control : clamp(value, min, max)
+  Control -> Host : valueChange(number)
+  User -> Control : Reset
+  Control -> Host : valueChange(defaultValue)
+else SwatchPicker
+  Control -> Control : roving tabindex & aria-checked
+  Control -> Control : display selected swatch name
+  Control -> Host : valueChange(swatchId | null)
+end
+Field -> Control : label id, aria-describedby, invalid state
+@enduml

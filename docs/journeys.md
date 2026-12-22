@@ -31,6 +31,8 @@
 
 ## Stream C — Shared components
 
+[215 — Range sliders and palette swatches](issues/215-cupola-visual-controls.md) adds bounded range sliders and named palette swatches for image filters and chart series (2 days, 100% complete). No existing route or journey estimate changes.
+
 [Notebook](issues/233-cupola-notebook.md) (3 days, 100% complete) lets workspace users record observations and inspect captured values. No application route or journey total changes.
 
 [Dashboard time](issues/220-cupola-time.md) (2 days, 100% complete) lets dashboard users distinguish live and fixed ranges and track durations. No existing journey estimate changes.

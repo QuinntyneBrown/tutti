@@ -98,6 +98,12 @@ Cupola autocomplete emits editable text. JobPicker chooses multiple jobs, so Sug
 
 [L2-214](../specs/L2.md#l2-214-local-field-choices) · [Public exports](../../frontend/projects/components/src/lib/public-forms.ts) · [Acceptance fixture](../../frontend/projects/tutti/src/app/local-fields.spec.ts) · [SuggestionField](../design-system/components/suggestion-field.html) · [LocalDateTime](../design-system/components/local-date-time.html) · [FileField](../design-system/components/file-field.html) · [DestinationPicker](../design-system/components/destination-picker.html)
 
+### Range sliders and palette swatches (215)
+
+`RangeSlider` provides bounded keyboard/pointer stepping, min/max bounds, mono value+unit readout and Reset back to `defaultValue`. `SwatchPicker` provides a constrained WAI-ARIA `radiogroup` palette (`TUTTI_PALETTE_SWATCHES` or custom `PaletteSwatch[]`) exposing selected swatch names in text, roving tabindex and visible focus without relying on colour alone. Cupola's menu, super-menu and tooltip remain skipped in favour of existing Tutti `Menu`, `IconButton`, `Tooltip`, `RadioGroup` and `SegmentedControl`.
+
+[L2-215](../specs/L2.md#l2-215-range-sliders-and-palette-swatches) · [Public forms](../../frontend/projects/components/src/lib/public-forms.ts) · [Acceptance fixture](../../frontend/projects/tutti/src/app/visual-controls.spec.ts) · [RangeSlider](../design-system/components/range-slider.html) · [SwatchPicker](../design-system/components/swatch-picker.html)
+
 ### Selection inspector (221)
 
 Cupola’s data-visualization view routes by image hint. SelectionInspector uses a typed image or numeric snapshot and keeps the numeric view’s 30-point trend and two-decimal default. The host provides updates and image descriptions. Elements and properties stay with List, ListItem, DescriptionList and Fact as above. ObjectBrowser previews a child without editing it.
@@ -122,7 +128,7 @@ Cupola notebook-embed resolves a live object path for its preview. ObjectBrowser
 
 - [x] [213 — Add numeric entry alongside existing Tutti form controls](213-cupola-numeric-field.md) (1 day)
 - [x] [214 — Add suggestions, local date and time, files and destination selection](214-cupola-field-types.md) (3 days)
-- [ ] [215 — Add range sliders and palette swatches to the Tutti design system and library](215-cupola-visual-controls.md) (2 days)
+- [x] [215 — Add range sliders and palette swatches to the Tutti design system and library](215-cupola-visual-controls.md) (2 days)
 - [x] [216 — Navigate an object tree and resize its pane](216-cupola-tree.md) (3 days)
 - [x] [217 — Compose a resizable Tutti workspace and status strip](217-cupola-shell.md) (3 days)
 - [x] [218 — Browse folders and preview selected objects](218-cupola-browse.md) (3 days)

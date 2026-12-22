@@ -1,6 +1,6 @@
 # 215 — Add range sliders and palette swatches to the Tutti design system and library
 
-**Status:** Open · **Type:** Slice · **Journey:** n/a · **Effort:** 2 days
+**Status:** Completed · **Type:** Slice · **Journey:** n/a · **Effort:** 2 days
 
 ## Goal
 
@@ -8,7 +8,7 @@ Let users adjust an image filter or choose a chart colour without relying on col
 
 ## Requirements
 
-- To be added (L2-NNN) — define the missing library behaviour during implementation.
+- [L2-215 — Range sliders and palette swatches](../specs/L2.md#l2-215-range-sliders-and-palette-swatches)
 - [L2-055 — Responsive layouts](../specs/L2.md#l2-055-responsive-layouts)
 - [L2-056 — Accessibility](../specs/L2.md#l2-056-accessibility)
 
@@ -16,7 +16,9 @@ Let users adjust an image filter or choose a chart colour without relying on col
 
 - [Tutti design system and app shell](../detailed-designs/web-ui/design-system-and-shell/README.md)
 - [Tutti component catalog](../design-system/README.md#components) and [visual examples](../design-system/index.html)
-- Detailed design for the additions is to be written during implementation.
+- Mocks — [RangeSlider](../mocks/components/range-slider.html) · [SwatchPicker](../mocks/components/swatch-picker.html)
+- Catalog — [RangeSlider](../design-system/components/range-slider.html) · [SwatchPicker](../design-system/components/swatch-picker.html)
+- [Interaction design](../detailed-designs/web-ui/design-system-and-shell/README.md#range-sliders-and-palette-swatches)
 
 ## Source and dependencies
 
@@ -37,14 +39,14 @@ Let users adjust an image filter or choose a chart colour without relying on col
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI)
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated (L2-215)
+- [x] 2. Journeys updated at start (Stream C, no existing route change)
+- [x] 3. Magic Patterns design confirmed (UI) — Tutti App form tokens and focus/surface rules
+- [x] 4. HTML mocks match the design (UI) — `docs/mocks/components/range-slider.html`, `swatch-picker.html`
+- [x] 5. Design system updated (UI) — `components/range-slider.html`, `components/swatch-picker.html`, `components.css`, `index.html`, `README.md`
+- [x] 6. Detailed design written (`design-system-and-shell/README.md#range-sliders-and-palette-swatches` + `diagrams/visual-controls.png`)
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green (`tutti` 302/302, `components` 403/403, `ng build components` green)
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 

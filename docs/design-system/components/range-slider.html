@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Range slider — Tutti design system</title>
+<meta name="description" content="Bounded range slider with keyboard steps, min/max readout and reset.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="../tokens/tokens.css">
+<link rel="stylesheet" href="../assets/components.css">
+<link rel="stylesheet" href="../assets/ds.css">
+</head>
+<body id="top">
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="ds-shell">
+  <nav class="ds-nav" aria-label="Design system">
+    <div class="ds-nav__brand"><a href="../index.html">Tutti DS</a><button class="ds-theme-toggle" type="button" aria-pressed="false">☾ Dark</button></div>
+    <details open><summary>Foundations</summary><ul><li><a href="../foundations/color.html">Color</a></li><li><a href="../foundations/typography.html">Typography</a></li><li><a href="../foundations/spacing.html">Spacing</a></li><li><a href="../foundations/layout.html">Layout</a></li><li><a href="../foundations/elevation.html">Elevation</a></li><li><a href="../foundations/shape.html">Shape</a></li><li><a href="../foundations/motion.html">Motion</a></li><li><a href="../foundations/iconography.html">Iconography</a></li><li><a href="../foundations/theming.html">Theming</a></li><li><a href="../foundations/responsive.html">Responsive</a></li><li><a href="../foundations/accessibility.html">Accessibility</a></li><li><a href="../foundations/content.html">Content</a></li></ul></details>
+    <details open><summary>Components</summary><ul><li><a href="../components/button.html">Button</a></li><li><a href="../components/number-field.html">Number field</a></li><li><a aria-current="page" href="../components/range-slider.html">Range slider</a></li><li><a href="../components/swatch-picker.html">Swatch picker</a></li><li><a href="../components/form-field.html">Form field</a></li><li><a href="../components/text-field.html">Text field</a></li></ul></details>
+    <details open><summary>Patterns</summary><ul><li><a href="../patterns/forms.html">Forms</a></li><li><a href="../patterns/navigation.html">Navigation and page structure</a></li></ul></details>
+  </nav>
+  <main id="main" class="ds-main">
+    <header class="ds-header">
+      <p class="ds-kicker">Component · Inputs</p>
+      <h1>Range slider</h1>
+      <p class="ds-lead">Adjust a bounded numeric filter or setting with live value readout, min/max bounds and reset.</p>
+    </header>
+    <section class="ds-section" id="overview">
+      <h2>Overview</h2>
+      <p>Use a range slider when people explore a bounded continuous setting such as image brightness, contrast or opacity and benefit from seeing the live numeric value beside the track and returning to a default with one click.</p>
+    </section>
+    <section class="ds-section" id="anatomy">
+      <h2>Anatomy</h2>
+      <p>A <a href="form-field.html">form field</a> or explicit label names the native range input. A tabular mono output displays the current value and unit, optional min/max bounds sit below the track, and Reset restores <code>defaultValue</code>.</p>
+      <div class="range-slider" style="max-width:28rem;width:100%">
+        <div class="range-slider__row">
+          <input class="range-slider__input" id="ds-brightness" type="range" min="0" max="200" step="5" value="125" aria-label="Brightness" aria-valuetext="125%">
+          <output class="range-slider__value" for="ds-brightness">125%</output>
+          <button class="btn btn--ghost btn--sm range-slider__reset" type="button">Reset</button>
+        </div>
+        <div class="range-slider__bounds"><span>0%</span><span>200%</span></div>
+      </div>
+    </section>
+    <section class="ds-section" id="variants">
+      <h2>Variants</h2>
+      <p>Show or hide bounds with <code>showBounds</code>, append a unit suffix with <code>unit</code>, and supply <code>defaultValue</code> when a Reset action applies.</p>
+    </section>
+    <section class="ds-section" id="sizes">
+      <h2>Size</h2>
+      <p>The slider fills its form column with a minimum 24 px target height on the range input and compact inline Reset action.</p>
+    </section>
+    <section class="ds-section" id="states">
+      <h2>States</h2>
+      <p>Default (modified from default so Reset is enabled), at default (Reset disabled), focus (2 px Signal outline), invalid (via FormField) and disabled (non-interactive, muted readout).</p>
+    </section>
+    <section class="ds-section" id="responsive">
+      <h2>Responsive layout</h2>
+      <p>The row wraps cleanly on narrow 320 px screens without horizontal overflow while keeping the readout and Reset button reachable.</p>
+    </section>
+    <section class="ds-section" id="theming">
+      <h2>Light and dark themes</h2>
+      <p>Uses <code>--color-accent</code> for the active range fill, tabular mono text in <code>--color-fg-default</code>, and <code>--color-focus-ring</code> in both themes.</p>
+    </section>
+    <section class="ds-section" id="accessibility">
+      <h2>Accessibility</h2>
+      <p>Native <code>&lt;input type="range"&gt;</code> supports Left/Right/Up/Down by <code>step</code>, Home for <code>min</code> and End for <code>max</code>. Sets <code>aria-valuetext</code> with the unit and links FormField descriptions and errors via <code>aria-describedby</code>.</p>
+    </section>
+    <section class="ds-section" id="content">
+      <h2>Content</h2>
+      <p>Keep labels concise with units in the readout (e.g. Brightness, 125%). Label the reset button "Reset".</p>
+    </section>
+    <section class="ds-section" id="do-dont">
+      <h2>Do and don't</h2>
+      <p>Use a range slider for bounded adjustments where relative position matters. Use <a href="number-field.html">NumberField</a> when exact unbounded or nullable quantities are needed.</p>
+    </section>
+    <section class="ds-section" id="tokens">
+      <h2>Tokens</h2>
+      <p>Uses <code>--color-accent</code>, <code>--color-fg-default</code>, <code>--color-fg-subtle</code>, <code>--color-focus-ring</code>, <code>--font-family-mono</code>, <code>--target-min</code> and <code>--space-*</code>.</p>
+    </section>
+    <section class="ds-section" id="code">
+      <h2>Angular API</h2>
+      <p>Import <code>RangeSlider</code> from <code>@tutti/components</code>. Inputs: <code>min</code>, <code>max</code>, <code>step</code>, <code>defaultValue</code>, <code>unit</code>, <code>label</code>, <code>showBounds</code>, <code>disabled</code>. Model: <code>[(value)]</code>.</p>
+      <pre style="white-space:pre-wrap;overflow-wrap:anywhere"><code>&lt;tutti-form-field label="Brightness"&gt;
+  &lt;tutti-range-slider [(value)]="brightness" [min]="0" [max]="200" [step]="5" [defaultValue]="100" unit="%" /&gt;
+&lt;/tutti-form-field&gt;</code></pre>
+    </section>
+    <section class="ds-section" id="sources">
+      <h2>Sources</h2>
+      <p>See <a href="../../mocks/components/range-slider.html">range slider mock</a>, <a href="../../issues/215-cupola-visual-controls.md">issue 215</a> and <a href="../../detailed-designs/web-ui/design-system-and-shell/README.md#range-sliders-and-palette-swatches">detailed design</a>.</p>
+    </section>
+  </main>
+</div>
+<script src="../assets/ds.js"></script>
+</body>
+</html>

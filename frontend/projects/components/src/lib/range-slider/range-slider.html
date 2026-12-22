@@ -1,0 +1,39 @@
+<div class="range-slider" [class.range-slider--disabled]="disabled()">
+  <div class="range-slider__row">
+    <input
+      class="range-slider__input"
+      type="range"
+      [id]="id"
+      [min]="min()"
+      [max]="max()"
+      [step]="step()"
+      [value]="clamped()"
+      [disabled]="disabled()"
+      [attr.aria-label]="field ? null : (label() || null)"
+      [attr.aria-describedby]="field?.describedBy() || null"
+      [attr.aria-invalid]="field?.invalid() ? 'true' : null"
+      [attr.aria-valuetext]="formatted()"
+      (input)="onInput($any($event.target).value)"
+      (keydown)="onKeydown($event)"
+    />
+    <output class="range-slider__value" [attr.for]="id">{{ formatted() }}</output>
+    @if (defaultValue() !== null) {
+      <button
+        tutti-button
+        variant="ghost"
+        size="sm"
+        class="range-slider__reset"
+        [disabled]="!canReset()"
+        (click)="reset()"
+      >
+        Reset
+      </button>
+    }
+  </div>
+  @if (showBounds()) {
+    <div class="range-slider__bounds" aria-hidden="true">
+      <span class="range-slider__bound">{{ minLabel() }}</span>
+      <span class="range-slider__bound">{{ maxLabel() }}</span>
+    </div>
+  }
+</div>

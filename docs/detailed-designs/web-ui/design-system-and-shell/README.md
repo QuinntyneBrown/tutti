@@ -79,3 +79,9 @@ The [consumer fixture](../../../../frontend/projects/tutti/src/app/number-field.
 DestinationPicker projects immutable host nodes into ObjectTree rows. Each level resolves by sibling ID, preserving duplicate IDs in different branches. Append the reason to blocked labels. On activation validate against the current roots and restore the previous selection for blocked or stale paths. Expansion stays independent. Refresh loaded branches on root replacement. Hosts own authorization and reset obsolete paths. See the [consumer fixture](../../../../frontend/projects/tutti/src/app/local-fields.spec.host.html).
 
 ![Local field interactions](diagrams/local-fields.png)
+
+## Range sliders and palette swatches
+
+[Issue 215](../../../issues/215-cupola-visual-controls.md) implements [L2-215](../../../specs/L2.md#l2-215-range-sliders-and-palette-swatches), L2-055 and L2-056. `RangeSlider` (`tutti-range-slider`) wraps a native range input with optional `FormField` integration, tabular mono value readout with unit, min/max bounds and a Reset action restoring `defaultValue` (disabled when already at default or disabled). `SwatchPicker` (`tutti-swatch-picker`) implements a WAI-ARIA `radiogroup` over a host-supplied constrained `PaletteSwatch[]` list (or `TUTTI_PALETTE_SWATCHES`), displaying the selected swatch name in text, using roving `tabindex` and arrow/Home/End keyboard navigation that skips disabled swatches, and rendering a high-contrast mark plus focus ring. Existing `Menu`, `IconButton`, `Tooltip`, `RadioGroup` and `SegmentedControl` controls remain unchanged.
+
+![Visual controls interactions](diagrams/visual-controls.png)

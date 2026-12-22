@@ -1,0 +1,48 @@
+<div class="swatch-picker">
+  <div class="swatch-picker__header">
+    <span class="swatch-picker__label" [id]="labelId">{{ label() }}</span>
+    <span class="swatch-picker__selected">{{ selectedName() }}</span>
+  </div>
+  <div class="swatch-picker__grid" role="radiogroup" [attr.aria-labelledby]="labelId">
+    @for (swatch of swatches(); track swatch.id) {
+      @let selected = value() === swatch.id;
+      @let itemDisabled = disabled() || !!swatch.disabled;
+      <button
+        #option
+        class="swatch-picker__item"
+        [class.swatch-picker__item--selected]="selected"
+        type="button"
+        role="radio"
+        [attr.data-swatch-key]="swatch.id"
+        [attr.aria-checked]="selected ? 'true' : 'false'"
+        [attr.aria-label]="swatch.name"
+        [attr.title]="swatch.name"
+        [disabled]="itemDisabled"
+        [tabIndex]="!itemDisabled && activeOptionKey() === swatch.id ? 0 : -1"
+        [style.--swatch-color]="swatch.color"
+        (click)="select(swatch.id, swatch.disabled)"
+        (keydown)="onKeydown($event, swatch.id)"
+      >
+        <span class="swatch-picker__dot" aria-hidden="true"></span>
+      </button>
+    }
+    @if (allowClear()) {
+      @let clearSelected = value() === null;
+      <button
+        #option
+        class="swatch-picker__clear"
+        [class.swatch-picker__clear--selected]="clearSelected"
+        type="button"
+        role="radio"
+        data-swatch-key="__clear__"
+        [attr.aria-checked]="clearSelected ? 'true' : 'false'"
+        [disabled]="disabled()"
+        [tabIndex]="!disabled() && activeOptionKey() === '__clear__' ? 0 : -1"
+        (click)="select(null)"
+        (keydown)="onKeydown($event, '__clear__')"
+      >
+        {{ clearLabel() }}
+      </button>
+    }
+  </div>
+</div>

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Range slider — Tutti mocks</title>
+<meta name="description" content="Bounded range slider with min/max, live readout and reset.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="../../design-system/tokens/tokens.css">
+<link rel="stylesheet" href="../../design-system/assets/components.css">
+<link rel="stylesheet" href="../../design-system/assets/ds.css">
+</head>
+<body id="top">
+<a class="skip-link" href="#main">Skip to content</a>
+<main id="main" class="ds-main">
+  <button class="ds-theme-toggle" type="button">Theme</button>
+  <a href="../../design-system/index.html">Tutti design system</a>
+  <h1>Range slider</h1>
+  <div class="stack" style="max-width:28rem;width:100%;min-width:0">
+    <div class="field">
+      <label class="field__label" for="brightness">Brightness</label>
+      <div class="range-slider">
+        <div class="range-slider__row">
+          <input class="range-slider__input" id="brightness" type="range" min="0" max="200" step="5" value="125" aria-valuetext="125%">
+          <output class="range-slider__value" for="brightness">125%</output>
+          <button class="btn btn--ghost btn--sm range-slider__reset" type="button">Reset</button>
+        </div>
+        <div class="range-slider__bounds"><span>0%</span><span>200%</span></div>
+      </div>
+    </div>
+    <div class="field">
+      <label class="field__label" for="contrast">Contrast (at default)</label>
+      <div class="range-slider">
+        <div class="range-slider__row">
+          <input class="range-slider__input" id="contrast" type="range" min="0" max="200" step="5" value="100" aria-valuetext="100%">
+          <output class="range-slider__value" for="contrast">100%</output>
+          <button class="btn btn--ghost btn--sm range-slider__reset" type="button" disabled>Reset</button>
+        </div>
+        <div class="range-slider__bounds"><span>0%</span><span>200%</span></div>
+      </div>
+    </div>
+    <div class="field">
+      <label class="field__label" for="locked">Locked filter (disabled)</label>
+      <div class="range-slider range-slider--disabled">
+        <div class="range-slider__row">
+          <input class="range-slider__input" id="locked" type="range" min="0" max="100" step="1" value="50" disabled aria-valuetext="50%">
+          <output class="range-slider__value" for="locked">50%</output>
+          <button class="btn btn--ghost btn--sm range-slider__reset" type="button" disabled>Reset</button>
+        </div>
+        <div class="range-slider__bounds"><span>0%</span><span>100%</span></div>
+      </div>
+    </div>
+  </div>
+</main>
+<script src="../../design-system/assets/ds.js"></script>
+</body>
+</html>
