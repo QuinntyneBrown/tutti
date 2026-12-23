@@ -132,9 +132,9 @@ public sealed class TransferService
                 }
 
                 if (!transfer.Matches(chunk) || !ValidChunk(chunk)) return true;
-                transfer.LastChunk = now;
                 if (transfer.Chunks[chunk.Index] is null)
                 {
+                    transfer.LastChunk = now; // Duplicates must not postpone a Nack for missing indexes.
                     transfer.Chunks[chunk.Index] = chunk.Data; // the decoder's own copy: no second allocation
                     transfer.Count++;
                     transfer.HeldBytes += chunk.Data.Length;

@@ -183,6 +183,45 @@ public sealed class ChunkedTransferTests : IDisposable
         Assert.Empty(b.Completed);
     }
 
+    // L2-015 AC5: only a newly filled slot resets the gap timer.
+    [Fact]
+    public async Task A_duplicate_tail_does_not_delay_recovery_of_a_missing_middle_chunk()
+    {
+        var a = Start("a");
+        var b = Start("b");
+        var payload = Enumerable.Range(0, 2500).Select(i => (byte)(i % 251)).ToArray();
+        var id = Guid.NewGuid();
+        var chunks = Chunks(payload, id);
+        var request = new TaskCompletionSource<Nack>(TaskCreationOptions.RunContinuationsAsynchronously);
+        a.Messenger.Received += message =>
+        {
+            if (message.Message is Nack nack) request.TrySetResult(nack);
+            return ValueTask.CompletedTask;
+        };
+        ulong sequence = 0;
+        ValueTask<bool> Deliver(int index) => b.Transfers.HandleAsync(new ReceivedMessage(
+            a.Transport.LocalEndpoint, new EnvelopeHeader(_factory, a.Id, ++sequence, 1), chunks[index]));
+
+        await Deliver(2);
+        await Deliver(0);
+        _time.Advance(TimeSpan.FromMilliseconds(100));
+        await Deliver(2);
+        Assert.Equal(1500, b.Transfers.ReservedBytes);
+        Assert.Empty(b.Completed);
+
+        _time.Advance(TimeSpan.FromMilliseconds(100));
+        var nack = await request.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        Assert.Equal(id, nack.TransferId);
+        Assert.False(nack.Whole);
+        Assert.Equal(1, Assert.Single(nack.Missing));
+
+        await Deliver(1);
+        await Deliver(2);
+        Assert.Equal(payload, Assert.Single(b.Completed).Payload);
+        Assert.Equal(0, b.Transfers.ReservedBytes);
+        Assert.Equal(0, b.Transfers.ActiveIncoming);
+    }
+
     // L2-015: each chunk, with its envelope, fits in one datagram.
     [Fact]
     public void A_full_chunk_fits_in_one_datagram()

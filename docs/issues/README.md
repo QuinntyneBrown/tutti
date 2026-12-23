@@ -350,3 +350,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 263 | [Make automatic lease expiry optional and disabled by default](263-optional-lease-expiry.md) | Slice | Completed |
 | 264 | [Retry after a lost acknowledgement and intervening traffic](264-interleaved-retry.md) | Slice | Completed |
 | 265 | [Drop a disconnected pinned adapter](265-disconnected-adapter.md) | Slice | Completed |
+| 266 | [Handle duplicate and out-of-order transfer chunks](266-duplicate-transfer-chunks.md) | Slice | Completed |
