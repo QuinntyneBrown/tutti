@@ -1,0 +1,40 @@
+@startuml
+title Release review with the create-tutti-jobs skill
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+hide footbox
+actor "Agent" as agent
+box "Frontend — Project skill" #EFF6FF
+participant "workflow.py" as helper
+database "Local receipt" as receipt
+end box
+box "Backend — Tutti client" #ECFDF5
+participant "tutti" as cli
+end box
+agent -> helper : Preview plan
+helper -> helper : Validate jobs and dependencies
+helper --> agent : Two reviews, then one brief (L2-079 AC10)
+agent -> helper : Run with --submit
+helper -> receipt : Reserve or load keys (L2-079 AC11)
+receipt --> helper : Run ID and known job IDs
+loop Each review without a confirmed ID
+  helper -> cli : submit with stable key
+  cli --> helper : Job ID
+  helper -> receipt : Save job ID
+end
+loop Both reviews
+  helper -> cli : wait --quiet (L2-080)
+  cli --> helper : Exit code and output
+end
+alt Both reviews succeed with text
+  helper -> cli : submit brief with both results
+  cli --> helper : Job ID
+  helper -> receipt : Save job ID
+  helper --> agent : Brief submitted
+else Failure, cancellation or missing text
+  helper --> agent : Brief blocked
+end
+@enduml

@@ -10,6 +10,10 @@
 
 ## Description
 
+- **[Create Tutti jobs](../../../../.agents/skills/create-tutti-jobs/SKILL.md)** (L2-079 AC10–11). The project provides the same skill under `.claude/skills` and `.agents/skills`. It prefers a [native workflow](../../workflows/run-workflow/README.md) for multiple jobs. When that option is unavailable, `scripts/workflow.py` validates a JSON plan and previews it by default.
+  - With `--submit`, the helper sends every ready job through `tutti submit` and uses `tutti wait` for prerequisites. A failed prerequisite blocks its dependents. Only `inputs` forwards text. A `needs` edge only orders execution.
+  - A receipt beside the plan stores its digest, a run identifier and the confirmed job IDs. On resume the helper rejects a changed plan, skips confirmed submissions and reuses the same key for an unanswered submission.
+
 - **Program** (`backend/src/Tutti.Cli`, assembly `tutti`, no packages)
   - `TuttiCli.RunAsync(args, CliContext)` reads the command word and hands the rest to `SubmitCommand` or `JobsCommand`. `--help` and `--version` need no token. `--url` may come before or after the command.
   - `CliContext` holds what a run touches: environment variables, standard input, output and error, the working folder, and the HTTP handler. `Program.cs` passes the real ones; the acceptance tests pass their own and run the command in-process.
@@ -105,6 +109,12 @@
 ### Wait for a job
 
 ![Wait for a job — The tutti command](diagrams/sequence-wait.png)
+
+### Coordinate related jobs from a local plan
+
+The helper submits two reviews together. The brief requires successful text results from both.
+
+![Preview and submit the release review plan](diagrams/sequence-skill.png)
 
 ### Follow a job, across a dropped connection
 
