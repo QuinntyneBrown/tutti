@@ -783,6 +783,21 @@
         "L2-055",
         "L2-056"
       ]
+    },
+    {
+      "id": "workflow-email",
+      "kind": "notification",
+      "title": "Workflow email",
+      "opens_from": "workflow-pauses",
+      "states": [
+        "default",
+        "images-off",
+        "plain-text"
+      ],
+      "requirements": [
+        "L2-257",
+        "L2-258"
+      ]
     }
   ]
 }

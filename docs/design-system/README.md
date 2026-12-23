@@ -171,7 +171,7 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 | [Navigation and page structure](patterns/navigation.html) | One factory page, the welcome page, overlays on top |
 | [Dialogs and overlays](patterns/dialogs-and-overlays.html) | Dialog vs drawer; scrim, focus, Escape |
 | [Data tables and lists](patterns/data-tables-and-lists.html) | Computers table, job list, activity feed, [artifact downloads](patterns/data-tables-and-lists.html#artifacts), [workflow files](patterns/data-tables-and-lists.html#workflow-files), [workspace search](patterns/data-tables-and-lists.html#workspace-search) |
-| [Notifications](patterns/notifications.html) | Toast vs banner; tone, persistence, actions |
+| [Notifications](patterns/notifications.html) | Toasts, banners and [workflow email](patterns/notifications.html#email) |
 | [Content and tone](patterns/content-and-tone.html) | Voice, verbs, numbers, the error formula |
 
 ## Tokens
@@ -193,8 +193,11 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 | CPU column | hidden under 640 px | hidden under 768 px | L2-055 AC5 |
 | Running job titles | rows only select | links to the job drawer | L2-039 AC2 |
 | High priority ground | Signal at 15% | `--color-accent-subtle` | keeps 11px text at 4.5:1 |
+| Workflow email | Responsive HTML design | Embedded images and system fonts | Email works without a connection to a font or image host. The optional dark theme depends on the inbox. |
 
 ## Verification
+
+The 2026-12-23 email update passed the structure check across 126 pages, all 158 contrast checks and the mock checker across 294 states. The four new typography and layout tokens bring the export to 266 tokens.
 
 Run on 2026-12-19:
 
@@ -219,3 +222,4 @@ Run on 2026-12-19:
 - 2026-12-21 · Added upload and download icons and extended the workflow list pattern to cover file selection, template actions and draft review.
 - 2026-12-22 · Added workspace search, match highlighting and active options using existing tokens.
 - 2026-12-23 · Added the workflow pause inspector and owner action to Forms. The pattern uses existing warning, type, spacing and surface tokens.
+- 2026-12-23 · Added the [workflow email pattern](patterns/notifications.html#email) and its two shared images. The 600 px measure uses <code>--layout-email-width</code>. Short headlines use <code>--line-height-display</code> and <code>--letter-spacing-display</code>. The status uses <code>--letter-spacing-status</code>. The pattern reuses the existing Night, Paper, Signal, text and button colors.

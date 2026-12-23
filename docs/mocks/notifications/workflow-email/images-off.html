@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workflow email · images-off — Tutti mocks</title>
+<meta name="mock:kind" content="notification">
+<meta name="mock:screen" content="workflow-email">
+<meta name="mock:state" content="images-off">
+<meta name="mock:requirements" content="L2-257 L2-258">
+<meta name="description" content="Read the workflow alert without either image.">
+<link rel="stylesheet" href="../../../design-system/tokens/tokens.css">
+<link rel="stylesheet" href="../../../design-system/assets/components.css">
+<link rel="stylesheet" href="../../../design-system/assets/email.css">
+<link rel="stylesheet" href="../../assets/mock.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<main id="main" class="mail-preview" tabindex="-1">
+<article class="tutti-email">
+  <div class="tutti-email__header tutti-email__header--text" data-theme="dark">
+    <strong>Tutti</strong>
+    <span class="tutti-email__status">Workflow paused</span>
+  </div>
+  <div class="tutti-email__body">
+    <h1 class="tutti-email__heading">Over to you<span>.</span></h1>
+    <p class="tutti-email__copy"><strong dir="auto">Staging release</strong> is waiting at <strong>step&nbsp;2</strong>. Follow the instructions in Tutti, then choose&nbsp;<strong>Continue</strong>.</p>
+    <a class="tutti-email__action" href="../../pages/workflow-pauses/sent.html">Open workflow &nbsp;<span aria-hidden="true">→</span></a>
+    <p class="tutti-email__note">Use the computer that started this run. If the link doesn’t open, find the paused run in <strong>Workflows</strong>.</p>
+  </div>
+</article>
+</main>
+<nav class="mock-bar" aria-label="Mock navigation">
+  <a class="mock-bar__home" href="../../index.html" aria-label="All mocks">⌂</a>
+  <span class="mock-bar__screen">Email</span>
+  <ul class="mock-bar__states"><li><a href="default.html">default</a></li><li><a href="images-off.html" aria-current="page">images-off</a></li><li><a href="plain-text.html">plain-text</a></li></ul>
+  <button type="button" data-theme-toggle aria-pressed="true">☀ Light</button>
+  <button type="button" data-chrome-toggle aria-label="Hide mock chrome">×</button>
+</nav>
+<script src="../../assets/mock.js"></script>
+</body>
+</html>

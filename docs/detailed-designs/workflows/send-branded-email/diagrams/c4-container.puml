@@ -1,0 +1,20 @@
+@startuml
+!include <C4/C4_Container>
+title Workflow email delivery
+Person(owner, "Owner")
+System_Boundary(app, "Tutti") {
+ Container(web, "Web app", "Angular", "Shows instructions and the current decision")
+ Container(node, "Originating node", ".NET", "Owns the run and embeds the artwork")
+ ContainerDb(db, "Local run store", "SQLite", "Workflow titles, steps and delivery state")
+}
+System_Ext(cred, "Local credential store")
+System_Ext(server, "Mail provider")
+System_Ext(inbox, "Inbox")
+Rel(owner, inbox, "Reads alert")
+Rel(owner, web, "Opens local run")
+Rel(web, node, "Reads run", "HTTP")
+Rel(node, db, "Claims and records attempts")
+Rel(node, cred, "Reads owner account")
+Rel(node, server, "Submits message", "SMTP with STARTTLS")
+Rel(server, inbox, "Delivers both formats together")
+@enduml

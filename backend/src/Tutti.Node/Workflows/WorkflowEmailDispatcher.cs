@@ -49,16 +49,8 @@ public sealed class WorkflowEmailDispatcher(WorkflowNotifications queue, Workflo
             var account = await settings.ReadAsync(linked.Token);
             if (account is null) return "Missing";
             if (factory.Membership != member || !queue.StillPaused(item)) return "Failed";
-            var title = string.Join(' ', item.Title.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries));
-            // The configured loopback port also works on installations without a local HTTPS proxy.
-            var body = $"""
-                {title}
-                Step {item.CardId} is paused and needs your attention.
-
-                Open this run on the computer that started it. Follow the instructions, then choose Continue.
-                http://localhost:{web.Port}/workflows/{item.RunId}
-                """;
-            await mailer.SendAsync(account, "Tutti workflow needs your attention", body, linked.Token);
+            using var message = WorkflowEmail.Compose(account.Email, item, web.Port);
+            await mailer.SendAsync(account, message, linked.Token);
             return "Sent";
         }
         catch (Exception) when (!stoppingToken.IsCancellationRequested)

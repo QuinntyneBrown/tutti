@@ -1,0 +1,41 @@
+@startuml
+title Read an alert and return to the run
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam rectangle {
+  BorderColor #344054
+  FontColor #101828
+}
+skinparam package {
+  BorderColor #667085
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+actor Owner
+box "Frontend — Mail client" #E0F2FE
+ participant Inbox
+end box
+box "Frontend — Tutti web app" #E0F2FE
+ participant WorkflowPage as Page
+end box
+box "Backend — Owner API" #D1FADF
+ participant WorkflowEndpoints as API
+end box
+Owner -> Inbox : Read alert
+alt HTML with images
+ Inbox --> Owner : Show text and inline images (L2-258 AC3)
+else Text or images blocked
+ Inbox --> Owner : Show workflow, step and link (L2-258 AC2)
+end
+Owner -> Page : Open local run, or find it under Workflows
+Page -> API : GET /api/workflows/{id}
+API --> Page : Current run and instructions
+opt Pause still active
+ Owner -> Page : Act and choose Continue
+ Page -> API : POST /api/workflows/{id}/pauses/{cardId}/continue (L2-257)
+ API --> Page : Decision recorded
+end
+@enduml

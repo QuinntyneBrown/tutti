@@ -1,0 +1,19 @@
+@startuml
+!include <C4/C4_Component>
+title One message per delivery attempt
+Container_Boundary(app, "Originating node") {
+ Component(dispatch, "WorkflowEmailDispatcher", "Background service", "Checks eligibility and owns the send timeout")
+ Component(queue, "WorkflowNotifications", "SQLite", "Claims and finishes attempts")
+ Component(settings, "WorkflowEmailSettings", "Secret store", "Returns the local account")
+ Component(composer, "WorkflowEmail", "C#", "Builds the subject, text and HTML")
+ Component(images, "Email artwork", "Embedded resources", "Lockup and pause dial")
+ Component(sender, "WorkflowMailer", "System.Net.Mail", "Sends the prepared message")
+}
+System_Ext(provider, "Mail provider")
+Rel(dispatch, queue, "Handles one notice")
+Rel(dispatch, settings, "Reads account")
+Rel(dispatch, composer, "Supplies address, notice and port")
+Rel(composer, images, "Opens streams")
+Rel(dispatch, sender, "Supplies account and message")
+Rel(sender, provider, "Sends to owner", "STARTTLS")
+@enduml

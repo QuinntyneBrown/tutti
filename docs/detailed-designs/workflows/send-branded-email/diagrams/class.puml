@@ -1,0 +1,47 @@
+@startuml
+title Message ownership
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam rectangle {
+  BorderColor #344054
+  FontColor #101828
+}
+skinparam package {
+  BorderColor #667085
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+hide empty members
+class WorkflowNotification {
+  +RunId : Guid
+  +CardId : int
+  +Title : string
+}
+class WorkflowEmailDispatcher
+class WorkflowEmail {
+  {static} +Compose(address : string, item : WorkflowNotification, port : int) : MailMessage
+}
+interface IWorkflowMailer {
+  +SendAsync(account : WorkflowEmailAccount, message : MailMessage, ct : CancellationToken) : Task
+}
+class WorkflowMailer
+class MailMessage {
+  +Subject : string
+  +Body : string
+}
+class AlternateView
+class LinkedResource {
+  +ContentId : string
+}
+WorkflowEmailDispatcher ..> WorkflowEmail : composes
+WorkflowEmailDispatcher --> IWorkflowMailer : sends
+WorkflowEmail ..> WorkflowNotification : reads
+WorkflowEmail ..> MailMessage : creates
+WorkflowMailer ..|> IWorkflowMailer
+IWorkflowMailer ..> MailMessage : accepts
+MailMessage "1" *-- "1" AlternateView : HTML
+AlternateView "1" *-- "2" LinkedResource : images
+@enduml

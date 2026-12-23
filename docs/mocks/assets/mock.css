@@ -36,3 +36,17 @@
 [data-chrome="off"] .mock-note { display: none; }
 @media (max-width: 39.99rem) { .mock-bar__states { max-width: 40vw; } }
 .page-layout[inert] { max-height: 100dvh; overflow: hidden; }
+
+/* Local inbox preview, including the text-only alternative. */
+.mail-preview { padding: var(--space-12) var(--space-4); }
+:root:not([data-chrome="off"]) .mail-preview:has(+ .mock-bar) { padding-bottom: var(--space-20); }
+.mail-preview__plain {
+  margin: auto;
+  max-width: var(--layout-email-width);
+  font: var(--font-size-md)/var(--line-height-relaxed) var(--font-family-mono);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.mail-preview__plain h1 { display: inline; font: inherit; letter-spacing: normal; }
+.mail-preview__plain a { color: inherit; }
+@media (max-width: 32.5rem) { .mail-preview { padding: var(--space-4) var(--space-2); } }

@@ -358,3 +358,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 271 | [Require relevant skills throughout Software Development](271-workflow-skills.md) | Slice | Completed |
 | 272 | [Suggest GitHub repositories by owner](272-repository-suggestions.md) | Slice | Completed |
 | 273 | [Pause a workflow for owner action](273-workflow-pause.md) | Slice | Completed |
+| 274 | [Send Tutti-branded HTML email](274-branded-email.md) | Slice | Completed |

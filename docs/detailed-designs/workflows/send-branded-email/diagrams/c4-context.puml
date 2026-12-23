@@ -1,0 +1,10 @@
+@startuml
+!include <C4/C4_Context>
+title A workflow needs attention
+Person(owner, "Owner", "Acts on the pause")
+System(tutti, "Tutti", "Tracks the run on its originating computer")
+System_Ext(mail, "Mail provider", "Delivers a single notification")
+Rel(tutti, mail, "Sends the alert", "SMTP with STARTTLS")
+Rel(mail, owner, "Presents HTML or text")
+Rel(owner, tutti, "Opens the run and chooses Continue")
+@enduml

@@ -175,7 +175,7 @@ public sealed partial class WorkflowTests
         var store = node.Services.GetRequiredService<WorkflowStore>();
         var time = node.Services.GetRequiredService<FakeTimeProvider>();
         var mail = node.Services.GetRequiredService<FakeWorkflowMailer>();
-        mail.Send = _ => throw new IOException($"Authentication failed with {AppPassword}");
+        mail.Send = (_, _) => throw new IOException($"Authentication failed with {AppPassword}");
         var run = await Start(client, Request(EmailPause(1)));
         var id = run["id"]!.GetValue<Guid>();
         var retry = RetryUrl(id, 1);
@@ -188,7 +188,7 @@ public sealed partial class WorkflowTests
         Assert.DoesNotContain(AppPassword, await client.GetStringAsync($"{Url}/{id}"));
         Assert.DoesNotContain(node.Logs.Messages, m => m.Contains(AppPassword));
         Assert.Equal("Paused", store.Get(id)!.Status);
-        mail.Send = _ => Task.CompletedTask;
+        mail.Send = (_, _) => Task.CompletedTask;
         var replies = await Task.WhenAll(client.PostAsync(retry, null), client.PostAsync(retry, null));
         Assert.Single(replies, r => r.IsSuccessStatusCode);
         Assert.Single(replies, r => r.StatusCode == HttpStatusCode.Conflict);
@@ -205,7 +205,7 @@ public sealed partial class WorkflowTests
         var store = node.Services.GetRequiredService<WorkflowStore>();
         var time = node.Services.GetRequiredService<FakeTimeProvider>();
         var mail = node.Services.GetRequiredService<FakeWorkflowMailer>();
-        mail.Send = ct => Task.Delay(Timeout.Infinite, ct);
+        mail.Send = (_, ct) => Task.Delay(Timeout.Infinite, ct);
         (await client.PutAsJsonAsync(EmailUrl, Account())).EnsureSuccessStatusCode();
         var run = await Start(client, Request(EmailPause(1), Card(2, 1)));
         var id = run["id"]!.GetValue<Guid>();
@@ -235,7 +235,7 @@ public sealed partial class WorkflowTests
             {
                 var client = await node.CreateSessionClientAsync();
                 var mail = node.Services.GetRequiredService<FakeWorkflowMailer>();
-                mail.Send = ct => Task.Delay(Timeout.Infinite, ct);
+                mail.Send = (_, ct) => Task.Delay(Timeout.Infinite, ct);
                 (await client.PutAsJsonAsync(EmailUrl, Account())).EnsureSuccessStatusCode();
                 id = (await Start(client, Request(EmailPause(1))))["id"]!.GetValue<Guid>();
                 await TestNode.Eventually(() => mail.Attempts.Count == 1, node.Services.GetRequiredService<FakeTimeProvider>());

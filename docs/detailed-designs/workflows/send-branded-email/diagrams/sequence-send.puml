@@ -1,0 +1,47 @@
+@startuml
+title Deliver a pause alert or an explicit retry
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam rectangle {
+  BorderColor #344054
+  FontColor #101828
+}
+skinparam package {
+  BorderColor #667085
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+box "Backend — Workflow services" #ECFDF3
+ participant WorkflowNotifications as Queue
+ participant WorkflowEmailDispatcher as Dispatcher
+ participant WorkflowEmail as Composer
+end box
+box "Backend — Mail transport" #FFF4E5
+ participant WorkflowMailer as Adapter
+ participant "Mail provider" as Provider
+end box
+box "Frontend — Mail client" #E0F2FE
+ participant Inbox
+end box
+Dispatcher -> Queue : Claim active pause (L2-257)
+Queue --> Dispatcher : Run ID, step ID and title
+Dispatcher -> Dispatcher : Check account and active pause
+Dispatcher -> Composer : Compose with owner address and port
+Composer -> Composer : Escape title and link embedded artwork (L2-258 AC4)
+Composer --> Dispatcher : Text and HTML in one message
+Dispatcher -> Adapter : Send with cancellation token
+Adapter -> Provider : SMTP with STARTTLS (L2-258 AC1)
+alt Accepted
+ Provider --> Adapter : Accepted
+ Adapter --> Dispatcher : Complete
+ Dispatcher -> Queue : Record Sent
+ Provider -> Inbox : Deliver one multipart message
+else Failed or timed out
+ Adapter --> Dispatcher : Error
+ Dispatcher -> Queue : Record Failed
+end
+Dispatcher -> Dispatcher : Dispose message and image streams
+@enduml

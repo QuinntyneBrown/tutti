@@ -4,6 +4,8 @@ Static HTML mocks cover the factory, welcome, jobs, workflows and settings pages
 
 The mocks implement the Magic Patterns file **Tutti Peer Network Branding**: the "Tutti App" design (screens "Factory" and "Welcome", shared parts in `shared/tutti/`) and the "Tutti Logo" sheet. Magic Patterns decides look and layout; the specs ([L2](../specs/L2.md)) decide behaviour. Screens, states, copy and cast are the Magic Patterns ones, state for state. The lockup and mark are inline SVG that follow the theme: five equal nodes on one shared ring, and the i-dot is the same node.
 
+The [workflow email](notifications/workflow-email/default.html) shows the same Staging release run with [images off](notifications/workflow-email/images-off.html) and in [plain text](notifications/workflow-email/plain-text.html). Its link opens the local [step 2 mock](pages/workflow-pauses/sent.html). Mail clients vary in how they display blocked images. The images-off preview shows the alternative text and omits the illustration. The real message contains the images and uses local fonts. No mock sends mail.
+
 In [Workflow pauses](pages/workflow-pauses/default.html), build a staging release, check the configuration and continue to deployment. Switch between [email setup](pages/workflow-pauses/email-setup.html), [failed delivery](pages/workflow-pauses/failed.html), [two pending actions](pages/workflow-pauses/parallel.html) and [continued work](pages/workflow-pauses/continued.html). The mock navigation simulates the node and mail service. No credentials or messages leave the page.
 
 The workflow editor uses `{{project}}` for a shared parameter and `{{job.format}}` for a parameter on one card. [Set values](pages/workflows/parameters-run.html) and [Preview prompts](pages/workflows/parameters-preview.html) show the same three jobs. Small screens use the full-height Tutti dialog.
@@ -146,11 +148,12 @@ Legend: ✅ mock exists · ➖ not applicable (reason in manifest) · ❌ missin
 
 ### Notifications
 
-| Screen | started | succeeded | deduplicated | failed | cancelled | with-action | stacked | retried | looking | back-in-sync | clock-skew | secret-rotated | secret-changed | incompatible | saved | revoked | Requirements |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Job toast (`job-toast`) | [✅](notifications/job-toast/started.html) | [✅](notifications/job-toast/succeeded.html) | [✅](notifications/job-toast/deduplicated.html) | [✅](notifications/job-toast/failed.html) | [✅](notifications/job-toast/cancelled.html) | [✅](notifications/job-toast/with-action.html) | [✅](notifications/job-toast/stacked.html) | [✅](notifications/job-toast/retried.html) |  |  |  |  |  |  |  |  | `L2-021`, `L2-027`, `L2-030`, `L2-034`, `L2-037` |
-| Network banner (`mesh-banner`) |  |  |  |  |  |  |  |  | [✅](notifications/mesh-banner/looking.html) | [✅](notifications/mesh-banner/back-in-sync.html) | [✅](notifications/mesh-banner/clock-skew.html) | [✅](notifications/mesh-banner/secret-rotated.html) | [✅](notifications/mesh-banner/secret-changed.html) | [✅](notifications/mesh-banner/incompatible.html) |  |  | `L2-007`, `L2-009`, `L2-012`, `L2-013`, `L2-043`, `L2-044` |
-| Client toast (`client-toast`) |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [✅](notifications/client-toast/saved.html) | [✅](notifications/client-toast/revoked.html) | `L2-061`, `L2-059`, `L2-055`, `L2-056` |
+| Screen | started | succeeded | deduplicated | failed | cancelled | with-action | stacked | retried | looking | back-in-sync | clock-skew | secret-rotated | secret-changed | incompatible | saved | revoked | default | images-off | plain-text | Requirements |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Job toast (`job-toast`) | [✅](notifications/job-toast/started.html) | [✅](notifications/job-toast/succeeded.html) | [✅](notifications/job-toast/deduplicated.html) | [✅](notifications/job-toast/failed.html) | [✅](notifications/job-toast/cancelled.html) | [✅](notifications/job-toast/with-action.html) | [✅](notifications/job-toast/stacked.html) | [✅](notifications/job-toast/retried.html) |  |  |  |  |  |  |  |  |  |  |  | `L2-021`, `L2-027`, `L2-030`, `L2-034`, `L2-037` |
+| Network banner (`mesh-banner`) |  |  |  |  |  |  |  |  | [✅](notifications/mesh-banner/looking.html) | [✅](notifications/mesh-banner/back-in-sync.html) | [✅](notifications/mesh-banner/clock-skew.html) | [✅](notifications/mesh-banner/secret-rotated.html) | [✅](notifications/mesh-banner/secret-changed.html) | [✅](notifications/mesh-banner/incompatible.html) |  |  |  |  |  | `L2-007`, `L2-009`, `L2-012`, `L2-013`, `L2-043`, `L2-044` |
+| Client toast (`client-toast`) |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [✅](notifications/client-toast/saved.html) | [✅](notifications/client-toast/revoked.html) |  |  |  | `L2-061`, `L2-059`, `L2-055`, `L2-056` |
+| Workflow email (`workflow-email`) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [✅](notifications/workflow-email/default.html) | [✅](notifications/workflow-email/images-off.html) | [✅](notifications/workflow-email/plain-text.html) | `L2-257`, `L2-258` |
 
 <!-- coverage:end -->
 

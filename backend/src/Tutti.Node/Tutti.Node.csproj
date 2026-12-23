@@ -13,4 +13,10 @@
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
   </ItemGroup>
 
+  <!-- Use the same artwork as the email design. No file or network access at delivery time. -->
+  <ItemGroup>
+    <EmbeddedResource Include="../../../docs/design-system/assets/email/tutti.png" LogicalName="Tutti.Email.tutti.png" />
+    <EmbeddedResource Include="../../../docs/design-system/assets/email/workflow-pause.jpg" LogicalName="Tutti.Email.workflow-pause.jpg" />
+  </ItemGroup>
+
 </Project>

@@ -116,7 +116,9 @@ Jobs use the usual factory queue. A workflow accepts up to 32 cards and a
 1. In the workflow editor, select the plus on the job that should finish first, then **+ Pause**. Write what you need to do in **Instructions**.
 2. Select the plus on the pause, then **+ Job** to connect the next job. You can also set **Runs after** on existing cards. A pause with no predecessors starts immediately. Only connected steps wait.
 3. For an alert, select **Email me when paused**. Under **Email settings**, enter your address, SMTP host, STARTTLS port (usually 587), username and app password. Select **Save email settings**. The same address sends and receives alerts for this computer. The account stays in local credential storage. Templates and downloads keep only the email choice.
-4. Select **Run workflow**. You can close the browser. When the pause is ready, open the email link on the computer that started the run or find the **Paused** run in **Workflows**. Follow the instructions and select **Continue**. Opening the link alone leaves the run paused.
+4. Select **Run workflow**. You can close the browser. When the pause is ready, select **Open workflow** in the email on the computer that started the run or find the **Paused** run in **Workflows**. Follow the instructions and select **Continue**. Opening the link alone leaves the run paused.
+
+The [Tutti email](docs/detailed-designs/workflows/send-branded-email/preview.jpg) shows the workflow name and step. Instructions and job output stay in Tutti. The message includes its artwork and a plain-text version with the same link.
 
 If delivery fails, check **Email settings** and select **Retry email**, or continue when ready. A pause uses no worker slot. Completed jobs keep their results and independent branches can run. Scheduled and looping workflows skip repeats while waiting.
 

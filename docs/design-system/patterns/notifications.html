@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Notifications — Tutti design system</title>
-<meta name="description" content="Toasts for jobs, banners for the factory; failures stay until dismissed.">
+<meta name="description" content="Toasts report job events. Banners describe the factory. Email brings the owner back to paused work.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
 <link rel="stylesheet" href="../tokens/tokens.css">
 <link rel="stylesheet" href="../assets/components.css">
 <link rel="stylesheet" href="../assets/ds.css">
+<link rel="stylesheet" href="../assets/email.css">
 </head>
 <body id="top">
 <a class="skip-link" href="#main">Skip to content</a>
@@ -25,30 +26,51 @@
     <header class="ds-header">
       <p class="ds-kicker">Pattern</p>
       <h1>Notifications</h1>
-      <p class="ds-lead">Toasts for jobs, banners for the factory; failures stay until dismissed.</p>
+      <p class="ds-lead">Toasts report job events. Banners describe the factory. Email brings the owner back to paused work.</p>
       <div class="ds-meta"><span class="ds-pill ds-pill--ok">WCAG 2.2 AA</span></div>
-      <ul class="ds-toc"><li><a href="#overview">Overview</a></li><li><a href="#when">When to use</a></li><li><a href="#structure">Structure</a></li><li><a href="#states">States</a></li><li><a href="#responsive">Responsive</a></li><li><a href="#accessibility">Accessibility</a></li><li><a href="#content">Content</a></li><li><a href="#do-dont">Do and don't</a></li><li><a href="#sources">Sources</a></li></ul>
+      <ul class="ds-toc"><li><a href="#overview">Overview</a></li><li><a href="#when">When to use</a></li><li><a href="#structure">Structure</a></li><li><a href="#email">Email</a></li><li><a href="#states">States</a></li><li><a href="#responsive">Responsive</a></li><li><a href="#accessibility">Accessibility</a></li><li><a href="#content">Content</a></li><li><a href="#do-dont">Do and don't</a></li><li><a href="#sources">Sources</a></li></ul>
     </header>
     <section class="ds-section" id="overview"><h2><a href="#overview">Overview</a></h2>
-      <p>Magic Patterns has two notifications. A <a href="../components/toast.html">toast</a> reports something that happened to a job: queued, started, succeeded, failed, cancelled, or already queued. A <a href="../components/banner.html">banner</a> reports a condition of the whole factory and stays until it clears.</p>
+      <p>A <a href="../components/toast.html">toast</a> reports something that happened to a job: queued, started, succeeded, failed, cancelled, or already queued. A <a href="../components/banner.html">banner</a> reports a condition of the whole factory and stays until it clears. A <a href="#email">workflow email</a> asks the owner to act on one step.</p>
     </section>
     <section class="ds-section" id="when"><h2><a href="#when">When to use</a></h2>
-      <div class="ds-table-wrap"><table class="ds-table"><thead><tr><th scope="col">Notification</th><th scope="col">Persistence</th></tr></thead><tbody><tr><td>Toast: success and info</td><td>Dismisses after 6 s; pauses on hover and focus</td></tr><tr><td>Toast: failure</td><td>Stays until dismissed</td></tr><tr><td>Banner</td><td>Until the condition clears</td></tr></tbody></table></div>
+      <div class="ds-table-wrap"><table class="ds-table"><thead><tr><th scope="col">Notification</th><th scope="col">Persistence</th></tr></thead><tbody><tr><td>Toast: success and info</td><td>Dismisses after 6 s; pauses on hover and focus</td></tr><tr><td>Toast: failure</td><td>Stays until dismissed</td></tr><tr><td>Banner</td><td>Until the condition clears</td></tr><tr><td>Workflow email</td><td>Send once for an opted-in pause. The run can change after delivery.</td></tr></tbody></table></div>
     </section>
     <section class="ds-section" id="structure"><h2><a href="#structure">Structure</a></h2>
       <div class="ds-example"><div class="ds-example__canvas ds-example__canvas--canvas"><div class="stack" style="width: 22rem;"><div class="toast"><svg class="icon toast__icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><div class="toast__body"><p class="toast__title">Already queued - showing existing job</p><p class="toast__text">Fix flaky test LedgerSyncTests.Retry</p><button class="toast__action" type="button">View job</button></div><button class="toast__close" type="button" aria-label="Dismiss"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div><div class="toast toast--danger"><svg class="icon toast__icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg><div class="toast__body"><p class="toast__title">Job failed</p><p class="toast__text">Review PR #209 exited with code 1 on Kofi's ThinkPad.</p><button class="toast__action" type="button">View output</button></div><button class="toast__close" type="button" aria-label="Dismiss"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div></div></div></div><div class="ds-example"><div class="ds-example__canvas" style="padding: 0; display: block;"><div class="banner banner--warning" role="alert"><svg class="icon banner__icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><p class="banner__text">Lost contact with the other computers in Studio. Looking for them on Harbour Labs 5G; jobs keep running here.</p></div></div></div>
+    </section>
+    <section class="ds-section" id="email"><h2><a href="#email">Workflow email</a></h2>
+      <p>The five lights around the dial echo the five equal nodes in the <a href="../components/brand-lockup.html">Tutti mark</a>. Keep the original lockup on Night in either theme. Use Signal for the final dot and Signal strong for the only action.</p>
+      <article class="tutti-email">
+        <div class="tutti-email__header" data-theme="dark">
+          <img class="tutti-email__logo" src="../assets/email/tutti.png" alt="Tutti" width="108">
+          <span class="tutti-email__status">Workflow paused</span>
+        </div>
+        <img class="tutti-email__image" src="../assets/email/workflow-pause.jpg" alt="" width="600">
+        <div class="tutti-email__body">
+          <h2 class="tutti-email__heading">Over to you<span>.</span></h2>
+          <p class="tutti-email__copy"><strong dir="auto">Staging release</strong> is waiting at <strong>step&nbsp;2</strong>. Follow the instructions in Tutti, then choose&nbsp;<strong>Continue</strong>.</p>
+          <a class="tutti-email__action" href="../../mocks/pages/workflow-pauses/sent.html">Open workflow &nbsp;<span aria-hidden="true">→</span></a>
+          <p class="tutti-email__note">Use the computer that started this run. If the link doesn’t open, find the paused run in <strong>Workflows</strong>.</p>
+        </div>
+      </article>
+      <h3>Reading order</h3>
+      <p>Tell the owner what happened in the subject and inbox preview. Name the workflow and step in live text. Use <strong>Open workflow</strong> because the link only opens the run. Keep <strong>Continue</strong> in Tutti. End with the computer requirement and a second way to find the run.</p>
+      <h3>Delivery</h3>
+      <p>Include both images in the email. Give the logo the alternative text “Tutti” and leave the decorative dial’s alternative text empty. Keep the headline, details and link legible with both images blocked. Use local fonts and a text alternative in the same message. Keep instructions, prompts and output in the app.</p>
+      <p>Compare the <a href="../../mocks/notifications/workflow-email/default.html">HTML</a>, <a href="../../mocks/notifications/workflow-email/images-off.html">images off</a> and <a href="../../mocks/notifications/workflow-email/plain-text.html">plain text</a> previews. The original design is in <a href="https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=m1FggRCv2NoRMdEhCFWYVg">Magic Patterns</a>.</p>
     </section>
     <section class="ds-section" id="states"><h2><a href="#states">States</a></h2>
       <div class="ds-example"><div class="ds-example__canvas" style="padding: 0; display: block;"><div class="ds-frame ds-frame--sm"><div class="toast-region"><div class="toast toast--success"><svg class="icon toast__icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg><div class="toast__body"><p class="toast__title">Job queued</p><p class="toast__text">Add a CSV export button to the invoices page</p><button class="toast__action" type="button">View job</button></div><button class="toast__close" type="button" aria-label="Dismiss"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div><div class="toast"><svg class="icon toast__icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><div class="toast__body"><p class="toast__title">Job started</p><p class="toast__text">Review PR #214 is running on Mira's Mac mini.</p></div><button class="toast__close" type="button" aria-label="Dismiss"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div></div></div></div><p class="ds-example__caption">stacked</p></div>
     </section>
     <section class="ds-section" id="responsive"><h2><a href="#responsive">Responsive</a></h2>
-      <ul><li>Toasts full width under 640 px; banners wrap.</li></ul>
+      <ul><li>Toasts fill the width under 640 px. Banners wrap.</li><li>Keep email within 600 px. At 520 px and below, reduce the gutter from 40 to 24 px, scale the headline from 48 to 36 px and use a full-width action. Let long names wrap.</li></ul>
     </section>
     <section class="ds-section" id="accessibility"><h2><a href="#accessibility">Accessibility</a></h2>
       <ul><li>The toast region is a polite live region; banners for warnings and failures are <code>role="alert"</code>.</li><li>Toasts never take focus.</li></ul>
     </section>
     <section class="ds-section" id="content"><h2><a href="#content">Content</a></h2>
-      <ul><li>Toast titles are the event; banners say what still works.</li></ul>
+      <ul><li>Toast titles name the event. Banners say what still works. Email identifies the waiting step without revealing the task.</li></ul>
     </section>
     <section class="ds-section" id="do-dont"><h2><a href="#do-dont">Do and don't</a></h2>
       <div class="ds-dodont"><div class="ds-do"><div class="ds-example__canvas ds-example__canvas--stack"><div class="banner banner--warning" role="alert"><svg class="icon banner__icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><p class="banner__text">This computer's clock is 48 s behind the others. Job times may look out of order until it's corrected.</p><button class="banner__action" type="button">How to fix</button></div></div><p><b>Do.</b> Cause, effect, fix.</p></div><div class="ds-dont"><div class="ds-example__canvas ds-example__canvas--stack"><div class="toast toast--warning"><svg class="icon toast__icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><div class="toast__body"><p class="toast__title">Warning</p><p class="toast__text">Clock issue.</p></div><button class="toast__close" type="button" aria-label="Dismiss"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div></div><p><b>Don't.</b> A factory condition in a toast that disappears.</p></div></div>

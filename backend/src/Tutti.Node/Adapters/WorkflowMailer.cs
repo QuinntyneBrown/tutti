@@ -8,10 +8,9 @@ namespace Tutti.Node.Adapters;
 /// <summary>One account sends to itself. Require STARTTLS before authenticating.</summary>
 public sealed class WorkflowMailer : IWorkflowMailer
 {
-    public async Task SendAsync(WorkflowEmailAccount account, string subject, string body, CancellationToken ct)
+    public async Task SendAsync(WorkflowEmailAccount account, MailMessage message, CancellationToken ct)
     {
         RealWorldGuard.Check("SMTP");
-        using var message = new MailMessage(account.Email, account.Email, subject, body);
         using var client = new SmtpClient(account.Host, account.Port)
         {
             EnableSsl = true,

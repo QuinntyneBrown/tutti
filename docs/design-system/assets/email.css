@@ -1,0 +1,74 @@
+/* Workflow email (L2-258). The masthead uses the dark theme even on Paper. */
+.tutti-email {
+  --email-gutter: var(--space-10);
+  margin-inline: auto;
+  max-width: var(--layout-email-width);
+  color: var(--color-fg-default);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  text-align: left;
+}
+.tutti-email__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  background: var(--color-bg-canvas);
+  color: var(--color-fg-default);
+  padding: var(--space-8) var(--email-gutter) var(--space-1);
+  font: var(--text-body);
+}
+.tutti-email__header--text { padding-bottom: var(--space-6); }
+.tutti-email__logo { width: 6.75rem; height: auto; }
+.tutti-email__status {
+  font: var(--font-weight-semibold) var(--font-size-xs)/var(--line-height-normal) var(--font-family-mono);
+  letter-spacing: var(--letter-spacing-status);
+  text-align: right;
+  text-transform: uppercase;
+}
+.tutti-email__image { display: block; width: 100%; height: auto; }
+.tutti-email__body { padding: var(--space-8) var(--email-gutter); }
+.tutti-email__heading {
+  font: var(--text-display);
+  line-height: var(--line-height-display);
+  letter-spacing: var(--letter-spacing-display);
+  margin: 0 0 var(--space-4);
+}
+.tutti-email__heading span { color: var(--color-brand); }
+.tutti-email__copy { font: var(--text-body-lg); line-height: var(--line-height-normal); color: var(--color-fg-muted); overflow-wrap: anywhere; }
+.tutti-email__body strong { color: var(--color-fg-default); font-weight: var(--font-weight-semibold); }
+.tutti-email__action {
+  display: inline-block;
+  background: var(--color-accent);
+  color: var(--color-fg-on-accent);
+  font: var(--text-body);
+  font-weight: var(--font-weight-semibold);
+  border-radius: var(--radius-md);
+  text-decoration: none;
+  text-align: center;
+  padding: calc(var(--space-3) + var(--space-0-5)) var(--space-6);
+  margin-top: var(--space-6);
+}
+.tutti-email__action span { font-size: var(--font-size-xl); line-height: 0; }
+.tutti-email__action:hover { background: var(--color-accent-hover); color: var(--color-fg-on-accent); }
+.tutti-email__action:focus-visible { outline: 3px solid var(--color-fg-default); outline-offset: var(--space-1); }
+.tutti-email__note {
+  margin: var(--space-6) 0 0;
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-border-default);
+  color: var(--color-fg-muted);
+  font: var(--text-body-sm);
+}
+@media (max-width: 32.5rem) {
+  .tutti-email { --email-gutter: var(--space-6); }
+  .tutti-email__header { padding-top: var(--space-6); }
+  .tutti-email__header:not(.tutti-email__header--text) { padding-bottom: var(--space-2); }
+  .tutti-email__logo { width: 5.5rem; }
+  .tutti-email__status { font-size: var(--font-size-2xs); }
+  .tutti-email__body { padding-block: var(--space-6); }
+  .tutti-email__heading { font-size: var(--font-size-4xl); }
+  .tutti-email__copy { font: var(--text-body); }
+  .tutti-email__action { width: 100%; }
+}
