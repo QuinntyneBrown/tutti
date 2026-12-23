@@ -31,3 +31,5 @@ Give every [journey](../journeys.md) a film in the [video library](../video/READ
 - [x] [155 — J21 · Use Tutti from a phone, tablet or another computer](155-film-j21.md)
 - [x] [156 — J22 · Run jobs with the tutti command](156-film-j22.md)
 - [x] [157 — J23 · Build a client from the docs](157-film-j23.md)
+
+The later [J24 film](276-film-j24.md) covers workflow wizards and the Mission Control design exercise.

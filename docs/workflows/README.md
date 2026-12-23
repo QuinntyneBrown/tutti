@@ -17,6 +17,8 @@ These files contain the reusable workflows saved in Tutti. Choose a file and sav
 
 ## Configure a wizard
 
+[Watch three complete wizard examples](../video/24-the-handoff/README.md#watch-one-part) or [try their Mission Control design exercise](../video/24-the-handoff/study.html).
+
 1. Open or create a draft. Add a parameter under **Workflow parameters**, **Job parameters** or **Pause parameters**. Insert its name into the appropriate prompts.
 2. Select **Configure wizard** above the graph. Expand a question and change its wording. A hint stays visible, the information button opens the tooltip, and **Use example** inserts a sample answer. A default starts in the answer box on every run. An example stays outside it until you choose it.
 3. Use the arrows to put questions in a useful order. For instance, ask for a project name before a repository URL. Reordering leaves jobs and their dependencies in place.

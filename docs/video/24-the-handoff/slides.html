@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>24 · The handoff · Tutti</title>
+    <meta
+      name="description"
+      content="Run three workflow wizards and turn a missed deployment check into a one-click alert on a named Mission Control dashboard."
+    />
+    <link rel="stylesheet" href="stage.css" />
+    <link rel="stylesheet" href="study.css" />
+    <script src="study.js"></script>
+    <script src="timing.js"></script>
+  </head>
+  <body>
+    <main id="player">
+      <header>
+        <img src="../../assets/tutti-logo-dark.svg" alt="Tutti" width="100" height="26" />
+        <h1>The handoff</h1>
+        <span class="player__edition">J24 &nbsp; / &nbsp; 03:00</span>
+      </header>
+      <video
+        controls
+        playsinline
+        preload="metadata"
+        poster="poster.jpg"
+        aria-label="The handoff"
+        aria-describedby="premise"
+      ></video>
+      <nav aria-label="Chapters"></nav>
+      <section class="player__exercise">
+        <div>
+          <h2>Find job #31</h2>
+          <p id="premise">
+            Duplicate Overview. Move the faults above the queue. Can the next shift get to the failed check in
+            one click?
+          </p>
+        </div>
+        <a href="study.html" class="player__study">Try the dashboard <span aria-hidden="true">↗</span></a>
+      </section>
+      <footer>
+        <a href="study.html#release-watch">Open the finished layout</a>
+        <a href="script.md">Transcript</a>
+        <a href="README.md">Run sheet and examples</a>
+        <a href="https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E?file=ktzqMNGnqBXTypmW96b2KT"
+          >Magic Patterns study</a
+        >
+        <a href="24-the-handoff.mp4" download>Download film</a>
+      </footer>
+      <details class="player__downloads">
+        <summary>Download individual walkthroughs</summary>
+        <div>
+          <a href="chapters/01-read-for-context.mp4" download>Read for Context <span>0:42</span></a>
+          <a href="chapters/02-hill-climb-on-my-judgment.mp4" download
+            >Hill Climb on My Judgment <span>0:43</span></a
+          >
+          <a href="chapters/03-principal-engineer.mp4" download>Principal Engineer <span>0:31</span></a>
+          <a href="chapters/04-release-watch.mp4" download>Release Watch <span>1:02</span></a>
+        </div>
+      </details>
+    </main>
+    <div id="stage" hidden aria-hidden="true"></div>
+    <script src="player.js"></script>
+  </body>
+</html>

@@ -1,0 +1,86 @@
+{
+  "Read for Context": {
+    "Audience": {
+      "question": "Who’s taking over?",
+      "hint": "Tell us who will read the handoff.",
+      "answer": "The engineer coming on call."
+    },
+    "LastSeen": {
+      "question": "What did they last see?",
+      "hint": "Start with the last update they actually received.",
+      "answer": "All deployment checks were green at ten."
+    },
+    "Evidence": {
+      "question": "What changed?",
+      "hint": "Give the reader facts they can check.",
+      "answer": "10:13 UTC · Job #31 failed its deployment check. Acceptance is uncertain. Inspect Tutti before retrying.\n10:15 UTC · Two active, one waiting."
+    },
+    "Decision": {
+      "question": "What needs a decision?",
+      "hint": "What can the next engineer safely do?",
+      "answer": "Should the engineer inspect job #31 or retry it now?"
+    },
+    "Format": {
+      "question": "How should it read?",
+      "hint": "Choose the format that fits the dashboard.",
+      "answer": "One line. Include the job number and the next safe action."
+    }
+  },
+  "Hill Climb on My Judgment": {
+    "Decision": {
+      "question": "What decision do you repeat?",
+      "hint": "Name the action and the possible choices.",
+      "tooltip": "YES gives the alert the lead position. NO keeps it in history.",
+      "answer": "Should this fault lead the release dashboard? YES to lead, NO to leave it in history."
+    },
+    "ErrorCosts": {
+      "question": "Which mistake costs more?",
+      "hint": "A missed blocker costs 5. A false alarm costs 1.",
+      "tooltip": "Rows are your decisions. Columns are predictions. Correct calls cost zero.",
+      "answer": "{\"YES\":{\"YES\":0,\"NO\":5},\"NO\":{\"YES\":1,\"NO\":0}}"
+    },
+    "StartingPoint": {
+      "question": "What’s your starting rule?",
+      "hint": "Use a first guess that the examples can challenge.",
+      "answer": "Put the newest failed job first."
+    },
+    "PracticeEvidence": {
+      "question": "What happened in practice?",
+      "hint": "Give each case its own ID. Leave the answers out.",
+      "answer": "A1|Production signing failed. Release is blocked.\nA2|A retry passed before handoff. No action remains.\nA3|The rollout paused with no receipt. The operator must check it.\nA4|A preview build failed on an unrelated experiment.\nA5|Live migration halted. An operator must restore it.\nA6|A network alert cleared. All release checks are current."
+    },
+    "PracticeAnswers": {
+      "question": "What did you decide and why?",
+      "hint": "Match every practice case to a choice and a reason.",
+      "answer": "A1|YES|Signing blocks release.\nA2|NO|The retry already recovered.\nA3|YES|The rollout needs inspection.\nA4|NO|The experiment is unrelated to release.\nA5|YES|The migration needs intervention.\nA6|NO|The alert has cleared."
+    },
+    "HoldoutEvidence": {
+      "question": "Which cases will test the rule?",
+      "hint": "Use separate events the practice rounds have never seen.",
+      "answer": "B1|The approval window expired. Shipping needs a new approver.\nB2|A staging monitor went offline during planned maintenance. Production is unaffected.\nB3|The package registry rejected the release. Publication has stopped.\nB4|A sample docs link broke in an archived version. The current release is unaffected."
+    },
+    "HoldoutAnswers": {
+      "question": "What’s the answer key?",
+      "hint": "These decisions stay out of the practice rounds.",
+      "answer": "B1|YES|Shipping needs approval.\nB2|NO|Planned staging maintenance does not block production.\nB3|YES|The registry blocked publication.\nB4|NO|The broken link is in the archive."
+    }
+  },
+  "Principal Engineer": {
+    "Workload": {
+      "question": "What should both layouts do?",
+      "hint": "Use the same incident and screen size each time.",
+      "answer": "Find and open the failed deployment check on a 1280 × 720 laptop. Start at the top of the loaded dashboard.\nUse a local prototype with identical data. Overview has a job list below counts, with the fourth row below the fold. Release Watch has a wide alert above counts. Both link to job #31. Replay each task from a fresh view. Count clicks and scrolls to its detail. Check that the detail identifies job #31."
+    },
+    "Goal": {
+      "question": "What would make it better?",
+      "hint": "Give the experiment a measurable target.",
+      "tooltip": "Count from a loaded dashboard to the open job. Include scrolling.",
+      "answer": "Open job #31 in one click, without scrolling."
+    },
+    "QualityBar": {
+      "question": "What must stay true?",
+      "hint": "Include checks that would rule out a faster design.",
+      "answer": "Keep the queue visible. Open the correct job. Preserve Overview and each dashboard’s filters after switching."
+    }
+  }
+}

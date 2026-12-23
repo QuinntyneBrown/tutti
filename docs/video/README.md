@@ -28,8 +28,21 @@ The text files are the source; the media is generated from them.
 | 21 | J21 · Use Tutti from a phone, tablet or another computer | [21-home-network](21-home-network/README.md) | 1:28 |
 | 22 | J22 · Run jobs with the tutti command | [22-tutti-command](22-tutti-command/README.md) | 1:26 |
 | 23 | J23 · Build a client from the docs | [23-client-examples](23-client-examples/README.md) | 1:30 |
+| 24 | J24 · Build and run a workflow | [24-the-handoff](24-the-handoff/README.md) · [Watch](24-the-handoff/24-the-handoff.mp4) | 3:00 |
 
-## What every video is
+## Film 24
+
+[The handoff](24-the-handoff/README.md) follows a failed deployment check through three
+workflow wizards into a Mission Control design study. Watch the full film or open the
+individual [walkthroughs](24-the-handoff/README.md#watch-one-part). The study runs
+[offline](24-the-handoff/study.html) and in
+[Magic Patterns](https://www.magicpatterns.com/os/dwmg5h7uEto7UKdTWDrc7E?file=ktzqMNGnqBXTypmW96b2KT).
+
+This edition uses the Hugging Face Kokoro API, *Port of Spain Carnival Flow* from Pixabay,
+Blender and the browser stage. It includes a separate transcript and has no captions.
+Use its [build instructions](24-the-handoff/README.md#rebuild-the-film) to reproduce the mix and animated inserts.
+
+## Films 01–23
 
 - **Narrated** by Kokoro-82M from Hugging Face (`onnx-community/Kokoro-82M-v1.0-ONNX`), voice
   `af_heart`, run locally with `kokoro-onnx`: free, with no key.
@@ -51,7 +64,7 @@ The text files are the source; the media is generated from them.
 
 1920×1080, 30 fps, H.264 with AAC audio.
 
-## Folder
+### Folder
 
 ```
 docs/video/NN-journey-name/
@@ -64,14 +77,14 @@ docs/video/NN-journey-name/
   timing.js, captions.vtt, NN-journey-name.mp3/.mp4           (generated)
 ```
 
-## Recording the app
+### Recording the app
 
 Use a trusted local installation with a joined node and a completed job. The capture scripts
 open real pages and may fill unsent forms. They never submit a job or change membership.
 Review every PNG for private information before publishing. Each film uses its own recorded
 snapshot, so a later recording may show a different version or job count.
 
-## Making one
+### Making one
 
 Needs Node (root `npm ci` installs Playwright and Three.js; then `npx playwright install chromium`),
 Python 3.10+ with `pip install kokoro-onnx numpy`, and ffmpeg with libx264. From the repository root:

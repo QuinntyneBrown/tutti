@@ -1,0 +1,169 @@
+/* Fixed reference viewport for the 1280 × 720 comparison. The shot uses the same markup. */
+#study {
+  width: 1280px;
+  margin: 0 auto;
+  position: relative;
+}
+.study {
+  position: relative;
+  width: 1280px;
+  min-height: 900px;
+  color: #f6f3ef;
+  background: #0e0d12;
+  font:
+    14px Inter,
+    system-ui,
+    sans-serif;
+}
+.study * {
+  position: absolute;
+  margin: 0;
+  box-sizing: border-box;
+}
+.study button,
+.study input,
+.study select {
+  font: inherit;
+  color: inherit;
+  border-radius: 7px;
+  background: #16151b;
+  border: 1px solid #2d2b34;
+  padding: 0 11px;
+}
+.study button {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-weight: 570;
+  text-align: center;
+}
+.study button:hover,
+.study button:focus-visible,
+.study input:focus,
+.study select:focus {
+  outline: 2px solid #fa4a22;
+  outline-offset: 1px;
+}
+.study input,
+.study select {
+  background: #0e0d12;
+  font-size: 13px;
+}
+.study .study__primary {
+  color: white;
+  background: #c53b1c;
+  border-color: #d44621;
+}
+.study .study__primary:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+.study .study__plain {
+  background: none;
+  border: none;
+  color: #b6b0aa;
+}
+.study .study__row {
+  justify-content: flex-start;
+  font-weight: 500;
+  border: 0;
+  padding: 0 13px;
+}
+.study .study__active {
+  background: #282731;
+  color: #fff;
+}
+.study .study__tile {
+  background: #1f1d24;
+  border: 1px solid #2c2a34;
+  text-align: left;
+  border-radius: 8px;
+}
+.study .study__tile--active {
+  background: #16151b;
+  border: 2px solid #f6461d;
+}
+.study .study__grip {
+  background: none;
+  border: none;
+  font-size: 21px;
+  line-height: 1;
+  color: #afa9a2;
+  cursor: grab;
+  touch-action: none;
+  letter-spacing: -0.1em;
+}
+.study .study__grip:active {
+  cursor: grabbing;
+}
+.study .study__popup {
+  background: #16151b;
+  border: 1px solid #302e36;
+  border-radius: 12px;
+  box-shadow: 0 14px 65px #0008;
+}
+.study .study__ink {
+  font-weight: 590;
+  letter-spacing: -0.013em;
+}
+.study .study__muted {
+  color: #b4aea8;
+  font-size: 12px;
+}
+.study .study__mono {
+  font:
+    500 12px Jet,
+    monospace;
+  color: #a9a39f;
+}
+.study .study__choice {
+  font:
+    500 13px Inter,
+    system-ui,
+    sans-serif;
+  color: #b8b3ac;
+  background: #0e0d12;
+  border-color: transparent;
+}
+.study .study__choice--on {
+  background: #232129;
+  color: white;
+}
+.study .study__hit {
+  background: none;
+  border: 0;
+}
+.study .study__hit:hover,
+.study .study__hit:focus-visible {
+  outline-offset: -2px;
+}
+.study .study__line {
+  background: #2b2931;
+}
+.study .study__paper {
+  background: #0e0d12;
+  overflow: hidden;
+}
+.study-guide {
+  padding: 1em 2em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.2em;
+  font-size: 14px;
+  flex-wrap: wrap;
+  color: #ccc6c1;
+}
+.study-guide button {
+  background: #201f26;
+  border: 1px solid #4c4a52;
+  padding: 0.7em;
+  border-radius: 7px;
+  color: inherit;
+  cursor: pointer;
+}
+.study-guide a {
+  color: inherit;
+}
