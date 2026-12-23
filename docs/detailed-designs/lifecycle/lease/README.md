@@ -43,6 +43,23 @@ sequenceDiagram
     B->>B: Stop run and retain failure
 ```
 
+### Interrupted catch-up (L2-025 AC9)
+
+Each authenticated announcement carries forward the start of continuous contact only if the prior peer was online, reachable and fresh. Keep this timestamp local to the peer snapshot. When it postdates the monitor’s first observation, restart the five-second wait at the current check. This preserves the existing checks for clock skew, leadership and worker liveness.
+
+```mermaid
+sequenceDiagram
+    participant P as Peer
+    participant T as PeerTable
+    participant M as LeaseMonitor
+    P->>T: Reconnect
+    M->>T: Observe contact at 0 s
+    P->>T: Leave and reannounce before check at 4 s
+    M->>T: Observe new contact at 4 s
+    M->>M: Keep running at 8 s
+    M->>M: Requeue once at 9 s if still silent
+```
+
 ## Diagrams
 
 ### Class structure

@@ -30,7 +30,11 @@ public sealed record Peer(
     bool Unreachable = false,
     IReadOnlyList<Tutti.Node.Jobs.JobKind>? Kinds = null,
     int? Cpu = null,
-    int? LatencyMs = null);
+    int? LatencyMs = null)
+{
+    // Local evidence of interruptions that can occur between lease checks.
+    internal DateTimeOffset ContactSince { get; init; } = LastSeen;
+}
 
 /// <summary>The peers of the current factory and their liveness (L2-009).</summary>
 public sealed class PeerTable(TimeProvider time, IRealtimeNotifier notifier)
@@ -142,6 +146,8 @@ public sealed class PeerTable(TimeProvider time, IRealtimeNotifier notifier)
             var peer = new Peer(sender, announce.NodeName, PeerStatus.Online, endpoint.Address.ToString(), endpoint.Port, announce.ProtocolVersion,
                 announce.Capabilities, announce.TotalSlots, announce.FreeSlots, announce.Accepting, announce.RunningJobs, time.GetUtcNow(), false,
                 Kinds: KindsOf(announce.Kinds), Cpu: announce.CpuPercent, LatencyMs: effectiveLatency);
+            if (old is { Status: PeerStatus.Online, Unreachable: false } && peer.LastSeen - old.LastSeen < SuspectAfter)
+                peer = peer with { ContactSince = old.ContactSince };
             var path = _paths.GetValueOrDefault(sender);
             _paths[sender] = (group ? peer.LastSeen : path.Group, group ? path.Direct : peer.LastSeen, receipt ? peer.LastSeen : path.Receipt);
             changed = old is null || !SameView(old, peer);

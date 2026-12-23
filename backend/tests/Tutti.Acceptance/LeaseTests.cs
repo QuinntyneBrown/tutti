@@ -1,4 +1,4 @@
-// Traces to: L2-025 AC1-AC8 (lease and job heartbeat)
+// Traces to: L2-025 AC1-AC9 (lease and job heartbeat)
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -9,6 +9,7 @@ using Tutti.Acceptance.Support;
 using Tutti.Node.Factory;
 using Tutti.Node.Ledger;
 using Tutti.Node.Presence;
+using Tutti.Node.Scheduling;
 using Tutti.Node.Seams;
 using Tutti.Node.Worker;
 using Tutti.Testing;
@@ -278,5 +279,53 @@ public sealed class LeaseTests : IAsyncDisposable
         var announcementMs = long.Parse(ages.Groups[2].Value);
         Assert.True(announcementMs > 20_000);
         Assert.Equal((long)(announced - beat).TotalMilliseconds, heartbeatMs - announcementMs);
+    }
+
+    // L2-025 AC9: the second interruption is entirely between monitor samples.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Second_disconnect_restarts_lease_catch_up(bool deliveryFailed)
+    {
+        var (a, b, c, _) = await FactoryAsync();
+        var id = await RunOnBThenCutItOff(a, b);
+        var (observer, witness) = IdOf(a).CompareTo(IdOf(c)) < 0 ? (a, c) : (c, a);
+        var services = observer.Services;
+
+        // Freeze the network and drive only this observer's presence and lease checks.
+        var clock = new FakeTimeProvider(_time.GetUtcNow() + LeaseMonitor.Lease + TimeSpan.FromSeconds(1));
+        var peers = new PeerTable(clock, new FakeRealtimeNotifier());
+        using var monitor = new LeaseMonitor(services.GetRequiredService<LedgerStore>(),
+            services.GetRequiredService<LocalLedger>(), services.GetRequiredService<JobQueries>(),
+            peers, services.GetRequiredService<CurrentFactory>(), clock,
+            services.GetRequiredService<Microsoft.Extensions.Logging.ILogger<LeaseMonitor>>());
+        var endpoint = new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, 47701);
+        void Announce(TestNode peer) => peers.Seen(IdOf(peer), endpoint,
+            new Tutti.Node.Mesh.Announce("peer", 1, endpoint, [], 1, 0, true, [], []));
+
+        Announce(b);
+        peers.Left(IdOf(b));
+        Announce(witness);
+        peers.Left(IdOf(witness));
+        monitor.Check();
+        Announce(witness);
+        monitor.Check();
+        clock.Advance(TimeSpan.FromSeconds(4));
+        if (deliveryFailed) peers.Unreachable(IdOf(witness));
+        else peers.Left(IdOf(witness));
+        Announce(witness);
+        monitor.Check();
+
+        clock.Advance(TimeSpan.FromSeconds(4));
+        Announce(witness); // normal refresh must preserve continuous contact
+        monitor.Check();
+        Assert.Equal(JobStatus.Running, JobOn(observer, id)!.Status);
+        Assert.Empty(EventsOn(observer, id).OfType<JobRequeued>());
+
+        clock.Advance(TimeSpan.FromSeconds(1));
+        monitor.Check();
+        Assert.Equal(JobStatus.Queued, JobOn(observer, id)!.Status);
+        Assert.Equal(1, JobOn(observer, id)!.AttemptCount);
+        Assert.Single(EventsOn(observer, id).OfType<JobRequeued>());
     }
 }

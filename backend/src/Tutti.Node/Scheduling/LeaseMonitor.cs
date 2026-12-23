@@ -58,9 +58,14 @@ public sealed class LeaseMonitor(
         var me = ledger.NodeId;
         var now = time.GetUtcNow();
         var connected = known.Where(p => p.Status == PeerStatus.Online && !p.Unreachable && !p.ClockSkew
-            && now - p.LastSeen < PeerTable.SuspectAfter).Select(p => p.NodeId).ToHashSet();
-        foreach (var lost in _connectedSince.Keys.Except(connected).ToArray()) _connectedSince.Remove(lost);
-        foreach (var id in connected) _connectedSince.TryAdd(id, now);
+            && now - p.LastSeen < PeerTable.SuspectAfter).ToDictionary(p => p.NodeId, p => p.ContactSince);
+        foreach (var lost in _connectedSince.Keys.Except(connected.Keys).ToArray()) _connectedSince.Remove(lost);
+        foreach (var (id, contactSince) in connected)
+        {
+            // A leave or delivery failure followed by an announcement can fit between checks.
+            if (!_connectedSince.TryGetValue(id, out var observed) || contactSince > observed)
+                _connectedSince[id] = now;
+        }
 
         // L2-025 AC3: only the online member with the lowest node ID writes the requeue.
         if (known.Any(p => p.Status == PeerStatus.Online && p.NodeId.CompareTo(me) < 0)) return;
