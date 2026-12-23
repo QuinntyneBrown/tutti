@@ -28,6 +28,8 @@ Software Development defaults to a **public** repository with a kebab-case name.
 
 ### Publishing to GitHub
 
+To cap a publication card, put `@five-minute-limit` on the line immediately after `@github-checkpoints`. Use an origin with [255](../issues/255-bounded-checkpoints.md) installed. Earlier origins ignore the marker. This gives the agent one attempt of up to 300 seconds including its tests and push. Queueing, checkout and subsequent verification are separate. Generated children need their own policy and do not inherit this limit.
+
 Update the origin and workers to [235](../issues/235-worker-git-access.md) before starting a new run. Confirm that each computer advertises `git:publish` and `tool:git`. Older workers cannot claim new publication jobs. Existing runs keep their original requirements. Start a new run after upgrading an older origin.
 
 **Use trusted work only.** Publication jobs run built-in Codex with full access to the signed-in user’s files and network. Built-in Claude Code keeps its existing permission mode. Each account needs a Git author and committer identity and permission to push to the intended repository. Never paste credentials into a workflow. On Windows, Git Credential Manager may open its desktop helper according to the signed-in user’s settings. Tutti respects an explicit opt-out, disables Git terminal prompts and sets `TUTTI_NO_DEPLOY=1` for these jobs. For a supplied checkout it checks identity, fetch and a dry-run push before starting the agent. A dry run can detect access problems but cannot prove that a real push will pass branch rules.

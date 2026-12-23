@@ -58,3 +58,7 @@ The executing worker recognizes the workflow job key on any peer. Its preamble r
 
 ![Outcome handling](diagrams/sequence-outcome.png)
 The list and detail projections share StatusOf. Failure takes precedence over pending task lists and parallel work.
+
+### Bounded publication cards (L2-113 AC8)
+
+During the [start sequence](diagrams/sequence-start.png), the origin reads the normalized GitHub checkpoint prefix. An exact second line of `@five-minute-limit` sets `TimeLimitSeconds` to 300 and `MaxAttempts` to 1 on that card before recording the batch. Text in the task cannot opt in. The existing worker applies the shorter of the profile and draft limits. Queueing, checkout and evidence verification occur outside the agent timer. Keep the marker in saved prompts and run them on an origin with issue 255 installed. Older origins ignore the line.

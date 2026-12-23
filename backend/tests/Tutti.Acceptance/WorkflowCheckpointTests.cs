@@ -23,6 +23,28 @@ public sealed partial class WorkflowTests
 
     private static string Published(string receipt = Receipt) => "{\"checkpoints\":[" + receipt + "]}";
 
+    // L2-113 AC8
+    [Fact]
+    public async Task Five_minute_publication_cards_have_one_bounded_attempt()
+    {
+        await using var node = new TestNode().JoinFactory(Factory);
+        var owner = await node.CreateSessionClientAsync();
+        var bounded = Card(1);
+        bounded["prompt"] = "@github-checkpoints\r\n@five-minute-limit\r\nPush and verify.\r\n@task\r\nFix discovery.";
+        var ordinary = Card(2);
+        ordinary["prompt"] = Policy + "@five-minute-limit\nReview the marker.";
+        var run = await Start(owner, Request(bounded, ordinary));
+        var store = node.Services.GetRequiredService<LedgerStore>();
+        var draft = store.GetJob(JobId(run, 1))!.Draft;
+        Assert.Equal(300, draft.TimeLimitSeconds);
+        Assert.Equal(1, draft.MaxAttempts);
+        Assert.Contains("git:publish", draft.RequiredCapabilities);
+        Assert.Equal(OutputFormat.Json, draft.Output!.Format);
+        var other = store.GetJob(JobId(run, 2))!.Draft;
+        Assert.Null(other.TimeLimitSeconds);
+        Assert.Equal(3, other.MaxAttempts);
+    }
+
     // L2-113 AC1
     [Fact]
     public async Task GitHub_checkpoints_apply_to_every_software_development_card()

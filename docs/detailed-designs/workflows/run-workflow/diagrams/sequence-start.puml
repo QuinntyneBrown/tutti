@@ -23,6 +23,7 @@ page -> api: Start run with request ID
 api -> api: Owner, CSRF and size checks
 api -> service: Start
 service -> service: Validate jobs and sort graph (L2-090 AC6)
+service -> service: Apply optional single attempt and 300 s agent limit (L2-113 AC8)
 service -> db: Look up run ID
 alt Same submission
  db --> service: Existing run
