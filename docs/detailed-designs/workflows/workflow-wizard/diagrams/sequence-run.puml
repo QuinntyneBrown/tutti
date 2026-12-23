@@ -1,0 +1,54 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam rectangle {
+  BorderColor #344054
+  FontColor #101828
+}
+skinparam package {
+  BorderColor #667085
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+actor Owner
+title Collect and review answers before launch
+box "Frontend — Tutti" #E0F2FE
+ participant WorkflowPage as page
+ participant WorkflowWizard as wizard
+ participant "Prompt resolver" as resolver
+end box
+box "Backend — Tutti.Node" #D1FADF
+ participant WorkflowEndpoints as api
+ participant "WorkflowService or WorkSchedules" as service
+ participant WorkflowParameters as params
+end box
+Owner -> page: Run or schedule with wizard (L2-259 AC2)
+page -> wizard: Selected steps and defaults (L2-254)
+loop Navigate and edit
+ Owner -> wizard: Answer a scoped question (L2-259 AC3)
+ wizard --> Owner: Progress, context and validation
+end
+Owner -> wizard: Review
+wizard -> resolver: Expand original prompts once
+resolver --> wizard: Preview or error
+alt Cancel or Escape
+ wizard --> page: Discard answers and restore focus
+else Valid confirmation (L2-259 AC5)
+ Owner -> wizard: Start run or schedule
+ wizard -> page: Resolved prompts and scoped values
+ page -> api: Original definition and values
+ api -> service: Check owner request and graph
+ service -> params: Validate and resolve (L2-094)
+ params --> service: Resolved definition
+ service --> api: Run, schedule or error
+ api --> page: Result
+ alt Failed
+  page -> wizard: Show error and keep answers
+ else Accepted
+  page --> Owner: Show confirmation
+ end
+end
+@enduml

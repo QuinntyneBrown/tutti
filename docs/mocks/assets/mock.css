@@ -50,3 +50,6 @@
 .mail-preview__plain h1 { display: inline; font: inherit; letter-spacing: normal; }
 .mail-preview__plain a { color: inherit; }
 @media (max-width: 32.5rem) { .mail-preview { padding: var(--space-4) var(--space-2); } }
+
+/* Keep the state switcher clear of the wizard footer on small screens. */
+:root:not([data-chrome="off"]) .dialog:has(.wizard__footer) { padding-bottom: var(--space-16); }

@@ -1,0 +1,54 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam rectangle {
+  BorderColor #344054
+  FontColor #101828
+}
+skinparam package {
+  BorderColor #667085
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+actor Owner
+title Get help without submitting work
+box "Frontend — Tutti" #E0F2FE
+ participant WorkflowWizard as wizard
+ participant WorkflowWizardAssistant as assistant
+ participant NanoDraft as nano
+end box
+box "Browser — On device" #FFF4E5
+ participant LanguageModel as model
+end box
+wizard -> assistant: Current question, answer and usage
+assistant -> nano: Check availability
+nano -> model: availability()
+model --> nano: State
+nano --> assistant: State
+alt Unavailable
+ assistant --> Owner: Keep manual input and context
+else Available or downloadable
+ Owner -> assistant: Request local help or download (L2-259 AC4)
+ assistant -> nano: Bounded context and abort signal
+ nano -> model: Create session
+ opt Help requested
+  nano -> model: Prompt for explanation, suggestion or answer
+ end
+ alt Stop, change, timeout or close
+  assistant -> nano: Abort
+  nano -> model: Destroy session
+ else Reply or error
+  model --> nano: Text or error
+  nano -> model: Destroy session
+  nano --> assistant: Result
+  assistant --> Owner: Show result or offer retry
+  opt Use suggestion
+   Owner -> assistant: Accept displayed value
+   assistant -> wizard: Update only the current answer
+  end
+ end
+end
+@enduml

@@ -1,0 +1,68 @@
+<section class="wizard-assistant" aria-label="Ask Gemini Nano">
+  <div class="wizard-assistant__spread">
+    <strong class="wizard-assistant__row"><tutti-icon name="sparkles" />Ask Gemini Nano</strong>
+    <span class="wizard-assistant__meta">On this device</span>
+  </div>
+  @if (error()) {
+    <p #result tabindex="-1" role="alert" class="wizard-assistant__error">{{ error() }}</p>
+  }
+  @if (busy()) {
+    <div class="wizard-assistant__spread">
+      <p class="wizard-assistant__meta" role="status">
+        {{ busy() === 'download' ? 'Downloading Gemini Nano…' : 'Thinking on this device…' }}
+      </p>
+      <button #result tutti-button (click)="stop()">Stop</button>
+    </div>
+  } @else {
+    @switch (available()) {
+      @case ('available') {
+        <div class="wizard-assistant__row">
+          <button #action tutti-button (click)="request('explain')">Explain</button>
+          <button tutti-button (click)="request('suggest')">Suggest answer</button>
+        </div>
+        @if (reply(); as response) {
+          <div #responsePanel class="wizard-assistant__reply">
+            @if (response.question) {
+              <strong>{{ response.question }}</strong>
+            }
+            <p #result role="status" tabindex="0">{{ response.text }}</p>
+            @if (response.kind === 'suggest') {
+              <button tutti-button (click)="use.emit(response.text)">Use suggestion</button>
+            }
+          </div>
+        }
+        <div class="wizard-assistant__ask">
+          <tutti-text-field
+            autocomplete="off"
+            ariaLabel="Ask a question"
+            placeholder="Ask about this question…"
+            [maxlength]="500"
+            [(value)]="question"
+            (keydown)="$event.key === 'Enter' && !$event.isComposing && request('ask')"
+          />
+          <button tutti-button [disabled]="!question().trim()" (click)="request('ask')">Ask</button>
+        </div>
+      }
+      @case ('checking') {
+        <p role="status" class="wizard-assistant__meta">Checking on-device AI…</p>
+      }
+      @case ('downloadable') {
+        <div class="wizard-assistant__spread">
+          <p class="wizard-assistant__meta">Download the model to get help on this device.</p>
+          <button #action tutti-button (click)="request('download')">Download model</button>
+        </div>
+      }
+      @case ('downloading') {
+        <div class="wizard-assistant__spread">
+          <p role="status" class="wizard-assistant__meta">Downloading Gemini Nano…</p>
+          <button tutti-button (click)="check()">Check again</button>
+        </div>
+      }
+      @default {
+        <p role="status" class="wizard-assistant__meta">
+          On-device AI is unavailable. You can still answer here.
+        </p>
+      }
+    }
+  }
+</section>

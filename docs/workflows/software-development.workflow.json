@@ -154,19 +154,47 @@
     ],
     "parameters": [
       {
-        "name": "repoDisplayName"
+        "name": "repoDisplayName",
+        "wizard": {
+          "order": 1,
+          "question": "What are you building?",
+          "hint": "Give your project a short, recognizable name.",
+          "tooltip": "Use the name you want people to see. You can choose a different name for the GitHub URL next.",
+          "example": "Invoice Studio"
+        }
       },
       {
         "name": "repo-name",
-        "defaultValue": "AUTO"
+        "defaultValue": "AUTO",
+        "wizard": {
+          "order": 2,
+          "question": "What should the GitHub repository be called?",
+          "hint": "Keep AUTO to turn the project name into lowercase words joined by hyphens, or enter a name.",
+          "tooltip": "This becomes the last part of the GitHub URL. The first job checks whether the repository already exists.",
+          "example": "invoice-studio"
+        }
       },
       {
         "name": "completeProjectBrief",
-        "defaultValue": "AUTO"
+        "defaultValue": "AUTO",
+        "wizard": {
+          "order": 4,
+          "question": "What should the first version do?",
+          "hint": "Keep AUTO for a drafted brief, or describe who will use it, what they need and what success looks like.",
+          "tooltip": "Open the editor to paste a longer brief. The first job saves it in docs/project-brief.md in the repository.",
+          "example": "Freelancers can create an invoice, preview the total and export a PDF. Leave online payments for a later release."
+        }
       },
       {
         "name": "repoVisibility",
-        "defaultValue": "public"
+        "defaultValue": "public",
+        "wizard": {
+          "order": 3,
+          "question": "Who should be able to see the new repository?",
+          "hint": "The default is public. Enter private to restrict access.",
+          "tooltip": "The repository will contain your project brief and generated work. Check the signed-in GitHub account before starting.",
+          "example": "private"
+        }
       }
     ]
   }

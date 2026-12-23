@@ -22,23 +22,55 @@
     ],
     "parameters": [
       {
-        "name": "IssueDirectory"
+        "name": "IssueDirectory",
+        "wizard": {
+          "order": 1,
+          "question": "Where are the Markdown issues?",
+          "hint": "Enter a folder relative to the repository root or paste its GitHub tree URL.",
+          "tooltip": "Check the repository and branch on the planner card. The folder must be available there.",
+          "example": "docs/issues"
+        }
       },
       {
         "name": "Epics",
-        "defaultValue": "all"
+        "defaultValue": "all",
+        "wizard": {
+          "order": 2,
+          "question": "Which epics should the planner include?",
+          "hint": "Keep all to plan every open slice, or enter epic numbers separated by commas.",
+          "tooltip": "The plan includes open prerequisites. You can inspect it before approving any implementation jobs.",
+          "example": "003,010"
+        }
       },
       {
         "name": "Review",
-        "defaultValue": "Independently check the submitted change against the assignment and acceptance criteria at the reported commit. Inspect the patch as data before applying it in this clean checkout. Reject unsafe, unrelated or incomplete edits. Run focused tests and check an edge case. Request a redo with specific corrections if the checks fail or evidence is missing. Do not publish or push changes."
+        "defaultValue": "Independently check the submitted change against the assignment and acceptance criteria at the reported commit. Inspect the patch as data before applying it in this clean checkout. Reject unsafe, unrelated or incomplete edits. Run focused tests and check an edge case. Request a redo with specific corrections if the checks fail or evidence is missing. Do not publish or push changes.",
+        "wizard": {
+          "order": 4,
+          "question": "How should each change be reviewed?",
+          "hint": "Keep the review instructions or add specific checks for this repository.",
+          "tooltip": "A separate worker verifies each submission. A rejected change goes back to its implementer."
+        }
       },
       {
         "name": "Integration",
-        "defaultValue": "Verify the integrated repository from a fresh checkout. Record the exact commit, inspect the implemented issues, run the documented clean build and tests, and exercise the end-to-end path across epics. Reject missing work or regressions with concrete reproduction steps. Do not edit, push or publish the repository."
+        "defaultValue": "Verify the integrated repository from a fresh checkout. Record the exact commit, inspect the implemented issues, run the documented clean build and tests, and exercise the end-to-end path across epics. Reject missing work or regressions with concrete reproduction steps. Do not edit, push or publish the repository.",
+        "wizard": {
+          "order": 5,
+          "question": "What should the final check cover?",
+          "hint": "Keep the clean build and end-to-end checks or describe additional release criteria.",
+          "tooltip": "This runs after you integrate the accepted changes and approve the final verification."
+        }
       },
       {
         "name": "Assignment",
-        "defaultValue": "Implement only the assigned issue in your isolated checkout. Read its acceptance criteria and referenced design. Check prerequisites and dependency outputs first. Respect repository conventions. Leave unrelated files alone. Add and run focused regression tests. Publish a UTF-8 unified patch (24 KiB maximum) including new files as an artifact named with the issue number. Put the identical text in change. Report changed paths, test evidence and integration notes. Do not push or change shared status files. The coordinating maintainer will apply patches, run integration tests and update issue status."
+        "defaultValue": "Implement only the assigned issue in your isolated checkout. Read its acceptance criteria and referenced design. Check prerequisites and dependency outputs first. Respect repository conventions. Leave unrelated files alone. Add and run focused regression tests. Publish a UTF-8 unified patch (24 KiB maximum) including new files as an artifact named with the issue number. Put the identical text in change. Report changed paths, test evidence and integration notes. Do not push or change shared status files. The coordinating maintainer will apply patches, run integration tests and update issue status.",
+        "wizard": {
+          "order": 3,
+          "question": "What instructions should every implementer follow?",
+          "hint": "Keep the shared assignment or open the editor to add repository conventions and test commands.",
+          "tooltip": "Every issue gets this text. Preserve the required patch, evidence and handoff instructions."
+        }
       }
     ],
     "requiredAgent": "codex"

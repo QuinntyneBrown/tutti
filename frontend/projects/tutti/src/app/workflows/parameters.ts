@@ -24,7 +24,7 @@ export function parameterTokens(
   return [...tokens];
 }
 
-function stepName(card: WorkflowCard): string {
+export function stepName(card: WorkflowCard): string {
   return (card.kind === 'pause' ? 'Pause ' : 'Job ') + card.id;
 }
 
@@ -51,7 +51,7 @@ export function parameterGroups(
 }
 
 // Match the same references as WorkflowParameters in Tutti.Node, including optional spaces.
-function* references({ id, prompt }: WorkflowCard) {
+function* references({ id, prompt }: Pick<WorkflowCard, 'id' | 'prompt'>) {
   for (const match of prompt.matchAll(/\{\{([^{}\r\n]*)\}\}/g)) {
     const name = match[1].replace(/^[ \t]+|[ \t]+$/g, '');
     const local = name.startsWith('job.');
@@ -63,6 +63,42 @@ function* references({ id, prompt }: WorkflowCard) {
       end: match.index + match[0].length,
     };
   }
+}
+
+/** Show a short excerpt around the first matching token in each selected step. */
+export function parameterUsage(cards: WorkflowCard[], name: string, cardId?: number) {
+  const usage: { scope: string; excerpt: string }[] = [];
+  for (const card of cards) {
+    if (cardId !== undefined && card.id !== cardId) continue;
+    for (const ref of references(card)) {
+      if (ref.scope !== cardId || ref.key !== name) continue;
+      const start = Math.max(0, ref.start - 140);
+      const end = Math.min(card.prompt.length, ref.end + 140);
+      // Whitespace inside a token can itself be many thousands of characters.
+      const excerpt =
+        (start ? '…' : '') +
+        card.prompt.slice(start, ref.start) +
+        '{{' +
+        ref.name +
+        '}}' +
+        card.prompt.slice(ref.end, end) +
+        (end < card.prompt.length ? '…' : '');
+      usage.push({ scope: stepName(card), excerpt });
+      break;
+    }
+  }
+  return usage;
+}
+
+/** Only shared references can supply background across step boundaries. */
+export function sharedReferences(excerpts: { excerpt: string }[]): Set<string> {
+  const names = new Set<string>();
+  for (const { excerpt } of excerpts) {
+    for (const { scope, key } of references({ id: 0, prompt: excerpt })) {
+      if (scope === undefined) names.add(key);
+    }
+  }
+  return names;
 }
 
 export interface ParameterRename {
@@ -124,17 +160,26 @@ export interface ParameterLaunch {
   values: WorkflowParameterValue[];
 }
 
-// Only scan the source prompt. Insertions may contain literal braces or replacement characters.
 export function resolvePrompts(
   cards: WorkflowCard[],
   groups: ParameterGroup[],
 ): { prompts: string[]; error?: string } {
-  const scopes = new Map(
-    groups.map(({ cardId, fields }) => [
-      cardId,
-      new Map(fields.map((f) => [f.name, f.value.trim() ? f.value : ''])),
-    ]),
+  return resolveBindings(
+    cards,
+    groups.flatMap((group) => group.fields),
   );
+}
+
+// Only scan the source prompt. Insertions may contain literal braces or replacement characters.
+export function resolveBindings(
+  cards: WorkflowCard[],
+  values: WorkflowParameterValue[],
+): { prompts: string[]; error?: string } {
+  const scopes = new Map<number | undefined, Map<string, string>>();
+  for (const { cardId, name, value } of values) {
+    if (!scopes.has(cardId)) scopes.set(cardId, new Map());
+    scopes.get(cardId)!.set(name, value.trim() ? value : '');
+  }
   const prompts: string[] = [];
   const overflow = (card: WorkflowCard) => ({
     prompts: [],

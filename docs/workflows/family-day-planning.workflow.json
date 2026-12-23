@@ -131,7 +131,13 @@
         "parameters": [
           {
             "name": "PriorListings",
-            "defaultValue": "[]"
+            "defaultValue": "[]",
+            "wizard": {
+              "order": 7,
+              "question": "Do you have earlier listings to check again?",
+              "hint": "Keep [] for a fresh search. Otherwise, open the editor and paste a short JSON list of candidates.",
+              "tooltip": "Include an ID, title, venue, city and source link for each one. Job 10 checks them alongside the new results."
+            }
           }
         ]
       }
@@ -139,26 +145,68 @@
     "parameters": [
       {
         "name": "Date",
-        "defaultValue": "today"
+        "defaultValue": "today",
+        "wizard": {
+          "order": 2,
+          "question": "When are you going?",
+          "hint": "Keep today for the local date or enter a date in YYYY-MM-DD format.",
+          "tooltip": "The search uses the time zone of the place you chose.",
+          "example": "2027-02-15"
+        }
       },
       {
-        "name": "PostalCode"
+        "name": "PostalCode",
+        "wizard": {
+          "order": 1,
+          "question": "Where should the search start?",
+          "hint": "Enter a postal code. Include the country if the code could refer to more than one place.",
+          "tooltip": "A postal area is enough. Leave out your street address. Workers use this location to find activities and estimate distances.",
+          "example": "M5V 3L9, Canada"
+        }
       },
       {
         "name": "NearbyKm",
-        "defaultValue": "25"
+        "defaultValue": "25",
+        "wizard": {
+          "order": 3,
+          "question": "How close should nearby activities be?",
+          "hint": "Enter the number of kilometres from your starting point. Use 0 or more.",
+          "tooltip": "The search uses an approximate radius. Driving distances may be longer.",
+          "example": "10"
+        }
       },
       {
         "name": "DayTripKm",
-        "defaultValue": "120"
+        "defaultValue": "120",
+        "wizard": {
+          "order": 4,
+          "question": "How far would you go for a day trip?",
+          "hint": "Enter a radius in kilometres. Use 0 to look only for nearby activities.",
+          "tooltip": "This wider search includes other towns and cities.",
+          "example": "0"
+        }
       },
       {
         "name": "Ages",
-        "defaultValue": "any"
+        "defaultValue": "any",
+        "wizard": {
+          "order": 5,
+          "question": "Which ages should the activities suit?",
+          "hint": "Keep any for a broad search, or give ages or age ranges. Leave out names.",
+          "tooltip": "The search checks age and admission rules for each activity.",
+          "example": "6 to 9 and teenagers"
+        }
       },
       {
         "name": "Interests",
-        "defaultValue": "all"
+        "defaultValue": "all",
+        "wizard": {
+          "order": 6,
+          "question": "What would your group enjoy?",
+          "hint": "Keep all for variety, or list a few activities you like.",
+          "tooltip": "Include preferences such as indoor venues, quiet spaces or free admission.",
+          "example": "Indoor climbing, science museums and free art workshops"
+        }
       }
     ]
   }

@@ -1,0 +1,46 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Definition and launch types
+class WorkflowParameter {
+  +name: string
+  +defaultValue?: string
+}
+class WorkflowWizardSettings {
+  +order?: number
+  +question?: string
+  +hint?: string
+  +tooltip?: string
+  +example?: string
+}
+class WizardQuestion {
+  +scope: string
+  +cardId?: number
+  +index: number
+}
+class WorkflowParameterValue {
+  +name: string
+  +value: string
+  +cardId?: number
+}
+class WorkflowWizard {
+  +answers: string[]
+  +start(): void
+}
+class ParameterLaunch {
+  +prompts: string[]
+}
+WorkflowParameter "1" *-- "0..1" WorkflowWizardSettings : wizard
+WizardQuestion --> WorkflowParameter : parameter
+WorkflowWizard --> "1..*" WizardQuestion : questions
+WorkflowWizard ..> ParameterLaunch : emits
+ParameterLaunch *-- "*" WorkflowParameterValue : values
+@enduml

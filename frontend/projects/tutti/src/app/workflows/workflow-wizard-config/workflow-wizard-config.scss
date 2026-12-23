@@ -1,0 +1,52 @@
+.wizard-config,
+.wizard-config__fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  font: var(--text-body-sm);
+  overflow-wrap: anywhere;
+}
+.wizard-config__intro,
+.wizard-config__meta {
+  color: var(--color-fg-muted);
+}
+.wizard-config__item {
+  border: var(--border-width-hairline) solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+}
+.wizard-config__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.wizard-config__toggle {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.wizard-config__meta {
+  display: block;
+  font: var(--text-caption);
+}
+.wizard-config__fields {
+  margin-top: var(--space-3);
+}
+.wizard-config__cancel {
+  margin-inline-end: auto;
+}
+@media (max-width: 40rem) {
+  button {
+    min-height: var(--target-comfortable);
+  }
+  button[tutti-icon-button] {
+    min-width: var(--target-comfortable);
+  }
+}

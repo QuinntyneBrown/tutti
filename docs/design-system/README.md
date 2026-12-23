@@ -165,7 +165,7 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 
 | Pattern | Covers |
 |---|---|
-| [Forms](patterns/forms.html) | Fields in dialogs and drawers, validation, busy and failed, [workflow pauses](patterns/forms.html#workflow-pauses) |
+| [Forms](patterns/forms.html) | Fields in dialogs and drawers, validation, busy and failed, [workflow pauses](patterns/forms.html#workflow-pauses), [workflow run wizard](patterns/forms.html#workflow-wizard) |
 | [Feedback and loading](patterns/feedback-and-loading.html) | Which feedback for which event; skeletons in the shape of content |
 | [Empty and error states](patterns/empty-and-error-states.html) | Left-aligned states inside panels; alone and isolated |
 | [Navigation and page structure](patterns/navigation.html) | One factory page, the welcome page, overlays on top |
@@ -194,8 +194,11 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 | Running job titles | rows only select | links to the job drawer | L2-039 AC2 |
 | High priority ground | Signal at 15% | `--color-accent-subtle` | keeps 11px text at 4.5:1 |
 | Workflow email | Responsive HTML design | Embedded images and system fonts | Email works without a connection to a font or image host. The optional dark theme depends on the inbox. |
+| Workflow wizard | Standard 36 px actions | 44 px phone actions | Comfortable tapping on the full-height dialog. |
 
 ## Verification
+
+The workflow wizard update passed the structure check across 126 pages, all 158 contrast checks and the mock checker across 326 states. The token export is unchanged. The dialog anatomy example now fills its frame.
 
 The 2026-12-23 email update passed the structure check across 126 pages, all 158 contrast checks and the mock checker across 294 states. The four new typography and layout tokens bring the export to 266 tokens.
 
@@ -223,3 +226,5 @@ Run on 2026-12-19:
 - 2026-12-22 · Added workspace search, match highlighting and active options using existing tokens.
 - 2026-12-23 · Added the workflow pause inspector and owner action to Forms. The pattern uses existing warning, type, spacing and surface tokens.
 - 2026-12-23 · Added the [workflow email pattern](patterns/notifications.html#email) and its two shared images. The 600 px measure uses <code>--layout-email-width</code>. Short headlines use <code>--line-height-display</code> and <code>--letter-spacing-display</code>. The status uses <code>--letter-spacing-status</code>. The pattern reuses the existing Night, Paper, Signal, text and button colors.
+
+- 2026-12-23 · Added the [workflow run wizard](patterns/forms.html#workflow-wizard) and the sparkles icon. The pattern combines the existing dialog, progress, button and field styles with a wrapping help bubble. It reuses the current tokens.

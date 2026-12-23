@@ -1,0 +1,250 @@
+<div [hidden]="!!editing()">
+  <tutti-dialog
+    [heading]="scheduled() ? 'Schedule workflow with wizard' : 'Run workflow with wizard'"
+    [open]="open()"
+    [busy]="busy()"
+    (closed)="close()"
+  >
+    @if (open()) {
+      <div class="wizard" (keydown.escape)="escape($event)">
+        @for (question of active(); track question.index) {
+          @let guidance = question.parameter.wizard;
+          @let value = answers()[position()];
+          <div #progress>
+            <div class="wizard__spread">
+              <span class="wizard__label" role="status"
+                >Question {{ position() + 1 }} of {{ questions().length }}</span
+              >
+              <button
+                #menuOpener
+                type="button"
+                class="wizard__link"
+                [attr.aria-expanded]="menu()"
+                (click)="menuOpener.focus(); menu.set(!menu())"
+              >
+                All questions
+              </button>
+            </div>
+            <tutti-progress
+              class="wizard__meter"
+              label="Question"
+              [value]="position() + 1"
+              [max]="questions().length"
+            />
+            @if (menu()) {
+              <div class="wizard__menu">
+                @for (item of questions(); track item.index; let i = $index) {
+                  <button
+                    type="button"
+                    class="wizard__choice"
+                    [attr.aria-current]="i === position() ? 'step' : null"
+                    (click)="go(i)"
+                  >
+                    <span class="wizard__grow"
+                      >{{ i + 1 }}. {{ label(item) }}
+                      <span class="wizard__meta">{{ item.scope }} · {{ item.parameter.name }}</span>
+                    </span>
+                    @if (!problem(answers()[i])) {
+                      <tutti-icon name="check" />
+                    }
+                  </button>
+                }
+                <button type="button" class="wizard__link" (click)="go(questions().length)">
+                  Review answers
+                </button>
+              </div>
+            }
+          </div>
+          <div aria-live="polite">
+            <span class="wizard__meta">{{ question.scope }} · {{ question.parameter.name }}</span>
+            <div class="wizard__pair">
+              <h3 id="wizard-question" class="wizard__title wizard__grow">{{ label(question) }}</h3>
+              @if (guidance?.tooltip?.trim()) {
+                <div
+                  class="wizard__help"
+                  (mouseenter)="tip.set(true)"
+                  (mouseleave)="!pinned && tip.set(false)"
+                >
+                  <button
+                    tutti-icon-button
+                    label="More information"
+                    [attr.aria-expanded]="tip()"
+                    [attr.aria-describedby]="tip() ? 'wizard-tooltip' : null"
+                    (focus)="tip.set(true)"
+                    (blur)="hideTip()"
+                    (click)="pinned = !pinned; tip.set(pinned)"
+                  >
+                    <tutti-icon name="info" />
+                  </button>
+                  @if (tip()) {
+                    <p
+                      role="tooltip"
+                      id="wizard-tooltip"
+                      class="wizard__tip"
+                      [class.wizard__tip--pinned]="pinned"
+                    >
+                      {{ guidance?.tooltip }}
+                    </p>
+                  }
+                </div>
+              }
+            </div>
+            @if (guidance?.hint?.trim()) {
+              <p class="wizard__muted" id="wizard-hint">{{ guidance?.hint }}</p>
+            }
+          </div>
+          <div>
+            <div
+              class="wizard__field"
+              role="group"
+              aria-labelledby="wizard-question"
+              [attr.aria-describedby]="guidance?.hint?.trim() ? 'wizard-hint' : null"
+            >
+              <button
+                #editorOpener
+                type="button"
+                class="wizard__link wizard__link--small wizard__editor"
+                (click)="
+                  editing.set({ name: question.parameter.name, cardId: question.cardId, value })
+                "
+              >
+                Open editor
+              </button>
+              <tutti-form-field
+                label="Your answer"
+                [attr.role]="invalid() ? 'alert' : null"
+                [error]="invalid() ? problem(value) : ''"
+              >
+                <tutti-textarea
+                  [rows]="3"
+                  required
+                  [maxlength]="65536"
+                  placeholder="Enter your answer"
+                  [counter]="value.length >= 60000"
+                  [value]="value"
+                  (valueChange)="edit($event)"
+                />
+              </tutti-form-field>
+            </div>
+            @if (previous() !== undefined) {
+              <div class="wizard__spread">
+                <span class="wizard__meta" role="status">Answer inserted</span>
+                <button type="button" class="wizard__link wizard__link--small" (click)="undo()">
+                  Undo
+                </button>
+              </div>
+            } @else if (guidance?.example?.trim()) {
+              <div class="wizard__spread">
+                <span class="wizard__meta wizard__example">Example · {{ guidance?.example }}</span>
+                <button
+                  type="button"
+                  class="wizard__link wizard__link--small"
+                  (click)="insert(guidance!.example!)"
+                >
+                  Use example
+                </button>
+              </div>
+            }
+          </div>
+          @if (usage().length) {
+            <details>
+              <summary>Where it’s used</summary>
+              @for (use of usage(); track use.scope) {
+                <div class="wizard__context">
+                  <strong>{{ use.scope }}</strong>
+                  <p tabindex="0" class="wizard__answer">{{ use.excerpt }}</p>
+                </div>
+              }
+            </details>
+          }
+          @if (!editing()) {
+            <app-workflow-wizard-assistant [context]="context()" (use)="insert($event)" />
+          }
+        } @empty {
+          <div>
+            <h3 #review tabindex="-1" class="wizard__title">Review answers</h3>
+            <p class="wizard__muted">Answers in job prompts are shared with workers.</p>
+          </div>
+          @for (item of questions(); track item.index; let i = $index) {
+            <div class="wizard__review">
+              <div class="wizard__grow">
+                <span class="wizard__meta">{{ item.scope }} · {{ item.parameter.name }}</span>
+                <p class="wizard__label">{{ label(item) }}</p>
+                @if (problem(answers()[i]); as message) {
+                  <p class="wizard__error">
+                    {{ answers()[i].trim() ? message : 'Answer required' }}
+                  </p>
+                } @else {
+                  <p tabindex="0" class="wizard__answer">{{ answers()[i] }}</p>
+                }
+              </div>
+              <button
+                class="wizard__link"
+                type="button"
+                [disabled]="busy()"
+                [attr.aria-label]="'Edit ' + item.scope + ' ' + item.parameter.name"
+                (click)="go(i, true)"
+              >
+                Edit
+              </button>
+            </div>
+          }
+          @if (complete() && !preview().error) {
+            <details>
+              <summary>Preview prompts</summary>
+              @for (prompt of preview().prompts; track $index) {
+                <div class="wizard__context">
+                  <strong>{{ stepName(cards()[$index]) }}</strong>
+                  <p tabindex="0" class="wizard__answer">{{ prompt }}</p>
+                </div>
+              }
+            </details>
+          }
+          @if (preview().error || error(); as message) {
+            <p #alert class="wizard__error" role="alert" tabindex="-1">{{ message }}</p>
+          }
+        }
+      </div>
+    }
+    <div tuttiDialogFooter class="wizard__footer" (keydown.escape)="escape($event)">
+      <button
+        tutti-button
+        variant="ghost"
+        class="wizard__cancel"
+        [disabled]="busy()"
+        (click)="close()"
+      >
+        Cancel
+      </button>
+      @if (position() > 0) {
+        <button tutti-button [disabled]="busy()" (click)="go(position() - 1)">Back</button>
+      }
+      @if (current()) {
+        <button tutti-button variant="primary" (click)="next()">
+          {{ last() ? 'Review' : 'Next' }} <span><tutti-icon name="arrow-right" /></span>
+        </button>
+      } @else if (open()) {
+        <button
+          tutti-button
+          variant="primary"
+          [busy]="busy()"
+          [disabled]="!complete() || !!preview().error"
+          (click)="start()"
+        >
+          {{
+            scheduled()
+              ? busy()
+                ? 'Scheduling…'
+                : 'Schedule workflow'
+              : busy()
+                ? 'Starting…'
+                : 'Start run'
+          }}
+        </button>
+      }
+    </div>
+  </tutti-dialog>
+</div>
+@if (editing(); as field) {
+  <app-workflow-text-editor [field]="field" (finished)="finish($event)" />
+}

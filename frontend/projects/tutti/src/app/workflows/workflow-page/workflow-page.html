@@ -88,6 +88,18 @@
                   : 'Run workflow'
             }}
           </button>
+          @if (groups().length) {
+            <button
+              tutti-button
+              class="workflow__wizard"
+              [disabled]="busy() || !runCards().length"
+              (click)="openWizard($event, 'run')"
+            >
+              <tutti-icon name="sparkles" />{{
+                schedule()?.enabled() ? 'Schedule workflow with wizard' : 'Run workflow with wizard'
+              }}
+            </button>
+          }
         }
       }
     </div>
@@ -182,7 +194,7 @@
           <p>Skipped steps pass their prerequisites to later jobs. Saving keeps all steps.</p>
           @for (step of cards(); track step.id) {
             <tutti-checkbox
-              [disabled]="busy() || prompting()"
+              [disabled]="busy() || !!prompting()"
               [checked]="!skipped().has(step.id)"
               (checkedChange)="include(step.id, $event)"
             >
@@ -276,7 +288,19 @@
             [problem]="error?.parameter?.cardId === undefined ? error?.parameter : undefined"
             (renamed)="rename($event)"
             (changed)="editParameters($event)"
-          />
+          >
+            @if (allQuestions().length) {
+              <button
+                tutti-button
+                class="workflow__configure"
+                variant="ghost"
+                [disabled]="busy()"
+                (click)="openWizard($event, 'configure')"
+              >
+                Configure wizard
+              </button>
+            }
+          </app-workflow-parameters-editor>
         }
         <div class="workflow__bar">
           @if (!run()) {
@@ -596,13 +620,31 @@
       </aside>
     </div>
     @if (!run()) {
+      <app-workflow-wizard-config
+        [open]="configuring()"
+        [questions]="allQuestions()"
+        (cancel)="configuring.set(false)"
+        (apply)="applyWizard($event)"
+      />
+      <app-workflow-wizard
+        [open]="prompting() === 'wizard'"
+        [title]="title()"
+        [scheduled]="!!schedule()?.enabled()"
+        [questions]="runQuestions()"
+        [cards]="runCards()"
+        [busy]="busy()"
+        [error]="prompting() === 'wizard' ? (error?.message ?? '') : ''"
+        (changed)="problem.set(undefined)"
+        (cancel)="closeParameters()"
+        (confirm)="submit('run', $event)"
+      />
       <app-workflow-parameter-dialog
-        [open]="prompting()"
+        [open]="prompting() === 'form'"
         [scheduled]="!!schedule()?.enabled()"
         [groups]="groups()"
         [cards]="runCards()"
         [busy]="busy()"
-        [error]="prompting() ? (error?.message ?? '') : ''"
+        [error]="prompting() === 'form' ? (error?.message ?? '') : ''"
         (changed)="problem.set(undefined)"
         (cancel)="closeParameters()"
         (confirm)="submit('run', $event)"

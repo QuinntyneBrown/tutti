@@ -1,10 +1,32 @@
 using System.Text;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Tutti.Node.Jobs;
 
 namespace Tutti.Node.Workflows;
 
-public sealed record WorkflowParameter(string Name, string? DefaultValue = null);
+/// <summary>Optional author guidance (L2-259). Only the parameter value participates in expansion.</summary>
+public sealed record WorkflowWizardSettings(int? Order = null, string? Question = null, string? Hint = null,
+    string? Tooltip = null, string? Example = null)
+{
+    internal void Validate(string name)
+    {
+        if (Order is <= 0) throw new WorkflowException($"Use a positive wizard position for {name}.");
+        Check(Question, "question", 200);
+        Check(Hint, "hint", 500);
+        Check(Tooltip, "tooltip", 500);
+        Check(Example, "example", 1000);
+
+        void Check(string? text, string field, int limit)
+        {
+            if (text?.Length > limit)
+                throw new WorkflowException($"Keep the wizard {field} for {name} within {limit} characters.");
+        }
+    }
+}
+
+public sealed record WorkflowParameter(string Name, string? DefaultValue = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkflowWizardSettings? Wizard = null);
 public sealed record WorkflowParameterValue(string Name, string Value, int? CardId = null);
 
 /// <summary>Scoped text substitutions for workflow prompts (L2-094).</summary>
@@ -39,6 +61,7 @@ internal static partial class WorkflowParameters
                     throw new WorkflowException("Check the parameter name. Start with a letter or underscore.");
                 if (field.DefaultValue?.Length > JobDraftParser.MaxPrompt)
                     throw new WorkflowException($"The default for {field.Name} is too long.");
+                field.Wizard?.Validate(field.Name);
                 if (!defaults.TryAdd(new(id, field.Name), field.DefaultValue))
                     throw new WorkflowException($"Parameter “{field.Name}” is already defined in this scope.");
             }

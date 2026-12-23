@@ -173,6 +173,25 @@ including all inserted text, must fit within 65,536 characters.
 Values become ordinary text in job prompts and can reach other computers
 in the factory. Keep secrets out of these fields.
 
+### Run a workflow with the wizard
+
+Choose **Run workflow with wizard** beside **Run workflow** to answer one
+question at a time. Existing templates with parameters work immediately.
+**Where it’s used** shows the relevant parts of the prompts. **All questions**
+lets you jump to an input or review the defaults. Check **Preview prompts**
+and select **Start run** when you’re ready. With **Schedule for later** on,
+choose **Schedule workflow with wizard**.
+
+For help on a supported browser, choose **Explain**, **Suggest answer** or
+type a question and select **Ask**. Gemini Nano runs on this device. Only
+**Use suggestion** inserts the proposed text. You can undo it or edit it.
+The wizard also works without a model.
+
+To write your own questions, add workflow, job or pause parameters, then
+select **Configure wizard** above the graph. Reorder them, add a hint,
+tooltip or example, and select **Apply**. Save or update the template to
+keep the changes. See the [wizard guide and file example](docs/workflows/README.md#configure-a-wizard).
+
 ### Repeat work on a schedule
 
 Add a **Loop** card and enter a prompt and an interval such as

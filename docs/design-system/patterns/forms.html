@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
 <link rel="stylesheet" href="../tokens/tokens.css">
 <link rel="stylesheet" href="../assets/components.css">
+<link rel="stylesheet" href="../assets/workflow-wizard.css">
 <link rel="stylesheet" href="../assets/ds.css">
 </head>
 <body id="top">
@@ -69,6 +70,40 @@
       </div></div>
       <p>Wrap prose in a monospace editor. Use the danger color for errors and an over-limit count. While generating, replace Draft with Stop. Keep manual entry available without AI.</p>
       <a href="../../mocks/pages/workflows/brief-draft.html">Draft</a> · <a href="../../mocks/pages/workflows/brief-unavailable.html">Manual entry</a>
+    </section>
+    <section class="ds-section" id="workflow-wizard">
+      <h2><a href="#workflow-wizard">Workflow run wizard</a></h2>
+      <p>Keep the standard run action primary. Offer the wizard beside it when there are inputs. Authors can change the order and wording in Configure wizard above the graph. Keep the question number, scope and parameter name together so the same name on two jobs stays clear.</p>
+      <div class="ds-example"><div class="ds-example__canvas ds-example__canvas--stack">
+        <div class="wizard">
+          <div>
+            <div class="wizard__spread"><span class="wizard__label">Question 1 of 3</span><a class="wizard__link" href="../../mocks/dialogs/workflow-wizard/questions.html">All questions</a></div>
+            <div class="progress wizard__meter" role="progressbar" aria-label="Question" aria-valuemin="0" aria-valuemax="3" aria-valuenow="1"><div class="progress__bar" style="--value:33.33%"></div></div>
+          </div>
+          <div>
+            <span class="wizard__meta">Workflow · repoDisplayName</span>
+            <h3 class="wizard__title">What are you building?</h3>
+            <p id="project-hint" class="wizard__muted">Give your project a short, recognizable name.</p>
+          </div>
+          <label class="field"><span class="field__label">Your answer</span><textarea class="textarea" rows="3" aria-describedby="project-hint">Invoice Studio</textarea></label>
+          <div class="wizard__assistant">
+            <div class="wizard__spread"><strong class="wizard__row"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3l2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4Z"/><path d="M5 2v5M2.5 4.5h5M19 17v4M17 19h4"/></svg>Ask Gemini Nano</strong><span class="wizard__meta">On this device</span></div>
+            <div class="wizard__row">
+              <a class="btn" href="../../mocks/dialogs/workflow-wizard/explain.html">Explain</a>
+              <a class="btn" href="../../mocks/dialogs/workflow-wizard/suggestion.html">Suggest answer</a>
+            </div>
+          </div>
+          <div class="wizard__spread">
+            <a class="btn btn--ghost" href="../../mocks/dialogs/workflow-wizard/editor.html">Cancel</a>
+            <a class="btn btn--primary" href="../../mocks/dialogs/workflow-wizard/second.html">Next</a>
+          </div>
+        </div>
+      </div></div>
+      <p>Use a medium dialog with a scrolling body and a fixed footer. At less than 640 px it fills the viewport. Wrap the actions, keep Cancel at the start, and use 44 px touch targets for the primary action. Move focus to the answer and announce the question on navigation. Tab stays in the dialog. Escape dismisses the open tooltip first and returns to the opener on close.</p>
+      <p>Put essential instructions in the hint. Give authors multiline fields for hints, tooltips and examples. Use a short wrapping tooltip for extra detail, reachable by hover, focus or tap. Give the example its own action. Keep AI help optional in a subtle panel. Show the proposed value before insertion and leave the answer editable while the model runs. Keep explanations out of the answer.</p>
+      <p>After inserting an example or suggestion, replace the example row with a brief status and an <a href="../../mocks/dialogs/workflow-wizard/applied.html">Undo action</a>. Hide Undo after an edit or a change of question.</p>
+      <p>Review lists each scoped answer with its own Edit action. Keep the preview collapsed until requested. Block confirmation when a value is missing or too long. Keep all answers on a failed request.</p>
+      <p><a href="../../mocks/dialogs/workflow-wizard/configure.html">Configure</a> · <a href="../../mocks/dialogs/workflow-wizard/default.html">Question</a> · <a href="../../mocks/dialogs/workflow-wizard/tooltip.html">Tooltip</a> · <a href="../../mocks/dialogs/workflow-wizard/unavailable.html">Manual entry</a> · <a href="../../mocks/dialogs/workflow-wizard/review.html">Review</a> · <a href="../../mocks/dialogs/workflow-wizard/failed.html">Retry</a></p>
     </section>
     <section class="ds-section" id="workflow-pauses">
       <h2><a href="#workflow-pauses">Workflow pauses</a></h2>

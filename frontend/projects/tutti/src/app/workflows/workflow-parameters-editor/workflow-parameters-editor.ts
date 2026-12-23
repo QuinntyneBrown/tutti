@@ -18,6 +18,7 @@ import { validName, type ParameterProblem, type ParameterRename } from '../param
 @Component({
   imports: [Button, FormField, Icon, IconButton, TextField],
   selector: 'app-workflow-parameters-editor',
+  host: { '[class.workflow-params-panel]': 'shared()' },
   styleUrl: './workflow-parameters-editor.scss',
   templateUrl: './workflow-parameters-editor.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -2,13 +2,19 @@
   display: block;
   min-width: 0;
 }
+:host(.workflow-params-panel) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  border-bottom: var(--border-width-hairline) solid var(--color-border-default);
+}
 .workflow-params {
   min-width: 0;
   font: var(--text-body-sm);
 }
 .workflow-params--shared {
+  flex: 1 1 auto;
   padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--color-border-default);
 }
 .workflow-params summary {
   cursor: pointer;

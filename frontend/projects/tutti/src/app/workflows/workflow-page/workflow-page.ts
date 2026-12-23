@@ -46,6 +46,12 @@ import { WorkflowTemplates } from '../workflow-templates/workflow-templates';
 import { WorkflowParameterDialog } from '../workflow-parameter-dialog/workflow-parameter-dialog';
 import { WorkflowParametersEditor } from '../workflow-parameters-editor/workflow-parameters-editor';
 import {
+  WorkflowWizardConfig,
+  type WizardChanges,
+} from '../workflow-wizard-config/workflow-wizard-config';
+import { wizardQuestions } from '../wizard';
+import { WorkflowWizard } from '../workflow-wizard/workflow-wizard';
+import {
   renameReferences,
   type ParameterRename,
   parameterGroups,
@@ -108,6 +114,8 @@ type Submission = {
     ScheduleFields,
     WorkflowCanvas,
     WorkflowParametersEditor,
+    WorkflowWizardConfig,
+    WorkflowWizard,
     WorkflowParameterDialog,
     WorkflowTemplates,
     WorkflowLoopStatus,
@@ -186,8 +194,12 @@ export class WorkflowPage {
     );
   });
   protected readonly selected = signal(1);
-  protected readonly prompting = signal(false);
+  protected readonly prompting = signal<false | 'form' | 'wizard'>(false);
   protected readonly parameters = signal<WorkflowParameter[]>([]);
+  protected readonly configuring = signal(false);
+  protected readonly allQuestions = computed(() =>
+    wizardQuestions(this.parameters(), this.cards()),
+  );
   protected readonly skipped = signal(new Set<number>());
   protected readonly runCards = computed(() => {
     const cards = this.cards();
@@ -211,6 +223,9 @@ export class WorkflowPage {
   });
   protected readonly runLoop = computed(() => this.runCards().some((c) => c.loop));
   protected readonly groups = computed(() => parameterGroups(this.parameters(), this.runCards()));
+  protected readonly runQuestions = computed(() =>
+    this.skipped().size ? wizardQuestions(this.parameters(), this.runCards()) : this.allQuestions(),
+  );
 
   protected include(id: number, enabled: boolean): void {
     this.changed();
@@ -447,6 +462,29 @@ export class WorkflowPage {
   protected editParameters(parameters: WorkflowParameter[]): void {
     this.changed();
     this.parameters.set(parameters);
+  }
+
+  protected openWizard(event: Event, action: 'configure' | 'run'): void {
+    // Some browsers leave the last text input focused on a button click. The dialog
+    // remembers the active control when it opens and restores it on dismissal.
+    if (event.currentTarget instanceof HTMLElement)
+      event.currentTarget.focus({ preventScroll: true });
+    if (action === 'configure') this.configuring.set(true);
+    else void this.submit('run', undefined, 'wizard');
+  }
+
+  protected applyWizard(changes: WizardChanges): void {
+    const update = (parameter: WorkflowParameter) => ({
+      ...parameter,
+      wizard: changes.get(parameter),
+    });
+    this.editParameters(this.parameters().map(update));
+    this.cards.update((cards) =>
+      cards.map((card) =>
+        card.parameters ? { ...card, parameters: card.parameters.map(update) } : card,
+      ),
+    );
+    this.configuring.set(false);
   }
 
   protected rename(change: ParameterRename, cardId?: number): void {
@@ -751,7 +789,11 @@ export class WorkflowPage {
     return { definition, source: generated?.source ?? '' };
   }
 
-  protected async submit(action: Action, launch?: ParameterLaunch): Promise<void> {
+  protected async submit(
+    action: Action,
+    launch?: ParameterLaunch,
+    mode: 'form' | 'wizard' = 'form',
+  ): Promise<void> {
     if (this.busy() || this.run()) return;
     const timing = action === 'run' ? this.schedule()?.timing() : undefined;
     if (timing === null) {
@@ -765,7 +807,7 @@ export class WorkflowPage {
     this.files.error.set('');
     this.canvas()?.cancel();
     if (action === 'run' && !launch && this.groups().length) {
-      this.prompting.set(true);
+      this.prompting.set(mode);
       return;
     }
     this.operation.set(action);

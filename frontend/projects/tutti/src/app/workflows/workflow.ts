@@ -1,8 +1,16 @@
 import type { JobStatus } from '../core/jobs-store';
 
+export interface WorkflowWizardSettings {
+  order?: number;
+  question?: string;
+  hint?: string;
+  tooltip?: string;
+  example?: string;
+}
 export interface WorkflowParameter {
   name: string;
   defaultValue?: string;
+  wizard?: WorkflowWizardSettings;
 }
 export interface WorkflowParameterValue {
   name: string;

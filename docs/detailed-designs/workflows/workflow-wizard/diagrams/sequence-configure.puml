@@ -1,0 +1,52 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam rectangle {
+  BorderColor #344054
+  FontColor #101828
+}
+skinparam package {
+  BorderColor #667085
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+actor Owner
+title Configure wizard questions
+box "Frontend — Tutti" #E0F2FE
+ participant WorkflowPage as page
+ participant WorkflowWizardConfig as config
+end box
+box "Backend — Tutti.Node" #D1FADF
+ participant WorkflowEndpoints as api
+ participant WorkflowTemplates as store
+ participant WorkflowParameters as params
+end box
+box "Backend — Storage" #FFF4E5
+ database SQLite as db
+end box
+Owner -> page: Configure wizard (L2-259 AC1)
+page -> config: Copy all scoped parameters
+Owner -> config: Move questions and edit guidance
+alt Cancel
+ config --> page: Discard changes
+else Apply
+ config --> page: Settings for original parameters
+ Owner -> page: Save or update template
+ page -> api: Definition and revision
+ api -> store: Save as owner
+ store -> params: Validate definitions, limits and references
+ alt Invalid
+  params --> store: Field error
+  store --> api: Reject
+  api --> page: Keep edits
+ else Valid
+  store -> db: Write JSON at matching revision
+  db --> store: Commit
+  store --> api: Saved template
+  api --> page: Return revision
+ end
+end
+@enduml

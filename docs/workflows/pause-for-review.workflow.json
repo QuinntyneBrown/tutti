@@ -36,7 +36,16 @@
       }
     ],
     "parameters": [
-      { "name": "Issue" }
+      {
+        "name": "Issue",
+        "wizard": {
+          "order": 1,
+          "question": "What went wrong?",
+          "hint": "Describe what you tried, what you expected and what happened instead.",
+          "tooltip": "The first job suggests a checklist. You can try a fix during the pause before asking for verification steps.",
+          "example": "After I save a draft, the preview still shows the previous title until I refresh the page."
+        }
+      }
     ]
   }
 }

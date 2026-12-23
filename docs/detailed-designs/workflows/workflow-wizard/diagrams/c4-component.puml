@@ -1,0 +1,22 @@
+@startuml
+!include <C4/C4_Component>
+title Guided and standard input collection
+Container_Boundary(ui, "Tutti web application") {
+ Component(page, "WorkflowPage", "Angular", "Graph, timing and submission")
+ Component(config, "WorkflowWizardConfig", "Angular", "Order and guidance")
+ Component(wizard, "WorkflowWizard", "Angular", "Questions and review")
+ Component(form, "WorkflowParameterDialog", "Angular", "Grouped inputs")
+ Component(assistant, "WorkflowWizardAssistant", "Angular", "One question")
+ Component(resolver, "Prompt resolver", "TypeScript", "Single-pass expansion")
+ Component(nano, "NanoDraft", "TypeScript", "Browser model session")
+}
+Container(api, "Tutti.Node", "Owner API")
+Rel(page, config, "All parameters")
+Rel(page, wizard, "Selected questions")
+Rel(page, form, "Selected groups")
+Rel(wizard, assistant, "Local context")
+Rel(assistant, nano, "Prompt or stop")
+Rel(wizard, resolver, "Previews answers")
+Rel(form, resolver, "Previews values")
+Rel(page, api, "Submits confirmed work")
+@enduml

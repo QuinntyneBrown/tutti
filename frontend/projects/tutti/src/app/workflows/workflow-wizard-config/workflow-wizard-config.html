@@ -1,0 +1,79 @@
+<tutti-dialog heading="Configure wizard" [open]="open()" (closed)="cancel.emit()">
+  <div class="wizard-config">
+    <p class="wizard-config__intro">
+      Use the arrows to change the question order. Hints stay visible. Tooltips open on request.
+      Leave fields blank to use the defaults.
+    </p>
+    @for (item of items(); track item.index; let i = $index) {
+      @let name = item.parameter.name || 'Unnamed parameter';
+      @let expanded = active() === item.index;
+      <section class="wizard-config__item">
+        <div class="wizard-config__row">
+          <button
+            type="button"
+            #toggle
+            class="wizard-config__toggle"
+            [attr.aria-expanded]="expanded"
+            (click)="toggleQuestion(item.index)"
+          >
+            <span class="wizard-config__meta">{{ i + 1 }} · {{ item.scope }} · {{ name }}</span>
+            <strong>{{
+              item.settings.question?.trim() || defaultQuestion(item.parameter.name)
+            }}</strong>
+          </button>
+          <button
+            tutti-icon-button
+            [label]="'Move ' + item.scope + ' ' + name + ' up'"
+            [disabled]="$first"
+            (click)="move(i, -1)"
+          >
+            <tutti-icon name="chevron-up" />
+          </button>
+          <button
+            tutti-icon-button
+            [label]="'Move ' + item.scope + ' ' + name + ' down'"
+            [disabled]="$last"
+            (click)="move(i, 1)"
+          >
+            <tutti-icon name="chevron-down" />
+          </button>
+        </div>
+        @if (expanded) {
+          <div class="wizard-config__fields">
+            @for (field of fields; track field.key) {
+              <tutti-form-field [label]="field.label">
+                @if (field.key === 'question') {
+                  <tutti-text-field
+                    autocomplete="off"
+                    [maxlength]="field.max"
+                    [placeholder]="defaultQuestion(item.parameter.name)"
+                    [value]="item.settings.question ?? ''"
+                    (valueChange)="edit(item.index, 'question', $event)"
+                  />
+                } @else {
+                  <tutti-textarea
+                    [rows]="2"
+                    [maxlength]="field.max"
+                    [placeholder]="field.placeholder"
+                    [value]="item.settings[field.key] ?? ''"
+                    (valueChange)="edit(item.index, field.key, $event)"
+                  />
+                }
+              </tutti-form-field>
+            }
+          </div>
+        }
+      </section>
+    }
+  </div>
+  <button
+    tutti-button
+    tuttiDialogFooter
+    variant="ghost"
+    class="wizard-config__cancel"
+    (click)="cancel.emit()"
+  >
+    Cancel
+  </button>
+  <button tutti-button tuttiDialogFooter variant="primary" (click)="save()">Apply</button>
+</tutti-dialog>

@@ -1,0 +1,15 @@
+@startuml
+!include <C4/C4_Container>
+title Browser and node responsibilities
+Person(owner, "Owner")
+System_Boundary(tutti, "Tutti") {
+ Container(web, "Workflow editor", "Angular", "Holds temporary settings and answers")
+ Container(api, "Tutti.Node", "ASP.NET Core", "Validates and submits")
+ ContainerDb(db, "Node database", "SQLite", "Templates, schedules and runs")
+}
+System_Ext(nano, "Browser model", "On device")
+Rel(owner, web, "Configures or runs")
+Rel(web, nano, "Requests assistance", "Prompt API")
+Rel(web, api, "Saves a definition or confirms a launch", "HTTPS")
+Rel(api, db, "Reads and writes")
+@enduml

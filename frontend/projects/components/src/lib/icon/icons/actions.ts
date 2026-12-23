@@ -2,6 +2,8 @@ import type { IconShape } from './shape';
 
 /** Icons added with the actions components. Add Lucide icons here, keyed by their Lucide name. */
 export const ACTIONS_ICONS = {
+  // Guided workflows and on-device assistance.
+  sparkles: [{ path: 'M12 3l2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4Z' }, { path: 'M5 2v5M2.5 4.5h5M19 17v4M17 19h4' }],
   // The trailing arrow of a text action ("Join →").
   'arrow-right': [{ path: 'M5 12h14' }, { path: 'm12 5 7 7-7 7' }],
   // Leave factory (MP SettingsDrawer).

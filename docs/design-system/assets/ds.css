@@ -175,6 +175,7 @@ pre code { background: none; padding: 0; }
 .ds-frame { position: relative; transform: translateZ(0); overflow: hidden; height: 30rem; background: var(--color-bg-canvas); }
 .ds-frame--sm { height: 18rem; }
 .ds-frame--lg { height: 38rem; }
+.ds-anatomy__figure > .ds-frame:has(.dialog) { width: 100%; }
 .ds-frame .topbar { position: static; }
 .ds-frame [inert] { pointer-events: none; }
 .ds-anatomy__figure .lockup { height: 4rem; }

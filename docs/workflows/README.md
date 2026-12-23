@@ -13,7 +13,39 @@ These files contain the reusable workflows saved in Tutti. Choose a file and sav
 
 1. From **Jobs → Workflows**, choose **Upload workflow** and select a `.workflow.json` file.
 2. Review the draft. Inspect prompts, parameter defaults, repository access, branch pushes, loops, pause instructions, email choices and any jobs that generate more jobs. Opening the file starts nothing.
-3. Choose **Save as template** for a new copy, even if a template has the same title. To start immediately, choose **Run workflow**, check the parameter values and confirm the run.
+3. Choose **Save as template** for a new copy, even if a template has the same title. To run it, choose **Run workflow** for the whole form or **Run workflow with wizard** for one question at a time.
+
+## Configure a wizard
+
+1. Open or create a draft. Add a parameter under **Workflow parameters**, **Job parameters** or **Pause parameters**. Insert its name into the appropriate prompts.
+2. Select **Configure wizard** above the graph. Expand a question and change its wording. A hint stays visible, the information button opens the tooltip, and **Use example** inserts a sample answer. A default starts in the answer box on every run. An example stays outside it until you choose it.
+3. Use the arrows to put questions in a useful order. For instance, ask for a project name before a repository URL. Reordering leaves jobs and their dependencies in place.
+4. Choose **Apply** to update the draft. Try **Run workflow with wizard** and cancel after reviewing the questions. Choose **Save as template** or **Update template** to keep your settings.
+
+You can also add a `wizard` object to a parameter in a workflow file. All five properties are optional. Use positive whole numbers for `order`. Ties keep their original order, followed by unnumbered questions. The text limits are 200 characters for the question, 500 each for the hint and tooltip, and 1,000 for the example.
+
+```json
+{
+  "name": "project",
+  "wizard": {
+    "order": 1,
+    "question": "What are you building?",
+    "hint": "Give your project a short, recognizable name.",
+    "tooltip": "This name appears in the repository description.",
+    "example": "Invoice Studio"
+  }
+}
+```
+
+Files without wizard settings still work. Tutti creates questions from the parameter names. Before sharing a file with an older version that rejects unknown fields, remove the `wizard` objects from a copy or update the receiving node. Check guidance and examples for private information just as you would check prompts and defaults.
+
+### Answer and review
+
+**Where it’s used** shows excerpts from selected steps. **All questions** lets you skip ahead or check which inputs still need answers. **Edit** from review goes straight back to that question. **Open editor** gives you more room for long answers. A prompt can contain up to 65,536 characters after inserting all its values.
+
+On supported browsers, **Explain**, **Suggest answer** and **Ask** use Gemini Nano through the [browser Prompt API](https://developer.chrome.com/docs/ai/prompt-api). If prompted, choose **Download model** to set it up. The assistant uses the current question, short prompt excerpts, your draft, related earlier answers and the previous exchange for this question. Tutti keeps that exchange on this device. You can stop a request or keep typing at any time. Manual entry, examples and tooltips work without AI.
+
+Check a proposal before choosing **Use suggestion**. **Undo** restores the previous value until you edit it or move on. Review **Preview prompts** before confirming **Start run** or **Schedule workflow**. Answers used in job prompts can reach workers. **Cancel** discards the run answers and leaves the template alone.
 
 ## Pause for Review
 

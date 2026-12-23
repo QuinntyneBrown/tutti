@@ -1,0 +1,11 @@
+@startuml
+!include <C4/C4_Context>
+title Guided workflow runs
+Person(owner, "Owner", "Configures questions and reviews answers")
+System(tutti, "Tutti", "Stores templates and coordinates work")
+System_Ext(browser, "Browser model", "Optional on-device assistance")
+System_Ext(factory, "Workers", "Run jobs with resolved prompts")
+Rel(owner, tutti, "Authors and starts a workflow")
+Rel(tutti, browser, "Requests help for one input")
+Rel(tutti, factory, "Queues confirmed jobs")
+@enduml
