@@ -1,0 +1,27 @@
+@startuml
+!include <C4/C4_Component>
+title Workflow pause components
+Container_Boundary(node, "Tutti.Node") {
+ Component(api, "WorkflowEndpoints", "Owner API")
+ Component(timer, "WorkflowScheduler", "Background service")
+ Component(service, "WorkflowService", "Serializes decisions and ticks")
+ Component(plan, "WorkflowProgress", "Resolves steps in dependency order")
+ Component(ledger, "LocalLedger", "Atomic batch")
+ Component(store, "WorkflowStore", "Projects run and pause states")
+ Component(queue, "WorkflowNotifications", "Manages delivery states in SQLite")
+ Component(delivery, "WorkflowEmailDispatcher", "Claims pending mail")
+ Component(settings, "WorkflowEmailSettings", "Local account")
+ Component(send, "IWorkflowMailer", "SMTP adapter")
+}
+Rel(timer, service, "Checks progress")
+Rel(api, service, "Continues a step")
+Rel(service, plan, "Finds newly released jobs")
+Rel(service, ledger, "Commits work")
+Rel(service, store, "Reads and updates runs")
+Rel(api, settings, "Manages account")
+Rel(delivery, settings, "Reads account")
+Rel(service, queue, "Signals after commit")
+Rel(api, queue, "Retries failed notices")
+Rel(delivery, queue, "Claims and records delivery")
+Rel(delivery, send, "Sends notice")
+@enduml

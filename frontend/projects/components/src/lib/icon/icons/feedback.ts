@@ -13,6 +13,8 @@ export const FEEDBACK_ICONS = {
   'circle-x': [{ circle: [12, 12, 10] }, { path: 'm15 9-6 6' }, { path: 'm9 9 6 6' }],
   // A callback waiting to try again (MP CallbackLabel, L2-074).
   clock: [{ circle: [12, 12, 10] }, { path: 'M12 6v6l4 2' }],
+  pause: [{ path: 'M6 4h3v16H6zM15 4h3v16h-3z' }],
+  mail: [{ path: 'M3 5h18v14H3zM3 6l9 7 9-7' }],
   // Close and dismiss.
   x: [{ path: 'M18 6 6 18' }, { path: 'm6 6 12 12' }],
   // Output log: Jump to latest.

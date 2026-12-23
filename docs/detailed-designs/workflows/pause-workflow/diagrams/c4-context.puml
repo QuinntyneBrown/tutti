@@ -1,0 +1,10 @@
+@startuml
+!include <C4/C4_Context>
+title Owner action in a workflow
+Person(owner, "Owner", "Checks a release before deployment")
+System(tutti, "Tutti", "Coordinates the workflow")
+System_Ext(provider, "Mail provider", "Delivers the alert")
+Rel(owner, tutti, "Adds a pause and continues the run")
+Rel(tutti, provider, "Requests an alert", "SMTP with STARTTLS")
+Rel(provider, owner, "Delivers a link to the run")
+@enduml

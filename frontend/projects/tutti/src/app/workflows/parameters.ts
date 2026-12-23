@@ -24,6 +24,10 @@ export function parameterTokens(
   return [...tokens];
 }
 
+function stepName(card: WorkflowCard): string {
+  return (card.kind === 'pause' ? 'Pause ' : 'Job ') + card.id;
+}
+
 export function parameterGroups(
   shared: WorkflowParameter[],
   cards: WorkflowCard[],
@@ -42,7 +46,7 @@ export function parameterGroups(
     });
   };
   add(shared, 'Workflow');
-  for (const card of cards) if (card.parameters) add(card.parameters, 'Job ' + card.id, card.id);
+  for (const card of cards) if (card.parameters) add(card.parameters, stepName(card), card.id);
   return groups;
 }
 
@@ -132,9 +136,9 @@ export function resolvePrompts(
     ]),
   );
   const prompts: string[] = [];
-  const overflow = (id: number) => ({
+  const overflow = (card: WorkflowCard) => ({
     prompts: [],
-    error: 'Job ' + id + ' exceeds 65,536 characters after inserting parameters.',
+    error: stepName(card) + ' exceeds 65,536 characters after inserting parameters.',
   });
   for (const card of cards) {
     let output = '';
@@ -142,11 +146,11 @@ export function resolvePrompts(
     for (const { scope, key, start, end } of references(card)) {
       const value = scopes.get(scope)?.get(key);
       if (!value) continue;
-      if (output.length + start - cursor + value.length > 65536) return overflow(card.id);
+      if (output.length + start - cursor + value.length > 65536) return overflow(card);
       output += card.prompt.slice(cursor, start) + value;
       cursor = end;
     }
-    if (output.length + card.prompt.length - cursor > 65536) return overflow(card.id);
+    if (output.length + card.prompt.length - cursor > 65536) return overflow(card);
     prompts.push(output + card.prompt.slice(cursor));
   }
   return { prompts };

@@ -51,17 +51,19 @@ public sealed record WorkflowTaskBatch(int CardId, Guid ParentId, string State, 
 /// <summary>One generator per card and run, registered and dispatched alongside ledger events (L2-093).</summary>
 public sealed class WorkflowTaskStore(NodeDatabase database)
 {
-    public static void Register(SqliteConnection connection, SqliteTransaction tx, WorkflowRun run)
+    public static void Register(SqliteConnection connection, SqliteTransaction tx, WorkflowRun run, HashSet<Guid> released)
     {
         foreach (var card in run.Definition.Cards.Where(c => c.Generation is not null))
         {
+            var parent = run.Jobs.Single(j => j.CardId == card.Id).JobId;
+            if (!released.Contains(parent)) continue;
             using var cmd = connection.CreateCommand();
             cmd.Transaction = tx;
             cmd.CommandText = """
                 INSERT INTO workflow_generators(parent_id, run_id, card_id, mode)
                 VALUES ($parent, $run, $card, $mode);
                 """;
-            cmd.Parameters.AddWithValue("$parent", run.Jobs.Single(j => j.CardId == card.Id).JobId.ToString());
+            cmd.Parameters.AddWithValue("$parent", parent.ToString());
             cmd.Parameters.AddWithValue("$run", run.Id.ToString());
             cmd.Parameters.AddWithValue("$card", card.Id);
             cmd.Parameters.AddWithValue("$mode", card.Generation!);

@@ -1,0 +1,46 @@
+@startuml
+title Notify the owner once a pause is ready
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam rectangle {
+  BorderColor #344054
+  FontColor #101828
+}
+skinparam package {
+  BorderColor #667085
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+actor Owner
+box "Frontend — Tutti web app" #E0F2FE
+  participant WorkflowPage
+end box
+box "Backend — Tutti API" #D1FADF
+  participant WorkflowEndpoints
+end box
+box "Backend — Workflow services" #ECFDF3
+  participant WorkflowEmailDispatcher as Dispatcher
+end box
+box "Backend — Infrastructure" #FFF4E5
+  participant SQLite
+  participant IWorkflowMailer
+end box
+Dispatcher -> SQLite : Claim active Pending notice as Sending
+alt setup missing or unavailable
+  Dispatcher -> SQLite : Record Missing or Failed
+else configured
+  Dispatcher -> IWorkflowMailer : Send link with timeout (L2-257 AC5)
+  IWorkflowMailer --> Dispatcher : Accepted or failed
+  Dispatcher -> SQLite : Record Sent or Failed
+end
+Owner -> WorkflowPage : Open run
+WorkflowPage -> WorkflowEndpoints : Read status and instructions
+opt Owner retries failed delivery
+  Owner -> WorkflowPage : Retry email
+  WorkflowPage -> WorkflowEndpoints : POST /pauses/{cardId}/retry-email
+  WorkflowEndpoints -> SQLite : Requeue only an active failed notice
+end
+@enduml

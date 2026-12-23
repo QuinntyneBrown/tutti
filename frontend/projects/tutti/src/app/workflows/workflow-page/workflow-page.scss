@@ -53,6 +53,12 @@
   padding: var(--space-3);
   min-height: calc(var(--control-height-md) + var(--space-6));
 }
+@media (max-width: 36rem) {
+  .workflow__bar {
+    padding: var(--space-2);
+    gap: var(--space-1);
+  }
+}
 .workflow__muted,
 .workflow__count {
   color: var(--color-fg-muted);

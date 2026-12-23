@@ -111,6 +111,17 @@ computer keeps the workflow and its layout until it leaves the factory.
 Jobs use the usual factory queue. A workflow accepts up to 32 cards and a
 1 MiB submission.
 
+### Pause for owner action
+
+1. In the workflow editor, select the plus on the job that should finish first, then **+ Pause**. Write what you need to do in **Instructions**.
+2. Select the plus on the pause, then **+ Job** to connect the next job. You can also set **Runs after** on existing cards. A pause with no predecessors starts immediately. Only connected steps wait.
+3. For an alert, select **Email me when paused**. Under **Email settings**, enter your address, SMTP host, STARTTLS port (usually 587), username and app password. Select **Save email settings**. The same address sends and receives alerts for this computer. The account stays in local credential storage. Templates and downloads keep only the email choice.
+4. Select **Run workflow**. You can close the browser. When the pause is ready, open the email link on the computer that started the run or find the **Paused** run in **Workflows**. Follow the instructions and select **Continue**. Opening the link alone leaves the run paused.
+
+If delivery fails, check **Email settings** and select **Retry email**, or continue when ready. A pause uses no worker slot. Completed jobs keep their results and independent branches can run. Scheduled and looping workflows skip repeats while waiting.
+
+Try the [Pause for Review example](docs/workflows/pause-for-review.workflow.json) with **Workflows → Upload workflow**.
+
 ### Save a workflow template
 
 Choose **Save as template** to keep the prompts, settings, layout and
@@ -125,7 +136,7 @@ them or leave the factory.
 In **Workflows**, choose **Upload workflow** and select a JSON file up to
 1 MiB. Tutti opens an editable draft. Review the prompts and repository
 settings, then choose **Save as template** to keep a new copy or **Run
-workflow** to start it. Try the [two example workflows](docs/workflows/README.md).
+workflow** to start it. Try the [example workflows](docs/workflows/README.md).
 
 Use the download icon beside a template, or **Download workflow** in the
 editor or on a run. Files include prompts and defaults. Check for private

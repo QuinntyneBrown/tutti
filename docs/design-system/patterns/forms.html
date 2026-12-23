@@ -70,6 +70,23 @@
       <p>Wrap prose in a monospace editor. Use the danger color for errors and an over-limit count. While generating, replace Draft with Stop. Keep manual entry available without AI.</p>
       <a href="../../mocks/pages/workflows/brief-draft.html">Draft</a> · <a href="../../mocks/pages/workflows/brief-unavailable.html">Manual entry</a>
     </section>
+    <section class="ds-section" id="workflow-pauses">
+      <h2><a href="#workflow-pauses">Workflow pauses</a></h2>
+      <p>Use Pause when a person must act before connected steps can run. Ask for instructions in the inspector and offer an optional email. Show email settings only when needed. Confirm removal because all pauses on this computer share the account.</p>
+      <div class="ds-example__canvas ds-example__canvas--stack">
+        <section class="workflow-pause" aria-labelledby="pause-2">
+  <div class="workflow-pause__body">
+    <h3 id="pause-2" class="workflow-pause__heading"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4h3v16H6zM15 4h3v16h-3z"/></svg>Paused · Step 2</h3>
+    <p>Fix the staging configuration, then verify the build.</p>
+    <p class="workflow-pause__email" role="status"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 6l9 7 9-7"/></svg>Email sent</p>
+  </div>
+  <a class="btn btn--primary" href="../../mocks/pages/workflow-pauses/continued.html"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 4 14 8-14 8z"/></svg>Continue</a>
+</section>
+      </div>
+      <p>Place each action above the graph. Pair the pause icon with a numbered heading and the full instructions. Let Continue wrap below them on phones. In a parallel run, associate each action with its own heading.</p>
+      <p>Announce delivery status politely. Put Retry email beside a failure and keep Continue available. Show Continuing… during submission and keep the instructions visible on error. The card changes to Continued after confirmation.</p>
+      <p><a href="../../mocks/pages/workflow-pauses/default.html">Inspector</a> · <a href="../../mocks/pages/workflow-pauses/email-setup.html">Email setup</a> · <a href="../../mocks/pages/workflow-pauses/parallel.html">Parallel pauses</a> · <a href="../../mocks/pages/workflow-pauses/failed.html">Delivery failure</a></p>
+    </section>
     <section class="ds-section" id="schedule"><h2>Schedule for later</h2>
     <p>Keep the switch off for immediate launches. Reveal the start date, time and repeat choice together. Stack fields when they no longer fit. State the device time zone and name the weekday for weekly launches. Keep invalid entries editable and announce the error.</p>
     <div class="ds-example__canvas ds-example__canvas--stack"><div class="schedule-fields"><label class="switch"><input type="checkbox" role="switch" checked>Schedule for later</label><div class="schedule-fields__row"><label class="field"><span class="field__label">Start date</span><input class="input" type="date" value="2027-01-04"></label><label class="field"><span class="field__label">Start time</span><input class="input" type="time" value="09:00"></label><label class="field"><span class="field__label">Repeat</span><select class="select"><option>Once</option><option >Hourly</option><option selected>Weekly</option></select></label></div><p class="field__help">Weekly on Monday · America/Toronto</p></div></div>

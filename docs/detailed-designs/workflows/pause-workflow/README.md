@@ -1,0 +1,63 @@
+# Pause a workflow for owner action
+
+## Overview
+
+A workflow connects steps in dependency order. A *pause* asks the owner to act before connected steps can proceed. For example, a staging release can wait for a configuration change between building and deploying. The originating computer keeps the run and can email the owner when a pause becomes ready. Independent branches can still run.
+
+## Description
+
+**Draft.** `WorkflowPage` adds a `kind: "pause"` card by button or drag. The card uses the existing prompt field for instructions and the optional `emailWhenPaused` flag for the owner's choice. The inspector hides agent settings. `WorkflowDefinition.Plan` validates each step in dependency order. A pause has no agent draft. Preview omits it from worker assignments. The existing parameter, template, file and schedule paths carry the same definition. Skipping a pause for one launch reconnects its predecessors.
+
+**Dispatch.** `WorkflowService` reserves one ID for each real job. `WorkflowProgress` walks the plan in dependency order. It defers any job behind an unresolved pause or a deferred predecessor. A deferred job has a local ID and status but no ledger entry or job link. The node creates all other jobs with ordinary dependency rules. An edge through one or more pauses carries the nearest actual job IDs, once each, into the consumer's dependencies. That retains the agent's access to earlier results. The original plan and original job IDs supply edges from outside a repeated branch.
+
+**Storage.** `WorkflowStore` keeps job reservations in `workflow_runs.jobs`. The job projection supplies current status once the node records a job. Separate job and pause projections support runs consisting only of pauses. Local `workflow_pauses` rows use the run and card IDs as their key. Each row records the pause and email states. Deleting a run cascades to its pauses. A ledger batch commits job events, generator registrations for newly released jobs, run changes and pause transitions together. Empty batches can commit local changes.
+
+**Progress.** The scheduler checks unfinished pauses against ledger results, including peer results and changes observed during a restart. A pause moves from Blocked to Paused when all parents have succeeded or continued. A failed or cancelled parent cancels waiting descendants. The list includes every actionable pause beyond the latest 100 runs. Failed runs retain their failure and expose pending owner actions separately. Both loop and schedule checks use outstanding work to prevent overlap.
+
+**Continuation.** The browser shows a numbered action above the graph for each active pause. The owner posts to `/api/workflows/{id}/pauses/{cardId}/continue`. The workflow lock serializes actions and scheduler ticks. An unknown pause returns 404. An unreached or cancelled pause returns 409. A repeated Continue succeeds without creating jobs. A new decision marks that pause Continued and releases eligible work in the same transaction. Membership is checked again before commit. The page refreshes the run after a decision.
+
+**Email account.** `WorkflowEmailSettings` uses the owner-only `/api/workflows/email` endpoint. PUT validates an address, SMTP host, port, username and app password. The address is both sender and recipient. The node keeps the account in `ISecretStore` on this computer. GET omits the password. Replacing the account requires entering the password again. DELETE removes it. Workflow files cannot direct notifications to another address or server.
+
+**Delivery.** `WorkflowNotifications` uses the pause rows as a durable queue. The node checks the queue on startup. A newly committed pause or retry wakes the dispatcher, so an idle node can wait without polling SQLite. `WorkflowEmailDispatcher` claims a Pending notification by changing it to Sending while the pause is active. The dispatcher reads the account and uses `IWorkflowMailer` outside the workflow lock. The SMTP adapter requires STARTTLS. A 20-second timeout covers credential lookup and delivery. The message identifies the workflow and step and links to the run on the originating computer using its configured localhost port. It omits instructions, agent output and session credentials. The link only opens the page.
+
+A successful send records Sent. Missing settings or a failed send leave the pause actionable. A restart turns interrupted sends into visible failures because the server might already have accepted the message. Only an explicit owner POST to `/api/workflows/{id}/pauses/{cardId}/retry-email` retries such a delivery. An email already in transit can arrive after Continue. The delivery result never changes the workflow decision.
+
+## Requirements
+
+| L2 ID | Refines (L1) | Requirement |
+| --- | --- | --- |
+| [L2-257](../../../specs/L2.md#l2-257-workflow-pauses) | [L1-026](../../../specs/L1.md#l1-026-workflows) | The owner can place a Pause anywhere in a workflow, receive an optional email when action is needed and continue that run. |
+
+## Diagrams
+
+The owner returns to Tutti to release work.
+
+![Owner and mail provider](diagrams/c4-context.png)
+
+Only the originating computer holds account details and pending decisions.
+
+![Browser, node and stores](diagrams/c4-container.png)
+
+Scheduling and notification delivery run independently.
+
+![Node responsibilities](diagrams/c4-component.png)
+
+Each run owns separate pause states and job reservations.
+
+![Workflow types](diagrams/class.png)
+
+Validation and reservation precede dispatch. The scheduler can reach a pause while the browser is closed.
+
+![Starting a workflow with a pause](diagrams/sequence-start.png)
+
+The settings form submits an account separately from a workflow definition.
+
+![Saving the owner account](diagrams/sequence-settings.png)
+
+The dispatcher records a delivery attempt before contacting the provider. Recovery needs an explicit retry.
+
+![Notification and retry](diagrams/sequence-email.png)
+
+A committed decision survives a lost response. A second decision observes the same run.
+
+![Continuing the run](diagrams/sequence-continue.png)

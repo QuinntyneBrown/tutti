@@ -1,0 +1,19 @@
+@startuml
+!include <C4/C4_Container>
+title Pausing on the originating computer
+Person(owner, "Owner")
+System_Boundary(tutti, "Tutti") {
+ Container(ui, "Web app", "Angular", "Editor and owner actions")
+ Container(node, "Originating node", "ASP.NET Core", "Tracks dependencies and delivery")
+ ContainerDb(db, "Local database", "SQLite", "Runs, pauses and job ledger")
+}
+System_Ext(peer, "Peer workers")
+System_Ext(secrets, "Local credential store")
+System_Ext(provider, "Mail provider")
+Rel(owner, ui, "Reviews and continues")
+Rel(ui, node, "Owner requests", "HTTPS")
+Rel(node, db, "Commits transitions")
+Rel(node, peer, "Shares released jobs", "Mesh")
+Rel(node, secrets, "Stores the account")
+Rel(node, provider, "Sends alerts", "SMTP")
+@enduml

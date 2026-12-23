@@ -129,6 +129,7 @@ public sealed class LedgerStore(NodeDatabase database)
     }
 
     private long _version;
+    internal long Version => Interlocked.Read(ref _version);
     private (long Version, IReadOnlyList<Mesh.DigestEntry> Digest)? _digest;
 
     /// <summary>Finished jobs last changed before <paramref name="cutoff"/> (an HLC timestamp) and not yet compacted (L2-019).</summary>
@@ -218,7 +219,7 @@ public sealed class LedgerStore(NodeDatabase database)
     /// <summary>For each origin, the highest sequence held with no gap from 1 (L2-017). Cached until the ledger changes.</summary>
     public IReadOnlyList<Mesh.DigestEntry> Digest()
     {
-        var version = Interlocked.Read(ref _version);
+        var version = Version;
         if (_digest is { } cached && cached.Version == version) return cached.Digest;
 
         // L2-019: ranges a snapshot replaced count as held.

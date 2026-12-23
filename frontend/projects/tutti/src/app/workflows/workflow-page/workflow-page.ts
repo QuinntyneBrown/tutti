@@ -39,6 +39,8 @@ import { WorkflowConfirmation } from '../workflow-confirmation';
 import { UploadedWorkflow, WorkflowFiles } from '../workflow-files';
 import { WorkflowTaskList } from '../workflow-task-list/workflow-task-list';
 import { WorkflowLoopStatus } from '../workflow-loop-status/workflow-loop-status';
+import { WorkflowPauseAction } from '../workflow-pause-action/workflow-pause-action';
+import { WorkflowEmailSettings } from '../workflow-email-settings/workflow-email-settings';
 import { cadence, intervalError, resolveInterval } from '../interval';
 import { WorkflowTemplates } from '../workflow-templates/workflow-templates';
 import { WorkflowParameterDialog } from '../workflow-parameter-dialog/workflow-parameter-dialog';
@@ -56,9 +58,11 @@ import { WorkflowCanvas } from '../workflow-canvas/workflow-canvas';
 import {
   MAX_CARDS,
   arrange,
+  cardType,
   checkLink,
   newCard,
   type WorkflowCard,
+  type WorkflowCardType,
   type WorkflowParameter,
   type WorkflowDefinition,
   type WorkflowRun,
@@ -107,6 +111,8 @@ type Submission = {
     WorkflowParameterDialog,
     WorkflowTemplates,
     WorkflowLoopStatus,
+    WorkflowPauseAction,
+    WorkflowEmailSettings,
     ArtifactList,
     WorkflowTaskList,
   ],
@@ -140,6 +146,7 @@ export class WorkflowPage {
   protected readonly manualKind = computed(() => this.imported || this.metadata.manualKind());
   protected readonly schedule = viewChild(ScheduleFields);
   protected readonly canvas = viewChild(WorkflowCanvas);
+  private readonly emailSettings = viewChild(WorkflowEmailSettings);
   protected readonly listing = this.route.routeConfig?.path === 'workflows';
   protected readonly runs = signal<(WorkflowSummary & { started: string })[]>([]);
   protected readonly loops = signal<WorkflowSchedule[]>([]);
@@ -163,6 +170,21 @@ export class WorkflowPage {
   );
   protected readonly problem = signal<Problem | undefined>(undefined);
   protected readonly cards = signal<WorkflowCard[]>([newCard(1)]);
+  protected readonly hasPauses = computed(() => this.cards().some((c) => c.kind === 'pause'));
+  protected readonly pauseOnly = computed(
+    () => this.cards().length > 0 && this.cards().every((c) => c.kind === 'pause'),
+  );
+  protected readonly actions = computed(() => {
+    const run = this.run();
+    return (
+      run?.pauses
+        ?.filter((p) => p.status === 'Paused')
+        .map((pause) => ({
+          pause,
+          instructions: run.definition.cards.find((c) => c.id === pause.cardId)!.prompt,
+        })) ?? []
+    );
+  });
   protected readonly selected = signal(1);
   protected readonly prompting = signal(false);
   protected readonly parameters = signal<WorkflowParameter[]>([]);
@@ -222,6 +244,13 @@ export class WorkflowPage {
     { value: 'workflow', label: 'Entire workflow' },
   ];
   protected readonly card = computed(() => this.cards().find((c) => c.id === this.selected()));
+  protected readonly pause = computed(() =>
+    this.run()?.pauses?.find((p) => p.cardId === this.selected()),
+  );
+  protected readonly connecting = computed(() => {
+    const from = this.cards().find((c) => c.id === this.canvas()?.from());
+    return from ? cardType(from) + ' ' + from.id : '';
+  });
   protected readonly others = computed(() => this.cards().filter((c) => c.id !== this.selected()));
   protected readonly title = signal('');
   protected readonly job = computed(() =>
@@ -290,13 +319,20 @@ export class WorkflowPage {
           this.loops.set(data.loops);
           active =
             data.loops.length > 0 ||
-            data.runs.some((r) => ['Running', 'Queued', 'Needs review'].includes(r.status));
+            data.runs.some(
+              (r) =>
+                r.hasPendingWork ||
+                r.hasPauses ||
+                ['Running', 'Queued', 'Needs review', 'Paused'].includes(r.status),
+            );
         } else {
           if ('revision' in data) this.template.set(data);
           else if (this.runId) {
             this.run.set(data);
             active =
-              ['Running', 'Queued', 'Needs review'].includes(data.status) ||
+              !!data.hasPendingWork ||
+              ['Running', 'Queued', 'Needs review', 'Paused'].includes(data.status) ||
+              !!data.pauses?.some((p) => p.status === 'Paused' || p.status === 'Blocked') ||
               (!!data.schedule && !data.schedule.stopped);
           }
           if (!poll) {
@@ -305,6 +341,8 @@ export class WorkflowPage {
                 ? data.source
                 : data.definition;
             this.openDefinition(definition);
+            const first = this.actions()[0];
+            if (first) this.selected.set(first.pause.cardId);
           }
         }
         if (active) this.refresh = setTimeout(() => this.load(true), 3000);
@@ -375,7 +413,7 @@ export class WorkflowPage {
     try {
       const cards = this.runCards().map((c) => ({
         ...c,
-        title: c.title.trim() || 'Job ' + c.id,
+        title: c.title.trim() || (c.kind === 'pause' ? 'Pause ' : 'Job ') + c.id,
         repository: c.repository?.url.trim() ? c.repository : undefined,
       }));
       const data = await firstValueFrom(
@@ -497,8 +535,17 @@ export class WorkflowPage {
     this.selected.set(id);
   }
 
-  protected add(position?: { x: number; y: number; loop?: boolean }, loop = position?.loop): void {
-    if (loop && this.loop()) return;
+  protected showEmailSettings(id: number): void {
+    this.select(id);
+    this.canvas()?.reveal(id);
+    afterNextRender(() => this.emailSettings()?.reveal(), { injector: this.injector });
+  }
+
+  protected add(
+    position?: { x: number; y: number; type: WorkflowCardType },
+    type = position?.type ?? 'job',
+  ): void {
+    if (type === 'loop' && this.loop()) return;
     const cards = this.cards();
     if (cards.length >= MAX_CARDS || this.busy() || this.run()) return;
     this.changed();
@@ -507,7 +554,8 @@ export class WorkflowPage {
     const parent = cards.find((c) => c.id === from);
     const last = parent ?? cards.at(-1);
     const next = newCard(id);
-    if (loop) {
+    if (type === 'pause') next.kind = 'pause';
+    if (type === 'loop') {
       next.loop = { interval: '', seconds: 0, scope: 'branch' };
       this.intervalSource.set('');
       this.intervalState.set('idle');
@@ -607,10 +655,17 @@ export class WorkflowPage {
   }
 
   private valid(cards = this.cards()): boolean {
-    if (!cards.length) return this.invalid('Add a job first.');
+    if (!cards.length) return this.invalid('Add a step first.');
     if (this.manualTitle() && !this.title().trim())
       return this.invalid('Enter a workflow title.', 'workflow');
     for (const card of cards) {
+      if (card.kind === 'pause') {
+        if (!card.prompt.trim())
+          return this.invalid(`Enter instructions for pause ${card.id}.`, 'prompt', card.id);
+        if (card.prompt.length > 65536)
+          return this.invalid('Keep the instructions within 65,536 characters.', 'prompt', card.id);
+        continue;
+      }
       if (this.manualTitle() && !card.title.trim())
         return this.invalid(`Enter a title for job ${card.id}.`, 'title', card.id);
       if (card.prompt.length > 65536)
@@ -662,17 +717,26 @@ export class WorkflowPage {
     // Imported metadata is editable. An export of a reopened graph also keeps its existing
     // labels and kinds, even when the current computer normally infers them.
     const preserve = this.imported || (download && !!(this.templateId || this.copyId));
-    const generate = !preserve || cards.some((c) => !c.title.trim());
-    const generated = generate
-      ? await this.metadata.workflow(launch?.prompts ?? cards.map((c) => c.prompt))
-      : undefined;
+    // A pause is never a job. Keep instructions out of inferred metadata and notification titles.
+    const jobs = cards.filter((c) => c.kind !== 'pause');
+    const generate = !preserve || jobs.some((c) => !c.title.trim());
+    const prompts = cards.flatMap((c, i) =>
+      c.kind === 'pause' ? [] : [launch?.prompts[i] ?? c.prompt],
+    );
+    const generated =
+      generate && prompts.length ? await this.metadata.workflow(prompts) : undefined;
+    const labels = new Map(jobs.map((c, i) => [c.id, generated?.jobs[i]]));
     const definition: WorkflowDefinition = {
       ...(this.requiredAgent() ? { requiredAgent: this.requiredAgent() } : {}),
-      title: preserve ? this.title() : (generated?.title ?? this.title().trim()),
+      title: preserve
+        ? this.title()
+        : (generated?.title ?? this.title().trim()) || 'Workflow with a pause',
       parameters: this.parameters().length ? this.parameters() : undefined,
-      cards: cards.map((card, i) => {
+      cards: cards.map((card) => {
+        if (card.kind === 'pause')
+          return { ...card, title: card.title.trim() || 'Pause ' + card.id };
         const repo = card.repository;
-        const label = preserve && card.title.trim() ? undefined : generated?.jobs[i];
+        const label = preserve && card.title.trim() ? undefined : labels.get(card.id);
         return {
           ...card,
           title: label?.title ?? (preserve ? card.title : card.title.trim()),

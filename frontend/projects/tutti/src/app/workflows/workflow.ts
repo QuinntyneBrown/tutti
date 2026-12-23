@@ -10,6 +10,7 @@ export interface WorkflowParameterValue {
   cardId?: number;
 }
 export interface WorkflowCard {
+  emailWhenPaused?: boolean;
   parameters?: WorkflowParameter[];
   loop?: WorkflowLoop;
   generation?: 'auto' | 'review';
@@ -23,6 +24,15 @@ export interface WorkflowCard {
   repository?: { url: string; ref?: string };
   pushBranch?: boolean;
 }
+export type WorkflowCardType = 'job' | 'loop' | 'pause';
+export function cardType(card: WorkflowCard): WorkflowCardType {
+  return card.kind === 'pause' ? 'pause' : card.loop ? 'loop' : 'job';
+}
+export interface WorkflowPause {
+  cardId: number;
+  status: 'Blocked' | 'Paused' | 'Continued' | 'Cancelled';
+  email: 'Off' | 'Pending' | 'Sending' | 'Sent' | 'Failed' | 'Missing';
+}
 export interface WorkflowDefinition {
   requiredAgent?: 'codex';
   parameters?: WorkflowParameter[];
@@ -30,6 +40,8 @@ export interface WorkflowDefinition {
   cards: WorkflowCard[];
 }
 export interface WorkflowSummary {
+  hasPendingWork?: boolean;
+  hasPauses?: boolean;
   id: string;
   title: string;
   createdAt: string;
@@ -43,6 +55,8 @@ export interface WorkflowTaskBatch {
   tasks: { title: string; kind: string; prompt: string; jobId?: string; status?: JobStatus }[];
 }
 export interface WorkflowRun {
+  hasPendingWork?: boolean;
+  pauses?: WorkflowPause[];
   source?: WorkflowDefinition;
   taskLists?: WorkflowTaskBatch[];
   count?: number;
@@ -50,7 +64,7 @@ export interface WorkflowRun {
   id: string;
   definition: WorkflowDefinition;
   createdAt: string;
-  jobs: { cardId: number; jobId: string; status: JobStatus }[];
+  jobs: { cardId: number; jobId: string; status: JobStatus; deferred?: boolean }[];
   status: string;
 }
 
@@ -111,6 +125,7 @@ export interface WorkflowTemplate {
 }
 
 export interface WorkflowTemplateSummary {
+  hasPauses?: boolean;
   id: string;
   revision: number;
   title: string;

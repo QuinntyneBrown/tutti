@@ -89,7 +89,7 @@ internal static partial class WorkflowParameters
         foreach (Match token in Reference().Matches(card.Prompt))
         {
             if (!values.TryGetValue(Scope(card.Id, token), out var value))
-                throw new WorkflowException($"Job {card.Id} has an unknown parameter.");
+                throw new WorkflowException($"{Name()} has an unknown parameter.");
             if (checkOnly) continue;
             if (result.Length + token.Index - cursor + value!.Length > JobDraftParser.MaxPrompt)
                 throw TooLong();
@@ -100,6 +100,7 @@ internal static partial class WorkflowParameters
         if (result.Length + card.Prompt.Length - cursor > JobDraftParser.MaxPrompt) throw TooLong();
         return result.Append(card.Prompt, cursor, card.Prompt.Length - cursor).ToString();
 
-        WorkflowException TooLong() => new($"Job {card.Id} exceeds 65,536 characters after inserting parameters.");
+        string Name() => card.Kind == "pause" ? $"Pause {card.Id}" : $"Job {card.Id}";
+        WorkflowException TooLong() => new($"{Name()} exceeds 65,536 characters after inserting parameters.");
     }
 }

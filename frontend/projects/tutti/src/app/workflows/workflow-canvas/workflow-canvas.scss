@@ -66,6 +66,9 @@
 .workflow-card__label > :last-child {
   margin-inline-start: auto;
 }
+.workflow-card__label--paused {
+  color: var(--color-warning-fg);
+}
 .workflow-card__text {
   font: var(--text-label);
   font-weight: var(--font-weight-semibold);

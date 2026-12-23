@@ -14,7 +14,16 @@
           <span class="templates__summary">
             <strong>{{ item.title }}</strong>
             <span class="templates__count"
-              >{{ item.count }} {{ item.count === 1 ? 'job' : 'jobs' }}</span
+              >{{ item.count }}
+              {{
+                item.hasPauses
+                  ? item.count === 1
+                    ? 'step'
+                    : 'steps'
+                  : item.count === 1
+                    ? 'job'
+                    : 'jobs'
+              }}</span
             >
           </span>
           <tutti-icon name="arrow-right" />

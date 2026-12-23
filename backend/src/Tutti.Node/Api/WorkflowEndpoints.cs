@@ -37,6 +37,7 @@ public static class WorkflowEndpoints
         var routes = owner.MapGroup("/workflows");
         routes.MapRunArtifacts();
         routes.MapWorkflowFiles();
+        routes.MapWorkflowEmail();
         routes.MapGet("", (WorkflowStore store) => Results.Ok(store.Recent()));
         routes.MapGet("/{id:guid}", (Guid id, WorkflowStore store) =>
             store.Get(id) is { } run ? Results.Ok(run) : Results.NotFound());
@@ -50,6 +51,14 @@ public static class WorkflowEndpoints
         routes.MapGet("/loops", (WorkflowSchedules schedules) => Results.Ok(schedules.Active()));
         routes.MapPost("/loops/{id:guid}/stop", (Guid id, WorkflowService service) =>
             service.Stop(id) ? Results.NoContent() : Results.NotFound());
+
+        routes.MapPost("/{id:guid}/pauses/{cardId:int}/continue", (Guid id, int cardId, WorkflowService service) =>
+            service.Continue(id, cardId) ? Results.NoContent() : Results.NotFound());
+        routes.MapPost("/{id:guid}/pauses/{cardId:int}/retry-email", (Guid id, int cardId, WorkflowNotifications queue) =>
+        {
+            queue.Retry(id, cardId);
+            return Results.NoContent();
+        });
 
         var tasks = routes.MapGroup("/{id:guid}/tasks/{cardId:int}");
         tasks.MapPost("/approve", (Guid id, int cardId, WorkflowService service) =>

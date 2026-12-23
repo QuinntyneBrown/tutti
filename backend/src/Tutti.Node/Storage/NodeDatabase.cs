@@ -237,6 +237,18 @@ public sealed class NodeDatabase(IAppDataPaths paths) : IDisposable
         );
         CREATE INDEX ix_work_schedules_due ON work_schedules(next_ticks);
         """,
+        // L2-257. Only the originating node manages pauses and email delivery.
+        """
+        CREATE TABLE workflow_pauses (
+            run_id  TEXT NOT NULL REFERENCES workflow_runs(id) ON DELETE CASCADE,
+            card_id INTEGER NOT NULL,
+            status  TEXT NOT NULL,
+            email   TEXT NOT NULL,
+            PRIMARY KEY (run_id, card_id)
+        );
+        CREATE INDEX ix_workflow_pauses_active ON workflow_pauses (status, email, run_id)
+            WHERE status IN ('Blocked', 'Paused');
+        """,
     ];
 
     public SqliteConnection Open()

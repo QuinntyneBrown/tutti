@@ -1,0 +1,50 @@
+@startuml
+title Reach a manual step
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam rectangle {
+  BorderColor #344054
+  FontColor #101828
+}
+skinparam package {
+  BorderColor #667085
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+actor Owner
+box "Frontend — Tutti web app" #E0F2FE
+  participant WorkflowPage
+end box
+box "Backend — Tutti API" #D1FADF
+  participant WorkflowEndpoints
+end box
+box "Backend — Workflow services" #ECFDF3
+  participant WorkflowService
+  participant WorkflowProgress
+end box
+box "Backend — Infrastructure" #FFF4E5
+  participant LocalLedger
+  participant SQLite
+end box
+Owner -> WorkflowPage : Add and connect Pause
+WorkflowPage -> WorkflowEndpoints : Start workflow
+WorkflowEndpoints -> WorkflowService : Check owner and membership
+WorkflowService -> WorkflowProgress : Plan jobs and pauses (L2-257 AC1)
+alt invalid step
+  WorkflowService --> WorkflowPage : 400 and correction
+else valid graph
+  WorkflowService -> LocalLedger : Reserve IDs and record available jobs
+  LocalLedger -> SQLite : Commit run, jobs and pauses
+  WorkflowService --> WorkflowPage : 202 and run ID
+  ... Predecessor finishes on a worker ...
+  WorkflowService -> WorkflowProgress : Check results on tick
+  alt prerequisite failed
+    WorkflowService -> SQLite : Cancel waiting descendants
+  else all succeeded
+    WorkflowService -> SQLite : Mark Paused (L2-257 AC2)
+  end
+end
+@enduml

@@ -1,0 +1,48 @@
+@startuml
+title Continue a paused run
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam rectangle {
+  BorderColor #344054
+  FontColor #101828
+}
+skinparam package {
+  BorderColor #667085
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+actor Owner
+box "Frontend — Tutti web app" #E0F2FE
+  participant WorkflowPage
+end box
+box "Backend — Tutti API" #D1FADF
+  participant WorkflowEndpoints
+end box
+box "Backend — Workflow services" #ECFDF3
+  participant WorkflowService
+  participant WorkflowProgress
+end box
+box "Backend — Infrastructure" #FFF4E5
+  participant LocalLedger
+  participant SQLite
+end box
+Owner -> WorkflowPage : Continue
+WorkflowPage -> WorkflowEndpoints : POST /pauses/{cardId}/continue
+WorkflowEndpoints -> WorkflowService : Require owner and mutation protection
+WorkflowService -> SQLite : Read run under workflow lock
+alt already continued
+  WorkflowService --> WorkflowPage : 204 with no new events
+else waiting or cancelled
+  WorkflowService --> WorkflowPage : 409
+else paused
+  WorkflowService -> WorkflowProgress : Apply decision to this step
+  WorkflowProgress --> WorkflowService : Newly eligible jobs
+  WorkflowService -> LocalLedger : Record batch (L2-257 AC4)
+  LocalLedger -> SQLite : Commit Continued and job events
+  WorkflowService --> WorkflowPage : 204
+end
+WorkflowPage -> WorkflowEndpoints : Refresh the same run
+@enduml

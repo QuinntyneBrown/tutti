@@ -33,6 +33,7 @@ export class WorkflowParametersEditor {
     },
   );
   readonly shared = input(false);
+  readonly pause = input(false);
   readonly parameters = input.required<WorkflowParameter[]>();
   readonly problem = input<ParameterProblem>();
   readonly busy = input(false);

@@ -8,7 +8,10 @@ namespace Tutti.Node.Workflows;
 public sealed record WorkflowRequest(Guid Id, WorkflowDefinition Definition, WorkflowParameterValue[]? Values = null);
 public sealed record WorkflowCard(int Id, int X, int Y, string Title, string Prompt, string Kind, int[] After,
     JobRepository? Repository = null, bool PushBranch = false, WorkflowLoop? Loop = null, string? Generation = null,
-    WorkflowParameter[]? Parameters = null);
+    WorkflowParameter[]? Parameters = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? EmailWhenPaused = null);
+
+public sealed record WorkflowStep(WorkflowCard Card, JobDraft? Draft);
 
 public sealed record WorkflowLoop(string Interval, int Seconds, string Scope)
 {
@@ -31,7 +34,7 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, Work
     };
 
     /// <summary>Validate the entire graph before touching the ledger. The result is in dependency order.</summary>
-    public IReadOnlyList<(WorkflowCard Card, JobDraft Draft)> Plan()
+    public IReadOnlyList<WorkflowStep> Plan()
     {
         if (RequiredAgent is not (null or "codex")) throw new WorkflowException("Choose Codex or any available agent.");
         if (string.IsNullOrWhiteSpace(Title) || Title.Length > JobDraftParser.MaxTitle)
@@ -46,7 +49,7 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, Work
         foreach (var card in Cards) card.Loop?.Validate();
 
         var byId = Cards.ToDictionary(c => c.Id);
-        var plan = new List<(WorkflowCard, JobDraft)>();
+        var plan = new List<WorkflowStep>();
         var seen = new HashSet<int>();
         var visiting = new HashSet<int>();
         foreach (var card in Cards) Visit(card);
@@ -66,6 +69,21 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, Work
                 Visit(previous);
             }
 
+            visiting.Remove(card.Id);
+            seen.Add(card.Id);
+            if (card.Kind == "pause")
+            {
+                if (card.Loop is not null || card.Generation is not null || card.Repository is not null || card.PushBranch)
+                    throw new WorkflowException($"Remove job settings from pause {card.Id}.");
+                if (string.IsNullOrWhiteSpace(card.Prompt) || card.Prompt.Length > JobDraftParser.MaxPrompt)
+                    throw new WorkflowException($"Enter instructions for pause {card.Id} (up to 65,536 characters).");
+                if (string.IsNullOrWhiteSpace(card.Title) || card.Title.Length > JobDraftParser.MaxTitle)
+                    throw new WorkflowException($"Enter a title for pause {card.Id} (up to 200 characters).");
+                plan.Add(new(card, null));
+                return;
+            }
+            if (card.EmailWhenPaused is not null)
+                throw new WorkflowException("Only a pause can request an email.");
             var parsed = JobDraftParser.Parse(JsonSerializer.SerializeToElement(new
             {
                 card.Kind,
@@ -79,8 +97,6 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, Work
                 var error = parsed.Errors.First();
                 throw new WorkflowException($"Job {card.Id} {error.Key} — {error.Value[0]}");
             }
-            visiting.Remove(card.Id);
-            seen.Add(card.Id);
             if (card.Generation is not (null or "auto" or "review"))
                 throw new WorkflowException($"Choose how job {card.Id} should queue tasks.");
             var draft = parsed.Draft!;
@@ -95,7 +111,7 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, Work
                 draft = draft with { RequiredCapabilities = [.. draft.RequiredCapabilities, Scheduling.Eligibility.Git, Scheduling.Eligibility.Publish] };
             var output = card.Generation is not null ? WorkflowTasks.OutputFor(draft.Prompt) :
                 publish ? GitHubCheckpoints.Evidence : null;
-            plan.Add((card, draft with { Output = output }));
+            plan.Add(new(card, draft with { Output = output }));
         }
     }
 }

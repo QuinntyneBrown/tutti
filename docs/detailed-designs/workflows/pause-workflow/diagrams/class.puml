@@ -1,0 +1,44 @@
+@startuml
+title Workflow pause state
+hide empty members
+class WorkflowRun {
+  +Guid Id
+  +string Status
+  +bool HasPendingWork
+}
+class WorkflowCard {
+  +int Id
+  +string Kind
+  +string Prompt
+  +bool? EmailWhenPaused
+  +int[] After
+}
+class WorkflowJob {
+  +int CardId
+  +Guid JobId
+  +string Status
+  +bool Deferred
+}
+class WorkflowPause {
+  +int CardId
+  +string Status
+  +string Email
+}
+class WorkflowDefinition {
+  +Plan()
+}
+class WorkflowService {
+  +Start(request)
+  +Continue(id, cardId)
+  +Tick()
+}
+class WorkflowProgress {
+  +Advance()
+}
+WorkflowService ..> WorkflowProgress : resolves
+WorkflowProgress ..> WorkflowRun : updates
+WorkflowRun *-- WorkflowDefinition
+WorkflowDefinition "1" *-- "1..32" WorkflowCard
+WorkflowRun "1" *-- "*" WorkflowJob
+WorkflowRun "1" *-- "*" WorkflowPause
+@enduml

@@ -117,14 +117,15 @@ public sealed class FactoryDiagnostics(CurrentFactory factory, CurrentNode node,
     {
         var machines = Computers();
 
-        var cards = definition.Plan().Select(step =>
+        var cards = definition.Plan().Where(step => step.Draft is not null).Select(step =>
         {
+            var draft = step.Draft!;
             var matrix = machines.Select(c => new
             {
                 c.Id,
                 c.Name,
-                reason = c.Reason(step.Draft),
-                missing = Eligibility.Missing(step.Draft, c.Capabilities)
+                reason = c.Reason(draft),
+                missing = Eligibility.Missing(draft, c.Capabilities)
             }).ToArray();
             return new
             {
@@ -132,7 +133,7 @@ public sealed class FactoryDiagnostics(CurrentFactory factory, CurrentNode node,
                 step.Card.Title,
                 step.Card.After,
                 matrix,
-                access = step.Draft.Repository is null ? "workspace-unverified" : "repository-unverified"
+                access = draft.Repository is null ? "workspace-unverified" : "repository-unverified"
             };
         }).ToArray();
         // Match independent steps to free slots, moving earlier choices to fit specialized work.

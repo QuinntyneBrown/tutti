@@ -4,6 +4,7 @@ These files contain the reusable workflows saved in Tutti. Choose a file and sav
 
 | Workflow | Jobs | Required input | What it does |
 |---|---:|---|---|
+| [Pause for Review](pause-for-review.workflow.json) | 2 | `Issue` | Prepares a troubleshooting checklist, waits while you apply a fix and then suggests verification steps. |
 | [Family Day Planning](family-day-planning.workflow.json) | 10 | `PostalCode` | Finds local activities, checks sources and publishes `family-day.json` as a job artifact. |
 | [Software Development](software-development.workflow.json) | 12 | `repoDisplayName` | Creates a GitHub repository from `QuinntyneBrown/bozza`, designs the application and queues implementation tasks. |
 | [Parallel Epics](parallel-epics.workflow.json) | 1 + implementation and review per issue + final check | `IssueDirectory` | Inspects open Markdown issues and queues independent work together after review. |
@@ -11,8 +12,14 @@ These files contain the reusable workflows saved in Tutti. Choose a file and sav
 ## Open a file
 
 1. From **Jobs → Workflows**, choose **Upload workflow** and select a `.workflow.json` file.
-2. Review the draft. Inspect prompts, parameter defaults, repository access, branch pushes, loops and any jobs that generate more jobs. Opening the file starts nothing.
+2. Review the draft. Inspect prompts, parameter defaults, repository access, branch pushes, loops, pause instructions, email choices and any jobs that generate more jobs. Opening the file starts nothing.
 3. Choose **Save as template** for a new copy, even if a template has the same title. To start immediately, choose **Run workflow**, check the parameter values and confirm the run.
+
+## Pause for Review
+
+Describe the issue when you run the workflow. Job 1 prepares a checklist. Read it by selecting **Job 1 → View job** on the paused run. When you finish your work, return to the run and choose **Continue**. Job 3 receives the checklist and suggests how to verify the fix.
+
+Email is off in the example. Before starting, select **Pause 2 → Email me when paused** to enable it. See [Pause for owner action](../../README.md#pause-for-owner-action) for setup.
 
 ## Family Day Planning
 

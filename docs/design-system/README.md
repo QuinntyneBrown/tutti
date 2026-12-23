@@ -165,7 +165,7 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 
 | Pattern | Covers |
 |---|---|
-| [Forms](patterns/forms.html) | Fields in dialogs and drawers, validation, busy and failed |
+| [Forms](patterns/forms.html) | Fields in dialogs and drawers, validation, busy and failed, [workflow pauses](patterns/forms.html#workflow-pauses) |
 | [Feedback and loading](patterns/feedback-and-loading.html) | Which feedback for which event; skeletons in the shape of content |
 | [Empty and error states](patterns/empty-and-error-states.html) | Left-aligned states inside panels; alone and isolated |
 | [Navigation and page structure](patterns/navigation.html) | One factory page, the welcome page, overlays on top |
@@ -218,3 +218,4 @@ Run on 2026-12-19:
 - 2026-12-21 · [Description lists](components/description-list.html#variants) and job prompts wrap long values inside their columns, including file paths and JSON.
 - 2026-12-21 · Added upload and download icons and extended the workflow list pattern to cover file selection, template actions and draft review.
 - 2026-12-22 · Added workspace search, match highlighting and active options using existing tokens.
+- 2026-12-23 · Added the workflow pause inspector and owner action to Forms. The pattern uses existing warning, type, spacing and surface tokens.

@@ -82,6 +82,9 @@ public static class NodeApp
         builder.Services.AddSingleton<Workflows.WorkflowTasks>();
         builder.Services.AddSingleton<Workflows.WorkflowTemplates>();
         builder.Services.AddSingleton<Workflows.WorkflowService>();
+        builder.Services.AddSingleton<Workflows.WorkflowEmailSettings>();
+        builder.Services.AddSingleton<Workflows.WorkflowNotifications>();
+        builder.Services.AddSingleton<Workflows.IWorkflowMailer, WorkflowMailer>();
         builder.Services.AddSingleton<IdempotencyKeys>();
         builder.Services.AddSingleton<Callbacks.CallbackSecrets>(); // L2-073
         builder.Services.AddSingleton<IHostResolver, Adapters.SystemHostResolver>();
@@ -173,6 +176,7 @@ public static class NodeApp
         builder.Services.AddSingleton<FactoryDiagnostics>();
         builder.Services.AddSingleton<RecoveryHistory>(); // L2-017
         builder.Services.AddHostedService<Workflows.WorkflowScheduler>();
+        builder.Services.AddHostedService<Workflows.WorkflowEmailDispatcher>();
         builder.Services.AddHostedService<LedgerCompaction>(); // L2-019
         builder.Services.AddHostedService<Tutti.Node.Presence.PresenceService>();
         // L2-041: one node per user, and a graceful stop. NodeShutdown is registered last so the host stops it first,

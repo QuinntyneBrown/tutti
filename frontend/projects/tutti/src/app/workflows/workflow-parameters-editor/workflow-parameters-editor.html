@@ -1,6 +1,6 @@
 <details #panel class="workflow-params" [class.workflow-params--shared]="shared()">
   <summary>
-    {{ shared() ? 'Workflow' : 'Job' }} parameters{{
+    {{ shared() ? 'Workflow' : pause() ? 'Pause' : 'Job' }} parameters{{
       parameters().length ? ' (' + parameters().length + ')' : ''
     }}
   </summary>

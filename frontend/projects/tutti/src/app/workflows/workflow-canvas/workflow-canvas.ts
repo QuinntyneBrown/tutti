@@ -13,7 +13,14 @@ import {
 } from '@angular/core';
 import { Icon } from '@tutti/components';
 import { duration } from '../interval';
-import { CARD_HEIGHT, CARD_WIDTH, type WorkflowCard, type WorkflowRun } from '../workflow';
+import {
+  CARD_HEIGHT,
+  CARD_WIDTH,
+  cardType,
+  type WorkflowCard,
+  type WorkflowCardType,
+  type WorkflowRun,
+} from '../workflow';
 
 interface Point {
   x: number;
@@ -57,7 +64,8 @@ export class WorkflowCanvas {
   readonly pick = output<number>();
   readonly move = output<Point & { id: number }>();
   readonly link = output<{ from: number; to: number }>();
-  readonly add = output<Point & { loop: boolean }>();
+  readonly add = output<Point & { type: WorkflowCardType }>();
+  protected readonly cardType = cardType;
   protected readonly duration = duration;
   readonly from = signal(0);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -66,9 +74,12 @@ export class WorkflowCanvas {
   private gesture?: { card: WorkflowCard; start: Point; port: boolean };
   private dragged = false;
 
-  protected readonly status = computed(
-    () => new Map(this.run()?.jobs.map((job) => [job.cardId, job.status])),
-  );
+  protected readonly status = computed(() => {
+    const run = this.run();
+    const states = new Map<number, string>(run?.jobs.map((job) => [job.cardId, job.status]));
+    for (const pause of run?.pauses ?? []) states.set(pause.cardId, pause.status);
+    return states;
+  });
   protected readonly width = computed(() =>
     Math.max(0, ...this.cards().map((c) => c.x + CARD_WIDTH + 40)),
   );
@@ -208,10 +219,12 @@ export class WorkflowCanvas {
       return;
     e.preventDefault();
     const point = this.point(e);
+    const type = e.dataTransfer.getData('application/x-tutti-job');
+    if (type !== 'loop' && type !== 'job' && type !== 'pause') return;
     this.add.emit({
       x: point.x - CARD_WIDTH / 2,
       y: point.y - CARD_HEIGHT / 2,
-      loop: e.dataTransfer.getData('application/x-tutti-job') === 'loop',
+      type,
     });
   }
 }

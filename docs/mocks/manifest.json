@@ -234,6 +234,39 @@
       ]
     },
     {
+      "id": "workflow-pauses",
+      "kind": "page",
+      "title": "Workflow pauses",
+      "route": "/workflows/new and /workflows/:id",
+      "opens_from": "workflows",
+      "states": [
+        "default",
+        "empty",
+        "invalid",
+        "loading",
+        "email-setup",
+        "email-saving",
+        "email-error",
+        "email-ready",
+        "email-remove",
+        "list",
+        "waiting",
+        "paused",
+        "sending",
+        "sent",
+        "missing",
+        "failed",
+        "continuing",
+        "error",
+        "continued",
+        "cancelled",
+        "parallel"
+      ],
+      "requirements": [
+        "L2-257"
+      ]
+    },
+    {
       "id": "welcome",
       "kind": "page",
       "title": "Welcome",

@@ -76,8 +76,12 @@ internal static class WorkflowFileEndpoints
 
         return source with
         {
-            Title = Excerpt(source.Cards[0].Prompt),
-            Cards = source.Cards.Select(c => c with { Title = $"Job {c.Id} · {Excerpt(c.Prompt)}" }).ToArray(),
+            Title = source.Cards.FirstOrDefault(c => c.Kind != "pause") is { } first
+                ? Excerpt(first.Prompt) : "Workflow with a pause",
+            Cards = source.Cards.Select(c => c with
+            {
+                Title = c.Kind == "pause" ? $"Pause {c.Id}" : $"Job {c.Id} · {Excerpt(c.Prompt)}",
+            }).ToArray(),
         };
     }
 

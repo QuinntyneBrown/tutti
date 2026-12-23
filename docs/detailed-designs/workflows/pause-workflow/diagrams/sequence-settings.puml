@@ -1,0 +1,45 @@
+@startuml
+title Manage the notification account
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam rectangle {
+  BorderColor #344054
+  FontColor #101828
+}
+skinparam package {
+  BorderColor #667085
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+actor Owner
+box "Frontend — Tutti web app" #E0F2FE
+  participant WorkflowEmailSettings as Form
+end box
+box "Backend — Tutti API" #D1FADF
+  participant WorkflowEndpoints
+end box
+box "Backend — Workflow services" #ECFDF3
+  participant WorkflowEmailSettings as Account
+end box
+box "Backend — Infrastructure" #FFF4E5
+  participant ISecretStore
+end box
+Owner -> Form : Enable email and enter account
+Form -> WorkflowEndpoints : PUT /api/workflows/email
+WorkflowEndpoints -> Account : Authenticate owner and validate
+alt invalid settings
+  Account --> Form : 400 with correction
+else valid account
+  Account -> ISecretStore : Write account on this computer
+  Account --> Form : Saved without password (L2-257 AC5)
+end
+opt Remove account
+  Owner -> Form : Confirm removal
+  Form -> WorkflowEndpoints : DELETE /api/workflows/email
+  WorkflowEndpoints -> Account : Remove
+  Account -> ISecretStore : Delete account
+end
+@enduml

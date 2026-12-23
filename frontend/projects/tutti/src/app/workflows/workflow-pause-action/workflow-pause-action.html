@@ -1,0 +1,41 @@
+<section class="workflow-pause" [attr.aria-labelledby]="heading()">
+  <div class="workflow-pause__body">
+    <h2 class="workflow-pause__heading" [id]="heading()">
+      <tutti-icon name="pause" />Paused · Step {{ pause().cardId }}
+    </h2>
+    <p class="workflow-pause__instructions">{{ instructions() }}</p>
+    <div class="workflow-pause__email">
+      <tutti-icon name="mail" />
+      <span role="status">{{ message() }}</span>
+      @if (canRetry()) {
+        <button tutti-button variant="link" size="sm" (click)="settings.emit()">
+          Email settings
+        </button>
+        <button
+          tutti-button
+          variant="link"
+          size="sm"
+          [disabled]="!!pending()"
+          [busy]="pending() === 'retry-email'"
+          [attr.aria-describedby]="heading()"
+          (click)="act('retry-email')"
+        >
+          Retry email
+        </button>
+      }
+    </div>
+    @if (error()) {
+      <p role="alert" class="workflow-pause__error">{{ error() }}</p>
+    }
+  </div>
+  <button
+    tutti-button
+    variant="primary"
+    [attr.aria-describedby]="heading()"
+    [busy]="pending() === 'continue'"
+    [disabled]="!!pending()"
+    (click)="act('continue')"
+  >
+    <tutti-icon name="play" />{{ pending() === 'continue' ? 'Continuing…' : 'Continue' }}
+  </button>
+</section>

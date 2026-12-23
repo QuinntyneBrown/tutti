@@ -28,7 +28,7 @@ test('automatic fields survive reload, hide Title and Kind and offer local model
   const more = dialog.getByRole('button', { name: 'More options' });
   await expect(more).toHaveAttribute('aria-expanded', 'false');
   await more.press('Enter');
-  await expect(dialog.getByRole('textbox', { name: 'Repository address' })).toBeVisible();
+  await expect(dialog.getByRole('combobox', { name: 'Repository address (optional)', exact: true })).toBeVisible();
   await expect(dialog.getByRole('radio', { name: 'review' })).toHaveCount(0);
   await more.press('Space');
   await expect(more).toHaveAttribute('aria-expanded', 'false');

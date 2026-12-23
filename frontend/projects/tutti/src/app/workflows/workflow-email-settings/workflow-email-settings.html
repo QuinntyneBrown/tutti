@@ -1,0 +1,99 @@
+<details class="workflow-email" open>
+  <summary>Email settings</summary>
+  <div class="workflow-email__body">
+    @switch (view()) {
+      @case ('loading') {
+        <p role="status">Checking email settings…</p>
+      }
+      @case ('unavailable') {
+        <p role="alert" class="workflow-email__error">Couldn’t read email settings.</p>
+        <button tutti-button (click)="load()">Try again</button>
+      }
+      @case ('saved') {
+        <p class="workflow-email__address" role="status">
+          <tutti-icon name="circle-check" /><span>{{ account()?.email }}</span>
+        </p>
+        <div class="workflow-email__actions">
+          <button tutti-button size="sm" (click)="reset(true)">Change</button>
+          <button tutti-button size="sm" variant="danger-quiet" (click)="view.set('remove')">
+            Remove
+          </button>
+        </div>
+      }
+      @case ('remove') {
+        <p>Remove email settings for all workflows on this computer?</p>
+        <div class="workflow-email__actions">
+          <button tutti-button [disabled]="busy()" (click)="reset()">Cancel</button>
+          <button tutti-button variant="danger" [busy]="busy()" (click)="save(true)">
+            Remove email settings
+          </button>
+        </div>
+      }
+      @case ('edit') {
+        <p class="workflow-email__help">
+          One account sends and receives alerts on this computer. Use STARTTLS.
+        </p>
+        <form class="workflow-email__form" (submit)="$event.preventDefault(); save()">
+          <tutti-form-field label="Email address">
+            <tutti-text-field
+              type="email"
+              autocomplete="email"
+              [(value)]="email"
+              required
+              [maxlength]="254"
+              [readonly]="busy()"
+            />
+          </tutti-form-field>
+          <tutti-form-field label="SMTP host">
+            <tutti-text-field
+              placeholder="smtp.example.com"
+              [(value)]="host"
+              required
+              [maxlength]="253"
+              [readonly]="busy()"
+            />
+          </tutti-form-field>
+          <tutti-form-field label="Port">
+            <tutti-text-field
+              type="tel"
+              [(value)]="port"
+              required
+              [maxlength]="5"
+              [readonly]="busy()"
+            />
+          </tutti-form-field>
+          <tutti-form-field label="Username">
+            <tutti-text-field
+              autocomplete="username"
+              [(value)]="username"
+              required
+              [maxlength]="320"
+              [readonly]="busy()"
+            />
+          </tutti-form-field>
+          <tutti-form-field label="App password">
+            <tutti-text-field
+              type="password"
+              autocomplete="new-password"
+              [(value)]="password"
+              required
+              [maxlength]="512"
+              [readonly]="busy()"
+            />
+          </tutti-form-field>
+          <div class="workflow-email__actions">
+            <button tutti-button type="submit" [busy]="busy()">
+              {{ busy() ? 'Saving…' : 'Save email settings' }}
+            </button>
+            @if (account()) {
+              <button tutti-button [disabled]="busy()" (click)="reset()">Cancel</button>
+            }
+          </div>
+        </form>
+      }
+    }
+    @if (error()) {
+      <p role="alert" class="workflow-email__error">{{ error() }}</p>
+    }
+  </div>
+</details>
