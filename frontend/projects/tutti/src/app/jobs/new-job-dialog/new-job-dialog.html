@@ -80,7 +80,7 @@
 
       <tutti-form-row layout="fill-12">
         <tutti-form-field label="Repository address" optional [error]="errors().repo ?? ''">
-          <tutti-text-field type="url" mono autocomplete="off" placeholder="git@github.com:team/repo.git" [readonly]="busy()" [value]="v().repositoryUrl" (valueChange)="set('repositoryUrl', $event)" />
+          <tutti-repository-picker [repositories]="repositories" [readonly]="busy()" [value]="v().repositoryUrl" (valueChange)="set('repositoryUrl', $event)" />
         </tutti-form-field>
         <tutti-form-field label="Branch or tag" optional [error]="errors().ref ?? ''">
           <tutti-text-field mono autocomplete="off" placeholder="main" [readonly]="busy()" [value]="v().repositoryRef" (valueChange)="set('repositoryRef', $event)" />

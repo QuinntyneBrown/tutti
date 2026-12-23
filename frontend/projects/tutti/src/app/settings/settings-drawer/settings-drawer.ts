@@ -1,3 +1,4 @@
+import { GitHubRepositories, validOwner } from '../../core/github-repositories';
 import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { CdkDrag, CdkDragHandle, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
@@ -96,6 +97,7 @@ const NOT_INSTALLED: Record<string, string> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SettingsDrawer {
+  protected readonly repositories = inject(GitHubRepositories);
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly toasts = inject(ToastService);
@@ -110,6 +112,7 @@ export class SettingsDrawer {
   protected readonly slotOptions = [1, 2, 3, 4, 5, 6, 7, 8];
 
   private readonly metadata = inject(JobMetadataGenerator);
+  protected readonly githubOwner = signal(this.repositories.owner());
   protected readonly manualTitle = signal(this.metadata.manualTitle());
   protected readonly manualKind = signal(this.metadata.manualKind());
 
@@ -123,7 +126,7 @@ export class SettingsDrawer {
   protected readonly busy = signal(false);
   /** False until GET /api/node/settings answers; Save is held back so defaults never overwrite real settings. */
   protected readonly loaded = signal(false);
-  protected readonly errors = signal<Partial<Record<SettingsField, string>>>({});
+  protected readonly errors = signal<Partial<Record<SettingsField | 'githubOwner', string>>>({});
   /** The failed state: its lead and text, or null. */
   protected readonly failed = signal<{ lead: string; text: string } | null>(null);
   protected readonly consenting = signal(false);
@@ -235,7 +238,9 @@ export class SettingsDrawer {
     event?.preventDefault();
     if (this.busy() || !this.loaded()) return;
     const name = this.name().trim();
-    const errors: Partial<Record<SettingsField, string>> = {};
+    const errors: Partial<Record<SettingsField | 'githubOwner', string>> = {};
+    const owner = this.githubOwner().trim();
+    if (!validOwner(owner)) errors.githubOwner = 'Enter a valid GitHub username.';
     if (!name || name.length > 64) errors.name = 'Use 1 to 64 characters.';
     const agents = this.agents().map((a) => ({
       name: a.name,
@@ -263,6 +268,7 @@ export class SettingsDrawer {
     this.http.put<NodeSettings>('/api/node/settings', body).subscribe({
       next: () => {
         this.busy.set(false);
+        this.repositories.save(owner);
         if (this.manualTitle() !== this.metadata.manualTitle()) this.metadata.setManual('title', this.manualTitle());
         if (this.manualKind() !== this.metadata.manualKind()) this.metadata.setManual('kind', this.manualKind());
         this.toasts.show({ tone: 'success', title: 'Settings saved' });

@@ -1,0 +1,27 @@
+<input #control class="repository-picker__input" type="text" role="combobox" autocomplete="off"
+  placeholder="Search repositories or paste a URL" [id]="id" [readOnly]="readonly()"
+  [value]="value()" [maxLength]="maxlength()" aria-autocomplete="list"
+  [attr.aria-expanded]="open()" [attr.aria-controls]="open() ? listId : null"
+  [attr.aria-activedescendant]="active() >= 0 ? listId + '-' + active() : null"
+  [attr.aria-describedby]="field.describedBy()" [attr.aria-invalid]="field.invalid() ? 'true' : null"
+  (focus)="show()" (click)="show()" (blur)="close()" (keydown)="key($event)"
+  (input)="value.set(control.value); active.set(-1); show()" />
+@if (open()) {
+  <div class="repository-picker__panel" (mousedown)="$event.preventDefault()">
+    <div [id]="listId" role="listbox" aria-label="GitHub repositories">
+      @for (name of matches(); track name; let i = $index) {
+        <div #row class="repository-picker__row" role="option" [id]="listId + '-' + i"
+          [attr.aria-selected]="active() === i" (click)="choose(name)">{{ name }}</div>
+      }
+    </div>
+    <div role="status">
+      @if (repositories().loading()) {
+        <div class="repository-picker__row">Loading repositories…</div>
+      } @else if (repositories().failed()) {
+        <div class="repository-picker__row">Repositories unavailable. Paste a URL.</div>
+      } @else if (!matches().length) {
+        <div class="repository-picker__row">No matches. Paste a URL or try another name.</div>
+      }
+    </div>
+  </div>
+}

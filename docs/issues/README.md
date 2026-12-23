@@ -356,3 +356,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 269 | [Choose steps for a template run](269-template-steps.md) | Slice | Completed |
 | 270 | [Create a follow-up from job detail](270-job-follow-up.md) | Slice | Completed |
 | 271 | [Require relevant skills throughout Software Development](271-workflow-skills.md) | Slice | Completed |
+| 272 | [Suggest GitHub repositories by owner](272-repository-suggestions.md) | Slice | Completed |

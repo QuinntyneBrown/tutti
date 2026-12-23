@@ -1,0 +1,32 @@
+@use '../form-field/control';
+
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+.repository-picker__input {
+  @include control.box;
+  box-sizing: border-box;
+  font-family: var(--font-family-mono);
+}
+
+.repository-picker__panel {
+  margin-block-start: var(--space-1);
+  max-block-size: min(32dvh, 14rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--color-bg-surface);
+  border: var(--border-width-hairline) solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-3);
+}
+.repository-picker__row {
+  padding: var(--space-3);
+  overflow-wrap: anywhere;
+  font: var(--text-body-sm);
+}
+.repository-picker__row[role="option"] { cursor: pointer; }
+.repository-picker__row[role="option"]:hover,
+.repository-picker__row[aria-selected="true"] { background: var(--color-bg-subtle); }
+.repository-picker__row[aria-selected="true"] { box-shadow: inset var(--space-1) 0 var(--color-focus-ring); }

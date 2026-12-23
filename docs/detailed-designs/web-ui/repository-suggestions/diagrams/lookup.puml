@@ -1,0 +1,22 @@
+@startuml
+actor Owner
+box Browser
+participant RepositoryPicker
+participant GitHubRepositories
+end box
+box Node
+participant NodeEndpoints
+participant gh
+end box
+Owner -> RepositoryPicker: Focus
+RepositoryPicker -> GitHubRepositories: load()
+loop Until last page
+GitHubRepositories -> NodeEndpoints: owner, cursor
+NodeEndpoints -> gh: Query owned repositories
+gh --> NodeEndpoints: Names and page information
+NodeEndpoints --> GitHubRepositories: Page
+GitHubRepositories --> RepositoryPicker: Accumulated names
+end
+Owner -> RepositoryPicker: Select match
+RepositoryPicker --> Owner: HTTPS URL
+@enduml

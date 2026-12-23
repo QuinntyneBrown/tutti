@@ -1,0 +1,8 @@
+@startuml
+!include <C4/C4_Context>
+Person(owner,"Owner")
+System(app,"Tutti")
+System_Ext(github,"GitHub")
+Rel(owner,app,"Choose a repository")
+Rel(app,github,"List accessible repositories")
+@enduml

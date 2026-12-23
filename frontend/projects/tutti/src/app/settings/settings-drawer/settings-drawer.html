@@ -19,6 +19,9 @@
 
     <tutti-drawer-section heading="New jobs">
       <p class="settings__note">Applies to this browser.</p>
+      <tutti-form-field label="GitHub username" help="Suggest repositories for jobs and workflows." [error]="errors().githubOwner ?? ''">
+        <tutti-text-field autocomplete="off" [readonly]="busy()" [(value)]="githubOwner" />
+      </tutti-form-field>
       <tutti-setting-row
         title="Enter my own title"
         [disabled]="busy()"

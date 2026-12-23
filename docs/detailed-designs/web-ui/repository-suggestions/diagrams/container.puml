@@ -1,0 +1,8 @@
+@startuml
+!include <C4/C4_Container>
+Container(ui,"Editors","Angular")
+Container(api,"Node",".NET")
+Container_Ext(gh,"GitHub CLI","gh")
+Rel(ui,api,"Owner session","HTTPS")
+Rel(api,gh,"Read one page","GraphQL")
+@enduml

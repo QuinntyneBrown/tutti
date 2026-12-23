@@ -162,3 +162,5 @@ Legend: ✅ mock exists · ➖ not applicable (reason in manifest) · ❌ missin
 [Numeric fields](components/number-field.html) show signed, zero, empty and invalid values. Use the theme switch at phone and desktop widths.
 
 [Notebook](pages/notebook/default.html) shows editable notes, snapshots, recovery and empty states together.
+
+[GitHub repository suggestions](components/repository-suggestions.html) compares the shared field in both editors and the browser preference in Settings.

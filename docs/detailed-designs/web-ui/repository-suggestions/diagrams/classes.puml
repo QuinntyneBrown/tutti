@@ -1,0 +1,14 @@
+@startuml
+class RepositoryPicker {
+ +value: string
+ +choose(name: string)
+}
+class GitHubRepositories {
+ +owner: string
+ +names: string[]
+ +load()
+}
+RepositoryPicker --> GitHubRepositories
+GitHubRepositories --> NodeEndpoints
+NodeEndpoints --> IProcessRunner
+@enduml

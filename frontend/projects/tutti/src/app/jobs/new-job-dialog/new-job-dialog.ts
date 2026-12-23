@@ -1,3 +1,4 @@
+import { GitHubRepositories } from '../../core/github-repositories';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -31,6 +32,7 @@ import {
   Switch,
   TagInput,
   TextField,
+  RepositoryPicker,
   Textarea,
   ToastService,
   type JobOption,
@@ -81,6 +83,7 @@ export function fieldOf(key: string): Field | null {
     FormField,
     FormRow,
     TextField,
+    RepositoryPicker,
     Textarea,
     SegmentedControl,
     TagInput,
@@ -95,6 +98,7 @@ export function fieldOf(key: string): Field | null {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NewJobDialog {
+  protected readonly repositories = inject(GitHubRepositories);
   private readonly http = inject(HttpClient);
   private readonly toasts = inject(ToastService);
   private readonly router = inject(Router);

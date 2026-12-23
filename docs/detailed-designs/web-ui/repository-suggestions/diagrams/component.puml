@@ -1,0 +1,8 @@
+@startuml
+!include <C4/C4_Component>
+Component(field,"RepositoryPicker","Angular")
+Component(store,"GitHubRepositories","Angular")
+Component(api,"NodeEndpoints",".NET")
+Rel(field,store,"Load and filter")
+Rel(store,api,"Request page")
+@enduml

@@ -1,3 +1,4 @@
+import { GitHubRepositories } from '../../core/github-repositories';
 import { SchedulesDialog } from '../../scheduling/schedules-dialog/schedules-dialog';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import {
@@ -25,6 +26,7 @@ import {
   Select,
   Skeleton,
   TextField,
+  RepositoryPicker,
   Textarea,
 } from '@tutti/components';
 import { schedulesUrl, scheduleFailure } from '../../scheduling/schedule';
@@ -96,6 +98,7 @@ type Submission = {
     Select,
     Skeleton,
     TextField,
+    RepositoryPicker,
     Textarea,
     RouterLink,
     ScheduleFields,
@@ -112,6 +115,7 @@ type Submission = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WorkflowPage {
+  protected readonly repositories = inject(GitHubRepositories);
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute).snapshot;

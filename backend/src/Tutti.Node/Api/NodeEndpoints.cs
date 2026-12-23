@@ -10,6 +10,7 @@ public static class NodeEndpoints
     public static RouteGroupBuilder MapNodeEndpoints(this RouteGroupBuilder api)
     {
         api.MapGet("/ping", () => Results.Ok());
+        api.MapGroup("/github").RequireOwner().MapGet("/repositories", GitHubRepositories.Page);
 
         // L2-047: (re)issues the session and CSRF cookies, for example after the node restarts.
         api.MapGet("/session", (HttpContext context, LocalSession session) =>

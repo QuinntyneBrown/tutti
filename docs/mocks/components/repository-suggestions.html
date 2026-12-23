@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Repository suggestions · Tutti</title>
+<link rel="stylesheet" href="../../design-system/tokens/tokens.css">
+<link rel="stylesheet" href="../../design-system/assets/components.css">
+<link rel="stylesheet" href="../../design-system/assets/ds.css">
+<style>
+main {max-inline-size: 32rem; margin: auto; padding: var(--space-4)}
+</style>
+</head>
+<body>
+<main class="stack">
+<button type="button" class="ds-theme-toggle">Theme</button>
+<h1 class="panel__title">Settings · New jobs</h1>
+<label class="field">GitHub username<input class="input" value="QuinntyneBrown"><span class="field__help">Applies to this browser.</span></label>
+<label class="field">GitHub username<input class="input" aria-invalid="true" value="team/name"><span class="field__error">Enter a valid GitHub username.</span></label>
+<h2 class="panel__title">New job · More options</h2>
+<label for="repo">Repository address</label>
+<div><input id="repo" class="input input--mono" value="tu" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="choices" aria-activedescendant="first">
+<div class="repository-picker__panel" id="choices" role="listbox" aria-label="Repositories">
+<div class="repository-picker__row" role="option" id="first" aria-selected="true">QuinntyneBrown/tutti</div>
+<div class="repository-picker__row" role="option" aria-selected="false">QuinntyneBrown/tutti-tools</div>
+</div></div>
+<h2 class="panel__title">Workflow · Repository</h2>
+<label class="field">Repository address<input class="input input--mono" value="per"></label>
+<div class="repository-picker__panel"><div class="repository-picker__row" aria-selected="true" role="option">QuinntyneBrown/perche</div></div>
+<label class="field">Repository address<input class="input input--mono" value="https://github.com/QuinntyneBrown/tutti.git"></label>
+<h2 class="panel__title">Lookup states</h2>
+<label class="field">Repository address<input class="input input--mono" placeholder="Search repositories or paste a URL"></label>
+<div class="repository-picker__panel"><div class="repository-picker__row">Loading repositories…</div></div>
+<div class="repository-picker__panel"><div class="repository-picker__row">No matches. Paste a URL or try another name.</div></div>
+<div class="repository-picker__panel"><div class="repository-picker__row">Repositories unavailable. Paste a URL.</div></div>
+</main>
+<script src="../../design-system/assets/ds.js"></script>
+</body>
+</html>

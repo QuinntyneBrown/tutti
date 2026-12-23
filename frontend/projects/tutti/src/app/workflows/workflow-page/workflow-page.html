@@ -473,8 +473,7 @@
                   label="Repository address"
                   [error]="error?.field === 'repository' ? error!.message : ''"
                 >
-                  <tutti-text-field
-                    [value]="c.repository?.url ?? ''"
+                  <tutti-repository-picker [repositories]="repositories" [value]="c.repository?.url ?? ''"
                     (valueChange)="repository($event, c.repository?.ref ?? 'main')"
                     [readonly]="busy()"
                     [maxlength]="2048"
