@@ -1,6 +1,6 @@
 # 253 — Run one fifth of tests before each push in under two minutes on lower-powered machines
 
-**Status:** Open · **Type:** Slice · **Journey:** n/a · **Effort:** 3 days
+**Status:** Completed · **Type:** Slice · **Journey:** n/a · **Effort:** 3 days
 
 ## Goal
 
@@ -25,8 +25,8 @@ See [the definition of done](../definition-of-done.md). Mark steps that don't ap
 - [x] 4. N/A — test infrastructure only. HTML mocks match the design (UI)
 - [x] 5. N/A — test infrastructure only. Design system updated (UI)
 - [x] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
@@ -56,3 +56,22 @@ At `803b878`, the automated Mac run passed 1,856 cases. The [runner](../../scrip
 | Angular | 718 | 226 |
 | Browser | 184 | 18 |
 | Total | 1,856 | 371 |
+
+## AC2 verification on M5
+
+On 22 December 2026, three consecutive runs of `npm.cmd test` at the repository root passed all 371 selected cases in under 120 seconds each. A PowerShell stopwatch measured wall time from invocation through exit, including setup and builds.
+
+| Run | Build outputs at start | Cases passed | Wall time |
+| --- | --- | ---: | ---: |
+| 1 | Clean | 371 | 76.491 s |
+| 2 | Retained from run 1 | 371 | 54.320 s |
+| 3 | Retained from run 2 | 371 | 56.122 s |
+
+- **Host** M5, Snapdragon X X1E80100 at 3.40 GHz (12 cores), 16 GiB RAM, Windows 11 Home ARM64 (10.0.26200).
+- **Tools** Node.js 22.23.2, npm 11.19.1, .NET SDK 10.0.405, .NET runtime 10.0.16 and Playwright 1.66.1.
+- **Tested commit** `a5fbafd7180ee2c0ac5dd96c8493707c6022b26d`
+- **Tutti job** `c435256a-5621-4442-9eb1-13927bbd86c5`
+
+Before timing, we installed frontend dependencies with `npm.cmd ci --prefix frontend`, restored the .NET packages and installed Chromium with the frontend Playwright CLI. Run 1 kept the installed dependencies and package caches. It started without .NET `bin` or `obj` directories, Angular's `.angular` cache, frontend `dist` or previous test results.
+
+An earlier clean attempt exited 1 after 120.253 s with 368 cases passing. One agent priority check and two artifact checks timed out in Playwright. We cleared the build outputs and restarted the three-run sequence without changing the tests or timeouts.

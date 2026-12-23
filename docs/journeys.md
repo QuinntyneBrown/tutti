@@ -77,4 +77,4 @@
 
 [252 — Manual mesh diagnostics](issues/252-integration-test-skips.md) changes developer checks only (1 day, 100% complete). Product journeys are unchanged.
 
-[253 — Pre-push checks](issues/253-test-runtime-and-count.md) changes developer checks only (3 days, 80% complete). Product journeys are unchanged.
+[253 — Pre-push checks](issues/253-test-runtime-and-count.md) changes developer checks only (3 days, 100% complete). Product journeys are unchanged.
