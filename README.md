@@ -286,6 +286,14 @@ npm run issues      # Issues Viewer on http://127.0.0.1:4321
 See the [Issues Viewer design](docs/detailed-designs/developer-tooling/issues-viewer/README.md)
 and [hosting on macOS](docs/hosting-macos.md).
 
+### Automatic recovery of silent workers
+
+Automatic lease expiry is off by default. A network interruption alone leaves remote jobs running, even if the worker never returns. Workers still send heartbeats every five seconds. Explicit job time limits, cancellation and local restart recovery still apply.
+
+To enable expiry, set `Tutti__Lease__TimeoutSeconds` to a positive whole number of seconds in each node’s environment and restart the nodes when idle. For example, `120` allows two minutes of silence and `20` restores the previous interval. Both the heartbeat and an announcement listing the job must be stale before recovery can proceed. Set `0` or remove the variable to turn expiry off. Invalid values disable expiry and log a warning.
+
+Upgrade every member and use the same value on each one. An older or differently configured observer can still expire jobs.
+
 ## Repository layout
 
 | Path | Contents |

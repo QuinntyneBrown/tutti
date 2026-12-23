@@ -1,4 +1,4 @@
-// Traces to: L2-025 AC1-AC11 (lease and job heartbeat)
+// Traces to: L2-025 AC1-AC13 (lease and job heartbeat)
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -60,11 +60,13 @@ public sealed class LeaseTests : IAsyncDisposable
     }
 
     /// <summary>Members a, b and c that see each other; b runs jobs until they are cancelled, and records whether it was stopped.</summary>
-    private async Task<(TestNode A, TestNode B, TestNode C, TaskCompletionSource Stopped)> FactoryAsync()
+    private async Task<(TestNode A, TestNode B, TestNode C, TaskCompletionSource Stopped)> FactoryAsync(string? timeout = "20")
     {
         var nodes = new[] { "a", "b", "c" }.Select(name =>
         {
-            var node = new TestNode().OnNetwork(_network, _time, name).JoinFactory(Studio);
+            var node = new TestNode();
+            if (timeout != null) node.WithSetting("Tutti:Lease:TimeoutSeconds", timeout);
+            node.OnNetwork(_network, _time, name).JoinFactory(Studio);
             _nodes.Add(node);
             return node;
         }).ToArray();
@@ -112,6 +114,39 @@ public sealed class LeaseTests : IAsyncDisposable
         Assert.Equal(JobStatus.Running, JobOn(a, id)!.Status);
         _network.Partition(["a", "c"], ["b"]);
         return id;
+    }
+
+    // L2-025 AC12. A partition alone must never spend an attempt by default.
+    [Theory]
+    [InlineData(null, 3)]
+    [InlineData(null, 1)]
+    [InlineData("0", 1)]
+    [InlineData("-1", 3)]
+    [InlineData("oops", 3)]
+    public async Task Disabled_expiry_keeps_the_job_running(string? timeout, int attempts)
+    {
+        var (a, b, c, _) = await FactoryAsync(timeout);
+        var id = await RunOnBThenCutItOff(a, b, attempts);
+        await Settle(35_000);
+        foreach (var observer in new[] { a, c })
+        {
+            Assert.Equal(JobStatus.Running, JobOn(observer, id)!.Status);
+            Assert.Equal(0, JobOn(observer, id)!.AttemptCount);
+            Assert.DoesNotContain(EventsOn(observer, id), e => e is JobRequeued or JobCompleted);
+        }
+    }
+
+    // L2-025 AC13. A longer timeout leaves work alone beyond the old 20 seconds.
+    [Fact]
+    public async Task Recovery_waits_for_the_configured_silence_interval()
+    {
+        var (a, b, c, _) = await FactoryAsync("45");
+        var id = await RunOnBThenCutItOff(a, b);
+        await Settle(35_000);
+        Assert.Equal(JobStatus.Running, JobOn(a, id)!.Status);
+        await Settle(15_000);
+        Assert.Equal(JobStatus.Queued, JobOn(c, id)!.Status);
+        Assert.Single(EventsOn(c, id).OfType<JobRequeued>());
     }
 
     // L2-025 AC1 and AC3: a job on a node that stops responding is requeued once with its attempt counted, and another node claims it.
@@ -332,11 +367,12 @@ public sealed class LeaseTests : IAsyncDisposable
         var services = observer.Services;
 
         // Freeze the network and drive only this observer's presence and lease checks.
-        var clock = new FakeTimeProvider(_time.GetUtcNow() + LeaseMonitor.Lease + TimeSpan.FromSeconds(1));
+        var clock = new FakeTimeProvider(_time.GetUtcNow() + TimeSpan.FromSeconds(21));
         var peers = new PeerTable(clock, new FakeRealtimeNotifier());
         using var monitor = new LeaseMonitor(services.GetRequiredService<LedgerStore>(),
             services.GetRequiredService<LocalLedger>(), services.GetRequiredService<JobQueries>(),
             peers, services.GetRequiredService<CurrentFactory>(), clock,
+            services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>(),
             services.GetRequiredService<Microsoft.Extensions.Logging.ILogger<LeaseMonitor>>());
         var endpoint = new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, 47701);
         void Announce(TestNode peer) => peers.Seen(IdOf(peer), endpoint,

@@ -25,8 +25,8 @@ loop every 5 s while running
   wb -> la : JobHeartbeat (multicast)
 end
 note over wb : cut off
-... 20 s without a heartbeat ...
-m -> m : Check heartbeat and job announcement ages > 20 s
+... silence beyond configured timeout ...
+m -> m : L2-025 AC12-13: only when enabled, check both ages against timeout
 m -> m : Confirm contact with C and allow catch-up after isolation
 alt attempts remain
   m -> la : JobRequeued(node B, lease-expired, uses an attempt)

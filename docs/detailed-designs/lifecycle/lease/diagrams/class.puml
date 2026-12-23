@@ -19,7 +19,7 @@ class JobWorker {
   -Complete(...)
 }
 class LeaseMonitor {
-  +Lease = 20 s
+  -timeout: TimeSpan?
   +CheckEvery = 1 s
   +Check()
   -Expire(job, node, runner, heartbeatAge, announcementAge)
