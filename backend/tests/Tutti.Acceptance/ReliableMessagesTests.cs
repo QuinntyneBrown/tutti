@@ -2,6 +2,7 @@
 using System.Diagnostics;
 using System.Net;
 using System.Security.Cryptography;
+using System.Threading.Channels;
 using Microsoft.Extensions.Time.Testing;
 using Tutti.Node.Ledger;
 using Tutti.Node.Mesh;
@@ -32,7 +33,7 @@ public sealed class ReliableMessagesTests : IDisposable
 
     private sealed record End(Guid Id, IMeshTransport Transport, ReliableMessenger Messenger, List<ReceivedMessage> Received, List<Guid> Unreachable);
 
-    private End Start(string name)
+    private End Start(string name, Action<ReceivedMessage>? afterHandling = null)
     {
         var transport = _network.Join(name);
         var id = Guid.NewGuid();
@@ -45,7 +46,11 @@ public sealed class ReliableMessagesTests : IDisposable
         var received = new List<ReceivedMessage>();
         messenger.Received += m => { lock (received) received.Add(m); return ValueTask.CompletedTask; };
         _ = new MeshInbox(_codec, new MeshMetrics(), new ReplayGuard(_time), clock)
-            .RunAsync(transport, async m => await messenger.HandleAsync(m), _stop.Token);
+            .RunAsync(transport, async m =>
+            {
+                await messenger.HandleAsync(m);
+                afterHandling?.Invoke(m);
+            }, _stop.Token);
         return new End(id, transport, messenger, received, unreachable);
     }
 
@@ -140,6 +145,37 @@ public sealed class ReliableMessagesTests : IDisposable
         Assert.Equal(Delivery.Delivered, result);
         await OnlyReceivedAsync(b);
         Assert.True(_network.DeliveredTo("b") >= 2, "the retry reached b");
+    }
+
+    // L2-014 AC4: a newer message must not displace the first request from duplicate detection.
+    [Fact]
+    public async Task A_lost_ack_retry_after_a_newer_request_is_acknowledged_without_redelivery()
+    {
+        var handled = Channel.CreateUnbounded<ReceivedMessage>();
+        var a = Start("a");
+        var b = Start("b", m => handled.Writer.TryWrite(m));
+        _network.DropWhen = DropFirst("b", "a", 1);
+        _stop.CancelAfter(TimeSpan.FromMilliseconds(500));
+
+        var origin = Guid.NewGuid();
+        Task<Delivery> Send(long seq) => a.Messenger.SendAsync(b.Id, b.Transport.LocalEndpoint,
+            new EventsRequest(origin, seq, seq), _stop.Token);
+
+        var first = Send(1);
+        var original = await handled.Reader.ReadAsync(_stop.Token);
+        Assert.False(first.IsCompleted);
+        Assert.Equal(Delivery.Delivered, await Send(2));
+        var newer = await handled.Reader.ReadAsync(_stop.Token);
+
+        _time.Advance(TimeSpan.FromMilliseconds(200));
+        var retry = await handled.Reader.ReadAsync(_stop.Token);
+        Assert.Equal(Delivery.Delivered, await first);
+
+        static ulong Id(ReceivedMessage m) => Assert.IsType<EventsRequest>(m.Message).MessageId;
+        Assert.NotEqual(Id(original), Id(newer));
+        Assert.Equal(Id(original), Id(retry));
+        Assert.NotEqual(original.Header.Sequence, retry.Header.Sequence);
+        Assert.Equal([original, newer], b.Received);
     }
 
     // L2-014 AC2: a peer that never acknowledges fails with PeerUnreachable in no more than 3.5 s, and stays unreachable.

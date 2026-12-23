@@ -50,7 +50,20 @@ Every directed message carries its message ID ahead of its own fields.
 
 ### Lost message and lost Ack
 
-A retry is a new envelope with the same message ID, so the receiver acknowledges it again without acting twice.
+A retry is a new envelope with the same message ID, so the receiver acknowledges it again without acting twice. The window retains earlier IDs when a newer request arrives between attempts. For AC4 the test waits for each inbox handler to finish before checking delivery, because the acknowledgement can arrive before the application callback runs.
+
+```mermaid
+sequenceDiagram
+    A->>B: Request X
+    B--xA: Ack X lost
+    B->>App: X
+    A->>B: Request Y
+    B-->>A: Ack Y
+    B->>App: Y
+    A->>B: Retry X at 200 ms
+    B-->>A: Ack X
+    Note over B: X already handled
+```
 
 ![Lost message and lost Ack — Reliable directed messages](diagrams/sequence-retry.png)
 
