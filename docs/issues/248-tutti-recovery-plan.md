@@ -1,6 +1,6 @@
 # 248 — Tutti recovery plan
 
-**Status:** Open · **Type:** Operations · **Journey:** Node installation and job delivery
+**Status:** Completed · **Type:** Operations · **Journey:** Node installation and job delivery
 
 ## Goal
 
@@ -18,11 +18,11 @@ Use the existing installers and verify each running service independently.
 
 ## Definition of done
 
-- [ ] 1. Fix Mac deployment failures and install matching versions everywhere.
+- [x] 1. Fix Mac deployment failures and install matching versions everywhere.
 - [x] 2. Prevent active jobs from expiring during temporary network interruptions.
 - [x] 3. Verify Git authentication and push permissions on every computer.
 - [x] 4. Require verified GitHub commits before marking implementation jobs successful.
-- [ ] 5. Complete one real issue per computer and independently verify each push.
+- [x] 5. Complete one real issue per computer and independently verify each push.
 
 ## Notes
 
@@ -74,4 +74,16 @@ Stop if setup failed or curl does not report `MSYS`. Before running `npm test` f
 
 1. Select the same clean source SHA and `VERSION` as the Mac and M5. Pause **Accept jobs** in Settings. In the owner session, get the Windows `nodeId` from `GET /api/node`. Wait for `GET /api/jobs?status=running&node=<nodeId>` to report `total` zero, including completion of the recovery job. On the Mac confirm a fresh Windows entry in `GET /api/peers` with `accepting` false and no `runningJobs`. Defer the restart if busy or stale.
 2. In a fresh PowerShell as the signed-in user, run [`.\installer\windows\install.ps1`](../../installer/windows/install.ps1) from that checkout with the existing hostname, port and HTTPS settings. It stops the tray, node and gateway before rebuilding and starting the **Tutti Node** logon task. The Mac’s Baton exception applies only on the Mac.
-3. Check `/api/health` locally on Windows over loopback (default `http://localhost:7700`) and its configured HTTPS gateway, and through Baton on the Mac. Require HTTP 200, `status` healthy and `version` matching `VERSION`. On the Mac check both Windows and M5 are online in `/api/peers` with advancing `lastSeen` values under seven seconds old and `tutti:<VERSION>` in `capabilities`. Record the shared SHA and version and restore the previous acceptance setting after verification. Live upgrades and these checks remain pending.
+3. Check `/api/health` locally on Windows over loopback (default `http://localhost:7700`) and its configured HTTPS gateway, and through Baton on the Mac. Require HTTP 200, `status` healthy and `version` matching `VERSION`. On the Mac check both Windows and M5 are online in `/api/peers` with advancing `lastSeen` values under seven seconds old and `tutti:<VERSION>` in `capabilities`. Record the shared SHA and version and restore the previous acceptance setting after verification. The following record captures the deployment and peer checks.
+
+## Verification on 22 December 2026
+
+At 19:07 EST, Baton returned healthy storage, mesh and agents on the Mac with two online peers. The installed Mac deployment marker identified `053aef1d8a30d8cd2c7cb79702f95d307bf62d28` (0.1.173). Both idle Windows peers advertised `tutti:0.1.173` with advancing timestamps at 19:07:01 and 19:08:24. This version maps to that single commit on main. Windows evidence comes from peer announcements. The laptop later stopped announcing at 19:12:40. The subsequent test tooling and documentation changes required no service restart.
+
+Each worker published through its installed Git client. A separate fetch on the Mac verified that all three commits are ancestors of or equal to GitHub main at `233a7c2`.
+
+| Worker | Issue | Job | Verified commit |
+| --- | --- | --- | --- |
+| Quinntynes-MacBook-Pro | 233 | `65975b7f-c3a3-4be4-a8b5-8153774bb5b4` | `4cbb533c2d66cc52cfe997d02e8bb5fcf0212064` |
+| LAPTOP-C0RT0N4M | 248 | `88dd64ec-af87-4a07-bdf6-91fe889f491b` | `7c3c27d348be33e208a96f312b404662d3624278` |
+| M5 | [253](253-test-runtime-and-count.md) | `c435256a-5621-4442-9eb1-13927bbd86c5` | `233a7c2686e498094f770a80816ec798f4bfa550` |

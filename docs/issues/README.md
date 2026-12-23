@@ -337,7 +337,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 245 | [Respect Windows Git credentials for publication](245-windows-git-credentials.md) | Slice | Completed |
 | 246 | [Protect active jobs and preserve interrupted checkouts](246-protect-interrupted-work.md) | Slice | Completed |
 | 247 | [Fail jobs that report a blocker](247-blocked-job-output.md) | Slice | Completed |
-| 248 | [Tutti recovery plan](248-tutti-recovery-plan.md) | Operations | Open |
+| 248 | [Tutti recovery plan](248-tutti-recovery-plan.md) | Operations | Completed |
 | 249 | [Serve https://tutti.local on Windows and Linux installs](249-local-https-windows-linux.md) | Slice | Completed |
 | 250 | [Exchange node packets with the generated Station package](250-station-package.md) | Slice | Completed |
 | 251 | [Publish telemetry and listen for commands by default](251-default-local-telemetry.md) | Slice | Completed |
