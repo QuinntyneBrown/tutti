@@ -34,7 +34,7 @@ public sealed class NetworkChangeMonitor(
         private set => Interlocked.Exchange(ref _next, value?.UtcTicks ?? 0);
     }
     public int Attempts => _attempt;
-    public bool Request() => _queue.Writer.TryWrite(NetworkEventKind.AddressChanged);
+    public bool Request() => Enqueue(NetworkEventKind.AddressChanged);
 
     private async Task Watch(CancellationToken token)
     {
@@ -65,11 +65,14 @@ public sealed class NetworkChangeMonitor(
         }
     }
 
-    private readonly Channel<NetworkEventKind> _queue = Channel.CreateUnbounded<NetworkEventKind>();
+    private readonly Channel<(NetworkEventKind Kind, long At)> _queue =
+        Channel.CreateUnbounded<(NetworkEventKind, long)>();
+
+    private bool Enqueue(NetworkEventKind kind) => _queue.Writer.TryWrite((kind, time.GetTimestamp()));
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        void OnEvent(NetworkEventKind kind) => _queue.Writer.TryWrite(kind);
+        void OnEvent(NetworkEventKind kind) => Enqueue(kind);
         using var watch = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
         try { events.Occurred += OnEvent; }
         catch (Exception ex) when (ex is System.Net.NetworkInformation.NetworkInformationException or PlatformNotSupportedException)
@@ -80,11 +83,26 @@ public sealed class NetworkChangeMonitor(
         var monitor = Watch(watch.Token);
         try
         {
-            while (await _queue.Reader.WaitToReadAsync(stoppingToken))
+            await foreach (var first in _queue.Reader.ReadAllAsync(stoppingToken))
             {
-                await Task.Delay(Settle, time, stoppingToken);
-                var resumed = false;
-                while (_queue.Reader.TryRead(out var kind)) resumed |= kind == NetworkEventKind.Resumed;
+                var resumed = first.Kind == NetworkEventKind.Resumed;
+                var latest = first.At;
+                while (true)
+                {
+                    while (_queue.Reader.TryRead(out var next))
+                    {
+                        resumed |= next.Kind == NetworkEventKind.Resumed;
+                        latest = Math.Max(latest, next.At);
+                    }
+
+                    // Leave a second of the five-second target for announcement even under sustained churn.
+                    var now = time.GetTimestamp();
+                    var remaining = Settle - time.GetElapsedTime(latest, now);
+                    var budget = TimeSpan.FromSeconds(4) - time.GetElapsedTime(first.At, now);
+                    if (remaining <= TimeSpan.Zero || budget <= TimeSpan.Zero) break;
+                    await Task.Delay(remaining < budget ? remaining : budget, time, stoppingToken);
+                }
+                stoppingToken.ThrowIfCancellationRequested();
                 try { Rejoin(resumed); }
                 catch (Exception ex) { logger.LogWarning(ex, "Could not rejoin the mesh after a network change"); }
             }

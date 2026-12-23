@@ -346,3 +346,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 254 | [Show active workers when peer announcements go quiet](254-worker-heartbeat-presence.md) | Slice | Completed |
 | 255 | [Limit publication jobs to five minutes](255-bounded-checkpoints.md) | Slice | Completed |
 | 261 | [Preserve successful completion across delayed heartbeats](261-delayed-heartbeats.md) | Slice | Completed |
+| 262 | [Rejoin once after rapid Wi-Fi changes](262-rapid-wifi-rejoin.md) | Slice | Completed |

@@ -1,4 +1,4 @@
-// Traces to: L2-044 AC1-AC2
+// Traces to: L2-044 AC1-AC3
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -89,6 +89,48 @@ public sealed class NetworkChangeTests : IAsyncDisposable
         await Settle(10_000);
         Assert.NotNull(Online(a, IdOf(b)));
         Assert.NotNull(Online(b, IdOf(a)));
+    }
+
+    // L2-044 AC3: the burst crosses the first 500 ms timer boundary.
+    [Fact]
+    public async Task Rapid_wifi_changes_rejoin_once_on_the_final_address()
+    {
+        var (a, b) = await PairAsync();
+        var transport = b.Services.GetRequiredService<IMeshTransport>();
+        var before = transport.LocalEndpoint;
+        for (var i = 0; i < 3; i++)
+        {
+            if (i > 0) await Settle(350);
+            _network.Readdress("b");
+            Raise(b, NetworkEventKind.AddressChanged);
+        }
+
+        var last = _time.GetUtcNow();
+        await Settle(450);
+        Assert.Equal(before, transport.LocalEndpoint);
+        await Drive(() => !transport.LocalEndpoint.Equals(before)
+                          && Online(a, IdOf(b)) is { } peer
+                          && peer.Address == transport.LocalEndpoint.Address.ToString()
+                          && peer.Port == transport.LocalEndpoint.Port);
+        Assert.True(_time.GetUtcNow() - last <= TimeSpan.FromSeconds(5));
+        await Settle(1000);
+        Assert.Single(b.Logs.Messages, m => m.Contains("Network address changed") && m.Contains("rejoined the mesh"));
+    }
+
+    // L2-044 AC2-AC3: repeated notifications cannot suppress recovery after wake.
+    [Fact]
+    public async Task Continuous_address_notifications_do_not_starve_a_wake()
+    {
+        var (_, b) = await PairAsync();
+        _network.Readdress("b");
+        Raise(b, NetworkEventKind.Resumed);
+        for (var i = 0; i < 12; i++)
+        {
+            await Settle(400);
+            Raise(b, NetworkEventKind.AddressChanged);
+        }
+
+        Assert.Single(b.Logs.Messages, m => m.Contains("Woke from sleep") && m.Contains("rejoined the mesh"));
     }
 
     // L2-044 AC1: without a rebind the node is unreachable, which is what the watcher prevents.

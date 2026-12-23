@@ -15,7 +15,7 @@ Laptops move between access points, docks and hotspots, and they sleep. Each mov
   - Address changes come from `NetworkChange.NetworkAddressChanged`.
   - A wake is a gap of more than 10 s in the wall clock between ticks 1 s apart. This needs no window message pump, so it works in a service on Windows, macOS and Linux alike.
 - **`NetworkChangeMonitor`** (`Mesh/NetworkChangeMonitor.cs`, a hosted service):
-  - It queues events and waits 500 ms for a burst to end. A Wi-Fi switch raises several address changes.
+  - It timestamps queued events with the monotonic clock. At each timer expiry it drains new notifications, retains any wake and waits out the remaining 500 ms since the latest event (AC3). Continuous notifications can defer a rebind for at most 4 s from the first event, leaving a second for announcement within the 5 s target.
   - It selects interfaces again with `InterfaceSelector` (L2-010) and records the selection in `MeshNetworkStatus`.
   - It calls `IMeshTransport.Rebind` and then `AnnounceSignal.Now()`.
   - It logs `Network address changed; rejoined the mesh on …` or `Woke from sleep; rejoined the mesh on …`, or a warning when no interface is usable.
