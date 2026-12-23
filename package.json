@@ -9,6 +9,7 @@
     "issues": "node tools/issues-viewer/server.mjs",
     "sync-issues": "scripts/sync-issues.sh",
     "test": "node scripts/test.mjs",
+    "test:manual": "node scripts/test.mjs --manual",
     "bench": "node scripts/bench.mjs"
   },
   "devDependencies": {

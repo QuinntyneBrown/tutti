@@ -1,0 +1,15 @@
+@startuml
+box "Frontend • CLI" #AliceBlue
+actor Developer
+participant "npm" as N
+end box
+box "Backend • local tools" #HoneyDew
+participant "test.mjs" as R
+participant "Test host" as T
+end box
+Developer -> N: npm test
+N -> R: Select suites
+R -> T: L2-252 exclude both methods
+T --> R: Exit status
+R --> N: Fail if any suite fails
+@enduml

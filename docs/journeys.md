@@ -74,3 +74,5 @@
 [214 — Local field choices](issues/214-cupola-field-types.md) adds shared controls only (3 days, 100% complete). No user journey or estimate changes.
 
 [Workspace search](issues/219-cupola-search.md) belongs to [Stream C](issues/STREAMS.md#stream-c--ui) (2 days, 100% complete). Users can choose an object or its annotation with a keyboard or pointer when a workspace supplies a search provider. J09 still filters the job board and keeps its existing estimate and completion.
+
+[252 — Manual mesh diagnostics](issues/252-integration-test-skips.md) changes developer checks only (1 day, 100% complete). Product journeys are unchanged.

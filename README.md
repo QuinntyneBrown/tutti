@@ -59,7 +59,8 @@ factory's state in a replicated job ledger.
 git clone <repository-url> tutti
 cd tutti
 npm ci --prefix frontend          # Angular dependencies
-npm test                          # all suites: tooling, .NET and Angular
+npm test                          # automated checks before publication
+npm run test:manual               # issue 252 claim and rotation diagnostics
 node scripts/test.mjs dotnet      # one suite, filtered by name
 ```
 

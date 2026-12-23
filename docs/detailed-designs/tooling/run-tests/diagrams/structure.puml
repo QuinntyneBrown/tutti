@@ -1,0 +1,12 @@
+@startuml
+class Runner {
+  manual: boolean
+  run(): number
+}
+class Suite {
+  cmd: string
+  args: string[]
+  cwd: string
+}
+Runner "1" *-- "*" Suite
+@enduml

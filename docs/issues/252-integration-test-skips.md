@@ -1,6 +1,6 @@
 # 252 — Skip two intermittent acceptance tests during integration runs
 
-**Status:** Open · **Type:** Slice · **Journey:** n/a · **Effort:** 1 day
+**Status:** Completed · **Type:** Slice · **Journey:** n/a · **Effort:** 1 day
 
 ## Goal
 
@@ -8,25 +8,27 @@ Keep intermittent job claiming and secret rotation failures from blocking integr
 
 ## Requirements
 
+- [L2-252](../specs/L2.md#l2-252-manual-mesh-diagnostics) — runner selection and failures
+
 - [L2-050 AC1](../specs/L2.md#l2-050-latency-targets) — job claiming latency
 - [L2-007 AC1](../specs/L2.md#l2-007-rotate-the-factory-secret) — factory secret rotation
 
 ## Design
 
-To be written for the [test runner](../../scripts/test.mjs).
+[Run tests](../detailed-designs/tooling/run-tests/README.md)
 
 ## Definition of done
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
 - [x] 3. N/A — test runner only. Magic Patterns design confirmed (UI)
 - [x] 4. N/A — test runner only. HTML mocks match the design (UI)
 - [x] 5. N/A — test runner only. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 

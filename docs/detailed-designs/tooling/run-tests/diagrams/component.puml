@@ -1,0 +1,8 @@
+@startuml
+!include <C4/C4_Component>
+Component(r,"test.mjs","Node.js","Dispatch")
+Component(f,"Mesh filter","JavaScript","Select exact names")
+Component(p,"spawnSync","Node.js","Execute suite")
+Rel(r,f,"Selects mode")
+Rel(r,p,"Supplies arguments")
+@enduml

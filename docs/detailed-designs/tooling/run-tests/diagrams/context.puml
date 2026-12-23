@@ -1,0 +1,6 @@
+@startuml
+!include <C4/C4_Context>
+Person(dev,"Developer")
+System(t,"Tutti tests","Local validation")
+Rel(dev,t,"Runs checks")
+@enduml
