@@ -29,6 +29,7 @@ alt |timestamp - now| > 120 s
   g --> i : clock-skew
   i -> m : Rejected("clock-skew")
 else seq seen, or older than the window
+  g -> g : retain any existing skew flag
   g --> i : replay
   i -> m : Rejected("replay")
 else new

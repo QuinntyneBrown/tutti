@@ -351,3 +351,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 264 | [Retry after a lost acknowledgement and intervening traffic](264-interleaved-retry.md) | Slice | Completed |
 | 265 | [Drop a disconnected pinned adapter](265-disconnected-adapter.md) | Slice | Completed |
 | 266 | [Handle duplicate and out-of-order transfer chunks](266-duplicate-transfer-chunks.md) | Slice | Completed |
+| 267 | [Restore peer eligibility when clock skew clears](267-clock-skew-recovery.md) | Slice | Completed |

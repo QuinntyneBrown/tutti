@@ -1,4 +1,5 @@
-// Traces to: L2-008, L2-009
+// Traces to: L2-008, L2-009, L2-012
+using System.Net;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -6,6 +7,7 @@ using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using Tutti.Acceptance.Support;
+using Tutti.Node.Api;
 using Tutti.Node.Factory;
 using Tutti.Node.Mesh;
 using Tutti.Node.Presence;
@@ -59,6 +61,39 @@ public sealed class PresenceTests : IAsyncDisposable
             _time.Advance(TimeSpan.FromMilliseconds(stepMs));
             await Task.Delay(2);
         }
+    }
+
+    // L2-012 AC4
+    [Fact]
+    public void Clock_skew_recovery_restores_only_the_peer_with_an_accepted_datagram()
+    {
+        var services = Node("observer").Services;
+        var peers = services.GetRequiredService<PeerTable>();
+        var diagnostics = services.GetRequiredService<FactoryDiagnostics>();
+        var guard = new ReplayGuard(_time);
+        peers.Skewed = () => guard.SkewedPeers;
+        var now = _time.GetUtcNow().ToUnixTimeMilliseconds();
+        long Stamp(int seconds) => HybridTimestamp.Pack(now + seconds * 1000, 0);
+        string Reason(Guid id) => diagnostics.Computers().Single(c => c.Id == id).Reason();
+
+        var first = Guid.NewGuid();
+        var second = Guid.NewGuid();
+        foreach (var (id, port) in new[] { (first, 47701), (second, 47702) })
+        {
+            var endpoint = new IPEndPoint(IPAddress.Loopback, port);
+            Assert.Null(guard.Check(id, 1, Stamp(0)));
+            peers.Seen(id, endpoint, new Announce("worker", 1, endpoint, ["agent:codex"], 1, 1, true, [], []));
+            Assert.Equal("ready", Reason(id));
+            Assert.Equal(RejectionReasons.ClockSkew, guard.Check(id, 2, Stamp(121)));
+            Assert.Equal("clock-skew", Reason(id));
+        }
+
+        Assert.Equal(RejectionReasons.Replay, guard.Check(first, 1, Stamp(0)));
+        Assert.Equal("clock-skew", Reason(first));
+
+        Assert.Null(guard.Check(first, 3, Stamp(120)));
+        Assert.Equal("ready", Reason(first));
+        Assert.Equal("clock-skew", Reason(second));
     }
 
     // L2-008 AC1: two members on the same network list each other as online within 5 s.
