@@ -84,7 +84,7 @@ internal sealed class ArtifactTransfers(MeshSession session, CurrentNode local, 
             var offset = BinaryPrimitives.ReadInt32LittleEndian(data.AsSpan(48));
             if (offset < 0 || offset >= ArtifactCollector.MaxFile || offset % Block != 0 || session.Current != mesh) return;
             var job = ledger.GetJob(jobId);
-            var info = job?.Node == mesh.NodeId ? job.Result?.Artifacts?.FirstOrDefault(f => f.Id == fileId) : null;
+            var info = job?.Node == mesh.NodeId && !job.Draft.LocalOnly ? job.Result?.Artifacts?.FirstOrDefault(f => f.Id == fileId) : null;
             var bytes = info is not null && offset <= info.Size ? files.Read(jobId, fileId, offset, Block) : null;
             var reply = new byte[Header + (bytes?.Length ?? 0)];
             data.AsSpan(0, 16).CopyTo(reply);
@@ -155,7 +155,7 @@ internal sealed class ArtifactTransfers(MeshSession session, CurrentNode local, 
 
     public async Task<(byte[]? Bytes, bool Unavailable)> FetchAsync(JobState job, ArtifactInfo info, CancellationToken ct)
     {
-        if (job.Node == local.Identity?.NodeId) return (files.Read(job.JobId, info.Id), false);
+        if (job.Draft.LocalOnly || job.Node == local.Identity?.NodeId) return (files.Read(job.JobId, info.Id), false);
         var peer = peers.Snapshot().FirstOrDefault(p => p.NodeId == job.Node && p.Status is PeerStatus.Online or PeerStatus.Suspect);
         if (session.Current is not { } mesh || peer is null || !IPAddress.TryParse(peer.Address, out var address) ||
             info.Size is < 0 or > ArtifactCollector.MaxFile || !_submissions.Wait(0)) return (null, true);

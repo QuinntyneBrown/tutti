@@ -85,6 +85,7 @@ public sealed record WorkerView(Guid Id, string Name, bool Local, string Status,
 
     public string Reason(JobDraft? draft = null)
     {
+        if (draft?.LocalOnly == true && !Local) return "local-only";
         if (Status != "online") return Status;
         if (ClockSkew) return "clock-skew";
         if (Unreachable) return "unreachable";
@@ -115,7 +116,7 @@ public sealed class FactoryDiagnostics(CurrentFactory factory, CurrentNode node,
 
     public object Preview(Workflows.WorkflowDefinition definition)
     {
-        var machines = Computers();
+        var machines = definition.LocalOnly ? Computers([]) : Computers();
 
         var cards = definition.Plan().Where(step => step.Draft is not null).Select(step =>
         {

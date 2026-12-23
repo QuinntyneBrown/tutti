@@ -1,0 +1,27 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title Submit a local job
+actor Owner
+box "Frontend — Tutti" #E0F2FE
+ participant "Launch form" as ui
+end box
+box "Backend — Tutti.Node" #D1FADF
+ participant "Job API" as api
+ participant "Ledger" as ledger
+ participant JobWorker as worker
+end box
+box "Backend — Storage" #FFF4E5
+ database SQLite as db
+end box
+Owner -> ui : This computer only
+ui -> api : POST /api/jobs (localOnly = true)
+api -> ledger : Record creation [L2-260]
+ledger -> db : Negative sequence
+api --> ui : Accepted
+worker -> ledger : Claim, start and complete
+ledger -> db : Same private range
+@enduml

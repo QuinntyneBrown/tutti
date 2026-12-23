@@ -21,6 +21,7 @@ export interface JobWaiting {
 }
 
 export interface JobSummary {
+  localOnly?: boolean;
   jobId: string;
   kind: string;
   title: string;

@@ -19,6 +19,11 @@
   align-self: flex-start;
 }
 
+.new-job__scope {
+  display: grid;
+  gap: var(--space-1);
+}
+
 .new-job__source {
   overflow-wrap: anywhere;
 }

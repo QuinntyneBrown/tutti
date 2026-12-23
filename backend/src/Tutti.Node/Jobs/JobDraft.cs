@@ -37,6 +37,10 @@ public sealed record JobDraft
     public int MaxAttempts { get; init; } = 3;
     public bool PushBranch { get; init; }
 
+    // Keep ordinary drafts byte-compatible with peers that reject unknown fields.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool LocalOnly { get; init; }
+
     /// <summary>How long the agent may run, in seconds (60-14,400), when shorter than the profile's timeout (L2-064).</summary>
     public int? TimeLimitSeconds { get; init; }
 

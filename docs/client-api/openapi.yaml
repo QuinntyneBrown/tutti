@@ -470,6 +470,7 @@ components:
           items: { type: string, format: uuid }
         dedupKey: { type: string, maxLength: 128 }
         maxAttempts: { type: integer, minimum: 1, maximum: 5, default: 3 }
+        localOnly: { type: boolean, default: false, description: "Keep this job and its history on the receiving Tutti node. Never share it with the factory." }
         pushBranch: { type: boolean, default: false }
         timeLimitSeconds: { type: integer, minimum: 60, maximum: 14400 }
         output: { $ref: '#/components/schemas/OutputSpec' }
@@ -486,6 +487,7 @@ components:
         repository: { $ref: '#/components/schemas/Repository' }
         requiredCapabilities: { type: array, items: { type: string } }
         priority: { $ref: '#/components/schemas/Priority' }
+        localOnly: { type: boolean }
         dependsOn: { type: array, items: { type: string, format: uuid } }
         dedupKey: { type: string }
         maxAttempts: { type: integer }
@@ -622,6 +624,7 @@ components:
         createdAt: { type: string, format: date-time }
         startedAt: { type: string, format: date-time }
         completedAt: { type: string, format: date-time }
+        localOnly: { type: boolean }
         dependsOn: { type: array, items: { type: string, format: uuid } }
         missingCapabilities: { type: array, items: { type: string } }
         repository: { $ref: '#/components/schemas/Repository' }

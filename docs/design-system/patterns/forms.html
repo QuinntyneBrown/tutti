@@ -71,6 +71,16 @@
       <p>Wrap prose in a monospace editor. Use the danger color for errors and an over-limit count. While generating, replace Draft with Stop. Keep manual entry available without AI.</p>
       <a href="../../mocks/pages/workflows/brief-draft.html">Draft</a> · <a href="../../mocks/pages/workflows/brief-unavailable.html">Manual entry</a>
     </section>
+    <section class="ds-section" id="local-only">
+      <h2><a href="#local-only">This computer only</a></h2>
+      <p>Put the <a href="../components/switch.html">switch</a> above scheduling in New job and beside readiness in the workflow editor. Keep it visible when options collapse. Factory delivery is the default for new work.</p>
+      <div class="ds-example"><div class="ds-example__canvas">
+        <label class="switch"><input type="checkbox" role="switch" checked aria-describedby="local-help">This computer only</label>
+        <p id="local-help" class="field__help">Tutti won’t share this job with the factory.</p>
+      </div></div>
+      <p>Space toggles the focused switch. Let the explanation wrap below. Disable the switch during submission and for follow-ups to a local job. After launch use the same label as plain text.</p>
+      <p><a href="../../mocks/dialogs/local-only/local.html">Job</a> · <a href="../../mocks/dialogs/local-only/workflow-local.html">Workflow</a> · <a href="../../mocks/dialogs/local-only/follow-up.html">Follow-up</a></p>
+    </section>
     <section class="ds-section" id="workflow-wizard">
       <h2><a href="#workflow-wizard">Workflow run wizard</a></h2>
       <p>Keep the standard run action primary. Offer the wizard beside it when there are inputs. Authors can change the order and wording in Configure wizard above the graph. Keep the question number, scope and parameter name together so the same name on two jobs stays clear.</p>

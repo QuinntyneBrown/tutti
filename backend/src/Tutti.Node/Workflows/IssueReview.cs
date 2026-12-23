@@ -159,6 +159,7 @@ public sealed class IssueReview(LedgerStore jobs, LocalLedger ledger, CurrentFac
             var draft = new JobDraft
             {
                 Title = item.Title, Prompt = prompt, Kind = Enum.Parse<JobKind>(item.Kind, ignoreCase: true),
+                LocalOnly = parent.Draft.LocalOnly,
                 Repository = parent.Draft.Repository, RequiredCapabilities = parent.Draft.RequiredCapabilities,
                 DependsOn = dependencies, DedupKey = $"workflow:{jobId:N}",
                 Output = check.Step == "work" ? Submission : Review,

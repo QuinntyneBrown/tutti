@@ -21,12 +21,17 @@ public sealed class RemoteEventGate(LedgerStore store, MeshMetrics metrics, ILog
         if (e.Origin == Guid.Empty) return "origin: empty";
         if (e.Sequence < 1) return "sequence: must be 1 or more";
         if (e.Timestamp <= 0) return "timestamp: must be positive";
+        if (e is JobCreated { Draft.LocalOnly: true } or JobSnapshot { State.Draft.LocalOnly: true }
+            || store.IsLocalOnly(e.JobId)) return "job: local only";
         if (e is JobCreated created)
         {
             if (created.Draft is null) return "draft: missing";
             var validation = JobDraftParser.Validate(created.Draft);
             if (!validation.IsValid)
                 return string.Join("; ", validation.Errors.Select(kv => $"{kv.Key}: {string.Join(" ", kv.Value)}"));
+            // A shared job's agent sees dependency summaries. A peer cannot use a known
+            // local ID to copy a private result into a factory job.
+            if (created.Draft.DependsOn?.Any(store.IsLocalOnly) == true) return "dependsOn: local only";
             if (CheckClient(created.Client) is { } client) return client;
         }
         if (e is JobCompleted { Artifacts: { } files } && !ArtifactInfo.IsValidIndex(files)) return "artifacts: invalid index";
@@ -36,6 +41,7 @@ public sealed class RemoteEventGate(LedgerStore store, MeshMetrics metrics, ILog
             if (snapshot.State.JobId != e.JobId) return "state: names another job";
             if (!snapshot.State.Status.IsTerminal()) return "state: the job has not finished";
             if (snapshot.State.Draft is null || !JobDraftParser.Validate(snapshot.State.Draft).IsValid) return "state: invalid draft";
+            if (snapshot.State.Draft.DependsOn?.Any(store.IsLocalOnly) == true) return "state: local dependency";
             if (CheckClient(snapshot.State.Client) is { } client) return $"state: {client}";
             if (snapshot.State.Result?.Artifacts is { } index && !ArtifactInfo.IsValidIndex(index)) return "state: invalid artifact index";
             if (snapshot.Covers is null || snapshot.Covers.Count > MaxCoveredRanges) return $"covers: at most {MaxCoveredRanges} ranges";

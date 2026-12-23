@@ -1,0 +1,12 @@
+@startuml
+!include <C4/C4_Container>
+Person(owner, "Owner")
+System_Boundary(tutti, "Tutti") {
+ Container(web, "Browser", "Angular")
+ Container(node, "Node", ".NET")
+ ContainerDb(db, "Ledger", "SQLite")
+}
+Rel(owner, web, "Chooses this computer")
+Rel(web, node, "Submits draft", "HTTPS")
+Rel(node, db, "Commits events and read model")
+@enduml

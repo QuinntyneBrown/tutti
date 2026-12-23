@@ -1,0 +1,27 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title Launch and continue
+actor Owner
+box "Frontend — Tutti" #E0F2FE
+ participant "Launch form" as ui
+end box
+box "Backend — Tutti.Node" #D1FADF
+ participant "Workflow coordinator" as api
+ participant "Ledger" as ledger
+ participant JobWorker as worker
+end box
+box "Backend — Storage" #FFF4E5
+ database SQLite as db
+end box
+Owner -> ui : Select local workflow
+ui -> api : Submit definition [L2-260]
+api -> ledger : RecordBatch(scoped jobs)
+ledger -> db : Commit run and events
+worker -> ledger : Finish generator
+api -> db : Read parent scope
+api -> ledger : RecordBatch(local children)
+@enduml

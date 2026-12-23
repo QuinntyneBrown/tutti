@@ -1,4 +1,4 @@
-// Traces to: L2-079 (AC1-AC9: tutti submit and tutti jobs)
+// Traces to: L2-260, L2-079 (AC1-AC9: tutti submit and tutti jobs)
 using System.Diagnostics;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -83,6 +83,17 @@ public sealed class TuttiCliTests : IAsyncDisposable
         var lines = run.Out.Split('\n', StringSplitOptions.RemoveEmptyEntries);
         Assert.Single(lines);
         return Guid.Parse(lines[0].Trim());
+    }
+
+    // L2-260
+    [Fact]
+    public async Task Local_only_submit_uses_the_connected_node_and_no_factory_sequence()
+    {
+        var url = _node.OnRealPort();
+        var (token, _) = await TokenAsync(_node, "Laptop CLI");
+        var id = OneId(await TuttiAsync(token, url, "submit", "--local-only", "Review the draft"));
+        Assert.Equal("Laptop CLI", Job(id).Client!.Name);
+        Assert.Empty(_node.Services.GetRequiredService<LedgerStore>().Digest());
     }
 
     // L2-079 AC1

@@ -52,7 +52,8 @@ public sealed class JobSubmission(LocalLedger ledger, LedgerStore store, Idempot
     {
         // L2-032 AC3: every dependency must already exist. L2-062 AC5: for a client, only its own jobs exist.
         foreach (var dependency in draft.DependsOn)
-            if (store.GetJob(dependency) is not { } needed || (client is not null && needed.Client?.Id != client.Id))
+            if (store.GetJob(dependency) is not { } needed || (client is not null && needed.Client?.Id != client.Id)
+                || (needed.Draft.LocalOnly && !draft.LocalOnly))
                 return SubmitResult.Refuse(UnknownDependency, $"There is no job {dependency}.");
 
         // L2-021: an active job with the same identity is returned instead of a second run; a client's identity names it.

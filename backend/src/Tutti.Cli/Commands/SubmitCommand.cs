@@ -15,7 +15,7 @@ public static class SubmitCommand
     private static readonly HashSet<string> Options =
         ["--kind", "--title", "--format", "--schema", "--time-limit", "--key", "--callback", "--repo", "--timeout", .. Connection.Global];
 
-    private static readonly HashSet<string> Flags = ["--wait", "--follow", .. WaitCommand.Flags];
+    private static readonly HashSet<string> Flags = ["--local-only", "--wait", "--follow", .. WaitCommand.Flags];
 
     private static readonly string[] Kinds = ["spec", "design", "implement", "test", "review", "custom"];
 
@@ -60,6 +60,8 @@ public static class SubmitCommand
         if (!Kinds.Contains(kind)) throw CliFailure.Usage($"--kind is one of {string.Join(", ", Kinds)}.");
         var title = a["--title"]?.Trim() ?? FirstLine(prompt);
         var draft = new JsonObject { ["kind"] = kind, ["title"] = title, ["prompt"] = prompt };
+
+        if (a.Has("--local-only")) draft["localOnly"] = true;
 
         var format = a["--format"]?.ToLowerInvariant();
         if (format is not (null or "text" or "json")) throw CliFailure.Usage("--format is text or json.");

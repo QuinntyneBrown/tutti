@@ -12,9 +12,10 @@ export interface JobDraftValue {
   dependsOn: string[];
   maxAttempts: number;
   pushBranch: boolean;
+  localOnly: boolean;
 }
 
-const EMPTY: JobDraftValue = { kind: 'implement', title: '', prompt: '', repositoryUrl: '', repositoryRef: 'main', priority: 'normal', capabilities: [], dependsOn: [], maxAttempts: 3, pushBranch: true };
+const EMPTY: JobDraftValue = { kind: 'implement', title: '', prompt: '', repositoryUrl: '', repositoryRef: 'main', priority: 'normal', capabilities: [], dependsOn: [], maxAttempts: 3, pushBranch: true, localOnly: false };
 
 /**
  * The New job dialog's unsaved draft. It is owned by the person typing: no realtime scope

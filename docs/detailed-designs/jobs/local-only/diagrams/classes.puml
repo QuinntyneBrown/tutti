@@ -1,0 +1,27 @@
+@startuml
+class WorkflowDefinition {
+ +bool LocalOnly
+ +Plan()
+}
+class JobDraft {
+ +bool LocalOnly
+}
+class JobCreated
+class LedgerEvent {
+ +Guid JobId
+ +long Sequence
+}
+class LocalLedger {
+ +Record()
+ +RecordBatch()
+}
+class LedgerStore {
+ +Digest()
+ +Range()
+}
+WorkflowDefinition ..> JobDraft : plans
+JobCreated *-- JobDraft
+LedgerEvent <|-- JobCreated
+LocalLedger ..> LedgerEvent : stamps
+LocalLedger --> LedgerStore : commits
+@enduml

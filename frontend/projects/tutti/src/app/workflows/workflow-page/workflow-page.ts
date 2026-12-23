@@ -19,6 +19,7 @@ import { firstValueFrom, forkJoin, type Observable } from 'rxjs';
 import {
   Button,
   Checkbox,
+  Switch,
   FormField,
   Icon,
   IconButton,
@@ -101,6 +102,7 @@ type Submission = {
     SchedulesDialog,
     Button,
     Checkbox,
+    Switch,
     FormField,
     Icon,
     IconButton,
@@ -297,6 +299,7 @@ export class WorkflowPage {
   }
 
   private openDefinition(definition: WorkflowDefinition): void {
+    this.localOnly.set(!!definition.localOnly);
     this.requiredAgent.set(definition.requiredAgent);
     this.parameters.set(definition.parameters ?? []);
     this.cards.set(definition.cards);
@@ -396,6 +399,7 @@ export class WorkflowPage {
     });
   }
 
+  protected readonly localOnly = signal(false);
   protected readonly requiredAgent = signal<'codex' | undefined>(undefined);
   protected readonly preview = signal<{
     now: number;
@@ -413,6 +417,11 @@ export class WorkflowPage {
   protected readonly checking = signal(false);
   protected readonly previewError = signal('');
   private previewRevision = 0;
+
+  protected chooseScope(localOnly: boolean): void {
+    this.changed();
+    this.localOnly.set(localOnly);
+  }
 
   protected chooseAgent(value: string): void {
     this.changed();
@@ -435,6 +444,7 @@ export class WorkflowPage {
         this.http.post<NonNullable<ReturnType<typeof this.preview>>>('/api/diagnostics/preview', {
           cards,
           title: this.title() || 'Draft',
+          localOnly: this.localOnly() || undefined,
           requiredAgent: this.requiredAgent(),
         }),
       );
@@ -765,6 +775,7 @@ export class WorkflowPage {
       generate && prompts.length ? await this.metadata.workflow(prompts) : undefined;
     const labels = new Map(jobs.map((c, i) => [c.id, generated?.jobs[i]]));
     const definition: WorkflowDefinition = {
+      ...(this.localOnly() && { localOnly: true }),
       ...(this.requiredAgent() ? { requiredAgent: this.requiredAgent() } : {}),
       title: preserve
         ? this.title()

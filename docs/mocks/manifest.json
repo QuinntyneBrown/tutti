@@ -841,6 +841,27 @@
         "L2-257",
         "L2-258"
       ]
+    },
+    {
+      "id": "local-only",
+      "kind": "dialog",
+      "title": "This computer only",
+      "opens_from": "factory",
+      "states": [
+        "default",
+        "local",
+        "follow-up",
+        "workflow",
+        "workflow-local",
+        "busy",
+        "invalid",
+        "error",
+        "job-detail",
+        "run"
+      ],
+      "requirements": [
+        "L2-260"
+      ]
     }
   ]
 }

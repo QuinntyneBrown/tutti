@@ -244,6 +244,7 @@ curl --fail --show-error --silent --cacert tutti-ca.pem \
 | `priority` | No | `low`, `normal` (the default) or `high` |
 | `maxAttempts` | No | 1 to 5, 3 if left out: how often a job is run again after its computer is lost |
 | `pushBranch` | No | `true` to push the branch the agent made |
+| `localOnly` | No | Set `true` to keep execution, output and history on the receiving node. Defaults to `false`. A factory job cannot depend on a local job. |
 | `dedupKey` | No | Up to 128 characters: while one of your jobs of the same kind with the same key is Blocked, Queued or Running, sending it again returns that job |
 
 Any other field is refused with `400`.
@@ -585,10 +586,13 @@ If the page says Tutti did not answer, the browser does not say why: check the a
 export TUTTI_TOKEN=tutti_…
 tutti submit "Summarise README.md in five lines."       # prints the job's ID
 tutti submit --follow --format json --schema total.json "Count the invoices"
+tutti submit --local-only "Review the release notes"
 tutti jobs --status active
 tutti wait <job ID>                                       # prints the output when the job ends
 tutti follow <job ID>                                     # prints the agent's lines as it prints them
 tutti cancel <job ID>
 ```
+
+Use `--local-only` or set `"localOnly": true` in a job draft to keep the job on the node at the configured address. The job waits there if that computer is busy or paused. No factory peer receives it. Agents can still use their configured services and repositories. Omit the flag to use the factory.
 
 Status changes and the agent's lines go to standard error, and the output alone to standard output, so `tutti wait <id> > total.json` keeps only the output. Exit codes: `0` done, `1` the job failed, `2` wrong usage, `3` token missing or refused, `4` refused by Tutti, `5` Tutti can't be reached or its certificate is not trusted, `6` the job was cancelled, `7` `--timeout` reached, `130` stopped with Ctrl+C. Stopping `tutti` never cancels the job. `tutti --help` lists every option.

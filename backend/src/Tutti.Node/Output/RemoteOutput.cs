@@ -38,7 +38,7 @@ public sealed record OutputFrame(Guid Subscription, Guid JobId, string Event, IR
 /// in order. A subscription lasts <see cref="Lease"/> unless the subscriber renews it, and ends on
 /// <see cref="UnsubscribeOutput"/>, at the end of the run, or when the subscriber can no longer be reached.
 /// </summary>
-public sealed class RemoteOutputPublisher(OutputLog output, TimeProvider time, ILogger<RemoteOutputPublisher> logger)
+public sealed class RemoteOutputPublisher(OutputLog output, Ledger.LedgerStore ledger, TimeProvider time, ILogger<RemoteOutputPublisher> logger)
 {
     public static readonly TimeSpan Lease = TimeSpan.FromSeconds(15);
     public static readonly TimeSpan LeaseCheck = TimeSpan.FromMilliseconds(500);
@@ -63,6 +63,7 @@ public sealed class RemoteOutputPublisher(OutputLog output, TimeProvider time, I
         {
             case SubscribeOutput subscribe:
             {
+                if (ledger.GetJob(subscribe.JobId) is not { Draft.LocalOnly: false }) break;
                 Subscription? started = null;
                 lock (_gate)
                 {

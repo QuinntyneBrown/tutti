@@ -232,6 +232,7 @@ public sealed class WorkflowTasks(WorkflowTaskStore store, LedgerStore jobs, Loc
                 Kind = Enum.Parse<JobKind>(t.Kind, ignoreCase: true),
                 Prompt = t.Prompt,
                 Output = output,
+                LocalOnly = parent.Draft.LocalOnly,
                 RequiredCapabilities = parent.Draft.RequiredCapabilities,
                 Repository = parent.Draft.Repository,
                 PushBranch = parent.Draft.PushBranch,

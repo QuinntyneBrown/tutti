@@ -1,0 +1,8 @@
+@startuml
+!include <C4/C4_Context>
+Person(owner, "Owner")
+System(host, "Current Tutti node", "Stores and runs local jobs")
+System_Ext(peer, "Factory peer")
+Rel(owner, host, "Chooses execution scope")
+Rel(host, peer, "Shares factory work only")
+@enduml

@@ -98,6 +98,7 @@ public static class OutputEndpoint
     /// <summary>The peer that runs the job: one whose announcement lists it, or the node the ledger says claimed it.</summary>
     internal static Peer? RunnerOf(Guid id, JobState? job, PeerTable peers)
     {
+        if (job?.Draft.LocalOnly == true) return null;
         var reachable = peers.Snapshot().Where(p => p.Status is PeerStatus.Online or PeerStatus.Suspect).ToList();
         return reachable.FirstOrDefault(p => p.RunningJobs.Contains(id))
             ?? (job is { Status: JobStatus.Running, Node: { } node } ? reachable.FirstOrDefault(p => p.NodeId == node) : null);

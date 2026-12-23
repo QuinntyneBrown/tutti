@@ -223,6 +223,12 @@
               <option value="codex">Codex only</option>
             </select>
           </label>
+          <tutti-switch
+            label="This computer only"
+            [checked]="localOnly()"
+            [disabled]="busy() || !!prompting()"
+            (checkedChange)="chooseScope($event)"
+          >This computer only</tutti-switch>
           <button
             tutti-button
             [disabled]="busy() || checking() || !runCards().length"
@@ -231,6 +237,9 @@
             {{ checking() ? 'Checking…' : 'Check readiness' }}
           </button>
         </div>
+        @if (localOnly()) {
+          <p>Tutti won’t share this workflow or its jobs with the factory.</p>
+        }
         @if (previewError()) {
           <p role="alert">{{ previewError() }}</p>
         }
@@ -260,6 +269,9 @@
         [busy]="busy()"
         [conflict]="runLoop() ? 'Remove the loop to schedule this workflow.' : ''"
       />
+    }
+    @if (run()?.definition?.localOnly) {
+      <p class="workflow__before"><strong>This computer only</strong></p>
     }
     @if (run()?.schedule; as schedule) {
       <app-workflow-loop-status [schedule]="schedule" (stopped)="load(true)" />

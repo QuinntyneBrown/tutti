@@ -1,5 +1,7 @@
 # Tutti design system
 
+[This computer only](patterns/forms.html#local-only) uses the existing Switch, field help and read-only text for local execution (277). No token changes.
+
 Implements the Magic Patterns design **Tutti App** from the file *Tutti Peer Network Branding* (theme, `shared/tutti/ui.tsx` primitives, `shared/tutti/data.ts` copy, the Factory and Welcome screens, and the Tutti Logo sheet). Open [index.html](index.html) locally in a browser; every page works from `file://` (fonts load from Google Fonts and fall back to system fonts offline).
 
 The specs decide behaviour; Magic Patterns decides look and layout. Colours: Night `#0E0D12`, Paper `#F6F3EE`, Ink `#16151A`, Stone `#6F6A62`, Signal `#E8432A`, Signal strong `#C9381F`. Type: Inter and JetBrains Mono. Dark is the default theme.

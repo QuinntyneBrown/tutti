@@ -47,7 +47,7 @@ public sealed class LedgerStore(NodeDatabase database)
     // Reserve consecutive sequences and commit the owner's run record with the events (L2-090).
     // Nothing can see a partially queued graph, even if a write fails or the process stops.
     internal IReadOnlyList<LedgerEvent> AppendBatch(Guid origin, Func<long, IReadOnlyList<LedgerEvent>> build,
-        Action<SqliteConnection, SqliteTransaction>? save)
+        Action<SqliteConnection, SqliteTransaction>? save, IReadOnlyList<LedgerEvent>? pending = null)
     {
         IReadOnlyList<LedgerEvent> events;
         List<JobState> changed;
@@ -55,9 +55,29 @@ public sealed class LedgerStore(NodeDatabase database)
         {
             using var connection = database.Open();
             using var tx = connection.BeginTransaction();
-            // L2-006: after the ledger was cleared on leaving, continue from the floor, never below it.
-            var seq = Convert.ToInt64(Scalar(connection, tx, """
-                SELECT MAX(COALESCE((SELECT MAX(seq) FROM ledger_events WHERE origin = $o), 0),
+            // L2-260: resolve scope under the writer lock. A batch is a single launch or completion.
+            bool Private(LedgerEvent e)
+            {
+                if (e is JobCreated created) return created.Draft.LocalOnly;
+                var first = Scalar(connection, tx, "SELECT seq FROM ledger_events WHERE job_id = $j LIMIT 1;",
+                    ("$j", e.JobId.ToString()));
+                if (first is long sequence) return sequence < 0;
+                // A peer can request cancellation before it receives the factory creation event.
+                if (e is JobCancelRequested) return false;
+                throw new InvalidOperationException("Cannot determine job scope.");
+            }
+            var local = pending is { Count: > 0 } && Private(pending[0]);
+            if (pending != null && pending.Skip(1).Any(e => Private(e) != local))
+                throw new InvalidOperationException("Cannot mix factory and local events in a batch.");
+
+            // Public sequences increase from 1 and private ones decrease from -1. Compaction
+            // replaces events with ranges. Leaving the factory preserves only the public floor.
+            var seq = local ? Convert.ToInt64(Scalar(connection, tx, """
+                SELECT MIN(0, COALESCE((SELECT MIN(seq) FROM ledger_events WHERE origin = $o), 0),
+                            COALESCE((SELECT MIN(from_seq) FROM ledger_covered WHERE origin = $o), 0));
+                """, ("$o", origin.ToString()))) - 1 :
+                Convert.ToInt64(Scalar(connection, tx, """
+                SELECT MAX(0, COALESCE((SELECT MAX(seq) FROM ledger_events WHERE origin = $o), 0),
                            COALESCE((SELECT seq FROM ledger_origin_floor WHERE origin = $o), 0),
                            COALESCE((SELECT MAX(to_seq) FROM ledger_covered WHERE origin = $o), 0));
                 """, ("$o", origin.ToString()))) + 1;
@@ -71,6 +91,13 @@ public sealed class LedgerStore(NodeDatabase database)
         }
         foreach (var job in changed) JobChanged?.Invoke(job);
         return events;
+    }
+
+    public bool IsLocalOnly(Guid jobId)
+    {
+        using var connection = database.Open();
+        return Scalar(connection, null, "SELECT 1 FROM ledger_events WHERE job_id = $j AND seq < 0 LIMIT 1;",
+            ("$j", jobId.ToString())) is not null;
     }
 
     public JobState? GetJob(Guid jobId)
@@ -110,7 +137,7 @@ public sealed class LedgerStore(NodeDatabase database)
             NodeDatabase.Execute(connection, """
                 INSERT INTO ledger_origin_floor (origin, seq)
                 SELECT origin, MAX(seq) FROM (SELECT origin, seq FROM ledger_events UNION ALL SELECT origin, to_seq FROM ledger_covered)
-                WHERE true GROUP BY origin
+                WHERE seq > 0 GROUP BY origin
                 ON CONFLICT (origin) DO UPDATE SET seq = MAX(seq, excluded.seq);
                 DELETE FROM ledger_events;
                 DELETE FROM ledger_covered;
@@ -226,8 +253,8 @@ public sealed class LedgerStore(NodeDatabase database)
         var digest = new List<Mesh.DigestEntry>();
         using (var connection = database.Open())
         using (var cmd = Command(connection, null, """
-            SELECT origin, seq, seq FROM ledger_events
-            UNION ALL SELECT origin, from_seq, to_seq FROM ledger_covered
+            SELECT origin, seq, seq FROM ledger_events WHERE seq > 0
+            UNION ALL SELECT origin, from_seq, to_seq FROM ledger_covered WHERE from_seq > 0
             ORDER BY 1, 2;
             """))
         using (var reader = cmd.ExecuteReader())
@@ -259,11 +286,11 @@ public sealed class LedgerStore(NodeDatabase database)
         using var cmd = Command(connection, null,
             """
             SELECT body FROM (
-                SELECT seq AS k, body FROM ledger_events WHERE origin = $o AND seq BETWEEN $f AND $t
+                SELECT seq AS k, body FROM ledger_events WHERE origin = $o AND seq > 0 AND seq BETWEEN $f AND $t
                 UNION
                 SELECT e.seq, e.body FROM ledger_covered c
                 JOIN ledger_events e ON e.origin = c.snap_origin AND e.seq = c.snap_seq
-                WHERE c.origin = $o AND c.from_seq <= $t AND c.to_seq >= $f)
+                WHERE e.seq > 0 AND c.origin = $o AND c.from_seq <= $t AND c.to_seq >= $f)
             ORDER BY k LIMIT $l;
             """,
             ("$o", origin.ToString()), ("$f", from), ("$t", to), ("$l", limit));
@@ -277,7 +304,7 @@ public sealed class LedgerStore(NodeDatabase database)
     {
         using var connection = database.Open();
         return Convert.ToInt64(Scalar(connection, null, """
-            SELECT MAX(COALESCE((SELECT MAX(seq) FROM ledger_events WHERE origin = $o), 0),
+            SELECT MAX(0, COALESCE((SELECT MAX(seq) FROM ledger_events WHERE origin = $o), 0),
                        COALESCE((SELECT MAX(to_seq) FROM ledger_covered WHERE origin = $o), 0));
             """, ("$o", origin.ToString())));
     }
@@ -536,7 +563,7 @@ public sealed class LocalLedger(LedgerStore store, LedgerClock clock, CurrentNod
 {
     private bool _clockSynced;
 
-    /// <summary>Raised after one of this node's events is committed, so it can be multicast (L2-018: written before sent).</summary>
+    /// <summary>Raised after one of this node's factory events is committed, so it can be multicast (L2-018: written before sent).</summary>
     public event Action<LedgerEvent>? Recorded;
 
     public Guid NodeId => current.Identity?.NodeId ?? throw new InvalidOperationException("Storage is unavailable.");
@@ -550,21 +577,16 @@ public sealed class LocalLedger(LedgerStore store, LedgerClock clock, CurrentNod
         }
     }
 
-    internal void RecordBatch(IReadOnlyList<LedgerEvent> events, Action<SqliteConnection, SqliteTransaction> save)
+    internal IReadOnlyList<LedgerEvent> RecordBatch(IReadOnlyList<LedgerEvent> events, Action<SqliteConnection, SqliteTransaction>? save)
     {
         var origin = NodeId;
         SyncClock();
         var recorded = store.AppendBatch(origin, seq => events.Select((e, i) =>
-            e with { Origin = origin, Sequence = seq + i, Timestamp = clock.Now() }).ToArray(), save);
-        foreach (var e in recorded) Recorded?.Invoke(e);
-    }
-
-    public T Record<T>(T e) where T : LedgerEvent
-    {
-        var origin = NodeId;
-        SyncClock();
-        var recorded = (T)store.AppendNext(origin, seq => e with { Origin = origin, Sequence = seq, Timestamp = clock.Now() });
-        Recorded?.Invoke(recorded);
+            e with { Origin = origin, Sequence = seq < 0 ? seq - i : seq + i, Timestamp = clock.Now() }).ToArray(), save, events);
+        foreach (var e in recorded)
+            if (e.Sequence > 0) Recorded?.Invoke(e);
         return recorded;
     }
+
+    public T Record<T>(T e) where T : LedgerEvent => (T)RecordBatch([e], null)[0];
 }

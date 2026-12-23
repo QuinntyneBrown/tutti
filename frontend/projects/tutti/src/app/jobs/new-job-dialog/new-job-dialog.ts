@@ -153,19 +153,27 @@ export class NewJobDialog {
   protected readonly priorities = ['low', 'normal', 'high'];
   protected readonly attempts = [1, 2, 3, 4, 5];
   protected readonly v = this.draft.value;
+  protected readonly localDependency = computed(() => {
+    const source = this.source();
+    if (source) return !!source.draft.localOnly;
+    const ids = this.v().dependsOn;
+    return ids.length > 0 && this.jobs.items().some(job => job.localOnly && ids.includes(job.jobId));
+  });
+  protected readonly localOnly = computed(() => this.v().localOnly || this.localDependency());
   protected readonly busy = signal(false);
   protected readonly failed = signal(false);
   protected readonly errors = signal<Partial<Record<Field, string>>>({});
   /** L2-037 AC4: picked capabilities that no online computer has. */
   protected readonly capabilityWarning = computed(() => {
-    const missing = unavailableCapabilities(this.v().capabilities, this.node.node()?.capabilities ?? [], this.peers.peers());
+    const missing = unavailableCapabilities(this.v().capabilities, this.node.node()?.capabilities ?? [], this.localOnly() ? [] : this.peers.peers());
+    if (missing.length && this.localOnly()) return `This computer needs ${missing.join(' and ')} to run the job.`;
     return missing.length ? `No online computer has ${missing.join(' or ')}. The job will wait until one joins.` : '';
   });
   /** L2-032: the jobs this one can run after: any job that has not failed or been cancelled. */
   protected readonly jobOptions = computed<JobOption[]>(() =>
     this.jobs
       .items()
-      .filter((j) => j.status !== 'Failed' && j.status !== 'Cancelled')
+      .filter((j) => j.status !== 'Failed' && j.status !== 'Cancelled' && (!j.localOnly || this.localOnly()))
       .map((j) => ({ id: j.jobId, title: j.title, status: j.status })),
   );
   protected readonly errorCount = computed(() => Object.keys(this.errors()).length);
@@ -296,6 +304,7 @@ export class NewJobDialog {
       const ref = value.repositoryRef.trim();
       body['repository'] = { url: value.repositoryUrl.trim(), ...(ref ? { ref } : {}) };
     }
+    if (this.localOnly()) body['localOnly'] = true;
     body['requiredCapabilities'] = value.capabilities;
     const source = this.source();
     if (source) {

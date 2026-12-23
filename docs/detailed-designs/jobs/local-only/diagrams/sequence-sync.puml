@@ -1,0 +1,24 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title Reconcile after reconnect
+
+box "Backend — Tutti.Node" #D1FADF
+ participant "RemoteOutputPublisher" as api
+ participant "Ledger" as ledger
+
+end box
+box "Backend — Storage" #FFF4E5
+ database SQLite as db
+end box
+participant Peer
+Peer -> ledger : Request missing range
+ledger -> db : Positive events and public snapshots [L2-260]
+ledger --> Peer : Factory events only
+Peer -> api : Request local output
+api -> db : Check scope
+api --> Peer : No subscription
+@enduml

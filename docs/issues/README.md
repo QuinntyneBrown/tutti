@@ -361,3 +361,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 274 | [Send Tutti-branded HTML email](274-branded-email.md) | Slice | Completed |
 | 275 | [Guide workflow runs with a configurable wizard](275-workflow-wizard.md) | Slice | Completed |
 | 276 | [Film J24 · The handoff](276-film-j24.md) | Slice | Completed |
+| 277 | [Run jobs and workflows on this computer only](277-local-only.md) | Slice | Completed |

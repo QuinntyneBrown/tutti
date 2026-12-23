@@ -84,6 +84,8 @@ public static class Waiting
         if (Eligibility.MissingOnline(draft, takeKind.Select(c => (IEnumerable<string>)c.Capabilities)) is { Count: > 0 } missing)
         {
             var names = List(missing);
+            if (draft.LocalOnly)
+                return new(JobWaiting.MissingCapabilities, $"This computer needs {names} to run the job.", missing);
             var until = factory is null ? $"a computer with {names} is online" : $"a computer with {names} joins {factory}";
             return new(JobWaiting.MissingCapabilities, $"{Lead} None has {names}. It stays queued until {until}, or you cancel it.", missing);
         }
@@ -113,7 +115,7 @@ public sealed class UnrunnableJobs(Ledger.LedgerStore store, Settings.NodeCapabi
     public Ledger.JobSummary Annotate(Ledger.JobSummary summary)
     {
         if (summary.Status != Ledger.JobStatus.Queued || store.GetJob(summary.JobId) is not { } job) return summary;
-        var computers = Computers();
+        var computers = Computers(job.Draft.LocalOnly);
         return summary with
         {
             MissingCapabilities = Eligibility.MissingOnline(job.Draft, computers.Select(c => (IEnumerable<string>)c.Capabilities)),
@@ -123,12 +125,13 @@ public sealed class UnrunnableJobs(Ledger.LedgerStore store, Settings.NodeCapabi
 
     /// <summary>Why nobody has taken the job yet (L2-069); null unless it is Queued.</summary>
     public JobWaiting? WaitingFor(Ledger.JobState? job) =>
-        job is { Status: Ledger.JobStatus.Queued } ? Waiting.For(job.Draft, Computers(), factory.Membership?.Name) : null;
+        job is { Status: Ledger.JobStatus.Queued } ? Waiting.For(job.Draft, Computers(job.Draft.LocalOnly), factory.Membership?.Name) : null;
 
-    private List<Candidate> Computers()
+    private List<Candidate> Computers(bool localOnly)
     {
         var here = settings.Current;
         var computers = new List<Candidate> { new(here.Accepting, here.Kinds, Math.Max(0, worker.Slots - worker.RunningJobIds.Count), capabilities.All) };
+        if (localOnly) return computers;
         computers.AddRange(peers.Snapshot().Where(p => p.Status == Presence.PeerStatus.Online)
             .Select(p => new Candidate(p.Accepting, p.Kinds, p.FreeSlots, p.Capabilities)));
         return computers;

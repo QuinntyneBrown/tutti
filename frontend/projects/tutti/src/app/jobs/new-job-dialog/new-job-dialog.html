@@ -63,6 +63,15 @@
       </div>
     }
 
+    <div class="new-job__scope">
+      <tutti-switch label="This computer only" [disabled]="busy() || localDependency()"
+        [checked]="localOnly()" (checkedChange)="set('localOnly', $event)">This computer only</tutti-switch>
+      @if (localDependency()) {
+        <p class="job-options__source">This job depends on work that stays on this computer.</p>
+      } @else if (localOnly()) {
+        <p class="job-options__source">Tutti won’t share this job with the factory.</p>
+      }
+    </div>
     @if (open() && !source()) {
       <app-schedule-fields [busy]="busy()" [conflict]="v().dependsOn.length ? 'Remove Runs after dependencies to schedule this job.' : ''" />
       @if (schedule()?.enabled() && scheduleError()) {

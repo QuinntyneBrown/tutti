@@ -42,6 +42,7 @@ export interface WorkflowPause {
   email: 'Off' | 'Pending' | 'Sending' | 'Sent' | 'Failed' | 'Missing';
 }
 export interface WorkflowDefinition {
+  localOnly?: boolean;
   requiredAgent?: 'codex';
   parameters?: WorkflowParameter[];
   title: string;

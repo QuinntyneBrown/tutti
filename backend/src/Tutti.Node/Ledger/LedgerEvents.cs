@@ -7,7 +7,7 @@ namespace Tutti.Node.Ledger;
 
 /// <summary>
 /// One entry in the replicated job ledger (L2-016). Every event names its job, the node that wrote
-/// it (<see cref="Origin"/>), that node's gap-free sequence number from 1, and a hybrid-logical-clock
+/// it (<see cref="Origin"/>), that node's gap-free sequence number from 1 (negative for local work), and a hybrid-logical-clock
 /// timestamp (<see cref="HybridTimestamp"/>). (Origin, Sequence) identifies an event factory-wide.
 /// </summary>
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]

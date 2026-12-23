@@ -68,6 +68,14 @@
   min-height: calc(var(--control-height-md) + var(--space-6));
 }
 @media (max-width: 36rem) {
+  // Keep the selected card visible below the wrapped launch controls.
+  .workflow__head,
+  .workflow__review {
+    margin-bottom: var(--space-2);
+  }
+  .workflow__review {
+    padding: var(--space-2);
+  }
   .workflow__bar {
     padding: var(--space-2);
     gap: var(--space-1);

@@ -1,4 +1,5 @@
-// Traces to: L2-020 AC1 (visible on every online peer within 1 s), L2-033 AC1 (a peer's change), L2-018 AC1 (peers receive it)
+// Traces to: L2-260, L2-020 AC1 (visible on every online peer within 1 s), L2-033 AC1 (a peer's change), L2-018 AC1 (peers receive it)
+using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
@@ -9,7 +10,10 @@ using Microsoft.Extensions.Time.Testing;
 using Tutti.Acceptance.Support;
 using Tutti.Node.Factory;
 using Tutti.Node.Ledger;
+using Tutti.Node.Mesh;
+using Tutti.Node.Output;
 using Tutti.Node.Presence;
+using Tutti.Node.Seams;
 using Tutti.Testing;
 
 namespace Tutti.Acceptance;
@@ -77,6 +81,125 @@ public sealed class LedgerReplicationTests : IAsyncDisposable
     }
 
     private static JobState? JobOn(TestNode node, Guid id) => node.Services.GetRequiredService<LedgerStore>().GetJob(id);
+
+    // L2-260: even an idle peer must never learn about the job or its history.
+    [Fact]
+    public async Task Local_only_work_stays_private_through_execution_repair_and_compaction()
+    {
+        var nodes = await FactoryOfThreeAsync();
+        var a = nodes[0];
+        var b = nodes[1];
+        var store = a.Services.GetRequiredService<LedgerStore>();
+        var origin = a.Services.GetRequiredService<LocalLedger>().NodeId;
+        var client = await a.CreateSessionClientAsync();
+        var prompt = new string('x', 12_000);
+        var shared = await SubmitAsync(a, prompt);
+        var body = new { kind = "implement", title = "Private", prompt, localOnly = true };
+        var invalid = await client.PostAsJsonAsync("/api/jobs", new { kind = "implement", title = "Invalid", prompt, localOnly = "true" });
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+        var reply = await client.PostAsJsonAsync("/api/jobs", body);
+        Assert.Equal(HttpStatusCode.Accepted, reply.StatusCode);
+        var id = (await reply.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid();
+        Assert.NotEqual(shared, id);
+        Assert.Equal(JobStatus.Queued, JobOn(a, id)!.Status);
+        Assert.Equal(id, (await (await client.PostAsJsonAsync("/api/jobs", body)).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid());
+        var blocked = await client.PostAsJsonAsync("/api/jobs", new { kind = "test", title = "Leak", prompt, dependsOn = new[] { id } });
+        Assert.Equal(HttpStatusCode.BadRequest, blocked.StatusCode);
+        await Drive(() => JobOn(b, shared) != null);
+        Assert.Null(JobOn(b, id));
+        await client.PostAsync($"/api/jobs/{shared}/cancel", null);
+        var last = store.MaxSequence(origin);
+        var definition = new { title = "Private run", localOnly = true,
+            cards = new[] { new { id = 1, title = "Review", kind = "review", prompt, after = Array.Empty<int>() } } };
+        var preview = await client.PostAsJsonAsync("/api/diagnostics/preview", definition);
+        var matrix = (await preview.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("cards")[0].GetProperty("matrix");
+        Assert.Equal(origin, Assert.Single(matrix.EnumerateArray()).GetProperty("id").GetGuid());
+
+        await a.InstallFakeAgentAsync();
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        a.Services.GetRequiredService<FakeAgentRunner>().Streaming = async (_, write, token) =>
+        {
+            await write("Private line");
+            await release.Task.WaitAsync(token);
+            return new AgentRunResult(0, false);
+        };
+        (await client.PutAsJsonAsync("/api/node/settings", new { accepting = true })).EnsureSuccessStatusCode();
+        try
+        {
+            await Drive(() => JobOn(a, id)?.Status == JobStatus.Running);
+            Assert.Equal(origin, JobOn(a, id)!.Node);
+            var announce = a.Services.GetRequiredService<LocalAnnouncement>().Build(new(IPAddress.Loopback, 7123));
+            Assert.DoesNotContain(id, announce.RunningJobs);
+            var gate = a.Services.GetRequiredService<RemoteEventGate>();
+            var forged = new JobCancelRequested { Origin = Guid.NewGuid(), Sequence = 1, Timestamp = 1, JobId = id };
+            Assert.Equal(1, gate.Admit([forged]).Rejected);
+            var dependent = new JobCreated
+            {
+                Origin = forged.Origin, Sequence = 2, Timestamp = 2, JobId = Guid.NewGuid(),
+                Draft = new() { Title = "Read result", Prompt = "Repeat the dependency summary", DependsOn = [id] },
+            };
+            Assert.Equal(1, gate.Admit([dependent]).Rejected);
+        }
+        finally { release.TrySetResult(); }
+        await Drive(() => JobOn(a, id)?.Status == JobStatus.Succeeded);
+        Assert.Equal(last, store.MaxSequence(origin));
+        Assert.True(store.Compact(id));
+        var after = await SubmitAsync(a, "Visible after private work");
+        await Drive(() => JobOn(b, after) != null);
+        Assert.DoesNotContain(store.Range(origin, long.MinValue, long.MaxValue, 100), e => e.JobId == id);
+        Assert.Equal(store.MaxSequence(origin), store.Digest().Single(d => d.Origin == origin).Sequence);
+        Assert.All(nodes.Skip(1), n => Assert.Empty(n.Services.GetRequiredService<LedgerStore>().EventsFor(id)));
+    }
+
+    // L2-260 AC4: knowing both IDs is insufficient to retrieve local files or subscribe to the log.
+    [Fact]
+    public async Task Local_only_output_and_artifacts_are_unavailable_even_by_direct_peer_request()
+    {
+        var nodes = await FactoryOfThreeAsync();
+        var producer = nodes[0];
+        var peer = nodes[1];
+        var owner = await producer.CreateSessionClientAsync();
+        var origin = producer.Services.GetRequiredService<LocalLedger>().NodeId;
+        var target = peer.Services.GetRequiredService<PeerTable>().Snapshot().Single(p => p.NodeId == origin);
+        var address = new IPEndPoint(IPAddress.Parse(target.Address), target.Port);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await producer.InstallFakeAgentAsync();
+        producer.Services.GetRequiredService<FakeAgentRunner>().Streaming = async (request, write, token) =>
+        {
+            File.WriteAllText(Path.Combine(request.Environment!["TUTTI_ARTIFACTS_DIR"]!, "report.txt"), "local file");
+            await write("private output");
+            await release.Task.WaitAsync(token);
+            return new AgentRunResult(0, false);
+        };
+        (await owner.PutAsJsonAsync("/api/node/settings", new { accepting = true })).EnsureSuccessStatusCode();
+        var reply = await owner.PostAsJsonAsync("/api/jobs", new { kind = "review", title = "Report", prompt = "Write a report", localOnly = true });
+        var id = (await reply.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid();
+        try
+        {
+            await Drive(() => producer.Services.GetRequiredService<Tutti.Node.Worker.OutputLog>().Read(id).Count == 1);
+            using var subscription = await Drive(peer.Services.GetRequiredService<RemoteOutputClient>()
+                .OpenAsync(origin, address, id, CancellationToken.None));
+            Assert.NotNull(subscription);
+            Assert.Equal(0, producer.Services.GetRequiredService<RemoteOutputPublisher>().ActiveSubscriptions);
+        }
+        finally { release.TrySetResult(); }
+        await Drive(() => JobOn(producer, id)?.Status == JobStatus.Succeeded);
+        var file = Assert.Single(JobOn(producer, id)!.Result!.Artifacts!);
+        Assert.Equal("local file", await owner.GetStringAsync($"/api/jobs/{id}/artifacts/{file.Id}"));
+        var transfers = peer.Services.GetRequiredService<MeshSession>().Current!.Transfers;
+        var received = new TaskCompletionSource<byte[]>(TaskCreationOptions.RunContinuationsAsynchronously);
+        transfers.Completed += transfer =>
+        {
+            if (transfer.Kind == TransferKind.ArtifactBlock) received.TrySetResult(transfer.Payload);
+            return ValueTask.CompletedTask;
+        };
+        var nonce = Guid.NewGuid().ToByteArray();
+        byte[] request = [.. nonce, .. id.ToByteArray(), .. file.Id.ToByteArray(), 0, 0, 0, 0];
+        await Drive(transfers.SendAsync(origin, address, TransferKind.ArtifactRequest, request, CancellationToken.None));
+        var block = await Drive(received.Task);
+        Assert.Equal<byte>([.. nonce, 0], block);
+        Assert.Empty(producer.Services.GetRequiredService<LedgerStore>().Digest());
+    }
 
     // L2-020 AC1: a job created on one node is visible on every online peer within 1 s.
     [Fact]

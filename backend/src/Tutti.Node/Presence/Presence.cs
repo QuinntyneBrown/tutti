@@ -292,7 +292,7 @@ public sealed class LocalAnnouncement(CurrentNode current, Settings.NodeCapabili
             slots,
             Math.Max(0, slots - running.Count),
             !worker.Stopped && settings.Current.Accepting, // L2-024 AC1
-            running,
+            running.Where(id => !store.IsLocalOnly(id)).ToArray(),
             Digest: NextDigest(), // L2-017
             Kinds: [.. settings.Current.Kinds.Select(k => k.ToString().ToLowerInvariant())], // L2-069
             CpuPercent: cpu?.ReadPercent(), // L2-039 AC6

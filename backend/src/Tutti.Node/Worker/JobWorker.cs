@@ -96,7 +96,7 @@ public sealed class JobWorker(
                     return Task.FromResult(false);
             }
             if (HasRivalIntent(job)) return Task.FromResult(false);
-            return HasPeers() ? BeginClaim(job, _lifetime, cancellation) : Task.FromResult(Claim(job, _lifetime));
+            return !job.Draft.LocalOnly && HasPeers() ? BeginClaim(job, _lifetime, cancellation) : Task.FromResult(Claim(job, _lifetime));
         }
     }
 
@@ -294,7 +294,7 @@ public sealed class JobWorker(
         {
             var next = PickNext(current);
             if (next is null) return;
-            if (!HasPeers())
+            if (next.Draft.LocalOnly || !HasPeers())
             {
                 // Isolated: nobody to race, so the claim needs no window.
                 Claim(next, stoppingToken);
@@ -417,6 +417,7 @@ public sealed class JobWorker(
         DateTimeOffset? earliest = null;
         foreach (var job in ordered)
         {
+            if (job.Draft.LocalOnly) return job;
             if (HasRivalIntent(job)) continue;
             var able = rivals.Where(p => Scheduling.Eligibility.Missing(job.Draft, p.Capabilities).Count == 0).Select(p => p.NodeId);
             var at = HybridTimestamp.ToDateTime(job.UpdatedTimestamp) + Scheduling.ClaimStagger.Delay(Scheduling.ClaimStagger.Rank(job.JobId, me, able));

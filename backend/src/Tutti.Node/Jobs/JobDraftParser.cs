@@ -38,7 +38,7 @@ public static partial class JobDraftParser
     private static partial Regex ScpLikeUrl();
 
     private static readonly HashSet<string> Known =
-        ["kind", "title", "prompt", "repository", "requiredCapabilities", "priority", "dependsOn", "dependencyTrigger", "dedupKey", "maxAttempts", "pushBranch", "timeLimitSeconds", "output", "callback"];
+        ["kind", "title", "prompt", "repository", "requiredCapabilities", "priority", "dependsOn", "dependencyTrigger", "dedupKey", "maxAttempts", "pushBranch", "timeLimitSeconds", "output", "callback", "localOnly"];
 
     public static DraftValidation Parse(JsonElement root)
     {
@@ -98,6 +98,13 @@ public static partial class JobDraftParser
         {
             if (attempts.ValueKind != JsonValueKind.Number || !attempts.TryGetInt32(out maxAttempts) || maxAttempts is < 1 or > 5)
                 Error("maxAttempts", "Must be a whole number from 1 to 5.");
+        }
+
+        var localOnly = false;
+        if (root.TryGetProperty("localOnly", out var scope))
+        {
+            if (scope.ValueKind is JsonValueKind.True or JsonValueKind.False) localOnly = scope.GetBoolean();
+            else Error("localOnly", "Must be true or false.");
         }
 
         var pushBranch = false;
@@ -195,6 +202,7 @@ public static partial class JobDraftParser
             DedupKey = dedupKey,
             MaxAttempts = maxAttempts,
             PushBranch = pushBranch,
+            LocalOnly = localOnly,
             TimeLimitSeconds = timeLimit,
             Output = output,
         }, errors, null) { Callback = callback };

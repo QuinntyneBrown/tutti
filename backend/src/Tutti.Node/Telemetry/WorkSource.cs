@@ -49,7 +49,7 @@ public sealed class WorkSource(
     Attempt? Load(Guid id)
     {
         var job = store.GetJob(id);
-        if (job == null || job.Node != currentNode.Identity?.NodeId) return null;
+        if (job == null || job.Draft.LocalOnly || job.Node != currentNode.Identity?.NodeId) return null;
         var events = store.EventsFor(id);
         var claim = events.OfType<JobClaimed>().LastOrDefault(e => e.Node == job.Node);
         var queued = events.OfType<JobRequeued>().LastOrDefault(e => e.Timestamp <= claim?.Timestamp);

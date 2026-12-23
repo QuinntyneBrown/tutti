@@ -1,0 +1,12 @@
+@startuml
+!include <C4/C4_Component>
+Container_Boundary(node, "Tutti.Node") {
+ Component(submit, "JobSubmission / WorkflowService", "C#")
+ Component(ledger, "LocalLedger / LedgerStore", "C#")
+ Component(worker, "JobWorker", "C#")
+ Component(mesh, "LedgerReplicator / AntiEntropy", "C#")
+}
+Rel(submit, ledger, "Records scoped drafts")
+Rel(worker, ledger, "Claims and completes")
+Rel(ledger, mesh, "Positive sequences only")
+@enduml

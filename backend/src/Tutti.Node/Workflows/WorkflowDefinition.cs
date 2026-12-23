@@ -24,7 +24,8 @@ public sealed record WorkflowLoop(string Interval, int Seconds, string Scope)
     }
 }
 
-public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, WorkflowParameter[]? Parameters = null, string? RequiredAgent = null)
+public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, WorkflowParameter[]? Parameters = null, string? RequiredAgent = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool LocalOnly = false)
 {
     public const int MaxCards = 32;
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
@@ -99,7 +100,7 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, Work
             }
             if (card.Generation is not (null or "auto" or "review"))
                 throw new WorkflowException($"Choose how job {card.Id} should queue tasks.");
-            var draft = parsed.Draft!;
+            var draft = parsed.Draft! with { LocalOnly = LocalOnly };
             if (RequiredAgent is not null) draft = draft with { RequiredCapabilities = ["agent:" + RequiredAgent] };
             if (card.Generation is not null && IssueReview.Enabled(draft.Prompt))
                 IssueReview.Validate(draft);
