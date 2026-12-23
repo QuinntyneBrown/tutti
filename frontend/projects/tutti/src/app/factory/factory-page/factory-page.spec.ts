@@ -282,7 +282,7 @@ describe('Factory page', () => {
       const page = app.el.querySelector('app-job-detail tutti-page-layout')!;
       expect(page.querySelector('main#main h1')?.textContent?.trim()).toBe('Implement CSV invoice export endpoint');
       expect(page.querySelector('.job-detail__eyebrow tutti-status-label')?.textContent?.trim()).toBe('Running');
-      expect([...page.querySelectorAll('.job-detail__actions button')].map((b) => b.textContent?.trim())).toEqual(['Cancel job']);
+      expect([...page.querySelectorAll('.job-detail__actions button')].map((b) => b.textContent?.trim())).toEqual(['Create follow-up', 'Cancel job']);
       expect(page.querySelector('dl')?.textContent).toContain('Sent by');
       expect(page.querySelector('h2.output-log__title')?.textContent?.trim()).toBe('Live output');
 

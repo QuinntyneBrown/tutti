@@ -17,6 +17,8 @@ public static class DedupIdentity
         IEnumerable<string> parts = draft.DedupKey is { } key
             ? new[] { "key", kind, key }
             : ["draft", kind, draft.Repository?.Url ?? "", draft.Repository?.Ref ?? "", Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(draft.Prompt)))];
+        if (draft.DependencyTrigger is { } trigger)
+            parts = parts.Append("follow-up").Append(draft.DependsOn.Single().ToString()).Append(trigger.ToString());
         if (client is { } id) parts = parts.Prepend(id.ToString()).Prepend("client");
         // Length-prefix each part so that no two different tuples give the same text.
         var text = string.Concat(parts.Select(p => $"{p.Length}:{p}"));

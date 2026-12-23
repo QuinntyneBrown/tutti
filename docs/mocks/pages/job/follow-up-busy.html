@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job · default — Tutti mocks</title>
+<meta name="mock:kind" content="page">
+<meta name="mock:screen" content="job">
+<meta name="mock:state" content="follow-up-busy">
+<meta name="mock:requirements" content="L2-038 L2-063 L2-027 L2-030 L2-053 L2-055 L2-056 L2-066 L2-067 L2-068 L2-069 L2-073 L2-074 L2-096 L2-097">
+<meta name="description" content="A running job the Invoice bot sent from the command line: status, facts, dependencies and live output, under the Jobs link.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../../../design-system/tokens/tokens.css">
+<link rel="stylesheet" href="../../../design-system/assets/components.css">
+<link rel="stylesheet" href="../../assets/mock.css">
+</head>
+<body>
+<div class="page-layout">
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="page-layout__bar">
+  <a class="page-layout__back" href="../factory/default.html"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>Jobs</a>
+  <span class="page-layout__divider" aria-hidden="true"></span>
+  <svg class="lockup page-layout__lockup" viewBox="0 0 290 76" role="img" aria-label="tutti"><svg x="0" y="2" width="72" height="72" viewBox="0 0 64 64"><circle class="lockup__ring" cx="32" cy="32" r="20"/><circle class="lockup__node" cx="32.00" cy="12.00" r="7.5"/><circle class="lockup__node" cx="51.02" cy="25.82" r="7.5"/><circle class="lockup__node" cx="43.76" cy="48.18" r="7.5"/><circle class="lockup__node" cx="20.24" cy="48.18" r="7.5"/><circle class="lockup__node" cx="12.98" cy="25.82" r="7.5"/></svg><svg x="96" y="0" width="194" height="76" viewBox="-4 12 186 76"><g class="lockup__letters"><path d="M10 22 V64 A16 16 0 0 0 26 80"/><path d="M2 40 H26"/><path d="M44 40 V60 A18 18 0 0 0 80 60"/><path d="M80 40 V80"/><path d="M102 22 V64 A16 16 0 0 0 118 80"/><path d="M136 22 V64 A16 16 0 0 0 152 80"/><path d="M94 40 H152"/><path d="M172 40 V80"/></g><circle class="lockup__dot" cx="172" cy="23" r="7"/></svg></svg>
+  <span class="page-layout__title">Studio</span>
+  <div class="page-layout__actions"><button class="btn btn--icon" type="button" data-theme-toggle aria-label="Switch to light theme" title="Switch to light theme"><svg class="icon theme-toggle__sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><svg class="icon theme-toggle__moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button></div>
+</header>
+<main id="main" class="page-layout__main" tabindex="-1"><div class="page-layout__content">
+    <div class="job-detail__eyebrow"><span class="kind-tag">implement</span><span class="status-label status-label--running">Running</span><span class="job-detail__id">job 7a41c2e0</span></div>
+    <div class="job-detail__head"><h1 class="job-detail__title">Implement CSV invoice export endpoint</h1><div class="job-detail__actions"><a class="btn btn--secondary" href="job-follow-up.html">Create follow-up</a><a class="btn btn--secondary" href="../../dialogs/cancel-job/default.html"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/></svg>Cancel job</a></div></div>
+    <span class="status-track job-detail__track" role="img" aria-label="Status: Running"><span class="status-track__segment status-track__segment--past"></span><span class="status-track__segment status-track__segment--past"></span><span class="status-track__segment status-track__segment--running"></span><span class="status-track__segment"></span></span>
+
+    <div class="job-detail__grid">
+      <div class="job-detail__column">
+        <section aria-labelledby="job-facts-title">
+          <h2 class="job-detail__section-title" id="job-facts-title">Job</h2>
+          <dl class="facts job-detail__ruled"><dt class="facts__term">Sent by</dt><dd class="facts__value"><span class="job-detail__sender"><svg class="icon job-detail__sender-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></svg><span class="job-detail__sender-name">Invoice bot</span><span class="job-detail__sender-kind facts__aside"> · command line</span></span></dd><dt class="facts__term">Computer</dt><dd class="facts__value"><span class="facts__value--mono">Kofi&#x27;s ThinkPad</span></dd><dt class="facts__term">Running for</dt><dd class="facts__value"><span class="mono tabular">12:47</span><span class="facts__aside"> · started 14:07</span></dd><dt class="facts__term">Attempt</dt><dd class="facts__value">1 of 3</dd><dt class="facts__term">Repository</dt><dd class="facts__value"><span class="facts__value--mono">harbourlabs/ledger-api @ main</span></dd><dt class="facts__term">Runs after</dt><dd class="facts__value">Design CSV invoice export <span class="facts__ok">· Succeeded</span></dd><dt class="facts__term">Waiting on it</dt><dd class="facts__value">Acceptance tests for CSV invoice export, Review CSV invoice export</dd></dl>
+          <details class="disclosure job-detail__prompt"><summary class="disclosure__summary">Prompt</summary><p class="disclosure__body">Implement GET /api/invoices/export.csv that streams the filtered invoices as CSV, following the design in docs/design/invoice-export.md. Add acceptance tests.</p></details>
+        </section>
+        <section aria-labelledby="job-history-title">
+          <h2 class="job-detail__section-title" id="job-history-title">History</h2>
+          <ol class="job-detail__history job-detail__ruled"><li class="job-detail__history-item"><time class="job-detail__history-time">14:06:41</time><span>Queued on Ada&#x27;s MacBook Pro</span></li><li class="job-detail__history-item"><time class="job-detail__history-time">14:06:58</time><span>Claimed by Kofi&#x27;s ThinkPad</span></li><li class="job-detail__history-item"><time class="job-detail__history-time">14:07:00</time><span>Started on Kofi&#x27;s ThinkPad</span></li></ol>
+        </section>
+      </div>
+      <div class="job-detail__side"><section class="job-detail__output output-log output-log--boxed" aria-labelledby="output-title">
+    <div class="output-log__head"><h2 id="output-title" class="output-log__title">Live output</h2><span class="output-log__meta">Streaming from Kofi&#x27;s ThinkPad</span></div>
+    <div class="output-log__frame">
+      <ol class="output-log__lines" tabindex="0" aria-label="Agent output" aria-live="polite"><li class="output-log__line"><span class="output-log__time">14:07:02</span><span class="output-log__text">Cloned harbourlabs/ledger-api at main (a41c9e2)</span></li><li class="output-log__line"><span class="output-log__time">14:07:05</span><span class="output-log__text">claude 2.1.4 · model sonnet · timeout 30 min</span></li><li class="output-log__line"><span class="output-log__time">14:07:11</span><span class="output-log__text">Reading src/Ledger.Api/Invoices/InvoicesEndpoints.cs</span></li><li class="output-log__line"><span class="output-log__time">14:08:40</span><span class="output-log__text">Plan: add GET /api/invoices/export.csv streaming rows with CsvWriter</span></li><li class="output-log__line"><span class="output-log__time">14:11:19</span><span class="output-log__text output-log__text--strong">Created src/Ledger.Api/Invoices/InvoiceCsvExporter.cs</span></li><li class="output-log__line"><span class="output-log__time">14:13:02</span><span class="output-log__text output-log__text--strong">Edited  src/Ledger.Api/Invoices/InvoicesEndpoints.cs (+42 −3)</span></li><li class="output-log__line"><span class="output-log__time">14:16:47</span><span class="output-log__text">Running dotnet test tests/Ledger.Api.Tests --filter Invoice</span></li><li class="output-log__line"><span class="output-log__time">14:18:30</span><span class="output-log__text output-log__text--ok">Passed!  - Failed: 0, Passed: 37, Skipped: 0, Total: 37</span></li><li class="output-log__line"><span class="output-log__time">14:19:52</span><span class="output-log__text">Writing acceptance test InvoiceCsvExportTests.cs</span></li><li class="output-log__cursor" aria-hidden="true"></li></ol>
+      <button class="btn btn--secondary btn--pill output-log__jump" type="button"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>Jump to latest</button>
+    </div>
+  </section><section class="callback-status" aria-labelledby="callback-title"><div class="callback-status__head"><h2 class="callback-status__title" id="callback-title">Callback</h2><span class="callback-status__state callback-status__state--waiting">Not sent yet</span></div><div class="callback-status__body"><p class="callback-status__url">POST http://invoices.local:8080/tutti/done</p><p class="callback-status__text callback-status__text--after">Sent when the job finishes.</p></div></section><section class="schema-check" aria-labelledby="schema-title"><div class="schema-check__head"><h2 class="schema-check__title" id="schema-title">Output schema</h2><span class="schema-check__state schema-check__state--waiting">Not checked yet</span></div><div class="schema-check__body"><p class="schema-check__text">The output is checked against <span class="schema-check__name">invoice-export v1</span> when the job finishes.</p></div></section></div>
+    </div>
+</div></main>
+</div>
+<div class="dialog dialog--lg">
+  <div class="dialog__panel dialog__panel--lg" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+    <div class="dialog__header"><div class="dialog__heading"><h2 id="dialog-title" class="dialog__title">Create follow-up</h2></div><a class="dialog__close" href="default.html" aria-label="Close"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></a></div>
+    <div class="dialog__body"><form class="form" novalidate><strong>Implement CSV invoice export endpoint</strong><label>Run after <select class="text-field"><option >Success or failure</option><option >Success</option><option >Failure</option></select></label><p>Create two follow-ups to give success and failure different tasks. Cancellation skips both.</p><label>Prompt<textarea class="textarea">Review the outcome</textarea></label><details><summary>More options</summary></details></form></div>
+    <div class="dialog__footer"><a class="btn btn--ghost" href="default.html">Cancel</a><button class="btn btn--primary" type="button" disabled>Queuing…</button></div>
+  </div>
+</div>
+<nav class="mock-bar" aria-label="Mock navigation">
+  <a class="mock-bar__home" href="../../index.html" aria-label="All mocks">⌂</a>
+  <span class="mock-bar__screen">Job</span>
+  <ul class="mock-bar__states"><li><a href="default.html" aria-current="page">default</a></li><li><a href="web-app.html">web-app</a></li><li><a href="from-app.html">from-app</a></li><li><a href="loading.html">loading</a></li><li><a href="empty.html">empty</a></li><li><a href="error.html">error</a></li><li><a href="sent-twice.html">sent-twice</a></li><li><a href="succeeded.html">succeeded</a></li><li><a href="job-failed.html">job-failed</a></li><li><a href="schema-mismatch.html">schema-mismatch</a></li><li><a href="callback-failed.html">callback-failed</a></li><li><a href="callback-retrying.html">callback-retrying</a></li><li><a href="callback-sending.html">callback-sending</a></li><li><a href="callback-resent.html">callback-resent</a></li><li><a href="busy.html">busy</a></li><li><a href="cancelled.html">cancelled</a></li><li><a href="cancelling.html">cancelling</a></li><li><a href="failed.html">failed</a></li><li><a href="unrunnable.html">unrunnable</a></li><li><a href="no-computer.html">no-computer</a></li><li><a href="not-found.html">not-found</a></li><li><a href="artifacts.html">artifacts</a></li><li><a href="artifacts-loading.html">artifacts-loading</a></li><li><a href="artifacts-error.html">artifacts-error</a></li><li><a href="artifact-busy.html">artifact-busy</a></li><li><a href="artifact-error.html">artifact-error</a></li><li><a href="job-follow-up.html">job-follow-up</a></li><li><a href="follow-up-success.html">follow-up-success</a></li><li><a href="follow-up-failure.html">follow-up-failure</a></li><li><a href="follow-up-busy.html">follow-up-busy</a></li><li><a href="follow-up-error.html">follow-up-error</a></li></ul>
+  <button type="button" data-theme-toggle aria-pressed="true">☀ Light</button>
+  <button type="button" data-chrome-toggle aria-label="Hide mock chrome">×</button>
+</nav>
+<script src="../../assets/mock.js"></script>
+</body>
+</html>

@@ -761,7 +761,9 @@ public sealed class JobWorker(
         text.Append("\n\n");
         if (dependencies is { Count: > 0 })
         {
-            text.Append("This job runs after these jobs, which succeeded:\n\n");
+            if (job.Draft.DependencyTrigger is not null)
+                text.Append($"This job follows a job with status {dependencies[0].Status}:\n\n");
+            else text.Append("This job runs after these jobs, which succeeded:\n\n");
             foreach (var d in dependencies)
             {
                 text.Append($"- Job {d.JobId} (\"{d.Draft.Title}\")\n");

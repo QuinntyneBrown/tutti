@@ -1,5 +1,5 @@
 <tutti-dialog
-  heading="New job"
+  [heading]="source() ? 'Create follow-up' : 'New job'"
   size="lg"
   [busy]="busy()"
   [(open)]="open"
@@ -13,6 +13,28 @@
       <tutti-inline-message tone="danger" [lead]="errorLead()"> before the job can be queued.</tutti-inline-message>
     }
 
+    @if (source(); as parent) {
+      <strong class="new-job__source">{{ parent.draft.title }} · {{ parent.jobId.slice(0, 8) }} · {{ parent.status }}</strong>
+      <div class="new-job__trigger">
+        <label for="follow-trigger">Run after</label>
+        <select id="follow-trigger" #outcome [disabled]="busy()" [value]="trigger()" (change)="trigger.set(outcome.value)">
+          <option value="either">Success or failure</option>
+          <option value="success" [disabled]="parent.status === 'Failed'">Success</option>
+          <option value="failure" [disabled]="parent.status === 'Succeeded'">Failure</option>
+        </select>
+      </div>
+      @if (parent.status === 'Succeeded' || parent.status === 'Failed') {
+        <span>The result is already known. A matching follow-up queues immediately.</span>
+      } @else {
+        <span>Create two follow-ups to give success and failure different tasks. Cancellation skips both.</span>
+      }
+      @if (mismatch()) {
+        <p class="new-job__error" role="alert">The source result does not match this trigger.</p>
+      }
+      @if (errors().deps; as error) {
+        <p class="new-job__error" role="alert">{{ error }}</p>
+      }
+    }
     @if (metadata.manualKind()) {
       <tutti-form-field label="Kind" [error]="errors().kind ?? ''">
         <tutti-segmented-control [options]="kinds" [disabled]="busy()" [value]="v().kind" (valueChange)="setChoice('kind', $event)" />
@@ -41,7 +63,7 @@
       </div>
     }
 
-    @if (open()) {
+    @if (open() && !source()) {
       <app-schedule-fields [busy]="busy()" [conflict]="v().dependsOn.length ? 'Remove Runs after dependencies to schedule this job.' : ''" />
       @if (schedule()?.enabled() && scheduleError()) {
         <p class="new-job__error" role="alert">{{ scheduleError() }}</p>
@@ -75,10 +97,11 @@
         <tutti-tag-input placeholder="os:macos, tool:node…" [disabled]="busy()" [value]="v().capabilities" (valueChange)="set('capabilities', [...$event])" />
       </tutti-form-field>
 
-      <tutti-form-field label="Runs after" optional help="The job stays blocked until these succeed." [error]="errors().deps ?? ''">
-        <tutti-job-picker placeholder="Search jobs by title" [options]="jobOptions()" [disabled]="busy()" [value]="v().dependsOn" (valueChange)="set('dependsOn', [...$event])" />
-      </tutti-form-field>
-
+      @if (!source()) {
+        <tutti-form-field label="Runs after" optional help="The job stays blocked until these succeed." [error]="errors().deps ?? ''">
+          <tutti-job-picker placeholder="Search jobs by title" [options]="jobOptions()" [disabled]="busy()" [value]="v().dependsOn" (valueChange)="set('dependsOn', [...$event])" />
+        </tutti-form-field>
+      }
       <tutti-form-row alignEnd>
         <tutti-form-field label="Attempts" [error]="errors().attempts ?? ''">
           <tutti-segmented-control [options]="attempts" [disabled]="busy()" [value]="v().maxAttempts" (valueChange)="setAttempts($event)" />
@@ -96,7 +119,7 @@
   </form>
 
   <button tutti-button tuttiDialogFooter variant="ghost" [disabled]="busy()" (click)="cancel()">Cancel</button>
-  <button tutti-button tuttiDialogFooter variant="primary" [busy]="busy()" (click)="submit()">
+  <button tutti-button tuttiDialogFooter variant="primary" [disabled]="mismatch() || (!!source() && !v().prompt.trim())" [busy]="busy()" (click)="submit()">
     {{ generating() ? 'Generating…' : schedule()?.enabled() ? (busy() ? 'Scheduling…' : 'Schedule job') : busy() ? 'Queuing…' : 'Queue job' }}
   </button>
 </tutti-dialog>

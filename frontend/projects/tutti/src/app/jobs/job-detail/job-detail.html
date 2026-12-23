@@ -35,22 +35,23 @@
         </div>
         <div class="job-detail__head">
           <h1 class="job-detail__title">{{ j.draft.title }}</h1>
-          @if (canRetry() || canCancel() || cancelPending()) {
-            <div class="job-detail__actions">
-              @if (canRetry()) {
-                <button tutti-button variant="secondary" [busy]="retrying()" (click)="retry()">
-                  <tutti-icon name="rotate-ccw" />{{ retrying() ? 'Retrying…' : 'Retry' }}
-                </button>
-              }
-              @if (cancelPending()) {
-                <button tutti-button variant="secondary" busy>Cancelling…</button>
-              } @else if (canCancel()) {
-                <button tutti-button variant="secondary" (click)="confirmingCancel.set(true)">
-                  <tutti-icon name="square" />Cancel job
-                </button>
-              }
-            </div>
-          }
+          <div class="job-detail__actions">
+            @if (j.status !== 'Cancelled' && !cancelPending()) {
+              <button tutti-button variant="secondary" (click)="followOpen.set(true)">Create follow-up</button>
+            }
+            @if (canRetry()) {
+              <button tutti-button variant="secondary" [busy]="retrying()" (click)="retry()">
+                <tutti-icon name="rotate-ccw" />{{ retrying() ? 'Retrying…' : 'Retry' }}
+              </button>
+            }
+            @if (cancelPending()) {
+              <button tutti-button variant="secondary" busy>Cancelling…</button>
+            } @else if (canCancel()) {
+              <button tutti-button variant="secondary" (click)="confirmingCancel.set(true)">
+                <tutti-icon name="square" />Cancel job
+              </button>
+            }
+          </div>
         </div>
         <tutti-status-track
           class="job-detail__track"
@@ -136,6 +137,9 @@
                   </div>
                 }
                 @if (runsAfter().length) {
+                  @if (j.draft.dependencyTrigger; as trigger) {
+                    <div tutti-fact term="Trigger">{{ trigger === 'either' ? 'Success or failure' : trigger === 'failure' ? 'Failure' : 'Success' }}</div>
+                  }
                   <div tutti-fact term="Runs after">
                     @for (d of runsAfter(); track d.id; let last = $last) {
                       <a
@@ -268,6 +272,9 @@
   }
 </tutti-page-layout>
 @if (job(); as j) {
+  @defer (when followOpen()) {
+    <app-new-job-dialog [source]="j" [(open)]="followOpen" />
+  }
   <app-cancel-job-dialog
     [jobId]="j.jobId"
     [jobTitle]="j.draft.title"

@@ -610,12 +610,12 @@ describe('JobDetail page', () => {
 
     it('shows Retry for a failed job, without Cancel job', async () => {
       const { el } = await load(job({ status: 'Failed', completedAt: at(1), attemptCount: 3, result: { exitCode: 1 } }));
-      expect(actions(el)).toEqual(['Retry']);
+      expect(actions(el)).toEqual(['Create follow-up', 'Retry']);
     });
 
     it('shows Cancel job, not Retry, for a running job', async () => {
       const { el } = await load();
-      expect(actions(el)).toEqual(['Cancel job']);
+      expect(actions(el)).toEqual(['Create follow-up', 'Cancel job']);
     });
 
     it('queues the retry and offers to open the new job', async () => {

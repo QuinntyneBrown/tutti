@@ -23,6 +23,8 @@ import {
   type Priority,
   type SchemaCheckState,
 } from '@tutti/components';
+import { NewJobDialog } from '../new-job-dialog/new-job-dialog';
+import { JobDraftStore } from '../../core/job-draft-store';
 import { ArtifactList } from '../artifact-list/artifact-list';
 import { CancelJobDialog } from '../cancel-job-dialog/cancel-job-dialog';
 import { Clock, clockTime, clockTimeSeconds, duration, waitFor } from '../../core/clock';
@@ -49,7 +51,9 @@ const TRUNCATED_MARKER = 'Output truncated';
  */
 @Component({
   selector: 'app-job-detail',
+  providers: [JobDraftStore],
   imports: [
+    NewJobDialog,
     PageLayout,
     ErrorPage,
     DescriptionList,
@@ -87,6 +91,8 @@ export class JobDetail implements OnDestroy {
   /** The job id, from the route. */
   readonly id = input.required<string>();
 
+  private readonly followDraft = inject(JobDraftStore);
+  protected readonly followOpen = signal(false);
   protected readonly job = this.detail.job;
   protected readonly factoryName = computed(() => this.factory.factory()?.name ?? this.node.node()?.name ?? null);
   /** The Jobs list as it was: the list's filters ride along in the query string (L2-063 AC7). */
@@ -243,6 +249,8 @@ export class JobDetail implements OnDestroy {
   constructor() {
     effect(() => {
       const id = this.id();
+      this.followOpen.set(false);
+      this.followDraft.reset();
       untracked(() => this.detail.open(id));
     });
     // Opened from a link or a bookmark, the page still names the jobs it waits on and the computers.

@@ -13,6 +13,7 @@ export interface JobDraftDetail {
   requiredCapabilities: string[];
   priority: string;
   dependsOn: string[];
+  dependencyTrigger?: 'success' | 'failure' | 'either';
   dedupKey?: string | null;
   maxAttempts: number;
   pushBranch: boolean;

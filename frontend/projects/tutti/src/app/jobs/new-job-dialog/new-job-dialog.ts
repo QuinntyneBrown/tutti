@@ -3,11 +3,13 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  DestroyRef,
   Injector,
   afterNextRender,
   computed,
   effect,
   inject,
+  input,
   model,
   signal,
   viewChild,
@@ -39,6 +41,7 @@ import { JobDraftStore, type JobDraftValue } from '../../core/job-draft-store';
 import { JOB_KINDS, unavailableCapabilities } from '../../core/job-view';
 import { NodeInfoStore } from '../../core/node-info';
 import { PeersStore } from '../../core/peers-store';
+import type { JobDetail } from '../../core/job-detail-store';
 import { JobsStore } from '../../core/jobs-store';
 
 export type Field = 'title' | 'prompt' | 'repo' | 'ref' | 'caps' | 'deps' | 'kind' | 'priority' | 'attempts' | 'push';
@@ -55,7 +58,7 @@ export function fieldOf(key: string): Field | null {
   if (key === 'repository' || key === 'repository.url') return 'repo';
   if (key === 'repository.ref') return 'ref';
   if (key.startsWith('requiredCapabilities')) return 'caps';
-  if (key.startsWith('dependsOn')) return 'deps';
+  if (key === 'dependencyTrigger' || key.startsWith('dependsOn')) return 'deps';
   if (key === 'maxAttempts') return 'attempts';
   if (key === 'pushBranch') return 'push';
   return null;
@@ -97,12 +100,20 @@ export class NewJobDialog {
   private readonly router = inject(Router);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
+  private readonly destroy = inject(DestroyRef);
   private readonly draft = inject(JobDraftStore);
   private readonly node = inject(NodeInfoStore);
   private readonly peers = inject(PeersStore);
   private readonly jobs = inject(JobsStore);
 
   readonly open = model(false);
+  readonly source = input<JobDetail>();
+  protected readonly trigger = signal('either');
+  protected readonly mismatch = computed(() => {
+    const status = this.source()?.status;
+    return status === 'Cancelled' || (status === 'Failed' && this.trigger() === 'success')
+      || (status === 'Succeeded' && this.trigger() === 'failure');
+  });
   protected readonly schedule = viewChild(ScheduleFields);
   protected readonly scheduleError = signal('');
 
@@ -176,7 +187,7 @@ export class NewJobDialog {
   }
 
   protected async submit(): Promise<void> {
-    if (this.busy()) return;
+    if (this.busy() || this.mismatch()) return;
     this.scheduleError.set('');
     const timing = this.schedule()?.timing();
     if (timing === null) {
@@ -194,12 +205,17 @@ export class NewJobDialog {
       return;
     }
 
+    const sourceId = this.source()?.jobId;
     this.busy.set(true);
     let generated: GeneratedMetadata | undefined;
     if (this.metadata.automatic()) {
       this.generating.set(this.metadata.state() === 'available');
       generated = await this.metadata.generate(value.prompt);
       this.generating.set(false);
+    }
+    if (this.destroy.destroyed || sourceId !== this.source()?.jobId || this.mismatch()) {
+      this.busy.set(false);
+      return;
     }
     const title = generated?.title ?? value.title.trim();
     const job = this.body({ ...value, title, kind: generated?.kind ?? value.kind });
@@ -223,11 +239,14 @@ export class NewJobDialog {
         this.busy.set(false);
         this.toasts.show({
           tone: 'success',
-          title: result.deduplicated ? 'Already queued - showing existing job' : 'Job queued',
+          title: result.deduplicated ? 'Already queued - showing existing job'
+            : result.status === 'Cancelled' ? 'Follow-up skipped'
+            : sourceId && result.status === 'Blocked' ? 'Waiting for the source job' : 'Job queued',
           text: [`“${title}”`, generated?.kind, generated?.source].filter(Boolean).join(' · '),
           action: 'View job',
           onAction: () => void this.router.navigate(['/jobs', result.jobId]),
         });
+        this.trigger.set('either');
         this.draft.reset();
         this.open.set(false);
       },
@@ -274,7 +293,11 @@ export class NewJobDialog {
       body['repository'] = { url: value.repositoryUrl.trim(), ...(ref ? { ref } : {}) };
     }
     body['requiredCapabilities'] = value.capabilities;
-    if (value.dependsOn.length) body['dependsOn'] = value.dependsOn;
+    const source = this.source();
+    if (source) {
+      body['dependsOn'] = [source.jobId];
+      body['dependencyTrigger'] = this.trigger();
+    } else if (value.dependsOn.length) body['dependsOn'] = value.dependsOn;
     body['maxAttempts'] = value.maxAttempts;
     body['pushBranch'] = value.pushBranch;
     return body;

@@ -193,7 +193,7 @@ public sealed class JobEventStream(LedgerStore store, RealtimeHub hub, TimeProvi
             for (var i = 0; i < events.Count - 1; i++)
             {
                 if (events[i].Timestamp <= _at) continue;
-                var state = JobReducer.Reduce(events.Take(i + 1), job => DependencyOutcome.Of(job.Draft.DependsOn, owner.Store.GetJob));
+                var state = JobReducer.Reduce(events.Take(i + 1), job => DependencyOutcome.Of(job.Draft, owner.Store.GetJob));
                 if (state is null || state.Status.IsTerminal()) continue;
                 var change = owner.Describe(state, waiting: null);
                 if (Core(change) != _core) await SendAsync(change, events[i].Timestamp);
@@ -227,7 +227,7 @@ public sealed class JobEventStream(LedgerStore store, RealtimeHub hub, TimeProvi
             _at = place.At;
             _lines = place.Lines;
             var seen = events.Where(e => e.Timestamp <= place.At).ToList();
-            var state = JobReducer.Reduce(seen, j => DependencyOutcome.Of(j.Draft.DependsOn, owner.Store.GetJob));
+            var state = JobReducer.Reduce(seen, j => DependencyOutcome.Of(j.Draft, owner.Store.GetJob));
             if (state is null) return false;
             var current = owner.Warnings.WaitingFor(job);
             var waiting = state.Status != JobStatus.Queued || place.WaitingReason is null ? null

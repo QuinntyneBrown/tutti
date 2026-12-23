@@ -1,4 +1,4 @@
-// Traces to: L2-032 AC1-AC4 (job dependencies)
+// Traces to: L2-255 AC2–4, L2-032 AC1-AC4 (job dependencies)
 using System.Net;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
@@ -91,6 +91,100 @@ public sealed class DependenciesTests : IAsyncDisposable
     }
 
     private static JobState? JobOn(TestNode node, Guid id) => node.Services.GetRequiredService<LedgerStore>().GetJob(id);
+
+    [Theory]
+    [InlineData(0, "success", true)]
+    [InlineData(1, "failure", true)]
+    [InlineData(1, "either", true)]
+    [InlineData(0, "either", true)]
+    [InlineData(0, "failure", false)]
+    [InlineData(1, "success", false)]
+    public async Task Follow_up_observes_the_source_outcome_on_every_peer(int exit, string trigger, bool runs)
+    {
+        var (a, b, c, finish) = await FactoryAsync();
+        var source = await SubmitAsync(a, "Design");
+        var client = await a.CreateSessionClientAsync();
+        async Task<Guid> Follow(string title)
+        {
+            var response = await client.PostAsJsonAsync("/api/jobs", new
+            {
+                kind = "custom", title, prompt = title, dependsOn = new[] { source }, dependencyTrigger = trigger
+            });
+            response.EnsureSuccessStatusCode();
+            return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid();
+        }
+        var child = await Follow("Implement");
+        await Drive(() => JobOn(b, source)?.Status == JobStatus.Running && JobOn(c, child)?.Status == JobStatus.Blocked);
+        finish("Design", exit);
+        var expected = runs ? JobStatus.Running : JobStatus.Cancelled;
+        await Drive(() => new[] { a, b, c }.All(n => JobOn(n, child)?.Status == expected));
+        var late = await Follow("Review");
+        await Drive(() => JobOn(c, late)?.Status == expected);
+        if (runs)
+        {
+            finish("Implement", 0);
+            finish("Review", 0);
+            await Drive(() => JobOn(a, late)?.Status == JobStatus.Succeeded);
+        }
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public async Task Separate_success_and_failure_follow_ups_release_only_the_matching_job(int exit)
+    {
+        var (a, b, c, finish) = await FactoryAsync();
+        var source = await SubmitAsync(a, "Design");
+        var client = await a.CreateSessionClientAsync();
+        async Task<Guid> Create(string title, string trigger)
+        {
+            var response = await client.PostAsJsonAsync("/api/jobs", new
+            {
+                title, kind = "test", prompt = "Handle the outcome", dependsOn = new[] { source }, dependencyTrigger = trigger
+            });
+            response.EnsureSuccessStatusCode();
+            return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid();
+        }
+        var success = await Create("Implement", "success");
+        var failure = await Create("Review", "failure");
+        Assert.NotEqual(success, failure);
+        await Drive(() => JobOn(b, source)?.Status == JobStatus.Running &&
+            JobOn(c, success)?.Status == JobStatus.Blocked && JobOn(c, failure)?.Status == JobStatus.Blocked);
+        finish("Design", exit);
+        var (match, skip) = exit == 0 ? (success, failure) : (failure, success);
+        await Drive(() => new[] { a, b, c }.All(n =>
+            JobOn(n, match)?.Status == JobStatus.Running && JobOn(n, skip)?.Status == JobStatus.Cancelled));
+        finish(exit == 0 ? "Implement" : "Review", 0);
+        await Drive(() => JobOn(a, match)?.Status == JobStatus.Succeeded);
+        Assert.Equal(2, b.Services.GetRequiredService<FakeAgentRunner>().Runs.Count);
+    }
+
+    [Fact]
+    public async Task Follow_up_requires_one_source_and_a_known_trigger()
+    {
+        var a = new TestNode();
+        _nodes.Add(a);
+        var source = await SubmitAsync(a, "Design");
+        var client = await a.CreateSessionClientAsync();
+        async Task<HttpStatusCode> Post(string trigger, params Guid[] ids) =>
+            (await client.PostAsJsonAsync("/api/jobs", new { title = "Review", kind = "test", prompt = "Review",
+                dependsOn = ids, dependencyTrigger = trigger })).StatusCode;
+        Assert.Equal(HttpStatusCode.BadRequest, await Post("sometimes", source));
+        Assert.Equal(HttpStatusCode.BadRequest, await Post("either"));
+        Assert.Equal(HttpStatusCode.BadRequest, await Post("either", Guid.NewGuid()));
+        Assert.Equal(HttpStatusCode.BadRequest, await Post("failure", source, source));
+        var ids = new HashSet<Guid>();
+        foreach (var trigger in new[] { "either", "failure" })
+        {
+            var response = await client.PostAsJsonAsync("/api/jobs", new { title = "Review", kind = "test",
+                prompt = "Review", dependsOn = new[] { source }, dependencyTrigger = trigger });
+            response.EnsureSuccessStatusCode();
+            ids.Add((await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid());
+        }
+        Assert.Equal(2, ids.Count);
+        (await client.PostAsync($"/api/jobs/{source}/cancel", null)).EnsureSuccessStatusCode();
+        Assert.All(ids, id => Assert.Equal(JobStatus.Cancelled, JobOn(a, id)!.Status));
+    }
 
     // L2-032 AC1: B waits Blocked, and is queued within 1 s on every node when A succeeds.
     [Fact]

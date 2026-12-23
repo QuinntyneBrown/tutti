@@ -1,0 +1,6 @@
+@startuml
+!include <C4/C4_Container>
+Container(ui,"Editor","Angular")
+Container(api,"Node",".NET")
+Rel(ui,api,"Submit","HTTPS")
+@enduml

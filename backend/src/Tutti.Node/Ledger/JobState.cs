@@ -118,12 +118,27 @@ public sealed class EventOrder : IComparer<LedgerEvent>
 public sealed record DependencyOutcome(JobStatus Status, string? Reason, long Timestamp)
 {
     /// <summary>
+    /// L2-255: an explicit trigger matches one terminal outcome, excluding cancellation.
     /// L2-032: Cancelled with <c>dependency-failed: &lt;id&gt;</c> when a dependency is Failed or Cancelled (the earliest
     /// such change), Queued when every dependency is Succeeded (at the latest success), otherwise still undecided.
     /// </summary>
-    public static DependencyOutcome? Of(IReadOnlyList<Guid> dependsOn, Func<Guid, JobState?> lookup)
+    public static DependencyOutcome? Of(JobDraft draft, Func<Guid, JobState?> lookup)
     {
-        var states = dependsOn.Select(id => (Id: id, State: lookup(id))).ToList();
+        if (draft.DependencyTrigger is { } trigger)
+        {
+            var id = draft.DependsOn.Single();
+            var source = lookup(id);
+            if (source is null || !source.Status.IsTerminal()) return null;
+            var matches = source.Status switch
+            {
+                JobStatus.Succeeded => trigger is DependencyTrigger.Success or DependencyTrigger.Either,
+                JobStatus.Failed => trigger is DependencyTrigger.Failure or DependencyTrigger.Either,
+                _ => false,
+            };
+            return matches ? new(JobStatus.Queued, null, source.UpdatedTimestamp)
+                : new(JobStatus.Cancelled, $"Follow-up skipped because job {id} ended as {source.Status}.", source.UpdatedTimestamp);
+        }
+        var states = draft.DependsOn.Select(id => (Id: id, State: lookup(id))).ToList();
         var failed = states.Where(d => d.State?.Status is JobStatus.Failed or JobStatus.Cancelled)
             .OrderBy(d => d.State!.UpdatedTimestamp).ThenBy(d => d.Id).FirstOrDefault();
         if (failed.State is not null) return new(JobStatus.Cancelled, $"dependency-failed: {failed.Id}", failed.State.UpdatedTimestamp);

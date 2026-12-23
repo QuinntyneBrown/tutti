@@ -38,7 +38,7 @@ public static partial class JobDraftParser
     private static partial Regex ScpLikeUrl();
 
     private static readonly HashSet<string> Known =
-        ["kind", "title", "prompt", "repository", "requiredCapabilities", "priority", "dependsOn", "dedupKey", "maxAttempts", "pushBranch", "timeLimitSeconds", "output", "callback"];
+        ["kind", "title", "prompt", "repository", "requiredCapabilities", "priority", "dependsOn", "dependencyTrigger", "dedupKey", "maxAttempts", "pushBranch", "timeLimitSeconds", "output", "callback"];
 
     public static DraftValidation Parse(JsonElement root)
     {
@@ -88,6 +88,9 @@ public static partial class JobDraftParser
             Error(field, "Must be a job ID.");
             return null;
         });
+        var trigger = ParseEnum<DependencyTrigger>(root, "dependencyTrigger", required: false, Error);
+        if (trigger is not null && dependsOn.Count != 1)
+            Error("dependsOn", "Choose exactly one source job for a follow-up.");
         var dedupKey = ParseText(root, "dedupKey", MaxDedupKey, required: false, Error);
 
         var maxAttempts = 3;
@@ -188,6 +191,7 @@ public static partial class JobDraftParser
             RequiredCapabilities = capabilities.Select(c => c!).Distinct().ToArray(),
             Priority = priority,
             DependsOn = dependsOn.Select(d => d!.Value).Distinct().ToArray(),
+            DependencyTrigger = trigger,
             DedupKey = dedupKey,
             MaxAttempts = maxAttempts,
             PushBranch = pushBranch,

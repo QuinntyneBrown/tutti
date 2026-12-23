@@ -389,7 +389,7 @@ public sealed class LedgerStore(NodeDatabase database)
     private static JobState? Project(SqliteConnection connection, SqliteTransaction tx, Guid jobId)
     {
         var state = JobReducer.Reduce(ReadEvents(connection, tx, jobId),
-            job => DependencyOutcome.Of(job.Draft.DependsOn, id => ReadState(connection, tx, id)));
+            job => DependencyOutcome.Of(job.Draft, id => ReadState(connection, tx, id)));
         if (state is null) return null;
         state = Supersede(connection, tx, state);
         foreach (var dependency in state.Draft.DependsOn)

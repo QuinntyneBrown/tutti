@@ -3,6 +3,8 @@ namespace Tutti.Node.Jobs;
 /// <summary>The kinds of agent work a job can be (L2-020).</summary>
 public enum JobKind { Spec, Design, Implement, Test, Review, Custom }
 
+public enum DependencyTrigger { Success, Failure, Either }
+
 public enum JobPriority { Low, Normal, High }
 
 /// <summary>What the agent's answer is (L2-065): text, the default, or one JSON value.</summary>
@@ -30,6 +32,7 @@ public sealed record JobDraft
     public IReadOnlyList<string> RequiredCapabilities { get; init; } = [];
     public JobPriority Priority { get; init; } = JobPriority.Normal;
     public IReadOnlyList<Guid> DependsOn { get; init; } = [];
+    public DependencyTrigger? DependencyTrigger { get; init; }
     public string? DedupKey { get; init; }
     public int MaxAttempts { get; init; } = 3;
     public bool PushBranch { get; init; }

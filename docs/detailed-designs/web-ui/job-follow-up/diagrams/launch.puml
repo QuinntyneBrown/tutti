@@ -1,0 +1,8 @@
+@startuml
+actor Owner
+Owner -> JobDetail: Create a follow-up
+JobDetail -> Node: Source ID, outcome and prompt
+Node -> Ledger: Append creation events
+Ledger --> Node: Job status
+Node --> JobDetail: Track submitted work
+@enduml

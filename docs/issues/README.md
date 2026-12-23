@@ -354,4 +354,5 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 267 | [Restore peer eligibility when clock skew clears](267-clock-skew-recovery.md) | Slice | Completed |
 | 268 | [Share the create-tutti-jobs skill](268-create-tutti-jobs-skill.md) | Slice | Completed |
 | 269 | [Choose steps for a template run](269-template-steps.md) | Slice | Completed |
+| 270 | [Create a follow-up from job detail](270-job-follow-up.md) | Slice | Completed |
 | 271 | [Require relevant skills throughout Software Development](271-workflow-skills.md) | Slice | Completed |

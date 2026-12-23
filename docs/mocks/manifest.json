@@ -440,6 +440,11 @@
       "route": "/jobs/<id>",
       "states": [
         "default",
+        "job-follow-up",
+        "follow-up-success",
+        "follow-up-failure",
+        "follow-up-busy",
+        "follow-up-error",
         "web-app",
         "from-app",
         "loading",

@@ -1,0 +1,6 @@
+@startuml
+!include <C4/C4_Component>
+Component(ui,"JobDetail","Angular")
+Component(api,"JobSubmission",".NET")
+Rel(ui,api,"Submit JobDraft data")
+@enduml

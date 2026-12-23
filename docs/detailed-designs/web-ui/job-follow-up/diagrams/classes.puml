@@ -1,0 +1,5 @@
+@startuml
+class JobDetail
+class JobDraft
+JobDetail --> JobDraft : prepares
+@enduml
