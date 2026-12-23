@@ -1,4 +1,4 @@
-// Traces to: L2-025 AC1-AC6 (lease and job heartbeat)
+// Traces to: L2-025 AC1-AC7 (lease and job heartbeat)
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -145,6 +145,41 @@ public sealed class LeaseTests : IAsyncDisposable
         Assert.Equal("Lease expired - node Kofi's ThinkPad stopped responding", JobOn(a, id)!.Result?.Summary);
         Assert.Empty(EventsOn(a, id).OfType<JobRequeued>());
         Assert.Single(EventsOn(a, id).OfType<JobCompleted>());
+    }
+
+    // L2-025 AC7: prove a post-expiry heartbeat actually crosses the healed partition.
+    [Fact]
+    public async Task Late_heartbeat_after_final_lease_expiry_does_not_reopen_the_job()
+    {
+        var (a, b, c, stopped) = await FactoryAsync();
+        var id = await RunOnBThenCutItOff(a, b, maxAttempts: 1);
+        await Drive(() => JobOn(a, id)?.Status == JobStatus.Failed && JobOn(c, id)?.Status == JobStatus.Failed);
+        var expiry = Assert.Single(EventsOn(a, id).OfType<JobCompleted>());
+        var failed = JobOn(a, id)!;
+        Assert.Equal("Lease expired - node Kofi's ThinkPad stopped responding", failed.Result?.Summary);
+
+        await Drive(() => EventsOn(b, id).OfType<JobHeartbeat>().Any(h => h.Timestamp > expiry.Timestamp));
+        var late = EventsOn(b, id).OfType<JobHeartbeat>().First(h => h.Timestamp > expiry.Timestamp);
+        Assert.Equal(IdOf(b), late.Origin);
+        Assert.DoesNotContain(late, EventsOn(a, id));
+
+        _network.Heal();
+        await Drive(() => EventsOn(a, id).Contains(late) && EventsOn(c, id).Contains(late)
+            && EventsOn(b, id).OfType<JobCompleted>().Any(e => e.Timestamp == expiry.Timestamp));
+
+        foreach (var node in new[] { a, b, c })
+        {
+            var job = JobOn(node, id)!;
+            Assert.Equal(JobStatus.Failed, job.Status);
+            Assert.Equal(1, job.AttemptCount);
+            Assert.Equal(failed.CompletedAt, job.CompletedAt);
+            Assert.Equal(failed.Result?.Summary, job.Result?.Summary);
+            Assert.Equal(expiry.Timestamp, job.UpdatedTimestamp);
+            Assert.True(job.LastHeartbeatAt <= job.CompletedAt);
+            Assert.Single(EventsOn(node, id).OfType<JobCompleted>());
+            Assert.Empty(EventsOn(node, id).OfType<JobRequeued>());
+        }
+        await Drive(() => stopped.Task.IsCompleted);
     }
 
     // L2-025 AC4: the cut-off node learns its run was requeued, stops its agent within 5 s and throws away its result.

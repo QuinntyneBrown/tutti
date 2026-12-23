@@ -26,6 +26,22 @@ A computer can be unplugged, put to sleep or cut off in the middle of a job. Its
 | --- | --- | --- |
 | [`L2-025`](../../../specs/L2.md#l2-025-lease-and-job-heartbeat) | [`L1-009`](../../../specs/L1.md#l1-009-job-lifecycle-control-and-recovery) | AC1: an unplugged node's job returns to `Queued` with `attemptCount` incremented after 20 s and another node claims it. AC2: on the last attempt it fails with "Lease expired - node <name> stopped responding". AC3: exactly one `JobRequeued` factory-wide. AC4: the returning node stops its agent within 5 s and throws away its result. |
 
+### Late heartbeat on reconnect (L2-025 AC7)
+
+The isolated worker can write a heartbeat with a ledger timestamp later than the final failure. Replication retains that event. During ordered replay, the terminal state guard in `JobReducer` leaves the failure unchanged. Earlier heartbeats can fill in history before expiry, so compare the final update timestamp with the failure and check that the last accepted heartbeat precedes it.
+
+```mermaid
+sequenceDiagram
+    participant B as Isolated worker
+    participant A as Connected observers
+    A->>A: Fail last attempt on lease expiry
+    B->>B: Record a later heartbeat
+    B->>A: Replicate heartbeat after reconnect
+    A->>A: Keep failure and attempt count
+    A->>B: Replicate failure
+    B->>B: Stop run and retain failure
+```
+
 ## Diagrams
 
 ### Class structure
