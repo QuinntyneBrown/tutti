@@ -1,4 +1,4 @@
-// Traces to: L2-025 AC1-AC10 (lease and job heartbeat)
+// Traces to: L2-025 AC1-AC11 (lease and job heartbeat)
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -366,5 +366,41 @@ public sealed class LeaseTests : IAsyncDisposable
         Assert.Equal(JobStatus.Queued, JobOn(observer, id)!.Status);
         Assert.Equal(1, JobOn(observer, id)!.AttemptCount);
         Assert.Single(EventsOn(observer, id).OfType<JobRequeued>());
+    }
+
+    // L2-025 AC11: replication can fill a sequence gap after success is already visible.
+    [Fact]
+    public async Task Delayed_heartbeats_preserve_success_on_the_receiving_peer()
+    {
+        await using var node = new TestNode();
+        _ = node.Server;
+        var gate = node.Services.GetRequiredService<RemoteEventGate>();
+        var ledger = node.Services.GetRequiredService<LedgerStore>();
+        var job = Guid.NewGuid();
+        var sender = Guid.NewGuid();
+        var worker = Guid.NewGuid();
+        static string Snapshot(JobState? state) => JsonSerializer.Serialize(state, LedgerJson.Options);
+        static long Stamp(int seconds) => HybridTimestamp.Pack(1_700_000_000_000L + seconds * 1000, 0);
+        AdmitResult Receive(params LedgerEvent[] events) => gate.Admit(LedgerBatch.Parse(LedgerBatch.ToBytes(events))!);
+
+        var missing = new JobHeartbeat { JobId = job, Origin = worker, Sequence = 3, Timestamp = Stamp(7), Node = worker };
+        Assert.Equal(new AdmitResult(4, 0), Receive(
+            new JobCreated { JobId = job, Origin = sender, Sequence = 1, Timestamp = Stamp(0), Draft = new() { Title = "Add login", Prompt = "Add a login page" } },
+            new JobClaimed { JobId = job, Origin = worker, Sequence = 1, Timestamp = Stamp(1), Node = worker },
+            new JobStarted { JobId = job, Origin = worker, Sequence = 2, Timestamp = Stamp(2), Node = worker },
+            new JobCompleted { JobId = job, Origin = worker, Sequence = 4, Timestamp = Stamp(10), Node = worker,
+                Outcome = JobOutcome.Succeeded, Summary = "done", ExitCode = 0 }));
+        var completed = ledger.GetJob(job)!;
+        Assert.Equal(JobStatus.Succeeded, completed.Status);
+        Assert.Equal("done", completed.Result?.Summary);
+
+        Assert.Equal(new AdmitResult(1, 0), Receive(missing));
+        var expected = completed with { LastHeartbeatAt = HybridTimestamp.ToDateTime(missing.Timestamp) };
+        Assert.Equal(Snapshot(expected), Snapshot(ledger.GetJob(job)));
+
+        var late = missing with { Sequence = 5, Timestamp = Stamp(12) };
+        Assert.Equal(new AdmitResult(1, 0), Receive(late, missing));
+        Assert.Equal(Snapshot(expected), Snapshot(ledger.GetJob(job)));
+        Assert.Equal(new long[] { 3, 5 }, ledger.EventsFor(job).OfType<JobHeartbeat>().Select(h => h.Sequence).Order());
     }
 }
