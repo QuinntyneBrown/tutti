@@ -1,4 +1,4 @@
-// Traces to: L2-025 AC1-AC9 (lease and job heartbeat)
+// Traces to: L2-025 AC1-AC10 (lease and job heartbeat)
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -246,6 +246,45 @@ public sealed class LeaseTests : IAsyncDisposable
             Assert.DoesNotContain(EventsOn(node, id), e => e is JobRequeued or JobCompleted);
         }
         Assert.False(stopped.Task.IsCompleted);
+    }
+
+    // L2-025 AC10: one worker, two stale ledger streams, only one job still announced.
+    [Fact]
+    public async Task An_announcement_renews_only_the_listed_job_on_a_shared_worker()
+    {
+        var (a, b, c, _) = await FactoryAsync();
+        await SetAsync(b, new JsonObject { ["accepting"] = true, ["slots"] = 2 });
+        var listed = await SubmitAsync(a);
+        var omitted = await SubmitAsync(a);
+        var observers = new[] { a, c };
+        var worker = IdOf(b);
+        await Drive(() => observers.All(n => new[] { listed, omitted }.All(id =>
+            JobOn(n, id)?.Node == worker && EventsOn(n, id).OfType<JobHeartbeat>().Any())));
+
+        _network.Partition(["a", "c"], ["b"]);
+        var endpoint = new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, 47701);
+        var announcement = new Tutti.Node.Mesh.Announce("b", 1, endpoint, [], 2, 1, true, [listed], []);
+        for (var i = 0; i < 8; i++)
+        {
+            foreach (var observer in observers)
+                observer.Services.GetRequiredService<PeerTable>().Seen(worker, endpoint, announcement);
+            await Settle(4_000);
+        }
+
+        foreach (var observer in observers)
+        {
+            var active = JobOn(observer, listed)!;
+            Assert.Equal(JobStatus.Running, active.Status);
+            Assert.Equal(worker, active.Node);
+            Assert.Equal(0, active.AttemptCount);
+            Assert.Empty(EventsOn(observer, listed).OfType<JobRequeued>());
+
+            var recovered = JobOn(observer, omitted)!;
+            Assert.Equal(JobStatus.Queued, recovered.Status);
+            Assert.Equal("lease-expired", recovered.Reason);
+            Assert.Equal(1, recovered.AttemptCount);
+            Assert.Single(EventsOn(observer, omitted).OfType<JobRequeued>());
+        }
     }
 
     // L2-025 AC6: the ledger stalls but the worker still announces this exact job.
