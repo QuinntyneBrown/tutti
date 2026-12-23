@@ -1,6 +1,7 @@
 using Tutti.Node.Factory;
 using Tutti.Node.Jobs;
 using Tutti.Node.Ledger;
+using Tutti.Node.Mesh;
 using Tutti.Node.Presence;
 
 namespace Tutti.Node.Scheduling;
@@ -79,17 +80,21 @@ public sealed class LeaseMonitor(
                 // Otherwise silence from everyone can mean this observer itself is isolated.
                 if (known.Any(p => p.NodeId != node) &&
                     !_connectedSince.Any(pair => pair.Key != node && now - pair.Value >= CatchUp)) continue;
-                Expire(job, node, runner?.Name);
+                // Incompatible peers retain the rejected packet time even after going offline.
+                var announcementAge = runner?.ProtocolVersion == EnvelopeLayout.ProtocolVersion
+                    ? now - runner.LastSeen : (TimeSpan?)null;
+                Expire(job, node, runner, now - beat, announcementAge);
             }
             cursor = page.NextCursor;
         } while (cursor is not null);
     }
 
-    private void Expire(JobState job, Guid node, string? name)
+    private void Expire(JobState job, Guid node, Peer? runner, TimeSpan heartbeatAge, TimeSpan? announcementAge)
     {
         var lastAttempt = job.AttemptCount + 1 >= job.Draft.MaxAttempts;
         if (lastAttempt)
         {
+            var name = runner?.Name;
             var who = string.IsNullOrWhiteSpace(name) ? $"computer {node.ToString()[..8]}" : name;
             ledger.Record(new JobCompleted
             {
@@ -97,6 +102,9 @@ public sealed class LeaseMonitor(
             });
         }
         else ledger.Record(new JobRequeued { JobId = job.JobId, Node = node, Reason = Reason, ConsumesAttempt = true });
-        logger.LogWarning("Job {JobId}: lease of {Node} expired; {Action}", job.JobId, node, lastAttempt ? "failed" : "requeued");
+        logger.LogWarning("Job {JobId}: lease of {Node} expired; {Action} " +
+            "heartbeatAgeMs={HeartbeatAgeMs} announcementAgeMs={AnnouncementAgeMs} listsJob={ListsJob}",
+            job.JobId, node, lastAttempt ? "failed" : "requeued", (long)heartbeatAge.TotalMilliseconds,
+            (long?)announcementAge?.TotalMilliseconds, announcementAge.HasValue ? runner?.RunningJobs.Contains(job.JobId) : null);
     }
 }

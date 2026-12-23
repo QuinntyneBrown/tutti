@@ -35,6 +35,7 @@ alt attempts remain
 else last attempt
   m -> la : JobCompleted(Failed, "Lease expired - node B stopped responding")
 end
+m -> m : Log action, heartbeat and announcement ages (L2-025 AC8)
 note over wb : reconnects
 la -> wb : anti-entropy brings JobRequeued
 wb -> wb : OnJobChanged: not my run any more\nStopSuperseded: cancel the agent, record nothing

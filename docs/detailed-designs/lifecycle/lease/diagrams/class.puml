@@ -22,7 +22,7 @@ class LeaseMonitor {
   +Lease = 20 s
   +CheckEvery = 1 s
   +Check()
-  -Expire(job, node, name)
+  -Expire(job, node, runner, heartbeatAge, announcementAge)
 }
 class PeerTable {
   +Snapshot(): Peer[]

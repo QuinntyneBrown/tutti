@@ -1,4 +1,4 @@
-// Traces to: L2-025 AC1-AC7 (lease and job heartbeat)
+// Traces to: L2-025 AC1-AC8 (lease and job heartbeat)
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -134,17 +134,32 @@ public sealed class LeaseTests : IAsyncDisposable
     }
 
     // L2-025 AC2: on its last attempt the job fails, naming the node that stopped responding.
-    [Fact]
-    public async Task A_job_on_its_last_attempt_fails_when_its_lease_expires()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_job_on_its_last_attempt_fails_when_its_lease_expires(bool incompatible)
     {
         var (a, b, c, _) = await FactoryAsync();
         var id = await RunOnBThenCutItOff(a, b, maxAttempts: 1);
+        var observer = IdOf(a).CompareTo(IdOf(c)) < 0 ? a : c;
+        if (incompatible)
+        {
+            // AC8: a rejected datagram updates LastSeen without an authenticated announcement.
+            var peers = observer.Services.GetRequiredService<PeerTable>();
+            peers.Left(IdOf(b));
+            peers.Incompatible(IdOf(b), new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, 47701), 99);
+        }
 
         await Drive(() => JobOn(a, id)?.Status == JobStatus.Failed && JobOn(c, id)?.Status == JobStatus.Failed);
 
         Assert.Equal("Lease expired - node Kofi's ThinkPad stopped responding", JobOn(a, id)!.Result?.Summary);
         Assert.Empty(EventsOn(a, id).OfType<JobRequeued>());
         Assert.Single(EventsOn(a, id).OfType<JobCompleted>());
+        var prefix = $"Warning: Job {id}: lease of {IdOf(b)} expired; failed";
+        await Drive(() => observer.Logs.Messages.Any(m => m.StartsWith(prefix)));
+        var warning = Assert.Single(observer.Logs.Messages, m => m.StartsWith(prefix));
+        Assert.Contains("heartbeatAgeMs=", warning);
+        if (incompatible) Assert.Contains("announcementAgeMs=(null) listsJob=(null)", warning);
     }
 
     // L2-025 AC7: prove a post-expiry heartbeat actually crosses the healed partition.
@@ -247,7 +262,21 @@ public sealed class LeaseTests : IAsyncDisposable
             await Settle(4_000);
         }
         Assert.Equal(JobStatus.Running, JobOn(observer, id)!.Status);
+        var beat = JobOn(observer, id)!.LastHeartbeatAt!.Value;
+        var announced = peers.Snapshot().Single(p => p.NodeId == IdOf(b)).LastSeen;
         await Drive(() => JobOn(observer, id)?.Status == JobStatus.Queued);
         Assert.Single(EventsOn(observer, id).OfType<JobRequeued>());
+
+        // AC8: the last announcement arrived well after the ledger stalled.
+        var prefix = $"Warning: Job {id}: lease of {IdOf(b)} expired; requeued";
+        await Drive(() => observer.Logs.Messages.Any(m => m.StartsWith(prefix)));
+        var warning = Assert.Single(observer.Logs.Messages, m => m.StartsWith(prefix));
+        var ages = System.Text.RegularExpressions.Regex.Match(warning,
+            @"heartbeatAgeMs=(\d+) announcementAgeMs=(\d+) listsJob=True");
+        Assert.True(ages.Success, warning);
+        var heartbeatMs = long.Parse(ages.Groups[1].Value);
+        var announcementMs = long.Parse(ages.Groups[2].Value);
+        Assert.True(announcementMs > 20_000);
+        Assert.Equal((long)(announced - beat).TotalMilliseconds, heartbeatMs - announcementMs);
     }
 }
