@@ -35,3 +35,31 @@ test('manual diagnostics run just the pair and propagate failures', t => {
   assert.equal(result.stdout.match(/^HOST /gm)?.length, 1);
   assert.ok(result.stdout.includes(`FullyQualifiedName=${claim}|FullyQualifiedName=${rotation}`));
 });
+
+// L2-253 AC1, AC3
+test('default selects a fifth across all layers, with no fallback on failure', t => {
+  const r = run(t, [], 1);
+  assert.equal(r.status, 1);
+  assert.match(r.stdout, /371 of 1856/);
+  assert.doesNotMatch(r.stdout, /Tutti.slnx|tests\/\*\.test/);
+  for (const key of ['test-runner.test.mjs', 'SubmitJobTests', 'test:push', 'workflows.spec.ts'])
+    assert.ok(r.stdout.includes(key), r.stdout);
+});
+
+test('the broader integration suite remains available explicitly', t => {
+  const r = run(t, ['--full'], 0);
+  assert.equal(r.status, 0);
+  assert.match(r.stdout, /Tutti.slnx/);
+  assert.match(r.stdout, /tests\/\*\.test/);
+  assert.equal(r.stdout.match(/^HOST /gm)?.length, 4);
+});
+
+test('unknown suites fail instead of reporting an empty success', t => {
+  assert.notEqual(run(t, ['typo'], 0).status, 0);
+});
+
+test('empty test hosts cannot satisfy the pre-push count', t => {
+  const result = run(t, [], 0);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /Expected 371/);
+});

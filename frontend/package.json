@@ -8,6 +8,7 @@
     "build:components": "ng build components",
     "watch": "ng build tutti --watch --configuration development",
     "test": "node scripts/sync-tokens.mjs --check && ng test tutti --watch=false && ng test components --watch=false",
+    "test:push": "node scripts/sync-tokens.mjs --check && ng test tutti --watch=false --include \"**/app/{core,factory,jobs,settings}/**/*.spec.ts\"",
     "sync:tokens": "node scripts/sync-tokens.mjs",
     "e2e": "playwright install chromium && playwright test",
     "postinstall": "node scripts/build-monaco.mjs"
