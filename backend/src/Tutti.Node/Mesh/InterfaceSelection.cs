@@ -52,7 +52,8 @@ public static class InterfaceSelector
             var named = interfaces.FirstOrDefault(n =>
                 string.Equals(n.Name, configured.Trim(), StringComparison.OrdinalIgnoreCase)
                 || string.Equals(n.Id, configured.Trim(), StringComparison.OrdinalIgnoreCase));
-            if (named is null || named.IPv4 is null) return new InterfaceSelection(MeshModes.InterfaceNotFound, [], NotFoundError);
+            if (named is null || !named.IsUp || named.IPv4 is null)
+                return new InterfaceSelection(MeshModes.InterfaceNotFound, [], NotFoundError);
             return new InterfaceSelection(MeshModes.Connected, [new ChosenInterface(named.Name, named.IPv4, named.Index)]);
         }
 

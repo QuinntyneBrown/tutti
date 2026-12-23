@@ -56,6 +56,34 @@ public class InterfaceSelectionTests
         Assert.Equal(HttpStatusCode.OK, (await node.CreateClient().GetAsync("/api/ping")).StatusCode);
     }
 
+    // L2-010 AC4
+    [Fact]
+    public async Task A_disconnected_pinned_adapter_with_a_stale_address_keeps_the_API_available()
+    {
+        var down = WiFi with { IsUp = false };
+        await using var node = new TestNode().WithInterfaces(down, Ethernet).WithSetting("Tutti:Mesh:Interface", WiFi.Name);
+
+        var mesh = await Mesh(node);
+
+        Assert.Equal("interface-not-found", mesh.GetProperty("mode").GetString());
+        Assert.Empty(mesh.GetProperty("interfaces").EnumerateArray());
+        Assert.Equal(HttpStatusCode.OK, (await node.CreateClient().GetAsync("/api/ping")).StatusCode);
+    }
+
+    // L2-010 AC4
+    [Fact]
+    public void A_pinned_adapter_can_disappear_and_return_with_a_new_address()
+    {
+        var missing = InterfaceSelector.Select([Ethernet], WiFi.Id);
+        Assert.Equal(MeshModes.InterfaceNotFound, missing.Mode);
+        Assert.Empty(missing.Interfaces);
+
+        var restored = WiFi with { IPv4 = IPAddress.Parse("192.168.1.42") };
+        var selection = InterfaceSelector.Select([Ethernet, restored], WiFi.Id);
+        Assert.Equal(MeshModes.Connected, selection.Mode);
+        Assert.Equal(restored.IPv4, Assert.Single(selection.Interfaces).Address);
+    }
+
     // L2-010 AC3: with no usable interface the node runs isolated.
     [Fact]
     public async Task With_no_usable_interface_the_node_runs_isolated()

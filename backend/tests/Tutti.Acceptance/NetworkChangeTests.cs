@@ -47,11 +47,13 @@ public sealed class NetworkChangeTests : IAsyncDisposable
         }
     }
 
-    private async Task<(TestNode A, TestNode B)> PairAsync()
+    private async Task<(TestNode A, TestNode B)> PairAsync(bool enableLeaseExpiry = false)
     {
         var nodes = new[] { "a", "b" }.Select(name =>
         {
-            var node = new TestNode().OnNetwork(_network, _time, name).JoinFactory(Studio);
+            var node = new TestNode();
+            if (enableLeaseExpiry) node.WithSetting("Tutti:Lease:TimeoutSeconds", "20");
+            node.OnNetwork(_network, _time, name).JoinFactory(Studio);
             _nodes.Add(node);
             return node;
         }).ToArray();
@@ -147,7 +149,7 @@ public sealed class NetworkChangeTests : IAsyncDisposable
     [Fact]
     public async Task After_waking_from_sleep_the_node_rejoins_within_five_seconds_and_drops_its_requeued_run()
     {
-        var (a, b) = await PairAsync();
+        var (a, b) = await PairAsync(enableLeaseExpiry: true);
         var stopped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         await b.InstallFakeAgentAsync();
         b.Services.GetRequiredService<FakeAgentRunner>().Script = async (_, ct) =>

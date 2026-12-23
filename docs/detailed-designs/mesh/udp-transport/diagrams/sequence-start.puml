@@ -21,7 +21,7 @@ participant "INetworkInterfaces" as n
 h -> s : StartAsync
 s -> n : List()
 s -> sel : Select(list, Tutti:Mesh:Interface)
-alt configured name not found
+alt pinned adapter missing, down or without IPv4
   sel --> s : interface-not-found, "Network interface not found"
   s -> s : LogError(name, available names)
 else no usable interface

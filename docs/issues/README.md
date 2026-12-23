@@ -349,3 +349,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 262 | [Rejoin once after rapid Wi-Fi changes](262-rapid-wifi-rejoin.md) | Slice | Completed |
 | 263 | [Make automatic lease expiry optional and disabled by default](263-optional-lease-expiry.md) | Slice | Completed |
 | 264 | [Retry after a lost acknowledgement and intervening traffic](264-interleaved-retry.md) | Slice | Completed |
+| 265 | [Drop a disconnected pinned adapter](265-disconnected-adapter.md) | Slice | Completed |
