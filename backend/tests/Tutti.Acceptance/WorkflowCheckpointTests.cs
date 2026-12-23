@@ -45,7 +45,7 @@ public sealed partial class WorkflowTests
         Assert.Equal(3, other.MaxAttempts);
     }
 
-    // L2-113 AC1
+    // L2-113 AC1, AC9–11
     [Fact]
     public async Task GitHub_checkpoints_apply_to_every_software_development_card()
     {
@@ -75,6 +75,38 @@ public sealed partial class WorkflowTests
             Assert.Equal(2, parts.Length);
             policy ??= parts[0];
             Assert.Equal(policy, parts[0]);
+            Assert.Contains("every step", policy);
+            Assert.Contains("SKILL.md", policy);
+            Assert.Contains("completeness and quality over speed", policy);
+            Assert.Contains("checkpoint summary", policy);
+            Assert.Contains("missing required skill", policy);
+            Assert.Contains("implementing-issues", policy);
+            Assert.Contains("implementing-incrementally", policy);
+            foreach (var rule in new[] { "ATDD", "before production code", "expected failure",
+                "Playwright", "Page Object Model", "locators", "regression" })
+                Assert.Contains(rule, policy);
+            if (id is 7 or 10 or 11)
+            {
+                Assert.Contains("ATDD", parts[1]);
+                Assert.Contains("Playwright", parts[1]);
+                Assert.Contains("Page Object Model", parts[1]);
+            }
+            Assert.Contains(id switch
+            {
+                1 => "GitHub", 2 or 3 => "Magic Patterns", 4 => "engineering-requirements",
+                5 => "writing-html-mocks", 6 => "documentation", 7 => "writing-software-design-documents",
+                8 => "creating-issues-viewer", 9 => "estimating-designs", 10 => "creating-issues",
+                11 => "writing-feature-prompts", _ => "extracting-design-systems"
+            }, parts[1]);
+            if (id == 5)
+                foreach (var check in new[] { "Magic Patterns", "manifest.json", "check_mocks.py",
+                    "screenshot_mocks.py", "360", "768", "1280", "both themes", "keyboard" })
+                    Assert.Contains(check, parts[1]);
+            if (id == 11)
+            {
+                Assert.Contains("5000 characters", parts[1]);
+                Assert.True(policy.Length + "\n@task\n".Length + 5000 <= 8192);
+            }
             Assert.Contains("15 minutes", policy);
             Assert.Contains("before the next", policy);
             Assert.Contains("never force-push", policy, StringComparison.OrdinalIgnoreCase);
