@@ -1,0 +1,9 @@
+@startuml
+!include <C4/C4_Context>
+title Composing and running nested workflows
+Person(owner, "Owner", "Builds workflows and templates from jobs and workflows")
+System(tutti, "Tutti", "Validates, stores and coordinates parent and child workflow runs")
+System_Ext(peers, "Peer workers", "Execute released factory jobs")
+Rel(owner, tutti, "Adds jobs and workflows, binds inputs and follows runs")
+Rel(tutti, peers, "Replicates released factory jobs", "Encrypted mesh")
+@enduml

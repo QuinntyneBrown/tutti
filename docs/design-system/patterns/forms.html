@@ -132,6 +132,21 @@
       <p>Announce delivery status politely. Put Retry email beside a failure and keep Continue available. Show Continuing… during submission and keep the instructions visible on error. The card changes to Continued after confirmation.</p>
       <p><a href="../../mocks/pages/workflow-pauses/default.html">Inspector</a> · <a href="../../mocks/pages/workflow-pauses/email-setup.html">Email setup</a> · <a href="../../mocks/pages/workflow-pauses/parallel.html">Parallel pauses</a> · <a href="../../mocks/pages/workflow-pauses/failed.html">Delivery failure</a></p>
     </section>
+    <section class="ds-section" id="nested-workflows">
+      <h2><a href="#nested-workflows">Nested workflows</a></h2>
+      <p>Offer <strong>Workflow</strong> beside <strong>Job</strong>, <strong>Loop</strong> and <strong>Pause</strong> in the workflow bar for both new drafts and saved templates. Choosing it opens a searchable dialog listing saved templates and recent workflows. Selecting an item embeds its reusable definition as a workflow step card without starting work.</p>
+      <div class="ds-example"><div class="ds-example__canvas ds-example__canvas--stack">
+        <div class="workflow-nested">
+          <div class="workflow-nested__head">
+            <div><strong>Pause for Review</strong><span class="workflow-picker__meta">3 steps · 1 input</span></div>
+            <button type="button" class="btn btn--secondary btn--sm">Change workflow</button>
+          </div>
+          <label class="field"><span class="field__label">Issue</span><input class="input" value="{{releaseIssue}}"><span class="field__help">Required at launch. Insert a parent parameter or enter text.</span></label>
+        </div>
+      </div></div>
+      <p>Keep the embedded workflow summary, Change workflow button and nested parameter bindings inside the card inspector. Offer parent parameter tokens below nested inputs so authors can wire shared values into child workflows. In an active run, show the child run status on the card and provide View workflow once launched, with a Parent workflow link on the child run.</p>
+      <p><a href="../../mocks/pages/nested-workflows/default.html">Editor</a> · <a href="../../mocks/pages/nested-workflows/picker.html">Picker</a> · <a href="../../mocks/pages/nested-workflows/running.html">Running</a> · <a href="../../mocks/pages/nested-workflows/child-run.html">Child run</a></p>
+    </section>
     <section class="ds-section" id="schedule"><h2>Schedule for later</h2>
     <p>Keep the switch off for immediate launches. Reveal the start date, time and repeat choice together. Stack fields when they no longer fit. State the device time zone and name the weekday for weekly launches. Keep invalid entries editable and announce the error.</p>
     <div class="ds-example__canvas ds-example__canvas--stack"><div class="schedule-fields"><label class="switch"><input type="checkbox" role="switch" checked>Schedule for later</label><div class="schedule-fields__row"><label class="field"><span class="field__label">Start date</span><input class="input" type="date" value="2027-01-04"></label><label class="field"><span class="field__label">Start time</span><input class="input" type="time" value="09:00"></label><label class="field"><span class="field__label">Repeat</span><select class="select"><option>Once</option><option >Hourly</option><option selected>Weekly</option></select></label></div><p class="field__help">Weekly on Monday · America/Toronto</p></div></div>

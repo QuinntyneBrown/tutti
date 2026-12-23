@@ -22,6 +22,9 @@ export interface WorkflowCard {
   parameters?: WorkflowParameter[];
   loop?: WorkflowLoop;
   generation?: 'auto' | 'review';
+  workflow?: WorkflowDefinition;
+  templateId?: string;
+  workflowValues?: WorkflowParameterValue[];
   id: number;
   x: number;
   y: number;
@@ -32,14 +35,28 @@ export interface WorkflowCard {
   repository?: { url: string; ref?: string };
   pushBranch?: boolean;
 }
-export type WorkflowCardType = 'job' | 'loop' | 'pause';
+export type WorkflowCardType = 'job' | 'loop' | 'pause' | 'workflow';
 export function cardType(card: WorkflowCard): WorkflowCardType {
-  return card.kind === 'pause' ? 'pause' : card.loop ? 'loop' : 'job';
+  return card.kind === 'workflow'
+    ? 'workflow'
+    : card.kind === 'pause'
+      ? 'pause'
+      : card.loop
+        ? 'loop'
+        : 'job';
 }
 export interface WorkflowPause {
   cardId: number;
   status: 'Blocked' | 'Paused' | 'Continued' | 'Cancelled';
   email: 'Off' | 'Pending' | 'Sending' | 'Sent' | 'Failed' | 'Missing';
+}
+export interface WorkflowSubRun {
+  cardId: number;
+  runId: string;
+  status: string;
+  deferred?: boolean;
+  title?: string;
+  count?: number;
 }
 export interface WorkflowDefinition {
   localOnly?: boolean;
@@ -66,6 +83,9 @@ export interface WorkflowTaskBatch {
 export interface WorkflowRun {
   hasPendingWork?: boolean;
   pauses?: WorkflowPause[];
+  subRuns?: WorkflowSubRun[];
+  parentRunId?: string;
+  parentCardId?: number;
   source?: WorkflowDefinition;
   taskLists?: WorkflowTaskBatch[];
   count?: number;
@@ -78,8 +98,31 @@ export interface WorkflowRun {
 }
 
 export const MAX_CARDS = 32;
+export const MAX_NESTING_DEPTH = 4;
+export const MAX_TOTAL_CARDS = 128;
 export const CARD_WIDTH = 208;
 export const CARD_HEIGHT = 104;
+
+export function hasLoop(definition: WorkflowDefinition): boolean {
+  return definition.cards.some((c) => !!c.loop || (c.workflow ? hasLoop(c.workflow) : false));
+}
+
+export function nestedDepth(definition: WorkflowDefinition): number {
+  let max = 0;
+  for (const card of definition.cards) {
+    if (card.kind === 'workflow' && card.workflow)
+      max = Math.max(max, 1 + nestedDepth(card.workflow));
+  }
+  return max;
+}
+
+export function totalNestedCards(cards: WorkflowCard[]): number {
+  let count = cards.length;
+  for (const card of cards) {
+    if (card.kind === 'workflow' && card.workflow) count += totalNestedCards(card.workflow.cards);
+  }
+  return count;
+}
 
 export function newCard(id: number, x = 40, y = 60): WorkflowCard {
   return { id, x, y, prompt: '', title: '', kind: 'implement', after: [] };
@@ -135,6 +178,7 @@ export interface WorkflowTemplate {
 
 export interface WorkflowTemplateSummary {
   hasPauses?: boolean;
+  hasWorkflows?: boolean;
   id: string;
   revision: number;
   title: string;

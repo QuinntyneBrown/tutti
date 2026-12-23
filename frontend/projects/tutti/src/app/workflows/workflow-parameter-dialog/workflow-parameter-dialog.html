@@ -56,7 +56,13 @@
           @for (prompt of preview().prompts; track $index) {
             <div class="workflow-values__job">
               <strong
-                >{{ cards()[$index].kind === 'pause' ? 'Pause' : 'Job' }}
+                >{{
+                  cards()[$index].kind === 'workflow'
+                    ? 'Workflow'
+                    : cards()[$index].kind === 'pause'
+                      ? 'Pause'
+                      : 'Job'
+                }}
                 {{ cards()[$index].id }}</strong
               >
               <p>{{ prompt }}</p>

@@ -16,7 +16,7 @@
             <span class="templates__count"
               >{{ item.count }}
               {{
-                item.hasPauses
+                item.hasPauses || item.hasWorkflows
                   ? item.count === 1
                     ? 'step'
                     : 'steps'

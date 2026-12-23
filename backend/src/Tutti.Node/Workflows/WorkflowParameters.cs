@@ -72,8 +72,32 @@ internal static partial class WorkflowParameters
     public static void Validate(WorkflowDefinition definition)
     {
         var defaults = Defaults(definition);
-        if (defaults.Count == 0) return;
-        foreach (var card in definition.Cards) Expand(card, defaults, checkOnly: true);
+        foreach (var card in definition.Cards)
+        {
+            if (card.Kind == "workflow")
+            {
+                ValidateNestedBindings(card, defaults);
+                Validate(card.Workflow!);
+                continue;
+            }
+            if (defaults.Count > 0) ExpandText(card, card.Prompt, defaults, checkOnly: true);
+        }
+    }
+
+    private static void ValidateNestedBindings(WorkflowCard card, Dictionary<Key, string?> parentDefaults)
+    {
+        var childDefaults = Defaults(card.Workflow!);
+        var seen = new HashSet<Key>();
+        foreach (var binding in card.WorkflowValues ?? [])
+        {
+            if (binding?.Name is null || !childDefaults.ContainsKey(new(binding.CardId, binding.Name)))
+                throw new WorkflowException($"Workflow {card.Id} binds an unknown parameter.");
+            if (!seen.Add(new(binding.CardId, binding.Name)))
+                throw new WorkflowException($"Workflow {card.Id} binds {binding.Name} more than once.");
+            if (binding.Value is null || binding.Value.Length > JobDraftParser.MaxPrompt)
+                throw new WorkflowException($"Check the value of {binding.Name} in Workflow {card.Id}.");
+            if (parentDefaults.Count > 0) ExpandText(card, binding.Value, parentDefaults, checkOnly: true);
+        }
     }
 
     public static WorkflowDefinition Resolve(WorkflowDefinition definition, WorkflowParameterValue[]? values)
@@ -90,40 +114,63 @@ internal static partial class WorkflowParameters
                 throw new WorkflowException($"Check the value of {key.Name}.");
             bound[key] = input.Value;
         }
-        // Existing, unparameterized workflows may contain literal double braces.
-        if (bound.Count == 0) return definition;
         foreach (var (key, value) in bound)
             if (string.IsNullOrWhiteSpace(value))
                 throw new WorkflowException($"Enter a value for {key.Name}.");
 
-        return definition with
+        var hasNested = definition.Cards.Any(c => c.Kind == "workflow");
+        // Existing, unparameterized workflows without nested workflows may contain literal double braces.
+        if (bound.Count == 0 && !hasNested) return definition;
+
+        var changed = bound.Count > 0;
+        var resolvedCards = new WorkflowCard[definition.Cards.Length];
+        for (var i = 0; i < definition.Cards.Length; i++)
         {
-            Parameters = null,
-            Cards = definition.Cards.Select(c => c with { Prompt = Expand(c, bound), Parameters = null }).ToArray(),
-        };
+            var card = definition.Cards[i];
+            if (card.Kind == "workflow")
+            {
+                ValidateNestedBindings(card, bound);
+                var childValues = (card.WorkflowValues ?? [])
+                    .Select(v => v with { Value = bound.Count > 0 ? ExpandText(card, v.Value, bound) : v.Value })
+                    .Where(v => !string.IsNullOrWhiteSpace(v.Value))
+                    .ToArray();
+                WorkflowDefinition resolvedChild;
+                try { resolvedChild = Resolve(card.Workflow!, childValues.Length == 0 ? null : childValues); }
+                catch (WorkflowException ex) { throw new WorkflowException($"Workflow {card.Id}: {ex.Message}", ex.Conflict); }
+                if (!ReferenceEquals(resolvedChild, card.Workflow) || card.WorkflowValues is not null || card.Parameters is not null)
+                    changed = true;
+                resolvedCards[i] = card with { Workflow = resolvedChild, WorkflowValues = null, Parameters = null };
+            }
+            else
+            {
+                var prompt = bound.Count > 0 ? ExpandText(card, card.Prompt, bound) : card.Prompt;
+                resolvedCards[i] = card with { Prompt = prompt, Parameters = null };
+            }
+        }
+        return changed ? definition with { Parameters = null, Cards = resolvedCards } : definition;
     }
 
     // Match only the source text. Budget each insertion before copying it so repeated tokens
     // cannot produce an unbounded intermediate string, even with a very large supplied value.
-    private static string Expand(WorkflowCard card, Dictionary<Key, string?> values, bool checkOnly = false)
+    private static string ExpandText(WorkflowCard card, string text, Dictionary<Key, string?> values, bool checkOnly = false)
     {
         var result = new StringBuilder();
         var cursor = 0;
-        foreach (Match token in Reference().Matches(card.Prompt))
+        foreach (Match token in Reference().Matches(text))
         {
             if (!values.TryGetValue(Scope(card.Id, token), out var value))
                 throw new WorkflowException($"{Name()} has an unknown parameter.");
             if (checkOnly) continue;
             if (result.Length + token.Index - cursor + value!.Length > JobDraftParser.MaxPrompt)
                 throw TooLong();
-            result.Append(card.Prompt, cursor, token.Index - cursor).Append(value);
+            result.Append(text, cursor, token.Index - cursor).Append(value);
             cursor = token.Index + token.Length;
         }
-        if (cursor == 0) return card.Prompt;
-        if (result.Length + card.Prompt.Length - cursor > JobDraftParser.MaxPrompt) throw TooLong();
-        return result.Append(card.Prompt, cursor, card.Prompt.Length - cursor).ToString();
+        if (cursor == 0) return text;
+        if (result.Length + text.Length - cursor > JobDraftParser.MaxPrompt) throw TooLong();
+        return result.Append(text, cursor, text.Length - cursor).ToString();
 
-        string Name() => card.Kind == "pause" ? $"Pause {card.Id}" : $"Job {card.Id}";
+        string Name() => card.Kind == "pause" ? $"Pause {card.Id}" : card.Kind == "workflow" ? $"Workflow {card.Id}" : $"Job {card.Id}";
         WorkflowException TooLong() => new($"{Name()} exceeds 65,536 characters after inserting parameters.");
     }
 }

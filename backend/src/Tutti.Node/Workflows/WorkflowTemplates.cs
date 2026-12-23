@@ -8,7 +8,8 @@ namespace Tutti.Node.Workflows;
 
 public sealed record WorkflowTemplate(Guid Id, WorkflowDefinition Definition, int Revision);
 public sealed record WorkflowTemplateSummary(Guid Id, string Title, int Count, int Revision,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool HasPauses = false);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool HasPauses = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool HasWorkflows = false);
 
 /// <summary>Local definitions only. Template changes never record a ledger event (L2-091).</summary>
 public sealed class WorkflowTemplates(NodeDatabase database, CurrentFactory factory)
@@ -19,14 +20,15 @@ public sealed class WorkflowTemplates(NodeDatabase database, CurrentFactory fact
         using var cmd = connection.CreateCommand();
         cmd.CommandText = """
             SELECT id, json_extract(definition, '$.title'), json_array_length(definition, '$.cards'), revision,
-                EXISTS (SELECT 1 FROM json_each(definition, '$.cards') WHERE json_extract(value, '$.kind') = 'pause')
+                EXISTS (SELECT 1 FROM json_each(definition, '$.cards') WHERE json_extract(value, '$.kind') = 'pause'),
+                EXISTS (SELECT 1 FROM json_each(definition, '$.cards') WHERE json_extract(value, '$.kind') = 'workflow')
             FROM workflow_templates ORDER BY 2 COLLATE NOCASE, id;
             """;
         using var reader = cmd.ExecuteReader();
         var items = new List<WorkflowTemplateSummary>();
         while (reader.Read())
             items.Add(new(Guid.Parse(reader.GetString(0)), reader.GetString(1), reader.GetInt32(2),
-                reader.GetInt32(3), reader.GetBoolean(4)));
+                reader.GetInt32(3), reader.GetBoolean(4), reader.GetBoolean(5)));
         return items;
     }
 

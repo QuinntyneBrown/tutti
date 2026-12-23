@@ -10,8 +10,9 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
     WorkflowTasks tasks, WorkSchedules work, LedgerStore jobsStore, CurrentFactory factory, TimeProvider time, ILogger<WorkflowService> logger)
 {
     private readonly Lock _gate = new();
-    private long _lastPauseCheck = -1;
-    private bool _watchPauses = true;
+    private long _lastProgressCheck = -1;
+    private bool _watchProgress = true;
+    private bool _progressDirty = true;
 
     public WorkflowRun Start(WorkflowRequest request)
     {
@@ -50,7 +51,13 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
         lock (_gate)
         {
             var member = factory.Membership ?? throw new WorkflowException("Join a factory first.", conflict: true);
-            return tasks.Decide(member, id, cardId, approve);
+            var decided = tasks.Decide(member, id, cardId, approve);
+            if (decided)
+            {
+                _progressDirty = true;
+                _watchProgress = true;
+            }
+            return decided;
         }
     }
 
@@ -65,6 +72,9 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
             if (pause.Status == "Continued") return true;
             if (pause.Status != "Paused") throw new WorkflowException("This step is not paused.", conflict: true);
             Advance(member, run!, cardId);
+            _progressDirty = true;
+            _watchProgress = true;
+            if (run!.ParentRunId is Guid parentId) AdvanceAncestors(member, parentId);
             return true;
         }
     }
@@ -74,28 +84,37 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
         lock (_gate)
         {
             if (factory.Membership is not { } member) return;
-            // Recheck on the first tick after restart and whenever jobs change, even on a peer.
+            tasks.Process(member);
+            // Recheck on the first tick after restart, after local workflow decisions, and whenever jobs change.
             var version = jobsStore.Version;
-            if (_watchPauses && _lastPauseCheck != version)
+            if (_watchProgress && (_progressDirty || _lastProgressCheck != version))
             {
                 var complete = true;
-                var waiting = store.Waiting();
-                _watchPauses = waiting.Count != 0;
-                foreach (var id in waiting)
+                for (var pass = 0; pass <= WorkflowDefinition.MaxDepth + 1; pass++)
                 {
-                    try
+                    var waiting = store.Waiting();
+                    _watchProgress = waiting.Count != 0;
+                    var progressed = false;
+                    foreach (var id in waiting)
                     {
-                        if (store.Get(id) is { } run) Advance(member, run);
+                        try
+                        {
+                            if (store.Get(id) is { } run && Advance(member, run)) progressed = true;
+                        }
+                        catch (Exception ex)
+                        {
+                            complete = false;
+                            logger.LogWarning(ex, "Could not advance workflow {Id}", id);
+                        }
                     }
-                    catch (Exception ex)
-                    {
-                        complete = false;
-                        logger.LogWarning(ex, "Could not check pauses for workflow {Id}", id);
-                    }
+                    if (!progressed) break;
                 }
-                if (complete) _lastPauseCheck = version;
+                if (complete)
+                {
+                    _lastProgressCheck = jobsStore.Version;
+                    _progressDirty = false;
+                }
             }
-            tasks.Process(member);
             var now = time.GetUtcNow();
             foreach (var pending in work.Due(now))
             {
@@ -107,6 +126,17 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
                 try { Repeat(member, schedule, now); }
                 catch (Exception ex) { logger.LogWarning(ex, "Could not start a repeat of workflow {Id}", schedule.Id); }
             }
+        }
+    }
+
+    private void AdvanceAncestors(FactoryMembership member, Guid parentId)
+    {
+        var current = (Guid?)parentId;
+        for (var depth = 0; depth <= WorkflowDefinition.MaxDepth && current is Guid id; depth++)
+        {
+            if (store.Get(id) is not { } run) break;
+            if (!Advance(member, run)) break;
+            current = run.ParentRunId;
         }
     }
 
@@ -171,36 +201,45 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
         IReadOnlyList<WorkflowStep> plan, WorkflowSchedule? schedule, WorkflowRun? original = null,
         WorkflowDefinition? source = null, PendingWork? pending = null)
     {
-        var selected = definition.Cards.Select(c => c.Id).ToHashSet();
-        var jobs = plan.Where(s => s.Draft is not null && selected.Contains(s.Card.Id))
-            .Select(s => new WorkflowJob(s.Card.Id, Guid.NewGuid(), "Blocked", Deferred: true)).ToArray();
-        var pauses = definition.Cards.Where(c => c.Kind == "pause")
-            .Select(c => new WorkflowPause(c.Id, "Blocked", c.EmailWhenPaused == true ? "Pending" : "Off")).ToArray();
-        var run = new WorkflowRun(id, definition, now, jobs, schedule, Source: source,
-            Pauses: pauses.Length == 0 ? null : pauses);
+        var run = WorkflowProgress.Initial(id, definition, now, plan, schedule, source);
         Advance(member, run, initial: plan, original: original, pending: pending);
     }
 
-    private void Advance(FactoryMembership member, WorkflowRun run, int? continued = null,
+    private bool Advance(FactoryMembership member, WorkflowRun run, int? continued = null,
         IReadOnlyList<WorkflowStep>? initial = null, WorkflowRun? original = null, PendingWork? pending = null)
     {
         if (run.Schedule is { } loop && loop.Id != run.Id) original ??= store.Get(loop.Id);
         var plan = initial ?? (original ?? run).Definition.Plan();
-        var (updated, events) = WorkflowProgress.Advance(run, plan, original, continued);
-        if (initial is null && updated.Jobs.SequenceEqual(run.Jobs) && updated.Pauses!.SequenceEqual(run.Pauses!)) return;
+        var (updated, events, createdRuns) = WorkflowProgress.Advance(
+            run, plan, original, time.GetUtcNow(), store.TerminalJobs, continued);
+        var subDrift = initial is null && store.SubRunStatusDrifted(run.Id, updated.SubRuns);
+        if (initial is null && !subDrift && createdRuns.Count == 0 && events.Count == 0 &&
+            updated.Jobs.SequenceEqual(run.Jobs) &&
+            (updated.Pauses ?? []).SequenceEqual(run.Pauses ?? []) &&
+            (updated.SubRuns ?? []).SequenceEqual(run.SubRuns ?? []))
+            return false;
 
+        var emitted = events.Select(e => e.JobId).ToHashSet();
         ledger.RecordBatch(events, (connection, tx) =>
         {
             if (factory.Membership != member) throw new WorkflowException("Factory membership changed.", conflict: true);
             store.Save(connection, tx, updated, create: initial is not null);
-            WorkflowTaskStore.Register(connection, tx, updated, events.Select(e => e.JobId).ToHashSet());
+            WorkflowTaskStore.Register(connection, tx, updated, emitted);
+            foreach (var child in createdRuns)
+            {
+                store.Save(connection, tx, child, create: true);
+                WorkflowTaskStore.Register(connection, tx, child, emitted);
+            }
             pending?.Advance(connection, tx, run.CreatedAt, run.Id);
             if (initial is not null && run.Schedule is { } schedule) WorkflowSchedules.Save(connection, tx, schedule);
         });
-        if (updated.Pauses is not null)
+        if (updated.Pauses is not null || updated.SubRuns is not null || createdRuns.Count > 0)
         {
-            _watchPauses = true;
-            if (updated.Pauses.Any(p => p.Status == "Paused" && p.Email == "Pending")) notifications.Wake();
+            _watchProgress = true;
+            _progressDirty = true;
+            if (new[] { updated }.Concat(createdRuns).Any(r => r.Pauses?.Any(p => p.Status == "Paused" && p.Email == "Pending") == true))
+                notifications.Wake();
         }
+        return true;
     }
 }

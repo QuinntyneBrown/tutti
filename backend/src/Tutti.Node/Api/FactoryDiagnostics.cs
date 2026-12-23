@@ -116,36 +116,57 @@ public sealed class FactoryDiagnostics(CurrentFactory factory, CurrentNode node,
 
     public object Preview(Workflows.WorkflowDefinition definition)
     {
-        var machines = definition.LocalOnly ? Computers([]) : Computers();
+        var allMachines = Computers();
+        var localMachines = Computers([]);
+        var collected = new List<(int Id, string Title, int[] After, JobDraft Draft, bool LocalOnly)>();
 
-        var cards = definition.Plan().Where(step => step.Draft is not null).Select(step =>
+        void Flatten(Workflows.WorkflowDefinition current, bool parentLocal, string? parentAgent, string prefix, int[] inheritedAfter)
         {
-            var draft = step.Draft!;
+            var effective = current.Effective(parentLocal, parentAgent);
+            foreach (var step in effective.Plan())
+            {
+                var after = step.Card.After.Length > 0 ? step.Card.After : inheritedAfter;
+                var label = string.IsNullOrEmpty(prefix) ? step.Card.Title : $"{prefix} · {step.Card.Title}";
+                if (step.Card.Kind == "workflow")
+                {
+                    Flatten(step.Card.Workflow!, effective.LocalOnly, effective.RequiredAgent, label, after);
+                    continue;
+                }
+                if (step.Draft is null) continue;
+                collected.Add((step.Card.Id, label, after, step.Draft, effective.LocalOnly));
+            }
+        }
+
+        Flatten(definition, definition.LocalOnly, definition.RequiredAgent, "", []);
+
+        var cards = collected.Select(item =>
+        {
+            var machines = item.LocalOnly ? localMachines : allMachines;
             var matrix = machines.Select(c => new
             {
                 c.Id,
                 c.Name,
-                reason = c.Reason(draft),
-                missing = Eligibility.Missing(draft, c.Capabilities)
+                reason = c.Reason(item.Draft),
+                missing = Eligibility.Missing(item.Draft, c.Capabilities)
             }).ToArray();
             return new
             {
-                step.Card.Id,
-                step.Card.Title,
-                step.Card.After,
+                item.Id,
+                item.Title,
+                item.After,
                 matrix,
-                access = draft.Repository is null ? "workspace-unverified" : "repository-unverified"
+                access = item.Draft.Repository is null ? "workspace-unverified" : "repository-unverified"
             };
         }).ToArray();
         // Match independent steps to free slots, moving earlier choices to fit specialized work.
-        var assignments = machines.ToDictionary(m => m.Id, _ => new List<int>());
+        var assignments = allMachines.ToDictionary(m => m.Id, _ => new List<int>());
         bool Place(int index, HashSet<Guid> seen)
         {
             foreach (var option in cards[index].matrix.Where(x => x.reason == "ready"))
             {
                 if (!seen.Add(option.Id)) continue;
                 var jobs = assignments[option.Id];
-                if (jobs.Count < machines.First(m => m.Id == option.Id).Free)
+                if (jobs.Count < allMachines.First(m => m.Id == option.Id).Free)
                 {
                     jobs.Add(index);
                     return true;

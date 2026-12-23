@@ -862,6 +862,35 @@
       "requirements": [
         "L2-260"
       ]
+    },
+    {
+      "id": "nested-workflows",
+      "kind": "page",
+      "title": "Nested workflows",
+      "route": "/workflows/new and /workflows/:id",
+      "opens_from": "workflows",
+      "states": [
+        "default",
+        "picker",
+        "picker-loading",
+        "picker-empty",
+        "picker-error",
+        "invalid",
+        "running",
+        "paused",
+        "child-run",
+        "failed"
+      ],
+      "not_applicable": {
+        "empty": "Covered by picker-empty; an empty editor offers Add the first job and Add a workflow.",
+        "loading": "Covered by picker-loading and the existing workflows/loading state.",
+        "error": "Covered by picker-error and the existing workflows/error state."
+      },
+      "requirements": [
+        "L2-261",
+        "L2-090",
+        "L2-091"
+      ]
     }
   ]
 }

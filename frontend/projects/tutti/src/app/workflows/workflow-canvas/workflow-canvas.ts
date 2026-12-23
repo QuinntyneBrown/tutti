@@ -78,6 +78,7 @@ export class WorkflowCanvas {
     const run = this.run();
     const states = new Map<number, string>(run?.jobs.map((job) => [job.cardId, job.status]));
     for (const pause of run?.pauses ?? []) states.set(pause.cardId, pause.status);
+    for (const sub of run?.subRuns ?? []) states.set(sub.cardId, sub.status);
     return states;
   });
   protected readonly width = computed(() =>
@@ -220,7 +221,7 @@ export class WorkflowCanvas {
     e.preventDefault();
     const point = this.point(e);
     const type = e.dataTransfer.getData('application/x-tutti-job');
-    if (type !== 'loop' && type !== 'job' && type !== 'pause') return;
+    if (type !== 'loop' && type !== 'job' && type !== 'pause' && type !== 'workflow') return;
     this.add.emit({
       x: point.x - CARD_WIDTH / 2,
       y: point.y - CARD_HEIGHT / 2,

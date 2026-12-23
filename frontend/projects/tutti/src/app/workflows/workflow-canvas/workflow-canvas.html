@@ -25,6 +25,7 @@
   </svg>
   @for (card of cards(); track card.id) {
     @let pause = card.kind === 'pause';
+    @let nested = card.kind === 'workflow';
     <div
       class="workflow-card"
       [class.workflow-card--selected]="selected() === card.id"
@@ -47,7 +48,14 @@
           class="workflow-card__label"
           [class.workflow-card__label--paused]="status().get(card.id) === 'Paused'"
         >
-          @if (pause) {
+          @if (nested) {
+            <tutti-icon name="workflow" />Workflow {{ card.id }}
+            @if (!run() && card.workflow?.cards?.length; as stepCount) {
+              <span class="workflow-card__time"
+                >· {{ stepCount }} {{ stepCount === 1 ? 'step' : 'steps' }}</span
+              >
+            }
+          } @else if (pause) {
             <tutti-icon name="pause" />Pause {{ card.id }}
           } @else if (card.loop; as loop) {
             <tutti-icon name="clock" />Loop {{ card.id }}
@@ -67,9 +75,11 @@
           }
         </span>
         <span class="workflow-card__text">{{
-          pause
-            ? card.prompt.trim() || 'Add instructions'
-            : card.title || card.prompt.trim() || 'Add a prompt'
+          nested
+            ? card.title || card.workflow?.title || 'Workflow ' + card.id
+            : pause
+              ? card.prompt.trim() || 'Add instructions'
+              : card.title || card.prompt.trim() || 'Add a prompt'
         }}</span>
       </button>
       @if (!run()) {

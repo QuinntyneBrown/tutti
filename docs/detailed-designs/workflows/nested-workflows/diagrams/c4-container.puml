@@ -1,0 +1,15 @@
+@startuml
+!include <C4/C4_Container>
+title Nested workflows on the originating computer
+Person(owner, "Owner")
+System_Boundary(tutti, "Tutti") {
+  Container(ui, "Web app", "Angular", "Workflow editor, picker dialog and run view")
+  Container(node, "Originating node", "ASP.NET Core", "Validates trees, resolves parameters and advances child runs")
+  ContainerDb(db, "Local database", "SQLite", "Templates, parent and child runs, sub-runs and job ledger")
+}
+System_Ext(peers, "Peer workers")
+Rel(owner, ui, "Composes and follows runs")
+Rel(ui, node, "Owner API requests", "HTTPS")
+Rel(node, db, "Commits runs, sub-runs and job events")
+Rel(node, peers, "Replicates factory jobs only", "Mesh")
+@enduml

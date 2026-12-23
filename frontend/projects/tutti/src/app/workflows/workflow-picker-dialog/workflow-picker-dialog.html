@@ -1,0 +1,95 @@
+<tutti-dialog
+  [heading]="replacing() ? 'Change workflow' : 'Add workflow'"
+  [open]="open()"
+  [busy]="busy()"
+  (closed)="close()"
+>
+  @if (open()) {
+    <div class="workflow-picker">
+      @if (loading()) {
+        <div class="workflow-picker__group" aria-busy="true">
+          <tutti-skeleton width="fill" />
+          <tutti-skeleton width="fill" />
+        </div>
+      } @else if (error() && empty()) {
+        <p class="workflow-picker__error" role="alert">{{ error() }}</p>
+        <div>
+          <button tutti-button (click)="load()">Try again</button>
+        </div>
+      } @else if (empty()) {
+        <p class="workflow-picker__muted">
+          No saved templates or workflows yet. Save a template or run a workflow first.
+        </p>
+      } @else {
+        @if (error()) {
+          <p class="workflow-picker__error" role="alert">{{ error() }}</p>
+        }
+        <tutti-form-field label="Search workflows">
+          <tutti-text-field
+            [value]="query()"
+            (valueChange)="query.set($event)"
+            placeholder="Filter templates and workflows"
+            [readonly]="busy()"
+          />
+        </tutti-form-field>
+        @if (noMatches()) {
+          <p class="workflow-picker__muted">No matching workflows.</p>
+        }
+        @if (filteredTemplates().length) {
+          <section class="workflow-picker__group" aria-label="Templates">
+            <h3 class="workflow-picker__heading">Templates</h3>
+            @for (item of filteredTemplates(); track item.id) {
+              <button
+                type="button"
+                class="workflow-picker__option"
+                [disabled]="busy()"
+                (click)="pickTemplate(item)"
+              >
+                <span class="workflow-picker__title">
+                  <strong>{{ item.title }}</strong>
+                  <span class="workflow-picker__meta">
+                    {{ item.count }}
+                    {{
+                      item.hasPauses || item.hasWorkflows
+                        ? item.count === 1
+                          ? 'step'
+                          : 'steps'
+                        : item.count === 1
+                          ? 'job'
+                          : 'jobs'
+                    }}
+                  </span>
+                </span>
+                <span class="workflow-picker__action">{{ replacing() ? 'Choose' : 'Add' }}</span>
+              </button>
+            }
+          </section>
+        }
+        @if (filteredRuns().length) {
+          <section class="workflow-picker__group" aria-label="Recent workflows">
+            <h3 class="workflow-picker__heading">Recent workflows</h3>
+            @for (item of filteredRuns(); track item.id) {
+              <button
+                type="button"
+                class="workflow-picker__option"
+                [disabled]="busy()"
+                (click)="pickRun(item)"
+              >
+                <span class="workflow-picker__title">
+                  <strong>{{ item.title }}</strong>
+                  <span class="workflow-picker__meta">
+                    {{ item.count }} {{ item.count === 1 ? 'job' : 'jobs' }} · {{ item.status }}
+                  </span>
+                </span>
+                <span class="workflow-picker__action">{{ replacing() ? 'Choose' : 'Add' }}</span>
+              </button>
+            }
+          </section>
+        }
+      }
+    </div>
+  }
+  <button tutti-button tuttiDialogFooter variant="ghost" [disabled]="busy()" (click)="close()">
+    Cancel
+  </button>
+</tutti-dialog>

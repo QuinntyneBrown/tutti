@@ -1,0 +1,52 @@
+@startuml
+title Execute and advance a nested workflow
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam rectangle {
+  BorderColor #344054
+  FontColor #101828
+}
+skinparam package {
+  BorderColor #667085
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+actor Owner
+box "Frontend — Tutti web app" #E0F2FE
+  participant WorkflowPage
+end box
+box "Backend — Tutti API" #D1FADF
+  participant WorkflowEndpoints
+end box
+box "Backend — Workflow services" #ECFDF3
+  participant WorkflowService
+  participant WorkflowParameters
+  participant WorkflowProgress
+end box
+box "Backend — Infrastructure" #FFF4E5
+  participant LocalLedger
+  participant SQLite
+end box
+Owner -> WorkflowPage : Run workflow
+WorkflowPage -> WorkflowEndpoints : POST /api/workflows
+WorkflowEndpoints -> WorkflowService : Check owner and membership
+WorkflowService -> WorkflowParameters : Resolve parent and nested values (L2-261 AC2)
+WorkflowService -> WorkflowProgress : Plan and validate tree bounds (L2-261 AC3)
+WorkflowService -> LocalLedger : Record initial jobs and root child runs
+LocalLedger -> SQLite : Commit parent run, sub-runs and jobs atomically (L2-261 AC4)
+WorkflowService --> WorkflowPage : 202 and parent run ID
+... Predecessor job finishes on a worker ...
+WorkflowService -> WorkflowProgress : Advance parent on tick
+WorkflowService -> LocalLedger : Create linked child run with predecessor IDs
+LocalLedger -> SQLite : Commit child run and initial jobs
+... Child run completes (jobs, pauses, tasks) ...
+WorkflowService -> WorkflowProgress : Advance parent on tick
+alt child succeeded
+  WorkflowService -> LocalLedger : Release downstream steps with child leaf job IDs (L2-261 AC4)
+else child failed or cancelled
+  WorkflowService -> SQLite : Cancel waiting descendants
+end
+@enduml

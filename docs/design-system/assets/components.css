@@ -1329,6 +1329,17 @@ a.clients__name:hover, button.clients__name:hover { text-decoration: underline; 
 .workflow-pause__email a { color: inherit; text-decoration: underline; }
 .workflow-card__label [data-paused], .workflow__row > .icon--paused { color: var(--color-warning-fg); }
 
+/* Nested workflows, L2-261. */
+.workflow-nested { display: grid; gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--color-border-default); border-radius: var(--radius-md); background: var(--color-bg-subtle); font: var(--text-body-sm); overflow-wrap: anywhere; }
+.workflow-nested__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.workflow-nested__inputs { display: grid; gap: var(--space-3); }
+.workflow-picker { display: grid; gap: var(--space-4); min-width: 0; }
+.workflow-picker__group { display: grid; gap: var(--space-2); }
+.workflow-picker__heading { margin: 0; font: var(--text-caption); color: var(--color-fg-muted); text-transform: uppercase; letter-spacing: var(--letter-spacing-wide); }
+.workflow-picker__option { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); width: 100%; min-height: var(--target-min); padding: var(--space-3) var(--space-4); border: 1px solid var(--color-border-default); border-radius: var(--radius-md); background: var(--color-bg-surface); color: var(--color-fg-default); text-align: left; text-decoration: none; font: var(--text-body-sm); cursor: pointer; }
+.workflow-picker__option:hover, .workflow-picker__option[data-state="hover"] { border-color: var(--color-border-strong); background: var(--color-bg-subtle); }
+.workflow-picker__meta { display: block; font: var(--text-caption); color: var(--color-fg-muted); }
+
 /* Long workflow inputs */
 .brief { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
 .brief__open { float: right; font: var(--text-caption); color: var(--color-fg-muted); }

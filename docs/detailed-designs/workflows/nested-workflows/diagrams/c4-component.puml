@@ -1,0 +1,23 @@
+@startuml
+!include <C4/C4_Component>
+title Nested workflow components
+Container_Boundary(node, "Tutti.Node") {
+  Component(api, "WorkflowEndpoints", "Owner API")
+  Component(files, "WorkflowFileEndpoints", "Upload and download")
+  Component(diag, "FactoryDiagnostics", "Readiness preview")
+  Component(templates, "WorkflowTemplates", "Saved template store")
+  Component(service, "WorkflowService", "Start, advance and tick")
+  Component(params, "WorkflowParameters", "Recursive validation and expansion")
+  Component(progress, "WorkflowProgress", "Resolves jobs, pauses and sub-runs")
+  Component(store, "WorkflowStore", "Projects runs and sub-run states")
+  Component(ledger, "LocalLedger", "Atomic batch commits")
+}
+Rel(api, templates, "Reads and saves templates")
+Rel(api, service, "Starts runs and acts on pauses or tasks")
+Rel(files, params, "Validates nested definitions")
+Rel(diag, progress, "Inspects nested drafts")
+Rel(service, params, "Resolves nested parameters")
+Rel(service, progress, "Advances parent and child runs")
+Rel(service, ledger, "Commits child runs and jobs atomically")
+Rel(service, store, "Loads waiting runs and saves projections")
+@enduml

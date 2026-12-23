@@ -1,0 +1,49 @@
+@startuml
+title Nested workflow structure
+hide empty members
+class WorkflowDefinition {
+  +string Title
+  +bool LocalOnly
+  +string? RequiredAgent
+  +WorkflowParameter[]? Parameters
+  +Plan(depth, totalCards)
+}
+class WorkflowCard {
+  +int Id
+  +string Kind
+  +string Title
+  +string Prompt
+  +int[] After
+  +Guid? TemplateId
+  +WorkflowDefinition? Workflow
+  +WorkflowParameterValue[]? WorkflowValues
+}
+class WorkflowRun {
+  +Guid Id
+  +Guid? ParentRunId
+  +int? ParentCardId
+  +string Status
+  +bool HasPendingWork
+}
+class WorkflowSubRun {
+  +int CardId
+  +Guid RunId
+  +string Status
+  +bool Deferred
+}
+class WorkflowService {
+  +Start(request)
+  +Continue(id, cardId)
+  +Decide(id, cardId, approve)
+  +Tick()
+}
+class WorkflowProgress {
+  +Advance()
+}
+WorkflowDefinition "1" *-- "1..32" WorkflowCard
+WorkflowCard "0..1" o-- "0..1" WorkflowDefinition : embeds
+WorkflowRun *-- WorkflowDefinition
+WorkflowRun "1" *-- "*" WorkflowSubRun
+WorkflowSubRun --> WorkflowRun : childRunId
+WorkflowService ..> WorkflowProgress : resolves
+@enduml

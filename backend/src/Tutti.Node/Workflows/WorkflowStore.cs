@@ -8,36 +8,46 @@ namespace Tutti.Node.Workflows;
 public sealed record WorkflowJob(int CardId, Guid JobId, string Status = "Queued",
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Deferred = false);
 public sealed record WorkflowPause(int CardId, string Status, string Email);
+public sealed record WorkflowSubRun(int CardId, Guid RunId, string Status,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Deferred = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Title = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int Count = 0);
 public sealed record WorkflowSummary(Guid Id, string Title, DateTimeOffset CreatedAt, int Count, string Status,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool HasPauses = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool HasPendingWork = false);
 public sealed record WorkflowRun(Guid Id, WorkflowDefinition Definition, DateTimeOffset CreatedAt, WorkflowJob[] Jobs,
     WorkflowSchedule? Schedule = null, WorkflowTaskBatch[]? TaskLists = null, WorkflowDefinition? Source = null,
-    WorkflowPause[]? Pauses = null)
+    WorkflowPause[]? Pauses = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkflowSubRun[]? SubRuns = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? ParentRunId = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? ParentCardId = null)
 {
     private IEnumerable<WorkflowTaskItem> Children =>
         (TaskLists ?? []).SelectMany(b => b.Jobs).Where(t => t.JobId is not null);
     // A failed branch can mask another branch that is still running in the summary.
     private IEnumerable<string> States => Jobs.Select(j => j.Status)
-        .Concat((TaskLists ?? []).SelectMany(b => b.Outcomes())).Concat((Pauses ?? []).Select(p => p.Status));
+        .Concat((TaskLists ?? []).SelectMany(b => b.Outcomes()))
+        .Concat((Pauses ?? []).Select(p => p.Status))
+        .Concat((SubRuns ?? []).Select(s => s.Status));
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool HasPendingWork => States.Any(WorkflowStore.Pending);
 
-    public int Count => Jobs.Length + Children.Count();
+    public int Count => Jobs.Length + Children.Count() + (SubRuns ?? []).Sum(s => s.Count);
     public string Status => WorkflowStore.StatusOf(States);
 }
 
 /// <summary>Local run definitions with job statuses read from the current ledger projection (L2-090).</summary>
 public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules schedules, WorkflowTaskStore tasks)
 {
-    internal static bool Pending(string state) => state is "Queued" or "Blocked" or "Running" or "Paused" or "Waiting" or "Review";
+    internal static bool Pending(string state) =>
+        state is "Queued" or "Blocked" or "Running" or "Paused" or "Waiting" or "Review" or "Needs review";
 
     public static string StatusOf(IEnumerable<string> statuses)
     {
         var states = statuses.ToHashSet();
         if (states.Contains("Failed")) return "Failed";
         if (states.Contains("Paused")) return "Paused";
-        if (states.Contains("Review")) return "Needs review";
+        if (states.Overlaps(["Review", "Needs review"])) return "Needs review";
         if (states.Contains("Running")) return "Running";
         if (states.Overlaps(["Queued", "Blocked", "Waiting"])) return "Queued";
         return states.Contains("Cancelled") ? "Cancelled" : "Succeeded";
@@ -48,8 +58,8 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
         using var cmd = connection.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText = create ? """
-            INSERT INTO workflow_runs (id, title, created_at, definition, jobs, loop_id, source)
-            VALUES ($id, $title, $created, $definition, $jobs, $loop, $source);
+            INSERT INTO workflow_runs (id, title, created_at, definition, jobs, loop_id, source, parent_run_id, parent_card_id)
+            VALUES ($id, $title, $created, $definition, $jobs, $loop, $source, $parentRun, $parentCard);
             """ : "UPDATE workflow_runs SET jobs = $jobs WHERE id = $id;";
         cmd.Parameters.AddWithValue("$id", run.Id.ToString());
         if (create)
@@ -60,6 +70,8 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
             cmd.Parameters.AddWithValue("$source", run.Source is null ? DBNull.Value :
                 JsonSerializer.Serialize(run.Source, WorkflowDefinition.Json));
             cmd.Parameters.AddWithValue("$loop", (object?)run.Schedule?.Id.ToString() ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("$parentRun", (object?)run.ParentRunId?.ToString() ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("$parentCard", (object?)run.ParentCardId ?? DBNull.Value);
         }
         cmd.Parameters.AddWithValue("$jobs", JsonSerializer.Serialize(run.Jobs, WorkflowDefinition.Json));
         if (cmd.ExecuteNonQuery() != 1) throw new WorkflowException("Workflow no longer exists.", true);
@@ -77,17 +89,92 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
             if (create) step.Parameters.AddWithValue("$email", pause.Email);
             step.ExecuteNonQuery();
         }
+        foreach (var sub in run.SubRuns ?? [])
+        {
+            using var step = connection.CreateCommand();
+            step.Transaction = tx;
+            step.CommandText = create
+                ? "INSERT INTO workflow_subruns (run_id, card_id, child_run_id, status, deferred) VALUES ($id, $card, $child, $status, $deferred);"
+                : "UPDATE workflow_subruns SET status = $status, deferred = $deferred WHERE run_id = $id AND card_id = $card;";
+            step.Parameters.AddWithValue("$id", run.Id.ToString());
+            step.Parameters.AddWithValue("$card", sub.CardId);
+            if (create) step.Parameters.AddWithValue("$child", sub.RunId.ToString());
+            step.Parameters.AddWithValue("$status", sub.Status);
+            step.Parameters.AddWithValue("$deferred", sub.Deferred ? 1 : 0);
+            step.ExecuteNonQuery();
+        }
     }
 
     internal List<Guid> Waiting()
     {
         using var connection = database.Open();
         using var cmd = connection.CreateCommand();
-        cmd.CommandText = "SELECT DISTINCT run_id FROM workflow_pauses WHERE status IN ('Blocked','Paused');";
+        cmd.CommandText = """
+            SELECT DISTINCT run_id FROM workflow_pauses WHERE status IN ('Blocked','Paused')
+            UNION
+            SELECT DISTINCT run_id FROM workflow_subruns
+            WHERE status IN ('Blocked','Queued','Running','Paused','Needs review','Waiting');
+            """;
         using var reader = cmd.ExecuteReader();
         var runs = new List<Guid>();
         while (reader.Read()) runs.Add(Guid.Parse(reader.GetString(0)));
         return runs;
+    }
+
+    internal bool SubRunStatusDrifted(Guid runId, WorkflowSubRun[]? subRuns)
+    {
+        if (subRuns is null or { Length: 0 }) return false;
+        using var connection = database.Open();
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = "SELECT card_id, status, deferred FROM workflow_subruns WHERE run_id = $id;";
+        cmd.Parameters.AddWithValue("$id", runId.ToString());
+        using var reader = cmd.ExecuteReader();
+        var stored = new Dictionary<int, (string Status, bool Deferred)>();
+        while (reader.Read()) stored[reader.GetInt32(0)] = (reader.GetString(1), reader.GetInt32(2) != 0);
+        return subRuns.Any(s => !stored.TryGetValue(s.CardId, out var row) || row.Status != s.Status || row.Deferred != s.Deferred);
+    }
+
+    internal Guid[] TerminalJobs(Guid runId)
+    {
+        var run = Get(runId);
+        if (run is null) return [];
+        var byCard = run.Definition.Cards.ToDictionary(c => c.Id);
+        var referenced = run.Definition.Cards.SelectMany(c => c.After).ToHashSet();
+        var leaves = run.Definition.Cards.Where(c => !referenced.Contains(c.Id)).ToArray();
+        var jobByCard = run.Jobs.ToDictionary(j => j.CardId, j => j.JobId);
+        var subByCard = (run.SubRuns ?? []).ToDictionary(s => s.CardId, s => s);
+        var result = new List<Guid>();
+        var visited = new HashSet<int>();
+
+        void Collect(int cardId)
+        {
+            if (!visited.Add(cardId) || !byCard.TryGetValue(cardId, out var card)) return;
+            if (card.Kind == "workflow")
+            {
+                if (subByCard.TryGetValue(cardId, out var sub) && !sub.Deferred)
+                {
+                    var childLeaves = TerminalJobs(sub.RunId);
+                    if (childLeaves.Length > 0) { result.AddRange(childLeaves); return; }
+                }
+                foreach (var prev in card.After) Collect(prev);
+                return;
+            }
+            if (card.Kind == "pause")
+            {
+                foreach (var prev in card.After) Collect(prev);
+                return;
+            }
+            if (jobByCard.TryGetValue(cardId, out var jobId))
+            {
+                var batch = run.TaskLists?.FirstOrDefault(b => b.ParentId == jobId);
+                var generated = batch?.Jobs.Where(t => t.JobId is not null).Select(t => t.JobId!.Value).ToArray() ?? [];
+                if (generated.Length > 0) result.AddRange(generated);
+                else result.Add(jobId);
+            }
+        }
+
+        foreach (var leaf in leaves) Collect(leaf.Id);
+        return result.Distinct().Take(Jobs.JobDraftParser.MaxDependencies).ToArray();
     }
 
     // A repeat may hold only a branch with launch values expanded. Export the full original
@@ -117,11 +204,13 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
         using var connection = database.Open();
         using var cmd = connection.CreateCommand();
         cmd.CommandText = """
-            SELECT r.definition, r.created_at, r.loop_id, r.source, r.jobs,
+            SELECT r.definition, r.created_at, r.loop_id, r.source, r.jobs, r.parent_run_id, r.parent_card_id,
                 (SELECT json_group_object(j.job_id, j.status)
                  FROM json_each(r.jobs) link JOIN jobs j ON j.job_id = json_extract(link.value, '$.jobId')),
                 (SELECT json_group_array(json_object('cardId', card_id, 'status', status, 'email', email) ORDER BY card_id)
-                 FROM workflow_pauses WHERE run_id = r.id)
+                 FROM workflow_pauses WHERE run_id = r.id),
+                (SELECT json_group_array(json_object('cardId', card_id, 'runId', child_run_id, 'status', status, 'deferred', json(CASE WHEN deferred != 0 THEN 'true' ELSE 'false' END)) ORDER BY card_id)
+                 FROM workflow_subruns WHERE run_id = r.id)
             FROM workflow_runs r WHERE r.id = $id;
             """;
         cmd.Parameters.AddWithValue("$id", id.ToString());
@@ -133,13 +222,32 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
         var source = reader.IsDBNull(3) ? null :
             JsonSerializer.Deserialize<WorkflowDefinition>(reader.GetString(3), WorkflowDefinition.Json);
         var jobs = JsonSerializer.Deserialize<WorkflowJob[]>(reader.GetString(4), WorkflowDefinition.Json)!;
-        var states = JsonSerializer.Deserialize<Dictionary<Guid, string>>(reader.GetString(5))!;
+        var parentRunId = reader.IsDBNull(5) ? (Guid?)null : Guid.Parse(reader.GetString(5));
+        var parentCardId = reader.IsDBNull(6) ? (int?)null : reader.GetInt32(6);
+        var states = JsonSerializer.Deserialize<Dictionary<Guid, string>>(reader.GetString(7))!;
         for (var i = 0; i < jobs.Length; i++)
             if (states.TryGetValue(jobs[i].JobId, out var status)) jobs[i] = jobs[i] with { Status = status };
-        var pauses = JsonSerializer.Deserialize<WorkflowPause[]>(reader.GetString(6), WorkflowDefinition.Json)!;
+        var pauses = JsonSerializer.Deserialize<WorkflowPause[]>(reader.GetString(8), WorkflowDefinition.Json)!;
+        var subRuns = JsonSerializer.Deserialize<WorkflowSubRun[]>(reader.GetString(9), WorkflowDefinition.Json)!;
+        if (subRuns.Length > 0)
+        {
+            var cardById = definition.Cards.ToDictionary(c => c.Id);
+            for (var i = 0; i < subRuns.Length; i++)
+            {
+                var sub = subRuns[i];
+                if (!sub.Deferred && Get(sub.RunId) is { } child)
+                    subRuns[i] = sub with { Status = child.Status, Title = child.Definition.Title, Count = child.Count };
+                else if (cardById.TryGetValue(sub.CardId, out var card))
+                    subRuns[i] = sub with { Title = card.Title };
+            }
+        }
         return new(id, definition, created, jobs, schedule, tasks.ForRun(id).Select(b => b.Present()).ToArray(),
-            source, pauses.Length == 0 ? null : pauses);
+            source, pauses.Length == 0 ? null : pauses, subRuns.Length == 0 ? null : subRuns, parentRunId, parentCardId);
     }
+
+    private bool HasAnyPause(WorkflowRun run) =>
+        (run.Pauses?.Any(p => p.Status == "Paused") ?? false) ||
+        (run.SubRuns?.Any(s => s.Status == "Paused" || (!s.Deferred && Get(s.RunId) is { } c && HasAnyPause(c))) ?? false);
 
     // Avoid shipping prompts or materialising every job draft to draw the recent list.
     public IReadOnlyList<WorkflowSummary> Recent()
@@ -148,17 +256,24 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
         using var cmd = connection.CreateCommand();
         cmd.CommandText = """
             WITH latest AS (
-                SELECT id FROM workflow_runs ORDER BY created_at DESC LIMIT 100
+                SELECT id FROM workflow_runs WHERE parent_run_id IS NULL ORDER BY created_at DESC LIMIT 100
             ), included AS (
-                SELECT id FROM latest UNION SELECT run_id FROM workflow_generators WHERE state = 'Review'
-                UNION SELECT run_id FROM workflow_pauses WHERE status = 'Paused'
+                SELECT id FROM latest
+                UNION SELECT r.id FROM workflow_generators g JOIN workflow_runs r ON r.id = g.run_id WHERE g.state = 'Review' AND r.parent_run_id IS NULL
+                UNION SELECT r.id FROM workflow_pauses p JOIN workflow_runs r ON r.id = p.run_id WHERE p.status = 'Paused' AND r.parent_run_id IS NULL
+                UNION SELECT r.id FROM workflow_subruns s JOIN workflow_runs r ON r.id = s.run_id
+                    WHERE s.status IN ('Paused', 'Needs review') AND r.parent_run_id IS NULL
             ), recent AS (
-                SELECT r.id, r.title, r.created_at, r.jobs FROM included JOIN workflow_runs r USING(id)
+                SELECT r.id, r.title, r.created_at, r.jobs,
+                    EXISTS (SELECT 1 FROM workflow_subruns s WHERE s.run_id = r.id) AS has_subruns
+                FROM included JOIN workflow_runs r USING(id)
             ), states(id, status, job_count) AS (
                 SELECT r.id, COALESCE(j.status, json_extract(link.value, '$.status')), 1
                 FROM recent r, json_each(r.jobs) link LEFT JOIN jobs j ON j.job_id = json_extract(link.value, '$.jobId')
                 UNION ALL
                 SELECT r.id, p.status, 0 FROM recent r JOIN workflow_pauses p ON p.run_id = r.id
+                UNION ALL
+                SELECT r.id, s.status, 0 FROM recent r JOIN workflow_subruns s ON s.run_id = r.id
                 UNION ALL
                 SELECT r.id, CASE WHEN json_extract(t.value, '$.check') IS NULL THEN j.status
                              WHEN g.state = 'Auditing' AND j.status = 'Running' THEN 'Running'
@@ -169,19 +284,31 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
                 SELECT r.id, CASE WHEN g.state = 'Auditing' THEN 'Waiting' ELSE g.state END, 0 FROM recent r JOIN workflow_generators g ON g.run_id = r.id
                 WHERE g.state IN ('Waiting','Review','Failed','Auditing','Cancelled')
             )
-            SELECT r.id, r.title, r.created_at, SUM(s.job_count), group_concat(s.status)
+            SELECT r.id, r.title, r.created_at, SUM(s.job_count), group_concat(s.status), r.has_subruns
             FROM recent r JOIN states s ON r.id = s.id GROUP BY r.id
-            ORDER BY MAX(s.status = 'Paused') DESC, MAX(s.status = 'Review') DESC, r.created_at DESC;
+            ORDER BY MAX(s.status = 'Paused') DESC, MAX(s.status IN ('Review', 'Needs review')) DESC, r.created_at DESC;
             """;
         using var reader = cmd.ExecuteReader();
         var runs = new List<WorkflowSummary>();
         while (reader.Read())
         {
+            var id = Guid.Parse(reader.GetString(0));
+            var hasSubRuns = reader.GetBoolean(5);
+            if (hasSubRuns && Get(id) is { } full)
+            {
+                runs.Add(new(id, full.Definition.Title, full.CreatedAt, full.Count, full.Status,
+                    HasAnyPause(full), full.HasPendingWork));
+                continue;
+            }
             var states = reader.GetString(4).Split(',');
-            runs.Add(new(Guid.Parse(reader.GetString(0)), reader.GetString(1),
+            runs.Add(new(id, reader.GetString(1),
                 DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(2)), reader.GetInt32(3),
                 StatusOf(states), states.Contains("Paused"), states.Any(Pending)));
         }
-        return runs;
+        return runs
+            .OrderByDescending(r => r.HasPauses)
+            .ThenByDescending(r => r.Status == "Needs review")
+            .ThenByDescending(r => r.CreatedAt)
+            .ToList();
     }
 }

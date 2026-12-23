@@ -44,6 +44,10 @@ import { WorkflowPauseAction } from '../workflow-pause-action/workflow-pause-act
 import { WorkflowEmailSettings } from '../workflow-email-settings/workflow-email-settings';
 import { cadence, intervalError, resolveInterval } from '../interval';
 import { WorkflowTemplates } from '../workflow-templates/workflow-templates';
+import {
+  WorkflowPickerDialog,
+  type PickedWorkflow,
+} from '../workflow-picker-dialog/workflow-picker-dialog';
 import { WorkflowParameterDialog } from '../workflow-parameter-dialog/workflow-parameter-dialog';
 import { WorkflowParametersEditor } from '../workflow-parameters-editor/workflow-parameters-editor';
 import {
@@ -53,7 +57,9 @@ import {
 import { wizardQuestions } from '../wizard';
 import { WorkflowWizard } from '../workflow-wizard/workflow-wizard';
 import {
+  nestedParameters,
   renameReferences,
+  renameWorkflowBindings,
   type ParameterRename,
   parameterGroups,
   parameterProblem,
@@ -64,10 +70,12 @@ import {
 import { WorkflowCanvas } from '../workflow-canvas/workflow-canvas';
 import {
   MAX_CARDS,
+  MAX_TOTAL_CARDS,
   arrange,
   cardType,
   checkLink,
   newCard,
+  totalNestedCards,
   type WorkflowCard,
   type WorkflowCardType,
   type WorkflowParameter,
@@ -84,8 +92,9 @@ const url = '/api/workflows';
 const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 type Problem = {
   parameter?: ParameterProblem;
+  nestedKey?: string;
   message: string;
-  field?: 'workflow' | 'title' | 'prompt' | 'repository' | 'interval' | 'parameter';
+  field?: 'workflow' | 'title' | 'prompt' | 'repository' | 'interval' | 'parameter' | 'nested';
 };
 type Action = 'run' | 'save' | 'update';
 type Submission = {
@@ -119,6 +128,7 @@ type Submission = {
     WorkflowWizardConfig,
     WorkflowWizard,
     WorkflowParameterDialog,
+    WorkflowPickerDialog,
     WorkflowTemplates,
     WorkflowLoopStatus,
     WorkflowPauseAction,
@@ -134,12 +144,13 @@ export class WorkflowPage {
   protected readonly repositories = inject(GitHubRepositories);
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute).snapshot;
+  private readonly activatedRoute = inject(ActivatedRoute);
+  private readonly route = this.activatedRoute.snapshot;
   private readonly destroy = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly confirmation = inject(WorkflowConfirmation);
-  private readonly runId = this.route.paramMap.get('id');
+  private runId = this.route.paramMap.get('id');
   private readonly copyId = this.route.queryParamMap.get('from');
   private readonly templateId = this.route.queryParamMap.get('template');
   private readonly pending = new Map<Action, { body: Submission; source: string }>();
@@ -147,6 +158,7 @@ export class WorkflowPage {
   private intervalTimer?: ReturnType<typeof setTimeout>;
   private intervalVersion = 0;
   private requestVersion = 0;
+  private focusedNestedKey?: { name: string; cardId?: number };
 
   protected readonly factory = inject(FactoryStore);
   protected readonly files = inject(WorkflowFiles);
@@ -165,10 +177,14 @@ export class WorkflowPage {
     const run = this.run();
     if (!run) return '';
     const tasks = run.taskLists?.flatMap((batch) => batch.tasks) ?? [];
-    return [...run.jobs, ...tasks]
-      .filter((job) => job.jobId && (job.status === 'Succeeded' || job.status === 'Failed'))
-      .map((job) => job.jobId)
-      .join(',');
+    const subs = run.subRuns?.map((s) => `${s.runId}:${s.status}`) ?? [];
+    return [
+      ...run.jobs
+        .concat(tasks as never)
+        .filter((job) => job.jobId && (job.status === 'Succeeded' || job.status === 'Failed'))
+        .map((job) => job.jobId),
+      ...subs,
+    ].join(',');
   });
   protected readonly loading = signal(false);
   protected readonly unavailable = signal('');
@@ -180,9 +196,29 @@ export class WorkflowPage {
   );
   protected readonly problem = signal<Problem | undefined>(undefined);
   protected readonly cards = signal<WorkflowCard[]>([newCard(1)]);
+  protected readonly picking = signal<
+    false | { mode: 'add'; position?: { x: number; y: number } } | { mode: 'replace'; cardId: number }
+  >(false);
+  protected readonly replacingWorkflow = computed(() => {
+    const state = this.picking();
+    return state !== false && state.mode === 'replace';
+  });
   protected readonly hasPauses = computed(() => this.cards().some((c) => c.kind === 'pause'));
+  protected readonly hasWorkflows = computed(() => this.cards().some((c) => c.kind === 'workflow'));
+  protected readonly hasNonJobSteps = computed(() => this.hasPauses() || this.hasWorkflows());
   protected readonly pauseOnly = computed(
     () => this.cards().length > 0 && this.cards().every((c) => c.kind === 'pause'),
+  );
+  protected readonly nonJobOnly = computed(
+    () =>
+      this.cards().length > 0 &&
+      this.cards().every((c) => c.kind === 'pause' || c.kind === 'workflow'),
+  );
+  protected readonly pausedSubRuns = computed(
+    () =>
+      this.run()?.subRuns?.filter(
+        (s) => !s.deferred && (s.status === 'Paused' || s.status === 'Needs review'),
+      ) ?? [],
   );
   protected readonly actions = computed(() => {
     const run = this.run();
@@ -264,6 +300,10 @@ export class WorkflowPage {
   protected readonly pause = computed(() =>
     this.run()?.pauses?.find((p) => p.cardId === this.selected()),
   );
+  protected readonly subRun = computed(() =>
+    this.run()?.subRuns?.find((s) => s.cardId === this.selected()),
+  );
+  protected readonly nestedSpecs = computed(() => nestedParameters(this.card()?.workflow));
   protected readonly connecting = computed(() => {
     const from = this.cards().find((c) => c.id === this.canvas()?.from());
     return from ? cardType(from) + ' ' + from.id : '';
@@ -294,6 +334,14 @@ export class WorkflowPage {
     this.destroy.onDestroy(() => {
       clearTimeout(this.refresh);
       clearTimeout(this.intervalTimer);
+    });
+    this.activatedRoute.paramMap.pipe(takeUntilDestroyed(this.destroy)).subscribe((params) => {
+      const nextId = params.get('id');
+      if (nextId !== this.runId) {
+        this.runId = nextId;
+        this.run.set(undefined);
+        this.load();
+      }
     });
     this.load();
   }
@@ -351,6 +399,9 @@ export class WorkflowPage {
               !!data.hasPendingWork ||
               ['Running', 'Queued', 'Needs review', 'Paused'].includes(data.status) ||
               !!data.pauses?.some((p) => p.status === 'Paused' || p.status === 'Blocked') ||
+              !!data.subRuns?.some((s) =>
+                ['Blocked', 'Queued', 'Running', 'Paused', 'Needs review'].includes(s.status),
+              ) ||
               (!!data.schedule && !data.schedule.stopped);
           }
           if (!poll) {
@@ -437,7 +488,9 @@ export class WorkflowPage {
     try {
       const cards = this.runCards().map((c) => ({
         ...c,
-        title: c.title.trim() || (c.kind === 'pause' ? 'Pause ' : 'Job ') + c.id,
+        title:
+          c.title.trim() ||
+          (c.kind === 'workflow' ? c.workflow?.title || 'Workflow ' + c.id : (c.kind === 'pause' ? 'Pause ' : 'Job ') + c.id),
         repository: c.repository?.url.trim() ? c.repository : undefined,
       }));
       const data = await firstValueFrom(
@@ -500,14 +553,68 @@ export class WorkflowPage {
   protected rename(change: ParameterRename, cardId?: number): void {
     for (const card of this.cards()) {
       if (cardId !== undefined && card.id !== cardId) continue;
+      if (card.kind === 'workflow') {
+        const workflowValues = renameWorkflowBindings(card, change, cardId);
+        if (workflowValues !== card.workflowValues) this.edit({ workflowValues }, card.id);
+        continue;
+      }
       const prompt = renameReferences(card, change, cardId);
       if (prompt !== card.prompt) this.edit({ prompt }, card.id);
     }
   }
 
+  protected nestedKey(name: string, cardId?: number): string {
+    return (cardId ?? '') + ':' + name;
+  }
+
+  protected nestedValue(card: WorkflowCard, name: string, cardId?: number): string {
+    return card.workflowValues?.find((v) => v.name === name && v.cardId === cardId)?.value ?? '';
+  }
+
+  protected focusNested(name: string, cardId?: number): void {
+    this.focusedNestedKey = { name, cardId };
+  }
+
+  protected editNestedValue(name: string, cardId: number | undefined, value: string): void {
+    const current = this.card();
+    if (!current || current.kind !== 'workflow') return;
+    const existing = (current.workflowValues ?? []).filter(
+      (v) => !(v.name === name && v.cardId === cardId),
+    );
+    const next = value
+      ? [...existing, { name, value, ...(cardId !== undefined && { cardId }) }]
+      : existing;
+    this.edit({ workflowValues: next.length ? next : undefined });
+  }
+
   protected insert(name: string): void {
+    if (this.busy() || this.run()) return;
+    const current = this.card();
+    if (current?.kind === 'workflow') {
+      const specs = this.nestedSpecs();
+      if (!specs.length) return;
+      const target =
+        specs.find(
+          (s) =>
+            s.name === this.focusedNestedKey?.name && s.cardId === this.focusedNestedKey?.cardId,
+        ) ?? specs[0];
+      const existing = this.nestedValue(current, target.name, target.cardId);
+      const next = existing + '{{' + name + '}}';
+      if (next.length > 65536) {
+        this.invalid(
+          'Keep the value within 65,536 characters.',
+          'nested',
+          current.id,
+          undefined,
+          this.nestedKey(target.name, target.cardId),
+        );
+        return;
+      }
+      this.editNestedValue(target.name, target.cardId, next);
+      return;
+    }
     const input = this.host.nativeElement.querySelector('textarea');
-    if (!input || this.busy() || this.run()) return;
+    if (!input) return;
     const token = '{{' + name + '}}';
     const prompt =
       input.value.slice(0, input.selectionStart) + token + input.value.slice(input.selectionEnd);
@@ -589,10 +696,90 @@ export class WorkflowPage {
     afterNextRender(() => this.emailSettings()?.reveal(), { injector: this.injector });
   }
 
+  protected openPicker(
+    mode: 'add' | 'replace',
+    position?: { x: number; y: number },
+    cardId = this.selected(),
+  ): void {
+    if (this.busy() || this.run()) return;
+    if (mode === 'add' && this.cards().length >= MAX_CARDS) return;
+    this.picking.set(mode === 'add' ? { mode: 'add', position } : { mode: 'replace', cardId });
+  }
+
+  protected pickWorkflow({ definition, templateId }: PickedWorkflow): void {
+    const state = this.picking();
+    if (!state) return;
+    const cards = this.cards();
+    if (state.mode === 'replace') {
+      const nextCards = cards.map((c) =>
+        c.id === state.cardId
+          ? {
+              ...c,
+              title: definition.title,
+              workflow: definition,
+              templateId,
+              workflowValues: undefined,
+            }
+          : c,
+      );
+      if (totalNestedCards(nextCards) > MAX_TOTAL_CARDS) {
+        this.picking.set(false);
+        this.invalid(`Keep nested workflows within ${MAX_TOTAL_CARDS} total steps.`);
+        return;
+      }
+      this.changed();
+      this.cards.set(nextCards);
+      this.picking.set(false);
+      return;
+    }
+
+    const id = Math.max(0, ...cards.map((c) => c.id)) + 1;
+    const from = this.canvas()?.from();
+    const parent = cards.find((c) => c.id === from);
+    const last = parent ?? cards.at(-1);
+    const next: WorkflowCard = {
+      id,
+      x: 40,
+      y: 60,
+      title: definition.title,
+      prompt: '',
+      kind: 'workflow',
+      after: parent ? [parent.id] : [],
+      workflow: definition,
+      ...(templateId && { templateId }),
+    };
+    if (totalNestedCards([...cards, next]) > MAX_TOTAL_CARDS) {
+      this.picking.set(false);
+      this.invalid(`Keep nested workflows within ${MAX_TOTAL_CARDS} total steps.`);
+      return;
+    }
+    if (last) {
+      next.x = last.x + 308;
+      next.y = last.y;
+      if (next.x > 16000) next.x = 40;
+      while (
+        next.y < 15900 &&
+        cards.some((c) => Math.abs(c.x - next.x) < 240 && Math.abs(c.y - next.y) < 140)
+      )
+        next.y += 160;
+    }
+    this.changed();
+    this.canvas()?.cancel();
+    this.cards.set([...cards, next]);
+    this.select(id);
+    this.move({ id, x: state.position?.x ?? next.x, y: state.position?.y ?? next.y });
+    this.canvas()?.reveal(id);
+    this.picking.set(false);
+  }
+
   protected add(
     position?: { x: number; y: number; type: WorkflowCardType },
     type = position?.type ?? 'job',
   ): void {
+    if (type === 'workflow') {
+      this.openPicker('add', position);
+      return;
+    }
     if (type === 'loop' && this.loop()) return;
     const cards = this.cards();
     if (cards.length >= MAX_CARDS || this.busy() || this.run()) return;
@@ -689,12 +876,13 @@ export class WorkflowPage {
     field?: Problem['field'],
     id?: number,
     parameter?: ParameterProblem,
+    nestedKey?: string,
   ): false {
     if (id) {
       this.select(id);
       this.canvas()?.reveal(id);
     }
-    this.problem.set({ message, field, parameter });
+    this.problem.set({ message, field, parameter, nestedKey });
     afterNextRender(
       () => this.host.nativeElement.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
       { injector: this.injector },
@@ -702,11 +890,33 @@ export class WorkflowPage {
     return false;
   }
 
-  private valid(cards = this.cards()): boolean {
+  private valid(cards = this.cards(), forRun = false): boolean {
     if (!cards.length) return this.invalid('Add a step first.');
+    if (totalNestedCards(cards) > MAX_TOTAL_CARDS)
+      return this.invalid(`Keep nested workflows within ${MAX_TOTAL_CARDS} total steps.`);
     if (this.manualTitle() && !this.title().trim())
       return this.invalid('Enter a workflow title.', 'workflow');
     for (const card of cards) {
+      if (card.kind === 'workflow') {
+        if (!card.workflow) return this.invalid(`Choose a workflow for step ${card.id}.`, undefined, card.id);
+        if (!card.title.trim())
+          return this.invalid(`Enter a title for workflow ${card.id}.`, 'title', card.id);
+        if (forRun) {
+          for (const spec of nestedParameters(card.workflow)) {
+            const bound = this.nestedValue(card, spec.name, spec.cardId).trim();
+            if (!bound && !spec.defaultValue?.trim()) {
+              return this.invalid(
+                `Enter a value for ${spec.name} in Workflow ${card.id}.`,
+                'nested',
+                card.id,
+                undefined,
+                this.nestedKey(spec.name, spec.cardId),
+              );
+            }
+          }
+        }
+        continue;
+      }
       if (card.kind === 'pause') {
         if (!card.prompt.trim())
           return this.invalid(`Enter instructions for pause ${card.id}.`, 'prompt', card.id);
@@ -765,25 +975,34 @@ export class WorkflowPage {
     // Imported metadata is editable. An export of a reopened graph also keeps its existing
     // labels and kinds, even when the current computer normally infers them.
     const preserve = this.imported || (download && !!(this.templateId || this.copyId));
-    // A pause is never a job. Keep instructions out of inferred metadata and notification titles.
-    const jobs = cards.filter((c) => c.kind !== 'pause');
+    // Pauses and nested workflows are not single agent jobs.
+    const jobs = cards.filter((c) => c.kind !== 'pause' && c.kind !== 'workflow');
     const generate = !preserve || jobs.some((c) => !c.title.trim());
     const prompts = cards.flatMap((c, i) =>
-      c.kind === 'pause' ? [] : [launch?.prompts[i] ?? c.prompt],
+      c.kind === 'pause' || c.kind === 'workflow' ? [] : [launch?.prompts[i] ?? c.prompt],
     );
     const generated =
       generate && prompts.length ? await this.metadata.workflow(prompts) : undefined;
     const labels = new Map(jobs.map((c, i) => [c.id, generated?.jobs[i]]));
+    const fallbackTitle =
+      cards.find((c) => c.kind === 'workflow')?.title || 'Workflow with a pause';
     const definition: WorkflowDefinition = {
       ...(this.localOnly() && { localOnly: true }),
       ...(this.requiredAgent() ? { requiredAgent: this.requiredAgent() } : {}),
       title: preserve
         ? this.title()
-        : (generated?.title ?? this.title().trim()) || 'Workflow with a pause',
+        : (generated?.title ?? this.title().trim()) || fallbackTitle,
       parameters: this.parameters().length ? this.parameters() : undefined,
       cards: cards.map((card) => {
         if (card.kind === 'pause')
           return { ...card, title: card.title.trim() || 'Pause ' + card.id };
+        if (card.kind === 'workflow')
+          return {
+            ...card,
+            prompt: '',
+            title: card.title.trim() || card.workflow?.title || 'Workflow ' + card.id,
+            workflowValues: card.workflowValues?.length ? card.workflowValues : undefined,
+          };
         const repo = card.repository;
         const label = preserve && card.title.trim() ? undefined : labels.get(card.id);
         return {
@@ -813,7 +1032,7 @@ export class WorkflowPage {
       return;
     }
     const cards = action === 'run' ? this.runCards() : this.cards();
-    if (!this.valid(cards)) return;
+    if (!this.valid(cards, action === 'run')) return;
     this.problem.set(undefined);
     this.files.error.set('');
     this.canvas()?.cancel();

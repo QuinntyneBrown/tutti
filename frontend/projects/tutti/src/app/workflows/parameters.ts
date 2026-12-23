@@ -1,4 +1,9 @@
-import type { WorkflowCard, WorkflowParameter, WorkflowParameterValue } from './workflow';
+import type {
+  WorkflowCard,
+  WorkflowDefinition,
+  WorkflowParameter,
+  WorkflowParameterValue,
+} from './workflow';
 
 export interface ParameterGroup {
   label: string;
@@ -10,6 +15,13 @@ export interface ParameterProblem {
   message: string;
   cardId?: number;
   index?: number;
+}
+
+export interface NestedParameterSpec {
+  name: string;
+  defaultValue?: string;
+  cardId?: number;
+  scope: string;
 }
 
 export const validName = /^[A-Za-z_][A-Za-z0-9_-]{0,63}$/;
@@ -25,7 +37,26 @@ export function parameterTokens(
 }
 
 export function stepName(card: WorkflowCard): string {
-  return (card.kind === 'pause' ? 'Pause ' : 'Job ') + card.id;
+  return (
+    (card.kind === 'workflow' ? 'Workflow ' : card.kind === 'pause' ? 'Pause ' : 'Job ') + card.id
+  );
+}
+
+export function nestedParameters(definition?: WorkflowDefinition): NestedParameterSpec[] {
+  if (!definition) return [];
+  const list: NestedParameterSpec[] = [];
+  for (const param of definition.parameters ?? [])
+    list.push({ name: param.name, defaultValue: param.defaultValue, scope: 'Workflow' });
+  for (const card of definition.cards) {
+    for (const param of card.parameters ?? [])
+      list.push({
+        name: param.name,
+        defaultValue: param.defaultValue,
+        cardId: card.id,
+        scope: stepName(card),
+      });
+  }
+  return list;
 }
 
 export function parameterGroups(
@@ -65,26 +96,41 @@ function* references({ id, prompt }: Pick<WorkflowCard, 'id' | 'prompt'>) {
   }
 }
 
+function* cardTexts(card: WorkflowCard) {
+  if (card.kind === 'workflow') {
+    for (const binding of card.workflowValues ?? []) {
+      if (binding.value) yield { label: `${stepName(card)} · ${binding.name}`, text: binding.value };
+    }
+    return;
+  }
+  yield { label: stepName(card), text: card.prompt };
+}
+
 /** Show a short excerpt around the first matching token in each selected step. */
 export function parameterUsage(cards: WorkflowCard[], name: string, cardId?: number) {
   const usage: { scope: string; excerpt: string }[] = [];
   for (const card of cards) {
     if (cardId !== undefined && card.id !== cardId) continue;
-    for (const ref of references(card)) {
-      if (ref.scope !== cardId || ref.key !== name) continue;
-      const start = Math.max(0, ref.start - 140);
-      const end = Math.min(card.prompt.length, ref.end + 140);
-      // Whitespace inside a token can itself be many thousands of characters.
-      const excerpt =
-        (start ? '…' : '') +
-        card.prompt.slice(start, ref.start) +
-        '{{' +
-        ref.name +
-        '}}' +
-        card.prompt.slice(ref.end, end) +
-        (end < card.prompt.length ? '…' : '');
-      usage.push({ scope: stepName(card), excerpt });
-      break;
+    for (const { label, text } of cardTexts(card)) {
+      let matched = false;
+      for (const ref of references({ id: card.id, prompt: text })) {
+        if (ref.scope !== cardId || ref.key !== name) continue;
+        const start = Math.max(0, ref.start - 140);
+        const end = Math.min(text.length, ref.end + 140);
+        // Whitespace inside a token can itself be many thousands of characters.
+        const excerpt =
+          (start ? '…' : '') +
+          text.slice(start, ref.start) +
+          '{{' +
+          ref.name +
+          '}}' +
+          text.slice(ref.end, end) +
+          (end < text.length ? '…' : '');
+        usage.push({ scope: label, excerpt });
+        matched = true;
+        break;
+      }
+      if (matched) break;
     }
   }
   return usage;
@@ -106,22 +152,39 @@ export interface ParameterRename {
   to: string;
 }
 
-export function renameReferences(
-  card: WorkflowCard,
-  { from, to }: ParameterRename,
-  cardId?: number,
-): string {
-  let prompt = '';
+function renameText(id: number, text: string, { from, to }: ParameterRename, cardId?: number): string {
+  let output = '';
   let cursor = 0;
-  for (const { scope, key, name, start, end } of references(card)) {
+  for (const { scope, key, name, start, end } of references({ id, prompt: text })) {
     if (scope !== cardId || key !== from) continue;
-    const token = card.prompt.slice(start, end);
-    prompt +=
-      card.prompt.slice(cursor, start) +
-      token.replace(name, scope === undefined ? to : 'job.' + to);
+    const token = text.slice(start, end);
+    output += text.slice(cursor, start) + token.replace(name, scope === undefined ? to : 'job.' + to);
     cursor = end;
   }
-  return prompt + card.prompt.slice(cursor);
+  return output + text.slice(cursor);
+}
+
+export function renameReferences(
+  card: WorkflowCard,
+  change: ParameterRename,
+  cardId?: number,
+): string {
+  return renameText(card.id, card.prompt, change, cardId);
+}
+
+export function renameWorkflowBindings(
+  card: WorkflowCard,
+  change: ParameterRename,
+  cardId?: number,
+): WorkflowParameterValue[] | undefined {
+  if (!card.workflowValues?.length) return card.workflowValues;
+  let changed = false;
+  const next = card.workflowValues.map((binding) => {
+    const value = renameText(card.id, binding.value, change, cardId);
+    if (value !== binding.value) changed = true;
+    return value === binding.value ? binding : { ...binding, value };
+  });
+  return changed ? next : card.workflowValues;
 }
 
 export function parameterProblem(
@@ -147,9 +210,11 @@ export function parameterProblem(
     scopes.set(cardId, names);
   }
   for (const card of cards) {
-    for (const { name, scope, key } of references(card)) {
-      if (!scopes.get(scope)?.has(key))
-        return { cardId: card.id, message: 'Unknown parameter “' + name + '”.' };
+    for (const { text } of cardTexts(card)) {
+      for (const { name, scope, key } of references({ id: card.id, prompt: text })) {
+        if (!scopes.get(scope)?.has(key))
+          return { cardId: card.id, message: 'Unknown parameter “' + name + '”.' };
+      }
     }
   }
   return undefined;
@@ -185,18 +250,33 @@ export function resolveBindings(
     prompts: [],
     error: stepName(card) + ' exceeds 65,536 characters after inserting parameters.',
   });
-  for (const card of cards) {
+  const expand = (card: WorkflowCard, text: string): string | null => {
     let output = '';
     let cursor = 0;
-    for (const { scope, key, start, end } of references(card)) {
+    for (const { scope, key, start, end } of references({ id: card.id, prompt: text })) {
       const value = scopes.get(scope)?.get(key);
       if (!value) continue;
-      if (output.length + start - cursor + value.length > 65536) return overflow(card);
-      output += card.prompt.slice(cursor, start) + value;
+      if (output.length + start - cursor + value.length > 65536) return null;
+      output += text.slice(cursor, start) + value;
       cursor = end;
     }
-    if (output.length + card.prompt.length - cursor > 65536) return overflow(card);
-    prompts.push(output + card.prompt.slice(cursor));
+    if (output.length + text.length - cursor > 65536) return null;
+    return output + text.slice(cursor);
+  };
+  for (const card of cards) {
+    if (card.kind === 'workflow') {
+      const lines: string[] = [card.title || card.workflow?.title || stepName(card)];
+      for (const binding of card.workflowValues ?? []) {
+        const expanded = expand(card, binding.value);
+        if (expanded === null) return overflow(card);
+        lines.push(`${binding.name} = ${expanded}`);
+      }
+      prompts.push(lines.join('\n'));
+      continue;
+    }
+    const expanded = expand(card, card.prompt);
+    if (expanded === null) return overflow(card);
+    prompts.push(expanded);
   }
   return { prompts };
 }

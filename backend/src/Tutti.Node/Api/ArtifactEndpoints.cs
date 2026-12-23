@@ -42,14 +42,14 @@ internal static class ArtifactEndpoints
             return await next(context);
         });
         routes.MapGet("", (Guid id, WorkflowStore runs, LedgerStore ledger) =>
-            runs.Get(id) is { } run ? Results.Ok(RunGroups(run, ledger)) : Results.NotFound());
+            runs.Get(id) is { } run ? Results.Ok(RunGroups(run, runs, ledger)) : Results.NotFound());
         routes.MapGet("/{jobId:guid}/{artifactId:guid}", async (Guid id, Guid jobId, Guid artifactId, WorkflowStore runs,
             LedgerStore ledger, ArtifactTransfers transfers, CancellationToken ct) =>
-            runs.Get(id) is { } run && Members(run).Any(m => m.JobId == jobId) && ledger.GetJob(jobId) is { } job
+            runs.Get(id) is { } run && Members(run, runs).Any(m => m.JobId == jobId) && ledger.GetJob(jobId) is { } job
                 ? await Download(job, artifactId, transfers, ct) : Results.NotFound());
     }
 
-    private static IEnumerable<(Guid JobId, int CardId, int? TaskNumber)> Members(WorkflowRun run)
+    private static IEnumerable<(Guid JobId, int CardId, int? TaskNumber)> Members(WorkflowRun run, WorkflowStore runs)
     {
         foreach (var card in run.Jobs)
         {
@@ -59,11 +59,17 @@ internal static class ArtifactEndpoints
             for (var i = 0; i < batch.Jobs.Length; i++)
                 if (batch.Jobs[i].JobId is { } child) yield return (child, card.CardId, i + 1);
         }
+        foreach (var sub in run.SubRuns ?? [])
+        {
+            if (sub.Deferred || runs.Get(sub.RunId) is not { } childRun) continue;
+            foreach (var member in Members(childRun, runs))
+                yield return (member.JobId, sub.CardId, member.TaskNumber);
+        }
     }
 
-    private static IEnumerable<Group> RunGroups(WorkflowRun run, LedgerStore ledger)
+    private static IEnumerable<Group> RunGroups(WorkflowRun run, WorkflowStore runs, LedgerStore ledger)
     {
-        foreach (var (id, card, task) in Members(run))
+        foreach (var (id, card, task) in Members(run, runs))
             if (ledger.GetJob(id) is { } job && ArtifactStore.List(job) is { Count: > 0 } files)
                 yield return new(id, job.Draft.Title, files, card, task);
     }

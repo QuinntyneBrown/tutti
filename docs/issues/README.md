@@ -364,3 +364,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 277 | [Run jobs and workflows on this computer only](277-local-only.md) | Slice | Completed |
 | 278 | [Prioritize agy and verify a local Desktop workflow](278-agy-local-workflow.md) | Slice | Completed |
 | 279 | [Save Hill Climb on My Judgment in local Tutti](279-hill-climb-template.md) | Slice | Completed |
+| 280 | [Add workflows or jobs to workflows and templates](280-nested-workflows.md) | Slice | Completed |

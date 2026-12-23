@@ -9,7 +9,10 @@ public sealed record WorkflowRequest(Guid Id, WorkflowDefinition Definition, Wor
 public sealed record WorkflowCard(int Id, int X, int Y, string Title, string Prompt, string Kind, int[] After,
     JobRepository? Repository = null, bool PushBranch = false, WorkflowLoop? Loop = null, string? Generation = null,
     WorkflowParameter[]? Parameters = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? EmailWhenPaused = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? EmailWhenPaused = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkflowDefinition? Workflow = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? TemplateId = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkflowParameterValue[]? WorkflowValues = null);
 
 public sealed record WorkflowStep(WorkflowCard Card, JobDraft? Draft);
 
@@ -28,23 +31,40 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, Work
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool LocalOnly = false)
 {
     public const int MaxCards = 32;
+    public const int MaxDepth = 4;
+    public const int MaxTotalCards = 128;
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
         NumberHandling = JsonNumberHandling.Strict,
     };
 
+    public WorkflowDefinition Effective(bool parentLocalOnly, string? parentRequiredAgent) =>
+        this with { LocalOnly = LocalOnly || parentLocalOnly, RequiredAgent = parentRequiredAgent ?? RequiredAgent };
+
     /// <summary>Validate the entire graph before touching the ledger. The result is in dependency order.</summary>
     public IReadOnlyList<WorkflowStep> Plan()
     {
+        var total = 0;
+        return Plan(depth: 0, ref total);
+    }
+
+    internal IReadOnlyList<WorkflowStep> Plan(int depth, ref int total)
+    {
+        if (depth > MaxDepth) throw new WorkflowException($"Nest workflows at most {MaxDepth} levels deep.");
         if (RequiredAgent is not (null or "codex")) throw new WorkflowException("Choose Codex or any available agent.");
         if (string.IsNullOrWhiteSpace(Title) || Title.Length > JobDraftParser.MaxTitle)
             throw new WorkflowException("Enter a workflow title of up to 200 characters.");
         if (Cards is null || Cards.Length is < 1 or > MaxCards)
             throw new WorkflowException("Use between 1 and 32 cards.");
+        total += Cards.Length;
+        if (total > MaxTotalCards)
+            throw new WorkflowException($"Keep nested workflows within {MaxTotalCards} total steps.");
         if (Cards.Any(c => c is null || c.Id < 1) || Cards.DistinctBy(c => c.Id).Count() != Cards.Length)
             throw new WorkflowException("Each card needs its own positive ID.");
 
+        if (depth > 0 && Cards.Any(c => c.Loop is not null))
+            throw new WorkflowException("Remove loops from nested workflows.");
         if (Cards.Count(c => c.Loop is not null) > 1)
             throw new WorkflowException("Use one loop per workflow.");
         foreach (var card in Cards) card.Loop?.Validate();
@@ -53,7 +73,9 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, Work
         var plan = new List<WorkflowStep>();
         var seen = new HashSet<int>();
         var visiting = new HashSet<int>();
+        var count = total;
         foreach (var card in Cards) Visit(card);
+        total = count;
         return plan;
 
         void Visit(WorkflowCard card)
@@ -72,6 +94,21 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, Work
 
             visiting.Remove(card.Id);
             seen.Add(card.Id);
+            if (card.Kind == "workflow")
+            {
+                if (card.Loop is not null || card.Generation is not null || card.Repository is not null ||
+                    card.PushBranch || card.EmailWhenPaused is not null || !string.IsNullOrEmpty(card.Prompt))
+                    throw new WorkflowException($"Remove job settings from workflow {card.Id}.");
+                if (string.IsNullOrWhiteSpace(card.Title) || card.Title.Length > JobDraftParser.MaxTitle)
+                    throw new WorkflowException($"Enter a title for workflow {card.Id} (up to 200 characters).");
+                if (card.Workflow is null)
+                    throw new WorkflowException($"Choose a workflow for step {card.Id}.");
+                card.Workflow.Effective(LocalOnly, RequiredAgent).Plan(depth + 1, ref count);
+                plan.Add(new(card, null));
+                return;
+            }
+            if (card.Workflow is not null || card.TemplateId is not null || card.WorkflowValues is not null)
+                throw new WorkflowException("Only a workflow step can embed a workflow.");
             if (card.Kind == "pause")
             {
                 if (card.Loop is not null || card.Generation is not null || card.Repository is not null || card.PushBranch)

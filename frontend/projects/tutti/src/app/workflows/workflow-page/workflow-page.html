@@ -46,6 +46,11 @@
           <tutti-icon name="download" />{{ files.active() ? 'Downloading…' : 'Download workflow' }}
         </button>
         @if (run()) {
+          @if (run()?.parentRunId; as parentId) {
+            <a tutti-button [routerLink]="['/workflows', parentId]"
+              ><tutti-icon name="arrow-left" />Parent workflow</a
+            >
+          }
           <button tutti-button (click)="copy()">Use as draft</button>
           @if (needsReview()) {
             <button tutti-button variant="primary" (click)="review()">Review tasks</button>
@@ -171,7 +176,7 @@
         </p>
       </div>
     }
-    @if (!run() && (manualTitle() || pauseOnly())) {
+    @if (!run() && (manualTitle() || nonJobOnly())) {
       <tutti-form-field
         [attr.role]="error?.field === 'workflow' ? 'alert' : null"
         class="workflow__before"
@@ -181,7 +186,7 @@
         <tutti-text-field
           [value]="title()"
           (valueChange)="editTitle($event)"
-          [placeholder]="manualTitle() ? '' : 'Workflow with a pause'"
+          [placeholder]="manualTitle() ? '' : pauseOnly() ? 'Workflow with a pause' : 'Workflow'"
           [readonly]="busy()"
           [maxlength]="200"
         />
@@ -277,6 +282,23 @@
       <app-workflow-loop-status [schedule]="schedule" (stopped)="load(true)" />
     }
     @if (run(); as current) {
+      @for (sub of pausedSubRuns(); track sub.cardId) {
+        <section
+          class="workflow-subrun-alert"
+          [attr.aria-labelledby]="'nested-alert-' + sub.cardId"
+        >
+          <div class="workflow-subrun-alert__body">
+            <h2 [id]="'nested-alert-' + sub.cardId" class="workflow-subrun-alert__heading">
+              <tutti-icon [name]="sub.status === 'Paused' ? 'pause' : 'workflow'" />
+              Nested workflow {{ sub.status.toLowerCase() }} · Step {{ sub.cardId }}
+            </h2>
+            <p>{{ sub.title || 'Workflow ' + sub.cardId }} is waiting for your action.</p>
+          </div>
+          <a tutti-button variant="primary" [routerLink]="['/workflows', sub.runId]"
+            >Open workflow</a
+          >
+        </section>
+      }
       @for (action of actions(); track action.pause.cardId) {
         <app-workflow-pause-action
           [runId]="current.id"
@@ -328,6 +350,16 @@
             </button>
             <button
               tutti-button
+              aria-label="Add workflow"
+              [disabled]="busy() || cards().length >= maxCards"
+              [draggable]="!busy()"
+              (dragstart)="$event.dataTransfer?.setData('application/x-tutti-job', 'workflow')"
+              (click)="add(undefined, 'workflow')"
+            >
+              <tutti-icon name="plus" />Workflow
+            </button>
+            <button
+              tutti-button
               aria-label="Add loop"
               [disabled]="busy() || !!loop() || cards().length >= maxCards"
               [draggable]="!loop() && !busy()"
@@ -351,7 +383,7 @@
           <span class="workflow__count"
             >{{ count }}
             {{
-              !run() && hasPauses()
+              !run() && hasNonJobSteps()
                 ? count === 1
                   ? 'step'
                   : 'steps'
@@ -387,18 +419,33 @@
       </section>
       <aside
         class="workflow__details"
-        [attr.aria-label]="card()?.kind === 'pause' ? 'Pause details' : 'Job details'"
+        [attr.aria-label]="
+          card()?.kind === 'workflow'
+            ? 'Workflow step details'
+            : card()?.kind === 'pause'
+              ? 'Pause details'
+              : 'Job details'
+        "
       >
         @if (card(); as c) {
           @let isPause = c.kind === 'pause';
+          @let isNested = c.kind === 'workflow';
           <div class="workflow__heading">
             <h2 class="workflow__heading">
-              {{ isPause ? 'Pause' : c.loop ? 'Loop' : 'Job' }} {{ c.id }}
+              {{ isNested ? 'Workflow' : isPause ? 'Pause' : c.loop ? 'Loop' : 'Job' }} {{ c.id }}
             </h2>
             @if (!run()) {
               <button
                 tutti-icon-button
-                [label]="isPause ? 'Remove pause' : c.loop ? 'Remove loop' : 'Remove job'"
+                [label]="
+                  isNested
+                    ? 'Remove workflow'
+                    : isPause
+                      ? 'Remove pause'
+                      : c.loop
+                        ? 'Remove loop'
+                        : 'Remove job'
+                "
                 [disabled]="busy()"
                 (click)="remove()"
               >
@@ -406,7 +453,103 @@
               </button>
             }
           </div>
-          @if (isPause) {
+          @if (isNested) {
+            @if (run()) {
+              <div>
+                <strong>{{ c.title || c.workflow?.title }}</strong>
+                <p class="workflow__muted">
+                  {{ c.workflow?.cards?.length ?? 0 }}
+                  {{ (c.workflow?.cards?.length ?? 0) === 1 ? 'step' : 'steps' }}
+                  @if (subRun(); as sub) {
+                    · {{ sub.status }}
+                  }
+                </p>
+              </div>
+              @if (subRun(); as sub) {
+                @if (!sub.deferred) {
+                  <a tutti-button variant="primary" [routerLink]="['/workflows', sub.runId]"
+                    >View workflow</a
+                  >
+                }
+              }
+            } @else {
+              <tutti-form-field
+                [attr.role]="error?.field === 'title' ? 'alert' : null"
+                label="Step title"
+                [error]="error?.field === 'title' ? error!.message : ''"
+              >
+                <tutti-text-field
+                  [value]="c.title"
+                  (valueChange)="edit({ title: $event })"
+                  [readonly]="busy()"
+                  [maxlength]="200"
+                />
+              </tutti-form-field>
+              <div class="workflow-nested">
+                <div class="workflow-nested__head">
+                  <div>
+                    <strong>{{ c.workflow?.title }}</strong>
+                    <span class="workflow-nested__meta">
+                      {{ c.workflow?.cards?.length ?? 0 }}
+                      {{ (c.workflow?.cards?.length ?? 0) === 1 ? 'step' : 'steps' }}
+                      · {{ c.templateId ? 'Saved template' : 'Embedded workflow' }}
+                    </span>
+                  </div>
+                  <button
+                    tutti-button
+                    size="sm"
+                    [disabled]="busy()"
+                    (click)="openPicker('replace', undefined, c.id)"
+                  >
+                    Change workflow
+                  </button>
+                </div>
+                @if (nestedSpecs().length) {
+                  <div class="workflow-nested__inputs">
+                    @for (spec of nestedSpecs(); track nestedKey(spec.name, spec.cardId)) {
+                      @let key = nestedKey(spec.name, spec.cardId);
+                      @let fieldErr = error?.field === 'nested' && error?.nestedKey === key ? error!.message : '';
+                      <tutti-form-field
+                        [attr.role]="fieldErr ? 'alert' : null"
+                        [label]="spec.cardId !== undefined ? spec.scope + ' · ' + spec.name : spec.name"
+                        [help]="
+                          spec.defaultValue
+                            ? 'Default: ' + spec.defaultValue
+                            : 'Required at launch. Insert a parent parameter or enter text.'
+                        "
+                        [error]="fieldErr"
+                      >
+                        <tutti-text-field
+                          [value]="nestedValue(c, spec.name, spec.cardId)"
+                          [placeholder]="spec.defaultValue ?? ''"
+                          [readonly]="busy()"
+                          [maxlength]="65536"
+                          (focusin)="focusNested(spec.name, spec.cardId)"
+                          (valueChange)="editNestedValue(spec.name, spec.cardId, $event)"
+                        />
+                      </tutti-form-field>
+                    }
+                  </div>
+                  @if (tokens().length) {
+                    <div class="workflow-param-insert workflow-param-insert--nested">
+                      <span>Insert</span>
+                      @for (name of tokens(); track name) {
+                        <button
+                          type="button"
+                          class="workflow-param-insert__token"
+                          [disabled]="busy()"
+                          [attr.aria-label]="'Insert ' + name"
+                          (click)="insert(name)"
+                        >
+                          {{ '{{' + name + '}}' }}
+                        </button>
+                      }
+                    </div>
+                  }
+                }
+              </div>
+            }
+          } @else if (isPause) {
             @if (pause(); as state) {
               <p class="workflow__muted">{{ state.status }}</p>
             }
@@ -441,20 +584,22 @@
               </tutti-form-field>
             }
           }
-          <tutti-form-field
-            [attr.role]="error?.field === 'prompt' ? 'alert' : null"
-            [label]="isPause ? 'Instructions' : 'Prompt'"
-            [error]="error?.field === 'prompt' ? error!.message : ''"
-          >
-            <tutti-textarea
-              [value]="c.prompt"
-              (valueChange)="edit({ prompt: $event })"
-              [readonly]="busy() || !!run()"
-              [placeholder]="isPause ? 'What needs your attention?' : ''"
-              [rows]="isPause ? 4 : 5"
-              [maxlength]="65536"
-            />
-          </tutti-form-field>
+          @if (!isNested) {
+            <tutti-form-field
+              [attr.role]="error?.field === 'prompt' ? 'alert' : null"
+              [label]="isPause ? 'Instructions' : 'Prompt'"
+              [error]="error?.field === 'prompt' ? error!.message : ''"
+            >
+              <tutti-textarea
+                [value]="c.prompt"
+                (valueChange)="edit({ prompt: $event })"
+                [readonly]="busy() || !!run()"
+                [placeholder]="isPause ? 'What needs your attention?' : ''"
+                [rows]="isPause ? 4 : 5"
+                [maxlength]="65536"
+              />
+            </tutti-form-field>
+          }
           @if (isPause && !run()) {
             <p class="workflow__muted">
               Connected steps wait until you choose Continue. Other branches can keep running.
@@ -475,7 +620,7 @@
           ) {
             <app-workflow-email-settings />
           }
-          @if (!run()) {
+          @if (!run() && !isNested) {
             @if (tokens().length) {
               <div class="workflow-param-insert">
                 <span>Insert</span>
@@ -531,7 +676,7 @@
               />
             </tutti-form-field>
           }
-          @if (!run() && !isPause) {
+          @if (!run() && !isPause && !isNested) {
             <tutti-checkbox
               [checked]="!!c.generation"
               [disabled]="busy()"
@@ -561,9 +706,11 @@
                     (checkedChange)="link({ from: prev.id, to: c.id }, $event)"
                   >
                     <span class="workflow__name">{{
-                      prev.kind === 'pause'
-                        ? 'Pause ' + prev.id + ' · ' + prev.prompt
-                        : prev.title || prev.prompt || 'Job ' + prev.id
+                      prev.kind === 'workflow'
+                        ? 'Workflow ' + prev.id + ' · ' + (prev.title || prev.workflow?.title)
+                        : prev.kind === 'pause'
+                          ? 'Pause ' + prev.id + ' · ' + prev.prompt
+                          : prev.title || prev.prompt || 'Job ' + prev.id
                     }}</span>
                   </tutti-checkbox>
                 }
@@ -574,7 +721,7 @@
             @if (!j.deferred) {
               <a tutti-button [routerLink]="['/jobs', j.jobId]">View job</a>
             }
-          } @else if (!isPause && !run()) {
+          } @else if (!isPause && !isNested && !run()) {
             <details [open]="error?.field === 'repository'">
               <summary>Repository</summary>
               <div class="workflow__stack">
@@ -608,7 +755,12 @@
             </details>
           }
         } @else {
-          <button tutti-button [disabled]="busy()" (click)="add()">Add the first job</button>
+          <div class="workflow__actions">
+            <button tutti-button [disabled]="busy()" (click)="add()">Add the first job</button>
+            <button tutti-button [disabled]="busy()" (click)="add(undefined, 'workflow')">
+              Add a workflow
+            </button>
+          </div>
         }
         @if (
           !run() &&
@@ -632,6 +784,12 @@
       </aside>
     </div>
     @if (!run()) {
+      <app-workflow-picker-dialog
+        [open]="!!picking()"
+        [replacing]="replacingWorkflow()"
+        (cancel)="picking.set(false)"
+        (choose)="pickWorkflow($event)"
+      />
       <app-workflow-wizard-config
         [open]="configuring()"
         [questions]="allQuestions()"

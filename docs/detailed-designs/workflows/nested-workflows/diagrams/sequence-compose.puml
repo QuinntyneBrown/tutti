@@ -1,0 +1,44 @@
+@startuml
+title Compose a workflow or template with a nested workflow
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam rectangle {
+  BorderColor #344054
+  FontColor #101828
+}
+skinparam package {
+  BorderColor #667085
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+actor Owner
+box "Frontend — Tutti web app" #E0F2FE
+  participant WorkflowPage
+  participant WorkflowPickerDialog
+end box
+box "Backend — Tutti API" #D1FADF
+  participant WorkflowEndpoints
+end box
+box "Backend — Stores" #ECFDF3
+  participant WorkflowTemplates
+  participant WorkflowStore
+end box
+Owner -> WorkflowPage : Click Add workflow (L2-261 AC1)
+WorkflowPage -> WorkflowPickerDialog : Open picker
+WorkflowPickerDialog -> WorkflowEndpoints : GET /api/workflows/templates and /api/workflows
+WorkflowEndpoints -> WorkflowTemplates : List templates
+WorkflowEndpoints -> WorkflowStore : List recent runs
+WorkflowEndpoints --> WorkflowPickerDialog : Templates and recent workflows
+Owner -> WorkflowPickerDialog : Select template or workflow
+WorkflowPickerDialog -> WorkflowEndpoints : GET full definition
+WorkflowEndpoints --> WorkflowPickerDialog : Reusable WorkflowDefinition
+alt contains loop or exceeds depth
+  WorkflowPickerDialog --> Owner : Show actionable error (L2-261 AC3)
+else valid nested workflow
+  WorkflowPickerDialog -> WorkflowPage : Emit workflow card payload
+  WorkflowPage --> Owner : Add workflow card and show inputs (L2-261 AC2)
+end
+@enduml

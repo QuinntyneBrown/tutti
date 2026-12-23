@@ -249,6 +249,22 @@ public sealed class NodeDatabase(IAppDataPaths paths) : IDisposable
         CREATE INDEX ix_workflow_pauses_active ON workflow_pauses (status, email, run_id)
             WHERE status IN ('Blocked', 'Paused');
         """,
+        // L2-261. Nested workflow child runs belong to the originating node.
+        """
+        ALTER TABLE workflow_runs ADD COLUMN parent_run_id TEXT;
+        ALTER TABLE workflow_runs ADD COLUMN parent_card_id INTEGER;
+        CREATE INDEX ix_workflow_runs_parent ON workflow_runs (parent_run_id) WHERE parent_run_id IS NOT NULL;
+        CREATE TABLE workflow_subruns (
+            run_id       TEXT NOT NULL REFERENCES workflow_runs(id) ON DELETE CASCADE,
+            card_id      INTEGER NOT NULL,
+            child_run_id TEXT NOT NULL,
+            status       TEXT NOT NULL,
+            deferred     INTEGER NOT NULL DEFAULT 1,
+            PRIMARY KEY (run_id, card_id)
+        );
+        CREATE INDEX ix_workflow_subruns_active ON workflow_subruns (run_id)
+            WHERE status IN ('Blocked', 'Queued', 'Running', 'Paused', 'Needs review', 'Waiting');
+        """,
     ];
 
     public SqliteConnection Open()
