@@ -47,7 +47,7 @@ public static class NodeEndpoints
             Results.Text(metrics.Render(), Observability.PrometheusMetrics.ContentType));
 
         // L2-008: the peers of the current factory, with their liveness (L2-009).
-        api.MapGet("/peers", (Tutti.Node.Presence.PeerTable peers) => Results.Ok(peers.Snapshot()));
+        api.MapGet("/peers", (Tutti.Node.Presence.PeerTable peers) => Results.Ok(peers.DisplaySnapshot()));
 
         // L2-024, L2-040: the owner's settings, with the capabilities they produce (L2-022).
         api.MapGet("/node/settings", (CurrentNode current, Settings.NodeSettingsStore settings, Settings.NodeCapabilities capabilities) =>

@@ -41,6 +41,70 @@ public sealed class PeerTable(TimeProvider time, IRealtimeNotifier notifier)
 
     private readonly Lock _gate = new();
     private readonly Dictionary<Guid, Peer> _peers = [];
+    private readonly HashSet<Guid> _departed = [];
+    private readonly Dictionary<Guid, DateTimeOffset> _lastActivity = [];
+    private readonly Dictionary<Guid, (Guid Node, DateTimeOffset Beat, bool Suspect)> _runs = [];
+
+    // The ledger can arrive through a third node. It proves activity, never route or slot availability.
+    public void ObserveRun(JobState job)
+    {
+        bool changed;
+        lock (_gate)
+        {
+            var now = time.GetUtcNow();
+            changed = _runs.Remove(job.JobId, out var previous)
+                && _peers[previous.Node].Status != PeerStatus.Online;
+            if (job is { Status: JobStatus.Running, Node: { } node, LastHeartbeatAt: { } beat }
+                && _peers.TryGetValue(node, out var peer) && !_departed.Contains(node)
+                && peer.Status != PeerStatus.Incompatible && beat > peer.LastSeen
+                && beat - now <= JobWorker.HeartbeatEvery && now - beat < OfflineAfter)
+            {
+                // Never extend the window into the future for a slightly fast worker clock.
+                if (beat > now) beat = now;
+                _runs[job.JobId] = (node, beat, now - beat >= SuspectAfter);
+                if (beat > _lastActivity.GetValueOrDefault(node)) _lastActivity[node] = beat;
+                changed |= peer.Status != PeerStatus.Online;
+            }
+        }
+        if (changed) notifier.Publish(Scope);
+    }
+
+    public bool HasMissingAnnouncements()
+    {
+        lock (_gate)
+        {
+            var now = time.GetUtcNow();
+            return _runs.Values.Any(run => _peers[run.Node].Status == PeerStatus.Offline
+                && now - run.Beat < SuspectAfter);
+        }
+    }
+
+    // Only the read APIs use this projection. Keep Snapshot() authoritative for mesh decisions.
+    public IReadOnlyList<Peer> DisplaySnapshot() => Snapshot(includeActivity: true);
+
+    private Peer WithActivity(Peer peer, DateTimeOffset now)
+    {
+        if (peer.Status is PeerStatus.Online or PeerStatus.Incompatible ||
+            !_lastActivity.TryGetValue(peer.NodeId, out var last)) return peer;
+        var runs = _runs.Where(r => r.Value.Node == peer.NodeId && now - r.Value.Beat < OfflineAfter).ToList();
+        if (runs.Count == 0)
+            return peer with { LastSeen = last, RunningJobs = [], FreeSlots = peer.TotalSlots, Cpu = null, LatencyMs = null };
+        var latest = runs.Max(r => r.Value.Beat);
+        return peer with
+        {
+            Status = now - latest < SuspectAfter ? PeerStatus.Online : PeerStatus.Suspect,
+            LastSeen = latest, RunningJobs = runs.Select(r => r.Key).Order().ToArray(),
+            Accepting = false, FreeSlots = Math.Max(0, peer.TotalSlots - runs.Count),
+            Cpu = null, LatencyMs = null
+        };
+    }
+
+    private void ForgetRuns(Guid node)
+    {
+        if (!_lastActivity.Remove(node)) return;
+        foreach (var id in _runs.Where(r => r.Value.Node == node).Select(r => r.Key).ToList())
+            _runs.Remove(id);
+    }
 
     /// <summary>Peers whose last datagram was rejected for clock skew; set by presence from its replay guard.</summary>
     public Func<IReadOnlyCollection<Guid>> Skewed { get; set; } = () => [];
@@ -72,6 +136,8 @@ public sealed class PeerTable(TimeProvider time, IRealtimeNotifier notifier)
         lock (_gate)
         {
             _peers.TryGetValue(sender, out var old);
+            _departed.Remove(sender);
+            ForgetRuns(sender);
             var effectiveLatency = latencyMs ?? (old is { Status: PeerStatus.Online or PeerStatus.Suspect } ? old.LatencyMs : null);
             var peer = new Peer(sender, announce.NodeName, PeerStatus.Online, endpoint.Address.ToString(), endpoint.Port, announce.ProtocolVersion,
                 announce.Capabilities, announce.TotalSlots, announce.FreeSlots, announce.Accepting, announce.RunningJobs, time.GetUtcNow(), false,
@@ -106,6 +172,8 @@ public sealed class PeerTable(TimeProvider time, IRealtimeNotifier notifier)
             _peers.TryGetValue(sender, out var old);
             // The datagram is not authenticated: it never overrides a peer that authenticated messages keep alive.
             if (old is { Status: PeerStatus.Online or PeerStatus.Suspect }) return;
+            _departed.Add(sender);
+            ForgetRuns(sender);
             var peer = new Peer(sender, old?.Name ?? "", PeerStatus.Incompatible, from.Address.ToString(), old?.Port ?? from.Port, version,
                 [], 0, 0, false, [], time.GetUtcNow(), false);
             var changed = old is null || old.Status != PeerStatus.Incompatible || old.ProtocolVersion != version;
@@ -120,7 +188,8 @@ public sealed class PeerTable(TimeProvider time, IRealtimeNotifier notifier)
     {
         lock (_gate)
         {
-            if (!_peers.TryGetValue(sender, out var old) || old.Status == PeerStatus.Offline) return;
+            if (!_peers.TryGetValue(sender, out var old) || !_departed.Add(sender)) return;
+            ForgetRuns(sender);
             _peers[sender] = old with { Status = PeerStatus.Offline };
         }
         notifier.Publish(Scope);
@@ -133,6 +202,14 @@ public sealed class PeerTable(TimeProvider time, IRealtimeNotifier notifier)
         var changed = false;
         lock (_gate)
         {
+            foreach (var (id, run) in _runs.ToList())
+            {
+                var age = now - run.Beat;
+                if (age >= OfflineAfter) _runs.Remove(id);
+                else if (age >= SuspectAfter && !run.Suspect) _runs[id] = (run.Node, run.Beat, true);
+                else continue;
+                changed = true;
+            }
             foreach (var peer in _peers.Values.ToList())
             {
                 if (peer.Status == PeerStatus.Offline) continue;
@@ -155,17 +232,23 @@ public sealed class PeerTable(TimeProvider time, IRealtimeNotifier notifier)
         {
             if (_peers.Count == 0) return;
             _peers.Clear();
+            _departed.Clear();
+            _lastActivity.Clear();
+            _runs.Clear();
             _paths.Clear();
         }
         notifier.Publish(Scope);
     }
 
-    public IReadOnlyList<Peer> Snapshot()
+    public IReadOnlyList<Peer> Snapshot() => Snapshot(includeActivity: false);
+
+    private IReadOnlyList<Peer> Snapshot(bool includeActivity)
     {
+        var now = time.GetUtcNow();
         var skewed = Skewed();
         lock (_gate)
             return _peers.Values
-                .Select(p => p with { ClockSkew = skewed.Contains(p.NodeId) })
+                .Select(p => (includeActivity ? WithActivity(p, now) : p) with { ClockSkew = skewed.Contains(p.NodeId) })
                 .OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ThenBy(p => p.NodeId)
                 .ToList();
     }
@@ -238,6 +321,7 @@ public sealed class PresenceService(
     CurrentNode current,
     IServiceProvider services,
     PeerTable peers,
+    LedgerStore store,
     LocalAnnouncement local,
     MeshMetrics metrics,
     LedgerClock clock,
@@ -272,6 +356,7 @@ public sealed class PresenceService(
         void OnChanged(FactoryMembership? now) { if (!ReferenceEquals(now, membership)) scope.Cancel(); }
         // A rotation is the same factory under a new key: the session goes on (L2-007).
         void OnRotated(FactoryMembership now) => membership = now;
+        store.JobChanged += peers.ObserveRun;
         factory.Rotated += OnRotated;
         factory.Changed += OnChanged;
         try
@@ -442,6 +527,7 @@ public sealed class PresenceService(
         finally
         {
             factory.Changed -= OnChanged;
+            store.JobChanged -= peers.ObserveRun;
             factory.Rotated -= OnRotated;
             session.Set(null);
             peers.Skewed = () => [];

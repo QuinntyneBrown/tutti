@@ -100,13 +100,15 @@ public sealed class FactoryDiagnostics(CurrentFactory factory, CurrentNode node,
     NodeCapabilities capabilities, AgentRegistry agents, JobWorker worker, LedgerStore ledger, AntiEntropy sync,
     NetworkChangeMonitor network, MeshNetworkStatus mesh, RecoveryHistory history, AnnounceSignal announce, TimeProvider time)
 {
-    public WorkerView[] Computers()
+    public WorkerView[] Computers() => Computers(peers.Snapshot());
+
+    private WorkerView[] Computers(IReadOnlyList<Peer> snapshot)
     {
         var pref = settings.Current;
         return [
             new(node.Identity?.NodeId ?? Guid.Empty, pref.Name, true, "online", pref.Accepting,
                 Math.Max(0,worker.Slots-worker.RunningJobIds.Count), capabilities.All, pref.Kinds, time.GetUtcNow(), null,false,false),
-            ..peers.Snapshot().Select(p => new WorkerView(p.NodeId, p.Name, false, p.Status.ToString().ToLowerInvariant(),
+            ..snapshot.Select(p => new WorkerView(p.NodeId, p.Name, false, p.Status.ToString().ToLowerInvariant(),
                 p.Accepting, p.FreeSlots, p.Capabilities, p.Kinds, p.LastSeen, peers.PathEvidence(p.NodeId),p.Unreachable,p.ClockSkew, $"{p.Address}:{p.Port}"))
         ];
     }
@@ -197,7 +199,7 @@ public sealed class FactoryDiagnostics(CurrentFactory factory, CurrentNode node,
     public object Snapshot(Guid? jobId = null)
     {
         var job = jobId is Guid id ? ledger.GetJob(id) : null;
-        var computers = Computers();
+        var computers = Computers(peers.DisplaySnapshot());
         return new
         {
             at = time.GetUtcNow(),

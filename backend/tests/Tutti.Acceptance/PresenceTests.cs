@@ -8,6 +8,8 @@ using Microsoft.Extensions.Time.Testing;
 using Tutti.Acceptance.Support;
 using Tutti.Node.Factory;
 using Tutti.Node.Mesh;
+using Tutti.Node.Presence;
+using Tutti.Node.Ledger;
 using Tutti.Testing;
 
 namespace Tutti.Acceptance;
@@ -273,6 +275,93 @@ public sealed class PresenceTests : IAsyncDisposable
         Assert.Equal(0, monitor.Attempts);
         Assert.Equal("online", await StatusOf(a, b));
         Assert.Contains("recovered", await client.GetStringAsync("/api/diagnostics/export"));
+    }
+
+    // L2-009 AC4–5, L2-103 AC4. Only one peer loses discovery. Its ledger still advances.
+    [Fact]
+    public async Task A_running_peer_stays_visible_and_recovery_runs_while_another_peer_is_online()
+    {
+        var a = Node("observer", Studio);
+        var b = Node("worker", Studio);
+        var c = Node("healthy", Studio);
+        using var client = await a.CreateSessionClientAsync();
+        await Advance(TimeSpan.FromSeconds(5));
+        _network.Partition(["observer", "healthy"], ["worker"]);
+        await Advance(TimeSpan.FromSeconds(20));
+        Assert.Equal("offline", await StatusOf(a, b));
+        Assert.Equal("online", await StatusOf(a, c));
+        var monitor = a.Services.GetRequiredService<NetworkChangeMonitor>();
+        Assert.Equal(0, monitor.Attempts);
+        var table = a.Services.GetRequiredService<PeerTable>();
+        var ledger = a.Services.GetRequiredService<LedgerStore>();
+        var published = a.Services.GetRequiredService<FakeRealtimeNotifier>().Published;
+        var worker = IdOf(b);
+        var id = Guid.NewGuid();
+        var stamp = HybridTimestamp.Pack(_time.GetUtcNow().ToUnixTimeMilliseconds(), 0);
+        published.Clear();
+        ledger.AppendAll([
+            new JobCreated { JobId = id, Origin = worker, Sequence = 1, Timestamp = stamp - 2 },
+            new JobClaimed { JobId = id, Origin = worker, Sequence = 2, Timestamp = stamp - 1, Node = worker },
+            new JobHeartbeat { JobId = id, Origin = worker, Sequence = 3, Timestamp = stamp, Node = worker }
+        ]);
+        var peer = (await PeerOf(a, b))!.Value;
+        Assert.Equal("online", peer.GetProperty("status").GetString());
+        Assert.Equal(id, peer.GetProperty("runningJobs")[0].GetGuid());
+        Assert.False(peer.GetProperty("accepting").GetBoolean());
+        Assert.Contains(published, scopes => scopes.Contains("peers"));
+        Assert.Equal(PeerStatus.Offline, table.Snapshot().Single(p => p.NodeId == worker).Status);
+        var report = await client.GetFromJsonAsync<JsonObject>("/api/diagnostics");
+        Assert.Contains(report!["computers"]!.AsArray(), p => p!["id"]!.GetValue<Guid>() == worker && p["status"]!.GetValue<string>() == "online");
+        await Advance(TimeSpan.FromSeconds(6));
+        Assert.Equal(1, monitor.Attempts);
+        await Advance(TimeSpan.FromSeconds(2));
+        Assert.Equal("suspect", await StatusOf(a, b));
+        await Advance(TimeSpan.FromSeconds(8));
+        Assert.Equal("offline", await StatusOf(a, b));
+        Assert.Equal(HybridTimestamp.ToDateTime(stamp), (await PeerOf(a, b))!.Value.GetProperty("lastSeen").GetDateTimeOffset());
+        ledger.Append(new JobHeartbeat { JobId = id, Origin = worker, Sequence = 4, Timestamp = stamp + 1, Node = worker });
+        Assert.Equal("offline", await StatusOf(a, b));
+        var fresh = HybridTimestamp.Pack(_time.GetUtcNow().ToUnixTimeMilliseconds(), 0);
+        ledger.Append(new JobHeartbeat { JobId = id, Origin = worker, Sequence = 5, Timestamp = fresh, Node = worker });
+        Assert.Equal("online", await StatusOf(a, b));
+        table.Left(worker);
+        ledger.Append(new JobHeartbeat { JobId = id, Origin = worker, Sequence = 6, Timestamp = fresh + 1, Node = worker });
+        Assert.Equal("offline", await StatusOf(a, b));
+        _network.Heal();
+        await Advance(TimeSpan.FromSeconds(6));
+        Assert.Equal("online", await StatusOf(a, b));
+        Assert.Equal(0, monitor.Attempts);
+    }
+
+    // L2-009 AC5. A late update cannot restore a completed job or a departed membership.
+    [Fact]
+    public void Heartbeat_evidence_is_scoped_to_the_current_run_and_membership()
+    {
+        var events = new FakeRealtimeNotifier();
+        var table = new PeerTable(_time, events);
+        var endpoint = new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, 47701);
+        var worker = Guid.NewGuid();
+        var first = Guid.NewGuid();
+        var second = Guid.NewGuid();
+        var announce = new Announce("worker", 1, endpoint, [], 2, 1, true, [first], []);
+        table.Seen(worker, endpoint, announce);
+        _time.Advance(TimeSpan.FromSeconds(8));
+        table.Evaluate();
+        var run = new JobState { JobId = first, Node = worker, Status = JobStatus.Running, LastHeartbeatAt = _time.GetUtcNow() };
+        table.ObserveRun(run);
+        table.ObserveRun(run with { JobId = second });
+        Assert.Equal(2, table.DisplaySnapshot().Single().RunningJobs.Count);
+        table.ObserveRun(run with { Status = JobStatus.Succeeded });
+        Assert.Equal([second], table.DisplaySnapshot().Single().RunningJobs);
+        table.ObserveRun(run with { JobId = second, Node = Guid.NewGuid() });
+        Assert.Empty(table.DisplaySnapshot().Single().RunningJobs);
+        Assert.Equal(PeerStatus.Suspect, table.DisplaySnapshot().Single().Status);
+        table.ObserveRun(run);
+        table.Clear();
+        table.ObserveRun(run);
+        Assert.Empty(table.DisplaySnapshot());
+        table.Seen(worker, endpoint, announce with { RunningJobs = [] });
+        Assert.Empty(table.DisplaySnapshot().Single().RunningJobs);
     }
 
     // L2-039 AC6 (issue 086): CPU sampling on /api/node and CPU + RTT latency in Announce / GET /api/peers.

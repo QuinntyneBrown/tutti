@@ -41,6 +41,8 @@ class PeerTable {
   +Left(sender)
   +Evaluate()
   +Snapshot(): list
+  +DisplaySnapshot(): list
+  +ObserveRun(job: JobState)
 }
 class PresenceService {
   +Interval = 2 s

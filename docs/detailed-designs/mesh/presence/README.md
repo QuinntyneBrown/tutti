@@ -29,6 +29,10 @@ To populate the Computers panel without extra packets or clock-offset sensitivit
 2. `sentAtMs` (4 bytes, unsigned big-endian): sender's local clock milliseconds truncated to 32 bits.
 3. `rttEchoes` (count `0..32`, each 12 bytes): `(peerPrefix: uint32, echoSentAtMs: uint32, holdMs: uint32)` recording the most recent `sentAtMs` heard from each peer and how long this node held it (`now - heardAt`) before sending. When a peer receives its own prefix echoed back, it computes `rtt = (now - echoSentAtMs) - holdMs` (clamped to `>= 0` and reasonable LAN bounds), eliminating clock skew between computers. If the trailer would overflow the 1200-byte datagram limit, echoes are trimmed or omitted first.
 
+The presence service observes committed running jobs during the current membership. The Computers panel and diagnostics use a display snapshot. When announcements age past seven seconds, a newer heartbeat for a known worker supplies the job IDs and observation time. The display omits stale CPU and latency. Scheduling, routing and lease recovery continue to use the announcement snapshot. Leave blocks fallback until the next authenticated announcement.
+
+The recovery monitor checks the announcement snapshot for an offline path with a live run. In that case it renews membership on its existing retry schedule even when another peer is reachable. A silent idle peer does not cause repeated network changes.
+
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |
@@ -37,6 +41,10 @@ To populate the Computers panel without extra packets or clock-offset sensitivit
 | [`L2-009`](../../../specs/L2.md#l2-009-peer-liveness) | [`L1-003`](../../../specs/L1.md#l1-003-peer-discovery-and-presence) | A peer is `online` below 7 s since its last message, `suspect` to 15 s, then `offline`, or `offline` at once on `Leave`. Every change is published as the `peers` scope, and time comes from the injected `TimeProvider`. |
 
 ## Diagrams
+
+A heartbeat can restore the displayed Running state while discovery recovers independently.
+
+![Worker heartbeat and discovery](diagrams/sequence-heartbeat.png)
 
 ### System context
 

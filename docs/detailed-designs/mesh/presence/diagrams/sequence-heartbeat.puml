@@ -1,0 +1,18 @@
+@startuml
+box "Frontend • Computers" #AliceBlue
+participant Panel
+end box
+box "Backend • Tutti.Node" #HoneyDew
+participant LedgerStore
+participant PeerTable
+participant NetworkChangeMonitor
+end box
+LedgerStore -> PeerTable: JobChanged(running worker)
+PeerTable -> Panel: peers scope
+Panel -> PeerTable: GET /api/peers
+PeerTable --> Panel: L2-009 active job and heartbeat time
+NetworkChangeMonitor -> PeerTable: Check stale announcements and current runs
+opt missing announcement with live job
+NetworkChangeMonitor -> NetworkChangeMonitor: L2-103 bounded recovery
+end
+@enduml

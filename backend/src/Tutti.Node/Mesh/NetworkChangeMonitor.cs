@@ -46,7 +46,7 @@ public sealed class NetworkChangeMonitor(
         {
             var known = peers.Snapshot();
             if (factory.Membership is null || status.Current.Mode != MeshModes.Connected ||
-                known.Count == 0 || known.Any(p => p.Status != PeerStatus.Offline))
+                known.Count == 0 || (known.Any(p => p.Status != PeerStatus.Offline) && !peers.HasMissingAnnouncements()))
             {
                 if (_attempt > 0 && known.Any(p => p.Status == PeerStatus.Online))
                     history.Record("recovered", _attempt);

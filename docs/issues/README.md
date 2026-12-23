@@ -343,3 +343,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 251 | [Publish telemetry and listen for commands by default](251-default-local-telemetry.md) | Slice | Completed |
 | 252 | [Skip two intermittent acceptance tests during integration runs](252-integration-test-skips.md) | Slice | Completed |
 | 253 | [Run one fifth of tests before each push in under two minutes on lower-powered machines](253-test-runtime-and-count.md) | Slice | Completed |
+| 254 | [Show active workers when peer announcements go quiet](254-worker-heartbeat-presence.md) | Slice | Completed |

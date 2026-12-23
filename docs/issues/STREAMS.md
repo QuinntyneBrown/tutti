@@ -44,6 +44,7 @@ The integrator also owns the shared files when they conflict: `docs/specs/L2.md`
 | 20 | [189 — Diagnose one-way discovery and blocked replies](189-mesh-path-check.md) | 188 |
 | 21 | [190 — Restore discovery after Wi-Fi changes](190-mesh-recovery.md) | 189 |
 | 22 | [191 — Resume stalled ledger transfers](191-sync-recovery.md) | 188 |
+| 23 | [254 — Show active workers when peer announcements go quiet](254-worker-heartbeat-presence.md) | 032, 190 |
 
 ## Stream B — node, scheduling, job control, service
 
