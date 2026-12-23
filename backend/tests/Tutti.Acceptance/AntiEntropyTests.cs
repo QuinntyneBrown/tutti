@@ -109,6 +109,46 @@ public sealed class AntiEntropyTests : IAsyncDisposable
         Assert.True(_time.GetUtcNow() - created <= TimeSpan.FromSeconds(5), $"took {(_time.GetUtcNow() - created).TotalSeconds} s");
     }
 
+    // L2-017 AC4: a later event must not hide a missing predecessor.
+    [Fact]
+    public async Task An_interior_sequence_gap_is_repaired_without_duplicating_the_tail()
+    {
+        var nodes = await MembersAsync("a", "b");
+        var source = Store(nodes[0]);
+        var replica = Store(nodes[1]);
+        var origin = nodes[0].Services.GetRequiredService<LocalLedger>().NodeId;
+        var start = HybridTimestamp.Pack(_time.GetUtcNow().ToUnixTimeMilliseconds(), 0);
+        var events = Enumerable.Range(1, 3).Select(i => new JobCreated
+        {
+            Origin = origin,
+            Sequence = i,
+            Timestamp = start + i,
+            JobId = Guid.NewGuid(),
+            Draft = new JobDraft { Kind = JobKind.Test, Title = $"Job {i}", Prompt = "Check" }
+        }).ToArray();
+
+        // Seed stores directly so multicast retries cannot fill the gap.
+        _network.DropWhen = (from, to) => from == "b" && to == "a";
+        Assert.Equal(3, source.AppendAll(events));
+        Assert.Equal(2, replica.AppendAll([events[0], events[2]]));
+        Assert.Null(replica.GetJob(events[1].JobId));
+        Assert.Equal(new DigestEntry(origin, 1), Assert.Single(replica.Digest()));
+
+        var repair = nodes[1].Services.GetRequiredService<AntiEntropy>();
+        await Drive(() => repair.Pending().Length > 0);
+        var pending = Assert.Single(repair.Pending());
+        Assert.Equal((origin, 1L, 3L), (pending.Origin, pending.Contiguous, pending.To));
+        Assert.Null(replica.GetJob(events[1].JobId));
+        _network.DropWhen = null;
+
+        await Drive(() => replica.GetJob(events[1].JobId) is not null);
+
+        await Drive(() => repair.Pending().Length == 0);
+        Assert.Equal(3, replica.CountEvents());
+        Assert.Equal(source.Digest(), replica.Digest());
+        Assert.Equal(events.Select(e => e.JobId), replica.Range(origin, 1, 3, 10).Select(e => e.JobId));
+    }
+
     // L2-017 AC3: a request for more than 1000 events is served in batches of at most 1000.
     [Fact]
     public async Task A_large_request_is_served_in_batches_of_at_most_1000_events()

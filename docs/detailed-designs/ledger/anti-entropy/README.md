@@ -16,6 +16,7 @@ New ledger events are multicast once ([replication](../replication/README.md)). 
   - **On `EventsRequest`**: it reads at most 10,000 events with `Range`. `Split` cuts them into batches of at most 1000 events and at most 1 MiB of encoded `LedgerBatch` (L2-017 AC3). Each batch goes to the requester as a `LedgerBatch` transfer, one after another, without holding up the receive loop. It logs `Served {Count} events of {Origin} to {Peer} in {Batches} batches`. A requester that is still behind asks again for the rest.
   - **Received batches** take the replication path: `LedgerReplicator` admits each `LedgerBatch` transfer through `RemoteEventGate` (L2-046), and storing is idempotent.
 - **Convergence**:
+  - For an interior gap (AC4), B holds events 1 and 3. Its digest stops at 1. When A announces 3, B requests 2 through 3. The ledger inserts 2 and ignores the duplicate 3. The next digest reaches 3 and the next announcement clears the open request.
   - A lost multicast (AC2) is noticed at the next announcement round, within 2.25 s, and fetched within one round trip.
   - A node back from sleep (AC1) learns every gap from its first announcement round. Its requests run in parallel per origin.
 
