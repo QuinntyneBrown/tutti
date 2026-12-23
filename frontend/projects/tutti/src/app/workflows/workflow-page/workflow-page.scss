@@ -134,6 +134,11 @@
   }
 }
 
+.workflow__steps summary {
+  cursor: pointer;
+  font: var(--text-label);
+}
+.workflow__steps tutti-checkbox,
 .workflow__deps tutti-checkbox {
   display: block;
   padding-block: var(--space-1);

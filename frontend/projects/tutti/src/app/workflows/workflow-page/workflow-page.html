@@ -74,7 +74,7 @@
           <button
             tutti-button
             variant="primary"
-            [disabled]="busy()"
+            [disabled]="busy() || !runCards().length"
             [busy]="operation() === 'run'"
             (click)="submit('run')"
           >
@@ -169,6 +169,26 @@
       </tutti-form-field>
     }
     @if (!run()) {
+      @if (template()) {
+        <details class="workflow__review workflow__steps">
+          <summary>Steps for this run ({{ runCards().length }}/{{ cards().length }})</summary>
+          <p>Skipped steps pass their prerequisites to later jobs. Saving keeps all steps.</p>
+          @for (step of cards(); track step.id) {
+            <tutti-checkbox
+              [disabled]="busy() || prompting()"
+              [checked]="!skipped().has(step.id)"
+              (checkedChange)="include(step.id, $event)"
+            >
+              <span class="workflow__name"
+                >{{ step.id }} · {{ step.title || step.prompt || 'Untitled job' }}</span
+              >
+            </tutti-checkbox>
+          }
+          @if (!runCards().length) {
+            <p role="alert" class="workflow__error">Select at least one step.</p>
+          }
+        </details>
+      }
       <section class="workflow__review" aria-label="Workflow readiness">
         <div class="workflow__actions">
           <label
@@ -184,7 +204,11 @@
               <option value="codex">Codex only</option>
             </select>
           </label>
-          <button tutti-button [disabled]="busy() || checking()" (click)="checkReadiness()">
+          <button
+            tutti-button
+            [disabled]="busy() || checking() || !runCards().length"
+            (click)="checkReadiness()"
+          >
             {{ checking() ? 'Checking…' : 'Check readiness' }}
           </button>
         </div>
@@ -215,7 +239,7 @@
       <app-schedule-fields
         class="workflow__before"
         [busy]="busy()"
-        [conflict]="loop() ? 'Remove the loop to schedule this workflow.' : ''"
+        [conflict]="runLoop() ? 'Remove the loop to schedule this workflow.' : ''"
       />
     }
     @if (run()?.schedule; as schedule) {
@@ -502,7 +526,7 @@
         [open]="prompting()"
         [scheduled]="!!schedule()?.enabled()"
         [groups]="groups()"
-        [cards]="cards()"
+        [cards]="runCards()"
         [busy]="busy()"
         [error]="prompting() ? (error?.message ?? '') : ''"
         (changed)="problem.set(undefined)"

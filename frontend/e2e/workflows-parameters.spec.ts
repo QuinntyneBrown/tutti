@@ -627,3 +627,45 @@ test('Monaco positions multiple lines under the installed style policy', async (
     )
     .toBeGreaterThan(10);
 });
+
+// L2-254 AC1–3
+test('template steps skip local inputs and reconnect retained jobs only for this run', async ({
+  page,
+}) => {
+  const definition = {
+    title: 'Release',
+    cards: [1, 2, 3, 4].map((id) => ({
+      id,
+      x: id * 250,
+      y: 60,
+      kind: 'custom',
+      title: 'Stage ' + id,
+      prompt: 'Do stage ' + id,
+      after: id === 4 ? [1, 3] : id === 1 ? [] : [id - 1],
+      parameters: id === 2 ? [{ name: 'required' }] : [],
+    })),
+  };
+  const api = await setup(page, definition);
+  await page.goto(open);
+  const steps = page.locator('details').filter({ hasText: 'Steps for this run' });
+  await expect(steps.locator('summary')).toContainText('4/4');
+  await steps.locator('summary').click();
+  const boxes = steps.getByRole('checkbox');
+  for (const box of await boxes.all()) await box.uncheck();
+  await expect(button(page, 'Run workflow')).toBeDisabled();
+  await boxes.first().check();
+  await boxes.last().check();
+  await button(page, 'Run workflow').click();
+  await expect.poll(() => api.requests.length).toBe(1);
+  expect(api.requests[0].definition.cards).toMatchObject([
+    { id: 1, after: [] },
+    { id: 4, after: [1] },
+  ]);
+  await page.goto(open);
+  await expect(steps.locator('summary')).toContainText('4/4');
+  await steps.locator('summary').click();
+  await boxes.nth(1).uncheck();
+  await button(page, 'Update template').click();
+  await expect.poll(() => api.requests.length).toBe(2);
+  expect(api.requests[1].definition.cards.map((c) => c.after)).toEqual([[], [1], [2], [1, 3]]);
+});

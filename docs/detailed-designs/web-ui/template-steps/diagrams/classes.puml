@@ -1,0 +1,5 @@
+@startuml
+class WorkflowPage
+class WorkflowCard
+WorkflowPage --> WorkflowCard : prepares
+@enduml

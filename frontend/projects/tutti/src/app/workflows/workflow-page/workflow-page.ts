@@ -162,7 +162,37 @@ export class WorkflowPage {
   protected readonly selected = signal(1);
   protected readonly prompting = signal(false);
   protected readonly parameters = signal<WorkflowParameter[]>([]);
-  protected readonly groups = computed(() => parameterGroups(this.parameters(), this.cards()));
+  protected readonly skipped = signal(new Set<number>());
+  protected readonly runCards = computed(() => {
+    const cards = this.cards();
+    const skipped = this.skipped();
+    if (!skipped.size) return cards;
+    const byId = new Map(cards.map((c) => [c.id, c]));
+    return cards
+      .filter((c) => !skipped.has(c.id))
+      .map((card) => {
+        const visited = new Set<number>();
+        const after: number[] = [];
+        const visit = (id: number) => {
+          if (visited.has(id)) return;
+          visited.add(id);
+          if (skipped.has(id)) byId.get(id)?.after.forEach(visit);
+          else after.push(id);
+        };
+        card.after.forEach(visit);
+        return { ...card, after };
+      });
+  });
+  protected readonly runLoop = computed(() => this.runCards().some((c) => c.loop));
+  protected readonly groups = computed(() => parameterGroups(this.parameters(), this.runCards()));
+
+  protected include(id: number, enabled: boolean): void {
+    this.changed();
+    const skipped = new Set(this.skipped());
+    if (enabled) skipped.delete(id);
+    else skipped.add(id);
+    this.skipped.set(skipped);
+  }
   protected readonly tokens = computed(() =>
     parameterTokens(this.parameters(), this.card()?.parameters),
   );
@@ -339,7 +369,7 @@ export class WorkflowPage {
     this.previewError.set('');
     this.preview.set(null);
     try {
-      const cards = this.cards().map((c) => ({
+      const cards = this.runCards().map((c) => ({
         ...c,
         title: c.title.trim() || 'Job ' + c.id,
         repository: c.repository?.url.trim() ? c.repository : undefined,
@@ -516,6 +546,7 @@ export class WorkflowPage {
     this.changed();
     this.canvas()?.cancel();
     const id = this.selected();
+    if (this.skipped().has(id)) this.include(id, true);
     if (this.card()?.loop) {
       clearTimeout(this.intervalTimer);
       this.intervalVersion++;
@@ -571,11 +602,11 @@ export class WorkflowPage {
     return false;
   }
 
-  private valid(): boolean {
-    if (!this.cards().length) return this.invalid('Add a job first.');
+  private valid(cards = this.cards()): boolean {
+    if (!cards.length) return this.invalid('Add a job first.');
     if (this.manualTitle() && !this.title().trim())
       return this.invalid('Enter a workflow title.', 'workflow');
-    for (const card of this.cards()) {
+    for (const card of cards) {
       if (this.manualTitle() && !card.title.trim())
         return this.invalid(`Enter a title for job ${card.id}.`, 'title', card.id);
       if (card.prompt.length > 65536)
@@ -596,7 +627,7 @@ export class WorkflowPage {
           card.id,
         );
     }
-    const issue = parameterProblem(this.groups(), this.cards());
+    const issue = parameterProblem(parameterGroups(this.parameters(), cards), cards);
     if (issue)
       return this.invalid(
         issue.message,
@@ -623,8 +654,7 @@ export class WorkflowPage {
     this.files.downloadDraft(async () => (await this.prepare(undefined, true)).definition);
   }
 
-  private async prepare(launch?: ParameterLaunch, download = false) {
-    const cards = this.cards();
+  private async prepare(launch?: ParameterLaunch, download = false, cards = this.cards()) {
     // Imported metadata is editable. An export of a reopened graph also keeps its existing
     // labels and kinds, even when the current computer normally infers them.
     const preserve = this.imported || (download && !!(this.templateId || this.copyId));
@@ -661,7 +691,8 @@ export class WorkflowPage {
         this.problem.set({ message: 'Go back and choose a future date and time.' });
       return;
     }
-    if (!this.valid()) return;
+    const cards = action === 'run' ? this.runCards() : this.cards();
+    if (!this.valid(cards)) return;
     this.problem.set(undefined);
     this.files.error.set('');
     this.canvas()?.cancel();
@@ -677,7 +708,7 @@ export class WorkflowPage {
         !submission ||
         JSON.stringify(submission.body.values) !== JSON.stringify(launch?.values)
       ) {
-        const { definition, source } = await this.prepare(launch);
+        const { definition, source } = await this.prepare(launch, false, cards);
         if (this.destroy.destroyed) return;
         const original = action === 'update' ? this.template() : undefined;
         const body = {

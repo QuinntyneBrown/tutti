@@ -155,6 +155,8 @@
         "failed",
         "templates",
         "template",
+        "template-steps",
+        "template-empty",
         "saving",
         "save-error",
         "delete-template",

@@ -1,0 +1,8 @@
+@startuml
+actor Owner
+Owner -> WorkflowPage: Choose template jobs
+WorkflowPage -> Node: Retained graph
+Node -> Ledger: Append creation events
+Ledger --> Node: Job status
+Node --> WorkflowPage: Track submitted work
+@enduml
