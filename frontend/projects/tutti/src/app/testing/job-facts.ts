@@ -19,7 +19,7 @@ export async function jobFacts(over: Record<string, unknown>): Promise<string[]>
     imports: [JobDetail],
     providers: [
       provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
-      { provide: JobsStore, useValue: { items: signal([]), state: signal('ready'), load: vi.fn() } },
+      { provide: JobsStore, useValue: { items: signal([]), state: signal('ready'), load: () => undefined } },
       { provide: FactoryStore, useValue: { factory: signal({ name: 'Studio' }) } },
       { provide: NodeInfoStore, useValue: { node: signal({ nodeId: 'here', name: 'Studio Mac' }) } },
       { provide: RealtimeEvents, useValue: { changes: new Subject<ReadonlySet<string>>() } },

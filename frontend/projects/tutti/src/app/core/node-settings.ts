@@ -3,6 +3,9 @@ export interface AgentSettings {
   name: string;
   defaultModel?: string | null;
   timeoutSeconds?: number | null;
+  /** Minutes without activity before a run is stopped and tried again (L2-273); 0 is off. */
+  stallMinutes?: number;
+  toolStallMinutes?: number;
 }
 
 /** GET/PUT /api/node/settings (L2-024, L2-040; issue 047). */

@@ -11,6 +11,8 @@ export interface AgentStatus {
   version?: string | null;
   reason?: string | null;
   checkedAt?: string | null;
+  /** Its runs report activity, so a hung one can be stopped (L2-273). */
+  reportsActivity?: boolean;
   /** When a suspended profile takes jobs again (L2-271). */
   resumesAt?: string | null;
 }

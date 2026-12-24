@@ -595,7 +595,15 @@ public sealed class JobWorker(
             activity = activity with { Stage = "Running" };
             _activities[job.JobId] = activity;
             var events = AgentEvents.For(profile, redactor.Redact); // L2-272
-            var result = await runner.RunAsync(request, raw =>
+            // An agent whose arguments ask for events reports them unless it printed something else first.
+            bool Reports() => events is not null && (events.Seen || activity.Lines == 0);
+            activity = activity with { Run = new AgentRun(profile.Name) { Structured = Reports(), ActiveAt = time.GetUtcNow() } };
+            _activities[job.JobId] = activity;
+            string? stalled = null;
+            using var watched = CancellationTokenSource.CreateLinkedTokenSource(runToken);
+            using var ended = CancellationTokenSource.CreateLinkedTokenSource(runToken);
+            var watch = WatchAsync(job, profile.Name, Reports, reason => { stalled = reason; watched.Cancel(); }, ended.Token);
+            ValueTask OnOutput(string raw)
             {
                 foreach (var (text, said) in events?.Read(raw) ?? [new AgentLine(raw)])
                 {
@@ -610,7 +618,7 @@ public sealed class JobWorker(
                     LastOutputMs = now.ToUnixTimeMilliseconds(),
                     Run = new AgentRun(profile.Name)
                     {
-                        Structured = events?.Seen == true,
+                        Structured = Reports(),
                         Session = events?.Session,
                         ActiveAt = events?.Progressed == false ? activity.Run?.ActiveAt : now,
                         Doing = redactor.RedactOrNull(events?.Doing),
@@ -622,8 +630,16 @@ public sealed class JobWorker(
                 };
                 _activities[job.JobId] = activity;
                 return ValueTask.CompletedTask;
-            }, runToken);
-            activity = activity with { Run = activity.Run is { } ended ? ended with { Doing = null } : null };
+            }
+            AgentRunResult result;
+            try { result = await runner.RunAsync(request, OnOutput, watched.Token); }
+            catch (OperationCanceledException) when (stalled is not null && !runToken.IsCancellationRequested) { result = new AgentRunResult(-1, false); }
+            finally
+            {
+                await ended.CancelAsync();
+                await watch;
+            }
+            activity = activity with { Run = activity.Run is { } last ? last with { Doing = null } : null };
             // L2-271: some agents give the reset time only in an event.
             bool LimitReached(out DateTimeOffset? resets)
             {
@@ -652,6 +668,11 @@ public sealed class JobWorker(
             {
                 if (stopped(job.JobId) is { } stopEvent) ledger.Record(WithRun(stopEvent));
                 logger.LogInformation("Job {JobId}: stopped", job.JobId);
+                return;
+            }
+            if (stalled is not null)
+            {
+                Fail(job, nodeId, FailureCauses.Stalled, stalled, published: await Published());
                 return;
             }
             logger.LogInformation("Job {JobId}: agent exited with code {ExitCode}{TimedOut}", job.JobId, result.ExitCode, result.TimedOut ? " (timed out)" : "");
@@ -694,10 +715,10 @@ public sealed class JobWorker(
                 if (agents.SignedInAgain(profile.Name) is { } waited) interventions.Record(InterventionKinds.SignIn, waited, note: profile.Name);
                 // The agent's last message is its answer; an agent without events has only its output.
                 var said = tail.ToString();
-                if (events?.Answer is { } last)
+                if (events?.Answer is { } message)
                 {
                     var answered = new OutputTail(SummaryLength);
-                    answered.Add(redactor.Redact(last));
+                    answered.Add(redactor.Redact(message));
                     said = answered.ToString();
                 }
                 // L2-065: an exit with 0 still fails when the output is too large, missing or not JSON; the push is skipped.
@@ -782,6 +803,35 @@ public sealed class JobWorker(
             if (store.GetJob(jobId) is not { Status: JobStatus.Running } job || job.Node != nodeId) continue;
             try { ledger.Record(new JobHeartbeat { JobId = jobId, Node = nodeId, Run = ActivityFor(jobId)?.Run }); }
             catch (Exception ex) { logger.LogError(ex, "Could not record a heartbeat for job {JobId}", jobId); }
+        }
+    }
+
+    /// <summary>How often a run is checked for a stall (L2-273).</summary>
+    public static readonly TimeSpan StallCheck = TimeSpan.FromSeconds(10);
+
+    /// <summary>
+    /// Stops a run whose agent reports events but has shown no activity for its limit, which is longer while a command or
+    /// tool runs (L2-273). The settings are read at each check, so a change applies to the runs of the moment.
+    /// </summary>
+    private async Task WatchAsync(JobState job, string agent, Func<bool> reports, Action<string> stall, CancellationToken ct)
+    {
+        var since = time.GetUtcNow();
+        for (var last = since; ;)
+        {
+            try { await Task.Delay(StallCheck, time, ct); }
+            catch (OperationCanceledException) { return; }
+            var now = time.GetUtcNow();
+            // The computer slept, and the agent with it.
+            if (now - last > TimeSpan.FromMinutes(1)) since = now;
+            last = now;
+            if (!reports() || ActivityFor(job.JobId)?.Run is not { } run || settings.Current.AgentOf(agent) is not { StallMinutes: > 0 } limits) continue;
+            var active = run.ActiveAt is { } at && at > since ? at : since;
+            var limit = TimeSpan.FromMinutes(run.Doing is null ? limits.StallMinutes : Math.Max(limits.StallMinutes, limits.ToolStallMinutes));
+            if (now - active < limit) continue;
+            var reason = $"No activity for {limit.TotalMinutes:0} min{(run.Doing is { } doing ? $" while running: {doing}" : "")}";
+            logger.LogWarning("Job {JobId}: {Reason}; stopping the agent", job.JobId, reason);
+            stall(reason);
+            return;
         }
     }
 
@@ -917,6 +967,8 @@ public sealed class JobWorker(
                 foreach (var error in last.OutputErrors ?? []) text.AppendLine($"- {(error.Path.Length == 0 ? "(root)" : error.Path)}: {error.Message}");
                 text.AppendLine("Write the final answer in the required format this time.");
             }
+            if (last.Cause == FailureCauses.Stalled)
+                text.AppendLine($"It was stopped because it hung. {last.Summary}. Avoid what hung, or run it with a time limit.");
             if (last.PublishedCommit is { } done)
                 text.AppendLine($"An earlier attempt already published commit {done} to the target branch, and your checkout includes it. Continue from there; don't repeat or revert it.");
         }

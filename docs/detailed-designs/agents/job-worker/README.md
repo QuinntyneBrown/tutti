@@ -20,6 +20,19 @@ Queued jobs are only useful once something runs them. The job worker is the part
 - **Windows browser checks** — `JobWorker.Preamble` adds guidance for the built-in Codex template on the executing Windows peer. The worker counts the guidance before choosing between an argument and standard input. Project browser tests remain available. If access is denied, Codex should stop launching browsers, use static checks where possible and report any required browser verification as blocked. Launching `chrome-headless-shell.exe` directly can reproduce the same failure. The [Windows tray](../../service/windows/README.md) applies the crash policy independently of these instructions.
 - **`OutputLog`** — appends lines to `<data>/output/<jobId>.log`, capped at 10 MiB and kept 7 days, and streams them to subscribers through `GET /api/jobs/{id}/output`; see [Output log and local output stream](../../output/local-output/README.md). The worker calls `Begin` before a run and `End` after it.
 
+### Hung agents
+
+A heartbeat proves only that the node is alive. A hung agent used to keep its slot until someone looked ([L2-273](../../../specs/L2.md#l2-273-stop-and-restart-a-hung-agent)).
+
+- `WatchAsync` runs beside the agent and compares `AgentRun.ActiveAt` with the limit every 10 s.
+- `AgentRun.Doing` names the running tool and selects the longer limit.
+- An agent that was asked for events but has printed nothing counts as one that reports them. It has hung before its first event.
+- When two checks lie more than a minute apart, the computer slept. The count starts again.
+- The run is stopped through its own token, so a cancel or shutdown that arrives first keeps its meaning.
+- A model that writes one message for over 15 min without an event would be stopped. The owner can raise the limit.
+
+![A hung agent is stopped](diagrams/sequence-stalled.png)
+
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |
@@ -29,6 +42,7 @@ Queued jobs are only useful once something runs them. The job worker is the part
 | [`L2-263`](../../../../docs/specs/L2.md#l2-263-configurable-agent-run-timeout) | [`L1-008`](../../../../docs/specs/L1.md#l1-008-agent-execution-on-a-node) | Agent run timeouts are off by default (`null`); `JobWorker.TimeoutFor` passes `null` when neither the job nor the profile sets a timeout, and `ProcessRunner` omits the timer while preserving cancellation. |
 | [`L2-064`](../../../../docs/specs/L2.md#l2-064-job-time-limit) | [`L1-021`](../../../../docs/specs/L1.md) | A draft can carry `timeLimitSeconds`, from 60 to 14,400. The computer that runs the job stops the agent's process tree once the agent has run for that long, or for its own profile timeout if that is shorter, and the job becomes `Failed` with "Timed out after <N> s". Time in the queue or preparing the workspace does not count. |
 | [`L2-010`](../../../../docs/specs/L2.md#l2-010-network-interface-selection) | [`L1-003`](../../../../docs/specs/L1.md#l1-003-peer-discovery-and-presence) | The node joins the multicast group on every up, non-loopback, multicast-capable IPv4 interface, unless `Tutti:Mesh:Interface` names exactly one interface. Interfaces that are virtual (Docker, VPN tunnels) are excluded by default. |
+| [L2-273](../../../specs/L2.md#l2-273-stop-and-restart-a-hung-agent) | [L1-032](../../../specs/L1.md#l1-032-unattended-workflows) | A run without activity is stopped and tried again. |
 
 ## Diagrams
 

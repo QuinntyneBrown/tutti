@@ -105,6 +105,24 @@
                   <tutti-text-field mono autocomplete="off" [readonly]="busy()" [value]="agent.timeout" (valueChange)="setAgent(agent.name, 'timeout', $event)" />
                 </tutti-form-field>
               }
+              @if (probe(agent.name)?.reportsActivity) {
+                <tutti-setting-row
+                  title="Restart after no activity"
+                  help="Builds and tests get longer."
+                  [ariaLabel]="'Restart ' + agent.name + ' after no activity'"
+                  [checked]="agent.stallEnabled"
+                  [disabled]="busy()"
+                  (checkedChange)="setStall(agent.name, { stallEnabled: $event })"
+                />
+                @if (agent.stallEnabled) {
+                  <tutti-form-field label="No activity for (min)" [error]="agentError(agent.name, 'stall')">
+                    <tutti-number-field [value]="agent.stall" (valueChange)="setStall(agent.name, { stall: $event })" />
+                  </tutti-form-field>
+                  <tutti-form-field label="During a build or test (min)" [error]="agentError(agent.name, 'toolStall')">
+                    <tutti-number-field [value]="agent.toolStall" (valueChange)="setStall(agent.name, { toolStall: $event })" />
+                  </tutti-form-field>
+                }
+              }
             </div>
           }
         </div>

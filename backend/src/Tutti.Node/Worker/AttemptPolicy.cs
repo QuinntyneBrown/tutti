@@ -23,7 +23,7 @@ public static class AttemptPolicy
         if (job.AttemptCount + 1 >= job.Draft.MaxAttempts) return null;
         var again = cause switch
         {
-            FailureCauses.AgentError or FailureCauses.Checkout or FailureCauses.Interrupted => true,
+            FailureCauses.AgentError or FailureCauses.Checkout or FailureCauses.Interrupted or FailureCauses.Stalled => true,
             FailureCauses.OutputRejected => job.LastAttempt?.OutputRefused != true,
             _ => false,
         };

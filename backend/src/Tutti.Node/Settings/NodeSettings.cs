@@ -8,7 +8,16 @@ using Tutti.Node.Storage;
 namespace Tutti.Node.Settings;
 
 /// <summary>An owner's overrides for one agent profile (L2-040); null keeps the profile's own value.</summary>
-public sealed record AgentSettings(string Name, string? DefaultModel = null, int? TimeoutSeconds = null);
+public sealed record AgentSettings(string Name, string? DefaultModel = null, int? TimeoutSeconds = null)
+{
+    /// <summary>Minutes without activity before a run is stopped and tried again (L2-273); 0 is off.</summary>
+    public int StallMinutes { get; init; } = DefaultStallMinutes;
+    /// <summary>The same while a command or tool runs, such as a build or a test run.</summary>
+    public int ToolStallMinutes { get; init; } = DefaultToolStallMinutes;
+    public const int DefaultStallMinutes = 15;
+    public const int DefaultToolStallMinutes = 60;
+    public const int MaxStallMinutes = 1440;
+}
 
 /// <summary>What the owner controls on this computer (L2-024, L2-040).</summary>
 public sealed record NodeSettings(
@@ -155,7 +164,7 @@ public static partial class NodeSettingsParser
         var agents = current.Agents.ToDictionary(a => a.Name);
         if (Present(root, "agents", out var ag))
         {
-            var parsed = Items(ag, "agents", agentNames.Count + 8, Error, (e, field) => ParseAgent(e, field, agentNames, Error));
+            var parsed = Items(ag, "agents", agentNames.Count + 8, Error, (e, field) => ParseAgent(e, field, current, agentNames, Error));
             if (parsed is not null)
                 foreach (var agent in parsed)
                     agents[agent!.Name] = agent;
@@ -168,12 +177,12 @@ public static partial class NodeSettingsParser
         }, errors);
     }
 
-    private static AgentSettings? ParseAgent(JsonElement e, string field, IReadOnlyList<string> agentNames, Action<string, string> error)
+    private static AgentSettings? ParseAgent(JsonElement e, string field, NodeSettings current, IReadOnlyList<string> agentNames, Action<string, string> error)
     {
         if (e.ValueKind != JsonValueKind.Object) { error(field, "Must be an object with name, defaultModel and timeoutSeconds."); return null; }
         var ok = true;
         foreach (var p in e.EnumerateObject())
-            if (p.Name is not ("name" or "defaultModel" or "timeoutSeconds")) { error($"{field}.{p.Name}", "Unknown property."); ok = false; }
+            if (p.Name is not ("name" or "defaultModel" or "timeoutSeconds" or "stallMinutes" or "toolStallMinutes")) { error($"{field}.{p.Name}", "Unknown property."); ok = false; }
 
         string? name = null;
         if (e.TryGetProperty("name", out var n) && n.ValueKind == JsonValueKind.String)
@@ -198,7 +207,18 @@ public static partial class NodeSettingsParser
             }
             else timeout = value;
         }
-        return ok ? new AgentSettings(name!, model, timeout) : null;
+        int Minutes(string key, int kept, int least)
+        {
+            if (!Present(e, key, out var m)) return kept;
+            if (m.ValueKind == JsonValueKind.Number && m.TryGetInt32(out var value) && value >= least && value <= AgentSettings.MaxStallMinutes) return value;
+            error($"{field}.{key}", $"Must be a whole number of minutes from {least} to {AgentSettings.MaxStallMinutes:N0}.");
+            ok = false;
+            return kept;
+        }
+        var kept = (name is null ? null : current.AgentOf(name)) ?? new AgentSettings("");
+        var stall = Minutes("stallMinutes", kept.StallMinutes, 0);
+        var tool = Minutes("toolStallMinutes", kept.ToolStallMinutes, 1);
+        return ok ? new AgentSettings(name!, model, timeout) { StallMinutes = stall, ToolStallMinutes = tool } : null;
     }
 
     private static bool Present(JsonElement obj, string name, out JsonElement value) =>
@@ -267,7 +287,11 @@ public sealed class NodeSettingsStore(
     {
         var configured = agents.Find(name)?.Timeout is { } t ? (int)Math.Round(t.TotalSeconds) : (int?)null;
         var timeout = saved?.TimeoutSeconds ?? (saved?.TimeoutOff == true ? null : configured);
-        return new AgentSettings(name, saved?.DefaultModel, timeout);
+        return new AgentSettings(name, saved?.DefaultModel, timeout)
+        {
+            StallMinutes = saved?.StallMinutes ?? AgentSettings.DefaultStallMinutes,
+            ToolStallMinutes = saved?.ToolStallMinutes ?? AgentSettings.DefaultToolStallMinutes,
+        };
     }
 
     /// <summary>The profile with the owner's default model and effective timeout applied (L2-040, L2-263).</summary>
@@ -298,9 +322,11 @@ public sealed class NodeSettingsStore(
                     var timeoutOff = a.TimeoutSeconds is null && configured is not null;
                     var timeout = a.TimeoutSeconds is { } s && (s != configured || before.Agents.Any(b => b.Name == a.Name && (b.TimeoutSeconds is not null || b.TimeoutOff)))
                         ? s : (int?)null;
-                    return new StoredAgent(a.Name, a.DefaultModel, timeout, timeoutOff);
+                    return new StoredAgent(a.Name, a.DefaultModel, timeout, timeoutOff,
+                        a.StallMinutes == AgentSettings.DefaultStallMinutes ? null : a.StallMinutes,
+                        a.ToolStallMinutes == AgentSettings.DefaultToolStallMinutes ? null : a.ToolStallMinutes);
                 })
-                .Where(a => a.DefaultModel is not null || a.TimeoutSeconds is not null || a.TimeoutOff)
+                .Where(a => a.DefaultModel is not null || a.TimeoutSeconds is not null || a.TimeoutOff || a.StallMinutes is not null || a.ToolStallMinutes is not null)
                 .ToList();
             var stored = new Stored(accepting, settings.Slots, settings.Kinds, settings.Labels,
                 storedAgents, consentedAt,
@@ -349,7 +375,8 @@ public sealed class NodeSettingsStore(
         }
     }
 
-    private sealed record StoredAgent(string Name, string? DefaultModel = null, int? TimeoutSeconds = null, bool TimeoutOff = false);
+    private sealed record StoredAgent(string Name, string? DefaultModel = null, int? TimeoutSeconds = null, bool TimeoutOff = false,
+        int? StallMinutes = null, int? ToolStallMinutes = null);
 
     /// <summary>What is saved. <see cref="Accepting"/> is null until the owner chooses.</summary>
     private sealed record Stored(bool? Accepting, int Slots, IReadOnlyList<JobKind> Kinds, IReadOnlyList<string> Labels,

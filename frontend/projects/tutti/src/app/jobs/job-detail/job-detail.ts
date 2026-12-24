@@ -47,6 +47,9 @@ type HistoryTone = '' | 'succeeded' | 'failed';
 /** The first line of an output log that passed 10 MiB (L2-019 AC2). */
 const TRUNCATED_MARKER = 'Output truncated';
 
+/** How long an agent without events may be silent before its page says so. */
+const QUIET_AFTER_MS = 10 * 60_000;
+
 /** "412k tokens · $3.18 reported", or "Unavailable" when the agent reports neither. */
 function reportedUsage(run: AgentRun | null | undefined): string {
   const tokens = (run?.inputTokens ?? 0) + (run?.outputTokens ?? 0);
@@ -156,6 +159,13 @@ export class JobDetail implements OnDestroy {
     const j = this.job();
     if (j?.status !== 'Running' || !j.run?.activeAt) return null;
     return { ago: `${formatSpan(Math.max(0, this.now() - Date.parse(j.run.activeAt)))} ago`, doing: j.run.doing };
+  });
+  /** L2-273: an agent that prints only text is never stopped for silence, so the owner is told instead. */
+  protected readonly quiet = computed(() => {
+    const j = this.job();
+    if (j?.status !== 'Running' || !j.run?.activeAt || j.run.structured) return null;
+    const ms = this.now() - Date.parse(j.run.activeAt);
+    return ms >= QUIET_AFTER_MS ? { lead: `No output for ${Math.floor(ms / 60_000)} min.` } : null;
   });
   protected readonly usage = computed(() => reportedUsage(this.job()?.run));
   protected readonly slept = computed(() => {

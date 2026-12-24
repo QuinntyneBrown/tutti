@@ -4,7 +4,12 @@ namespace Tutti.Node.Agents;
 
 /// <summary>The probe result for one profile (L2-028). <see cref="Reason"/>: not-found, probe-timeout, probe-failed, or why it is
 /// suspended: signed-out, usage-limit (L2-271). <see cref="ResumesAt"/> is when a suspended profile is tried again.</summary>
-public sealed record AgentStatus(string Name, bool Installed, string? Path, string? Version, string? Reason, DateTimeOffset? CheckedAt, DateTimeOffset? ResumesAt = null);
+public sealed record AgentStatus(string Name, bool Installed, string? Path, string? Version, string? Reason, DateTimeOffset? CheckedAt, DateTimeOffset? ResumesAt = null)
+{
+    /// <summary>Whether its runs report activity, so a hung one can be told from a quiet one (L2-273).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ReportsActivity { get; init; }
+}
 
 /// <summary>Holds the node's agent profiles and their latest probe results.</summary>
 public sealed class AgentRegistry(IConfiguration configuration, Storage.IAppDataPaths paths, AgentResolver resolver, IProcessRunner processes, TimeProvider time, ILogger<AgentRegistry> logger)
@@ -34,7 +39,8 @@ public sealed class AgentRegistry(IConfiguration configuration, Storage.IAppData
     public AgentProfile? Find(string name) => _profiles.FirstOrDefault(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
 
     public IReadOnlyList<AgentStatus> Statuses =>
-        _profiles.Select(p => _status.GetValueOrDefault(p.Name) ?? new AgentStatus(p.Name, false, null, null, "not-probed", null)).ToList();
+        _profiles.Select(p => (_status.GetValueOrDefault(p.Name) ?? new AgentStatus(p.Name, false, null, null, "not-probed", null))
+            with { ReportsActivity = AgentEvents.For(p, text => text) is not null }).ToList();
 
     public AgentStatus? StatusOf(string name) => _status.GetValueOrDefault(name);
 

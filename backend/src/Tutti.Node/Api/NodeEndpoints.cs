@@ -91,7 +91,7 @@ public static class NodeEndpoints
         kinds = s.Kinds.Select(k => k.ToString().ToLowerInvariant()),
         labels = s.Labels,
         agentPriority = s.Agents.Select(a => a.Name),
-        agents = s.Agents.Select(a => new { name = a.Name, defaultModel = a.DefaultModel, timeoutSeconds = a.TimeoutSeconds }),
+        agents = s.Agents.Select(a => new { name = a.Name, defaultModel = a.DefaultModel, timeoutSeconds = a.TimeoutSeconds, stallMinutes = a.StallMinutes, toolStallMinutes = a.ToolStallMinutes }),
         capabilities = capabilities.All,
         consentedAt = s.ConsentedAt, // L2-049: when the owner first turned accepting on
         retentionDays = s.RetentionDays, // L2-019

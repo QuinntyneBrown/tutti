@@ -55,13 +55,24 @@ interface AgentForm {
   model: string;
   timeoutEnabled: boolean;
   timeout: string;
+  /** Restart after no activity (L2-273): the limits in minutes, and as they were loaded. */
+  stallEnabled: boolean;
+  stall: number | null;
+  toolStall: number | null;
+  savedStall: number;
+  savedToolStall: number;
 }
 
-type AgentFieldErrors = Record<string, Partial<Record<'model' | 'timeout', string>>>;
+type AgentField = 'model' | 'timeout' | 'stall' | 'toolStall';
+
+type AgentFieldErrors = Record<string, Partial<Record<AgentField, string>>>;
 
 const DEFAULT_TIMEOUT_SECONDS = '1800';
 const MIN_TIMEOUT_SECONDS = 60;
 const MAX_TIMEOUT_SECONDS = 14_400;
+const DEFAULT_STALL = 15;
+const DEFAULT_TOOL_STALL = 60;
+const MINUTES_ERROR = 'Enter a whole number from 1 to 1,440.';
 const TIMEOUT_ERROR = 'Enter a whole number of seconds from 60 to 14,400.';
 
 const NOT_INSTALLED: Record<string, string> = {
@@ -244,8 +255,14 @@ export class SettingsDrawer {
     }
   }
 
-  protected agentError(name: string, key: 'model' | 'timeout'): string {
-    return this.agentErrors()[name]?.[key] ?? this.errors()[key] ?? '';
+  protected agentError(name: string, key: AgentField): string {
+    return this.agentErrors()[name]?.[key] ?? (key === 'model' || key === 'timeout' ? this.errors()[key] : null) ?? '';
+  }
+
+  protected setStall(name: string, change: Partial<Pick<AgentForm, 'stallEnabled' | 'stall' | 'toolStall'>>): void {
+    this.agents.update((rows) => rows.map((r) => (r.name === name ? { ...r, ...change } : r)));
+    if (change.stallEnabled === false)
+      this.agentErrors.update((current) => ({ ...current, [name]: { ...current[name], stall: undefined, toolStall: undefined } }));
   }
 
   protected setAgent(name: string, key: 'model' | 'timeout', value: string): void {
@@ -301,15 +318,26 @@ export class SettingsDrawer {
       errors.stayAwakeAbove = 'Enter a whole number from 5 to 100.';
     }
     const agents = this.agents().map((a) => {
+      const minutes = (value: number | null, field: 'stall' | 'toolStall') => {
+        if (value !== null && Number.isInteger(value) && value >= 1 && value <= 1440) return value;
+        agentErrors[a.name] = { ...agentErrors[a.name], [field]: MINUTES_ERROR };
+        return 0;
+      };
+      const stall = a.stallEnabled ? minutes(a.stall, 'stall') : 0;
+      const toolStall = a.stallEnabled ? minutes(a.toolStall, 'toolStall') : a.savedToolStall;
+      const limits = {
+        ...(stall === a.savedStall ? {} : { stallMinutes: stall }),
+        ...(toolStall === a.savedToolStall ? {} : { toolStallMinutes: toolStall }),
+      };
       if (!a.timeoutEnabled) {
-        return { name: a.name, defaultModel: a.model.trim() || null, timeoutSeconds: null };
+        return { name: a.name, defaultModel: a.model.trim() || null, timeoutSeconds: null, ...limits };
       }
       const raw = a.timeout.trim();
       const parsed = /^\d+$/.test(raw) ? Number(raw) : NaN;
       if (!Number.isInteger(parsed) || parsed < MIN_TIMEOUT_SECONDS || parsed > MAX_TIMEOUT_SECONDS) {
         agentErrors[a.name] = { ...agentErrors[a.name], timeout: TIMEOUT_ERROR };
       }
-      return { name: a.name, defaultModel: a.model.trim() || null, timeoutSeconds: Number.isNaN(parsed) ? null : parsed };
+      return { name: a.name, defaultModel: a.model.trim() || null, timeoutSeconds: Number.isNaN(parsed) ? null : parsed, ...limits };
     });
     this.failed.set(null);
     this.errors.set(errors);
@@ -430,6 +458,7 @@ export class SettingsDrawer {
           model: a.defaultModel ?? '',
           timeoutEnabled: a.timeoutSeconds != null,
           timeout: a.timeoutSeconds == null ? '' : String(a.timeoutSeconds),
+          ...stallForm(a.stallMinutes, a.toolStallMinutes),
         })),
         this.node.node()?.agents ?? [],
         rows,
@@ -453,14 +482,25 @@ function holders({ jobs, workflows }: { jobs: number; workflows: number }): stri
   return parts.join(' and ');
 }
 
+function stallForm(stall = DEFAULT_STALL, toolStall = DEFAULT_TOOL_STALL) {
+  return { stallEnabled: stall > 0, stall: stall || DEFAULT_STALL, toolStall, savedStall: stall, savedToolStall: toolStall };
+}
+
 /** Agent rows for every configured and every probed agent, keeping edits already made. */
 function mergeAgents(rows: AgentForm[], probed: readonly AgentStatus[], previous: AgentForm[] = []): AgentForm[] {
   const out = [...rows];
-  for (const p of [...previous, ...probed.map((a) => ({ name: a.name, model: '', timeoutEnabled: false, timeout: '' }))]) {
+  for (const p of [...previous, ...probed.map((a) => ({ name: a.name, model: '', timeoutEnabled: false, timeout: '', ...stallForm() }))]) {
     if (!out.some((r) => r.name === p.name)) out.push(p);
   }
   return out;
 }
+
+const AGENT_FIELDS: Record<string, AgentField> = {
+  defaultmodel: 'model',
+  timeoutseconds: 'timeout',
+  stallminutes: 'stall',
+  toolstallminutes: 'toolStall',
+};
 
 const NO_ANSWER = "Tutti on this computer didn't answer. Try again.";
 
@@ -473,10 +513,10 @@ function serverErrors(
   if (raw && typeof raw === 'object') {
     for (const [key, messages] of Object.entries(raw as Record<string, string[]>)) {
       const text = Array.isArray(messages) ? messages.join(' ') : String(messages);
-      const indexed = /^agents\[(\d+)\]\.(defaultmodel|timeoutseconds)$/i.exec(key);
+      const indexed = /^agents\[(\d+)\]\.(defaultmodel|timeoutseconds|stallminutes|toolstallminutes)$/i.exec(key);
       if (indexed) {
         const name = agentNames[Number(indexed[1])];
-        const field = indexed[2].toLowerCase() === 'timeoutseconds' ? 'timeout' : 'model';
+        const field = AGENT_FIELDS[indexed[2].toLowerCase()];
         if (name && !agents[name]?.[field]) {
           agents[name] = { ...agents[name], [field]: text };
           continue;

@@ -43,7 +43,7 @@ Found by reading the code and past run records at `484e950` (0.1.215). No workfl
 ### Catch hangs and keep progress
 
 - [x] [295 — Read structured progress from each agent](295-structured-agent-events.md) — 3 days
-- [ ] [296 — Detect and restart stalled agents](296-detect-stalled-agents.md) — 2 days
+- [x] [296 — Detect and restart stalled agents](296-detect-stalled-agents.md) — 2 days
 - [ ] [297 — Continue an interrupted attempt where it stopped](297-resume-interrupted-attempts.md) — 3 days
 - [ ] [298 — Resume a failed workflow from the step that failed](298-resume-failed-run.md) — 3 days
 

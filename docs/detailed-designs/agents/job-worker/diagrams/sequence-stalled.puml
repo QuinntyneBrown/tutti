@@ -1,0 +1,24 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — A hung agent is stopped
+
+participant "JobWorker" as W
+participant "WatchAsync" as T
+participant "Agent CLI" as A
+participant "AttemptPolicy" as P
+participant "LedgerStore" as L
+W -> A : start
+W -> T : start
+loop every 10 s
+  T -> T : now - last activity < limit?
+end
+T -> W : no activity for 15 min
+W -> A : stop the process tree
+W -> P : NextAttempt(stalled)
+P --> W : time of the next attempt, or none
+W -> L : JobRequeued(stalled) or JobCompleted(Failed, stalled)
+@enduml

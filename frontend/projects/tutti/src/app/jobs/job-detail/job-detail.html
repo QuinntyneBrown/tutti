@@ -62,7 +62,7 @@
           [hasDependencies]="j.draft.dependsOn.length > 0"
         />
 
-        @if (failure() || waiting() || (j.status === 'Cancelled' && j.reason) || sentAgain()) {
+        @if (failure() || waiting() || quiet() || (j.status === 'Cancelled' && j.reason) || sentAgain()) {
           <div class="job-detail__messages">
             @if (failure(); as f) {
               <tutti-inline-message tone="danger" class="job-detail__failure">{{
@@ -72,6 +72,10 @@
               <tutti-inline-message tone="warning" class="job-detail__waiting" [lead]="w.lead"
                 >@for (part of w.parts; track $index) {@if (part.mono) {<span class="job-detail__mono">{{ part.text }}</span>} @else {{{ part.text }}}}</tutti-inline-message
               >
+            } @else if (quiet(); as q) {
+              <tutti-inline-message tone="warning" class="job-detail__quiet" [lead]="q.lead">
+                This agent doesn’t report progress, so Tutti won’t stop it.
+              </tutti-inline-message>
             } @else if (sentAgain(); as again) {
               <tutti-inline-message tone="info" class="job-detail__sent-again" [lead]="'Sent ' + again.times + ' times, kept as one job.'">
                 {{ again.client }} sent it again with the same key, so Tutti answered both requests with this job instead of

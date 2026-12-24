@@ -23,6 +23,10 @@ A computer can be unplugged, put to sleep or cut off in the middle of a job. Hea
 - **Own completion** — a run that writes its own `JobCompleted`, `JobCancelled` or `JobRequeued` is marked completing or stopping first, so its own state change never looks like a superseded run.
 - **Out of scope** — a run kept by both sides of a partition (`JobSuperseded`, L2-023 AC4) is slice [065](../../../issues/065-partition-tolerance.md).
 
+### A live node with a hung agent
+
+The lease watches the node, not the agent. See [Hung agents](../../agents/job-worker/README.md#hung-agents) for the watch on the agent itself.
+
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |

@@ -967,13 +967,16 @@
         "agent-waiting",
         "settings-agents",
         "job-activity",
-        "job-unavailable"
+        "job-unavailable",
+        "job-quiet",
+        "settings-stall"
       ],
       "requirements": [
         "L2-269",
         "L2-270",
         "L2-271",
         "L2-272",
+        "L2-273",
         "L2-279",
         "L2-280"
       ]
