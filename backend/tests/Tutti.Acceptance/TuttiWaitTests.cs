@@ -118,6 +118,9 @@ public sealed class TuttiWaitTests : IAsyncDisposable
             """{ "type": "object", "required": ["total"], "properties": { "total": { "type": "integer" } } }""");
         Agent.Script = JobOutputTests.Writes("{ \"total\": \"three\" }");
         var id = await SendAsync(token, url, "--schema", "result.json", "Count the invoices");
+        // A refused answer is tried once more after a wait (L2-270).
+        await TestNode.Eventually(() => Job(id).NotBefore is not null);
+        _node.Services.GetRequiredService<Microsoft.Extensions.Time.Testing.FakeTimeProvider>().Advance(TimeSpan.FromMinutes(1));
 
         var run = await TuttiAsync(token, url, ["wait", id.ToString(), "--quiet"]);
 
@@ -139,7 +142,7 @@ public sealed class TuttiWaitTests : IAsyncDisposable
         Assert.Equal("{\"total\":3}\n", run.Out);
         Assert.Matches(@"^Job [0-9a-f-]{36}$", run.Err.Split('\n')[0].TrimEnd());
 
-        Agent.Script = (_, _) => Task.FromResult<(IReadOnlyList<string>, AgentRunResult)>((["boom"], new AgentRunResult(2, false)));
+        Agent.Script = JobOutputTests.Writes("TUTTI_FAILED\nboom"); // a reported blocker isn't tried again (L2-270)
         var failed = await TuttiAsync(token, url, ["submit", "--wait", "--quiet", "Break the build"]);
         Assert.Equal(1, failed.Exit);
         Assert.StartsWith("Job ", failed.Err);
