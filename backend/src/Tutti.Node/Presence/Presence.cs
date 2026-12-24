@@ -274,7 +274,7 @@ public sealed class PeerTable(TimeProvider time, IRealtimeNotifier notifier)
 
 /// <summary>Builds this node's Announce from its current state (L2-008).</summary>
 public sealed class LocalAnnouncement(CurrentNode current, Settings.NodeCapabilities capabilities, Settings.NodeSettingsStore settings, JobWorker worker,
-    LedgerStore store, TimeProvider time, ICpuSampler? cpu = null)
+    LedgerStore store, TimeProvider time, Agents.AgentRegistry agents, ICpuSampler? cpu = null)
 {
     /// <summary>Digest entries per announcement, so it fits one datagram; with more origins, announcements take turns (L2-017).</summary>
     public const int MaxDigestEntries = 20;
@@ -288,7 +288,7 @@ public sealed class LocalAnnouncement(CurrentNode current, Settings.NodeCapabili
             current.Identity?.Name ?? Environment.MachineName,
             EnvelopeLayout.ProtocolVersion,
             endpoint,
-            [.. capabilities.All, "tutti:" + HealthReport.Version],  // L2-102
+            [.. capabilities.All, "tutti:" + HealthReport.Version, .. agents.Suspensions],  // L2-102, L2-271
             slots,
             worker.Held ? 0 : Math.Max(0, slots - running.Count), // held for an update: peers take the work (L2-279)
             !worker.Stopped && settings.Current.Accepting, // L2-024 AC1

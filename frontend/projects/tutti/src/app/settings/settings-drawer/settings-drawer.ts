@@ -41,7 +41,7 @@ import {
 import { FactoryStore } from '../../core/factory-store';
 import { InstallStore } from '../../core/install-app';
 import { JobMetadataGenerator } from '../../core/job-metadata-generator';
-import { JOB_KINDS, clockTime } from '../../core/job-view';
+import { JOB_KINDS, clockTime, resumeTime } from '../../core/job-view';
 import { JobsStore } from '../../core/jobs-store';
 import { NodeInfoStore, type AgentStatus } from '../../core/node-info';
 import { settingsFieldOf, type NodeSettings, type SettingsField } from '../../core/node-settings';
@@ -69,6 +69,7 @@ const NOT_INSTALLED: Record<string, string> = {
   'probe-timeout': "Didn't answer",
   'probe-failed': 'Check failed',
   'not-probed': 'Not checked yet',
+  'signed-out': 'Signed out',
 };
 
 /**
@@ -208,6 +209,9 @@ export class SettingsDrawer {
 
   protected agentStatus(agent: AgentStatus | undefined): string {
     if (!agent) return 'Not checked yet';
+    // L2-271
+    if (agent.reason === 'usage-limit')
+      return `Usage limit${agent.resumesAt ? ` · Resumes about ${resumeTime(agent.resumesAt)}` : ''}`;
     return agent.installed ? 'Installed' : (NOT_INSTALLED[agent.reason ?? ''] ?? 'Not installed');
   }
 

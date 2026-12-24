@@ -30,7 +30,12 @@ import { JobDraftStore } from '../../core/job-draft-store';
 import { ArtifactList } from '../artifact-list/artifact-list';
 import { CancelJobDialog } from '../cancel-job-dialog/cancel-job-dialog';
 import { Clock, clockTime, clockTimeSeconds, duration, waitFor } from '../../core/clock';
-import { outputLineTone, repositoryLabelOf } from '../../core/job-view';
+import {
+  agentName,
+  outputLineTone,
+  repositoryLabelOf,
+  resumeTime,
+} from '../../core/job-view';
 import { JobDetailStore, type JobDetail as JobDetailModel, type JobEvent } from '../../core/job-detail-store';
 import { FactoryStore } from '../../core/factory-store';
 import { JobsStore } from '../../core/jobs-store';
@@ -177,6 +182,8 @@ export class JobDetail implements OnDestroy {
     const j = this.job();
     const w = j?.status === 'Queued' ? j.waiting : null;
     if (!w || w.reason === 'all-busy') return null;
+    if (w.until && w.agent)
+      return { lead: `${agentName(w.agent)} is at its usage limit.`, parts: monoParts(` The job starts about ${resumeTime(w.until, this.now())}.`, []) };
     const [, lead = '', rest = w.message] = /^(.*?\.)\s+(.*)$/s.exec(w.message) ?? [];
     return { lead, parts: monoParts(lead ? ` ${rest}` : rest, w.capabilities ?? []) };
   });

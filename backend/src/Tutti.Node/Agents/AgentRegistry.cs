@@ -2,8 +2,9 @@ using Tutti.Node.Seams;
 
 namespace Tutti.Node.Agents;
 
-/// <summary>The probe result for one profile (L2-028). <see cref="Reason"/>: not-found, probe-timeout, probe-failed.</summary>
-public sealed record AgentStatus(string Name, bool Installed, string? Path, string? Version, string? Reason, DateTimeOffset? CheckedAt);
+/// <summary>The probe result for one profile (L2-028). <see cref="Reason"/>: not-found, probe-timeout, probe-failed, or why it is
+/// suspended: signed-out, usage-limit (L2-271). <see cref="ResumesAt"/> is when a suspended profile is tried again.</summary>
+public sealed record AgentStatus(string Name, bool Installed, string? Path, string? Version, string? Reason, DateTimeOffset? CheckedAt, DateTimeOffset? ResumesAt = null);
 
 /// <summary>Holds the node's agent profiles and their latest probe results.</summary>
 public sealed class AgentRegistry(IConfiguration configuration, Storage.IAppDataPaths paths, AgentResolver resolver, IProcessRunner processes, TimeProvider time, ILogger<AgentRegistry> logger)
@@ -55,7 +56,77 @@ public sealed class AgentRegistry(IConfiguration configuration, Storage.IAppData
 
     private readonly SemaphoreSlim _probe = new(1);
     private readonly Lock _gate = new();
-    private readonly Dictionary<string, DateTimeOffset> _blocked = [];
+    /// <summary>Profiles the worker suspended, since when, and until when for a usage limit.</summary>
+    private readonly Dictionary<string, (DateTimeOffset Since, DateTimeOffset? Until)> _blocked = [];
+
+    /// <summary>The waits after a usage limit without a reset time, for each time it is met again (L2-271).</summary>
+    public static readonly IReadOnlyList<TimeSpan> LimitWaits =
+        [TimeSpan.FromMinutes(15), TimeSpan.FromMinutes(30), TimeSpan.FromHours(1), TimeSpan.FromHours(2), TimeSpan.FromHours(4)];
+
+    /// <summary>Added to a reported reset time, which vendors round down.</summary>
+    public static readonly TimeSpan LimitMargin = TimeSpan.FromMinutes(1);
+    private readonly Dictionary<string, int> _limits = [];
+    private readonly Dictionary<string, ITimer> _resume = [];
+
+    /// <summary>Raised when a profile is suspended or can work again.</summary>
+    public event Action? Changed;
+
+    /// <summary>
+    /// The agent said its usage limit is reached: the profile takes no job until it resets (L2-271). Several runs can
+    /// say so at once, so a profile that is already suspended only moves to a later reported reset.
+    /// </summary>
+    public DateTimeOffset UsageLimitReached(string name, DateTimeOffset? resets)
+    {
+        DateTimeOffset until;
+        lock (_gate)
+        {
+            var now = time.GetUtcNow();
+            var current = _blocked.TryGetValue(name, out var block) && block.Until > now ? block.Until : null;
+            if (resets is { } at) until = at + LimitMargin;
+            else if (current is { } set) return set;
+            else
+            {
+                var met = _limits[name] = _limits.GetValueOrDefault(name) + 1;
+                until = now + LimitWaits[Math.Min(met, LimitWaits.Count) - 1];
+            }
+            if (current >= until) return current.Value;
+            _blocked[name] = (now, until);
+            Suspend(name, "usage-limit", until);
+            _resume.Remove(name, out var timer);
+            timer?.Dispose();
+            _resume[name] = time.CreateTimer(_ => _ = ResumeAsync(name), null, until - now, Timeout.InfiniteTimeSpan);
+        }
+        logger.LogWarning("Agent {Agent} is at its usage limit and takes no job until {Until}", name, until);
+        Changed?.Invoke();
+        return until;
+    }
+
+    private async Task ResumeAsync(string name)
+    {
+        try { await ProbeAllAsync(CancellationToken.None); }
+        catch (Exception ex) { logger.LogWarning(ex, "Agent {Agent} could not be checked after its usage limit reset", name); }
+    }
+
+    /// <summary>The agent finished a run, so its next limit starts with the shortest wait again.</summary>
+    public void Worked(string name) { lock (_gate) _limits.Remove(name); }
+
+    private void Suspend(string name, string reason, DateTimeOffset? until)
+    {
+        if (StatusOf(name) is not { } status) return;
+        _status = new Dictionary<string, AgentStatus>(_status)
+        {
+            [name] = status with { Installed = false, Reason = reason, CheckedAt = time.GetUtcNow(), ResumesAt = until },
+        };
+    }
+
+    /// <summary>
+    /// The suspended profiles for peers, sent beside the capabilities as <c>tutti:suspended:&lt;name&gt;:&lt;reason&gt;:&lt;Unix seconds or 0&gt;</c>,
+    /// so every computer can say why a job waits. Older versions ignore <c>tutti:</c> entries after the first.
+    /// </summary>
+    public IReadOnlyList<string> Suspensions => Statuses.Where(s => s.Reason is "usage-limit" or "signed-out")
+        .Select(s => $"{SuspendedPrefix}{s.Name}:{s.Reason}:{s.ResumesAt?.ToUnixTimeSeconds() ?? 0}").ToList();
+
+    public const string SuspendedPrefix = "tutti:suspended:";
 
     private readonly Dictionary<string, Guid> _signedOut = [];
 
@@ -69,14 +140,12 @@ public sealed class AgentRegistry(IConfiguration configuration, Storage.IAppData
     {
         lock (_gate)
         {
-            if (StatusOf(name) is not { } status) return;
+            if (StatusOf(name) is null) return;
             _signedOut.TryAdd(name, jobId);
-            _blocked[name] = time.GetUtcNow();
-            _status = new Dictionary<string, AgentStatus>(_status)
-            {
-                [name] = status with { Installed = false, Reason = "signed-out", CheckedAt = time.GetUtcNow() },
-            };
+            _blocked[name] = (time.GetUtcNow(), null);
+            Suspend(name, "signed-out", null);
         }
+        Changed?.Invoke();
     }
 
     public async Task<IReadOnlyList<AgentStatus>> ProbeAllAsync(CancellationToken cancellationToken)
@@ -92,14 +161,17 @@ public sealed class AgentRegistry(IConfiguration configuration, Storage.IAppData
         foreach (var profile in _profiles) results[profile.Name] = await ProbeAsync(profile, cancellationToken);
         lock (_gate)
         {
-            foreach (var (name, at) in _blocked.ToArray())
+            var now = time.GetUtcNow();
+            foreach (var (name, (since, until)) in _blocked.ToArray())
             {
-                if (results[name].CheckedAt <= at || (name != "codex" && time.GetUtcNow() - at < ProbeInterval))
+                // A limit is over at its reset, whatever the check says before that. A sign-in is, once a later check passes.
+                if (until is { } reset ? now < reset : results[name].CheckedAt <= since || (name != "codex" && now - since < ProbeInterval))
                     results[name] = _status[name];
                 else _blocked.Remove(name);
             }
             _status = results;
         }
+        Changed?.Invoke();
         return Statuses;
     }
 

@@ -500,9 +500,11 @@ components:
       additionalProperties: false
       required: [reason, message]
       properties:
-        reason: { type: string, enum: [no-computer-accepting, kind-not-accepted, missing-capabilities, no-agent, all-busy] }
+        reason: { type: string, enum: [no-computer-accepting, kind-not-accepted, missing-capabilities, no-agent, all-busy, agent-limit, agent-signed-out] }
         message: { type: string }
         capabilities: { type: array, items: { type: string }, description: 'For missing-capabilities' }
+        agent: { type: string, description: 'For agent-limit and agent-signed-out' }
+        until: { type: string, format: date-time, description: 'For agent-limit: when the limit is expected to reset' }
     SubmitAnswer:
       type: object
       additionalProperties: false

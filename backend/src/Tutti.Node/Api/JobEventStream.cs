@@ -40,7 +40,8 @@ public sealed class JobEventStream(LedgerStore store, RealtimeHub hub, TimeProvi
     public static readonly TimeSpan DrainTimeout = TimeSpan.FromSeconds(3);
 
     private static readonly string[] Reasons =
-        ["", JobWaiting.NoComputerAccepting, JobWaiting.KindNotAccepted, JobWaiting.MissingCapabilities, JobWaiting.NoAgent, JobWaiting.AllBusy];
+        ["", JobWaiting.NoComputerAccepting, JobWaiting.KindNotAccepted, JobWaiting.MissingCapabilities, JobWaiting.NoAgent, JobWaiting.AllBusy,
+         JobWaiting.AgentLimit, JobWaiting.AgentSignedOut];
 
     /// <summary>How long a client waits before it reconnects (L2-072): sent as <c>retry</c> when the stream opens.</summary>
     public const int RetryMs = 2000;

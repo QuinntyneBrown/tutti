@@ -58,6 +58,21 @@ export function clockTime(iso: string | number, seconds = false): string {
   return seconds ? `${hm}:${pad(d.getSeconds())}` : hm;
 }
 
+/** When something resumes: "03:10" today, "Jan 30, 03:10" on another day. */
+export function resumeTime(iso: string, now = Date.now()): string {
+  const d = new Date(iso);
+  return d.toDateString() === new Date(now).toDateString()
+    ? clockTime(iso)
+    : `${d.toLocaleDateString('en', { month: 'short', day: 'numeric' })}, ${clockTime(iso)}`;
+}
+
+const AGENT_NAMES: Record<string, string> = { claude: 'Claude', codex: 'Codex', agy: 'Antigravity', copilot: 'Copilot' };
+
+/** An agent's product name in a sentence; its profile name when the owner added it. */
+export function agentName(profile: string | null | undefined): string {
+  return AGENT_NAMES[profile ?? ''] ?? profile ?? 'The agent';
+}
+
 /** A running timer: "4:12", "1:02:03". */
 export function timer(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -268,7 +283,15 @@ export function jobRowOf(job: JobSummary, ctx: RowContext): JobRow {
     case 'Queued':
       // L2-069 (MP JobRow stuck): no computer can take it, so the reason replaces the note, in the warning colour.
       if (job.waiting && job.waiting.reason !== 'all-busy') {
-        return { ...base, note: 'No computer can take this job', noteTone: 'warning', time: 'waiting', timeTone: 'quiet' };
+        // L2-271: only its agent is missing, for now.
+        const { reason, agent, until } = job.waiting;
+        const note =
+          reason === 'agent-limit'
+            ? `${agentName(agent)} is at its usage limit${until ? ` · until ${resumeTime(until, ctx.now)}` : ''}`
+            : reason === 'agent-signed-out'
+              ? `${agentName(agent)} is signed out`
+              : 'No computer can take this job';
+        return { ...base, note, noteTone: 'warning', time: 'waiting', timeTone: 'quiet' };
       }
       return {
         ...base,

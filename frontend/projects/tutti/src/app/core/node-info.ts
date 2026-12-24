@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { filter } from 'rxjs';
 import { RealtimeEvents } from './realtime-events';
 
-/** One agent profile's probe result (L2-028). `reason`: not-found, probe-timeout, probe-failed, not-probed. */
+/** One agent profile's probe result (L2-028). `reason`: not-found, probe-timeout, probe-failed, not-probed, signed-out, usage-limit. */
 export interface AgentStatus {
   name: string;
   installed: boolean;
@@ -11,6 +11,8 @@ export interface AgentStatus {
   version?: string | null;
   reason?: string | null;
   checkedAt?: string | null;
+  /** When a suspended profile takes jobs again (L2-271). */
+  resumesAt?: string | null;
 }
 
 export interface NodeInfo {

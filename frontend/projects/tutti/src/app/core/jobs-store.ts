@@ -15,9 +15,12 @@ export interface JobClient {
 /** A row of GET /api/jobs. The API leaves null fields out, so they are optional here. */
 /** Why no computer has taken a queued job (L2-069): the node's plain sentence, and the missing capabilities for `missing-capabilities`. */
 export interface JobWaiting {
-  reason: 'no-computer-accepting' | 'kind-not-accepted' | 'missing-capabilities' | 'no-agent' | 'all-busy';
+  reason: 'no-computer-accepting' | 'kind-not-accepted' | 'missing-capabilities' | 'no-agent' | 'all-busy' | 'agent-limit' | 'agent-signed-out';
   message: string;
   capabilities?: string[] | null;
+  /** The suspended agent, and when its usage limit is expected to reset (L2-271). */
+  agent?: string | null;
+  until?: string | null;
 }
 
 export interface JobSummary {

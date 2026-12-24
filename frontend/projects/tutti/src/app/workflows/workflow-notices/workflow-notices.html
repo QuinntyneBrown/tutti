@@ -1,0 +1,3 @@
+@for (message of messages(); track message.lead) {
+  <tutti-inline-message [tone]="message.tone" [lead]="message.lead"> {{ message.text }}</tutti-inline-message>
+}

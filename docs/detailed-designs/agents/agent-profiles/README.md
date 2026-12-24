@@ -58,12 +58,36 @@ Count UTF-8 bytes plus an extra byte for each double quote and backslash in the 
 
 The process runner reads both output streams concurrently with the input write. A deadline or cancellation stops the entire process tree even when a child never reads standard input. A closed input pipe cannot turn incomplete delivery into a successful job. Ordinary child processes still receive EOF immediately.
 
+### Usage limits and sign-in
+
+A limited agent used to fail every job it was given and cancel all that depended on them ([L2-271](../../../specs/L2.md#l2-271-usage-limits-and-sign-in)).
+
+- `UsageLimit.Read` looks at the last 10 output lines of a run that failed, or that ended without an answer. Agents print their own prose there too, so only complete known phrases count.
+- `AgentRegistry.UsageLimitReached` suspends the profile. A suspended profile is not `Installed`, so capabilities, claims, publication and health follow without a second rule. A check before the reset doesn't lift it.
+- Several runs can report one limit at once. Only the first one moves the growing wait on.
+- A job that was claimed just before the suspension finds no profile when it starts. It goes back to the queue too.
+- Peers get `tutti:suspended:<name>:<reason>:<Unix seconds>` in the announcement, after the version entry, where older versions don't look. Every computer can then say why a job waits.
+- The suspension isn't stored. After a restart one run per slot meets the limit again and goes back to the queue.
+- `GET /api/workflows/{id}/notices` groups a run's waiting jobs by agent for its page.
+
+| Agent | Wording recognised | Seen in |
+| --- | --- | --- |
+| Claude Code | "hit your … limit · resets 7pm (Zone)", "… resets Jan 30, 11:30am (Zone)", "usage limit reached" | [Claude Help Center](https://support.claude.com/en/articles/12466728) |
+| Codex | "hit your usage limit … try again at / in / later" | [OpenAI community](https://community.openai.com/t/1379645), [Inventive HQ](https://inventivehq.com/blog/codex-cli-usage-rate-limits), [zag-agent](https://docs.rs/zag-agent) |
+| Copilot | "exceeded your premium request allowance", "reached your monthly limit", "request was rate-limited" | [GitHub Docs](https://docs.github.com/en/copilot/concepts/usage-limits), [GitHub community](https://github.com/orgs/community/discussions/192485) |
+| Antigravity | "RESOURCE_EXHAUSTED … quota reached. Resets in 53h16m34s", "Resource has been exhausted" | [Google AI forum](https://discuss.ai.google.dev/t/203154) |
+
+These are public reports, not captured from the owner's accounts. A new wording needs a pattern in `UsageLimit.cs` and a case in `UsageLimitTests`.
+
+![An agent reaches its usage limit](diagrams/sequence-usage-limit.png)
+
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |
 | --- | --- | --- |
 | [`L2-028`](../../../../docs/specs/L2.md#l2-028-agent-profiles-and-cli-resolution) | [`L1-008`](../../../../docs/specs/L1.md#l1-008-agent-execution-on-a-node) | A node has one or more agent profiles. The built-in profiles are Claude Code, Codex CLI, Google Antigravity and GitHub Copilot. A job can require `agent:claude`, `agent:codex`, `agent:agy` or `agent:copilot`. Without an agent requirement, Codex leads by default, then other profiles in name order, followed by `agy` then `copilot`. Each has a name, an executable, an argument template using `{prompt}`, `{model}` and `{workspace}` placeholders, a default model and an optional timeout (off by default, L2-263). The executable is looked up in this order: `Tutti:Agents:<name>:Path`, the environment variable `TUTTI_AGENT_<NAME>_BIN`, the well-known install locations for the operating system, then `PATH`. At start-up and every 10 minutes, the node runs `<executable> --version` with an 8 s timeout and records whether it is installed, the path it resolved and the version. |
 | [`L2-263`](../../../../docs/specs/L2.md#l2-263-configurable-agent-run-timeout) | [`L1-008`](../../../../docs/specs/L1.md#l1-008-agent-execution-on-a-node) | Agent run timeouts are off by default (`null`) and configurable per agent (60-14,400 s) in Settings or startup configuration. |
+| [L2-271](../../../specs/L2.md#l2-271-usage-limits-and-sign-in) | [L1-032](../../../specs/L1.md#l1-032-unattended-workflows) | A limited or signed-out agent is suspended and its job goes back to the queue. |
 
 ## Diagrams
 

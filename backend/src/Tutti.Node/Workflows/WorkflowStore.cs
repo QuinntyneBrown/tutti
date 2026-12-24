@@ -32,6 +32,10 @@ public sealed record WorkflowRun(Guid Id, WorkflowDefinition Definition, DateTim
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool HasPendingWork => States.Any(WorkflowStore.Pending);
 
+    /// <summary>The jobs that are in the ledger: its steps' and those of its task lists.</summary>
+    [JsonIgnore]
+    public IEnumerable<Guid> JobIds => Jobs.Where(j => !j.Deferred).Select(j => j.JobId).Concat(Children.Select(t => t.JobId!.Value));
+
     public int Count => Jobs.Length + Children.Count() + (SubRuns ?? []).Sum(s => s.Count);
     public string Status => WorkflowStore.StatusOf(States);
 }

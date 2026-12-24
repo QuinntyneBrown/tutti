@@ -47,13 +47,17 @@ public static class Eligibility
     }
 }
 
-/// <summary>Why no computer has taken a queued job yet (L2-069), in plain words; <see cref="Capabilities"/> for <c>missing-capabilities</c>.</summary>
-public sealed record JobWaiting(string Reason, string Message, IReadOnlyList<string>? Capabilities = null)
+/// <summary>Why no computer has taken a queued job yet (L2-069), in plain words; <see cref="Capabilities"/> for <c>missing-capabilities</c>;
+/// <see cref="Agent"/> and, when known, <see cref="Until"/> for <c>agent-limit</c> and <c>agent-signed-out</c> (L2-271).</summary>
+public sealed record JobWaiting(string Reason, string Message, IReadOnlyList<string>? Capabilities = null,
+    string? Agent = null, DateTimeOffset? Until = null)
 {
     public const string NoComputerAccepting = "no-computer-accepting";
     public const string KindNotAccepted = "kind-not-accepted";
     public const string MissingCapabilities = "missing-capabilities";
     public const string NoAgent = "no-agent";
+    public const string AgentLimit = "agent-limit";
+    public const string AgentSignedOut = "agent-signed-out";
     public const string AllBusy = "all-busy";
 }
 
@@ -81,6 +85,7 @@ public static class Waiting
         if (takeKind.Count == 0)
             return new(JobWaiting.KindNotAccepted, $"{Lead} None accepts {kind} jobs. It stays queued until one does, or you cancel it.");
 
+        if (Suspended(draft, takeKind) is { } suspended) return suspended;
         if (Eligibility.MissingOnline(draft, takeKind.Select(c => (IEnumerable<string>)c.Capabilities)) is { Count: > 0 } missing)
         {
             var names = List(missing);
@@ -100,6 +105,36 @@ public static class Waiting
         return null;
     }
 
+    /// <summary>
+    /// L2-271: the job could run on one of the computers if its agent were not suspended. The one that is back first is named.
+    /// Null when a computer with a working agent can take the job now.
+    /// </summary>
+    private static JobWaiting? Suspended(JobDraft draft, IReadOnlyList<Candidate> computers)
+    {
+        (string Name, bool Limit, long Until)? first = null;
+        foreach (var computer in computers)
+        {
+            var missing = Eligibility.Missing(draft, computer.Capabilities);
+            if (missing.Count == 0 && computer.Capabilities.Any(x => x.StartsWith("agent:", StringComparison.Ordinal))) return null;
+            foreach (var entry in computer.Capabilities.Where(c => c.StartsWith(Agents.AgentRegistry.SuspendedPrefix, StringComparison.Ordinal)))
+            {
+                if (entry[Agents.AgentRegistry.SuspendedPrefix.Length..].Split(':') is not [var name, var reason, var until]
+                    || !long.TryParse(until, out var at)) continue;
+                // Publication comes with the agents that support it, so it is missing while they are suspended.
+                if (missing.Any(m => m != $"agent:{name}" && m != Eligibility.Publish)) continue;
+                var limit = reason == "usage-limit";
+                if (first is null || (limit ? at : long.MaxValue) < (first.Value.Limit ? first.Value.Until : long.MaxValue)) first = (name, limit, at);
+            }
+        }
+        return first switch
+        {
+            null => null,
+            { Limit: true } f => new(JobWaiting.AgentLimit, $"{f.Name} is at its usage limit. The job starts after the limit resets.", null, f.Name,
+                DateTimeOffset.FromUnixTimeSeconds(f.Until)),
+            { } f => new(JobWaiting.AgentSignedOut, $"{f.Name} is signed out. The job starts after you sign in to it again.", null, f.Name),
+        };
+    }
+
     /// <summary>"a", "a and b", "a, b and c".</summary>
     private static string List(IReadOnlyList<string> items) =>
         items.Count == 1 ? items[0] : $"{string.Join(", ", items.Take(items.Count - 1))} and {items[^1]}";
@@ -110,7 +145,7 @@ public static class Waiting
 /// taken it (L2-069), over this node and every online peer as their last Announce described them.
 /// </summary>
 public sealed class UnrunnableJobs(Ledger.LedgerStore store, Settings.NodeCapabilities capabilities, Presence.PeerTable peers,
-    Settings.NodeSettingsStore settings, Worker.JobWorker worker, Factory.CurrentFactory factory)
+    Settings.NodeSettingsStore settings, Worker.JobWorker worker, Factory.CurrentFactory factory, Agents.AgentRegistry agents)
 {
     public Ledger.JobSummary Annotate(Ledger.JobSummary summary)
     {
@@ -130,7 +165,7 @@ public sealed class UnrunnableJobs(Ledger.LedgerStore store, Settings.NodeCapabi
     private List<Candidate> Computers(bool localOnly)
     {
         var here = settings.Current;
-        var computers = new List<Candidate> { new(here.Accepting, here.Kinds, Math.Max(0, worker.Slots - worker.RunningJobIds.Count), capabilities.All) };
+        var computers = new List<Candidate> { new(here.Accepting, here.Kinds, Math.Max(0, worker.Slots - worker.RunningJobIds.Count), [.. capabilities.All, .. agents.Suspensions]) };
         if (localOnly) return computers;
         computers.AddRange(peers.Snapshot().Where(p => p.Status == Presence.PeerStatus.Online)
             .Select(p => new Candidate(p.Accepting, p.Kinds, p.FreeSlots, p.Capabilities)));

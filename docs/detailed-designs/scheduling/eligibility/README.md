@@ -22,6 +22,10 @@ A job can say what it needs: an operating system, an agent, a tool, or a label t
 - **Job page** (MP Job Detail, job `no-computer`; mocks `job/no-computer` and `job/unrunnable`) — for the same reasons the page leads with a warning `InlineMessage`: the message's first sentence, "No computer can take this job.", in bold, then the rest, with each missing capability in mono. Its **Computer** fact reads "None can take it" in the warning colour. `all-busy` shows no warning: the job starts when a slot frees. This replaces L2-022's earlier "No online computer can run this job" warning, and shows at once rather than after 10 s, since the node has decided. `JobDetailStore` reloads a queued job on the `peers` and `node` scopes too.
 - **New job dialog** (L2-037 AC4) — `unavailableCapabilities(picked, this computer, peers)` lists picked capabilities that neither this computer nor any online peer has; the Required capabilities field shows the form-field warning "No online computer has gpu. The job will wait until one joins." (Magic Patterns NewJobDialog, mock `dialogs/new-job/invalid`).
 
+### Waiting for a suspended agent
+
+`Waiting.For` returns `agent-limit` or `agent-signed-out` when an accepting computer lacks nothing but a suspended agent, and no other computer can take the job. With several, it names the one that is back first. See [Usage limits and sign-in](../../agents/agent-profiles/README.md#usage-limits-and-sign-in).
+
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |

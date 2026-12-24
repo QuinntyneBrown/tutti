@@ -1,6 +1,6 @@
 # 294 — Wait out agent usage limits and switch agents
 
-**Status:** Open · **Type:** Slice · **Journey:** J08 · **Effort:** 3 days
+**Status:** Completed · **Type:** Slice · **Journey:** J08 · **Effort:** 3 days
 
 ## Goal
 
@@ -8,14 +8,14 @@ When an agent reaches its usage limit overnight, work moves to another agent or 
 
 ## Requirements
 
-- To be added (L2-NNN)
+- [L2-271](../specs/L2.md#l2-271-usage-limits-and-sign-in) — Usage limits and sign-in
 - [L2-028](../specs/L2.md#l2-028-agent-profiles-and-cli-resolution) — Agent profiles and CLI resolution
 - [L2-022](../specs/L2.md#l2-022-capability-matching) — Capability matching
 
 ## Design
 
-- [Agent profiles](../detailed-designs/agents/agent-profiles/README.md) — to be updated
-- [Eligibility](../detailed-designs/scheduling/eligibility/README.md) — to be updated
+- [Agent profiles](../detailed-designs/agents/agent-profiles/README.md)
+- [Eligibility](../detailed-designs/scheduling/eligibility/README.md)
 
 ## Acceptance criteria
 
@@ -30,14 +30,14 @@ When an agent reaches its usage limit overnight, work moves to another agent or 
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI)
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI)
+- [x] 4. HTML mocks match the design (UI)
+- [x] 5. Design system updated (UI) — N/A — uses the existing inline message and agent check
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
@@ -49,3 +49,10 @@ What the code does today, read at `484e950` (0.1.215):
 - A search of the backend finds no handling of usage or rate limits. A limited CLI stays `Installed`, so the worker keeps claiming jobs and failing them, which cancels their dependents.
 - [193](193-agent-readiness.md) already suspends a profile after a sign-in failure, but the job that found the problem still ends Failed.
 - Collect real limit messages from each CLI as fixtures. Treat an unrecognised message as an ordinary failure.
+
+## Result
+
+Shipped as [L2-271](../specs/L2.md#l2-271-usage-limits-and-sign-in).
+
+- Magic Patterns: [Unattended runs · 291](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=pdbjPRvVXwXFV5JLTj5nuF), states agent-waiting and settings-agents.
+- The fixtures come from public reports of each CLI's wording, not from a limit met on a real account. A wording that isn't known yet still fails as before, with its retries (L2-270).

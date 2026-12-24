@@ -270,6 +270,8 @@ When no computer can take a queued job, the submit answer and `GET /api/jobs/{id
 | `kind-not-accepted` | No computer can take this job. None accepts `<kind>` jobs. … |
 | `missing-capabilities` | No computer can take this job. None has `<capabilities>`. … (`capabilities` lists them) |
 | `no-agent` | No computer can take this job. None has a working agent. … |
+| `agent-limit` | `<agent>` is at its usage limit. The job starts after the limit resets. (`agent`, and `until` when it is expected) |
+| `agent-signed-out` | `<agent>` is signed out. The job starts after you sign in to it again. |
 | `all-busy` | Every computer that can run this job is busy. It starts when one is free. |
 
 Show `message` to your user as it is.

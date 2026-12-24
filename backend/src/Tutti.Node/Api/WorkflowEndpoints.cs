@@ -41,6 +41,8 @@ public static class WorkflowEndpoints
         routes.MapGet("", (WorkflowStore store) => Results.Ok(store.Recent()));
         routes.MapGet("/{id:guid}", (Guid id, WorkflowStore store) =>
             store.Get(id) is { } run ? Results.Ok(run) : Results.NotFound());
+        routes.MapGet("/{id:guid}/notices", (Guid id, WorkflowNotices notices) =>
+            notices.ForRun(id) is { } found ? Results.Ok(found) : Results.NotFound());
         // L2-269: how much work each run finished between the owner's interventions.
         routes.MapGet("/{id:guid}/score", (Guid id, WorkflowScores scores) =>
             scores.ForRun(id) is { } score ? Results.Ok(score) : Results.NotFound());

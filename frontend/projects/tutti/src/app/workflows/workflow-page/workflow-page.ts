@@ -39,6 +39,7 @@ import { ArtifactList } from '../../jobs/artifact-list/artifact-list';
 import { WorkflowConfirmation } from '../workflow-confirmation';
 import { UploadedWorkflow, WorkflowFiles } from '../workflow-files';
 import { WorkflowTaskList } from '../workflow-task-list/workflow-task-list';
+import { WorkflowNotices } from '../workflow-notices/workflow-notices';
 import { WorkflowScore } from '../workflow-score/workflow-score';
 import { WorkflowLoopStatus } from '../workflow-loop-status/workflow-loop-status';
 import { WorkflowPauseAction } from '../workflow-pause-action/workflow-pause-action';
@@ -136,6 +137,7 @@ type Submission = {
     WorkflowEmailSettings,
     ArtifactList,
     WorkflowTaskList,
+    WorkflowNotices,
     WorkflowScore,
   ],
   styleUrl: './workflow-page.scss',

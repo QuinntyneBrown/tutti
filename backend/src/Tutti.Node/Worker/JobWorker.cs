@@ -190,6 +190,7 @@ public sealed class JobWorker(
         _ready = true;
         store.JobChanged += OnJobChanged;
         settings.Changed += OnSettingsChanged;
+        agents.Changed += Wake;
         try
         {
             while (!stoppingToken.IsCancellationRequested)
@@ -207,6 +208,7 @@ public sealed class JobWorker(
             _ready = false;
             store.JobChanged -= OnJobChanged;
             settings.Changed -= OnSettingsChanged;
+            agents.Changed -= Wake;
         }
     }
 
@@ -464,6 +466,10 @@ public sealed class JobWorker(
         return null;
     }
 
+    /// <summary>A suspended profile that could otherwise run the job (L2-271).</summary>
+    private AgentStatus? SuspendedFor(JobState job) => agents.Statuses.FirstOrDefault(s => s.Reason is "usage-limit" or "signed-out" &&
+        job.Draft.RequiredCapabilities.All(c => !c.StartsWith("agent:", StringComparison.Ordinal) || c == $"agent:{s.Name}"));
+
     /// <summary>
     /// The run's optional timeout: the shorter of the job's time limit and the profile's timeout (L2-064, L2-030, L2-263),
     /// or <c>null</c> when neither sets one. It is a duration from the agent's start, so time in the queue or preparing
@@ -498,6 +504,16 @@ public sealed class JobWorker(
                 }
                 await agents.ProbeAllAsync(runToken);
             }
+            // L2-271: another run found the agent at its limit or signed out after this job was claimed.
+            bool AgentSuspended()
+            {
+                if (verifying || SuspendedFor(job) is not { } suspended) return false;
+                var signedOut = suspended.Reason == "signed-out";
+                HandBack(job, nodeId, signedOut ? FailureCauses.SignIn : FailureCauses.UsageLimit,
+                    signedOut ? $"{suspended.Name} is signed out" : $"{suspended.Name} is at its usage limit", null, null);
+                return true;
+            }
+            if (ProfileFor(job) is null && AgentSuspended()) return;
             var profile = settings.Apply(ProfileFor(job) ?? throw new InvalidOperationException("No installed agent for the job."));
             var activity = new Activity(profile.Name, "Preparing");
             _activities[job.JobId] = activity;
@@ -538,7 +554,7 @@ public sealed class JobWorker(
                 ? await jobWorkspaces.CurrentBranchAsync(workspace.Path!, runToken) : null;
             if (agents.StatusOf(profile.Name) is not { Installed: true } ready || ready.Path != executable)
             {
-                Fail(job, nodeId, FailureCauses.AgentError, "Agent readiness changed during preparation");
+                if (!AgentSuspended()) Fail(job, nodeId, FailureCauses.AgentError, "Agent readiness changed during preparation");
                 return;
             }
             ledger.Record(new JobStarted { JobId = job.JobId, Node = nodeId });
@@ -594,6 +610,16 @@ public sealed class JobWorker(
             // L2-270 AC5: what a failed attempt already published, so the next one goes on from there.
             async Task<(string, string)?> Published() => publish && job.Draft.Repository is { } remote && workspace.BaseCommit is { } from &&
                 await jobWorkspaces.PublishedHeadAsync(workspace.Path!, remote.Url, from, runToken) is { } head ? (from, head) : null;
+            // L2-271: the agent can't work for now, which is no fault of the job. The profile is suspended before the job is back
+            // in the queue, so this computer can't give it to the same agent again.
+            async Task SuspendAgent(bool signedOut)
+            {
+                var done = await Published();
+                if (signedOut) agents.AuthenticationFailed(profile.Name, job.JobId);
+                else if (UsageLimit.Read(tail.ToString(), time.GetUtcNow(), time.LocalTimeZone, out var resets)) agents.UsageLimitReached(profile.Name, resets);
+                HandBack(job, nodeId, signedOut ? FailureCauses.SignIn : FailureCauses.UsageLimit,
+                    signedOut ? $"{profile.Name} is signed out" : $"{profile.Name} is at its usage limit", result.ExitCode, done);
+            }
             // A runner may return, rather than throw, when its process is killed for a stop (L2-006).
             if (StopEvent(job.JobId) is { } stopped)
             {
@@ -622,11 +648,22 @@ public sealed class JobWorker(
                 {
                     var signedOut = tail.ToString().Contains("authentication failed or timed out", StringComparison.OrdinalIgnoreCase)
                         || tail.ToString().Contains("not logged in", StringComparison.OrdinalIgnoreCase);
-                    if (signedOut) agents.AuthenticationFailed(profile.Name, job.JobId);
-                    Fail(job, nodeId, signedOut ? FailureCauses.SignIn : FailureCauses.AgentError, tail.ToString(), result.ExitCode, files: files,
+                    if (signedOut || UsageLimit.Read(tail.ToString(), time.GetUtcNow(), time.LocalTimeZone, out _))
+                    {
+                        await SuspendAgent(signedOut);
+                        return;
+                    }
+                    Fail(job, nodeId, FailureCauses.AgentError, tail.ToString(), result.ExitCode, files: files,
                         published: await Published());
                     return;
                 }
+                // Some agents report their limit and still exit with 0; the answer is then missing.
+                if (!File.Exists(outputFile) && UsageLimit.Read(tail.ToString(), time.GetUtcNow(), time.LocalTimeZone, out _))
+                {
+                    await SuspendAgent(signedOut: false);
+                    return;
+                }
+                agents.Worked(profile.Name);
                 if (agents.SignedInAgain(profile.Name) is { } waited) interventions.Record(InterventionKinds.SignIn, waited, note: profile.Name);
                 // L2-065: an exit with 0 still fails when the output is too large, missing or not JSON; the push is skipped.
                 var read = JobOutputReader.Read(outputFile, job.Draft.Output?.Format ?? OutputFormat.Text, tail.ToString(), redactor, IsWorkflow(job) || verifying);
@@ -719,10 +756,11 @@ public sealed class JobWorker(
     }
 
     /// <summary>What the next attempt is told about this one; what earlier attempts published and refused is carried along.</summary>
-    private static FailedAttempt Attempt(JobState job, string cause, string? summary, int? exitCode = null) => new(cause, summary, exitCode)
+    private static FailedAttempt Attempt(JobState job, string cause, string? summary, int? exitCode = null,
+        (string Base, string Head)? published = null) => new(cause, summary, exitCode)
     {
-        BaseCommit = job.LastAttempt?.BaseCommit,
-        PublishedCommit = job.LastAttempt?.PublishedCommit,
+        BaseCommit = job.LastAttempt?.BaseCommit ?? published?.Base,
+        PublishedCommit = published?.Head ?? job.LastAttempt?.PublishedCommit,
         OutputRefused = job.LastAttempt?.OutputRefused == true || cause == FailureCauses.OutputRejected,
     };
 
@@ -740,12 +778,19 @@ public sealed class JobWorker(
             return;
         }
         if (!EndsHere(job, nodeId)) return;
-        var attempt = Attempt(job, cause, redactor.RedactOrNull(summary), exitCode) with { OutputErrors = outputErrors };
-        if (published is { } commits)
-            attempt = attempt with { BaseCommit = attempt.BaseCommit ?? commits.Base, PublishedCommit = commits.Head };
+        var attempt = Attempt(job, cause, redactor.RedactOrNull(summary), exitCode, published) with { OutputErrors = outputErrors };
         ledger.Record(new JobRequeued { JobId = job.JobId, Node = nodeId, Reason = cause, ConsumesAttempt = true, NotBefore = next, Attempt = attempt });
         logger.LogWarning("Job {JobId}: attempt {Attempt} of {MaxAttempts} ended ({Cause}); the next one starts at {Next}", job.JobId,
             job.AttemptCount + 1, job.Draft.MaxAttempts, cause, next);
+    }
+
+    /// <summary>Returns a job to the queue because its agent can't work for now; the job keeps its attempts (L2-271).</summary>
+    private void HandBack(JobState job, Guid nodeId, string cause, string summary, int? exitCode, (string Base, string Head)? published)
+    {
+        if (!EndsHere(job, nodeId)) return;
+        ledger.Record(new JobRequeued { JobId = job.JobId, Node = nodeId, Reason = cause, ConsumesAttempt = false,
+            Attempt = Attempt(job, cause, summary, exitCode, published) });
+        logger.LogWarning("Job {JobId}: {Problem}; the job is back in the queue", job.JobId, summary);
     }
 
     /// <summary>Whether this node may still end the run; no stop can take it over once this returns true.</summary>
@@ -823,9 +868,9 @@ public sealed class JobWorker(
 
             """);
         // L2-270: what the previous attempt ran into.
-        if (job.LastAttempt is { } last && job.AttemptCount > 0)
+        if (job.LastAttempt is { } last)
         {
-            text.AppendLine($"This is attempt {job.AttemptCount + 1} of {job.Draft.MaxAttempts}. The previous attempt ended without a result ({last.Cause}).");
+            text.AppendLine($"This is attempt {job.AttemptCount + 1} of {job.Draft.MaxAttempts}. The previous run ended without a result ({last.Cause}).");
             if (last.Cause == FailureCauses.OutputRejected)
             {
                 text.AppendLine($"Its final answer was refused: {last.Summary}");

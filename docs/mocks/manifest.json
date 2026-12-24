@@ -963,11 +963,14 @@
         "settings-awake",
         "settings-awake-off",
         "update-waiting",
-        "settings-update"
+        "settings-update",
+        "agent-waiting",
+        "settings-agents"
       ],
       "requirements": [
         "L2-269",
         "L2-270",
+        "L2-271",
         "L2-279",
         "L2-280"
       ]
