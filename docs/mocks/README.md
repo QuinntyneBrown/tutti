@@ -96,7 +96,7 @@ Jobs: Running – Add rate limiting to /api/payments (Ada, high, 4:12), Implemen
 | Page | `job` | The job's own page at `/jobs/<id>` (MP Job Detail): the **Jobs** link back, kind, status, short id, title, Cancel job or Retry, the status track, then the facts (**Sent by** first: "Invoice bot · command line", "Support dashboard · web app" or "Tutti app on …"), Prompt and History beside the boxed output from 992 px. Replaces the job detail drawer (issue 099). |
 | Drawer | `node-settings` | This computer: name, accepting, slots, kinds, labels, agent priority (reordered in busy and failed), check, model and timeout; the factory: members, masked join code, Rotate secret, Leave factory. |
 | Dialog | `new-job`, `cancel-job`, `create-factory`, `join-factory`, `accept-jobs`, `leave-factory` | Queuing a job, confirming a cancel, factory membership, and the owner's consent before accepting jobs (L2-049). |
-| Toast | `job-toast` | Started, succeeded, deduplicated, failed, cancelled, queued (`with-action`), three stacked, and a queued retry (`retried`, [retried.html](notifications/job-toast/retried.html)). |
+| Toast | `job-toast` | Started, succeeded, deduplicated, failed, cancelled, queued (`with-action`), three stacked, and a queued retry (`retried`, [retried.html](notifications/job-toast/retried.html)). Every toast, failed included, dismisses itself after 5 s and pauses on hover and focus (L2-265). |
 | Banner | `mesh-banner` | Looking for peers, back in sync, clock skew, secret rotated, secret changed, incompatible peer. |
 
 ## Open questions and assumptions

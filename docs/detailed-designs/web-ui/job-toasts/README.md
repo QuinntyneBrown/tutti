@@ -15,11 +15,11 @@ When a job on the board starts, succeeds, fails or is cancelled, a toast says so
   | --- | --- | --- | --- | --- |
   | Running | info | Job started | `<title> is running on <computer>.` | View job |
   | Succeeded | success | Job succeeded | `<title> · <17m 02s>` | View result |
-  | Failed | danger (stays) | Job failed | `<title> exited with code <n> on <computer>.`, or `failed: <reason>` | View output |
+  | Failed | danger | Job failed | `<title> exited with code <n> on <computer>.`, or `failed: <reason>` | View output |
   | Cancelled | info | Job cancelled | `<title>` | View job |
 
   Computers are named with `computerName` from `job-view.ts`, the same as the board.
-- **Stacking** — `ToastService` keeps every toast, oldest first; `tutti-toast-region` stacks them upward 8 px apart. Success and info dismiss after 6 s (paused on hover and focus); failures stay until dismissed. The action runs, then the toast dismisses.
+- **Stacking** — `ToastService` keeps every toast, oldest first; `tutti-toast-region` stacks them upward 8 px apart. Every toast, failures included, dismisses after `TOAST_DURATION_MS` (5 s). The pointer and focus each hold the timer (`pause(id, hold)` / `resume(id, hold)`); it restarts with the time left once neither does. The action runs, then the toast dismisses. A failure that has left the screen is still on the job board and in the job's detail.
 - **Announcements (L2-056 AC3)** — `JobStatusAnnouncer` sees the same transitions and hands them to `LiveAnnouncer`, which speaks the first at once and gathers what follows into one message at most every 2 s ("2 jobs changed: …"). To keep the polite toast region from reading each toast as well, the library gained `ToastOptions.announce` (default true) and `Toast.announce`, which sets `aria-live="off"` on the toast. Toasts that are the only announcement, such as "Job queued", keep the default.
 
 ## Requirements
@@ -28,6 +28,7 @@ When a job on the board starts, succeeds, fails or is cancelled, a toast says so
 | --- | --- | --- |
 | [`L2-056`](../../../../docs/specs/L2.md#l2-056-accessibility) | [`L1-018`](../../../../docs/specs/L1.md#l1-018-accessibility-and-responsive-design) | AC3: given a job status changes, when it is shown in the jobs list, then the change is announced through a polite live region, at most once every 2 s for batched changes. |
 | [`L2-034`](../../../../docs/specs/L2.md#l2-034-client-real-time-service) | [`L1-012`](../../../../docs/specs/L1.md#l1-012-web-user-interface) | The UI refreshes in real time from the event stream; the toasts follow each reload of the jobs list. |
+| [`L2-265`](../../../../docs/specs/L2.md#l2-265-toast-notifications-dismiss-themselves) | [`L1-012`](../../../../docs/specs/L1.md#l1-012-web-user-interface) | Every toast dismisses itself after 5 s, paused while hovered or focused. |
 
 ## Diagrams
 

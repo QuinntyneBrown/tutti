@@ -1,8 +1,11 @@
 import { Injectable, signal } from '@angular/core';
 import type { ToastTone } from './toast';
 
-/** How long success, info and warning toasts stay before they dismiss themselves. */
-export const TOAST_DURATION_MS = 6000;
+/** How long a toast of any tone stays before it dismisses itself (L2-265). */
+export const TOAST_DURATION_MS = 5000;
+
+/** What can hold a toast on screen. */
+export type ToastHold = 'pointer' | 'focus';
 
 export interface ToastOptions {
   readonly tone?: ToastTone;
@@ -13,7 +16,7 @@ export interface ToastOptions {
   /** The action label: "View job", "View output". */
   readonly action?: string;
   readonly onAction?: () => void;
-  /** Milliseconds before it dismisses itself; null keeps it. Danger toasts stay by default. */
+  /** Milliseconds before it dismisses itself, TOAST_DURATION_MS by default; null keeps it. */
   readonly duration?: number | null;
   /**
    * False when the page announces the event itself, e.g. through a batched live region
@@ -40,11 +43,12 @@ interface Timer {
   handle: ReturnType<typeof setTimeout> | null;
   remaining: number;
   startedAt: number;
+  readonly holds: Set<ToastHold>;
 }
 
 /**
- * Shows toasts in the `tutti-toast-region`. Success, info and warning dismiss after 6s and pause
- * while hovered or focused; failures (danger) stay until dismissed (design system notifications).
+ * Shows toasts in the `tutti-toast-region`. Every tone, failures included, dismisses after 5 s and
+ * pauses while hovered or focused (L2-265, design system notifications).
  */
 @Injectable({ providedIn: 'root' })
 export class ToastService {
@@ -64,10 +68,10 @@ export class ToastService {
       { id, tone, title: options.title, text: options.text, action: options.action, announce: options.announce ?? true },
     ]);
     if (options.onAction) this.actions.set(id, options.onAction);
-    const duration = options.duration !== undefined ? options.duration : tone === 'danger' ? null : TOAST_DURATION_MS;
+    const duration = options.duration !== undefined ? options.duration : TOAST_DURATION_MS;
     if (duration !== null) {
-      this.timers.set(id, { handle: null, remaining: duration, startedAt: 0 });
-      this.resume(id);
+      this.timers.set(id, { handle: null, remaining: duration, startedAt: 0, holds: new Set() });
+      this.start(id);
     }
     return { id, dismiss: () => this.dismiss(id) };
   }
@@ -87,19 +91,26 @@ export class ToastService {
     action?.();
   }
 
-  /** Stops the dismiss timer while the toast is hovered or focused. */
-  pause(id: number): void {
+  /** Stops the dismiss timer while the pointer is over the toast or focus is inside it. */
+  pause(id: number, hold: ToastHold = 'pointer'): void {
     const timer = this.timers.get(id);
-    if (!timer?.handle) return;
+    if (!timer) return;
+    timer.holds.add(hold);
+    if (!timer.handle) return;
     clearTimeout(timer.handle);
     timer.handle = null;
     timer.remaining -= Date.now() - timer.startedAt;
   }
 
-  /** Restarts the dismiss timer with the time it had left. */
-  resume(id: number): void {
+  /** Releases one hold; once nothing holds the toast, the timer restarts with the time it had left. */
+  resume(id: number, hold: ToastHold = 'pointer'): void {
+    this.timers.get(id)?.holds.delete(hold);
+    this.start(id);
+  }
+
+  private start(id: number): void {
     const timer = this.timers.get(id);
-    if (!timer || timer.handle) return;
+    if (!timer || timer.handle || timer.holds.size) return;
     timer.startedAt = Date.now();
     timer.handle = setTimeout(() => this.dismiss(id), Math.max(0, timer.remaining));
   }

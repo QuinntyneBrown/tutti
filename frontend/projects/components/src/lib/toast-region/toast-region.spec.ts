@@ -52,7 +52,8 @@ describe('ToastRegion', () => {
     toast.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
     expect(pause).toHaveBeenCalledTimes(2);
     expect(resume).toHaveBeenCalledTimes(2);
-    expect(pause).toHaveBeenCalledWith(ref.id);
+    expect(pause).toHaveBeenCalledWith(ref.id, 'pointer');
+    expect(pause).toHaveBeenCalledWith(ref.id, 'focus');
     service.clear();
   });
 });

@@ -7,9 +7,9 @@
     [announce]="toast.announce"
     (acted)="service.act(toast.id)"
     (dismissed)="service.dismiss(toast.id)"
-    (mouseenter)="service.pause(toast.id)"
-    (mouseleave)="service.resume(toast.id)"
-    (focusin)="service.pause(toast.id)"
-    (focusout)="service.resume(toast.id)"
+    (mouseenter)="service.pause(toast.id, 'pointer')"
+    (mouseleave)="service.resume(toast.id, 'pointer')"
+    (focusin)="service.pause(toast.id, 'focus')"
+    (focusout)="service.resume(toast.id, 'focus')"
   />
 }

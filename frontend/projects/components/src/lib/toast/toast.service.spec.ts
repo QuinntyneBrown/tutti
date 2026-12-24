@@ -1,5 +1,5 @@
-// Traces to: design system notifications pattern (success and info dismiss after 6 s and pause on
-// hover and focus; failures stay until dismissed), L2-037 AC1 (toast with a link to the job).
+// Traces to: L2-265 (every toast dismisses after 5 s and pauses on hover and focus), design system
+// notifications pattern, L2-037 AC1 (toast with a link to the job).
 import { TestBed } from '@angular/core/testing';
 import { TOAST_DURATION_MS, ToastService } from './toast.service';
 
@@ -24,20 +24,12 @@ describe('ToastService', () => {
     expect(service.toasts().map((t) => t.announce)).toEqual([true, false]);
   });
 
-  it('dismisses success and info after 6 s', () => {
-    expect(TOAST_DURATION_MS).toBe(6000);
-    service.show({ tone: 'success', title: 'Job succeeded' });
-    vi.advanceTimersByTime(5999);
+  it.each(['info', 'success', 'warning', 'danger'] as const)('dismisses a %s toast after 5 s', (tone) => {
+    expect(TOAST_DURATION_MS).toBe(5000);
+    service.show({ tone, title: 'Job changed' });
+    vi.advanceTimersByTime(4999);
     expect(service.toasts()).toHaveLength(1);
     vi.advanceTimersByTime(1);
-    expect(service.toasts()).toHaveLength(0);
-  });
-
-  it('keeps failures until dismissed', () => {
-    const ref = service.show({ tone: 'danger', title: 'Job failed' });
-    vi.advanceTimersByTime(60_000);
-    expect(service.toasts()).toHaveLength(1);
-    ref.dismiss();
     expect(service.toasts()).toHaveLength(0);
   });
 
@@ -48,9 +40,21 @@ describe('ToastService', () => {
     vi.advanceTimersByTime(10_000);
     expect(service.toasts()).toHaveLength(1);
     service.resume(ref.id);
-    vi.advanceTimersByTime(1999);
+    vi.advanceTimersByTime(999);
     expect(service.toasts()).toHaveLength(1);
     vi.advanceTimersByTime(1);
+    expect(service.toasts()).toHaveLength(0);
+  });
+
+  it('stays paused until both the pointer and focus have left', () => {
+    const ref = service.show({ tone: 'danger', title: 'Job failed' });
+    service.pause(ref.id, 'focus');
+    service.pause(ref.id, 'pointer');
+    service.resume(ref.id, 'pointer');
+    vi.advanceTimersByTime(10_000);
+    expect(service.toasts()).toHaveLength(1);
+    service.resume(ref.id, 'focus');
+    vi.advanceTimersByTime(5000);
     expect(service.toasts()).toHaveLength(0);
   });
 

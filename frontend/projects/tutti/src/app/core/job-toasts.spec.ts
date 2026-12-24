@@ -58,7 +58,7 @@ describe('Job toasts', () => {
     ]);
   });
 
-  it('raises a failure toast that stays and opens the job', async () => {
+  it('raises a failure toast that opens the job', async () => {
     const app = await ready();
     await change(app, update({ b2: { status: 'Failed', reason: 'exit code 1', completedAt: at(14, 24) } }));
     expect(toasts(app)).toEqual([
