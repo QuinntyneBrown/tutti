@@ -958,10 +958,12 @@
         "error",
         "estimated",
         "summary",
-        "empty"
+        "empty",
+        "job-retry"
       ],
       "requirements": [
-        "L2-269"
+        "L2-269",
+        "L2-270"
       ]
     }
   ]

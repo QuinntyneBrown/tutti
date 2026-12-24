@@ -67,6 +67,10 @@ export interface JobDetail {
   waiting?: JobWaiting | null;
   /** The client's callback: its address, state and attempts, never its secret (L2-073). */
   callback?: JobCallback | null;
+  /** When a queued job may start its next attempt (L2-270). */
+  notBefore?: string | null;
+  /** How the previous attempt ended (L2-270). */
+  lastAttempt?: { cause: string; summary?: string | null; exitCode?: number | null } | null;
 }
 
 /** One try at a job's callback (L2-073): when, the result in words, and whether it was delivered or sent at all. */

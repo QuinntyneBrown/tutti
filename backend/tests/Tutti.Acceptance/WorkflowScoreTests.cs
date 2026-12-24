@@ -85,11 +85,9 @@ public sealed class WorkflowScoreTests
         await node.EventuallyAsync(() => agents.StatusOf("codex") is { Reason: "signed-out" });
         signedIn = true;
         await agents.ProbeAllAsync(CancellationToken.None);
-        var second = await node.RunAsync(Card(1), Card(2)); // another workflow, so it doesn't count as a restart
-        await node.UntilAsync(second, "Succeeded");
+        await node.UntilAsync(first, "Succeeded", TimeSpan.FromSeconds(1)); // its second attempt (L2-270)
         var total = (await client.GetFromJsonAsync<JsonObject>($"{Url}/score?days=7"))!;
         Assert.Equal(1, total["interventions"]!.GetValue<int>());
-        Assert.NotEqual(first, second);
     }
 
     // AC4: a run from before interventions were recorded says so.

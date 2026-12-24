@@ -1,0 +1,34 @@
+using Tutti.Node.Ledger;
+
+namespace Tutti.Node.Worker;
+
+/// <summary>
+/// The one place that decides what a failed attempt means (L2-270): whether the job gets another one, and when.
+/// </summary>
+public static class AttemptPolicy
+{
+    /// <summary>The wait after the first, second and every later failed attempt.</summary>
+    public static readonly IReadOnlyList<TimeSpan> Waits = [TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(2), TimeSpan.FromMinutes(10)];
+
+    /// <summary>Up to this share is added to a wait, so jobs that failed together don't all come back together.</summary>
+    public const double Jitter = 0.2;
+
+    /// <summary>
+    /// When the next attempt may start, or null when the job fails now: its attempts are used up, or another one would
+    /// end the same way.
+    /// </summary>
+    /// <param name="random">From 0 to 1, for the jitter.</param>
+    public static DateTimeOffset? NextAttempt(JobState job, string cause, DateTimeOffset now, double random)
+    {
+        if (job.AttemptCount + 1 >= job.Draft.MaxAttempts) return null;
+        var again = cause switch
+        {
+            FailureCauses.AgentError or FailureCauses.SignIn or FailureCauses.Checkout or FailureCauses.Interrupted => true,
+            FailureCauses.OutputRejected => job.LastAttempt?.OutputRefused != true,
+            _ => false,
+        };
+        if (!again) return null;
+        var wait = Waits[Math.Min(job.AttemptCount, Waits.Count - 1)];
+        return now + wait * (1 + Jitter * random);
+    }
+}

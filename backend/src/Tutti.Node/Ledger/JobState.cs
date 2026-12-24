@@ -67,6 +67,13 @@ public sealed record JobState
     public Guid? SupersededBy { get; init; }
     /// <summary>Why the job failed, from <see cref="FailureCauses"/> (L2-269).</summary>
     public string? Cause { get; init; }
+    /// <summary>When a queued job may start its next attempt (L2-270); null when it may start now.</summary>
+    public DateTimeOffset? NotBefore { get; init; }
+    /// <summary>How the previous attempt ended (L2-270).</summary>
+    public FailedAttempt? LastAttempt { get; init; }
+
+    /// <summary>Whether the job is still waiting for its next attempt.</summary>
+    public bool WaitsUntil(DateTimeOffset now) => NotBefore is { } at && at > now;
 }
 
 /// <summary>
@@ -240,7 +247,7 @@ public static class JobReducer
         var next = e switch
         {
             JobClaimed c when state.Status == JobStatus.Queued =>
-                state with { Status = JobStatus.Running, Node = c.Node, StartedAt = null, LastHeartbeatAt = at },
+                state with { Status = JobStatus.Running, Node = c.Node, StartedAt = null, LastHeartbeatAt = at, NotBefore = null },
             JobStarted s when IsRunOf(state, s.Node) => state with { StartedAt = at, LastHeartbeatAt = at },
             JobHeartbeat h when IsRunOf(state, h.Node) => state with { LastHeartbeatAt = at },
             JobCompleted c when IsRunOf(state, c.Node) => state with
@@ -267,6 +274,8 @@ public static class JobReducer
                 LastHeartbeatAt = null,
                 AttemptCount = r.ConsumesAttempt ? state.AttemptCount + 1 : state.AttemptCount,
                 Reason = r.Reason,
+                NotBefore = r.NotBefore,
+                LastAttempt = r.Attempt ?? state.LastAttempt,
             },
             JobSuperseded { Node: not null } => null, // L2-023 AC4: records a stopped run; the job is unchanged
             JobSuperseded s => state with { Status = JobStatus.Cancelled, CompletedAt = at, SupersededBy = s.By, Reason = $"superseded: {s.By}" },

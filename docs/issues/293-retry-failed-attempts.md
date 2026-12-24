@@ -1,6 +1,6 @@
 # 293 — Retry failed agent attempts automatically
 
-**Status:** Open · **Type:** Slice · **Journey:** J14 · **Effort:** 3 days
+**Status:** Completed · **Type:** Slice · **Journey:** J14 · **Effort:** 3 days
 
 ## Goal
 
@@ -8,15 +8,15 @@ A crash, a dropped connection or a failed checkout costs a few minutes instead o
 
 ## Requirements
 
-- To be added (L2-NNN)
+- [L2-270](../specs/L2.md#l2-270-automatic-retries) — Automatic retries
 - [L2-030](../specs/L2.md#l2-030-run-the-agent) — Run the agent
 - [L2-027](../specs/L2.md#l2-027-cancel-and-retry) — Cancel and retry
 - [L2-064](../specs/L2.md#l2-064-job-time-limit) — Job time limit
 
 ## Design
 
-- [Retry](../detailed-designs/lifecycle/retry/README.md) — to be updated
-- [Job worker](../detailed-designs/agents/job-worker/README.md) — to be updated
+- [Retry](../detailed-designs/lifecycle/retry/README.md)
+- [Job worker](../detailed-designs/agents/job-worker/README.md)
 
 ## Acceptance criteria
 
@@ -31,14 +31,14 @@ A crash, a dropped connection or a failed checkout costs a few minutes instead o
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI) — N/A, the existing job page shows the wait through its current attempt and reason fields
-- [ ] 4. HTML mocks match the design (UI) — N/A, the existing job page shows the wait through its current attempt and reason fields
-- [ ] 5. Design system updated (UI) — N/A, the existing job page shows the wait through its current attempt and reason fields
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI)
+- [x] 4. HTML mocks match the design (UI)
+- [x] 5. Design system updated (UI) — N/A, the existing job page shows the wait through its current attempt and reason fields
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
@@ -51,3 +51,12 @@ What the code does today, read at `484e950` (0.1.215):
 - The failure then cancels every dependent (`DependencyOutcome.Of`, `WorkflowProgress.Advance`).
 - Illustration, not a measurement: with a 2% chance of failure per step, a 50-step chain finishes 36% of the time. With three independent attempts it finishes over 99.9% of the time. Real failures are partly correlated, so expect less.
 - Keep the exit classification in one place. Slices 294 and 296 add causes to it.
+
+## Result
+
+Shipped as [L2-270](../specs/L2.md#l2-270-automatic-retries).
+
+- **Criterion 6:** a peer on an older version can claim the job before its wait ends. Older versions read only the event's known fields, and an event type they don't know would break their ledger. The cost is one attempt started early, never an extra attempt.
+- A worker that isn't signed in to Git, has no Git identity or has a detached revision still fails the job at once, because only the owner can fix it.
+- Step 5 is N/A: the job page uses the existing fact component. It gained **Next attempt** and **Last attempt**, as drawn in Magic Patterns ([Unattended runs · 291](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=pdbjPRvVXwXFV5JLTj5nuF), state job-retry) and in the [mock](../mocks/pages/unattended/job-retry.html).
+- Tests that looked at a single failed attempt now ask for `maxAttempts: 1`.

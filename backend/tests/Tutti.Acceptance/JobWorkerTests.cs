@@ -19,6 +19,7 @@ public class JobWorkerTests
         ["title"] = title,
         ["prompt"] = $"Fix the bug {Guid.NewGuid()}",
         ["priority"] = priority,
+        ["maxAttempts"] = 1, // these tests look at one attempt; AutomaticRetryTests covers the next ones (L2-270)
     };
 
     private static async Task<Guid> Submit(TestNode node, JsonObject draft)

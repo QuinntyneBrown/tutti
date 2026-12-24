@@ -150,6 +150,35 @@ public sealed record JobRequeued : LedgerEvent
     public Guid Node { get; init; }
     public string? Reason { get; init; }
     public bool ConsumesAttempt { get; init; } = true;
+
+    /// <summary>
+    /// No node claims the job before this (L2-270). Peers from before it ignore it: they can start the attempt early,
+    /// which costs the wait but never an extra attempt or a second run.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTimeOffset? NotBefore { get; init; }
+
+    /// <summary>How the attempt ended, for the next one (L2-270); null when the run was handed back on purpose.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public FailedAttempt? Attempt { get; init; }
+}
+
+/// <summary>An attempt that ended without a result (L2-270): what the next attempt and the job's page need to know.</summary>
+public sealed record FailedAttempt(string Cause, string? Summary = null, int? ExitCode = null)
+{
+    /// <summary>What was wrong with the answer, when it was refused.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<Jobs.OutputError>? OutputErrors { get; init; }
+
+    /// <summary>The commit the first attempt started from, and the last one it published to the target branch.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? BaseCommit { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PublishedCommit { get; init; }
+
+    /// <summary>Whether an answer of this job was refused before, so it isn't asked for a third time.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool OutputRefused { get; init; }
 }
 
 /// <summary>

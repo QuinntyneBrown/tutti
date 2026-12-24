@@ -21,7 +21,7 @@ public sealed class RetryJobTests : IAsyncDisposable
     {
         var response = await (await _node.CreateSessionClientAsync()).PostAsJsonAsync("/api/jobs", new JsonObject
         {
-            ["kind"] = "implement", ["title"] = "Fix the bug", ["prompt"] = $"Fix it {Guid.NewGuid()}", ["priority"] = "high",
+            ["kind"] = "implement", ["title"] = "Fix the bug", ["prompt"] = $"Fix it {Guid.NewGuid()}", ["priority"] = "high", ["maxAttempts"] = 1,
         });
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid();

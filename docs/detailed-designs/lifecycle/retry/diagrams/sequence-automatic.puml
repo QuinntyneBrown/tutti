@@ -1,0 +1,25 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — Automatic retry
+
+participant "JobWorker" as W
+participant "AttemptPolicy" as P
+participant "LocalLedger" as L
+participant "Any worker" as N
+W -> W : attempt ends: agent error
+W -> P : NextAttempt(job, cause)
+alt attempts left and transient
+  P --> W : not before 14:03:12
+  W -> L : JobRequeued(notBefore, attempt)
+  L --> N : replicated event
+  N -> N : skip the job until notBefore
+  N -> L : JobClaimed (attempt 2)
+else last attempt or a lasting failure
+  P --> W : null
+  W -> L : JobCompleted(failed, cause)
+end
+@enduml

@@ -138,6 +138,11 @@ public sealed partial class JobWorkspaces(IWorkspaceProvider provider, IProcessR
         return error is null && sha is not null && CommitSha().IsMatch(sha) ? sha.ToLowerInvariant() : null;
     }
 
+    /// <summary>Whether the owner must change something before publication can work here; another attempt wouldn't help (L2-270).</summary>
+    internal static bool NeedsSetup(string blocker) =>
+        blocker.Contains("configure the Git", StringComparison.Ordinal) || blocker.Contains("detached revision", StringComparison.Ordinal) ||
+        blocker.Contains(NeedsSignIn, StringComparison.Ordinal);
+
     // No ref is published here. Check the fetched branch, so a newer remote tip is not mistaken for denied access.
     // Do not expose identity data or credential-helper output in the ledger.
     public async Task<string?> CheckPublicationAsync(string path, CancellationToken ct)
@@ -156,6 +161,7 @@ public sealed partial class JobWorkspaces(IWorkspaceProvider provider, IProcessR
         return pushError is null ? null : "Git publication failed: " + pushError;
     }
 
+    private const string NeedsSignIn = "Sign in to Git on this worker and retry.";
     public const string PushFailed = "Branch push failed: ";
 
     /// <summary>
@@ -184,7 +190,7 @@ public sealed partial class JobWorkspaces(IWorkspaceProvider provider, IProcessR
                 && line.EndsWith("terminal prompts disabled", StringComparison.OrdinalIgnoreCase))))
         {
             var operation = args[0] == "push" && args.Contains("--dry-run") ? "push dry run" : args[0];
-            return $"Git {operation} needs credentials. Sign in to Git on this worker and retry.";
+            return $"Git {operation} needs credentials. {NeedsSignIn}";
         }
         return safeFailure ?? error;
     }

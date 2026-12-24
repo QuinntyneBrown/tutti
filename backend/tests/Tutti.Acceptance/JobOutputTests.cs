@@ -23,7 +23,7 @@ public class JobOutputTests
 {
     internal static JsonObject Draft(string? format = null)
     {
-        var draft = new JsonObject { ["kind"] = "custom", ["title"] = "Count invoices", ["prompt"] = $"Count invoices {Guid.NewGuid()}" };
+        var draft = new JsonObject { ["kind"] = "custom", ["title"] = "Count invoices", ["prompt"] = $"Count invoices {Guid.NewGuid()}", ["maxAttempts"] = 1 };
         if (format is not null) draft["output"] = new JsonObject { ["format"] = format };
         return draft;
     }

@@ -154,7 +154,7 @@ public sealed partial class WorkflowTests
         var id = JobId(run, 1);
         (await owner.PutAsJsonAsync("/api/node/settings", new { accepting = true })).EnsureSuccessStatusCode();
         await TestNode.Eventually(() => store.GetJob(id)!.Status.IsTerminal(),
-            node.Services.GetRequiredService<FakeTimeProvider>());
+            node.Services.GetRequiredService<FakeTimeProvider>(), step: TimeSpan.FromMilliseconds(500)); // past the wait before a second try (L2-270)
         var job = store.GetJob(id)!;
         Assert.Equal(status, job.Status.ToString());
         if (status == "Succeeded")
@@ -210,8 +210,8 @@ public sealed partial class WorkflowTests
         var runs = node.Services.GetRequiredService<WorkflowStore>();
         (await owner.PutAsJsonAsync("/api/node/settings", new { accepting = true })).EnsureSuccessStatusCode();
         await TestNode.Eventually(() => runs.Recent().Single() is { Count: 2, Status: "Failed" or "Succeeded" },
-            node.Services.GetRequiredService<FakeTimeProvider>());
-        Assert.Equal(2, runner.Runs.Count);
+            node.Services.GetRequiredService<FakeTimeProvider>(), step: TimeSpan.FromMilliseconds(500)); // past the wait before a second try (L2-270)
+        Assert.Equal(complete ? 2 : 3, runner.Runs.Count);
         var detail = await ReadRun(owner, run);
         Assert.Equal(status, detail["status"]!.ToString());
         Assert.Equal(status, Batch(detail)["tasks"]![0]!["status"]!.ToString());

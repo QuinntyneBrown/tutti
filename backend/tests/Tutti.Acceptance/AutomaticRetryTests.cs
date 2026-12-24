@@ -1,0 +1,140 @@
+// Traces to: L2-270
+using System.Text.Json.Nodes;
+using Microsoft.Extensions.DependencyInjection;
+using Tutti.Acceptance.Support;
+using Tutti.Node.Jobs;
+using Tutti.Node.Ledger;
+using Tutti.Node.Seams;
+using Tutti.Node.Worker;
+using Tutti.Testing;
+using static Tutti.Acceptance.Support.WorkingNode;
+
+namespace Tutti.Acceptance;
+
+public sealed class AutomaticRetryTests
+{
+    private static async Task<JobState> Waiting(WorkingNode node, Guid run, int attempts)
+    {
+        JobState? job = null;
+        await node.EventuallyAsync(async () => (job = await node.JobAsync(run, 1)) is { Status: JobStatus.Queued } j && j.AttemptCount == attempts,
+            TimeSpan.FromSeconds(1));
+        return job!;
+    }
+
+    // AC1, AC2: a crash puts the same job back, waits, and its dependents stay Blocked until it succeeds.
+    [Fact]
+    public async Task A_crashed_agent_is_tried_again_after_a_wait_and_the_run_goes_on()
+    {
+        await using var node = await StartAsync();
+        var crashes = 2;
+        node.Agent.Script = (request, token) => crashes-- > 0 ? Answers(null, 1, "connection reset")(request, token) : Answers("TUTTI_OK\ndone")(request, token);
+        var run = await node.RunAsync(Card(1), Card(2, 1));
+
+        var first = await Waiting(node, run, 1);
+        Assert.Equal("agent-error", first.LastAttempt!.Cause);
+        Assert.Equal(1, first.LastAttempt.ExitCode);
+        Assert.Contains("connection reset", first.LastAttempt.Summary);
+        Assert.InRange((first.NotBefore!.Value - HybridTimestamp.ToDateTime(first.UpdatedTimestamp)).TotalSeconds, 29.9, 36.1);
+        Assert.Equal("Blocked", (await node.RunDetailAsync(run))["jobs"]![1]!["status"]!.ToString());
+
+        // Nobody takes it early, not even when asked for by name.
+        var runs = node.Agent.Runs.Count;
+        Assert.False(await node.Node.Services.GetRequiredService<JobWorker>().PickUpAsync(first.JobId, CancellationToken.None));
+        for (var i = 0; i < 10; i++) { node.Time.Advance(TimeSpan.FromSeconds(1)); await Task.Delay(10); }
+        Assert.Equal(runs, node.Agent.Runs.Count);
+
+        var second = await Waiting(node, run, 2);
+        Assert.Equal(first.JobId, second.JobId);
+        Assert.InRange((second.NotBefore!.Value - HybridTimestamp.ToDateTime(second.UpdatedTimestamp)).TotalSeconds, 119.9, 144.1);
+        await node.UntilAsync(run, "Succeeded", TimeSpan.FromSeconds(2));
+        Assert.Null((await node.JobAsync(run, 1)).NotBefore);
+    }
+
+    // AC2: the wait is in the ledger, so a restart keeps it.
+    [Fact]
+    public async Task The_wait_survives_a_restart()
+    {
+        var node = await StartAsync();
+        node.Agent.Script = Answers(null, 1);
+        var run = await node.RunAsync(Card(1));
+        var waiting = await Waiting(node, run, 1);
+        var data = node.Node.DataDirectory;
+        await node.Node.KillAsync();
+        await using var again = await StartAsync(data);
+        Assert.Equal(waiting.NotBefore, (await again.JobAsync(run, 1)).NotBefore);
+        Assert.Equal(waiting.NotBefore, (await again.GetAsync($"/api/jobs/{waiting.JobId}"))["notBefore"]!.GetValue<DateTimeOffset>());
+        await again.UntilAsync(run, "Succeeded", TimeSpan.FromSeconds(2));
+    }
+
+    // AC1: a checkout that fails and an agent that doesn't start are transient too; the last attempt ends the job.
+    [Fact]
+    public async Task Checkout_and_start_failures_use_up_the_attempts_before_the_job_fails()
+    {
+        await using var node = await StartAsync();
+        node.Agent.Script = (_, _) => Task.FromResult<(IReadOnlyList<string>, AgentRunResult)>(([], new AgentRunResult(-1, false, "busy")));
+        var run = await node.RunAsync(Card(1), Card(2, 1));
+        await node.UntilAsync(run, "Failed", TimeSpan.FromSeconds(5));
+        var job = await node.JobAsync(run, 1);
+        Assert.Equal((3, "agent-error"), (job.AttemptCount, job.Cause));
+        Assert.Equal(3, node.Agent.Runs.Count);
+
+        node.Node.Services.GetRequiredService<FakeProcessRunner>().Script = (spec, _) =>
+            Task.FromResult(spec.Arguments.Contains("clone") ? FakeProcessRunner.Exit(128, "fatal: unable to access") : FakeProcessRunner.Exit(0, "ok"));
+        var card = Card(1);
+        card["repository"] = new JsonObject { ["url"] = "https://github.com/acme/shop.git" };
+        var checkout = await node.RunAsync(card, Card(2, 1), Card(3, 2));
+        Assert.Equal("checkout", (await Waiting(node, checkout, 1)).LastAttempt!.Cause);
+    }
+
+    // AC3: an answer Tutti can't use gets one more try, with the reason in the prompt.
+    [Fact]
+    public async Task An_unusable_answer_is_tried_once_more_with_the_errors_in_the_prompt()
+    {
+        await using var node = await StartAsync();
+        node.Agent.Script = Answers(null);
+        var run = await node.RunAsync(Card(1));
+        await node.UntilAsync(run, "Failed", TimeSpan.FromSeconds(2));
+        var job = await node.JobAsync(run, 1);
+        Assert.Equal((2, "output-rejected"), (job.AttemptCount, job.Cause));
+        var prompts = node.Agent.Runs.Select(r => string.Join(' ', r.Arguments)).ToArray();
+        Assert.DoesNotContain("attempt 2 of 3", prompts[0]);
+        Assert.Contains("attempt 2 of 3", prompts[1]);
+        Assert.Contains(JobOutputReader.Missing, prompts[1]);
+    }
+
+    // AC4: what another try can't change ends the job at once.
+    [Theory]
+    [InlineData("blocker")]
+    [InlineData("time-limit")]
+    [InlineData("one-attempt")]
+    public async Task Failures_that_another_try_cannot_change_end_the_job_at_once(string kind)
+    {
+        await using var node = await StartAsync();
+        node.Agent.Script = kind switch
+        {
+            "blocker" => Answers("TUTTI_FAILED\nNo access"),
+            "time-limit" => (_, _) => Task.FromResult<(IReadOnlyList<string>, AgentRunResult)>(([], new AgentRunResult(-1, true))),
+            _ => Answers(null, 1),
+        };
+        var submission = node.Node.Services.GetRequiredService<JobSubmission>();
+        var id = submission.Submit(new JobDraft
+        {
+            Kind = JobKind.Review, Title = "Check", Prompt = "Check it", TimeLimitSeconds = 60, MaxAttempts = kind == "one-attempt" ? 1 : 3,
+        }).JobId;
+        await node.EventuallyAsync(() => node.Ledger.GetJob(id)!.Status == JobStatus.Failed);
+        Assert.Equal(1, node.Ledger.GetJob(id)!.AttemptCount);
+        Assert.Single(node.Agent.Runs);
+    }
+
+    // AC4: a cancel while it waits ends it.
+    [Fact]
+    public async Task A_waiting_job_can_be_cancelled()
+    {
+        await using var node = await StartAsync();
+        node.Agent.Script = Answers(null, 1);
+        var run = await node.RunAsync(Card(1));
+        var job = await Waiting(node, run, 1);
+        await node.PostAsync($"/api/jobs/{job.JobId}/cancel");
+        await node.UntilAsync(run, "Cancelled");
+    }
+}

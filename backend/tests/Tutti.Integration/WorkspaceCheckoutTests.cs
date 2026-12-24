@@ -43,6 +43,30 @@ public class WorkspaceCheckoutTests
         Assert.Equal(head, (await Verify()).HeadCommit);
     }
 
+    // L2-270 AC5. The first attempt published, then failed: the next one starts from the tip and needs no second commit.
+    [IntegrationFact]
+    public async Task A_retried_publication_continues_from_the_commit_it_already_published()
+    {
+        var repo = await GitFixture.CreateAsync();
+        var workspaces = Workspaces();
+        var job = Job(new Uri(repo.Bare).AbsoluteUri, "main");
+        var first = await workspaces.PrepareAsync(job, default);
+        Assert.Null(await workspaces.PublishedHeadAsync(first.Path!, job.Draft.Repository!.Url, first.BaseCommit!, default));
+        File.WriteAllText(Path.Combine(first.Path!, "README.md"), "implementation");
+        await GitFixture.Git(first.Path, "commit", "-am", "implementation");
+        Assert.Null(await workspaces.PublishedHeadAsync(first.Path!, job.Draft.Repository.Url, first.BaseCommit!, default));
+        await GitFixture.Git(first.Path, "push", "origin", "main");
+        var published = await workspaces.PublishedHeadAsync(first.Path!, job.Draft.Repository.Url, first.BaseCommit!, default);
+        Assert.NotNull(published);
+
+        var fresh = await workspaces.PrepareAsync(job with { JobId = Guid.NewGuid() }, default);
+        Assert.Equal(published, fresh.BaseCommit);
+        Assert.NotNull((await workspaces.VerifyImplementationAsync(fresh, job.Draft.Repository, "main", null, default)).Error);
+        var next = await workspaces.ContinueFromAsync(fresh, first.BaseCommit!, published!, default);
+        Assert.Equal(first.BaseCommit, next.BaseCommit);
+        Assert.Equal(published, (await workspaces.VerifyImplementationAsync(next, job.Draft.Repository, "main", null, default)).HeadCommit);
+    }
+
     // L2-029 AC1 with real git: a fresh clone at the requested branch.
     [IntegrationFact]
     public async Task Clones_a_branch_from_a_bare_repository()

@@ -11,6 +11,25 @@ public sealed partial class JobWorkspaces
         return error is null ? lines.LastOrDefault() : null;
     }
 
+    /// <summary>The checkout's HEAD when it is new since <paramref name="start"/> and on the remote branch (L2-270 AC5).</summary>
+    public async Task<string?> PublishedHeadAsync(string path, string url, string start, CancellationToken ct) =>
+        await HeadAsync(path, ct) is { } head && head != start && await CurrentBranchAsync(path, ct) is { } branch &&
+        await PublishedAsync(path, url, branch, head, ct) ? head : null;
+
+    /// <summary>
+    /// Counts the work from where the first attempt started, when the fresh checkout includes what an earlier attempt
+    /// published. The commit it already made then satisfies the check for a new one, and isn't made twice (L2-270 AC5).
+    /// </summary>
+    public async Task<PreparedWorkspace> ContinueFromAsync(PreparedWorkspace workspace, string firstBase, string published, CancellationToken ct)
+    {
+        var path = workspace.Path!;
+        // The checkout has one commit; its history shows whether that one follows from the earlier attempt's.
+        await GitAsync(["fetch", "--quiet", "--no-tags", "--unshallow", "origin"], path, ct);
+        return await GitAsync(["merge-base", "--is-ancestor", published, "HEAD"], path, ct) is null &&
+            await GitAsync(["merge-base", "--is-ancestor", firstBase, published], path, ct) is null
+            ? workspace with { BaseCommit = firstBase } : workspace;
+    }
+
     // L2-030 AC9 and L2-113 AC7. A dry run or an agent's assertion is not remote evidence.
     public async Task<BranchPush> VerifyImplementationAsync(PreparedWorkspace workspace, JobRepository? repo,
         string? branch, JsonElement? evidence, CancellationToken ct)

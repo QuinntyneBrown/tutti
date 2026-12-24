@@ -33,7 +33,7 @@ public sealed class StructuredLogTests
         node.Services.GetRequiredService<FakeAgentRunner>().Script = (_, _) =>
             Task.FromResult<(IReadOnlyList<string>, AgentRunResult)>((["it broke"], new AgentRunResult(3, false)));
         var client = await node.CreateSessionClientAsync();
-        var response = await client.PostAsJsonAsync("/api/jobs", new JsonObject { ["kind"] = "implement", ["title"] = "Logged", ["prompt"] = $"Log me {Guid.NewGuid()}" });
+        var response = await client.PostAsJsonAsync("/api/jobs", new JsonObject { ["kind"] = "implement", ["title"] = "Logged", ["prompt"] = $"Log me {Guid.NewGuid()}", ["maxAttempts"] = 1 });
         var id = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid();
         var store = node.Services.GetRequiredService<LedgerStore>();
         await TestNode.Eventually(() => store.GetJob(id)?.Status.IsTerminal() == true);

@@ -89,7 +89,7 @@ public sealed class JobWorker(
             cancellation.ThrowIfCancellationRequested();
             var current = settings.Current;
             if (!_ready || _lifetime.IsCancellationRequested || Held || !current.Accepting || !agents.AnyInstalled ||
-                store.GetJob(id) is not { Status: JobStatus.Queued } job || !Eligible(job, current, capabilities.All))
+                store.GetJob(id) is not { Status: JobStatus.Queued } job || job.WaitsUntil(time.GetUtcNow()) || !Eligible(job, current, capabilities.All))
                 return Task.FromResult(false);
             lock (_gate)
             {
@@ -235,7 +235,8 @@ public sealed class JobWorker(
             if (job.AttemptCount + 1 >= job.Draft.MaxAttempts)
                 ledger.Record(new JobCompleted { JobId = job.JobId, Node = me, Outcome = JobOutcome.Failed, Summary = InterruptedSummary, Cause = FailureCauses.Interrupted });
             else
-                ledger.Record(new JobRequeued { JobId = job.JobId, Node = me, Reason = "interrupted", ConsumesAttempt = true });
+                ledger.Record(new JobRequeued { JobId = job.JobId, Node = me, Reason = "interrupted", ConsumesAttempt = true,
+                    Attempt = Attempt(job, FailureCauses.Interrupted, InterruptedSummary) });
             logger.LogWarning("Job {JobId} was interrupted by a restart of this node; {Action}", job.JobId,
                 job.AttemptCount + 1 >= job.Draft.MaxAttempts ? "failed" : "requeued");
         }
@@ -352,7 +353,7 @@ public sealed class JobWorker(
                 var current = settings.Current;
                 if (job is null || Held || !current.Accepting || !agents.AnyInstalled ||
                     RunningCount >= current.Slots || !Eligible(job, current, capabilities.All)) return false;
-                if (job.Status == JobStatus.Queued && Winner(job, intent) == ledger.NodeId)
+                if (job.Status == JobStatus.Queued && !job.WaitsUntil(time.GetUtcNow()) && Winner(job, intent) == ledger.NodeId)
                     return Claim(job, stoppingToken);
                 if (job.Status is JobStatus.Queued or JobStatus.Running) metrics.ClaimConflict();
                 return false;
@@ -396,6 +397,8 @@ public sealed class JobWorker(
     {
         var mine = capabilities.All; // L2-022: only jobs whose every required capability this node has
         var candidates = new List<JobState>();
+        var now = time.GetUtcNow();
+        DateTimeOffset? earliest = null;
         string? cursor = null;
         do
         {
@@ -405,24 +408,30 @@ public sealed class JobWorker(
                 lock (_gate) if (_running.ContainsKey(summary.JobId) || _claiming.ContainsKey(summary.JobId)) continue;
                 var job = store.GetJob(summary.JobId);
                 if (job is null || job.Status != JobStatus.Queued || !Eligible(job, current, mine)) continue;
-                candidates.Add(job);
+                // L2-270: its next attempt isn't due yet.
+                if (job.WaitsUntil(now)) { if (earliest is null || job.NotBefore < earliest) earliest = job.NotBefore; }
+                else candidates.Add(job);
             }
             cursor = page.NextCursor;
         } while (cursor is not null);
         var ordered = candidates.OrderByDescending(j => j.Draft.Priority).ThenBy(j => j.CreatedTimestamp).ThenBy(j => j.JobId);
-        if (!HasPeers()) return ordered.FirstOrDefault(j => !HasRivalIntent(j));
+        if (!HasPeers())
+        {
+            var first = ordered.FirstOrDefault(j => !HasRivalIntent(j));
+            if (first is null && earliest is { } due) WakeAfter(due - now);
+            return first;
+        }
 
         // L2-050 AC1: each job is tried first by the node its rendezvous hash prefers, then by the next one a step later.
         var me = ledger.NodeId;
-        var now = time.GetUtcNow();
         var rivals = peers.Snapshot().Where(p => p is { Status: Presence.PeerStatus.Online, Accepting: true, FreeSlots: > 0 }).ToList();
-        DateTimeOffset? earliest = null;
         foreach (var job in ordered)
         {
             if (job.Draft.LocalOnly) return job;
             if (HasRivalIntent(job)) continue;
             var able = rivals.Where(p => Scheduling.Eligibility.Missing(job.Draft, p.Capabilities).Count == 0).Select(p => p.NodeId);
-            var at = HybridTimestamp.ToDateTime(job.UpdatedTimestamp) + Scheduling.ClaimStagger.Delay(Scheduling.ClaimStagger.Rank(job.JobId, me, able));
+            var free = HybridTimestamp.ToDateTime(job.UpdatedTimestamp);
+            var at = (job.NotBefore is { } due && due > free ? due : free) + Scheduling.ClaimStagger.Delay(Scheduling.ClaimStagger.Rank(job.JobId, me, able));
             if (at <= now) return job;
             if (earliest is null || at < earliest) earliest = at;
         }
@@ -501,26 +510,34 @@ public sealed class JobWorker(
                 return;
             }
             var jobWorkspaces = publish ? workspaces.ForPublication(host.IsWindows) : workspaces;
+            // A computer that isn't signed in to Git, or has no Git identity, stays that way until someone changes it (L2-270).
+            void FailCheckout(string error)
+            {
+                if (JobWorkspaces.NeedsSetup(error)) Complete(job, nodeId, JobOutcome.Failed, error, null, cause: FailureCauses.Checkout);
+                else Fail(job, nodeId, FailureCauses.Checkout, error);
+            }
             var workspace = await jobWorkspaces.PrepareAsync(job, runToken);
             if (!workspace.Succeeded)
             {
                 logger.LogWarning("Job {JobId}: {Error}", job.JobId, workspace.Error);
-                Complete(job, nodeId, JobOutcome.Failed, workspace.Error, null, cause: FailureCauses.Checkout);
+                FailCheckout(workspace.Error!);
                 return;
             }
 
             if (publish && job.Draft.Repository is not null &&
                 await jobWorkspaces.CheckPublicationAsync(workspace.Path!, runToken) is { } blocker)
             {
-                Complete(job, nodeId, JobOutcome.Failed, blocker, null, cause: FailureCauses.Checkout);
+                FailCheckout(blocker);
                 return;
             }
+            if (publish && job.LastAttempt is { BaseCommit: { } firstBase, PublishedCommit: { } earlier })
+                workspace = await jobWorkspaces.ContinueFromAsync(workspace, firstBase, earlier, runToken);
             var verifyCommit = publish && job.Draft.Kind == JobKind.Implement;
             var target = verifyCommit && job.Draft.Repository is not null
                 ? await jobWorkspaces.CurrentBranchAsync(workspace.Path!, runToken) : null;
             if (agents.StatusOf(profile.Name) is not { Installed: true } ready || ready.Path != executable)
             {
-                Complete(job, nodeId, JobOutcome.Failed, "Agent readiness changed during preparation", null, cause: FailureCauses.AgentError);
+                Fail(job, nodeId, FailureCauses.AgentError, "Agent readiness changed during preparation");
                 return;
             }
             ledger.Record(new JobStarted { JobId = job.JobId, Node = nodeId });
@@ -573,6 +590,9 @@ public sealed class JobWorker(
             }, runToken);
 
             _activities[job.JobId] = activity with { Stage = "Collecting" };
+            // L2-270 AC5: what a failed attempt already published, so the next one goes on from there.
+            async Task<(string, string)?> Published() => publish && job.Draft.Repository is { } remote && workspace.BaseCommit is { } from &&
+                await jobWorkspaces.PublishedHeadAsync(workspace.Path!, remote.Url, from, runToken) is { } head ? (from, head) : null;
             // A runner may return, rather than throw, when its process is killed for a stop (L2-006).
             if (StopEvent(job.JobId) is { } stopped)
             {
@@ -584,16 +604,16 @@ public sealed class JobWorker(
             if (result.TimedOut) Complete(job, nodeId, JobOutcome.Failed,
                 timeout is { } limit ? $"Timed out after {limit.TotalSeconds:0} s" : "Timed out", result.ExitCode,
                 cause: FailureCauses.TimedOut);
-            else if (result.StartError is not null) Complete(job, nodeId, JobOutcome.Failed, $"The agent could not be started: {result.StartError}", null,
-                cause: FailureCauses.AgentError);
+            else if (result.StartError is not null) Fail(job, nodeId, FailureCauses.AgentError,
+                $"The agent could not be started: {result.StartError}");
             else
             {
                 PublishedArtifact[] files;
                 try { files = ArtifactCollector.Collect(artifactDir, redactor, runToken); }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or EntryPointNotFoundException or DllNotFoundException)
                 {
-                    Complete(job, nodeId, JobOutcome.Failed, ex is InvalidDataException ? ex.Message : "Could not read the published artifacts.", result.ExitCode,
-                        cause: FailureCauses.OutputRejected);
+                    Fail(job, nodeId, FailureCauses.OutputRejected,
+                        ex is InvalidDataException ? ex.Message : "Could not read the published artifacts.", result.ExitCode, published: await Published());
                     return;
                 }
                 runToken.ThrowIfCancellationRequested();
@@ -602,8 +622,8 @@ public sealed class JobWorker(
                     var signedOut = tail.ToString().Contains("authentication failed or timed out", StringComparison.OrdinalIgnoreCase)
                         || tail.ToString().Contains("not logged in", StringComparison.OrdinalIgnoreCase);
                     if (signedOut) agents.AuthenticationFailed(profile.Name, job.JobId);
-                    Complete(job, nodeId, JobOutcome.Failed, tail.ToString(), result.ExitCode, files: files,
-                        cause: signedOut ? FailureCauses.SignIn : FailureCauses.AgentError);
+                    Fail(job, nodeId, signedOut ? FailureCauses.SignIn : FailureCauses.AgentError, tail.ToString(), result.ExitCode, files: files,
+                        published: await Published());
                     return;
                 }
                 if (agents.SignedInAgain(profile.Name) is { } waited) interventions.Record(InterventionKinds.SignIn, waited, note: profile.Name);
@@ -616,11 +636,11 @@ public sealed class JobWorker(
                 // L2-066: JSON output that doesn't match its schema fails the job, keeping the output; the push is skipped.
                 var mismatch = read.Failure is null && read.Output is { } json && job.Draft.Output?.Schema is { } schema
                     ? OutputSchemas.Check(json, schema) : [];
-                if (read.Failure is not null) Complete(job, nodeId, JobOutcome.Failed, read.Failure, result.ExitCode, files: files,
-                    cause: read.Reported ? FailureCauses.ReportedBlocker : FailureCauses.OutputRejected);
+                if (read.Failure is not null) Fail(job, nodeId, read.Reported ? FailureCauses.ReportedBlocker : FailureCauses.OutputRejected,
+                    read.Failure, result.ExitCode, files: files, published: await Published());
                 else if (mismatch.Count > 0)
-                    Complete(job, nodeId, JobOutcome.Failed, OutputSchemas.Mismatch, result.ExitCode, output: read.Output, outputErrors: mismatch, files: files,
-                        cause: FailureCauses.OutputRejected);
+                    Fail(job, nodeId, FailureCauses.OutputRejected, OutputSchemas.Mismatch, result.ExitCode, read.Output, mismatch, files,
+                        published: await Published());
                 else if (verifyCommit || job.Draft.PushBranch && workspace.BaseCommit is not null)
                 {
                     var push = job.Draft.PushBranch && workspace.BaseCommit is { } baseCommit
@@ -629,10 +649,19 @@ public sealed class JobWorker(
                     if (verifyCommit && push.Error is null)
                         push = await jobWorkspaces.VerifyImplementationAsync(workspace, job.Draft.Repository,
                             job.Draft.PushBranch ? push.Branch : target, IsWorkflow(job) ? read.Output : null, runToken);
-                    if (push.Error is not null) logger.LogWarning("Job {JobId}: {Error}", job.JobId, push.Error);
-                    Complete(job, nodeId, push.Error is null ? JobOutcome.Succeeded : JobOutcome.Failed, push.Error ?? summary, result.ExitCode,
-                        push.Branch, push.HeadCommit, push.Error is null ? read.Output : null, files: files, fromSummary: read.FromSummary,
-                        cause: FailureCauses.Checkout);
+                    if (push.Error is { } pushError)
+                    {
+                        logger.LogWarning("Job {JobId}: {Error}", job.JobId, pushError);
+                        // A push can fail on the network; an implementation without a published commit won't get one by itself.
+                        if (pushError.StartsWith(JobWorkspaces.PushFailed, StringComparison.Ordinal)
+                            && !JobWorkspaces.NeedsSetup(pushError))
+                            Fail(job, nodeId, FailureCauses.Checkout, pushError, result.ExitCode, files: files, headCommit: push.HeadCommit);
+                        else
+                            Complete(job, nodeId, JobOutcome.Failed, pushError, result.ExitCode, push.Branch, push.HeadCommit, files: files,
+                                cause: FailureCauses.Checkout);
+                    }
+                    else Complete(job, nodeId, JobOutcome.Succeeded, summary, result.ExitCode, push.Branch, push.HeadCommit, read.Output,
+                        files: files, fromSummary: read.FromSummary);
                 }
                 else Complete(job, nodeId, JobOutcome.Succeeded, summary, result.ExitCode, output: read.Output, files: files, fromSummary: read.FromSummary);
             }
@@ -688,17 +717,44 @@ public sealed class JobWorker(
         lock (_gate) return _stopping.GetValueOrDefault(jobId);
     }
 
-    private static readonly System.Text.Json.JsonSerializerOptions PrettyJson = new() { WriteIndented = true };
+    /// <summary>What the next attempt is told about this one; what earlier attempts published and refused is carried along.</summary>
+    private static FailedAttempt Attempt(JobState job, string cause, string? summary, int? exitCode = null) => new(cause, summary, exitCode)
+    {
+        BaseCommit = job.LastAttempt?.BaseCommit,
+        PublishedCommit = job.LastAttempt?.PublishedCommit,
+        OutputRefused = job.LastAttempt?.OutputRefused == true || cause == FailureCauses.OutputRejected,
+    };
 
-    private void Complete(JobState job, Guid nodeId, JobOutcome outcome, string? summary, int? exitCode, string? branch = null, string? headCommit = null,
-        System.Text.Json.JsonElement? output = null, IReadOnlyList<OutputError>? outputErrors = null, PublishedArtifact[]? files = null,
-        bool? fromSummary = null, string cause = FailureCauses.Unknown)
+    /// <summary>
+    /// Ends a failed attempt: requeues the same job for its next one when <see cref="AttemptPolicy"/> gives it one (L2-270),
+    /// else fails the job.
+    /// </summary>
+    private void Fail(JobState job, Guid nodeId, string cause, string? summary, int? exitCode = null, System.Text.Json.JsonElement? output = null,
+        IReadOnlyList<OutputError>? outputErrors = null, PublishedArtifact[]? files = null, string? headCommit = null,
+        (string Base, string Head)? published = null)
+    {
+        if (AttemptPolicy.NextAttempt(job, cause, time.GetUtcNow(), Random.Shared.NextDouble()) is not { } next)
+        {
+            Complete(job, nodeId, JobOutcome.Failed, summary, exitCode, headCommit: headCommit, output: output, outputErrors: outputErrors, files: files, cause: cause);
+            return;
+        }
+        if (!EndsHere(job, nodeId)) return;
+        var attempt = Attempt(job, cause, redactor.RedactOrNull(summary), exitCode) with { OutputErrors = outputErrors };
+        if (published is { } commits)
+            attempt = attempt with { BaseCommit = attempt.BaseCommit ?? commits.Base, PublishedCommit = commits.Head };
+        ledger.Record(new JobRequeued { JobId = job.JobId, Node = nodeId, Reason = cause, ConsumesAttempt = true, NotBefore = next, Attempt = attempt });
+        logger.LogWarning("Job {JobId}: attempt {Attempt} of {MaxAttempts} ended ({Cause}); the next one starts at {Next}", job.JobId,
+            job.AttemptCount + 1, job.Draft.MaxAttempts, cause, next);
+    }
+
+    /// <summary>Whether this node may still end the run; no stop can take it over once this returns true.</summary>
+    private bool EndsHere(JobState job, Guid nodeId)
     {
         // L2-025 AC4: a run the ledger handed to the queue meanwhile keeps no result.
         if (store.GetJob(job.JobId) is not { Status: JobStatus.Running } current || current.Node != nodeId)
         {
             logger.LogWarning("Job {JobId}: the run was handed back while it ran here; its result is dropped", job.JobId);
-            return;
+            return false;
         }
         // A stop can arrive after the agent exits, including during collection or a branch push.
         // Let the run's stop handler finish it without recording a result or publishing files.
@@ -707,6 +763,16 @@ public sealed class JobWorker(
             if (_stopping.ContainsKey(job.JobId)) throw new OperationCanceledException();
             _completing.Add(job.JobId);
         }
+        return true;
+    }
+
+    private static readonly System.Text.Json.JsonSerializerOptions PrettyJson = new() { WriteIndented = true };
+
+    private void Complete(JobState job, Guid nodeId, JobOutcome outcome, string? summary, int? exitCode, string? branch = null, string? headCommit = null,
+        System.Text.Json.JsonElement? output = null, IReadOnlyList<OutputError>? outputErrors = null, PublishedArtifact[]? files = null,
+        bool? fromSummary = null, string cause = FailureCauses.Unknown)
+    {
+        if (!EndsHere(job, nodeId)) return;
         var completed = new JobCompleted
         {
             JobId = job.JobId,
@@ -755,6 +821,19 @@ public sealed class JobWorker(
             When you have finished, end your output with a short summary of what you did and what is left to do.
 
             """);
+        // L2-270: what the previous attempt ran into.
+        if (job.LastAttempt is { } last && job.AttemptCount > 0)
+        {
+            text.AppendLine($"This is attempt {job.AttemptCount + 1} of {job.Draft.MaxAttempts}. The previous attempt ended without a result ({last.Cause}).");
+            if (last.Cause == FailureCauses.OutputRejected)
+            {
+                text.AppendLine($"Its final answer was refused: {last.Summary}");
+                foreach (var error in last.OutputErrors ?? []) text.AppendLine($"- {(error.Path.Length == 0 ? "(root)" : error.Path)}: {error.Message}");
+                text.AppendLine("Write the final answer in the required format this time.");
+            }
+            if (last.PublishedCommit is { } done)
+                text.AppendLine($"An earlier attempt already published commit {done} to the target branch, and your checkout includes it. Continue from there; don't repeat or revert it.");
+        }
         if (job.Draft.RequiredCapabilities.Contains(Scheduling.Eligibility.Publish))
             text.AppendLine("Once the authorized repository exists, before implementation check Git identity, git fetch origin and git push --dry-run " +
                 "to the authorized branch. Stop and report a blocker on failure. Never include credentials. Keep TUTTI_NO_DEPLOY=1. " +

@@ -41,7 +41,7 @@ public class PushBranchTests
         var client = await node.CreateSessionClientAsync();
         var response = await client.PostAsJsonAsync("/api/jobs", new JsonObject
         {
-            ["kind"] = "implement", ["title"] = "t", ["prompt"] = $"p {Guid.NewGuid()}", ["pushBranch"] = pushBranch,
+            ["kind"] = "implement", ["title"] = "t", ["prompt"] = $"p {Guid.NewGuid()}", ["pushBranch"] = pushBranch, ["maxAttempts"] = 1,
             ["repository"] = new JsonObject { ["url"] = "https://github.com/example/app.git", ["ref"] = "main" },
         });
         var id = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid();

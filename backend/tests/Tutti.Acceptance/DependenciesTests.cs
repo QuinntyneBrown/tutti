@@ -77,7 +77,7 @@ public sealed class DependenciesTests : IAsyncDisposable
 
     private static async Task<HttpResponseMessage> PostAsync(TestNode node, string title, Guid[]? dependsOn = null, string? dedupKey = null)
     {
-        var body = new JsonObject { ["kind"] = "implement", ["title"] = title, ["prompt"] = $"{title} {Guid.NewGuid()}" };
+        var body = new JsonObject { ["kind"] = "implement", ["title"] = title, ["prompt"] = $"{title} {Guid.NewGuid()}", ["maxAttempts"] = 1 };
         if (dependsOn is not null) body["dependsOn"] = new JsonArray([.. dependsOn.Select(d => (JsonNode)d.ToString())]);
         if (dedupKey is not null) body["dedupKey"] = dedupKey;
         return await (await node.CreateSessionClientAsync()).PostAsJsonAsync("/api/jobs", body);

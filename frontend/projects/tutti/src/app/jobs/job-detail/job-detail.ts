@@ -22,6 +22,8 @@ import {
   type OutputLine,
   type Priority,
   type SchemaCheckState,
+  causeLabel,
+  formatSpan,
 } from '@tutti/components';
 import { NewJobDialog } from '../new-job-dialog/new-job-dialog';
 import { JobDraftStore } from '../../core/job-draft-store';
@@ -126,6 +128,18 @@ export class JobDetail implements OnDestroy {
     if (!j) return '';
     const n = j.status === 'Failed' ? Math.max(1, j.attemptCount) : Math.min(j.attemptCount + 1, j.draft.maxAttempts);
     return `${n} of ${j.draft.maxAttempts}`;
+  });
+  /** L2-270: how the previous attempt ended, and how long until the next one while the job waits for it. */
+  protected readonly lastAttempt = computed(() => {
+    const j = this.job();
+    if (!j?.lastAttempt || (j.status !== 'Queued' && j.status !== 'Running')) return null;
+    const code = j.lastAttempt.exitCode;
+    return causeLabel(j.lastAttempt.cause) + (code ? ` · exit code ${code}` : '');
+  });
+  protected readonly nextAttempt = computed(() => {
+    const j = this.job();
+    const left = j?.status === 'Queued' && j.notBefore ? Date.parse(j.notBefore) - this.now() : 0;
+    return left > 0 ? `in ${formatSpan(left)}` : null;
   });
   protected readonly timing = computed(() => {
     const j = this.job();
