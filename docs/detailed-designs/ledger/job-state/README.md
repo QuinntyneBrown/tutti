@@ -20,11 +20,32 @@ A Tutti factory has no central database: every node keeps its own copy of the jo
 - **`LedgerStore`** — SQLite tables `ledger_events` (primary key `(origin, seq)`, index by `job_id`) and `jobs` (status, kind, priority, title, node, timestamps and the state as JSON). `AppendAll` inserts new events with `INSERT OR IGNORE` and recomputes each touched job in the same transaction, then raises `JobChanged`. `AppendNext` takes the origin's next sequence inside the write transaction, so sequences have no gaps and a restart never reuses one. `RebuildReadModel` recomputes every job.
 - **`LocalLedger`** — `Record(event)` stamps an event with this node's ID, its next sequence and a clock timestamp, and stores it durably before returning.
 
+### Heartbeats of long jobs
+
+`LedgerStore.Project` replays all events of a job for each new one. With 17,280 heartbeats that took 49 ms every 5 s, for each running job and on every node ([L2-283](../../../specs/L2.md#l2-283-heartbeats-of-long-jobs-stay-cheap)). Only the newest heartbeat matters, for the lease, so the older ones are dropped instead of adding a second, incremental projection.
+
+| `npm run bench` (`heartbeats.json`) | Before | After |
+| --- | --- | --- |
+| Next heartbeat at 100, median | 2.3 ms | 1.4 ms |
+| Next heartbeat at 17,280, median | 49 ms | 1.3 ms |
+| Ratio | 21 | 1.0 |
+| Reading the clock and digest at start-up | 36 ms | 2 ms |
+
+Measured on a 4-core Linux container. The first heartbeat after an upgrade drops a day of old ones at once, which took 1.2 s.
+
+- Past 60 heartbeats of a job from one computer, the oldest go until 30 are left. One with `sleptMs` stays, because it adds to the job's state.
+- Their sequences go into `ledger_covered` as a range with `beat_job`, `beat_node` and `beat_hlc`, the first dropped heartbeat. The digest, duplicate checks and sequence numbers already honour that table. Ranges merge across jobs, so only real events separate them.
+- For a peer that asks for them, `Range` makes a heartbeat for each sequence from those three fields. Older versions expect no gaps, and an old heartbeat changes no job.
+- A snapshot covers the dropped ranges between its job's events, including those of jobs that ran beside it. A job's own dropped heartbeats always lie there, so no range outlives compaction of the jobs around it. Two nodes can now build snapshots of a long job that cover different sequences. The state in them is the same, the first one stored stays, and anti-entropy closes the rest.
+
+![Old heartbeats are dropped](diagrams/sequence-heartbeats.png)
+
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |
 | --- | --- | --- |
 | [`L2-016`](../../../../docs/specs/L2.md#l2-016-ledger-events-and-deterministic-job-state) | [`L1-005`](../../../../docs/specs/L1.md#l1-005-replicated-job-ledger) | The ledger is a set of events: `JobCreated`, `JobClaimIntent`, `JobClaimed`, `JobStarted`, `JobHeartbeat`, `JobCompleted`, `JobCancelRequested`, `JobCancelled`, `JobRequeued` and `JobSuperseded`. Each event has an origin node ID, a per-origin sequence number (starting at 1, with no gaps) and a hybrid-logical-clock timestamp. A job's state is a pure function of its events, applied in order of (HLC timestamp, origin node ID, sequence number). |
+| [L2-283](../../../specs/L2.md#l2-283-heartbeats-of-long-jobs-stay-cheap) | [L1-032](../../../specs/L1.md#l1-032-unattended-workflows) | Old heartbeats are dropped and count as held, so a day-long job costs no more than a short one. |
 
 ## Diagrams
 

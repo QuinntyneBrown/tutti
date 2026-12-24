@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Runs the latency and idle benchmarks (L2-050, L2-051) and prints their results, which are also written to
+// Runs the latency, heartbeat and idle benchmarks (L2-050, L2-283, L2-051) and prints their results, which are also written to
 // backend/bench-results/*.json. They take several minutes. Settings, all optional:
 //   TUTTI_BENCH_NODES (32), TUTTI_BENCH_JOBS (1000), TUTTI_BENCH_IDLE_SECONDS (300)
 // Pass a filter to run one: npm run bench -- Idle
@@ -13,7 +13,7 @@ const results = path.join(backend, 'bench-results');
 rmSync(results, { recursive: true, force: true });
 // Each class in its own process: the idle benchmark measures the process's memory, which the others would leave inflated.
 const filter = process.argv[2];
-const classes = ['LatencyBenchmarks', 'IdleBenchmarks'];
+const classes = ['LatencyBenchmarks', 'HeartbeatBenchmarks', 'IdleBenchmarks'];
 let failed = 0;
 for (const name of classes) {
   const args = ['test', 'tests/Tutti.Benchmarks', '--nologo', '--logger', 'console;verbosity=normal',

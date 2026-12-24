@@ -33,6 +33,10 @@ The ledger only grows. A job that ran for an hour leaves a creation event, claim
 - **Sequence numbers**: `AppendNext` and the leave floor (L2-006) also count covered ranges, so a node never reuses a sequence number its snapshot replaced.
 - **Setting**: `retentionDays` is read by `GET /api/node/settings` and set by `PUT /api/node/settings`. A value outside 1 to 365 is a `400` naming `retentionDays`.
 
+### Dropped heartbeats
+
+Compaction adds the sequences of dropped heartbeats to `JobSnapshot.Covers`. See [Heartbeats of long jobs](../job-state/README.md#heartbeats-of-long-jobs).
+
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |

@@ -282,6 +282,13 @@ public sealed class NodeDatabase(IAppDataPaths paths) : IDisposable
         """,
         // L2-280. When this computer slept while Tutti ran.
         "CREATE TABLE sleep_gaps (started INTEGER NOT NULL, ended INTEGER NOT NULL);",
+        // L2-283: a range with a beat_job stands for heartbeats that were dropped, and no snapshot covers it.
+        """
+        ALTER TABLE ledger_covered ADD COLUMN beat_job TEXT;
+        ALTER TABLE ledger_covered ADD COLUMN beat_node TEXT;
+        ALTER TABLE ledger_covered ADD COLUMN beat_hlc INTEGER;
+        CREATE INDEX ix_ledger_covered_beats ON ledger_covered (origin, to_seq) WHERE beat_job IS NOT NULL;
+        """,
     ];
 
     public SqliteConnection Open()

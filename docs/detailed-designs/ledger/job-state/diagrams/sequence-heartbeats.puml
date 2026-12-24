@@ -1,0 +1,24 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — Old heartbeats are dropped
+
+participant "Worker or peer" as W
+participant "LedgerStore" as L
+database "ledger_events" as E
+database "ledger_covered" as C
+participant "Peer that missed the run" as P
+W -> L : JobHeartbeat
+L -> E : insert
+opt more than 60 of this job from this computer
+  L -> E : delete all but the newest 30
+  L -> C : merge their sequences into a range
+end
+L -> E : replay the job's events
+P -> L : range request
+L -> C : dropped sequences
+L --> P : a heartbeat for each, in sequence order
+@enduml

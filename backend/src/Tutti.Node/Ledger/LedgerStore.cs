@@ -214,6 +214,9 @@ public sealed class LedgerStore(NodeDatabase database)
             using var connection = database.Open();
             using var tx = connection.BeginTransaction();
             var events = ReadEvents(connection, tx, jobId);
+            // L2-283: a job from before heartbeats were dropped can have too many to list in one snapshot.
+            foreach (var origin in events.OfType<JobHeartbeat>().Select(e => e.Origin).Distinct()) DropHeartbeats(connection, tx, jobId, origin);
+            events = ReadEvents(connection, tx, jobId);
             if (events.Count == 0 || events.Any(e => e is JobSnapshot)) return false;
             if (events.OfType<JobCreated>().Order(EventOrder.Instance).FirstOrDefault() is not { } created) return false;
             if (Scalar(connection, tx, "SELECT state FROM jobs WHERE job_id = $j;", ("$j", jobId.ToString())) is not string json) return false;
@@ -221,11 +224,16 @@ public sealed class LedgerStore(NodeDatabase database)
             if (!state.Status.IsTerminal()) return false;
 
             var covers = new List<SequenceRange>();
-            foreach (var origin in events.Where(e => (e.Origin, e.Sequence) != (created.Origin, created.Sequence))
-                         .GroupBy(e => e.Origin).OrderBy(g => g.Key))
-                foreach (var seq in origin.Select(e => e.Sequence).Distinct().Order())
-                    if (covers.Count > 0 && covers[^1].Origin == origin.Key && covers[^1].To == seq - 1) covers[^1] = covers[^1] with { To = seq };
-                    else covers.Add(new SequenceRange(origin.Key, seq, seq));
+            foreach (var origin in events.GroupBy(e => e.Origin).OrderBy(g => g.Key))
+            {
+                // Dropped heartbeats between the job's own events go into the snapshot too, so that a new peer gets one
+                // event for all of them. Some can be another job's: only its newest heartbeats matter, and they are kept.
+                var ranges = origin.Where(e => (e.Origin, e.Sequence) != (created.Origin, created.Sequence)).Select(e => (From: e.Sequence, To: e.Sequence))
+                    .Concat(DroppedRanges(connection, tx, origin.Key, origin.Min(e => e.Sequence), origin.Max(e => e.Sequence)).Select(r => (r.From, r.To)));
+                foreach (var (from, to) in ranges.Distinct().Order())
+                    if (covers.Count > 0 && covers[^1].Origin == origin.Key && covers[^1].To >= from - 1) covers[^1] = covers[^1] with { To = Math.Max(to, covers[^1].To) };
+                    else covers.Add(new SequenceRange(origin.Key, from, to));
+            }
 
             var snapshot = new JobSnapshot
             {
@@ -253,6 +261,15 @@ public sealed class LedgerStore(NodeDatabase database)
             using var delete = Command(connection, tx, "DELETE FROM ledger_events WHERE job_id = $j AND origin = $o AND seq BETWEEN $f AND $t;",
                 ("$j", job), ("$o", range.Origin.ToString()), ("$f", range.From), ("$t", range.To));
             delete.ExecuteNonQuery();
+            // The snapshot stands for these sequences now; what sticks out of the range stays dropped heartbeats.
+            foreach (var beat in DroppedRanges(connection, tx, range.Origin, range.From, range.To))
+            {
+                using (var remove = Command(connection, tx, "DELETE FROM ledger_covered WHERE origin = $o AND from_seq = $f;",
+                           ("$o", range.Origin.ToString()), ("$f", beat.From)))
+                    remove.ExecuteNonQuery();
+                if (beat.From < range.From) CoverDropped(connection, tx, range.Origin, beat with { To = range.From - 1 });
+                if (beat.To > range.To) CoverDropped(connection, tx, range.Origin, beat with { From = range.To + 1 });
+            }
             using var cover = Command(connection, tx, """
                 INSERT OR IGNORE INTO ledger_covered (origin, from_seq, to_seq, snap_origin, snap_seq) VALUES ($o, $f, $t, $so, $ss);
                 """, ("$o", range.Origin.ToString()), ("$f", range.From), ("$t", range.To), ("$so", origin), ("$ss", seq));
@@ -266,7 +283,86 @@ public sealed class LedgerStore(NodeDatabase database)
         return true;
     }
 
-    /// <summary>True when a snapshot has replaced this event (L2-019).</summary>
+    /// <summary>
+    /// How many of a job's heartbeats a node keeps (L2-283). Only the newest counts for the lease; the rest cover events
+    /// that arrive out of order. They are dropped in batches of the same size.
+    /// </summary>
+    public const int HeartbeatsKept = 30;
+
+    /// <summary>
+    /// Drops a job's old heartbeats and remembers their sequences as held, merged with their neighbours. A job that runs
+    /// for a day then costs as much to project as one that runs for five minutes. One that carries a sleep gap stays.
+    /// </summary>
+    private static void DropHeartbeats(SqliteConnection connection, SqliteTransaction tx, Guid job, Guid origin)
+    {
+        var old = new List<(long Seq, long Hlc, string Node)>();
+        using (var cmd = Command(connection, tx, """
+            SELECT seq, hlc, json_extract(body, '$.node') FROM ledger_events
+            WHERE job_id = $j AND origin = $o AND type = 'JobHeartbeat' AND COALESCE(json_extract(body, '$.sleptMs'), 0) = 0
+            ORDER BY hlc DESC, seq DESC;
+            """, ("$j", job.ToString()), ("$o", origin.ToString())))
+        using (var reader = cmd.ExecuteReader())
+            while (reader.Read()) old.Add((reader.GetInt64(0), reader.GetInt64(1), reader.GetString(2)));
+        if (old.Count <= 2 * HeartbeatsKept) return;
+
+        foreach (var (seq, hlc, node) in old.Skip(HeartbeatsKept).OrderBy(b => b.Seq))
+        {
+            using var delete = Command(connection, tx, "DELETE FROM ledger_events WHERE origin = $o AND seq = $s;", ("$o", origin.ToString()), ("$s", seq));
+            delete.ExecuteNonQuery();
+            // Other jobs' heartbeats lie between these, so ranges merge across jobs: only real events part them.
+            var before = Scalar(connection, tx, "SELECT from_seq FROM ledger_covered WHERE origin = $o AND to_seq = $s AND beat_job IS NOT NULL;",
+                ("$o", origin.ToString()), ("$s", seq - 1)) as long?;
+            var after = Scalar(connection, tx, "SELECT to_seq FROM ledger_covered WHERE origin = $o AND from_seq = $s AND beat_job IS NOT NULL;",
+                ("$o", origin.ToString()), ("$s", seq + 1)) as long?;
+            if (after is not null)
+                using (var join = Command(connection, tx, "DELETE FROM ledger_covered WHERE origin = $o AND from_seq = $s;", ("$o", origin.ToString()), ("$s", seq + 1)))
+                    join.ExecuteNonQuery();
+            if (before is null) { CoverDropped(connection, tx, origin, new Beats(seq, after ?? seq, job.ToString(), node, hlc)); continue; }
+            using var extend = Command(connection, tx, "UPDATE ledger_covered SET to_seq = $t WHERE origin = $o AND from_seq = $f;",
+                ("$o", origin.ToString()), ("$f", before), ("$t", after ?? seq));
+            extend.ExecuteNonQuery();
+        }
+    }
+
+    /// <summary>Sequences of dropped heartbeats, with the job, node and time of the first one.</summary>
+    private sealed record Beats(long From, long To, string Job, string Node, long Hlc);
+
+    private static void CoverDropped(SqliteConnection connection, SqliteTransaction tx, Guid origin, Beats beats)
+    {
+        using var cover = Command(connection, tx, """
+            INSERT INTO ledger_covered (origin, from_seq, to_seq, snap_origin, snap_seq, beat_job, beat_node, beat_hlc)
+            VALUES ($o, $f, $t, '', 0, $j, $n, $h);
+            """, ("$o", origin.ToString()), ("$f", beats.From), ("$t", beats.To), ("$j", beats.Job), ("$n", beats.Node), ("$h", beats.Hlc));
+        cover.ExecuteNonQuery();
+    }
+
+    private static List<Beats> DroppedRanges(SqliteConnection connection, SqliteTransaction? tx, Guid origin, long from, long to)
+    {
+        var ranges = new List<Beats>();
+        using var cmd = Command(connection, tx, """
+            SELECT from_seq, to_seq, beat_job, beat_node, beat_hlc FROM ledger_covered
+            WHERE origin = $o AND beat_job IS NOT NULL AND from_seq <= $t AND to_seq >= $f ORDER BY from_seq;
+            """, ("$o", origin.ToString()), ("$f", from), ("$t", to));
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read()) ranges.Add(new Beats(reader.GetInt64(0), reader.GetInt64(1), reader.GetString(2), reader.GetString(3), reader.GetInt64(4)));
+        return ranges;
+    }
+
+    /// <summary>
+    /// The dropped heartbeats of an origin as events again, for a peer that has none of them: every version of Tutti
+    /// expects a sequence without gaps. Each repeats the first one of its range, which changes no job.
+    /// </summary>
+    private static IEnumerable<LedgerEvent> Dropped(SqliteConnection connection, Guid origin, long from, long to)
+    {
+        foreach (var range in DroppedRanges(connection, null, origin, from, to))
+            for (var seq = Math.Max(range.From, from); seq <= Math.Min(range.To, to); seq++)
+                yield return new JobHeartbeat
+                {
+                    JobId = Guid.Parse(range.Job), Node = Guid.Parse(range.Node), Timestamp = range.Hlc, Origin = origin, Sequence = seq,
+                };
+    }
+
+    /// <summary>True when a snapshot has replaced this event (L2-019), or it is a dropped heartbeat (L2-283).</summary>
     private static bool Covered(SqliteConnection connection, SqliteTransaction tx, Guid origin, long seq) =>
         Scalar(connection, tx, "SELECT 1 FROM ledger_covered WHERE origin = $o AND from_seq <= $s AND to_seq >= $s LIMIT 1;",
             ("$o", origin.ToString()), ("$s", seq)) is not null;
@@ -313,7 +409,7 @@ public sealed class LedgerStore(NodeDatabase database)
         using var connection = database.Open();
         using var cmd = Command(connection, null,
             """
-            SELECT body FROM (
+            SELECT k, body FROM (
                 SELECT seq AS k, body FROM ledger_events WHERE origin = $o AND seq > 0 AND seq BETWEEN $f AND $t
                 UNION
                 SELECT e.seq, e.body FROM ledger_covered c
@@ -323,8 +419,15 @@ public sealed class LedgerStore(NodeDatabase database)
             """,
             ("$o", origin.ToString()), ("$f", from), ("$t", to), ("$l", limit));
         using var reader = cmd.ExecuteReader();
-        while (reader.Read()) events.Add(JsonSerializer.Deserialize<LedgerEvent>(reader.GetString(0), LedgerJson.Options)!);
-        return events;
+        var dropped = Dropped(connection, origin, from, to).Take(limit).ToList(); // L2-283
+        if (dropped.Count == 0)
+        {
+            while (reader.Read()) events.Add(JsonSerializer.Deserialize<LedgerEvent>(reader.GetString(1), LedgerJson.Options)!);
+            return events;
+        }
+        var held = new List<(long At, LedgerEvent Event)>();
+        while (reader.Read()) held.Add((reader.GetInt64(0), JsonSerializer.Deserialize<LedgerEvent>(reader.GetString(1), LedgerJson.Options)!));
+        return held.Concat(dropped.Select(e => (At: e.Sequence, Event: e))).OrderBy(e => e.At).Take(limit).Select(e => e.Event).ToList();
     }
 
     /// <summary>The highest sequence number stored for an origin, or 0.</summary>
@@ -373,6 +476,7 @@ public sealed class LedgerStore(NodeDatabase database)
     {
         var added = 0;
         var touched = new HashSet<Guid>();
+        var beats = new HashSet<(Guid Job, Guid Origin)>();
         foreach (var e in events)
         {
             if (e is JobSnapshot snapshot)
@@ -389,8 +493,10 @@ public sealed class LedgerStore(NodeDatabase database)
             {
                 added++;
                 touched.Add(e.JobId);
+                if (e is JobHeartbeat) beats.Add((e.JobId, e.Origin));
             }
         }
+        foreach (var (job, origin) in beats) DropHeartbeats(connection, tx, job, origin);
 
         // Earliest first, so a job's earlier duplicates are usually projected before it (L2-021 AC3).
         var first = events.GroupBy(e => e.JobId).ToDictionary(g => g.Key, g => g.Min(e => e.Timestamp));
