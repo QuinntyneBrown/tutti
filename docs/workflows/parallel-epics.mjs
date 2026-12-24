@@ -6,45 +6,51 @@ import { pathToFileURL } from 'node:url';
 export function plan(files, selection) {
   const rows = new Map();
   const fail = (message) => { throw new Error(message); };
+  // Work items. An unreadable record matters only when the plan needs it, so keep its problem on the row.
+  const work = ['slice', 'bug', 'operations'];
   for (const [path, source] of files) {
     const id = Number(path.split('/').pop().split('-')[0]);
     if (!Number.isSafeInteger(id) || id < 1 || id > 2147483647) fail('Invalid number in ' + path);
     if (rows.has(id)) fail('Duplicate issue ' + id);
     const title = source.match(/^#\s+(.+)$/m)?.[1]?.trim();
-    if (!title || Number(title.match(/^\d+/)?.[0]) !== id) fail('Check heading in ' + path);
+    const problems = [];
+    if (!title || Number(title.match(/^\d+/)?.[0]) !== id) problems.push('Check heading in ' + path);
     const status = source.match(/\*\*Status:\*\*\s*(\w+)/i)?.[1]?.toLowerCase();
     const type = source.match(/\*\*Type:\*\*\s*(\w+)/i)?.[1]?.toLowerCase();
-    if (!['open', 'completed', 'done', 'closed'].includes(status)) fail('Check status in ' + path);
-    if (!['epic', 'slice'].includes(type)) fail('Check type in ' + path);
+    if (!['open', 'completed', 'done', 'closed'].includes(status)) problems.push('Check status in ' + path);
+    if (type !== 'epic' && !work.includes(type)) problems.push('Check type in ' + path);
     const parent = source.match(/^-\s+Parent epic\s+\[([0-9]+)\b/im)?.[1];
     const children = Array.from(source.matchAll(/^-\s+\[[ xX]\]\s+\[(\d+)\b/gm), m => Number(m[1]));
     const after = [];
     for (const [, list] of source.matchAll(/^-[ \t]+Depends on\b(.*)$/gim)) {
       const links = /\[(\d+)\]\([^)]+\)/g;
       const refs = Array.from(list.matchAll(links), m => Number(m[1]));
-      if (!refs.length || list.replace(links, '').replace(/[\s,.:]/g, '')) fail('Check Depends on in ' + path);
+      if (!refs.length || list.replace(links, '').replace(/[\s,.:]/g, '')) problems.push('Check Depends on in ' + path);
       after.push(...refs);
     }
-    if (new Set(after).size !== after.length) fail('Duplicate prerequisite in ' + path);
-    rows.set(id, { id, path, title, type, parent: Number(parent), children, open: status === 'open', after });
+    if (new Set(after).size !== after.length) problems.push('Duplicate prerequisite in ' + path);
+    const open = !['completed', 'done', 'closed'].includes(status);
+    rows.set(id, { id, path, title, type, parent: Number(parent), children, open, after, problem: problems[0] });
   }
   if (!rows.size) fail('No numbered Markdown issues found');
   const selected = selection.trim();
   const all = /^all$/i.test(selected);
   if (!all && !/^\d+(\s*,\s*\d+)*$/.test(selected)) fail('Enter all or comma-separated epic IDs');
   const epics = all ? [] : selected.split(',').map(Number);
+  // A finished issue is never planned. An open one must be readable before its place in the graph is trusted.
+  const check = (item) => { if (item?.open && item.problem) fail(item.problem); return item; };
   const ids = new Set();
   for (const n of epics) {
     if (rows.get(n)?.type !== 'epic') fail('Missing epic ' + n);
     for (const id of rows.get(n).children) {
-      if (rows.get(id)?.type !== 'slice') fail('Missing child issue ' + id);
+      if (!rows.has(id) || check(rows.get(id)).type === 'epic') fail('Missing child issue ' + id);
       ids.add(id);
     }
   }
   const tasks = [], visiting = new Set(), done = new Set();
   function visit(id) {
-    const item = rows.get(id);
-    if (!item || item.type !== 'slice') fail('Missing slice ' + id);
+    const item = check(rows.get(id));
+    if (!item || item.type === 'epic') fail('Missing work item ' + id);
     if (!item.open || done.has(id)) return;
     if (visiting.has(id)) fail('Dependency cycle at ' + id);
     visiting.add(id);
@@ -57,7 +63,7 @@ export function plan(files, selection) {
     done.add(id);
   }
   for (const item of rows.values()) {
-    if (item.type === 'slice' && (all || ids.has(item.id) || epics.includes(item.parent))) visit(item.id);
+    if (item.type !== 'epic' && (all || ids.has(item.id) || epics.includes(item.parent))) visit(item.id);
   }
   return { tasks };
 }

@@ -1,7 +1,7 @@
 // Traces to L2-093 AC7–10. Exercise the JavaScript carried in the portable workflow.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { mkdirSync, mkdtempSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync, rmSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -37,6 +37,40 @@ test('missing, duplicate, cyclic, invalid and ambiguous records fail closed', ()
   const [path, body] = issue(1);
   assert.throws(() => plan([[path, body + '\n- Depends on typo']], 'all'), /depends/i);
   assert.throws(() => plan([[path, body.replace('Open', 'unknown')]], 'all'), /status/i);
+});
+test('bug and operations issues are planned like slices', () => {
+  const typed = (type, record) => [record[0], record[1].replace('Slice', type)];
+  const graph = plan([issue(1, { epic: true }), typed('Bug', issue(2, { parent: 1 })),
+    typed('Operations', issue(3, { parent: 1, after: [2] }))], '1').tasks;
+  assert.deepEqual(graph.map(t => [t.id, t.after]), [[2, []], [3, [2]]]);
+});
+test('an unreadable issue stops the plan only when the plan needs it', () => {
+  const [path, body] = issue(4);
+  const unknown = [path, body.replace('Slice', 'Idea')];
+  const unreadable = [path, body + '\n- Depends on — a typo'];
+  const base = [issue(1, { epic: true }), issue(2, { parent: 1 })];
+  for (const record of [unknown, unreadable])
+    assert.deepEqual(plan([...base, record], '1').tasks.map(t => t.id), [2]);
+  const needed = [issue(1, { epic: true }), issue(2, { parent: 1, after: [4] })];
+  assert.throws(() => plan([...needed, unknown], '1'), /Check type in docs\/issues\/4-test\.md/);
+  assert.throws(() => plan([...needed, unreadable], '1'), /Check Depends on in docs\/issues\/4-test\.md/);
+  assert.throws(() => plan([...base, unknown], 'all'), /Check type in docs\/issues\/4-test\.md/);
+  // A finished issue needs nothing planned, whatever its old text says.
+  assert.deepEqual(plan([...needed, [path, unreadable[1].replace('Open', 'Completed')]], '1').tasks.map(t => t.after), [[]]);
+});
+test('this repository plans its own epic 291', () => {
+  const folder = new URL('../docs/issues/', import.meta.url);
+  const files = readdirSync(folder).filter(name => /^\d+-[\w.-]+\.md$/.test(name)).sort().map(name => {
+    const text = readFileSync(new URL(name, folder), 'utf8');
+    // Reopen the epic's slices so the check keeps its meaning as they finish.
+    const id = Number(name.split('-')[0]);
+    return ['docs/issues/' + name, id > 291 && id < 309 ? text.replace(/\*\*Status:\*\* \w+/, '**Status:** Open') : text];
+  });
+  const graph = new Map(plan(files, '291').tasks.map(t => [t.id, t.after]));
+  assert.deepEqual([...graph.keys()].sort(), Array.from({ length: 17 }, (_, i) => 292 + i));
+  assert.deepEqual(graph.get(292), []);
+  assert.deepEqual(graph.get(296), [293, 295]);
+  assert.equal(graph.get(307).length, 13);
 });
 test('the published template reproduces the same plan in a clean checkout', t => {
   const workflow = JSON.parse(readFileSync(new URL('../docs/workflows/parallel-epics.workflow.json', import.meta.url)));

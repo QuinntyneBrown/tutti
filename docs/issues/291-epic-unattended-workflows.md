@@ -38,7 +38,7 @@ Found by reading the code and past run records at `484e950` (0.1.215). No workfl
 - [ ] [294 — Wait out agent usage limits and switch agents](294-usage-limits-and-failover.md) — 3 days
 - [ ] [302 — Finish running jobs before an upgrade restarts the node](302-drain-before-upgrade.md) — 2 days
 - [ ] [303 — Keep the computer awake while work remains](303-keep-computer-awake.md) — 1 day
-- [ ] [308 — Let Parallel Epics plan the issues in this repository](308-plan-this-repository.md) — 0.5 days
+- [x] [308 — Let Parallel Epics plan the issues in this repository](308-plan-this-repository.md) — 0.5 days
 
 ### Catch hangs and keep progress
 
