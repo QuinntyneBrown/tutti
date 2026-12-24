@@ -115,6 +115,8 @@ public static class NodeApp
         builder.Services.AddSingleton<ICpuSampler, SystemCpuSampler>();
         builder.Services.AddSingleton<ISleepBlocker, SystemSleepBlocker>();
         builder.Services.AddSingleton<IPowerSource, SystemPowerSource>();
+        builder.Services.AddSingleton<Updates.UpdateWatch>();
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<Updates.UpdateWatch>()); // L2-279
         builder.Services.AddSingleton<Power.StayAwake>();
         builder.Services.AddHostedService(sp => sp.GetRequiredService<Power.StayAwake>()); // L2-280
         builder.Services.AddSingleton<JobWorkspaces>();

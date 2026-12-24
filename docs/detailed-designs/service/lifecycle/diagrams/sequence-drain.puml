@@ -1,0 +1,30 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — An update waits for running jobs
+
+participant "deploy-local / installer" as I
+participant "update/ folder" as F
+participant "UpdateWatch" as U
+participant "JobWorker" as W
+I -> I : build the new version beside the old one
+I -> F : request: drain 0.1.234 (kept fresh)
+U -> F : read every 2 s
+U -> W : Hold()
+loop until no job is left
+  U -> F : status: 0.1.234 2
+  I -> F : read
+end
+alt jobs done, or "now" exists
+  opt a newer commit arrived
+    I -> I : build that one, still held
+  end
+  I -> I : stop, swap, start
+else 4 hours are over
+  I -> F : request: later 0.1.234 <time>
+  U -> W : release the hold
+end
+@enduml

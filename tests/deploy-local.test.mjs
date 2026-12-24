@@ -31,6 +31,6 @@ curl() { printf '{"version":"%s"}' "$HEALTH"; }
   assert.equal(readFileSync(marker, 'utf8'), 'previous');
   const fresh = run('1.2.3');
   assert.equal(fresh.status, 0, fresh.stderr);
-  assert.equal(readFileSync(join(cwd, 'options'), 'utf8').trim(), '--no-https');
+  assert.equal(readFileSync(join(cwd, 'options'), 'utf8').trim(), '--no-https --force');
   assert.equal(readFileSync(marker, 'utf8').trim(), 'selected');
 });

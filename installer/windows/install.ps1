@@ -9,6 +9,8 @@ administrator approval once when PowerShell is not elevated.
 ./install.ps1                 # publish the node, cli and tray from this checkout (needs dotnet and npm) and install them
 ./install.ps1 -App <folder>   # install an already published folder holding Tutti.Tray.exe and Tutti.Node.exe
 ./install.ps1 -NoHttps        # install without setting up https://tutti.local
+./install.ps1 -Force          # restart at once; otherwise an upgrade lets running jobs finish first (L2-279), for up to 4 hours
+                              # (TUTTI_UPDATE_WAIT, in seconds), then exits with 75 and keeps the old version
 ./install.ps1 -Uninstall      # quit Tutti and remove the task, gateway, firewall rule, hosts entry and tutti from PATH; your data is kept
 #>
 [CmdletBinding(DefaultParameterSetName = 'Publish')]
@@ -17,7 +19,8 @@ param(
     [Parameter(ParameterSetName = 'Uninstall', Mandatory)][switch]$Uninstall,
     [Parameter(ParameterSetName = 'Publish')][Parameter(ParameterSetName = 'App')][string]$HostName = 'tutti.local',
     [Parameter(ParameterSetName = 'Publish')][Parameter(ParameterSetName = 'App')][int]$Port = 0,
-    [Parameter(ParameterSetName = 'Publish')][Parameter(ParameterSetName = 'App')][switch]$NoHttps
+    [Parameter(ParameterSetName = 'Publish')][Parameter(ParameterSetName = 'App')][switch]$NoHttps,
+    [Parameter(ParameterSetName = 'Publish')][Parameter(ParameterSetName = 'App')][switch]$Force
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib.ps1')
@@ -40,16 +43,36 @@ $resolvedPort = Get-TuttiPort -Port $Port
 if (-not $App) {
     $App = $DefaultApp
     $rid = if ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq 'Arm64') { 'win-arm64' } else { 'win-x64' }
+    $staged = "$App.new"
+    $wait = if ($env:TUTTI_UPDATE_WAIT) { [int]$env:TUTTI_UPDATE_WAIT } else { 14400 }
+    $until = $null
+    # Commits made while the jobs finish are built too, so they cost one restart and not one each.
+    do {
+        $version = Get-TuttiRepoVersion $repo
+        if (Test-Path -LiteralPath $staged) { Remove-Item -LiteralPath $staged -Recurse -Force }
+        Push-Location (Join-Path $repo 'frontend')
+        try { npm ci; if ($LASTEXITCODE) { throw 'npm ci failed' }; npm run build; if ($LASTEXITCODE) { throw 'npm run build failed' } }
+        finally { Pop-Location }
+        # The node first, then the tray: the tray's self-contained runtime (with Windows Forms) is a superset of the node's.
+        # The tutti command (L2-079) shares the same runtime files.
+        foreach ($project in 'Tutti.Node', 'Tutti.Cli', 'Tutti.Tray') {
+            dotnet publish (Join-Path $repo "backend\src\$project") -c Release -r $rid --self-contained -o $staged
+            if ($LASTEXITCODE) { throw "dotnet publish $project failed" }
+        }
+        if (-not $until) { $until = (Get-Date).AddSeconds($wait) }
+        if (-not (Wait-TuttiJobs -Version $version -Force:$Force -Until $until)) {
+            Stop-TuttiWait
+            Remove-Item -LiteralPath $staged -Recurse -Force
+            exit 75
+        }
+    } while ((Get-TuttiRepoVersion $repo) -ne $version)
     Uninstall-TuttiTask | Out-Null # the running tray, gateway and node hold their files open
-    Push-Location (Join-Path $repo 'frontend')
-    try { npm ci; if ($LASTEXITCODE) { throw 'npm ci failed' }; npm run build; if ($LASTEXITCODE) { throw 'npm run build failed' } }
-    finally { Pop-Location }
-    # The node first, then the tray: the tray's self-contained runtime (with Windows Forms) is a superset of the node's.
-    # The tutti command (L2-079) shares the same runtime files.
-    foreach ($project in 'Tutti.Node', 'Tutti.Cli', 'Tutti.Tray') {
-        dotnet publish (Join-Path $repo "backend\src\$project") -c Release -r $rid --self-contained -o $App
-        if ($LASTEXITCODE) { throw "dotnet publish $project failed" }
-    }
+    New-Item -ItemType Directory -Force -Path $App | Out-Null
+    Copy-Item -Path (Join-Path $staged '*') -Destination $App -Recurse -Force
+    Remove-Item -LiteralPath $staged -Recurse -Force
+} elseif (-not (Wait-TuttiJobs -Version (Get-TuttiRepoVersion $repo) -Force:$Force)) {
+    Stop-TuttiWait
+    exit 75
 }
 
 $resolvedApp = (Resolve-Path $App).Path
@@ -77,6 +100,7 @@ if ($NoHttps) {
     }
 }
 
+Stop-TuttiWait # the new node must not wait for its own update
 Install-TuttiTask -AppDir $resolvedApp -Port $resolvedPort
 $elevatedOk = Install-TuttiElevatedSetup `
     -NodePath (Join-Path $resolvedApp 'Tutti.Node.exe') `

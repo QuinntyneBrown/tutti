@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, injec
 import { Router } from '@angular/router';
 import { Banner, type ToastTone } from '@tutti/components';
 import { FactoryStore } from '../../core/factory-store';
+import { NodeInfoStore } from '../../core/node-info';
 import { PeersStore } from '../../core/peers-store';
 
 /** How long "Back in sync" stays before it clears. */
@@ -31,6 +32,7 @@ interface MeshBanner {
 export class MeshBanners {
   private readonly factory = inject(FactoryStore);
   private readonly peers = inject(PeersStore);
+  private readonly node = inject(NodeInfoStore);
   private readonly router = inject(Router);
 
   /** Some peer was online since the page opened, so losing them all is news. */
@@ -76,6 +78,18 @@ export class MeshBanners {
         id: 'looking',
         tone: 'warning',
         text: `Lost contact with the other computers in ${name}. Looking for them on the network; jobs keep running here.`,
+      });
+    }
+    // L2-279: this computer takes no new jobs until the update is in.
+    const update = this.node.node()?.update;
+    if (update?.jobs.length) {
+      const waits = update.jobs.length === 1 ? '1 job' : `${update.jobs.length} jobs`;
+      list.push({
+        id: 'update-waiting',
+        tone: 'info',
+        text: `An update is waiting for ${waits}. New work goes to other computers until it is installed.`,
+        action: 'Show jobs',
+        act: () => void this.router.navigateByUrl('/settings'),
       });
     }
     const back = this.backInSync();

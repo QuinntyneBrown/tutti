@@ -1,6 +1,7 @@
-// Traces to: L2-280 AC3, AC4, AC5
+// Traces to: L2-280 AC3, AC4, AC5, L2-279 AC5
 import { TestBed } from '@angular/core/testing';
 import { ToastService } from '@tutti/components';
+import { NodeInfoStore } from './core/node-info';
 import { buttonNamed, renderApp } from './testing/render-app';
 import { FACTORY, JOIN_CODE } from './testing/fixtures';
 import { control, dialogTitled, field, text, type } from './testing/dom';
@@ -38,6 +39,20 @@ describe('Power in Settings', () => {
     const body = app.pending('/api/node/settings', 'PUT')[0].request.body as Record<string, unknown>;
     expect(body['stayAwakeAbove']).toBe(50);
     expect('stayAwake' in body).toBe(false);
+  });
+
+  // L2-279 AC5
+  it('shows the update that waits, its jobs and Update now', async () => {
+    const { app, drawer } = await open();
+    app.pending('/api/node');
+    TestBed.inject(NodeInfoStore).node.update((n) => ({ ...n!, update: { version: '9.9.9', jobs: [{ jobId: 'j1', title: 'Export' }] } }));
+    await app.stable();
+    expect(text(drawer)).toContain('Update 9.9.9 waits for 1 job to finish.');
+    expect(text(app.el)).toContain('An update is waiting for 1 job. New work goes to other computers until it is installed.');
+    expect(drawer.querySelector('a[href="/jobs/j1"]')!.textContent).toBe('Export');
+    buttonNamed(drawer, 'Update now').click();
+    await app.stable();
+    expect(app.pending('/api/node/update/now', 'POST')).toHaveLength(1);
   });
 
   it('hides the battery limit when the hold is off', async () => {

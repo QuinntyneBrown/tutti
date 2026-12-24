@@ -14,7 +14,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import {
   AgentCheck,
   Button,
@@ -28,6 +28,7 @@ import {
   InlineMessage,
   InstallApp,
   JoinCode,
+  Link,
   NumberField,
   SegmentedControl,
   SettingRow,
@@ -95,6 +96,8 @@ const NOT_INSTALLED: Record<string, string> = {
     DescriptionList,
     Fact,
     JoinCode,
+    Link,
+    RouterLink,
     NumberField,
     InlineMessage,
     InstallApp,
@@ -374,6 +377,21 @@ export class SettingsDrawer {
               ? 'The factory secret has changed. Enter a new join code before rotating.'
               : NO_ANSWER,
         });
+      },
+    });
+  }
+
+  protected readonly time = clockTime;
+  protected readonly jobCount = (n: number): string => (n === 1 ? '1 job' : `${n} jobs`);
+  protected readonly updating = signal(false);
+
+  /** Stops the wait for running jobs; they start again after the update (L2-279). */
+  protected updateNow(): void {
+    this.updating.set(true);
+    this.http.post('/api/node/update/now', null).subscribe({
+      error: () => {
+        this.updating.set(false);
+        this.toasts.show({ tone: 'danger', title: "The update didn't start", text: NO_ANSWER });
       },
     });
   }

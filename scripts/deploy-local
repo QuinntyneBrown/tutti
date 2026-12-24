@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Build and reinstall Tutti on this Mac from the current checkout (L2-058), then check https://tutti.local.
-# Run by .githooks/post-commit when a commit marks an issue Completed; safe to run by hand.
+# Run by .githooks/post-commit, post-merge and post-rewrite; safe to run by hand.
+# Running jobs finish first (L2-279). When they need longer than TUTTI_UPDATE_WAIT seconds (default 4 hours), the old version
+# stays and this tries again after TUTTI_UPDATE_RETRY seconds (default 30 minutes). --force deploys now.
 set -euo pipefail
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
@@ -12,20 +14,49 @@ cd "$repo"
 # holder exits, including when an interrupted installer cannot run an EXIT trap.
 lock="$HOME/Library/Application Support/Tutti/deploy.flock"
 mkdir -p "$(dirname "$lock")"
+update="$(dirname "$lock")/update"
+if [ "${1:-}" = --force ]; then
+  mkdir -p "$update"; touch "$update/now" # a deploy that waits for jobs stops waiting
+fi
 exec 9>>"$lock"
 /usr/bin/python3 -c 'import fcntl; fcntl.flock(9, fcntl.LOCK_EX)'
-expected="$(cat VERSION)"
-# A queued deploy whose commit an earlier one already installed has nothing to do.
 deployed="$HOME/Library/Application Support/Tutti/DEPLOYED_COMMIT"
-head="$(git rev-parse HEAD)$(git diff --quiet HEAD -- . ':!docs' 2>/dev/null || echo -dirty)"
-if [ "${1:-}" != --force ] && [ "$(cat "$deployed" 2>/dev/null)" = "$head" ]; then
-  echo "deploy-local: $head is already deployed"; exit 0
+checkout() { echo "$(git rev-parse HEAD)$(git diff --quiet HEAD -- . ':!docs' 2>/dev/null || echo -dirty)"; }
+force=0
+if [ "${1:-}" = --force ]; then
+  force=1; shift
+  # The waiting deploy took the request and has just installed this commit.
+  [ ! -e "$update/now" ] && [ "$(cat "$deployed" 2>/dev/null)" = "$(checkout)" ] && { echo "deploy-local: $(checkout) is deployed"; exit 0; }
+  rm -f "$update/now"
 fi
-[ "${1:-}" = --force ] && shift
-"$repo/installer/macos/install.sh" "$@"
+while :; do
+  head="$(checkout)"
+  # A queued deploy whose commit an earlier one already installed has nothing to do.
+  if [ "$force" = 0 ] && [ "$(cat "$deployed" 2>/dev/null)" = "$head" ]; then
+    echo "deploy-local: $head is already deployed"; exit 0
+  fi
+  code=0
+  if [ "$force" = 1 ]; then "$repo/installer/macos/install.sh" "$@" --force || code=$?
+  else "$repo/installer/macos/install.sh" "$@" || code=$?; fi
+  [ "$code" = 75 ] || break
+  # The jobs need longer. Let the node take work again, and say when this is tried again.
+  retry=$(( $(date +%s) + ${TUTTI_UPDATE_RETRY:-1800} ))
+  mkdir -p "$update"; printf 'later %s %s\n' "$(cat VERSION)" "$retry" > "$update/request"
+  echo "deploy-local: jobs are still running; trying again in $(( ${TUTTI_UPDATE_RETRY:-1800} / 60 )) min"
+  while [ "$(date +%s)" -lt "$retry" ] && [ ! -e "$update/now" ]; do sleep 5; done
+  rm -f "$update/request"
+done
+[ "$code" = 0 ] || exit "$code"
+# The installer may have picked up commits made while it waited.
+expected="$(cat "$(dirname "$lock")/VERSION" 2>/dev/null || cat VERSION)"
+head="$(checkout)"
 for _ in $(seq 1 30); do
   v="$(curl -fsS https://tutti.local/api/health 2>/dev/null | /usr/bin/python3 -c 'import sys,json; print(json.load(sys.stdin).get("version",""))' 2>/dev/null || true)"
-  [ -n "$v" ] && [ "$v" = "$expected" ] && { echo "$head" > "$deployed"; echo "deploy-local: https://tutti.local is up, version $v"; exit 0; }
+  if [ -n "$v" ] && [ "$v" = "$expected" ]; then
+    # A commit made since the build is left to its own deploy.
+    [ "$(cat VERSION)" = "$expected" ] && echo "$head" > "$deployed"
+    echo "deploy-local: https://tutti.local is up, version $v"; exit 0
+  fi
   sleep 1
 done
 echo "deploy-local: https://tutti.local did not report version $expected (last response: ${v:-none})" >&2

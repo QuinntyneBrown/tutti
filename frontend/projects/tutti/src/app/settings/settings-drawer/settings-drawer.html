@@ -160,6 +160,22 @@
       <dl tutti-description-list narrow>
         <div tutti-fact term="Version"><span class="settings__version">{{ node.node()?.version ?? '—' }}</span></div>
       </dl>
+      @if (node.node()?.update; as update) {
+        <tutti-inline-message
+          [lead]="
+            update.retryAt
+              ? 'Update ' + update.version + ' is tried again at ' + time(update.retryAt) + '.'
+              : 'Update ' + update.version + ' waits for ' + jobCount(update.jobs.length) + ' to finish.'
+          "
+        >
+          <span class="settings__update">
+            @for (job of update.jobs; track job.jobId) {
+              <a tutti-link [routerLink]="['/jobs', job.jobId]">{{ job.title }}</a>
+            }
+            <button tutti-button size="sm" [busy]="updating()" (click)="updateNow()">Update now</button>
+          </span>
+        </tutti-inline-message>
+      }
       @if (install.offered()) {
         <tutti-install-app [busy]="install.busy()" (install)="install.install()" />
       }

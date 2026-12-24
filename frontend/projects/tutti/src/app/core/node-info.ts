@@ -27,6 +27,8 @@ export interface NodeInfo {
   cpu?: number | null;
   /** Whether idle sleep is held now, and for what (L2-280); `reason` says why not while there is work. */
   awake?: { held: boolean; jobs: number; workflows: number; reason?: string | null; charge?: number | null };
+  /** An update that waits for these jobs, or is tried again at `retryAt` (L2-279). */
+  update?: { version: string; jobs: { jobId: string; title: string }[]; retryAt?: string | null } | null;
   /** The installed build, from the repository's VERSION file (L2-058). */
   version?: string;
 }

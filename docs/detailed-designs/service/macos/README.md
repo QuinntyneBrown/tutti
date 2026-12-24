@@ -33,6 +33,10 @@ On macOS the node runs as a LaunchAgent in the signed-in user's Aqua session. A 
 - **Uninstall** (`uninstall.sh`) — boots out both agents (a graceful stop), deletes the plists and `bin`, and keeps the data and logs.
 - **Single instance** — if the user also starts `Tutti.Node` by hand, the second copy exits at once ([Service lifecycle](../lifecycle/README.md)).
 
+### Upgrades wait for jobs
+
+`install.sh` and `scripts/deploy-local` let running jobs finish before they unload the node. See [An update waits for running jobs](../lifecycle/README.md#an-update-waits-for-running-jobs).
+
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |

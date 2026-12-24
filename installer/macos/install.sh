@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Installs the Tutti node for the signed-in user as a LaunchAgent (L2-031, L2-041), with a menu-bar entry (L2-042).
 #
-#   installer/macos/install.sh [--skip-build] [--port <port>] [--host <name> | --no-https]
+#   installer/macos/install.sh [--skip-build] [--port <port>] [--host <name> | --no-https] [--force]
 #
+# An upgrade lets the running jobs finish first, for up to 4 hours (TUTTI_UPDATE_WAIT, in seconds), then exits with 75
+# and keeps the old version. --force restarts at once (L2-279).
 # Builds the UI, publishes a self-contained node into ~/Library/Application Support/Tutti/bin, writes
 # ~/Library/LaunchAgents/to.tutti.node.plist and to.tutti.menu.plist, and starts both in gui/<uid>, the user's
 # Aqua session, so agents and git use the user's keychain and credential helpers. Running it again upgrades.
@@ -21,17 +23,21 @@ source "$here/launchd.sh"
 source "$here/local-ca.sh"
 # shellcheck source=../tutti-command.sh
 source "$here/../tutti-command.sh"
+# shellcheck source=../drain.sh
+source "$here/../drain.sh"
 
 build=1
+force=""
 port=7700
 host=tutti.local
 while [ $# -gt 0 ]; do
   case "$1" in
     --skip-build) build=0 ;;
+    --force) force=force ;;
     --port) port="$2"; shift ;;
     --host) host="$2"; shift ;;
     --no-https) host="" ;;
-    -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,17p' "$0"; exit 0 ;;
     *) echo "Unknown option $1" >&2; exit 2 ;;
   esac
   shift
@@ -47,19 +53,30 @@ uid="$(id -u)"
 case "$(uname -m)" in arm64) rid=osx-arm64 ;; *) rid=osx-x64 ;; esac
 mkdir -p "$app" "$logs" "$agents"
 
+trap 'tutti_drain_end "$app"' EXIT
+version="$(cat "$repo/VERSION" 2>/dev/null || echo unknown)"
+
 if [ "$build" = 1 ]; then
-  echo "Building the web UI…"
-  (cd "$repo/frontend" && npm ci --no-audit --no-fund && npm run build)
-  echo "Publishing the node ($rid, self-contained)…"
-  dotnet publish "$repo/backend/src/Tutti.Node/Tutti.Node.csproj" -c Release -r "$rid" --self-contained -p:PublishSingleFile=false -o "$bin.new"
-  echo "Publishing the tutti command…"
-  dotnet publish "$repo/backend/src/Tutti.Cli/Tutti.Cli.csproj" -c Release -r "$rid" --self-contained -p:PublishSingleFile=false -o "$bin.new"
-  # The menu-bar entry needs the Swift compiler from the Xcode command line tools; the node runs without it.
-  if command -v swiftc >/dev/null 2>&1; then
-    swiftc -O "$here/TuttiMenu.swift" -o "$bin.new/tutti-menu"
-  else
-    echo "No Swift compiler (xcode-select --install), so there is no menu-bar entry. Open http://localhost:$port/ instead." >&2
-  fi
+  # Commits made while the jobs finish are built too, so they cost one restart and not one each.
+  while :; do
+    version="$(cat "$repo/VERSION" 2>/dev/null || echo unknown)"
+    rm -rf "$bin.new"
+    echo "Building the web UI…"
+    (cd "$repo/frontend" && npm ci --no-audit --no-fund && npm run build)
+    echo "Publishing the node ($rid, self-contained)…"
+    dotnet publish "$repo/backend/src/Tutti.Node/Tutti.Node.csproj" -c Release -r "$rid" --self-contained -p:PublishSingleFile=false -o "$bin.new"
+    echo "Publishing the tutti command…"
+    dotnet publish "$repo/backend/src/Tutti.Cli/Tutti.Cli.csproj" -c Release -r "$rid" --self-contained -p:PublishSingleFile=false -o "$bin.new"
+    # The menu-bar entry needs the Swift compiler from the Xcode command line tools; the node runs without it.
+    if command -v swiftc >/dev/null 2>&1; then
+      swiftc -O "$here/TuttiMenu.swift" -o "$bin.new/tutti-menu"
+    else
+      echo "No Swift compiler (xcode-select --install), so there is no menu-bar entry. Open http://localhost:$port/ instead." >&2
+    fi
+    tutti_drain "$app" "$version" "$force" || { code=$?; rm -rf "$bin.new"; exit "$code"; }
+    [ "$(cat "$repo/VERSION" 2>/dev/null || echo unknown)" = "$version" ] && break
+    echo "A newer commit arrived. Building that one instead."
+  done
   bootout_agent "$TUTTI_MENU_LABEL"
   bootout_agent "$TUTTI_NODE_LABEL" # a graceful stop: running jobs are requeued (L2-041 AC2)
   # bootout returns before the node has exited; give it 45 s to finish its graceful stop, then force it,
@@ -68,18 +85,21 @@ if [ "$build" = 1 ]; then
   pkill -9 -f "$bin/Tutti.Node" 2>/dev/null || true
   rm -rf "$bin"
   mv "$bin.new" "$bin"
+else
+  tutti_drain "$app" "$version" "$force"
 fi
 
 # The user's PATH from a login shell, so agent CLIs and git resolve as they do in Terminal.
 path="$(/bin/bash -lc 'printf %s "$PATH"' 2>/dev/null || true)"
 path="${path:-/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin}"
 
-cp "$repo/VERSION" "$app/VERSION" 2>/dev/null || true
+printf '%s\n' "$version" > "$app/VERSION"
 
 # L2-079: tutti on the PATH of new terminals (zsh, and bash if the user has a .bash_profile).
 link_tutti_command "$bin" "$HOME" .zprofile .bash_profile
 
 render_node_plist "$bin" "$logs" "$path" > "$agents/$TUTTI_NODE_LABEL.plist"
+tutti_drain_end "$app" # the new node must not wait for its own update
 bootstrap_agent "$TUTTI_NODE_LABEL" "$agents/$TUTTI_NODE_LABEL.plist"
 if [ -x "$bin/tutti-menu" ] || [ -f "$bin/tutti-menu" ]; then
   render_menu_plist "$bin" "$port" > "$agents/$TUTTI_MENU_LABEL.plist"

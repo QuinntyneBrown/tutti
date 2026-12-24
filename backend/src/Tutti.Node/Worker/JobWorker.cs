@@ -307,7 +307,8 @@ public sealed class JobWorker(
         }
     }
 
-    private bool Held => Stopped || Volatile.Read(ref _holds) > 0;
+    /// <summary>Takes nothing new for now, though the owner accepts jobs.</summary>
+    public bool Held => Stopped || Volatile.Read(ref _holds) > 0;
 
     private bool HasPeers() => peers.Snapshot().Any(p => p.Status is Presence.PeerStatus.Online or Presence.PeerStatus.Suspect);
 

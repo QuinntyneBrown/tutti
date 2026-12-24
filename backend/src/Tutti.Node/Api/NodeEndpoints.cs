@@ -23,7 +23,7 @@ public static class NodeEndpoints
         // L2-028 AC1: and the probe result of each agent profile.
         // L2-022: and the capabilities it advertises.
         // L2-039 AC5, AC6: and its slots, accepting switch and CPU sample, for the Computers panel.
-        api.MapGet("/node", (CurrentNode current, AgentRegistry agents, Settings.NodeCapabilities capabilities, Settings.NodeSettingsStore settings, Seams.ICpuSampler cpu, Power.StayAwake awake) =>
+        api.MapGet("/node", (CurrentNode current, AgentRegistry agents, Settings.NodeCapabilities capabilities, Settings.NodeSettingsStore settings, Seams.ICpuSampler cpu, Power.StayAwake awake, Updates.UpdateWatch update) =>
             current.Identity is { } id
                 ? Results.Ok(new
                 {
@@ -32,6 +32,7 @@ public static class NodeEndpoints
                     cpu = cpu.ReadPercent(),
                     version = HealthReport.Version,
                     awake = awake.State, // L2-280
+                    update = update.Waiting, // L2-279
                 })
                 : Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: "Storage is unavailable"));
 
@@ -69,6 +70,9 @@ public static class NodeEndpoints
                 return Results.Ok(SettingsBody(settings.Save(parsed, acceptingChosen), capabilities));
             }
         });
+
+        // L2-279: "Update now" stops the wait for running jobs; they are requeued as on any stop.
+        api.MapPost("/node/update/now", (Updates.UpdateWatch update) => update.InstallNow() ? Results.Accepted() : Results.NoContent());
 
         // L2-040 AC4: "Check again" re-runs the agent probe.
         api.MapPost("/node/agents/probe", async (AgentRegistry agents, CancellationToken ct) => Results.Ok(await agents.ProbeAllAsync(ct)));

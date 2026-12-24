@@ -6,6 +6,8 @@
 #   install.sh                 publish the node from this checkout (needs dotnet and npm) and install it
 #   install.sh --app <dir>     install an already published node (a folder holding Tutti.Node)
 #   install.sh --no-https      skip local https://tutti.local setup
+#   install.sh --force         restart at once; otherwise an upgrade lets running jobs finish first (L2-279), for up to 4 hours
+#                              (TUTTI_UPDATE_WAIT, in seconds), then exits with 75 and keeps the old version
 #   install.sh --uninstall     stop and remove the units, gateway, system CA and marked hosts entry; your data is kept
 set -euo pipefail
 
@@ -15,12 +17,15 @@ repo="$(cd "$here/../.." && pwd)"
 . "$here/lib.sh"
 # shellcheck source=../tutti-command.sh
 . "$here/../tutti-command.sh"
+# shellcheck source=../drain.sh
+. "$here/../drain.sh"
 
 target="${TUTTI_APP_DIR:-$HOME/.local/lib/tutti-node}"
 app=""
 host="tutti.local"
 port="${Tutti__Web__Port:-7700}"
 uninstall=0
+force=""
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -29,8 +34,9 @@ while [ $# -gt 0 ]; do
     --host) host="${2:?--host needs a hostname}"; shift ;;
     --port) port="${2:?--port needs a port}"; shift ;;
     --no-https) host="" ;;
-    -h|--help) sed -n '2,9p' "$0"; exit 0 ;;
-    *) echo "Usage: install.sh [--app <dir>] [--host <name> | --no-https] [--port <port>] [--uninstall]" >&2; exit 2 ;;
+    --force) force=force ;;
+    -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
+    *) echo "Usage: install.sh [--app <dir>] [--host <name> | --no-https] [--port <port>] [--force] [--uninstall]" >&2; exit 2 ;;
   esac
   shift
 done
@@ -45,19 +51,37 @@ if [ "$uninstall" = 1 ]; then
   exit 0
 fi
 
+data="$(tutti_linux_data_dir)"
+trap 'tutti_drain_end "$data"' EXIT
+version="$(cat "$repo/VERSION" 2>/dev/null || echo unknown)"
 if [ -z "$app" ]; then
   case "$(uname -m)" in
     x86_64) rid=linux-x64 ;;
     aarch64|arm64) rid=linux-arm64 ;;
     *) echo "Unsupported processor: $(uname -m)" >&2; exit 1 ;;
   esac
-  (cd "$repo/frontend" && npm ci && npm run build)
-  dotnet publish "$repo/backend/src/Tutti.Node" -c Release -r "$rid" --self-contained -o "$target"
-  dotnet publish "$repo/backend/src/Tutti.Cli" -c Release -r "$rid" --self-contained -o "$target"
+  # Commits made while the jobs finish are built too, so they cost one restart and not one each.
+  while :; do
+    version="$(cat "$repo/VERSION" 2>/dev/null || echo unknown)"
+    rm -rf "$target.new"
+    (cd "$repo/frontend" && npm ci && npm run build)
+    dotnet publish "$repo/backend/src/Tutti.Node" -c Release -r "$rid" --self-contained -o "$target.new"
+    dotnet publish "$repo/backend/src/Tutti.Cli" -c Release -r "$rid" --self-contained -o "$target.new"
+    tutti_drain "$data" "$version" "$force" || { code=$?; rm -rf "$target.new"; exit "$code"; }
+    [ "$(cat "$repo/VERSION" 2>/dev/null || echo unknown)" = "$version" ] && break
+    echo "A newer commit arrived. Building that one instead."
+  done
+  # The running node keeps the files it has open; the unit is restarted below.
+  mkdir -p "$target"
+  cp -a --remove-destination "$target.new/." "$target/"
+  rm -rf "$target.new"
   app="$target"
+else
+  tutti_drain "$data" "$version" "$force"
 fi
 
 app="$(cd "$app" && pwd)"
+rm -f "$data/update/request" # the new node must not wait for its own update
 install_tutti_unit "$app"
 # L2-079: tutti on the PATH of new terminals (login shells read ~/.profile, or ~/.bash_profile or ~/.zprofile if present).
 link_tutti_command "$app" "$HOME" .profile .bash_profile .zprofile

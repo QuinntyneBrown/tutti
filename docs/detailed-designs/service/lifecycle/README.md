@@ -39,12 +39,33 @@ A look that comes more than 75 s late means the computer slept. The gap goes int
 
 ![Hold sleep while work remains](diagrams/sequence-awake.png)
 
+### An update waits for running jobs
+
+A deploy used to give running jobs 30 s and then requeue them, which threw away hours of agent work. Now the installer builds first and drains the node before it swaps the files ([L2-279](../../../specs/L2.md#l2-279-updates-wait-for-running-jobs)).
+
+The installer and the node talk through `<data>/update/`. It needs no session, works in Bash and PowerShell alike, and only the owner can write there.
+
+| File | Written by | Meaning |
+| --- | --- | --- |
+| `node` | node | Its process ID. Without a live one the installer doesn't wait |
+| `request` | installer | `drain <version>`, kept fresh, or `later <version> <time>` between tries. A `drain` older than a minute is ignored |
+| `status` | node | `<version> <jobs left>` |
+| `now` | node or `--force` | Stop waiting |
+
+- `UpdateWatch` holds `JobWorker` while a request stands and shows it as `update` in `GET /api/node`. A held worker announces no free slots.
+- `installer/drain.sh` serves macOS and Linux, and `Wait-TuttiJobs` in `lib.ps1` serves Windows. All three build into `<app>.new` first, so the old version runs until the swap.
+- After the drain the installer reads `VERSION` again. Every commit changes it, so a newer commit is built before the one restart. Deploys queued behind it find their commit installed and end.
+- An unanswered request (20 s) means a node that hangs, and it is restarted as before.
+
+![An update waits for running jobs](diagrams/sequence-drain.png)
+
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |
 | --- | --- | --- |
 | [`L2-041`](../../../specs/L2.md#l2-041-background-service-lifecycle) | [`L1-013`](../../../specs/L1.md#l1-013-node-runtime-and-hosting) | AC2: when the grace period ends, the agent is stopped, the job requeued and the process exits with code 0. AC3 covers the single instance lock. AC4 closes live updates before the worker finishes or requeues its jobs. |
 | [L2-280](../../../specs/L2.md#l2-280-staying-awake-while-work-remains) | [L1-032](../../../specs/L1.md#l1-032-unattended-workflows) | Idle sleep is held while there is work here, and a sleep that happened anyway is recorded. |
+| [L2-279](../../../specs/L2.md#l2-279-updates-wait-for-running-jobs) | [L1-032](../../../specs/L1.md#l1-032-unattended-workflows) | An update takes no new jobs and waits for the running ones, up to a limit. |
 
 ## Diagrams
 

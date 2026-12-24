@@ -158,6 +158,54 @@ function Uninstall-TuttiTask {
     Write-Output "Tutti is removed. Your data stays in $(Get-TuttiDataDir)."
 }
 
+# L2-279: waits until the node runs no job and takes no new one, so an update doesn't stop hours of work. The folder "update"
+# in the data folder is shared with the node; see UpdateWatch.cs for its files. Returns $false when the wait
+# (TUTTI_UPDATE_WAIT seconds, default 4 hours) ran out and the installed version should stay.
+function Wait-TuttiJobs {
+    param([Parameter(Mandatory)][string]$Version, [switch]$Force, [datetime]$Until = [datetime]::MaxValue)
+    if ($Force) { return $true }
+    $dir = Join-Path (Get-TuttiDataDir) 'update'
+    $request = Join-Path $dir 'request'; $status = Join-Path $dir 'status'; $now = Join-Path $dir 'now'
+    # Only a node from this version on writes its process here; without one there is nothing to wait for.
+    $node = Get-Content -LiteralPath (Join-Path $dir 'node') -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $node -or -not (Get-Process -Id $node -ErrorAction SilentlyContinue)) { return $true }
+    $wait = if ($env:TUTTI_UPDATE_WAIT) { [int]$env:TUTTI_UPDATE_WAIT } else { 14400 }
+    $answer = if ($env:TUTTI_UPDATE_ANSWER) { [int]$env:TUTTI_UPDATE_ANSWER } else { 20 }
+    $started = Get-Date
+    if ($Until -eq [datetime]::MaxValue) { $Until = $started.AddSeconds($wait) }
+    Remove-Item -LiteralPath $status -Force -ErrorAction SilentlyContinue
+    $said = ''
+    while ($true) {
+        Set-Content -LiteralPath $request -Value "drain $Version" # written again each time, so the node sees it is still wanted
+        if (Test-Path -LiteralPath $now) { Remove-Item -LiteralPath $now -Force; return $true }
+        if (-not (Get-Process -Id $node -ErrorAction SilentlyContinue)) { return $true }
+        $line = Get-Content -LiteralPath $status -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($line -match ('^' + [regex]::Escape($Version) + ' (\d+)$')) {
+            $left = $Matches[1]
+            if ($left -eq '0') { return $true }
+            if ($left -ne $said) { Write-Host "Tutti $Version waits for $left running job(s) to finish. Run again with -Force to install it now."; $said = $left }
+        } elseif (-not $said -and ((Get-Date) - $started).TotalSeconds -ge $answer) {
+            Write-Warning 'The running Tutti did not answer, so it is restarted now.'
+            return $true
+        }
+        if ((Get-Date) -ge $Until) {
+            Write-Warning 'Jobs are still running, so the installed Tutti stays as it is.'
+            return $false
+        }
+        Start-Sleep -Seconds 2
+    }
+}
+
+function Get-TuttiRepoVersion([string]$Repo) {
+    $file = Join-Path $Repo 'VERSION'
+    if (Test-Path -LiteralPath $file) { (Get-Content -LiteralPath $file -Raw).Trim() } else { 'unknown' }
+}
+
+function Stop-TuttiWait {
+    $dir = Join-Path (Get-TuttiDataDir) 'update'
+    Remove-Item -LiteralPath (Join-Path $dir 'request'), (Join-Path $dir 'status') -Force -ErrorAction SilentlyContinue
+}
+
 # The inbound Windows Firewall rule for the mesh (L2-031 AC4, L2-010). Without it a Public network drops the other nodes'
 # announcements, and Windows never shows its "Allow access?" prompt for a node started by a task.
 #
