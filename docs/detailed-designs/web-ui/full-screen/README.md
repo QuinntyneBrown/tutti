@@ -6,7 +6,7 @@
 
 The browser also has its own full screen, usually F11. The page is not told about it, so the button does not reflect it.
 
-Status: designed, not yet built (issue 289).
+Status: implemented (issue 289).
 
 ## Description
 

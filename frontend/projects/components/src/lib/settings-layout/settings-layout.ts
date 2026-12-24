@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { Icon, type IconName } from '../icon/icon';
 import { Lockup } from '../lockup/lockup';
+import { FullScreenToggle } from '../full-screen-toggle/full-screen-toggle';
 import { ThemeToggle } from '../theme-toggle/theme-toggle';
 
 /** One section of the Settings page, such as Clients or Network. */
@@ -29,7 +30,7 @@ export interface SettingsNavigateEvent {
   selector: 'tutti-settings-layout',
   templateUrl: './settings-layout.html',
   styleUrl: './settings-layout.scss',
-  imports: [Icon, Lockup, ThemeToggle],
+  imports: [Icon, Lockup, FullScreenToggle, ThemeToggle],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'settings-layout' },
 })

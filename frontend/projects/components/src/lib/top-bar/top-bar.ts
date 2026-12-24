@@ -10,6 +10,7 @@ import { Button } from '../button/button';
 import { Icon } from '../icon/icon';
 import { IconButton } from '../icon-button/icon-button';
 import { Lockup } from '../lockup/lockup';
+import { FullScreenToggle } from '../full-screen-toggle/full-screen-toggle';
 import { ThemeToggle } from '../theme-toggle/theme-toggle';
 
 /**
@@ -24,7 +25,7 @@ import { ThemeToggle } from '../theme-toggle/theme-toggle';
   selector: 'tutti-top-bar',
   templateUrl: './top-bar.html',
   styleUrl: './top-bar.scss',
-  imports: [Lockup, Icon, IconButton, Button, ThemeToggle],
+  imports: [Lockup, Icon, IconButton, Button, FullScreenToggle, ThemeToggle],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TopBar {

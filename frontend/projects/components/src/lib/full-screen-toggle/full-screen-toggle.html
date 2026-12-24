@@ -1,0 +1,16 @@
+@if (screen.available()) {
+  <button
+    tutti-icon-button
+    class="full-screen-toggle"
+    label="Full screen"
+    [attr.aria-pressed]="screen.active()"
+    [tooltip]="tooltip()"
+    (click)="toggle()"
+  >
+    @if (screen.active()) {
+      <tutti-icon class="full-screen-toggle__exit" name="minimize-2" />
+    } @else {
+      <tutti-icon class="full-screen-toggle__enter" name="maximize-2" />
+    }
+  </button>
+}

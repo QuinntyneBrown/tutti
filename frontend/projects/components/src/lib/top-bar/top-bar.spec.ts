@@ -85,6 +85,7 @@ describe('TopBar', () => {
       'help',
       'topbar__clients',
       'Settings for this computer',
+      'tutti-full-screen-toggle',
       'tutti-theme-toggle',
       'button',
     ]);

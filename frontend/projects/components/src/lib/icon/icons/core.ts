@@ -20,6 +20,18 @@ export const CORE_ICONS = {
     { path: 'm6.34 17.66-1.41 1.41' },
     { path: 'm19.07 4.93-1.41 1.41' },
   ],
+  'maximize-2': [
+    { path: 'M15 3h6v6' },
+    { path: 'm21 3-7 7' },
+    { path: 'm3 21 7-7' },
+    { path: 'M9 21H3v-6' },
+  ],
+  'minimize-2': [
+    { path: 'm14 10 7-7' },
+    { path: 'M20 10h-6V4' },
+    { path: 'm3 21 7-7' },
+    { path: 'M4 14h6v6' },
+  ],
   moon: [{ path: 'M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z' }],
   wifi: [
     { path: 'M12 20h.01' },

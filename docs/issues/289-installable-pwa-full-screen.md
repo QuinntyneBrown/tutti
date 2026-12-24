@@ -1,6 +1,6 @@
 # 289 — Install Tutti as an app and use it full screen
 
-**Status:** Open · **Type:** Slice · **Journey:** J27 · **Effort:** 4 days
+**Status:** Completed · **Type:** Slice · **Journey:** J27 · **Effort:** 4 days
 
 ## Goal
 
@@ -30,8 +30,8 @@ See [the definition of done](../definition-of-done.md). Mark steps that don't ap
 - [x] 4. HTML mocks match the design (UI)
 - [x] 5. Design system updated (UI)
 - [x] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
@@ -52,8 +52,8 @@ Not done here: steps 7 and 8, the implementation. No production code was written
 
 ## Progress
 
-Installable app ([L2-266](../specs/L2.md#l2-266-installable-progressive-web-app)) is built. Full screen ([L2-267](../specs/L2.md#l2-267-full-screen-on-desktop)) is not started, so steps 7 and 8 stay open.
+Installable app ([L2-266](../specs/L2.md#l2-266-installable-progressive-web-app)) is built. Full screen ([L2-267](../specs/L2.md#l2-267-full-screen-on-desktop)) is built: `FullScreenService` and `tutti-full-screen-toggle` in the component library, placed before the theme toggle in `TopBar`, `PageLayout` and `SettingsLayout`. Acceptance tests: `frontend/e2e/full-screen.spec.ts` plus the service, toggle and header unit specs.
 
 Acceptance tests: `frontend/e2e/pwa.spec.ts` (published node: manifest, icons, worker, `/api`, storage, offline page, redeploy), `frontend/e2e/install-app.spec.ts` (when the option shows), `frontend/projects/tutti/src/app/service-worker.spec.ts` (registration), `backend/tests/Tutti.Acceptance/InstallableAppTests.cs` (headers, home network) and `tests/pwa-gateway.test.mjs` (gateway). They were seen to fail before the code was written, except the home network and gateway checks, which existing behaviour already met.
 
-Left to check by hand: installing from Edge or Chrome at `https://tutti.local`.
+Left to check by hand: installing from Edge or Chrome at `https://tutti.local`, and leaving full screen with the real Escape key and F11.

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { Icon } from '../icon/icon';
 import { Lockup } from '../lockup/lockup';
+import { FullScreenToggle } from '../full-screen-toggle/full-screen-toggle';
 import { ThemeToggle } from '../theme-toggle/theme-toggle';
 
 /**
@@ -12,7 +13,7 @@ import { ThemeToggle } from '../theme-toggle/theme-toggle';
   selector: 'tutti-page-layout',
   templateUrl: './page-layout.html',
   styleUrl: './page-layout.scss',
-  imports: [Icon, Lockup, ThemeToggle],
+  imports: [Icon, Lockup, FullScreenToggle, ThemeToggle],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'page-layout' },
 })
