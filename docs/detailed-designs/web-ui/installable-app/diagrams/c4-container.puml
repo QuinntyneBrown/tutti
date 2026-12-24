@@ -1,0 +1,18 @@
+@startuml
+!include <C4/C4_Container>
+title C4 Container — Installable app
+
+Person(owner, "Owner")
+System_Boundary(pc, "This computer") {
+  Container(app, "Web UI", "Angular", "Settings offers Install Tutti")
+  Container(sw, "Service worker", "sw.js", "Answers unreachable page loads")
+  Container(gateway, "Gateway", "Node.js", "HTTPS for tutti.local")
+  Container(node, "Tutti node", ".NET", "Serves the shell, assets and API")
+}
+Rel(owner, app, "Uses")
+Rel(app, sw, "Registers")
+Rel(sw, gateway, "Fetches page loads", "HTTPS")
+Rel(app, gateway, "Loads assets and calls /api", "HTTPS")
+Rel(gateway, node, "Forwards", "HTTP, loopback")
+SHOW_LEGEND()
+@enduml

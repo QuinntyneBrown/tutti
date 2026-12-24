@@ -1,0 +1,42 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — Enter and leave full screen — Full screen
+
+actor Owner
+box "Frontend (Angular library)" #EEF4FF
+  participant FullScreenToggle as T
+  participant FullScreenService as S
+  participant ToastService as M
+end box
+box "Browser" #F4FBF7
+  participant Document as D
+end box
+Owner -> T: Click, Enter or Space
+T -> S: toggle()
+alt not full screen
+  S -> D: documentElement.requestFullscreen()
+  alt allowed (L2-267 AC2)
+    D --> S: fullscreenchange
+    S -> S: active = true
+    T --> Owner: pressed, "Exit full screen"
+  else refused (L2-267 AC6)
+    D --> S: rejection or fullscreenerror
+    S -> M: warning "Couldn't go full screen"
+    T --> Owner: still not pressed
+  end
+else full screen
+  S -> D: exitFullscreen()
+  D --> S: fullscreenchange
+  S -> S: active = false
+end
+opt the person presses Escape (L2-267 AC3)
+  Owner -> D: Escape
+  D --> S: fullscreenchange
+  S -> S: active = fullscreenElement != null
+  T --> Owner: not pressed
+end
+@enduml

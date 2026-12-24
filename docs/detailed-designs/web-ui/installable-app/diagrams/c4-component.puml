@@ -1,0 +1,26 @@
+@startuml
+!include <C4/C4_Component>
+title C4 Component — Installable app
+
+Container_Boundary(app, "Web UI") {
+  Component(index, "index.html", "HTML", "Links the manifest and theme colours")
+  Component(register, "registerServiceWorker", "TypeScript", "Registers /sw.js")
+  Component(store, "InstallStore", "Angular service", "Holds the browser's install offer")
+  Component(drawer, "SettingsDrawer", "Angular", "About section")
+  Component(button, "InstallApp", "Library component", "Help line and button")
+}
+Container_Boundary(assets, "Public files") {
+  Component(manifest, "manifest.webmanifest", "JSON", "Name, colours, icons")
+  Component(sw, "sw.js", "JavaScript", "Offline page")
+}
+Container_Boundary(node, "Tutti node") {
+  Component(files, "Static files", "ASP.NET Core", "Content types, Cache-Control")
+}
+Rel(index, manifest, "Links")
+Rel(register, sw, "Registers")
+Rel(drawer, store, "Reads offered and busy")
+Rel(drawer, button, "Shows")
+Rel(files, manifest, "Serves")
+Rel(files, sw, "Serves")
+SHOW_LEGEND()
+@enduml

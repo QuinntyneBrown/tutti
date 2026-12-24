@@ -1,0 +1,21 @@
+@startuml
+!include <C4/C4_Component>
+title C4 Component — Full screen
+
+Container_Boundary(lib, "Component library") {
+  Component(top, "TopBar", "Angular", "Jobs and Welcome")
+  Component(settings, "SettingsLayout", "Angular", "Settings sections")
+  Component(page, "PageLayout", "Angular", "Job, workflows, Troubleshoot")
+  Component(toggle, "FullScreenToggle", "Angular", "Header button")
+  Component(service, "FullScreenService", "Angular service", "Availability and state")
+  Component(toasts, "ToastService", "Angular service", "Refusal warning")
+}
+System_Ext(browser, "Browser", "Fullscreen API")
+Rel(top, toggle, "Places before the theme toggle")
+Rel(settings, toggle, "Places before the theme toggle")
+Rel(page, toggle, "Places before the theme toggle")
+Rel(toggle, service, "Reads and toggles")
+Rel(service, toasts, "Warns on refusal")
+Rel(service, browser, "Calls and listens")
+SHOW_LEGEND()
+@enduml

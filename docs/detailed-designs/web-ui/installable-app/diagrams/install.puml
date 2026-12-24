@@ -1,0 +1,33 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — Install Tutti — Installable app
+
+actor Owner
+box "Frontend (Angular)" #EEF4FF
+  participant SettingsDrawer as S
+  participant InstallStore as I
+end box
+box "Browser" #F4FBF7
+  participant Browser as B
+end box
+B -> I: beforeinstallprompt
+I -> B: preventDefault()
+I -> I: offered = true unless standalone (L2-266 AC10)
+Owner -> S: Open Settings
+S -> I: offered()
+S --> Owner: About shows Install Tutti (L2-266 AC9)
+Owner -> S: Install Tutti
+S -> I: install()
+I -> B: prompt()
+I -> I: busy = true
+B --> I: userChoice
+I -> I: drop the event: offered = false, busy = false
+opt accepted
+  B -> I: appinstalled
+  I -> I: stays hidden
+end
+@enduml

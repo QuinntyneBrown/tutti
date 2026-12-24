@@ -35,7 +35,9 @@
         "alone",
         "isolated",
         "long",
-        "edge"
+        "edge",
+        "full-screen",
+        "full-screen-unavailable"
       ],
       "requirements": [
         "L2-008",
@@ -55,7 +57,8 @@
         "L2-069",
         "L2-074",
         "L2-262",
-        "L2-264"
+        "L2-264",
+        "L2-267"
       ]
     },
     {
@@ -411,13 +414,16 @@
         "timeout-enabled",
         "busy",
         "invalid",
-        "failed"
+        "failed",
+        "install",
+        "install-busy"
       ],
       "requirements": [
         "L2-024",
         "L2-028",
         "L2-040",
-        "L2-263"
+        "L2-263",
+        "L2-266"
       ]
     },
     {
@@ -898,6 +904,43 @@
         "L2-261",
         "L2-090",
         "L2-091"
+      ]
+    },
+    {
+      "id": "full-screen-toast",
+      "kind": "notification",
+      "title": "Full screen toast",
+      "opens_from": "factory",
+      "states": [
+        "warning"
+      ],
+      "not_applicable": {
+        "info": "Entering and leaving full screen is visible by itself.",
+        "success": "Entering and leaving full screen is visible by itself.",
+        "danger": "A refusal loses nothing, so it is a warning."
+      },
+      "requirements": [
+        "L2-267",
+        "L2-056"
+      ]
+    },
+    {
+      "id": "offline",
+      "kind": "page",
+      "title": "Offline",
+      "route": "any route, answered by the service worker",
+      "states": [
+        "default"
+      ],
+      "not_applicable": {
+        "loading": "The page is built into the service worker and needs no request.",
+        "empty": "It shows no data.",
+        "error": "The page is itself the error state."
+      },
+      "requirements": [
+        "L2-266",
+        "L2-055",
+        "L2-056"
       ]
     }
   ]

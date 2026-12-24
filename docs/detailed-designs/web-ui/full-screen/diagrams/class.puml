@@ -1,0 +1,29 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML class structure — Full screen
+
+class FullScreenService {
+  +available: Signal<boolean>
+  +active: Signal<boolean>
+  +toggle(): Promise<void>
+  -sync()
+  -refused()
+}
+class FullScreenToggle {
+  <<tutti-full-screen-toggle>>
+  +toggle()
+}
+class TopBar
+class SettingsLayout
+class PageLayout
+class ToastService
+TopBar *-- FullScreenToggle
+SettingsLayout *-- FullScreenToggle
+PageLayout *-- FullScreenToggle
+FullScreenToggle --> FullScreenService
+FullScreenService ..> ToastService
+@enduml

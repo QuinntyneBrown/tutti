@@ -7,7 +7,7 @@
 <meta name="mock:kind" content="dialog">
 <meta name="mock:screen" content="node-settings">
 <meta name="mock:state" content="busy">
-<meta name="mock:requirements" content="L2-024 L2-028 L2-040 L2-263">
+<meta name="mock:requirements" content="L2-024 L2-028 L2-040 L2-263 L2-266">
 <meta name="description" content="Save pressed; the name is read-only until the node confirms.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -27,7 +27,7 @@
     <a class="topbar__clients" href="../../pages/workflows/list.html" title="Workflows"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg><span class="topbar__clients-label">Workflows</span></a>
     <a class="topbar__clients" href="../../pages/settings-clients/default.html" title="Settings: clients and network"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg><span class="topbar__clients-label">Clients &amp; network</span></a>
     <a class="btn btn--icon" href="../../dialogs/node-settings/default.html" aria-label="Settings for this computer" title="Settings for this computer"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></a>
-    <button class="btn btn--icon" type="button" data-theme-toggle aria-label="Switch to light theme" title="Switch to light theme"><svg class="icon theme-toggle__sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><svg class="icon theme-toggle__moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
+    <button class="btn btn--icon full-screen-toggle" type="button" aria-label="Full screen" aria-pressed="false" title="Enter full screen"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg></button><button class="btn btn--icon" type="button" data-theme-toggle aria-label="Switch to light theme" title="Switch to light theme"><svg class="icon theme-toggle__sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><svg class="icon theme-toggle__moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
     <a class="btn btn--primary topbar__new-job" href="../../dialogs/new-job/default.html"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span class="btn__label">New job</span></a>
   </div>
 </header>
@@ -124,6 +124,10 @@
     </div>
     <div class="cluster cluster--sm"><button class="btn btn--secondary" type="button"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5"/></svg>Rotate secret</button><a class="btn btn--danger-quiet" href="../../dialogs/leave-factory/default.html"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>Leave factory</a></div>
   </section>
+  <section class="drawer__section drawer__section--ruled" aria-labelledby="about-title">
+    <h3 id="about-title" class="drawer__section-title">About</h3>
+    <dl class="facts facts--narrow"><dt class="facts__term">Version</dt><dd class="facts__value">1.4.212</dd></dl>
+  </section>
 </div></div>
     <footer class="drawer__footer"><button class="btn btn--ghost" type="button" disabled>Cancel</button><button class="btn btn--primary" type="button" aria-busy="true" disabled>Saving…</button></footer>
   </aside>
@@ -132,7 +136,7 @@
 <nav class="mock-bar" aria-label="Mock navigation">
   <a class="mock-bar__home" href="../../index.html" aria-label="All mocks">⌂</a>
   <span class="mock-bar__screen">Settings</span>
-  <ul class="mock-bar__states"><li><a href="default.html">default</a></li><li><a href="timeout-enabled.html">timeout-enabled</a></li><li><a href="busy.html" aria-current="page">busy</a></li><li><a href="invalid.html">invalid</a></li><li><a href="failed.html">failed</a></li></ul>
+  <ul class="mock-bar__states"><li><a href="default.html">default</a></li><li><a href="timeout-enabled.html">timeout-enabled</a></li><li><a href="busy.html" aria-current="page">busy</a></li><li><a href="invalid.html">invalid</a></li><li><a href="failed.html">failed</a></li><li><a href="install.html">install</a></li><li><a href="install-busy.html">install-busy</a></li></ul>
   <button type="button" data-theme-toggle aria-pressed="true">☀ Light</button>
   <button type="button" data-chrome-toggle aria-label="Hide mock chrome">×</button>
 </nav>

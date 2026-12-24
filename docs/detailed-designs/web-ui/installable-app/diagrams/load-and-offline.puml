@@ -1,0 +1,37 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — Load a page, online and unreachable — Installable app
+
+actor Owner
+box "Browser" #EEF4FF
+  participant "Page" as P
+  participant "sw.js" as SW
+end box
+box "This computer" #F4FBF7
+  participant Gateway as G
+  participant "Tutti node" as N
+end box
+Owner -> P: Open or reload Tutti
+P -> SW: fetch event
+alt not a same-origin GET navigation, or under /api (L2-266 AC4)
+  SW --> P: no respondWith
+  P -> G: the browser's own request
+else page load
+  SW -> G: fetch(event.request)
+  alt node reachable (L2-266 AC7)
+    G -> N: GET /
+    N --> G: shell, nonce, CSP, no-store
+    G --> SW: response
+    SW --> P: the same response, unchanged
+  else fetch fails, or 502, 503 or 504 (L2-266 AC6)
+    SW -> SW: build offline page with a new nonce
+    SW --> P: 503, no-store, own CSP
+    Owner -> P: Try again
+    P -> SW: fetch event for the same address
+  end
+end
+@enduml

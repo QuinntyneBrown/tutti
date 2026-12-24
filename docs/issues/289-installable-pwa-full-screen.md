@@ -1,0 +1,51 @@
+# 289 — Install Tutti as an app and use it full screen
+
+**Status:** Open · **Type:** Slice · **Journey:** J27 · **Effort:** 4 days
+
+## Goal
+
+People can install Tutti on their computer as an app, and on desktop enter and leave full screen from any page. When Tutti on this computer cannot be reached, the app says so plainly.
+
+## Requirements
+
+- [L2-266](../specs/L2.md#l2-266-installable-progressive-web-app) — Installable progressive web app
+- [L2-267](../specs/L2.md#l2-267-full-screen-on-desktop) — Full screen on desktop
+- [L1-031](../specs/L1.md#l1-031-installable-app-and-full-screen) — Installable app and full screen
+
+## Design
+
+- Magic Patterns, Tutti App: [Factory](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=nYebts8Y4KGQHa4cuTVSVK) (controls `fullScreen`, `install`, and `toast` `full-screen-refused`; Settings drawer, About), [Offline](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=jejoH4K1KtKsSCGG1wgbFv), [Welcome](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=xjQMd3mssuSXWvXk3n6HDh), [Job detail](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=sRXcE1dL4XW8zx9mDjcG9V), [Workflows](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=pJkJwdrt2zZ6zK8WGoorFB) and the [whole design](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=jZ2Uged67cfRi82E3uhKt7)
+
+- HTML mocks: [full screen on](../mocks/pages/factory/full-screen.html), [full screen not available](../mocks/pages/factory/full-screen-unavailable.html), [full screen refused](../mocks/notifications/full-screen-toast/warning.html), [Install Tutti](../mocks/dialogs/node-settings/install.html), [installing](../mocks/dialogs/node-settings/install-busy.html), [offline](../mocks/pages/offline/default.html). The header button is in every page mock.
+- Design system: [full screen toggle](../design-system/components/full-screen-toggle.html), [install app](../design-system/components/install-app.html), [offline page](../design-system/components/offline-page.html)
+- Detailed designs: [installable app](../detailed-designs/web-ui/installable-app/README.md), [full screen](../detailed-designs/web-ui/full-screen/README.md)
+
+## Definition of done
+
+See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
+
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI)
+- [x] 4. HTML mocks match the design (UI)
+- [x] 5. Design system updated (UI)
+- [x] 6. Detailed design written
+- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+
+## Notes
+
+Owner request: "Tutti shall be an installable PWA, and on desktop there shall be an option to be full screen."
+
+Decisions:
+- **Where the options are.** **Full screen** is an icon button beside the theme toggle in all three app headers, so it is visible on every page. **Install Tutti** is a one-off, so it sits in Settings under **About**, not in the header. It is therefore not offered on Welcome, before this computer is in a factory.
+- **Name and state.** The button keeps one name, `Full screen`, and reports its state with `aria-pressed`.
+- **Desktop** means a fine pointer that can hover, not a window width, so a narrow desktop window keeps the button and a phone or tablet never shows it.
+- **The service worker stores nothing.** It only replaces a page load that cannot reach the node with an offline page built into `sw.js`. There is no cache to go stale or to hold private data.
+- **Phones.** Devices on the home network cannot open the app (L2-076), so installing applies to this computer at `https://tutti.local` or `localhost`. Phone-width mocks cover narrow windows.
+
+Intended differences between the mocks and Magic Patterns: the Magic Patterns screens hide the button below 640 px, since a mock-up cannot test the pointer; the mocks and the specification hide it by pointer type. The Magic Patterns Clients, Network, job and workflow screens show the button off and have no control for it.
+
+Verification of steps 1 to 6: the Magic Patterns check type-checked cleanly; mocks 37 screens, 357 files, 0 errors and 0 warnings; design system 129 pages, 0 errors; contrast 79 passed in each theme; 11 diagrams rendered. Header, drawer, toast and offline mocks were looked at in light and dark at 1280 px and at 360 px with a touch pointer.
+
+Not done here: steps 7 and 8, the implementation. No production code was written.

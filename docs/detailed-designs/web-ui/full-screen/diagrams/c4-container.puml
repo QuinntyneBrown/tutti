@@ -1,0 +1,15 @@
+@startuml
+!include <C4/C4_Container>
+title C4 Container — Full screen
+
+Person(owner, "Owner")
+System_Boundary(ui, "Web UI") {
+  Container(app, "Tutti app", "Angular", "Pages and their headers")
+  Container(lib, "Component library", "Angular library", "Full screen toggle and service")
+}
+System_Ext(browser, "Browser", "Fullscreen API")
+Rel(owner, app, "Uses")
+Rel(app, lib, "Renders headers from")
+Rel(lib, browser, "requestFullscreen, exitFullscreen, fullscreenchange")
+SHOW_LEGEND()
+@enduml

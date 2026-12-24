@@ -1,0 +1,11 @@
+@startuml
+!include <C4/C4_Context>
+title C4 Context — Installable app
+
+Person(owner, "Owner", "Uses Tutti on this computer")
+System(tutti, "Tutti", "Node, gateway and web UI on this computer")
+System_Ext(browser, "Browser", "Offers installation and runs the service worker")
+Rel(owner, browser, "Installs and opens Tutti")
+Rel(browser, tutti, "Loads the app", "HTTPS, tutti.local or localhost")
+SHOW_LEGEND()
+@enduml

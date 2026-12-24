@@ -1,0 +1,38 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML class structure — Installable app
+
+interface BeforeInstallPromptEvent {
+  +prompt(): Promise<void>
+  +userChoice: Promise<{outcome}>
+}
+class InstallStore {
+  +offered: Signal<boolean>
+  +busy: Signal<boolean>
+  +install(): Promise<void>
+  -standalone(): boolean
+}
+class InstallApp {
+  +busy: input<boolean>
+  +install: output<void>
+}
+class SettingsDrawer
+class ServiceWorkerScript <<sw.js>> {
+  +onInstall(): skipWaiting
+  +onActivate(): clients.claim
+  +onFetch(event)
+  -handles(request): boolean
+  -offlinePage(): Response
+}
+class Program <<node>> {
+  -cacheHeaders(response)
+}
+InstallStore o-- BeforeInstallPromptEvent : keeps at most one
+SettingsDrawer --> InstallStore
+SettingsDrawer *-- InstallApp
+Program ..> ServiceWorkerScript : serves with no-cache
+@enduml

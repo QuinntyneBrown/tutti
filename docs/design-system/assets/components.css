@@ -1709,3 +1709,13 @@ a.clients__name:hover, button.clients__name:hover { text-decoration: underline; 
 .repository-picker__row[role="option"]:hover,
 .repository-picker__row[aria-selected="true"] { background: var(--color-bg-subtle); }
 .repository-picker__row[aria-selected="true"] { box-shadow: inset var(--space-1) 0 var(--color-focus-ring); }
+
+/* Full screen toggle (L2-267): a header icon button, only where the pointer is a mouse or trackpad. */
+@media not all and (hover: hover) and (pointer: fine) { .btn.full-screen-toggle { display: none; } }
+/* Install Tutti (L2-266), under About in Settings. */
+.install-app { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
+/* Offline page (L2-266), built into the service worker. */
+.offline { --color-brand-ink: var(--color-fg-default); display: flex; min-height: 100vh; min-height: 100dvh; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-4); padding: var(--space-12) var(--space-4); text-align: center; background: var(--color-bg-canvas); color: var(--color-fg-default); }
+.offline .lockup { height: var(--space-8); width: auto; margin-bottom: var(--space-4); }
+.offline__title { margin: 0; font: var(--font-weight-semibold) var(--font-size-xl) / var(--line-height-tight) var(--font-family-sans); }
+.offline__text { max-width: 24rem; margin: 0; color: var(--color-fg-muted); font: var(--text-body-sm); }

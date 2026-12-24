@@ -33,6 +33,7 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 | [Button group](components/button-group.html) | Joined buttons for one choice among a few | joined group | off, hover, focus, on, disabled |
 | [Segmented control](components/segmented-control.html) | One-of-few choice: kind, priority, attempts, slots | text, mono | hover, focus, selected, disabled |
 | [Theme toggle](components/theme-toggle.html) | Sun/moon icon button that switches dark and light | dark, light | hover, focus |
+| [Full screen toggle](components/full-screen-toggle.html) | Header icon button that enters and leaves full screen | off, on | hover, focus |
 | [Link](components/link.html) | Inline links and text actions | inline, external, text action | hover, focus |
 | [Menu](components/menu.html) | A list of actions behind a button | icons, shortcut, divider, danger item | hover, disabled, open |
 
@@ -138,6 +139,7 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 | [Empty state](components/empty-state.html) | No jobs yet, no jobs match, could not load | start-aligned in a panel, centred | — |
 | [Entry list](components/entry-list.html) | Values the owner adds and removes, one per row | with values, empty | — |
 | [Error page](components/error-page.html) | When a whole page cannot be shown | service unreachable | — |
+| [Offline page](components/offline-page.html) | Shown when Tutti on this computer cannot be reached | one | offline |
 
 ### Tutti
 
@@ -151,6 +153,7 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 | [Activity feed](components/activity-feed.html) | Newest factory events with a clock time | claim, pass, fail, leave, info, queue | loading |
 | [Output log](components/output-log.html) | Live agent output with clock times | live, finished, failed | streaming, scrolled up |
 | [Settings parts](components/settings-parts.html) | Setting row, toggle tags, agent check, join code | setting row, toggle tags, agent check, join code | on/off, masked/revealed |
+| [Install app](components/install-app.html) | Install Tutti under About in Settings | one | offered, busy |
 | [Settings layout](components/settings-layout.html) | The Settings page frame: back link, sections, heading | side nav, tabs | current section |
 | [Settings section](components/settings-section.html) | A part of a section: heading and hint beside the content | last | loading |
 | [Address field](components/address-field.html) | The address a client uses, in mono, with Copy | empty | copied |
@@ -231,3 +234,4 @@ Run on 2026-12-19:
 
 - 2026-12-23 · Added the [workflow run wizard](patterns/forms.html#workflow-wizard) and the sparkles icon. The pattern combines the existing dialog, progress, button and field styles with a wrapping help bubble. It reuses the current tokens.
 - 2026-12-24 · Added the `Failed` tab to [Status tabs](components/status-tabs.html) and the `.job-filters__computer` select to [Job filters](components/toolbar.html) using existing tokens.
+- 2026-12-24 · Added the full screen toggle, the Install app row and the offline page for the installable app (289), using existing tokens. All three are designed and not yet built.

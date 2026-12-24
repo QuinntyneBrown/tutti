@@ -28,6 +28,7 @@
 | J24 | Build and run a workflow | Choose repositories by name, connect jobs and nested workflows, run locally or across the factory, follow runs, save templates, upload and download workflows, edit multiline inputs on every platform, draft shared and per-job inputs locally, configure and run a wizard with on-device help, manage loops and review or queue generated jobs, run independent issues across epics, review submissions and verify the combined build, check readiness, require one agent and publish tested GitHub commits with optional five-minute limits, choose template steps, require skill-based checks and ATDD throughout Software Development, pause for owner action, receive an optional branded email in HTML or plain text and continue the run | 50 | 100% |
 | J25 | Download job artifacts | Retrieve published files from a job or its workflow run, including concurrent downloads from a delayed worker | 4 | 100% |
 | J26 | Schedule jobs and workflows | Choose a date, repeat hourly or weekly, review schedules and stop future work from Jobs or Workflows | 6 | 100% |
+| J27 | Use Tutti as an app | Install Tutti from a supporting browser, open it in its own window, enter and leave full screen on desktop, and see a plain message when Tutti on this computer cannot be reached | 4 | 0% |
 
 ## Stream C — Shared components
 
