@@ -945,6 +945,24 @@
         "L2-055",
         "L2-056"
       ]
+    },
+    {
+      "id": "unattended",
+      "kind": "page",
+      "title": "Unattended runs",
+      "route": "/workflows, /workflows/:id, /jobs/:id and /settings",
+      "opens_from": "workflows",
+      "states": [
+        "default",
+        "loading",
+        "error",
+        "estimated",
+        "summary",
+        "empty"
+      ],
+      "requirements": [
+        "L2-269"
+      ]
     }
   ]
 }

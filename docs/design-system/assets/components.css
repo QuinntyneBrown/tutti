@@ -1735,3 +1735,58 @@ a.clients__name:hover, button.clients__name:hover { text-decoration: underline; 
 .offline .lockup { height: var(--space-8); width: auto; margin-bottom: var(--space-4); }
 .offline__title { margin: 0; font: var(--font-weight-semibold) var(--font-size-xl) / var(--line-height-tight) var(--font-family-sans); }
 .offline__text { max-width: 24rem; margin: 0; color: var(--color-fg-muted); font: var(--text-body-sm); }
+
+/* Run score (L2-269): how much work ran between the owner's interventions. */
+.run-score {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  padding: var(--space-4);
+  border: var(--border-width-hairline) solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface);
+  font: var(--text-body-sm);
+}
+.run-score__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.run-score__heading {
+  margin: 0;
+  font: var(--text-label);
+  font-weight: var(--font-weight-semibold);
+}
+.run-score__facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-4);
+  margin: 0;
+}
+@media (min-width: 40rem) {
+  .run-score__facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 64rem) {
+  .run-score__facts { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+.run-score__label {
+  color: var(--color-fg-muted);
+  font: var(--text-caption);
+}
+.run-score__value {
+  margin: 0;
+  font-family: var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.run-score__causes {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.run-score__note {
+  margin: 0;
+  color: var(--color-fg-muted);
+}
+.run-score__note:empty { display: none; }

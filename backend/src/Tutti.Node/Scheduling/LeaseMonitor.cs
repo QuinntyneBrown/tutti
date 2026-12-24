@@ -117,7 +117,7 @@ public sealed class LeaseMonitor(
             var who = string.IsNullOrWhiteSpace(name) ? $"computer {node.ToString()[..8]}" : name;
             ledger.Record(new JobCompleted
             {
-                JobId = job.JobId, Node = node, Outcome = JobOutcome.Failed, Summary = $"Lease expired - node {who} stopped responding",
+                JobId = job.JobId, Node = node, Outcome = JobOutcome.Failed, Cause = FailureCauses.Interrupted, Summary = $"Lease expired - node {who} stopped responding",
             });
         }
         else ledger.Record(new JobRequeued { JobId = job.JobId, Node = node, Reason = Reason, ConsumesAttempt = true });

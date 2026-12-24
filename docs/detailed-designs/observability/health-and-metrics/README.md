@@ -19,11 +19,22 @@ Someone diagnosing a factory needs to ask each computer two things: is it all ri
 - **`NodeMetrics`** (meter `Tutti.Node`) — `job_duration_seconds`, a histogram of runs this node finished (from `JobStarted`, buckets 1 s to 4 h), recorded by `JobWorker` when it writes `JobCompleted`; `job_claim_conflicts_total`, which the claim protocol (050) and partition handling (065) increment.
 - **`PrometheusMetrics`** — `GET /api/metrics` in the text exposition format 0.0.4 with `# HELP` and `# TYPE`: the counters above, the gauges `mesh_peers{status}` (from `PeerTable`, every status listed) and `jobs{status}` (one `GROUP BY` over the jobs table, every status listed), and the histogram's `_bucket`, `_sum` and `_count`. Both meters are standard `System.Diagnostics.Metrics`, so an OpenTelemetry exporter can be added later without changing the call sites.
 
+### Run score
+
+`WorkflowScores` answers `GET /api/workflows/{id}/score` and `GET /api/workflows/score?days=7|30` ([L2-269](../../../specs/L2.md#l2-269-unattended-run-score)). It stores nothing: agent time comes from the start and end events of each attempt in the ledger, and waiting time is the elapsed time that no attempt covers. A compacted job keeps only its last attempt.
+
+`Interventions` writes one row in `workflow_interventions` per owner action, on the node that owns the run. It follows `RetryOf` back to the job the run started. A failure to write the row is logged and never undoes the owner's action. `workflow_runs.scored` is 0 for runs from before the table existed; those are shown as estimates.
+
+`FailureCauses` holds the list of causes. `JobCompleted.Cause` carries one to every peer; for older records the cause is read from the summary Tutti wrote.
+
+![Run score](diagrams/sequence-run-score.png)
+
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |
 | --- | --- | --- |
 | [`L2-054`](../../../../docs/specs/L2.md#l2-054-health-and-metrics) | [`L1-017`](../../../../docs/specs/L1.md#l1-017-observability) | `GET /api/health` reports `storage`, `mesh` (mode, joined interfaces, online peer count and the multicast `group` as `address:port`), and `agents` (state of each profile), each as `healthy`, `degraded` or `unhealthy`. `GET /api/metrics` exposes Prometheus text including `mesh_datagrams_sent_total`, `mesh_datagrams_received_total`, `mesh_rejected_total{reason}`, `mesh_peers{status}`, `jobs{status}`, `job_duration_seconds` (histogram) and `job_claim_conflicts_total`. |
+| [L2-269](../../../specs/L2.md#l2-269-unattended-run-score) | [L1-032](../../../specs/L1.md#l1-032-unattended-workflows) | Work finished between the owner’s interventions, per run and per period, with a cause for each job that ended without success. |
 
 ## Diagrams
 

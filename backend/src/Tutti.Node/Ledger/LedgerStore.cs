@@ -114,6 +114,32 @@ public sealed class LedgerStore(NodeDatabase database)
         return ReadEvents(connection, null, jobId);
     }
 
+    /// <summary>
+    /// When an agent worked on the job, one interval per started attempt, in epoch milliseconds (L2-269). A run still
+    /// going ends at <paramref name="now"/>. A compacted job keeps only its last run.
+    /// </summary>
+    public IReadOnlyList<(long From, long To)> RunsOf(JobState job, long now)
+    {
+        var intervals = new List<(long, long)>();
+        long? started = null;
+        using (var connection = database.Open())
+        using (var cmd = Command(connection, null, """
+            SELECT type, hlc FROM ledger_events
+            WHERE job_id = $j AND type IN ('JobStarted', 'JobCompleted', 'JobRequeued', 'JobCancelled', 'JobSnapshot') ORDER BY hlc;
+            """, ("$j", job.JobId.ToString())))
+        using (var reader = cmd.ExecuteReader())
+            while (reader.Read())
+            {
+                var at = HybridTimestamp.ToDateTime(reader.GetInt64(1)).ToUnixTimeMilliseconds();
+                if (reader.GetString(0) == nameof(JobSnapshot))
+                    return job is { StartedAt: { } from, CompletedAt: { } to } ? [(from.ToUnixTimeMilliseconds(), to.ToUnixTimeMilliseconds())] : [];
+                if (reader.GetString(0) == nameof(JobStarted)) started ??= at;
+                else if (started is { } begin) { intervals.Add((begin, at)); started = null; }
+            }
+        if (started is { } running && job.Status == JobStatus.Running) intervals.Add((running, now));
+        return intervals;
+    }
+
     /// <summary>The oldest Blocked, Queued or Running job with this deduplication identity (L2-021).</summary>
     public JobState? FindActiveDuplicate(string dedupIdentity)
     {
@@ -148,6 +174,7 @@ public sealed class LedgerStore(NodeDatabase database)
                 DELETE FROM work_schedules;
                 DELETE FROM workflow_loops;
                 DELETE FROM workflow_subruns;
+                DELETE FROM workflow_interventions;
                 DELETE FROM workflow_runs;
                 DELETE FROM workflow_templates;
                 """, tx);

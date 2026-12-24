@@ -4,6 +4,7 @@ using Tutti.Node.Jobs;
 using Tutti.Node.Ledger;
 using Tutti.Node.Seams;
 using Tutti.Node.Settings;
+using Tutti.Node.Workflows;
 using Tutti.Node.Workspaces;
 
 namespace Tutti.Node.Worker;
@@ -30,6 +31,7 @@ public sealed class JobWorker(
     NodeCapabilities capabilities,
     Observability.NodeMetrics metrics,
     Presence.PeerTable peers,
+    Interventions interventions,
     TimeProvider time,
     ILogger<JobWorker> logger) : BackgroundService
 {
@@ -231,7 +233,7 @@ public sealed class JobWorker(
         foreach (var job in interrupted)
         {
             if (job.AttemptCount + 1 >= job.Draft.MaxAttempts)
-                ledger.Record(new JobCompleted { JobId = job.JobId, Node = me, Outcome = JobOutcome.Failed, Summary = InterruptedSummary });
+                ledger.Record(new JobCompleted { JobId = job.JobId, Node = me, Outcome = JobOutcome.Failed, Summary = InterruptedSummary, Cause = FailureCauses.Interrupted });
             else
                 ledger.Record(new JobRequeued { JobId = job.JobId, Node = me, Reason = "interrupted", ConsumesAttempt = true });
             logger.LogWarning("Job {JobId} was interrupted by a restart of this node; {Action}", job.JobId,
@@ -503,14 +505,14 @@ public sealed class JobWorker(
             if (!workspace.Succeeded)
             {
                 logger.LogWarning("Job {JobId}: {Error}", job.JobId, workspace.Error);
-                Complete(job, nodeId, JobOutcome.Failed, workspace.Error, null);
+                Complete(job, nodeId, JobOutcome.Failed, workspace.Error, null, cause: FailureCauses.Checkout);
                 return;
             }
 
             if (publish && job.Draft.Repository is not null &&
                 await jobWorkspaces.CheckPublicationAsync(workspace.Path!, runToken) is { } blocker)
             {
-                Complete(job, nodeId, JobOutcome.Failed, blocker, null);
+                Complete(job, nodeId, JobOutcome.Failed, blocker, null, cause: FailureCauses.Checkout);
                 return;
             }
             var verifyCommit = publish && job.Draft.Kind == JobKind.Implement;
@@ -518,7 +520,7 @@ public sealed class JobWorker(
                 ? await jobWorkspaces.CurrentBranchAsync(workspace.Path!, runToken) : null;
             if (agents.StatusOf(profile.Name) is not { Installed: true } ready || ready.Path != executable)
             {
-                Complete(job, nodeId, JobOutcome.Failed, "Agent readiness changed during preparation", null);
+                Complete(job, nodeId, JobOutcome.Failed, "Agent readiness changed during preparation", null, cause: FailureCauses.AgentError);
                 return;
             }
             ledger.Record(new JobStarted { JobId = job.JobId, Node = nodeId });
@@ -580,26 +582,31 @@ public sealed class JobWorker(
             }
             logger.LogInformation("Job {JobId}: agent exited with code {ExitCode}{TimedOut}", job.JobId, result.ExitCode, result.TimedOut ? " (timed out)" : "");
             if (result.TimedOut) Complete(job, nodeId, JobOutcome.Failed,
-                timeout is { } limit ? $"Timed out after {limit.TotalSeconds:0} s" : "Timed out", result.ExitCode);
-            else if (result.StartError is not null) Complete(job, nodeId, JobOutcome.Failed, $"The agent could not be started: {result.StartError}", null);
+                timeout is { } limit ? $"Timed out after {limit.TotalSeconds:0} s" : "Timed out", result.ExitCode,
+                cause: FailureCauses.TimedOut);
+            else if (result.StartError is not null) Complete(job, nodeId, JobOutcome.Failed, $"The agent could not be started: {result.StartError}", null,
+                cause: FailureCauses.AgentError);
             else
             {
                 PublishedArtifact[] files;
                 try { files = ArtifactCollector.Collect(artifactDir, redactor, runToken); }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or EntryPointNotFoundException or DllNotFoundException)
                 {
-                    Complete(job, nodeId, JobOutcome.Failed, ex is InvalidDataException ? ex.Message : "Could not read the published artifacts.", result.ExitCode);
+                    Complete(job, nodeId, JobOutcome.Failed, ex is InvalidDataException ? ex.Message : "Could not read the published artifacts.", result.ExitCode,
+                        cause: FailureCauses.OutputRejected);
                     return;
                 }
                 runToken.ThrowIfCancellationRequested();
                 if (result.ExitCode != 0)
                 {
-                    if (tail.ToString().Contains("authentication failed or timed out", StringComparison.OrdinalIgnoreCase)
-                        || tail.ToString().Contains("not logged in", StringComparison.OrdinalIgnoreCase))
-                        agents.AuthenticationFailed(profile.Name);
-                    Complete(job, nodeId, JobOutcome.Failed, tail.ToString(), result.ExitCode, files: files);
+                    var signedOut = tail.ToString().Contains("authentication failed or timed out", StringComparison.OrdinalIgnoreCase)
+                        || tail.ToString().Contains("not logged in", StringComparison.OrdinalIgnoreCase);
+                    if (signedOut) agents.AuthenticationFailed(profile.Name, job.JobId);
+                    Complete(job, nodeId, JobOutcome.Failed, tail.ToString(), result.ExitCode, files: files,
+                        cause: signedOut ? FailureCauses.SignIn : FailureCauses.AgentError);
                     return;
                 }
+                if (agents.SignedInAgain(profile.Name) is { } waited) interventions.Record(InterventionKinds.SignIn, waited, note: profile.Name);
                 // L2-065: an exit with 0 still fails when the output is too large, missing or not JSON; the push is skipped.
                 var read = JobOutputReader.Read(outputFile, job.Draft.Output?.Format ?? OutputFormat.Text, tail.ToString(), redactor, IsWorkflow(job) || verifying);
                 if (verifying && read.Failure is null)
@@ -609,9 +616,11 @@ public sealed class JobWorker(
                 // L2-066: JSON output that doesn't match its schema fails the job, keeping the output; the push is skipped.
                 var mismatch = read.Failure is null && read.Output is { } json && job.Draft.Output?.Schema is { } schema
                     ? OutputSchemas.Check(json, schema) : [];
-                if (read.Failure is not null) Complete(job, nodeId, JobOutcome.Failed, read.Failure, result.ExitCode, files: files);
+                if (read.Failure is not null) Complete(job, nodeId, JobOutcome.Failed, read.Failure, result.ExitCode, files: files,
+                    cause: read.Reported ? FailureCauses.ReportedBlocker : FailureCauses.OutputRejected);
                 else if (mismatch.Count > 0)
-                    Complete(job, nodeId, JobOutcome.Failed, OutputSchemas.Mismatch, result.ExitCode, output: read.Output, outputErrors: mismatch, files: files);
+                    Complete(job, nodeId, JobOutcome.Failed, OutputSchemas.Mismatch, result.ExitCode, output: read.Output, outputErrors: mismatch, files: files,
+                        cause: FailureCauses.OutputRejected);
                 else if (verifyCommit || job.Draft.PushBranch && workspace.BaseCommit is not null)
                 {
                     var push = job.Draft.PushBranch && workspace.BaseCommit is { } baseCommit
@@ -622,7 +631,8 @@ public sealed class JobWorker(
                             job.Draft.PushBranch ? push.Branch : target, IsWorkflow(job) ? read.Output : null, runToken);
                     if (push.Error is not null) logger.LogWarning("Job {JobId}: {Error}", job.JobId, push.Error);
                     Complete(job, nodeId, push.Error is null ? JobOutcome.Succeeded : JobOutcome.Failed, push.Error ?? summary, result.ExitCode,
-                        push.Branch, push.HeadCommit, push.Error is null ? read.Output : null, files: files, fromSummary: read.FromSummary);
+                        push.Branch, push.HeadCommit, push.Error is null ? read.Output : null, files: files, fromSummary: read.FromSummary,
+                        cause: FailureCauses.Checkout);
                 }
                 else Complete(job, nodeId, JobOutcome.Succeeded, summary, result.ExitCode, output: read.Output, files: files, fromSummary: read.FromSummary);
             }
@@ -682,7 +692,7 @@ public sealed class JobWorker(
 
     private void Complete(JobState job, Guid nodeId, JobOutcome outcome, string? summary, int? exitCode, string? branch = null, string? headCommit = null,
         System.Text.Json.JsonElement? output = null, IReadOnlyList<OutputError>? outputErrors = null, PublishedArtifact[]? files = null,
-        bool? fromSummary = null)
+        bool? fromSummary = null, string cause = FailureCauses.Unknown)
     {
         // L2-025 AC4: a run the ledger handed to the queue meanwhile keeps no result.
         if (store.GetJob(job.JobId) is not { Status: JobStatus.Running } current || current.Node != nodeId)
@@ -710,6 +720,7 @@ public sealed class JobWorker(
             OutputErrors = outputErrors,
             Artifacts = files is { Length: > 0 } ? files.Select(f => f.Info).ToArray() : null,
             OutputFromSummary = output is null ? null : fromSummary,
+            Cause = outcome == JobOutcome.Failed ? cause : null,
         };
         if (files is { Length: > 0 })
         {
@@ -718,7 +729,8 @@ public sealed class JobWorker(
             {
                 logger.LogError("Failed to store artifacts for job {JobId} (SQLite error {Code})", job.JobId, ex.SqliteErrorCode);
                 outcome = JobOutcome.Failed;
-                ledger.Record(completed with { Outcome = outcome, Summary = "Could not save the published artifacts.", Artifacts = null });
+                ledger.Record(completed with { Outcome = outcome, Summary = "Could not save the published artifacts.", Artifacts = null,
+                    Cause = FailureCauses.Unknown });
             }
         }
         else ledger.Record(completed);

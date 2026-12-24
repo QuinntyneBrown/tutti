@@ -129,6 +129,7 @@
         }
       </section>
     }
+    <app-workflow-score class="workflow__before" />
     <app-workflow-templates />
     @if (runs().length) {
       <section class="workflow__stack">
@@ -307,6 +308,9 @@
           (settings)="showEmailSettings(action.pause.cardId)"
           (changed)="load(true)"
         />
+      }
+      @if (finished()) {
+        <app-workflow-score class="workflow__before" [runId]="current.id" />
       }
       @if (completedJobs()) {
         <app-artifact-list scope="workflows" [id]="current.id" [revision]="completedJobs()" />

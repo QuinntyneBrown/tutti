@@ -1,0 +1,29 @@
+<div class="run-score__head">
+  <h2 class="run-score__heading">{{ heading() }}</h2>
+  <ng-content select="[run-score-action]" />
+</div>
+@if (failed()) {
+  <p class="run-score__note" role="alert">
+    Couldn’t load the score.
+    <button tutti-button variant="link" size="sm" (click)="retry.emit()">Try again</button>
+  </p>
+} @else if (loading()) {
+  <tutti-skeleton width="fill" />
+} @else if (figures()) {
+  <dl class="run-score__facts">
+    @for (fact of facts(); track fact.label) {
+      <div class="run-score__fact">
+        <dt class="run-score__label">{{ fact.label }}</dt>
+        <dd class="run-score__value">{{ fact.value }}</dd>
+      </div>
+    }
+  </dl>
+  @if (causes()) {
+    <p class="run-score__causes">
+      <span class="run-score__label">Ended without success</span> {{ causes() }}
+    </p>
+  }
+  <div class="run-score__note"><ng-content /></div>
+} @else {
+  <p class="run-score__note">{{ empty() }}</p>
+}

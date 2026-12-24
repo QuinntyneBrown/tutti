@@ -1,0 +1,24 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — Run score
+
+actor Owner
+participant "WorkflowEndpoints" as E
+participant "Interventions" as I
+participant "WorkflowScores" as S
+participant "LedgerStore" as L
+database SQLite as D
+Owner -> E : retry, approve or start again
+E -> I : Record(kind, job or run)
+I -> D : INSERT workflow_interventions
+Owner -> E : GET /api/workflows/{id}/score
+E -> S : ForRun(id)
+S -> L : GetJob, RunsOf per job
+L -> D : jobs, start and end events
+S -> D : count interventions
+S --> Owner : figures and causes
+@enduml

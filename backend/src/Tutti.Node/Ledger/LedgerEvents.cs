@@ -121,6 +121,10 @@ public sealed record JobCompleted : LedgerEvent
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<ArtifactInfo>? Artifacts { get; init; }
 
+    /// <summary>Why the run failed, from <see cref="FailureCauses"/> (L2-269); null for a success or from an older peer.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Cause { get; init; }
+
     /// <summary>Whether a plain text result fell back to the log tail instead of a saved answer.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? OutputFromSummary { get; init; }

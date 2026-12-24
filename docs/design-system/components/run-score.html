@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Run score — Tutti design system</title>
+<link rel="stylesheet" href="../tokens/tokens.css">
+<link rel="stylesheet" href="../assets/components.css">
+<link rel="stylesheet" href="../assets/ds.css">
+</head>
+<body id="top">
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="ds-shell">
+  <nav class="ds-nav" aria-label="Design system">
+    <div class="ds-nav__brand"><a href="../index.html">Tutti DS</a><button class="ds-theme-toggle" type="button" aria-pressed="false">☾ Dark</button></div>
+    <p><a href="../index.html">← All components</a></p>
+  </nav>
+  <main id="main" class="ds-main">
+    <header class="ds-header">
+      <p class="ds-kicker">Components · Data display</p>
+      <h1>Run score</h1>
+      <p class="ds-lead">See how much work a workflow finished between the owner’s interventions.</p>
+    </header>
+
+    <section class="ds-section" id="overview">
+      <h2>When to use</h2>
+      <p>Use <code>RunScore</code> on a finished workflow run and for this computer’s runs over a period. For the facts of one job use the <a href="description-list.html">description list</a>.</p>
+    </section>
+    <section class="ds-section" id="anatomy">
+      <h2>Anatomy</h2>
+      <section class="run-score" aria-label="Run score"><div class="run-score__head"><h2 class="run-score__heading">Run score</h2></div><dl class="run-score__facts"><div class="run-score__fact"><dt class="run-score__label">Jobs completed</dt><dd class="run-score__value">42</dd></div><div class="run-score__fact"><dt class="run-score__label">Elapsed</dt><dd class="run-score__value">2 h 05 min</dd></div><div class="run-score__fact"><dt class="run-score__label">Agent time</dt><dd class="run-score__value">5 h 00 min</dd></div><div class="run-score__fact"><dt class="run-score__label">Waiting</dt><dd class="run-score__value">3 min 12 s</dd></div><div class="run-score__fact"><dt class="run-score__label">Interventions</dt><dd class="run-score__value">2</dd></div><div class="run-score__fact"><dt class="run-score__label">Jobs per intervention</dt><dd class="run-score__value">21</dd></div></dl><p class="run-score__causes"><span class="run-score__label">Ended without success</span> Usage limit 3 · Cancelled 1</p><p class="run-score__note">1 drawn pause, not counted.</p></section><p>A heading with optional controls, labelled figures, the causes of jobs that ended without success, then notes.</p>
+    </section>
+    <section class="ds-section" id="variants">
+      <h2>Variants</h2>
+      <p>One run shows Elapsed. A period shows Runs instead, with a <a href="segmented-control.html">segmented control</a> for 7 or 30 days and an Export link.</p>
+    </section>
+    <section class="ds-section" id="sizes">
+      <h2>Sizes</h2>
+      <p>One size. The columns follow the width.</p>
+    </section>
+    <section class="ds-section" id="states">
+      <h2>States</h2>
+      <section class="run-score" aria-label="Run score"><div class="run-score__head"><h2 class="run-score__heading">Run score</h2></div><span class="skeleton" aria-hidden="true"></span></section><section class="run-score" aria-label="Run score"><div class="run-score__head"><h2 class="run-score__heading">Run score</h2></div><p class="run-score__note" role="alert">Couldn’t load the score. <button type="button" class="btn btn--link">Try again</button></p></section><section class="run-score" aria-label="Unattended work on this computer"><div class="run-score__head"><h2 class="run-score__heading">Unattended work on this computer</h2></div><p class="run-score__note">No finished runs in this period.</p></section>
+    </section>
+    <section class="ds-section" id="responsive">
+      <h2>Responsive layout</h2>
+      <p>Two columns on a phone, three from 640 px and six from 1024 px. Header controls wrap below the heading.</p>
+    </section>
+    <section class="ds-section" id="theming">
+      <h2>Theming</h2>
+      <p>All colours are tokens, so both themes work without overrides.</p>
+    </section>
+    <section class="ds-section" id="accessibility">
+      <h2>Accessibility</h2>
+      <p>The panel is a region named by its heading. Figures are a <code>dl</code>, so each value is read with its label. A failed load uses an alert.</p>
+    </section>
+    <section class="ds-section" id="content">
+      <h2>Content</h2>
+      <p>Give durations units: “2 h 05 min”. Say “No interventions” rather than dividing by zero. Mark runs from before interventions were recorded as estimated.</p>
+    </section>
+    <section class="ds-section" id="do-dont">
+      <h2>Do and avoid</h2>
+      <p>List drawn pauses apart. Avoid colouring a low score as an error.</p>
+    </section>
+    <section class="ds-section" id="tokens">
+      <h2>Tokens</h2>
+      <p>Use <code>--color-bg-surface</code> for the panel, <code>--font-family-mono</code> for values and <code>--color-fg-muted</code> for labels.</p>
+    </section>
+    <section class="ds-section" id="code">
+      <h2>Angular API</h2>
+      <p>Import <code>RunScore</code> from <code>@tutti/components</code>. Its figures use milliseconds.</p>
+      <pre><code>&lt;tutti-run-score heading="Run score" [figures]="score()" [loading]="loading()"
+  [failed]="failed()" (retry)="load()"&gt;1 drawn pause, not counted.&lt;/tutti-run-score&gt;</code></pre>
+    </section>
+    <section class="ds-section" id="sources">
+      <h2>Sources</h2>
+      <p>Magic Patterns “Unattended runs · 291”, states score and summary. Requirement <a href="../../specs/L2.md">L2-269</a>. Mocks: <a href="../../mocks/pages/unattended/default.html">run score</a> and <a href="../../mocks/pages/unattended/summary.html">period</a>.</p>
+    </section>
+  </main>
+</div>
+<script src="../assets/ds.js"></script>
+</body>
+</html>

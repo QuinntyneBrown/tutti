@@ -5,8 +5,9 @@ using Tutti.Node.Security;
 
 namespace Tutti.Node.Worker;
 
-/// <summary>What reading the output file gave: the output, or the failure summary that fails the job.</summary>
-public sealed record OutputRead(JsonElement? Output, string? Failure, bool? FromSummary = null);
+/// <summary>What reading the output file gave: the output, or the failure summary that fails the job. <see cref="Reported"/>: the agent said so itself.</summary>
+public sealed record OutputRead(JsonElement? Output, string? Failure, bool? FromSummary = null,
+    bool Reported = false);
 
 /// <summary>
 /// Reads the agent's answer from <c>TUTTI_OUTPUT_FILE</c> after it exits with 0 (L2-065): at most 256 KiB of
@@ -42,7 +43,7 @@ public static class JobOutputReader
                 if (evidence.Length > 0)
                 {
                     if (lines[0].Trim() == "TUTTI_OK") return new(JsonSerializer.SerializeToElement(evidence), null);
-                    if (lines[0].Trim() == "TUTTI_FAILED") return new(null, Bound(evidence));
+                    if (lines[0].Trim() == "TUTTI_FAILED") return new(null, Bound(evidence), Reported: true);
                 }
                 return new(null, Bound("Missing workflow completion evidence. " + redactor.Redact(text).Trim()));
             }
@@ -55,12 +56,12 @@ public static class JobOutputReader
                 if (first == "TUTTI_FAILED")
                 {
                     var reason = answer[first.Length..].Trim();
-                    return new(null, reason.Length == 0 ? "The agent reported failure." : Bound(reason));
+                    return new(null, reason.Length == 0 ? "The agent reported failure." : Bound(reason), Reported: true);
                 }
                 var heading = first.Split([' ', '\t'], 2)[0].Trim('*');
                 if (heading.TrimEnd('.', ':').Equals("Blocked", StringComparison.OrdinalIgnoreCase)
                     && (heading.EndsWith('.') || heading.EndsWith(':') || first.Trim('*').Equals("Blocked", StringComparison.OrdinalIgnoreCase)))
-                    return new(null, Bound(answer));
+                    return new(null, Bound(answer), Reported: true);
             }
             return new OutputRead(JsonSerializer.SerializeToElement(content), null, FromSummary: text.Length == 0);
         }
@@ -72,7 +73,7 @@ public static class JobOutputReader
             if (workflow && document.RootElement.ValueKind == JsonValueKind.Object &&
                 document.RootElement.TryGetProperty("failure", out var reason))
                 return new(null, reason.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(reason.GetString())
-                    ? Bound(reason.GetString()!) : "Workflow generator failed without a reason");
+                    ? Bound(reason.GetString()!) : "Workflow generator failed without a reason", Reported: true);
             return new OutputRead(document.RootElement.Clone(), null);
         }
         catch (JsonException ex)

@@ -65,6 +65,8 @@ public sealed record JobState
     /// <summary>Why the job is Cancelled or Failed when no result says so, e.g. <c>dependency-failed: …</c>.</summary>
     public string? Reason { get; init; }
     public Guid? SupersededBy { get; init; }
+    /// <summary>Why the job failed, from <see cref="FailureCauses"/> (L2-269).</summary>
+    public string? Cause { get; init; }
 }
 
 /// <summary>
@@ -246,6 +248,7 @@ public static class JobReducer
                 Status = c.Outcome == JobOutcome.Succeeded ? JobStatus.Succeeded : JobStatus.Failed,
                 AttemptCount = c.Outcome == JobOutcome.Failed ? state.AttemptCount + 1 : state.AttemptCount,
                 CompletedAt = at,
+                Cause = c.Cause,
                 Result = new JobResult(c.Summary, c.ExitCode, c.Branch, c.HeadCommit, c.Output, c.OutputErrors, c.Artifacts, c.OutputFromSummary),
             },
             JobCancelRequested r when state.Status is JobStatus.Blocked or JobStatus.Queued =>

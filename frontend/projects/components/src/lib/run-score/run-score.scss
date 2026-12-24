@@ -1,0 +1,54 @@
+// Design system .run-score: labelled mono figures in a surface box, 2, 3 then 6 columns.
+:host {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  padding: var(--space-4);
+  border: var(--border-width-hairline) solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface);
+  font: var(--text-body-sm);
+}
+.run-score__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.run-score__heading {
+  margin: 0;
+  font: var(--text-label);
+  font-weight: var(--font-weight-semibold);
+}
+.run-score__facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-4);
+  margin: 0;
+}
+@media (min-width: 40rem) {
+  .run-score__facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 64rem) {
+  .run-score__facts { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+.run-score__label {
+  color: var(--color-fg-muted);
+  font: var(--text-caption);
+}
+.run-score__value {
+  margin: 0;
+  font-family: var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.run-score__causes {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.run-score__note {
+  margin: 0;
+  color: var(--color-fg-muted);
+}
+.run-score__note:empty { display: none; }

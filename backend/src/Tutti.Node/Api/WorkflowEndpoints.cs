@@ -41,6 +41,15 @@ public static class WorkflowEndpoints
         routes.MapGet("", (WorkflowStore store) => Results.Ok(store.Recent()));
         routes.MapGet("/{id:guid}", (Guid id, WorkflowStore store) =>
             store.Get(id) is { } run ? Results.Ok(run) : Results.NotFound());
+        // L2-269: how much work each run finished between the owner's interventions.
+        routes.MapGet("/{id:guid}/score", (Guid id, WorkflowScores scores) =>
+            scores.ForRun(id) is { } score ? Results.Ok(score) : Results.NotFound());
+        routes.MapGet("/score", (HttpContext context, WorkflowScores scores, int days = 7, bool download = false) =>
+        {
+            if (days is not (7 or 30)) return Results.Problem(statusCode: 400, title: "Choose 7 or 30 days.");
+            if (download) context.Response.Headers.ContentDisposition = $"attachment; filename=\"tutti-score-{days}-days.json\"";
+            return Results.Ok(scores.Since(days));
+        });
         routes.MapPost("", (HttpContext context, WorkflowService service) =>
             Read<WorkflowRequest>(context, request =>
             {

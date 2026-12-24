@@ -39,6 +39,7 @@ import { ArtifactList } from '../../jobs/artifact-list/artifact-list';
 import { WorkflowConfirmation } from '../workflow-confirmation';
 import { UploadedWorkflow, WorkflowFiles } from '../workflow-files';
 import { WorkflowTaskList } from '../workflow-task-list/workflow-task-list';
+import { WorkflowScore } from '../workflow-score/workflow-score';
 import { WorkflowLoopStatus } from '../workflow-loop-status/workflow-loop-status';
 import { WorkflowPauseAction } from '../workflow-pause-action/workflow-pause-action';
 import { WorkflowEmailSettings } from '../workflow-email-settings/workflow-email-settings';
@@ -135,6 +136,7 @@ type Submission = {
     WorkflowEmailSettings,
     ArtifactList,
     WorkflowTaskList,
+    WorkflowScore,
   ],
   styleUrl: './workflow-page.scss',
   templateUrl: './workflow-page.html',
@@ -185,6 +187,13 @@ export class WorkflowPage {
         .map((job) => job.jobId),
       ...subs,
     ].join(',');
+  });
+  /** Finished: nothing runs, waits or needs the owner any more. */
+  protected readonly finished = computed(() => {
+    const run = this.run();
+    return (
+      !!run && !run.hasPendingWork && ['Succeeded', 'Failed', 'Cancelled'].includes(run.status)
+    );
   });
   protected readonly loading = signal(false);
   protected readonly unavailable = signal('');

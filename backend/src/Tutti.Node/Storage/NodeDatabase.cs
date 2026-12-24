@@ -265,6 +265,21 @@ public sealed class NodeDatabase(IAppDataPaths paths) : IDisposable
         CREATE INDEX ix_workflow_subruns_active ON workflow_subruns (run_id)
             WHERE status IN ('Blocked', 'Queued', 'Running', 'Paused', 'Needs review', 'Waiting');
         """,
+        // L2-269. Owner actions on runs of this node. Runs from before this table have scored = 0 and are shown as estimates.
+        """
+        ALTER TABLE workflow_runs ADD COLUMN scored INTEGER NOT NULL DEFAULT 0;
+        CREATE TABLE workflow_interventions (
+            id      INTEGER PRIMARY KEY,
+            run_id  TEXT,
+            card_id INTEGER,
+            job_id  TEXT,
+            kind    TEXT NOT NULL,
+            at      INTEGER NOT NULL,
+            note    TEXT
+        );
+        CREATE INDEX ix_workflow_interventions_run ON workflow_interventions (run_id);
+        CREATE INDEX ix_workflow_interventions_at ON workflow_interventions (at);
+        """,
     ];
 
     public SqliteConnection Open()

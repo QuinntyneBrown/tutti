@@ -135,7 +135,8 @@ public static class JobEndpoints
         });
 
         // L2-027 AC3: retry. A Failed or Cancelled job is submitted again as a new job with the same draft and retryOf (slice 055).
-        api.MapPost("/jobs/{id:guid}/retry", (Guid id, LedgerStore store, JobSubmission submission, NodeHealth health) =>
+        api.MapPost("/jobs/{id:guid}/retry", (Guid id, LedgerStore store, JobSubmission submission, NodeHealth health,
+            Workflows.Interventions interventions) =>
         {
             if (health.Storage.Status == HealthState.Unhealthy)
                 return Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: "Storage is unavailable");
@@ -145,6 +146,7 @@ public static class JobEndpoints
                     detail: $"The job is {job.Status}.");
             var result = submission.Submit(job.Draft, retryOf: id);
             if (result.Refused) return Invalid(new Dictionary<string, string[]> { ["dependsOn"] = [result.Message!] }, result.Code);
+            if (!result.Deduplicated) interventions.Record(Workflows.InterventionKinds.Retry, id); // L2-269 AC2
             return Results.Accepted($"/api/jobs/{result.JobId}", new
             {
                 jobId = result.JobId,

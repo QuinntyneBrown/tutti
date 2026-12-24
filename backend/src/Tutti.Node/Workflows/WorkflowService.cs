@@ -7,7 +7,7 @@ namespace Tutti.Node.Workflows;
 
 /// <summary>Coordinates owner actions and scheduled runs on this node (L2-090, L2-092, L2-093).</summary>
 public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules schedules, WorkflowNotifications notifications, LocalLedger ledger,
-    WorkflowTasks tasks, WorkSchedules work, LedgerStore jobsStore, CurrentFactory factory, TimeProvider time, ILogger<WorkflowService> logger)
+    WorkflowTasks tasks, WorkSchedules work, LedgerStore jobsStore, Interventions interventions, CurrentFactory factory, TimeProvider time, ILogger<WorkflowService> logger)
 {
     private readonly Lock _gate = new();
     private long _lastProgressCheck = -1;
@@ -32,6 +32,9 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
                     throw new WorkflowException("This run ID was already used for another workflow.", conflict: true);
                 return existing;
             }
+            // L2-269 AC2: starting a failed workflow again is the owner's work on the earlier run.
+            if (interventions.FailedRunOf(definition) is { } failed && store.Get(failed)?.Status is "Failed" or "Cancelled")
+                interventions.Record(InterventionKinds.Restart, runId: failed);
             var loop = definition.Cards.FirstOrDefault(c => c.Loop is not null)?.Loop;
             var now = time.GetUtcNow();
             var schedule = loop is null ? null :
@@ -54,6 +57,7 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
             var decided = tasks.Decide(member, id, cardId, approve);
             if (decided)
             {
+                if (approve) interventions.Record(InterventionKinds.Review, runId: id, cardId: cardId);
                 _progressDirty = true;
                 _watchProgress = true;
             }
@@ -72,6 +76,7 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
             if (pause.Status == "Continued") return true;
             if (pause.Status != "Paused") throw new WorkflowException("This step is not paused.", conflict: true);
             Advance(member, run!, cardId);
+            interventions.Record(InterventionKinds.DrawnPause, runId: id, cardId: cardId);
             _progressDirty = true;
             _watchProgress = true;
             if (run!.ParentRunId is Guid parentId) AdvanceAncestors(member, parentId);

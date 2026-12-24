@@ -57,11 +57,20 @@ public sealed class AgentRegistry(IConfiguration configuration, Storage.IAppData
     private readonly Lock _gate = new();
     private readonly Dictionary<string, DateTimeOffset> _blocked = [];
 
-    public void AuthenticationFailed(string name)
+    private readonly Dictionary<string, Guid> _signedOut = [];
+
+    /// <summary>The job whose run found this agent signed out, once, when the agent works again (L2-269 AC2).</summary>
+    public Guid? SignedInAgain(string name)
+    {
+        lock (_gate) return _signedOut.Remove(name, out var job) ? job : null;
+    }
+
+    public void AuthenticationFailed(string name, Guid jobId)
     {
         lock (_gate)
         {
             if (StatusOf(name) is not { } status) return;
+            _signedOut.TryAdd(name, jobId);
             _blocked[name] = time.GetUtcNow();
             _status = new Dictionary<string, AgentStatus>(_status)
             {

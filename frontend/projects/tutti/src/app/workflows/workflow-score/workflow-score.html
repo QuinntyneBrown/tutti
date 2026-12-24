@@ -1,0 +1,31 @@
+<tutti-run-score
+  [heading]="runId() ? 'Run score' : 'Unattended work on this computer'"
+  [figures]="figures()"
+  [runs]="runId() ? undefined : value()?.runs?.length"
+  [loading]="score.isLoading()"
+  [failed]="!!score.error()"
+  (retry)="score.reload()"
+>
+  @if (!runId()) {
+    <div run-score-action class="workflow-score__actions">
+      <tutti-segmented-control ariaLabel="Period" [options]="periods" [(value)]="days" />
+      <a tutti-button size="sm" [href]="download()" download>Export</a>
+    </div>
+  }
+  @if (value()?.drawnPauses; as pauses) {
+    <p class="workflow-score__note">
+      {{ pauses }} drawn {{ pauses === 1 ? 'pause' : 'pauses' }}, not counted.
+    </p>
+  }
+  @if (value()?.estimated) {
+    <p class="workflow-score__note">
+      Estimated. This run started before Tutti recorded interventions.
+    </p>
+  }
+  @if (value()?.estimatedRuns; as estimated) {
+    <p class="workflow-score__note">
+      {{ estimated }} of these runs {{ estimated === 1 ? 'is' : 'are' }} estimated.
+      {{ estimated === 1 ? 'It' : 'They' }} started before Tutti recorded interventions.
+    </p>
+  }
+</tutti-run-score>
