@@ -10,6 +10,12 @@
       <span class="job-filters__kind-label">Computer</span>
       <tutti-select size="sm" [options]="computerOptions()" [(value)]="computer" />
     </label>
+    @if (status() === 'failed') {
+      <label class="job-filters__kind job-filters__within">
+        <span class="job-filters__kind-label">Failed within</span>
+        <tutti-select size="sm" [options]="windows" [(value)]="within" />
+      </label>
+    }
     @if (showSender()) {
       <label class="job-filters__kind job-filters__sender">
         <span class="job-filters__kind-label">Sent by</span>

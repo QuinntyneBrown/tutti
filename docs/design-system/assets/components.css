@@ -1179,6 +1179,7 @@ a.clients__name:hover, button.clients__name:hover { text-decoration: underline; 
 .job-list__sender-icon { display: inline-block; width: 0.875rem; height: 0.875rem; margin-right: var(--space-1); vertical-align: -0.125rem; }
 .job-filters__computer { display: flex; align-items: center; gap: var(--space-2); font: var(--text-caption); color: var(--color-fg-muted); min-width: 0; max-width: 15rem; }
 .job-filters__computer .select { min-width: 0; max-width: 11rem; }
+.job-filters__within { white-space: nowrap; }
 .job-filters__sender { min-width: 0; max-width: 15rem; }
 .job-filters__sender .select { min-width: 0; max-width: 11rem; }
 

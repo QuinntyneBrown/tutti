@@ -1,5 +1,5 @@
 import { SchedulesDialog } from '../../scheduling/schedules-dialog/schedules-dialog';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
   Button,
@@ -18,6 +18,7 @@ import {
 import { ClientTokensStore } from '../../core/client-tokens';
 import { Clock } from '../../core/clock';
 import {
+  FAILED_WINDOWS,
   JOB_KINDS,
   computerName,
   countsOf,
@@ -60,9 +61,10 @@ function byBoard(a: JobSummary, b: JobSummary): number {
 
 /**
  * The Jobs panel (L2-036, L2-262, MP jobs list): status tabs with counts (including Failed),
- * search, kind filter, Computer filter and, once a listed job came from a client, the Sent by
+ * search, kind filter, Computer filter (one, or a group: L2-264), on the Failed tab a Failed within
+ * window (L2-264) and, once a listed job came from a client, the Sent by
  * filter (L2-063 AC4, AC5) over the library job list, kept in the URL
- * (`?status=&kind=&node=&sender=&q=`) so a reload or a link keeps them; loading, empty,
+ * (`?status=&kind=&node=&within=&sender=&q=`) so a reload or a link keeps them; loading, empty,
  * no-results and error states. Every active job is loaded; done and failed jobs come 50 at a
  * time with Show more, and the Done and Failed tabs count their server totals (AC3, L2-262 AC1).
  * Long lists are virtualized by the library job list (L2-052). A row opens /jobs/:id (L2-038).
@@ -86,8 +88,10 @@ export class JobsPanel {
 
   protected readonly status = signal<string>(asStatus(this.params.get('status')));
   protected readonly kind = signal(this.params.get('kind') ?? 'all');
-  /** `all` or a computer's node id (L2-262 AC2). */
+  /** `all`, a computer's node id (L2-262 AC2), or `others` or `local-only` (L2-264 AC2). */
   protected readonly computer = signal(asFilter(this.params.get('node')));
+  /** `any`, or how many minutes ago a job may have failed (L2-264 AC1). */
+  protected readonly within = signal(asWindow(this.params.get('within')));
   protected readonly query = signal(this.params.get('q') ?? '');
   /** `all`, `app` or a client's id. */
   protected readonly sender = signal(this.params.get('sender') ?? 'all');
@@ -96,6 +100,14 @@ export class JobsPanel {
     { value: 'all', label: 'all kinds' },
     ...JOB_KINDS.map((k) => ({ value: k })),
   ];
+  protected readonly windows: SelectOption[] = [
+    { value: 'any', label: 'any time' },
+    ...FAILED_WINDOWS.map((w) => ({ value: String(w.minutes), label: `last ${w.label}` })),
+  ];
+  /** The window in force: none off the Failed tab, where the filter is hidden. */
+  private readonly windowInForce = computed(() =>
+    this.status() === 'failed' ? (FAILED_WINDOWS.find((w) => String(w.minutes) === this.within()) ?? null) : null,
+  );
   protected readonly loading = computed(() => this.jobs.state() === 'idle' || this.jobs.state() === 'loading');
 
   private readonly allLoadedJobs = computed(() => [
@@ -136,7 +148,14 @@ export class JobsPanel {
 
   protected readonly computerOptions = computed<SelectOption[]>(() => [
     { value: 'all', label: 'all computers' },
-    ...this.computers().map((c) => ({ value: c.id, label: c.name })),
+    ...this.computers()
+      .filter((c) => c.id === this.node.node()?.nodeId)
+      .map((c) => ({ value: c.id, label: 'this computer' })),
+    { value: 'local-only', label: 'this computer only jobs' },
+    { value: 'others', label: 'other computers' },
+    ...this.computers()
+      .filter((c) => c.id !== this.node.node()?.nodeId)
+      .map((c) => ({ value: c.id, label: c.name })),
   ]);
 
   /**
@@ -169,7 +188,11 @@ export class JobsPanel {
     const on =
       nodeId === 'all'
         ? ''
-        : `on ${this.computers().find((c) => c.id === nodeId)?.name ?? 'that computer'}`;
+        : nodeId === 'others'
+          ? 'on other computers'
+          : nodeId === 'local-only'
+            ? 'marked This computer only'
+            : `on ${this.computers().find((c) => c.id === nodeId)?.name ?? 'that computer'}`;
     const sender = this.senderInForce();
     const from =
       sender === 'all'
@@ -178,7 +201,9 @@ export class JobsPanel {
           ? 'queued in the Tutti app'
           : `from ${this.clients().find((c) => c.id === sender)?.name ?? 'that client'}`;
     const query = this.query().trim();
-    return ['Nothing', status, kind, on, from, query ? `matches “${query}”` : 'right now'].filter(Boolean).join(' ') + '.';
+    const window = this.windowInForce();
+    const recent = window ? `in the last ${window.label}` : '';
+    return ['Nothing', status, kind, on, from, recent, query ? `matches “${query}”` : recent ? '' : 'right now'].filter(Boolean).join(' ') + '.';
   });
 
   protected readonly tabs = computed<StatusTab[]>(() => {
@@ -205,10 +230,7 @@ export class JobsPanel {
 
   private readonly source = computed<readonly JobSummary[]>(() => {
     const node = this.computer();
-    if (this.status() === 'failed') {
-      const scoped = node !== 'all' ? this.jobs.nodeFailed() : null;
-      return scoped ?? this.jobs.failedItems();
-    }
+    if (this.status() === 'failed') return this.jobs.nodeFailed() ?? this.jobs.failedItems();
     const scoped = node !== 'all' ? this.jobs.nodeDone() : null;
     return scoped ? [...this.jobs.activeItems(), ...scoped] : this.jobs.items();
   });
@@ -218,14 +240,17 @@ export class JobsPanel {
     const node = this.node.node();
     const names = namesOf(node, this.peers.names());
     const titles = new Map(this.allLoadedJobs().map((j) => [j.jobId, j.title]));
+    const now = this.clock.now();
+    const window = this.windowInForce();
     const filter = {
       status: this.status() as StatusFilter,
       kind: this.kind(),
       node: this.computer(),
+      self: node?.nodeId,
+      since: window ? now - window.minutes * 60_000 : null,
       query: this.query(),
       sender: this.senderInForce(),
     };
-    const now = this.clock.now();
     return items
       .filter((j) => matches(j, filter))
       .sort(byBoard)
@@ -241,7 +266,7 @@ export class JobsPanel {
     const status = this.status();
     const node = this.computer();
     if (status === 'failed') {
-      return node !== 'all' && this.jobs.nodeFailed() !== null
+      return this.jobs.nodeFailed() !== null
         ? this.jobs.hasMoreNodeFailed()
         : this.jobs.hasMoreFailed();
     }
@@ -257,7 +282,7 @@ export class JobsPanel {
     const status = this.status();
     const node = this.computer();
     if (status === 'failed') {
-      const scoped = node !== 'all' ? this.jobs.nodeFailed() : null;
+      const scoped = this.jobs.nodeFailed();
       const shown = scoped ? scoped.length : this.jobs.failedItems().length;
       const total = scoped ? this.jobs.nodeFailedTotal() : this.jobs.failedTotal();
       return `${shown} of ${total} failed jobs shown`;
@@ -273,10 +298,12 @@ export class JobsPanel {
   constructor() {
     // The computer's own clients, for the Sent by filter's names (L2-063 AC4).
     this.clientTokens.load(true);
-    // Keep node-scoped server history in sync when older pages exist (L2-262 AC2).
+    // Keep the scoped server history in sync when older pages exist (L2-262 AC2, L2-264 AC3).
     effect(() => {
       const node = this.computer();
-      this.jobs.selectNode(node === 'all' ? null : node);
+      const within = this.windowInForce()?.minutes ?? null;
+      // Untracked: a reload refreshes the scope itself, so tracking its state would ask twice.
+      untracked(() => this.jobs.selectNode(node === 'all' ? null : node, within));
     });
     // Filters live in the URL so a reload or a shared link keeps them.
     effect(() => {
@@ -284,6 +311,7 @@ export class JobsPanel {
         status: this.status() === 'all' ? null : this.status(),
         kind: this.kind() === 'all' ? null : this.kind(),
         node: this.computer() === 'all' ? null : this.computer(),
+        within: this.windowInForce() ? this.within() : null,
         sender: this.sender() === 'all' ? null : this.sender(),
         q: this.query().trim() || null,
       };
@@ -301,7 +329,7 @@ export class JobsPanel {
     const status = this.status();
     const node = this.computer();
     if (status === 'failed') {
-      if (node !== 'all' && this.jobs.nodeFailed() !== null) this.jobs.loadMoreNodeFailed();
+      if (this.jobs.nodeFailed() !== null) this.jobs.loadMoreNodeFailed();
       else this.jobs.loadMoreFailed();
       return;
     }
@@ -313,6 +341,7 @@ export class JobsPanel {
     this.status.set('all');
     this.kind.set('all');
     this.computer.set('all');
+    this.within.set('any');
     this.sender.set('all');
     this.query.set('');
   }
@@ -324,6 +353,10 @@ export class JobsPanel {
 
 function asStatus(value: string | null): StatusFilter {
   return value && STATUSES.has(value) ? (value as StatusFilter) : 'all';
+}
+
+function asWindow(value: string | null): string {
+  return FAILED_WINDOWS.some((w) => String(w.minutes) === value) ? value! : 'any';
 }
 
 function asFilter(value: string | null): string {

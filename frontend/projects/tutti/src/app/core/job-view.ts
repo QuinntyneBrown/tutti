@@ -27,11 +27,25 @@ export interface JobFilter {
   /** A job kind, or `all`. */
   readonly kind: string;
   readonly query: string;
-  /** Which computer claimed it (L2-262): `all`, or a node id. */
+  /** Which computer claimed it (L2-262): `all`, a node id, or a group (L2-264): `others` or `local-only`. */
   readonly node?: string;
+  /** This computer's node id, to tell `others` apart. */
+  readonly self?: string | null;
+  /** Only jobs that ended at or after this time, in milliseconds (L2-264). */
+  readonly since?: number | null;
   /** Who sent it (L2-063 AC4): `all`, `app` for jobs queued in the Tutti app, or a client's id. */
   readonly sender?: string;
 }
+
+/** The Failed within choices (L2-264), in minutes. */
+export const FAILED_WINDOWS = [
+  { minutes: 15, label: '15 min' },
+  { minutes: 30, label: '30 min' },
+  { minutes: 60, label: 'hour' },
+  { minutes: 360, label: '6 hours' },
+  { minutes: 1440, label: '24 hours' },
+  { minutes: 10_080, label: '7 days' },
+] as const;
 
 export const JOB_KINDS = ['spec', 'design', 'implement', 'test', 'review', 'custom'] as const;
 
@@ -132,7 +146,14 @@ export function matches(job: JobSummary, filter: JobFilter): boolean {
   }
   if (filter.kind !== 'all' && job.kind !== filter.kind) return false;
   const node = filter.node ?? 'all';
-  if (node !== 'all' && job.node !== node) return false;
+  if (node === 'others') {
+    if (!job.node || job.node === filter.self) return false;
+  } else if (node === 'local-only') {
+    if (!job.localOnly) return false;
+  } else if (node !== 'all' && job.node !== node) {
+    return false;
+  }
+  if (filter.since != null && !(job.completedAt && Date.parse(job.completedAt) >= filter.since)) return false;
   const sender = filter.sender ?? 'all';
   if (sender === 'app' ? !!job.client : sender !== 'all' && job.client?.id !== sender) return false;
   const query = filter.query.trim().toLowerCase();

@@ -1,9 +1,10 @@
 // Acceptance Test
-// Traces to: L2-262 (AC1-AC4), L2-036, L2-109
+// Traces to: L2-262 (AC1-AC4), L2-264 (AC1-AC4), L2-036, L2-109
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Subject } from 'rxjs';
+import { Clock } from './core/clock';
 import { JobsStore } from './core/jobs-store';
 import { RealtimeEvents } from './core/realtime-events';
 import { buttonNamed, renderApp } from './testing/render-app';
@@ -90,7 +91,9 @@ describe('Job board Failed tab, Computer filter and Computers panel cleanup (L2-
     expect(select).not.toBeNull();
     expect([...select.options].map((o) => o.textContent?.trim())).toEqual([
       'all computers',
-      "Ada's MacBook Pro",
+      'this computer',
+      'this computer only jobs',
+      'other computers',
       "Kofi's ThinkPad",
       "Mira's Mac mini",
     ]);
@@ -172,5 +175,133 @@ describe('Job board Failed tab, Computer filter and Computers panel cleanup (L2-
     await app.jobs(JOBS);
     expect(app.el.querySelector('app-computers-panel a[href="/diagnostics"]')).toBeNull();
     expect(app.el.querySelector('app-computers-panel')?.textContent).not.toContain('Troubleshoot');
+  });
+});
+
+describe('Failed within and the computer groups (L2-264)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    document.body.replaceChildren();
+  });
+
+  const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
+  const failed = (jobId: string, minutes: number, over: object = {}) =>
+    job({ jobId, title: jobId, status: 'Failed', node: SELF_ID, createdAt: minutesAgo(minutes + 600), completedAt: minutesAgo(minutes), ...over });
+  const choose = (select: HTMLSelectElement, value: string) => {
+    select.value = value;
+    select.dispatchEvent(new Event('change'));
+  };
+  const windowSelect = (el: HTMLElement) => el.querySelector<HTMLSelectElement>('.job-filters__within select');
+
+  // AC1: only on the Failed tab, optional, in the URL, and jobs age out as time passes.
+  it('limits the Failed tab to a recent window and lets jobs age out', async () => {
+    const app = await renderApp('/jobs');
+    await app.node();
+    await app.jobs([failed('ten', 10), failed('twenty', 20), failed('ages', 5000)]);
+    expect(windowSelect(app.el)).toBeNull();
+
+    buttonNamed(app.el, 'Failed 3').click();
+    await app.stable();
+    const select = windowSelect(app.el)!;
+    expect(select.value).toBe('any');
+    expect([...select.options].map((o) => o.textContent?.trim())).toEqual([
+      'any time', 'last 15 min', 'last 30 min', 'last hour', 'last 6 hours', 'last 24 hours', 'last 7 days',
+    ]);
+    expect(app.all('.job-list__title')).toEqual(['ten', 'twenty', 'ages']);
+
+    choose(select, '30');
+    await app.stable();
+    expect(app.router.url).toBe('/jobs?status=failed&within=30');
+    expect(app.all('.job-list__title')).toEqual(['ten', 'twenty']);
+
+    TestBed.inject(Clock).now.set(Date.now() + 15 * 60_000);
+    await app.stable();
+    expect(app.all('.job-list__title')).toEqual(['ten']);
+
+    // Another tab has no window: neither in force nor in the URL.
+    buttonNamed(app.el, 'Done 3').click();
+    await app.stable();
+    expect(windowSelect(app.el)).toBeNull();
+    expect(app.router.url).toBe('/jobs?status=done');
+    expect(app.el.querySelectorAll('.job-list__item').length).toBe(3);
+  });
+
+  it('ignores a window in the URL that is not a choice', async () => {
+    const app = await renderApp('/jobs?status=failed&within=7');
+    await app.node();
+    await app.jobs([failed('ages', 5000)]);
+    expect(windowSelect(app.el)!.value).toBe('any');
+    expect(app.all('.job-list__title')).toEqual(['ages']);
+    expect(app.router.url).toBe('/jobs?status=failed');
+  });
+
+  // AC2, AC4
+  it('groups jobs by this computer, other computers and This computer only, and names them when nothing matches', async () => {
+    const app = await renderApp('/jobs?status=failed');
+    await app.node();
+    await app.peers([peer()]);
+    await app.jobs([
+      failed('here', 40),
+      failed('there', 50, { node: PEER_ID }),
+      failed('private', 60, { localOnly: true }),
+      failed('unclaimed', 70, { node: null }),
+    ]);
+    const computer = app.el.querySelector<HTMLSelectElement>('.job-filters__computer select')!;
+    const pick = async (value: string) => {
+      choose(computer, value);
+      await app.stable();
+      return app.all('.job-list__title');
+    };
+    expect(await pick(SELF_ID)).toEqual(['here', 'private']);
+    expect(await pick('local-only')).toEqual(['private']);
+    expect(await pick('others')).toEqual(['there']);
+    expect(app.router.url).toBe('/jobs?status=failed&node=others');
+
+    choose(windowSelect(app.el)!, '15');
+    await app.stable();
+    expect(app.text('.empty__text')).toBe('Nothing failed on other computers in the last 15 min.');
+    await pick('local-only');
+    expect(app.text('.empty__text')).toBe('Nothing failed marked This computer only in the last 15 min.');
+
+    buttonNamed(app.el, 'Clear filters').click();
+    await app.stable();
+    expect(app.router.url).toBe('/jobs');
+    expect(computer.value).toBe('all');
+    buttonNamed(app.el, 'Failed 4').click();
+    await app.stable();
+    expect(windowSelect(app.el)!.value).toBe('any');
+  });
+
+  // AC3
+  it('asks the server for the window and group when older jobs are not loaded', async () => {
+    const app = await renderApp('/jobs?status=failed&within=60');
+    await app.node();
+    for (const r of app.pending('/api/jobs')) {
+      const s = r.request.params.get('status');
+      r.flush({ items: s === 'active' ? [] : [failed('loaded', 5)], total: s === 'active' ? 0 : 90, nextCursor: s === 'failed' ? 'f1' : null });
+    }
+    await app.stable();
+    let [scoped, ...rest] = app.pending('/api/jobs');
+    expect(rest).toEqual([]);
+    expect(scoped.request.params.get('within')).toBe('60');
+    scoped.flush({ items: [failed('loaded', 5)], total: 2, nextCursor: 'w1' });
+    await app.stable();
+    expect(app.text('.jobs-panel__more-count')).toBe('1 of 2 failed jobs shown');
+
+    buttonNamed(app.el, 'Show more').click();
+    [scoped] = app.pending('/api/jobs');
+    expect(scoped.request.params.get('cursor')).toBe('w1');
+    expect(scoped.request.params.get('within')).toBe('60');
+    scoped.flush({ items: [failed('older', 50)], total: 2, nextCursor: null });
+    await app.stable();
+    expect(app.all('.job-list__title')).toEqual(['loaded', 'older']);
+
+    choose(app.el.querySelector<HTMLSelectElement>('.job-filters__computer select')!, 'others');
+    await app.stable();
+    const requests = app.pending('/api/jobs').map((r) => r.request.params);
+    expect(requests.map((p) => [p.get('status'), p.get('place'), p.get('node'), p.get('within')])).toEqual([
+      ['done', 'others', null, null],
+      ['failed', 'others', null, '60'],
+    ]);
   });
 });

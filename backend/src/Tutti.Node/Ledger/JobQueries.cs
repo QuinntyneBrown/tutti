@@ -8,7 +8,10 @@ namespace Tutti.Node.Ledger;
 
 /// <summary>Filters for listing jobs (L2-036). <see cref="Status"/> is a status name, <c>done</c> or <c>active</c>.</summary>
 /// <param name="Client">Only the jobs this client sent (L2-062): set for a client's request, never from the query string.</param>
-public sealed record JobQuery(string? Status = null, JobKind? Kind = null, Guid? Node = null, string? Text = null, int Limit = 50, string? Cursor = null, Guid? Client = null);
+/// <param name="WithinMinutes">Only the jobs that ended in the last this many minutes (L2-264).</param>
+/// <param name="Place"><see cref="JobQueries.Others"/> or <see cref="JobQueries.LocalOnly"/> (L2-264).</param>
+public sealed record JobQuery(string? Status = null, JobKind? Kind = null, Guid? Node = null, string? Text = null, int Limit = 50, string? Cursor = null, Guid? Client = null,
+    int? WithinMinutes = null, string? Place = null);
 
 /// <summary>A card on the board: the fields a list needs, without the prompt. <see cref="Repository"/> gives the row its <c>repo@ref</c>.</summary>
 public sealed record JobSummary(
@@ -33,9 +36,16 @@ public sealed record JobSummary(
 public sealed record JobPage(IReadOnlyList<JobSummary> Items, int Total, string? NextCursor);
 
 /// <summary>Reads the jobs read model with keyset (cursor) paging, newest first (L2-036 AC3).</summary>
-public sealed class JobQueries(NodeDatabase database)
+public sealed class JobQueries(NodeDatabase database, CurrentNode current, TimeProvider time)
 {
     public const int MaxLimit = 200;
+    public const int MaxWithinMinutes = 525_600; // a year
+
+    /// <summary>Jobs another computer claimed (L2-264 AC2).</summary>
+    public const string Others = "others";
+    /// <summary>Jobs submitted with This computer only (L2-260, L2-264 AC2).</summary>
+    public const string LocalOnly = "local-only";
+    public static readonly IReadOnlyList<string> Places = [Others, LocalOnly];
 
     public static readonly IReadOnlyDictionary<string, JobStatus[]> StatusGroups = new Dictionary<string, JobStatus[]>(StringComparer.OrdinalIgnoreCase)
     {
@@ -63,6 +73,14 @@ public sealed class JobQueries(NodeDatabase database)
         }
         if (query.Kind is { } kind) { where.Add("kind = $kind"); args.Add(("$kind", kind.ToString())); }
         if (query.Node is { } node) { where.Add("node_id = $node"); args.Add(("$node", node.ToString())); }
+        if (query.Place == Others) { where.Add("node_id IS NOT NULL AND node_id <> $self"); args.Add(("$self", current.Identity?.NodeId.ToString() ?? "")); }
+        if (query.Place == LocalOnly) where.Add("json_extract(state, '$.draft.localOnly') = 1");
+        if (query.WithinMinutes is { } within)
+        {
+            // Not updated_hlc: a later event, such as a callback attempt, moves that but not when the job ended.
+            where.Add("julianday(json_extract(state, '$.completedAt')) >= julianday($since)");
+            args.Add(("$since", time.GetUtcNow().AddMinutes(-within).UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", System.Globalization.CultureInfo.InvariantCulture)));
+        }
         if (query.Client is { } client) { where.Add("client_id = $client"); args.Add(("$client", client.ToString())); }
         if (!string.IsNullOrWhiteSpace(query.Text))
         {

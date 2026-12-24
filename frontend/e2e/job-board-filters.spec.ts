@@ -1,5 +1,5 @@
 // Acceptance Test
-// Traces to: L2-262 (AC1-AC5), L2-036, L2-055, L2-056, L2-109
+// Traces to: L2-262 (AC1-AC5), L2-264 (AC1, AC2, AC4, AC5), L2-036, L2-055, L2-056, L2-109
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { stubApi } from './stub-api';
@@ -150,6 +150,78 @@ test.describe('Job board Failed tab, Computer filter and Computers panel cleanup
             .filter((v) => v.impact === 'serious' || v.impact === 'critical')
             .map((v) => v.id),
         ).toEqual([]);
+      });
+    }
+  }
+});
+
+test.describe('Failed within and the computer groups (L2-264)', () => {
+  const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
+  const failed = (jobId: string, title: string, minutes: number, over: object = {}) =>
+    job({ jobId, title, status: 'Failed', node: SELF_ID, createdAt: minutesAgo(minutes + 60), completedAt: minutesAgo(minutes), ...over });
+  const jobs = () => [
+    failed('w1', 'Here ten minutes ago', 10),
+    failed('w2', 'There twenty minutes ago', 20, { node: PEER_ID }),
+    failed('w3', 'Private two hours ago', 120, { localOnly: true }),
+    failed('w4', 'There last month', 43_200, { node: PEER_ID }),
+  ];
+
+  // AC1, AC2, AC4
+  test('narrows failures by window and computer group, keeps them across job detail, and clears them', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await stubApi(page, { jobs: jobs() });
+    await page.goto('/jobs?status=failed');
+    const titles = page.locator('.job-list__title');
+    await expect(titles).toHaveCount(4);
+    const within = page.getByRole('combobox', { name: 'Failed within', exact: true });
+    const computer = page.getByRole('combobox', { name: 'Computer', exact: true });
+
+    await within.selectOption({ label: 'last 30 min' });
+    await expect(titles).toHaveText(['Here ten minutes ago', 'There twenty minutes ago']);
+    await computer.selectOption({ label: 'other computers' });
+    await expect(titles).toHaveText(['There twenty minutes ago']);
+    await expect(page).toHaveURL(/\/jobs\?status=failed&within=30&node=others$/);
+
+    await page.locator('.job-list__row').first().click();
+    await expect(page).toHaveURL(/\/jobs\/w2\?status=failed&within=30&node=others$/);
+    await page.locator('a.page-layout__back').click();
+    await expect(within).toHaveValue('30');
+    await expect(computer).toHaveValue('others');
+    await expect(titles).toHaveText(['There twenty minutes ago']);
+
+    await within.selectOption({ label: 'last 15 min' });
+    await expect(page.locator('.empty__text')).toHaveText('Nothing failed on other computers in the last 15 min.');
+    await computer.selectOption({ label: 'this computer only jobs' });
+    await within.selectOption({ label: 'last 6 hours' });
+    await expect(titles).toHaveText(['Private two hours ago']);
+
+    await within.selectOption({ label: 'last 15 min' });
+    await page.getByRole('button', { name: 'Clear filters' }).click();
+    await expect(page).toHaveURL(/\/jobs$/);
+    await expect(within).toHaveCount(0);
+  });
+
+  // AC5
+  for (const scheme of ['dark', 'light'] as const) {
+    for (const width of [320, 1280] as const) {
+      test(`the filters fit and stay accessible at ${width} px (${scheme})`, async ({ page }, info) => {
+        await page.emulateMedia({ colorScheme: scheme });
+        await page.setViewportSize({ width, height: 850 });
+        const client = { id: '0f8c1c1e-0000-4000-8000-000000000002', name: 'Release bot', kind: 'cli' as const };
+        await stubApi(page, { jobs: [...jobs(), failed('w5', 'From a client', 5, { client })] });
+        await page.goto('/jobs?status=failed&node=local-only&within=360');
+        await expect(page.locator('.job-list__title')).toHaveText(['Private two hours ago']);
+
+        const within = page.getByRole('combobox', { name: 'Failed within', exact: true });
+        await page.getByRole('combobox', { name: 'Computer', exact: true }).focus();
+        await page.keyboard.press('Tab');
+        await expect(within).toBeFocused();
+
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        expect(overflow).toBeLessThanOrEqual(1);
+        const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+        expect(results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id)).toEqual([]);
+        await page.locator('section', { has: page.locator('#jobs-title') }).screenshot({ path: info.outputPath('filters.png') });
       });
     }
   }

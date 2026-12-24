@@ -149,7 +149,7 @@ describe('Factory page', () => {
       const kinds = [...app.el.querySelectorAll('.job-filters__kind select option')].map((o) => o.textContent?.trim());
       expect(kinds).toEqual(['all kinds', 'spec', 'design', 'implement', 'test', 'review', 'custom']);
       const computers = [...app.el.querySelectorAll('.job-filters__computer select option')].map((o) => o.textContent?.trim());
-      expect(computers).toEqual(['all computers', "Ada's MacBook Pro", 'node 22222222']);
+      expect(computers).toEqual(['all computers', 'this computer', 'this computer only jobs', 'other computers', 'node 22222222']);
     });
 
     // L2-036 AC1: running rows show the computer and a timer that updates every second.

@@ -26,6 +26,8 @@
         "empty",
         "failed",
         "computer-no-results",
+        "failed-window",
+        "failed-window-no-results",
         "clients",
         "sender-no-results",
         "no-results",
@@ -52,7 +54,8 @@
         "L2-068",
         "L2-069",
         "L2-074",
-        "L2-262"
+        "L2-262",
+        "L2-264"
       ]
     },
     {

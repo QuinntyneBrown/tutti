@@ -1,0 +1,40 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — Filter failures by window and computer group — Job board
+
+actor Owner
+box "Frontend (Angular)" #EEF4FF
+  participant JobsPanel as P
+  participant JobsStore as J
+  participant Router as R
+end box
+box "Backend (Tutti.Node)" #F4FBF7
+  participant JobEndpoints as API
+  participant JobQueries as Q
+end box
+
+Owner -> P: Failed within = last 30 min (L2-264 AC1)
+Owner -> P: Computer = other computers (L2-264 AC2)
+P -> R: navigate ?status=failed&node=others&within=30 (replaceUrl)
+P -> J: selectNode("others", 30)
+alt older failed or done jobs are not loaded (L2-264 AC3)
+  J -> API: GET /api/jobs?status=done&place=others
+  API --> J: nodeDone, total, cursor
+  J -> API: GET /api/jobs?status=failed&place=others&within=30
+  API -> Q: List(failed, Place=others, WithinMinutes=30)
+  Q -> Q: completedAt >= now - 30 min\nnode set and not this node
+  Q --> API: JobPage
+  API --> J: nodeFailed, total, cursor
+end
+loop every second
+  P -> P: matches(completedAt >= now - 30 min)
+  P -> Owner: jobs that aged out leave the list
+end
+alt nothing matches (L2-264 AC4)
+  P -> Owner: "Nothing failed on other computers in the last 30 min." + Clear filters
+end
+@enduml

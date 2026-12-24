@@ -224,7 +224,13 @@ export async function stubApi(
     if (path === '/api/jobs') {
       const status = url.searchParams.get('status');
       const node = url.searchParams.get('node');
-      const scoped = node ? jobs.filter((j) => j.node === node) : jobs;
+      const place = url.searchParams.get('place');
+      const within = Number(url.searchParams.get('within'));
+      const scoped = jobs
+        .filter((j) => !node || j.node === node)
+        .filter((j) => place !== 'others' || (!!j.node && j.node !== SELF_ID))
+        .filter((j) => place !== 'local-only' || j.localOnly)
+        .filter((j) => !within || Date.parse(j.completedAt ?? '') >= Date.now() - within * 60_000);
       const items =
         status === 'failed'
           ? scoped.filter((j) => j.status === 'Failed')

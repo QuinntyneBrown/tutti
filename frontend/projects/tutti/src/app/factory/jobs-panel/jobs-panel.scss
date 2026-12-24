@@ -37,6 +37,11 @@
   }
 }
 
+// L2-264: "Failed within" stays on one line.
+.job-filters__within {
+  white-space: nowrap;
+}
+
 .job-filters__kind-label {
   position: absolute;
   inline-size: 1px;

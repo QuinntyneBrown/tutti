@@ -121,6 +121,8 @@ tc "$TUTTI_URL/api/jobs?status=active&limit=20"
 | `status` | `active` (Blocked, Queued, Running), `done` (Succeeded, Failed, Cancelled), or one status in lower case |
 | `kind` | One [kind](#the-job-draft) |
 | `q` | Words in the title |
+| `within` | Only jobs that ended in the last this many minutes, 1 to 525600 |
+| `place` | `others` for jobs another computer took, or `local-only` for jobs sent with `localOnly: true` |
 | `limit` | 1 to 200; 50 if left out |
 | `cursor` | The `nextCursor` of the page before. The last page has none. |
 

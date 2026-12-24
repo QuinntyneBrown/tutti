@@ -1,6 +1,6 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { EMPTY, expand, filter, forkJoin, reduce } from 'rxjs';
+import { EMPTY, expand, filter, forkJoin, of, reduce } from 'rxjs';
 import { RealtimeEvents } from './realtime-events';
 
 export type JobStatus = 'Blocked' | 'Queued' | 'Running' | 'Succeeded' | 'Failed' | 'Cancelled';
@@ -66,12 +66,22 @@ const ACTIVE_PAGE = 200;
 const ACTIVE_MAX_PAGES = 25;
 const DONE_RELOAD_LIMIT = 200;
 
+/** Computer groups the server filters by with `place` (L2-264); any other choice is a node id. */
+const PLACES = new Set(['others', 'local-only']);
+
+/** What the loaded history is narrowed to: a computer or group, and for failed jobs a window in minutes (L2-264). */
+interface Scope {
+  readonly node: string | null;
+  readonly within: number | null;
+}
+
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * The jobs list (L2-036, L2-262): every active job, plus the newest done and failed jobs, 50 at a
  * time (AC3, L2-262 AC1). When a specific computer is filtered and unloaded server pages exist,
- * loads node-scoped done and failed pages (L2-262 AC2). Reloads whenever the `jobs` scope changes
+ * loads node-scoped done and failed pages (L2-262 AC2); a computer group or a Failed within window
+ * does the same (L2-264 AC3). Reloads whenever the `jobs` scope changes
  * (L2-034), keeping as many jobs as were already shown.
  */
 @Injectable({ providedIn: 'root' })
@@ -82,7 +92,7 @@ export class JobsStore {
   private readonly doneCursor = signal<string | null>(null);
   private readonly failed = signal<JobSummary[]>([]);
   private readonly failedCursor = signal<string | null>(null);
-  private readonly scopedNode = signal<string | null>(null);
+  private readonly scope = signal<Scope | null>(null);
   private readonly nodeDoneCursor = signal<string | null>(null);
   private readonly nodeFailedCursor = signal<string | null>(null);
   private generation = 0;
@@ -129,8 +139,8 @@ export class JobsStore {
         this.failedTotal.set(failed.total);
         this.total.set(active.total + done.total);
         this.state.set('ready');
-        const scoped = this.scopedNode();
-        if (scoped && (this.hasMoreDone() || this.hasMoreFailed())) {
+        const scoped = this.scope();
+        if (scoped && this.hasUnloaded(scoped)) {
           this.fetchNodeScope(scoped, true);
         } else {
           this.clearNodeScopeData();
@@ -140,20 +150,28 @@ export class JobsStore {
     });
   }
 
-  /** Selects a computer for node-scoped history when unloaded server pages exist (L2-262 AC2). */
-  selectNode(nodeId: string | null): void {
-    const valid = nodeId && GUID.test(nodeId) ? nodeId : null;
-    if (valid === this.scopedNode()) {
-      if (valid && (this.hasMoreDone() || this.hasMoreFailed()) && this.nodeDone() === null && this.nodeFailed() === null) {
-        this.fetchNodeScope(valid, false);
+  /**
+   * Narrows the history to a computer or group, and failed jobs to the last `within` minutes, when
+   * unloaded server pages exist (L2-262 AC2, L2-264 AC3).
+   */
+  selectNode(node: string | null, within: number | null = null): void {
+    const valid = node && (PLACES.has(node) || GUID.test(node)) ? node : null;
+    const scope: Scope | null = valid || within ? { node: valid, within } : null;
+    const before = this.scope();
+    if (scope?.node === before?.node && scope?.within === before?.within) {
+      if (scope && this.hasUnloaded(scope) && this.nodeDone() === null && this.nodeFailed() === null) {
+        this.fetchNodeScope(scope, false);
       }
       return;
     }
-    this.scopedNode.set(valid);
+    this.scope.set(scope);
     this.clearNodeScopeData();
-    if (valid && (this.hasMoreDone() || this.hasMoreFailed())) {
-      this.fetchNodeScope(valid, false);
-    }
+    if (scope && this.hasUnloaded(scope)) this.fetchNodeScope(scope, false);
+  }
+
+  /** A window narrows failed jobs only, so more done jobs matter only when a computer is chosen. */
+  private hasUnloaded(scope: Scope): boolean {
+    return this.hasMoreFailed() || (scope.node !== null && this.hasMoreDone());
   }
 
   loadMoreDone(): void {
@@ -183,11 +201,11 @@ export class JobsStore {
   }
 
   loadMoreNodeDone(): void {
-    const node = this.scopedNode();
+    const scope = this.scope();
     const cursor = this.nodeDoneCursor();
-    if (!node || cursor === null) return;
+    if (!scope || cursor === null) return;
     const generation = this.nodeGeneration;
-    this.page('done', DONE_PAGE, cursor, node).subscribe({
+    this.page('done', DONE_PAGE, cursor, scope).subscribe({
       next: (more) => {
         if (generation !== this.nodeGeneration) return;
         const current = this.nodeDone() ?? [];
@@ -200,11 +218,11 @@ export class JobsStore {
   }
 
   loadMoreNodeFailed(): void {
-    const node = this.scopedNode();
+    const scope = this.scope();
     const cursor = this.nodeFailedCursor();
-    if (!node || cursor === null) return;
+    if (!scope || cursor === null) return;
     const generation = this.nodeGeneration;
-    this.page('failed', DONE_PAGE, cursor, node).subscribe({
+    this.page('failed', DONE_PAGE, cursor, scope).subscribe({
       next: (more) => {
         if (generation !== this.nodeGeneration) return;
         const current = this.nodeFailed() ?? [];
@@ -226,16 +244,17 @@ export class JobsStore {
     this.nodeFailedTotal.set(0);
   }
 
-  private fetchNodeScope(nodeId: string, preserveShown: boolean): void {
+  private fetchNodeScope(scope: Scope, preserveShown: boolean): void {
     const generation = ++this.nodeGeneration;
     const doneLimit = preserveShown ? Math.min(DONE_RELOAD_LIMIT, Math.max(DONE_PAGE, this.nodeDone()?.length ?? 0)) : DONE_PAGE;
     const failedLimit = preserveShown ? Math.min(DONE_RELOAD_LIMIT, Math.max(DONE_PAGE, this.nodeFailed()?.length ?? 0)) : DONE_PAGE;
-    forkJoin([this.page('done', doneLimit, undefined, nodeId), this.page('failed', failedLimit, undefined, nodeId)]).subscribe({
+    const done = scope.node ? this.page('done', doneLimit, undefined, scope) : of(null);
+    forkJoin([done, this.page('failed', failedLimit, undefined, scope)]).subscribe({
       next: ([done, failed]) => {
         if (generation !== this.nodeGeneration) return;
-        this.nodeDone.set(done.items);
-        this.nodeDoneCursor.set(done.nextCursor ?? null);
-        this.nodeDoneTotal.set(done.total);
+        this.nodeDone.set(done?.items ?? null);
+        this.nodeDoneCursor.set(done?.nextCursor ?? null);
+        this.nodeDoneTotal.set(done?.total ?? 0);
         this.nodeFailed.set(failed.items);
         this.nodeFailedCursor.set(failed.nextCursor ?? null);
         this.nodeFailedTotal.set(failed.total);
@@ -253,10 +272,11 @@ export class JobsStore {
     );
   }
 
-  private page(status: 'active' | 'done' | 'failed', limit: number, cursor?: string, node?: string) {
+  private page(status: 'active' | 'done' | 'failed', limit: number, cursor?: string, scope?: Scope) {
     const params: Record<string, string | number> = { status, limit };
     if (cursor) params['cursor'] = cursor;
-    if (node) params['node'] = node;
+    if (scope?.node) params[PLACES.has(scope.node) ? 'place' : 'node'] = scope.node;
+    if (scope?.within && status === 'failed') params['within'] = scope.within;
     return this.http.get<JobPage>('/api/jobs', { params });
   }
 }
