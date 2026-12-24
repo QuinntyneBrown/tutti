@@ -71,6 +71,18 @@ The owner used to download every accepted patch and apply it by hand before late
 
 ![Merge an accepted change](diagrams/sequence-merge.png)
 
+## Release reviews automatically
+
+One stop late in the evening used to cost the whole night ([L2-277](../../../specs/L2.md#l2-277-release-reviews-automatically)).
+
+- `check.because` says why a task is held: `final`, `rounds`, `repeated`, `cancelled` or `rejected`. Tasks held before this version have none and wait for the owner.
+- A round is worked out from the attempt number, so nothing has to be counted or restored.
+- The comparison of two reasons is by words, without an agent. A reviewer who words the same objection quite differently gets past it, and the allowed rounds then end the item.
+- A list with held tasks keeps the stage `Auditing` while others run. `held` lists them apart, and approving works in that stage too.
+- A final verification that rejects the result is held even with rounds left. Running it again on the same commit would change nothing.
+
+![A review objects during an unattended run](diagrams/sequence-release.png)
+
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |
@@ -78,6 +90,7 @@ The owner used to download every accepted patch and apply it by hand before late
 | [L2-093](../../../specs/L2.md#l2-093-jobs-from-workflow-tasks) | [L1-026](../../../specs/L1.md#l1-026-workflows) | The owner shall be able to mark a job as a task generator, turn its structured task list into follow-up jobs and follow the results in the same workflow. |
 | [L2-113](../../../specs/L2.md#l2-113-github-publication-checkpoints) | [L1-026](../../../specs/L1.md#l1-026-workflows) | The Software Development workflow shall instruct each agent to push ready changes to GitHub regularly and require a record of the remote revision and checks before accepting a job. |
 | [L2-278](../../../specs/L2.md#l2-278-merge-accepted-changes) | [L1-032](../../../specs/L1.md#l1-032-unattended-workflows) | An accepted change is merged by a job of its own before dependent issues start. |
+| [L2-277](../../../specs/L2.md#l2-277-release-reviews-automatically) | [L1-032](../../../specs/L1.md#l1-032-unattended-workflows) | Stops that the owner allowed beforehand are released and recorded. |
 
 ## Diagrams
 

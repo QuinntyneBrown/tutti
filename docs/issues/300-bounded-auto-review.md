@@ -1,6 +1,6 @@
 # 300 — Release review holds automatically within limits
 
-**Status:** Open · **Type:** Slice · **Journey:** J24 · **Effort:** 2 days
+**Status:** Completed · **Type:** Slice · **Journey:** J24 · **Effort:** 2 days
 
 ## Goal
 
@@ -8,13 +8,13 @@ Parallel Epics keeps correcting rejected work overnight and reaches its final ve
 
 ## Requirements
 
-- To be added (L2-NNN)
+- [L2-277](../specs/L2.md#l2-277-release-reviews-automatically) — Release reviews automatically
 - [L2-093](../specs/L2.md#l2-093-jobs-from-workflow-tasks) — Jobs from workflow tasks
 - [L2-113](../specs/L2.md#l2-113-github-publication-checkpoints) — GitHub publication checkpoints
 
 ## Design
 
-- [Generated jobs](../detailed-designs/workflows/generated-jobs/README.md) — to be updated
+- [Generated jobs](../detailed-designs/workflows/generated-jobs/README.md)
 
 ## Acceptance criteria
 
@@ -28,14 +28,14 @@ Parallel Epics keeps correcting rejected work overnight and reaches its final ve
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI)
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI)
+- [x] 4. HTML mocks match the design (UI)
+- [x] 5. Design system updated (UI) — N/A — uses the existing checkbox, select and inline message
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
@@ -46,3 +46,9 @@ What the code does today, read at `484e950` (0.1.215):
 
 - `IssueReview` sets `Hold` after every third attempt (`AttemptsPerRound = 3`), on any rejected verification and always on the final verification. Each one waits for **Review tasks**, however late it is.
 - Final verification should be released automatically only when slice 301 has integrated the accepted work.
+
+## Result
+
+Shipped as [L2-277](../specs/L2.md#l2-277-release-reviews-automatically).
+
+- Magic Patterns: [Unattended runs · 291](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=pdbjPRvVXwXFV5JLTj5nuF), states options and release-held.

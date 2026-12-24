@@ -384,7 +384,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 297 | [Continue an interrupted attempt where it stopped](297-resume-interrupted-attempts.md) | Slice | Completed |
 | 298 | [Resume a failed workflow from the step that failed](298-resume-failed-run.md) | Slice | Completed |
 | 299 | [Choose what happens when a step fails](299-step-failure-policy.md) | Slice | Open |
-| 300 | [Release review holds automatically within limits](300-bounded-auto-review.md) | Slice | Open |
+| 300 | [Release review holds automatically within limits](300-bounded-auto-review.md) | Slice | Completed |
 | 301 | [Integrate accepted changes automatically](301-integrate-accepted-changes.md) | Slice | Completed |
 | 302 | [Finish running jobs before an upgrade restarts the node](302-drain-before-upgrade.md) | Slice | Completed |
 | 303 | [Keep the computer awake while work remains](303-keep-computer-awake.md) | Slice | Completed |

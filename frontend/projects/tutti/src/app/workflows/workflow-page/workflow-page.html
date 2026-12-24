@@ -289,7 +289,7 @@
       <app-workflow-loop-status [schedule]="schedule" (stopped)="load(true)" />
     }
     @if (run(); as current) {
-      <app-workflow-notices [runId]="current.id" [revision]="current" (changed)="load(true)" />
+      <app-workflow-notices [runId]="current.id" [revision]="current" (changed)="load(true)" (review)="review()" />
       @for (sub of pausedSubRuns(); track sub.cardId) {
         <section
           class="workflow-subrun-alert"

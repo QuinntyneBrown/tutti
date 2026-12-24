@@ -10,7 +10,7 @@ namespace Tutti.Node.Workflows;
 
 /// <summary>Processes task lists on the computer that started the workflow, independently of the browser (L2-093).</summary>
 public sealed class WorkflowTasks(WorkflowTaskStore store, WorkflowStore runs, LedgerStore jobs, LocalLedger ledger,
-    CurrentFactory factory, IssueReview reviews, ILogger<WorkflowTasks> logger)
+    CurrentFactory factory, IssueReview reviews, TimeProvider time, ILogger<WorkflowTasks> logger)
 {
     public static readonly JobOutputSpec Output = new()
     {
@@ -184,6 +184,8 @@ public sealed class WorkflowTasks(WorkflowTaskStore store, WorkflowStore runs, L
                 var tasks = Read(parent.Result?.Output, parent.Draft.Prompt);
                 if (tasks is null) store.Transition(batch, "Failed");
                 else if (tasks.Length == 0) store.Transition(batch, "Empty");
+                else if (mode == "review" && PolicyOf(runId).Release?.First == true)
+                    Queue(member, parent, Released(batch, "policy"), tasks, runId); // L2-277
                 else if (mode == "review") store.Transition(batch, "Review", tasks);
                 else Queue(member, parent, batch, tasks, runId);
             }
@@ -200,6 +202,8 @@ public sealed class WorkflowTasks(WorkflowTaskStore store, WorkflowStore runs, L
         var batch = store.ForRun(id, cardId).SingleOrDefault();
         if (batch is null) return false;
         if (batch.State == (approve ? "Queued" : "Dismissed")) return true;
+        if (approve && batch.State == "Auditing" && batch.Tasks.Any(t => t.Check!.Hold) && jobs.GetJob(batch.ParentId) is { } planner)
+            reviews.Advance(member, planner, batch, PolicyOf(id), approve: true); // Other tasks go on meanwhile (L2-277 AC3).
         if (approve && batch.State is "Auditing" or "Verified") return true;
         if (!approve && batch.State == "Cancelled") return true;
         if (batch.State != "Review") throw new WorkflowException("These tasks are not awaiting review.", conflict: true);
@@ -207,10 +211,13 @@ public sealed class WorkflowTasks(WorkflowTaskStore store, WorkflowStore runs, L
             store.Transition(batch, "Cancelled", batch.Tasks.Where(t => t.JobId is not null).ToArray());
         else if (!approve) store.Transition(batch, "Dismissed");
         else if (jobs.GetJob(batch.ParentId) is { Status: JobStatus.Succeeded } parent)
-            Queue(member, parent, batch, batch.Tasks, id);
+            Queue(member, parent, batch.Tasks.Any(t => t.Check!= null && t.JobId is not null) ? batch : Released(batch, "owner"), batch.Tasks, id);
         else throw new WorkflowException("The parent job is unavailable.", conflict: true);
         return true;
     }
+
+    private WorkflowTaskBatch Released(WorkflowTaskBatch batch, string by) =>
+        batch with { Releases = [.. batch.Releases ?? [], new("first", by, time.GetUtcNow())] };
 
     private WorkflowPolicy PolicyOf(Guid runId) => runs.Get(runId)?.Definition.Unattended ?? new();
 

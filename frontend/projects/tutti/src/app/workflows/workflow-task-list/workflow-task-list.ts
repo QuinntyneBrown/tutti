@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  computed,
   inject,
   input,
   output,
@@ -28,10 +29,22 @@ export class WorkflowTaskList {
   readonly loop = input(false);
   readonly changed = output<void>();
   protected readonly busy = signal<'approve' | 'dismiss' | undefined>(undefined);
+  /** What started without the owner's approval, by the workflow's settings (L2-277). */
+  protected readonly automatic = computed(() => {
+    const released = (this.batch().releases ?? []).filter((r) => r.by === 'policy');
+    const rounds = released.filter((r) => r.what === 'round').length;
+    return [
+      released.some((r) => r.what === 'first') && 'first task list',
+      rounds && `${rounds} correction ${rounds === 1 ? 'round' : 'rounds'}`,
+      released.some((r) => r.what === 'final') && 'final verification',
+    ]
+      .filter(Boolean)
+      .join(', ');
+  });
   protected readonly error = signal('');
 
   protected decide(action: 'approve' | 'dismiss'): void {
-    if (this.busy() || this.batch().state !== 'Review') return;
+    if (this.busy() || (this.batch().state !== 'Review' && !this.batch().held)) return;
     this.error.set('');
     this.busy.set(action);
     const path =

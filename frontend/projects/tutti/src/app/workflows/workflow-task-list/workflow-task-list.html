@@ -1,26 +1,29 @@
 @let list = batch();
 @let review = list.state === 'Review';
-@let count = list.tasks.length;
+@let waiting = review ? list.tasks : (list.held ?? []);
+@let count = waiting.length || list.tasks.length;
 <section class="workflow-tasks" [attr.aria-labelledby]="'tasks-' + list.cardId">
   <div class="workflow-tasks__head">
     <h2
       [id]="'tasks-' + list.cardId"
       class="workflow-tasks__title"
       tabindex="-1"
-      [attr.data-review]="review ? '' : null"
+      [attr.data-review]="waiting.length ? '' : null"
     >
       <tutti-icon name="workflow" />Tasks from {{ loop() ? 'Loop' : 'Job' }} {{ list.cardId }}
     </h2>
-    @if (review) {
+    @if (waiting.length) {
       <div class="workflow-tasks__actions">
-        <button
-          tutti-button
-          [disabled]="!!busy()"
-          [busy]="busy() === 'dismiss'"
-          (click)="decide('dismiss')"
-        >
-          Dismiss
-        </button>
+        @if (review) {
+          <button
+            tutti-button
+            [disabled]="!!busy()"
+            [busy]="busy() === 'dismiss'"
+            (click)="decide('dismiss')"
+          >
+            Dismiss
+          </button>
+        }
         <button
           tutti-button
           variant="primary"
@@ -39,19 +42,17 @@
       <span class="workflow-tasks__muted">{{ count }} {{ count === 1 ? 'task' : 'tasks' }}</span>
     }
   </div>
+  @if (error()) {
+    <p class="workflow-tasks__error" role="alert">{{ error() }}</p>
+  }
+  @for (task of waiting; track $index) {
+    <div class="workflow-tasks__entry">
+      <strong>{{ task.title }}</strong>
+      <span class="workflow-tasks__muted">{{ task.kind }}</span>
+      <p class="workflow-tasks__prompt">{{ task.prompt }}</p>
+    </div>
+  }
   @switch (list.state) {
-    @case ('Review') {
-      @if (error()) {
-        <p class="workflow-tasks__error" role="alert">{{ error() }}</p>
-      }
-      @for (task of list.tasks; track $index) {
-        <div class="workflow-tasks__entry">
-          <strong>{{ task.title }}</strong>
-          <span class="workflow-tasks__muted">{{ task.kind }}</span>
-          <p class="workflow-tasks__prompt">{{ task.prompt }}</p>
-        </div>
-      }
-    }
     @case ('Queued') {
       @for (task of list.tasks; track task.jobId) {
         <a class="workflow-tasks__entry workflow-tasks__link" [routerLink]="['/jobs', task.jobId]">
@@ -84,5 +85,8 @@
         details.
       </p>
     }
+  }
+  @if (automatic(); as released) {
+    <p class="workflow-tasks__muted">Released automatically: {{ released }}</p>
   }
 </section>

@@ -291,6 +291,8 @@ public sealed class NodeDatabase(IAppDataPaths paths) : IDisposable
         """,
         // L2-275: which job replaced which when the owner resumed a run.
         "ALTER TABLE workflow_runs ADD COLUMN resumes TEXT NULL;",
+        // L2-277: who released held tasks, and when.
+        "ALTER TABLE workflow_generators ADD COLUMN releases TEXT NOT NULL DEFAULT '[]';",
     ];
 
     public SqliteConnection Open()

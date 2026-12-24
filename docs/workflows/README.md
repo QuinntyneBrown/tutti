@@ -102,6 +102,8 @@ Review each job's JSON output for its `checkpoints` array. Each record contains 
 
 To merge accepted changes automatically, open **Unattended run** in the draft and choose **Merge into the target branch** before you start. Workers then need `git:publish`. Each accepted change gets a job that applies it to the latest commit, runs the project’s checks and pushes. A conflict or failed check goes back to the implementer. Dependent issues start after the merge, from a checkout that contains it. In step 8 only the final verification is left to release.
 
+To leave a run alone overnight, also allow **First task list**, some **Extra correction rounds** and **Final verification** there. A task that is rejected twice for the same reason still waits for you, and so does a final verification that rejects the result. Other tasks go on.
+
 The run survives a restart of the origin. The job and artifact history includes prior attempts. In the run API, `taskLists[].stage` tracks progress, `tasks[].check` records the step, attempt and outcome, and `history` retains issued jobs during review. An accepted review points to its implementation under `check.submission`. A worker reporting success alone does not certify the issue. Costs include a separate agent job for each review and any corrections. Runs use the worker’s configured timeout per job.
 
 The downloadable file includes the [planner source](parallel-epics.mjs). After editing it, run `node docs/workflows/parallel-epics.mjs` and `node --test tests/parallel-epics.test.mjs` from the repository root.

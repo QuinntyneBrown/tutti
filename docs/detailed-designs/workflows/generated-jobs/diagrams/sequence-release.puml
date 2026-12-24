@@ -1,0 +1,27 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — A review objects during an unattended run
+
+participant "Review job" as J
+participant "IssueReview" as I
+participant "WorkflowPolicy" as P
+participant "WorkflowTaskStore" as S
+J --> I : redo, reason
+I -> I : new attempt with the reason
+alt same reason as last time
+  I -> S : hold (repeated)
+else third try of a round
+  I -> P : another round allowed?
+  alt yes
+    I -> S : release recorded, by policy
+  else no
+    I -> S : hold (rounds)
+  end
+end
+I -> S : other tasks go on
+S --> S : notice "needs you" for held tasks
+@enduml

@@ -14,6 +14,9 @@ public sealed record WorkflowNotice(string Kind)
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int Others { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Cause { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int Attempts { get; init; }
+    /// <summary>What was said about it, and whether other work goes on.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Text { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Busy { get; init; }
     /// <summary>The branch that changes are merged into, how many are there, and how many there will be.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Branch { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int Done { get; init; }
@@ -39,6 +42,10 @@ public sealed class WorkflowNotices(WorkflowStore store, WorkflowTaskStore tasks
         // L2-271
         notices.AddRange(waiting.Where(w => w.Reason is JobWaiting.AgentLimit or JobWaiting.AgentSignedOut).GroupBy(w => (w.Reason, w.Agent))
             .Select(g => new WorkflowNotice(g.Key.Reason) { Agent = g.Key.Agent, Until = g.Min(w => w.Until), Jobs = g.Count() }));
+        // L2-277: a first list or a final check that waits is part of the plan, and the page shows it as a review.
+        foreach (var held in tasks.ForRun(id).Where(b => b.State is "Auditing" or "Review").SelectMany(b => b.Tasks)
+            .Where(t => t is { JobId: null, Check: { Hold: true, Because: not (null or HoldReasons.First or HoldReasons.Final) } }))
+            notices.Add(new("held") { Step = held.Title, Cause = held.Check!.Because, Text = held.Check.Reason, Busy = run.TaskLists!.Any(b => b.Stage == "Auditing") });
         // L2-278
         if (run.Definition.Unattended?.Integrate == true)
             foreach (var batch in tasks.ForRun(id).Where(b => b.State is "Auditing" or "Review"))

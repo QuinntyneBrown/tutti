@@ -62,6 +62,8 @@ export interface WorkflowSubRun {
 export interface WorkflowPolicy {
   /** Merge each accepted change into the target branch (L2-278). */
   integrate?: boolean;
+  /** What starts without the owner's approval (L2-277). */
+  release?: { first?: boolean; rounds?: number; final?: boolean };
 }
 export interface WorkflowDefinition {
   unattended?: WorkflowPolicy;
@@ -85,6 +87,9 @@ export interface WorkflowTaskBatch {
   cardId: number;
   state: 'Waiting' | 'Review' | 'Queued' | 'Empty' | 'Dismissed' | 'Failed' | 'Cancelled';
   tasks: { title: string; kind: string; prompt: string; jobId?: string; status?: JobStatus; check?: { outcome?: string; commit?: string } }[];
+  /** Tasks that need the owner while others go on. */
+  held?: WorkflowTaskBatch['tasks'];
+  releases?: { what: 'first' | 'round' | 'final'; by: 'owner' | 'policy'; at: string; task?: string }[];
 }
 export interface WorkflowRun {
   hasPendingWork?: boolean;
@@ -112,6 +117,13 @@ export const MAX_NESTING_DEPTH = 4;
 export const MAX_TOTAL_CARDS = 128;
 export const CARD_WIDTH = 208;
 export const CARD_HEIGHT = 104;
+
+/** Whether a job of the workflow creates a list that waits for the owner's approval. */
+export function heldLists(cards: WorkflowCard[]): boolean {
+  return cards.some((c) =>
+    c.workflow ? !c.workflow.unattended && heldLists(c.workflow.cards) : c.generation === 'review',
+  );
+}
 
 /** Whether a job of the workflow creates a list whose changes are reviewed. */
 export function reviewedLists(cards: WorkflowCard[]): boolean {

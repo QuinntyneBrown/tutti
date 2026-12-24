@@ -7,14 +7,18 @@ namespace Tutti.Node.Workflows;
 
 public sealed record WorkflowCheck(string Step, int Attempt = 1, string? Outcome = null,
     string? Feedback = null, Guid? Submission = null, bool Hold = false,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Commit = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Commit = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Because = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Reason = null);
 public sealed record WorkflowTaskItem(string Title, string Kind, string Prompt, Guid? JobId = null, string? Status = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Id = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int[]? After = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkflowCheck? Check = null);
 public sealed record WorkflowTaskBatch(int CardId, Guid ParentId, string State, WorkflowTaskItem[] Tasks,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkflowTaskItem[]? History = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Stage = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Stage = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkflowTaskItem[]? Held = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkflowRelease[]? Releases = null)
 {
     internal WorkflowTaskItem[] Jobs => History ?? Tasks;
 
@@ -28,11 +32,15 @@ public sealed record WorkflowTaskBatch(int CardId, Guid ParentId, string State, 
             return this with
             {
                 Stage = State, History = issued,
-                Tasks = Tasks.Where(t => t.Check!.Hold && t.JobId is null)
-                    .Select(t => t with { Prompt = t.Prompt + "\n\n" + t.Check!.Feedback }).ToArray()
+                Tasks = Waiting()
             };
         if (State == "Review") return this with { Stage = State };
-        return this with { State = State is "Auditing" or "Verified" ? "Queued" : State, Stage = State, Tasks = issued };
+        return this with { State = State is "Auditing" or "Verified" ? "Queued" : State, Stage = State, Tasks = issued,
+            Held = State == "Auditing" && Waiting() is { Length: > 0 } held ? held : null };
+
+        // What needs the owner. In a list that still works on other tasks these are shown apart (L2-277 AC3).
+        WorkflowTaskItem[] Waiting() => Tasks.Where(t => t.Check!.Hold && t.JobId is null)
+            .Select(t => t with { Prompt = t.Prompt + "\n\n" + t.Check!.Feedback }).ToArray();
     }
 
     internal IEnumerable<string> Outcomes()
@@ -147,7 +155,8 @@ public sealed class WorkflowTaskStore(NodeDatabase database)
         cmd.CommandText = """
             SELECT g.card_id, g.parent_id, g.state, g.tasks,
                 (SELECT json_group_object(j.job_id, j.status) FROM json_each(g.tasks) t
-                 JOIN jobs j ON j.job_id = json_extract(t.value, '$.jobId'))
+                 JOIN jobs j ON j.job_id = json_extract(t.value, '$.jobId')),
+                g.releases
             FROM workflow_generators g WHERE g.run_id = $id AND ($card IS NULL OR g.card_id = $card)
             ORDER BY g.card_id;
             """;
@@ -161,7 +170,10 @@ public sealed class WorkflowTaskStore(NodeDatabase database)
             var states = JsonSerializer.Deserialize<Dictionary<Guid, string>>(reader.GetString(4))!;
             for (var i = 0; i < items.Length; i++)
                 if (items[i].JobId is { } jobId) items[i] = items[i] with { Status = states.GetValueOrDefault(jobId) };
-            lists.Add(new(reader.GetInt32(0), Guid.Parse(reader.GetString(1)), reader.GetString(2), items));
+            lists.Add(new(reader.GetInt32(0), Guid.Parse(reader.GetString(1)), reader.GetString(2), items)
+            {
+                Releases = JsonSerializer.Deserialize<WorkflowRelease[]>(reader.GetString(5), WorkflowDefinition.Json) is { Length: > 0 } releases ? releases : null,
+            });
         }
         return lists.ToArray();
     }
@@ -178,12 +190,13 @@ public sealed class WorkflowTaskStore(NodeDatabase database)
         using var cmd = connection.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText = """
-            UPDATE workflow_generators SET state = $state, tasks = $tasks
+            UPDATE workflow_generators SET state = $state, tasks = $tasks, releases = $releases
             WHERE parent_id = $parent AND state = $previous;
             """;
         cmd.Parameters.AddWithValue("$parent", batch.ParentId.ToString());
         cmd.Parameters.AddWithValue("$previous", batch.State);
         cmd.Parameters.AddWithValue("$state", state);
+        cmd.Parameters.AddWithValue("$releases", JsonSerializer.Serialize(batch.Releases ?? [], WorkflowDefinition.Json));
         cmd.Parameters.AddWithValue("$tasks", JsonSerializer.Serialize(tasks, WorkflowDefinition.Json));
         if (cmd.ExecuteNonQuery() != 1) throw new WorkflowException("The task list has changed.", conflict: true);
     }

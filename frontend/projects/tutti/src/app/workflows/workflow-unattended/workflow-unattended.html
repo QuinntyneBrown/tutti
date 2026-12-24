@@ -1,15 +1,48 @@
-@if (reviewed() || policy()?.integrate) {
+@if (visible()) {
   <details class="unattended" [open]="!!policy()">
     <summary class="unattended__title">Unattended run</summary>
-    <section class="unattended__group" aria-label="Accepted changes">
-      <h3 class="unattended__heading">Accepted changes</h3>
-      <tutti-checkbox
-        description="Runs the project’s checks first. Needs publication access."
-        [checked]="!!policy()?.integrate"
-        [disabled]="busy()"
-        (checkedChange)="set({ integrate: $event })"
-        >Merge into the target branch</tutti-checkbox
-      >
-    </section>
+    @if (reviewed() || held() || policy()?.release) {
+      <section class="unattended__group" aria-label="Release reviews automatically">
+        <h3 class="unattended__heading">Release reviews automatically</h3>
+        <tutti-checkbox
+          [checked]="!!policy()?.release?.first"
+          [disabled]="busy()"
+          (checkedChange)="release({ first: $event })"
+          >First task list</tutti-checkbox
+        >
+        @if (reviewed() || policy()?.release?.rounds) {
+          <tutti-form-field
+            label="Extra correction rounds"
+            help="Up to 3 tries each. The same objection twice waits for you."
+          >
+            <tutti-select
+              [options]="rounds"
+              [disabled]="busy()"
+              [value]="'' + (policy()?.release?.rounds ?? 0)"
+              (valueChange)="release({ rounds: +$event })"
+            />
+          </tutti-form-field>
+          <tutti-checkbox
+            [description]="policy()?.integrate ? '' : 'Needs merging into the target branch.'"
+            [checked]="!!policy()?.release?.final"
+            [disabled]="busy() || !policy()?.integrate"
+            (checkedChange)="release({ final: $event })"
+            >Final verification</tutti-checkbox
+          >
+        }
+      </section>
+    }
+    @if (reviewed() || policy()?.integrate) {
+      <section class="unattended__group" aria-label="Accepted changes">
+        <h3 class="unattended__heading">Accepted changes</h3>
+        <tutti-checkbox
+          description="Runs the project’s checks first. Needs publication access."
+          [checked]="!!policy()?.integrate"
+          [disabled]="busy()"
+          (checkedChange)="integrate($event)"
+          >Merge into the target branch</tutti-checkbox
+        >
+      </section>
+    }
   </details>
 }

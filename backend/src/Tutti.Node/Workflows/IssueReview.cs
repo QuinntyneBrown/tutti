@@ -10,7 +10,7 @@ namespace Tutti.Node.Workflows;
 
 /// <summary>Origin-side checkpoints for reviewed issue graphs (L2-093 AC11–14).
 /// The ledger only sees released jobs. Rejected attempts therefore cannot cancel future work.</summary>
-public sealed class IssueReview(LedgerStore jobs, LocalLedger ledger, CurrentFactory factory, WorkflowTaskStore tasks)
+public sealed class IssueReview(LedgerStore jobs, LocalLedger ledger, CurrentFactory factory, WorkflowTaskStore tasks, TimeProvider time)
 {
     private const int AttemptsPerRound = 3;
     private const string Marker = "@issue-graph\n@quality-gate\n";
@@ -89,11 +89,16 @@ public sealed class IssueReview(LedgerStore jobs, LocalLedger ledger, CurrentFac
         var (review, verify) = Instructions(parent.Draft.Prompt);
         var rows = batch.Tasks.ToList();
         var pending = new List<JobCreated>();
+        var releases = (batch.Releases ?? []).ToList();
         for (var i = 0; i < batch.Tasks.Length; i++)
         {
             var item = rows[i];
             var check = item.Check!;
-            if (check.Hold && approve) rows[i] = item with { Check = check with { Hold = false } };
+            if (check.Hold && approve)
+            {
+                rows[i] = item with { Check = check with { Hold = false } };
+                releases.Add(new(check.Step == "verify" ? "final" : "round", "owner", time.GetUtcNow(), item.Title));
+            }
             if (item.JobId is not Guid id || check.Outcome != null ||
                 item.Status is not ("Succeeded" or "Failed" or "Cancelled")) continue;
 
@@ -107,21 +112,21 @@ public sealed class IssueReview(LedgerStore jobs, LocalLedger ledger, CurrentFac
                     // A conflict or a failed check: the author corrects the change on the branch as it is now.
                     Reject(i, rows.Single(t => t.JobId == check.Submission),
                         "The accepted change could not be merged into the target branch.\n" +
-                        (job.Result is { Branch: not null, HeadCommit: { } left } ? $"Commit {left} of that attempt is on the branch.\n" : "") + job.Result?.Summary, hold: false);
-                else Reject(i, item, job.Result?.Summary ?? job.Reason ?? $"Job {job.Status}.", hold: job.Status == JobStatus.Cancelled);
+                        (job.Result is { Branch: not null, HeadCommit: { } left } ? $"Commit {left} of that attempt is on the branch.\n" : "") + job.Result?.Summary, null);
+                else Reject(i, item, job.Result?.Summary ?? job.Reason ?? $"Job {job.Status}.", job.Status == JobStatus.Cancelled ? HoldReasons.Cancelled : null);
                 continue;
             }
             var failure = Problem(job, check.Step == "work");
             if (failure is not null)
             {
-                Reject(i, item, failure, job.Status == JobStatus.Cancelled || check.Step == "verify");
+                Reject(i, item, failure, job.Status == JobStatus.Cancelled ? HoldReasons.Cancelled : check.Step == "verify" ? HoldReasons.Rounds : null);
             }
             else if (check.Step == "review" && Field(id, "commit") != Field(check.Submission!.Value, "commit"))
             {
                 // A moving ref can leave every retry reviewing a stale submission (L2-113 AC5).
                 var submission = rows.Single(t => t.JobId == check.Submission);
                 Reject(i, submission, "The reviewed revision differs from the submission. " +
-                    "Recheck the prior change on the current checkout and submit fresh evidence.", hold: false);
+                    "Recheck the prior change on the current checkout and submit fresh evidence.", null);
             }
             else if (check.Step == "work")
             {
@@ -139,7 +144,7 @@ public sealed class IssueReview(LedgerStore jobs, LocalLedger ledger, CurrentFac
             else
             {
                 var rejected = check.Submission is Guid source ? rows.Single(t => t.JobId == source) : item;
-                Reject(i, rejected, Field(id, "reason") + "\n" + Field(id, "checks"), check.Step == "verify");
+                Reject(i, rejected, Field(id, "reason"), check.Step == "verify" ? HoldReasons.Rejected : null, Field(id, "checks"));
             }
         }
 
@@ -150,8 +155,11 @@ public sealed class IssueReview(LedgerStore jobs, LocalLedger ledger, CurrentFac
         var plan = rows.Where(t => t.Check is { Step: "work", Attempt: 1 }).ToArray();
         if (accepted.Count == plan.Length && !rows.Any(t => t.Check!.Step == "verify"))
         {
+            // Only what is on the branch can be verified, so this needs merging too (L2-277 AC1).
+            var release = policy is { Integrate: true, Release.Final: true };
+            if (release) releases.Add(new("final", "policy", time.GetUtcNow()));
             rows.Add(new("Verify the integrated repository", "test", verify,
-                Check: new("verify", Hold: true,
+                Check: new("verify", Hold: !release, Because: release ? null : HoldReasons.Final,
                     Feedback: policy.Integrate ? "All accepted changes are on the target branch."
                         : "Integrate and test the accepted changes on the selected ref before queuing this check.")));
         }
@@ -212,23 +220,39 @@ public sealed class IssueReview(LedgerStore jobs, LocalLedger ledger, CurrentFac
         ledger.RecordBatch(pending, (connection, tx) =>
         {
             if (factory.Membership != member) throw new WorkflowException("Factory membership changed.", conflict: true);
-            WorkflowTaskStore.Transition(connection, tx, batch, state, rows.Select(t => t with { Status = null }).ToArray());
+            WorkflowTaskStore.Transition(connection, tx, batch with { Releases = [.. releases] }, state, rows.Select(t => t with { Status = null }).ToArray());
         });
 
-        void Reject(int index, WorkflowTaskItem retry, string reason, bool hold)
+        // Without a cause to hold, the item is tried again until its round of attempts is used up.
+        void Reject(int index, WorkflowTaskItem retry, string reason, string? hold, string? evidence = null)
         {
             var failed = rows[index];
-            var feedback = reason[..Math.Min(reason.Length, 3000)];
+            var feedback = evidence is null ? reason : reason + "\n" + evidence;
+            feedback = feedback[..Math.Min(feedback.Length, 3000)];
+            reason = reason[..Math.Min(reason.Length, 1500)];
             rows[index] = failed with { Check = failed.Check! with { Outcome = "rejected", Feedback = feedback } };
             var previous = retry.Check!;
             var attempt = previous.Attempt + 1;
             var title = rows.First(t => t.Id == retry.Id && t.Check!.Step == previous.Step).Title;
+            // L2-277: rounds the owner allowed beforehand. The same objection again shows that another round won't help.
+            var allowed = policy.Release?.Rounds ?? 0;
+            var ends = previous.Attempt % AttemptsPerRound == 0;
+            if (hold is null && ends) hold = HoldReasons.Rounds;
+            if (allowed > 0 && (hold is null or HoldReasons.Rounds))
+            {
+                if (HoldReasons.Same(previous.Reason, reason)) hold = HoldReasons.Repeated;
+                else if (hold is not null && (previous.Attempt - 1) / AttemptsPerRound + 1 <= allowed)
+                {
+                    hold = null;
+                    releases.Add(new("round", "policy", time.GetUtcNow(), title));
+                }
+            }
             rows.Add(retry with
             {
                 Title = Title($"Retry {attempt} · {title}"), JobId = null, Status = null,
                 Check = new(previous.Step, attempt, Feedback: feedback,
                     Submission: previous.Step == "work" ? retry.JobId : previous.Submission,
-                    Hold: hold || previous.Attempt % AttemptsPerRound == 0)
+                    Hold: hold is not null, Because: hold, Reason: reason)
             });
         }
     }

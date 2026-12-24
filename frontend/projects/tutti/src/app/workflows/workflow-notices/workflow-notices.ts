@@ -17,10 +17,12 @@ export interface WorkflowNotice {
   branch?: string;
   done?: number;
   total?: number;
+  text?: string;
+  busy?: boolean;
 }
 
 /** What the owner can do about a notice. */
-type Action = 'resume';
+type Action = 'resume' | 'review';
 
 interface Message {
   tone: FeedbackTone;
@@ -28,6 +30,13 @@ interface Message {
   text: string;
   actions?: { act: Action; label: string }[];
 }
+
+const HELD: Record<string, string> = {
+  repeated: 'Rejected twice for the same reason:',
+  rounds: 'Its tries are used up:',
+  cancelled: 'It was cancelled.',
+  rejected: 'The final verification was rejected:',
+};
 
 /** What holds a run up or needs its owner, above the run's graph (L1-032). */
 @Component({
@@ -43,6 +52,8 @@ export class WorkflowNotices {
   readonly revision = input<unknown>();
   /** The run was changed from here. */
   readonly changed = output<void>();
+  /** Show the tasks that wait for approval. */
+  readonly review = output<void>();
   protected readonly resuming = signal(false);
   private readonly notices = httpResource<WorkflowNotice[]>(
     () => `/api/workflows/${encodeURIComponent(this.runId())}/notices`,
@@ -62,6 +73,7 @@ export class WorkflowNotices {
 
   protected act(action: Action): void {
     if (action === 'resume') this.resuming.set(true);
+    else this.review.emit();
   }
 }
 
@@ -71,6 +83,16 @@ function messageOf(notice: WorkflowNotice): Message | null {
   const jobs = notice.jobs ?? 0;
   const wait = `${count(jobs, 'job')} ${jobs === 1 ? 'waits' : 'wait'}`;
   switch (notice.kind) {
+    case 'held': {
+      const why = HELD[notice.cause ?? ''] ?? '';
+      const said = notice.text ? ` ${notice.text.replace(/[.\s]*$/, '.')}` : '';
+      return {
+        tone: 'warning',
+        lead: `${notice.step} needs you.`,
+        text: `${why}${said}${notice.busy ? ' Other work continues.' : ''}`,
+        actions: [{ act: 'review', label: 'Review tasks' }],
+      };
+    }
     case 'integrating':
       return {
         tone: 'info',
