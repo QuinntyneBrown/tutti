@@ -32,7 +32,7 @@
   </div>
 </header>
 
-<main id="main" class="factory-layout">
+<main id="main" class="factory-layout factory-layout--resizable">
   <section class="panel" aria-labelledby="network-title">
     <div class="panel__head"><h2 id="network-title" class="panel__title">Computers</h2><span class="panel__meta">Loading…</span></div>
     <div class="panel__ring"><div class="panel__ring-skeleton"><span class="skeleton skeleton--ring" aria-hidden="true"></span></div></div>
@@ -45,6 +45,7 @@
       
     </div>
   </section>
+  <div class="splitter splitter--line splitter--vertical" role="separator" tabindex="0" aria-label="Resize Computers and Jobs" aria-orientation="vertical" aria-valuemin="360" aria-valuemax="719" aria-valuenow="533"></div>
   <div class="factory-layout__side">
     <section class="panel" aria-labelledby="jobs-title">
       <div class="panel__head panel__head--center"><h2 id="jobs-title" class="panel__title" tabindex="-1">Jobs</h2><div class="status-tabs" role="tablist" aria-label="Filter by status"><button class="status-tabs__tab" type="button" role="tab" aria-selected="true">All</button><button class="status-tabs__tab" type="button" role="tab" aria-selected="false">Blocked</button><button class="status-tabs__tab" type="button" role="tab" aria-selected="false">Queued</button><button class="status-tabs__tab" type="button" role="tab" aria-selected="false">Running</button><button class="status-tabs__tab" type="button" role="tab" aria-selected="false">Done</button><button class="status-tabs__tab" type="button" role="tab" aria-selected="false">Failed</button></div></div>
@@ -57,6 +58,7 @@
         <ul class="job-list" aria-busy="true" aria-label="Loading jobs"><li class="job-list__skeleton"><span class="skeleton skeleton--tag" aria-hidden="true"></span><span class="skeleton skeleton--text skeleton--fill" aria-hidden="true"></span><span class="skeleton skeleton--track" aria-hidden="true"></span></li><li class="job-list__skeleton"><span class="skeleton skeleton--tag" aria-hidden="true"></span><span class="skeleton skeleton--text skeleton--fill" aria-hidden="true"></span><span class="skeleton skeleton--track" aria-hidden="true"></span></li><li class="job-list__skeleton"><span class="skeleton skeleton--tag" aria-hidden="true"></span><span class="skeleton skeleton--text skeleton--fill" aria-hidden="true"></span><span class="skeleton skeleton--track" aria-hidden="true"></span></li><li class="job-list__skeleton"><span class="skeleton skeleton--tag" aria-hidden="true"></span><span class="skeleton skeleton--text skeleton--fill" aria-hidden="true"></span><span class="skeleton skeleton--track" aria-hidden="true"></span></li><li class="job-list__skeleton"><span class="skeleton skeleton--tag" aria-hidden="true"></span><span class="skeleton skeleton--text skeleton--fill" aria-hidden="true"></span><span class="skeleton skeleton--track" aria-hidden="true"></span></li></ul>
       </div>
     </section>
+    <div class="splitter splitter--line splitter--horizontal" role="separator" tabindex="0" aria-label="Resize Jobs and Activity" aria-orientation="horizontal" aria-valuemin="280" aria-valuemax="743" aria-valuenow="615"></div>
     <section class="panel" aria-labelledby="activity-title">
       <div class="panel__head"><h2 id="activity-title" class="panel__title">Activity</h2><span class="panel__meta panel__meta--mono">14:20:00</span></div>
       <ol class="activity-feed" aria-label="Recent activity"><li class="activity-feed__item"><span class="skeleton skeleton--text skeleton--w-3-4" aria-hidden="true"></span></li><li class="activity-feed__item"><span class="skeleton skeleton--text skeleton--w-3-4" aria-hidden="true"></span></li><li class="activity-feed__item"><span class="skeleton skeleton--text skeleton--w-3-4" aria-hidden="true"></span></li></ol>

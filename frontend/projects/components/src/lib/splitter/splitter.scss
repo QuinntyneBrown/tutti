@@ -21,3 +21,44 @@
   outline: 2px solid var(--color-focus-ring);
   outline-offset: -2px;
 }
+
+// Line variant (L2-268): a 1px pane divider. ::before widens the grab area to about 9px
+// (less over the scrollbar to the left), ::after is the accent line on hover, focus and drag.
+:host(.splitter--line) {
+  display: block;
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  min-height: 0;
+  background-color: var(--color-border-default);
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+  }
+}
+:host(.splitter--horizontal) {
+  cursor: row-resize;
+}
+:host(.splitter--line.splitter--vertical)::before {
+  inset: 0 calc(var(--space-1) * -1.5) 0 calc(var(--space-1) * -0.5);
+}
+:host(.splitter--line.splitter--horizontal)::before {
+  inset: calc(var(--space-1) * -1) 0;
+}
+:host(.splitter--line.splitter--vertical)::after {
+  inset: 0 calc(var(--border-width-hairline) * -1);
+}
+:host(.splitter--line.splitter--horizontal)::after {
+  inset: calc(var(--border-width-hairline) * -1) 0;
+}
+:host(.splitter--line:hover)::after,
+:host(.splitter--line:focus-visible)::after,
+:host(.splitter--line.splitter--dragging)::after {
+  background-color: var(--color-fg-accent);
+}
+// The accent line is the focus indicator; the transparent outline shows in forced colours.
+:host(.splitter--line:focus-visible) {
+  outline: 2px solid transparent;
+}

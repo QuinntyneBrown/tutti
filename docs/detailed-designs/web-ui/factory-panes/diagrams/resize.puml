@@ -1,0 +1,9 @@
+@startuml
+actor User
+User -> Splitter: drag the Jobs / Activity line up
+Splitter -> FactoryLayout: sizeChange(jobs height)
+FactoryLayout -> FactoryLayout: bottom = column - 1 - jobs
+FactoryLayout -> FactoryPage: bottomHeightChange(bottom)
+FactoryPage -> FactoryPanes: save
+FactoryLayout -> FactoryLayout: clamp and set the grid rows
+@enduml

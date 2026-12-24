@@ -28,4 +28,16 @@
   .factory-layout__side {
     grid-template-rows: minmax(0, 1fr) var(--factory-layout-activity-height);
   }
+
+  // L2-268: the dividers are 1px tracks of their own, in place of the gaps.
+  :host(.factory-layout--resizable) {
+    gap: 0;
+    grid-template-columns: minmax(0, 5fr) var(--border-width-hairline) minmax(0, 7fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  :host(.factory-layout--resizable) .factory-layout__side {
+    gap: 0;
+    grid-template-rows: minmax(0, 1fr) var(--border-width-hairline) var(--factory-layout-activity-height);
+  }
 }

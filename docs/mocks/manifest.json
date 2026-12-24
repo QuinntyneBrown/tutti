@@ -37,7 +37,9 @@
         "long",
         "edge",
         "full-screen",
-        "full-screen-unavailable"
+        "full-screen-unavailable",
+        "resizing",
+        "resized"
       ],
       "requirements": [
         "L2-008",
@@ -58,7 +60,8 @@
         "L2-074",
         "L2-262",
         "L2-264",
-        "L2-267"
+        "L2-267",
+        "L2-268"
       ]
     },
     {

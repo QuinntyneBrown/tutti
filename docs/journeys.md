@@ -10,7 +10,7 @@
 | J06 | Consent to accept jobs | Owner allows or pauses agent work on their computer | 2.5 | 100% |
 | J07 | Submit a job | Choose a repository by name, set or generate the title and kind, and queue work on this computer only or across the factory. Reuse active duplicates within that scope | 28.5 | 100% |
 | J08 | Run a job on a free computer | A capable peer checks sign-in before claiming work, runs Claude Code, Codex, Antigravity or Copilot with full permissions (no sandboxing) in an isolated workspace, delivers large Codex inputs, handles Windows tool crashes unattended, checks publication access with the user’s Git settings, publishes Git commits from any built-in agent, reports missing Git sign-in, fails explicitly blocked answers and verifies implementation commits | 28 | 100% |
-| J09 | Watch the job board live | See jobs move through Blocked, Queued, Running, Done and Failed in real time, search, filter by kind, computer, sender and how recently a job failed, with Wi-Fi name, CPU and latency parity. Toasts dismiss themselves after 5 seconds | 32.25 | 100% |
+| J09 | Watch the job board live | See jobs move through Blocked, Queued, Running, Done and Failed in real time, search, filter by kind, computer, sender and how recently a job failed, with Wi-Fi name, CPU and latency parity. Toasts dismiss themselves after 5 seconds. Drag the factory page dividers and keep the panel sizes | 33.25 | 100% |
 | J10 | Follow a job's live output | Stream output and read job details and prompts on any screen, create follow-ups by outcome | 13 | 100% |
 | J11 | Cancel or retry a job | Stop a queued or running job, or rerun a failed one | 5 | 100% |
 | J12 | Run a multi-stage pipeline | Spec, design, implement, test, review run in order unattended | 6 | 100% |

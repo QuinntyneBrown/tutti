@@ -1,2 +1,28 @@
 <ng-content select="[tuttiLayoutPrimary]" />
-<div class="factory-layout__side"><ng-content /></div>
+@if (dividers()) {
+  <tutti-splitter
+    variant="line"
+    label="Resize Computers and Jobs"
+    [min]="primary().min"
+    [max]="primary().max"
+    [size]="primary().size"
+    (sizeChange)="primaryWidth.set($event)"
+    (restore)="primaryWidth.set(null)"
+  />
+}
+<div #side class="factory-layout__side" [style.grid-template-rows]="rows()">
+  <ng-content />
+  @if (dividers()) {
+    <tutti-splitter
+      variant="line"
+      orientation="horizontal"
+      label="Resize Jobs and Activity"
+      [min]="top().min"
+      [max]="top().max"
+      [size]="top().size"
+      (sizeChange)="resizeTop($event)"
+      (restore)="bottomHeight.set(null)"
+    />
+  }
+  <ng-content select="[tuttiLayoutBottom]" />
+</div>

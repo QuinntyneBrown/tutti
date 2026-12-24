@@ -1,0 +1,21 @@
+@startuml
+class Splitter {
+ orientation: 'vertical' | 'horizontal'
+ variant: 'grip' | 'line'
+ size: ModelSignal<number>
+ min: number
+ max: number
+ restore: OutputEmitterRef<void>
+}
+class FactoryLayout {
+ primaryWidth: ModelSignal<number | null>
+ bottomHeight: ModelSignal<number | null>
+}
+class FactoryPanes {
+ primaryWidth: WritableSignal<number | null>
+ bottomHeight: WritableSignal<number | null>
+}
+FactoryLayout *-- "0..2" Splitter
+FactoryPage --> FactoryLayout
+FactoryPage --> FactoryPanes
+@enduml

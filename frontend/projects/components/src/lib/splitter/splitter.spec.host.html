@@ -1,0 +1,10 @@
+<tutti-splitter [(size)]="size" [min]="100" [max]="300" />
+<tutti-splitter
+  orientation="horizontal"
+  variant="line"
+  label="Resize rows"
+  [(size)]="height"
+  [min]="100"
+  [max]="300"
+  (restore)="restored = restored + 1"
+/>

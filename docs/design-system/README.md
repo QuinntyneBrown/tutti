@@ -92,7 +92,7 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 | [Drawer](components/drawer.html) | Panel from the right: job detail and settings | default, wide | open, busy, failed |
 | [Tooltip](components/tooltip.html) | A short label on hover or focus | text | visible |
 | [Divider](components/divider.html) | A 1px line between groups | horizontal | — |
-| [Layout primitives](components/layout.html) | App shell, factory grid, panels, stack, cluster | app, factory layout, panel, stack, cluster | — |
+| [Layout primitives](components/layout.html) | App shell, factory grid with draggable dividers, panels, stack, cluster | app, factory layout, panel, stack, cluster | — |
 
 ### Data display
 

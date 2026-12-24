@@ -11,10 +11,20 @@
   </main>
 } @else {
   <app-mesh-banners />
-  <main tutti-factory-layout id="main" tabindex="-1" [attr.aria-busy]="node.state() === 'loading'">
+  <main
+    tutti-factory-layout
+    resizable
+    id="main"
+    tabindex="-1"
+    [attr.aria-busy]="node.state() === 'loading'"
+    [primaryWidth]="panes.primaryWidth()"
+    (primaryWidthChange)="panes.setPrimaryWidth($event)"
+    [bottomHeight]="panes.bottomHeight()"
+    (bottomHeightChange)="panes.setBottomHeight($event)"
+  >
     <app-computers-panel tuttiLayoutPrimary />
     <app-jobs-panel />
-    <app-activity-panel />
+    <app-activity-panel tuttiLayoutBottom />
   </main>
 }
 <router-outlet />

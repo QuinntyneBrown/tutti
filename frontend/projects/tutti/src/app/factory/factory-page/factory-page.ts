@@ -5,6 +5,7 @@ import { JobsStore } from '../../core/jobs-store';
 import { NodeInfoStore } from '../../core/node-info';
 import { PeersStore } from '../../core/peers-store';
 import { MeshStore } from '../../core/mesh-store';
+import { FactoryPanes } from '../../core/factory-panes';
 import { MeshBanners } from '../mesh-banners/mesh-banners';
 import { ActivityPanel } from '../activity-panel/activity-panel';
 import { ComputersPanel } from '../computers-panel/computers-panel';
@@ -13,7 +14,7 @@ import { JobsPanel } from '../jobs-panel/jobs-panel';
 /**
  * The factory page (L2-036, MP Factory screen): the library FactoryLayout with the Computers
  * panel on the left and Jobs over Activity on the right. The settings drawer is a child route
- * drawn over it; a job opens on its own page (L2-038). When this computer's service does not
+ * drawn over it; a job opens on its own page (L2-038). The panel sizes are dragged and remembered (L2-268). When this computer's service does not
  * answer, the page body becomes a whole-page error and the header stays.
  */
 @Component({
@@ -25,6 +26,7 @@ import { JobsPanel } from '../jobs-panel/jobs-panel';
 })
 export class FactoryPage {
   protected readonly node = inject(NodeInfoStore);
+  protected readonly panes = inject(FactoryPanes);
   private readonly jobs = inject(JobsStore);
   private readonly peers = inject(PeersStore);
   private readonly mesh = inject(MeshStore);

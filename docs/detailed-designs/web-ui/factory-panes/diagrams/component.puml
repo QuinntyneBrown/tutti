@@ -1,0 +1,10 @@
+@startuml
+!include <C4/C4_Component>
+Component(page,"FactoryPage","Angular","Binds and saves the two sizes")
+Component(layout,"FactoryLayout","Angular library","Measures, clamps, lays out")
+Component(split,"Splitter","Angular library","Pointer and keyboard")
+Component(store,"FactoryPanes","Angular service","localStorage")
+Rel(page,layout,"Two size models")
+Rel(layout,split,"Position, limits")
+Rel(page,store,"Reads and writes")
+@enduml
