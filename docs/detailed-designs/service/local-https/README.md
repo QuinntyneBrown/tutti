@@ -29,9 +29,10 @@ The feature sits in the `service` subsystem alongside the macOS, Windows, and Li
 ### Windows installer (`installer/windows/lib.ps1`, `installer/windows/install.ps1`)
 
 - **`Ensure-TuttiLocalCert`** — creates `%LOCALAPPDATA%\Tutti\tls\ca.pem`, `ca-key.pem` (and `ca.pfx` for Windows PowerShell 5.1 key reload) once, and issues `<host>.pem` and `<host>-key.pem` (RSA 2048, SHA-256, `serverAuth`, SAN `DNS:<host>`, 825 days) using .NET `CertificateRequest` without requiring `openssl`. Renews the server certificate when missing, expiring within 30 days, or issued by a different CA.
-- **`Install-TuttiGatewayFiles` and `Write-TuttiGatewayConfig`** — copies `gateway.mjs`, `issues-viewer-handler.mjs`, `network-cert.mjs`, and `home-network.mjs` into `<app>\gateway\` and writes `gateway.json` with the resolved `node.exe` path and TLS paths.
-- **`Update-TuttiHostsLines` and `Remove-TuttiHostsLines`** — pure line transforms that maintain `127.0.0.1 <host> # Added by Tutti` without duplicating entries or disturbing unrelated lines.
-- **`Get-TuttiElevatedInstallCommand` and `Install-TuttiElevatedSetup`** — combines `Get-TuttiFirewallCommand` (L2-031 AC4), the hosts update command, and `LocalMachine\Root` CA trust into one `Invoke-TuttiElevated` call so Windows prompts for approval once. When declined, the installer warns with the exact command and leaves the node active on `http://localhost:<port>`.
+- **`Resolve-TuttiGatewayBindAddress` and `Test-TuttiGatewayBindAvailable`** — selects a loopback IPv4 address (`127.x.x.x`) for ports `443` and `80`: keeps the existing `gateway.json` address when it is a valid loopback IPv4 address whose ports are free or already held by Tutti's own gateway, otherwise picks the first usable address from `127.0.0.1` and `127.77.0.1`, ignoring non-loopback values and warning if neither is usable.
+- **`Install-TuttiGatewayFiles` and `Write-TuttiGatewayConfig`** — copies `gateway.mjs`, `issues-viewer-handler.mjs`, `network-cert.mjs`, and `home-network.mjs` into `<app>\gateway\` and writes `gateway.json` with the resolved `node.exe` path, chosen `bindAddress`, and TLS paths.
+- **`Update-TuttiHostsLines` and `Remove-TuttiHostsLines`** — pure line transforms that maintain `<bindAddress> <host> # Added by Tutti` without duplicating an unmarked line for that same address, replacing any earlier Tutti-marked line for another address, and without disturbing unrelated lines.
+- **`Get-TuttiElevatedInstallCommand` and `Install-TuttiElevatedSetup`** — combines `Get-TuttiFirewallCommand` (L2-031 AC4), the hosts update command for the chosen `bindAddress`, and `LocalMachine\Root` CA trust into one `Invoke-TuttiElevated` call so Windows prompts for approval once. When declined, the installer warns with the exact command and leaves the node active on `http://localhost:<port>`.
 - **`install.ps1`** — accepts optional `-HostName` (default `tutti.local`), `-Port` (default `7700`), and `-NoHttps`. On `-Uninstall`, quits the tray, removes `<app>\gateway`, removes the firewall rule and Tutti's marked hosts entry when present, removes PATH, and preserves `%LOCALAPPDATA%\Tutti`.
 
 ### Linux installer (`installer/linux/lib.sh`, `installer/linux/install.sh`)
@@ -118,3 +119,24 @@ flowchart LR
 ```
 
 The Windows runs reproduced failures in the wrong uninstall directory, group lookup, missing SSID and PKCS#12 import. Keep all original trust, hostname and uninstall assertions.
+
+### Windows loopback bind address selection (281, L2-058 AC12)
+
+Another local service on Windows may hold `127.0.0.1:443` or `127.0.0.1:80`. Re-running `installer/windows/install.ps1` must preserve a working `127.x.x.x` address already saved in `<app>\gateway\gateway.json`, or select `127.77.0.1` when `127.0.0.1` is occupied by another application, and keep the `hosts` entry aligned with that address.
+
+```mermaid
+flowchart TD
+    A["Read existing gateway.json bindAddress"] --> B{"Valid 127.x.x.x?"}
+    B -- Yes --> C["Candidates: existing, 127.0.0.1, 127.77.0.1"]
+    B -- No --> D["Candidates: 127.0.0.1, 127.77.0.1"]
+    C --> E["Probe ports 443 and 80"]
+    D --> E
+    E --> F{"Free or held by Tutti gateway?"}
+    F -- Yes --> G["Write gateway.json and sync hosts entry"]
+    F -- No, more candidates --> E
+    F -- None usable --> H["Warn and keep 127.0.0.1"]
+```
+
+- **Address validation (`Test-TuttiLoopbackIpv4`)** — accepts canonical dotted-quad IPv4 addresses in `127.0.0.0/8` excluding `.0.0.0` and `.255.255.255`; ignores empty, malformed, IPv6, wildcard, or non-loopback values in an existing `gateway.json`.
+- **Port probe (`Test-TuttiGatewayBindAvailable`)** — attempts an exclusive `TcpListener` bind on each required port (`443`, `80`). When a bind fails on Windows, inspects listening TCP connections (`Get-NetTCPConnection`) on that address or `0.0.0.0` and treats the port as available only when every listener belongs to Tutti's own `node.exe` gateway (running `gateway.mjs` or `start.mjs`, or parented by `Tutti.Tray.exe`). Tests override `Test-TuttiGatewayBindAvailable` to isolate from host port usage.
+- **Hosts synchronization (`Update-TuttiHostsLines`, `Test-TuttiHostsHasEntry`, `Get-TuttiHostsCommand`)** — strips any stale `# Added by Tutti` lines for another address or hostname, leaves an unmarked `<bindAddress> <host>` line untouched without adding a duplicate, and otherwise appends `<bindAddress> <host> # Added by Tutti` and flushes the Windows DNS cache.

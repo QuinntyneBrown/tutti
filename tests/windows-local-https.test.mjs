@@ -1,4 +1,4 @@
-// Traces to: L2-058 AC1, AC2, AC6, AC7, AC8 (Windows local HTTPS at https://tutti.local)
+// Traces to: L2-058 AC1, AC2, AC6, AC7, AC8, AC12 (Windows local HTTPS at https://tutti.local)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -320,6 +320,7 @@ test('install.ps1 -App configures https://tutti.local, -NoHttps skips it, and -U
       [pscustomobject]@{ ExitCode = 0 }
     }
     function global:Test-TuttiElevated { $false }
+    function global:Test-TuttiGatewayBindAvailable { $true }
   `;
 
   const installed = runPs(`${stubs}; & ${psLit(installer)} -App ${psLit(appDir)}`);
@@ -346,4 +347,184 @@ test('install.ps1 -App configures https://tutti.local, -NoHttps skips it, and -U
   const noHttps = runPs(`${stubs}; & ${psLit(installer)} -App ${psLit(appDir)} -NoHttps`);
   assert.equal(noHttps.status, 0, noHttps.stderr + noHttps.stdout);
   assert.ok(!existsSync(path.join(appDir, 'gateway', 'gateway.json')));
+});
+
+// L2-058 AC12: bind address selection preserves an existing loopback address, falls back to 127.77.0.1,
+// ignores non-loopback values, and warns when no candidate is usable.
+test('Resolve-TuttiGatewayBindAddress keeps existing loopback, falls back to 127.77.0.1, ignores non-loopback, and warns when all taken', { skip }, () => {
+  const root = mkdtempSync(path.join(os.tmpdir(), 'tutti-win-bind-'));
+  const appFresh = path.join(root, 'fresh');
+  const appExisting = path.join(root, 'existing');
+  const appCustom = path.join(root, 'custom');
+  const appBad = path.join(root, 'bad');
+  for (const d of [appFresh, appExisting, appCustom, appBad]) {
+    mkdirSync(path.join(d, 'gateway'), { recursive: true });
+  }
+  writeFileSync(path.join(appExisting, 'gateway', 'gateway.json'), JSON.stringify({ bindAddress: '127.77.0.1' }));
+  writeFileSync(path.join(appCustom, 'gateway', 'gateway.json'), JSON.stringify({ bindAddress: '127.77.0.9' }));
+  writeFileSync(path.join(appBad, 'gateway', 'gateway.json'), JSON.stringify({ bindAddress: '0.0.0.0' }));
+
+  const script = `
+    $global:Available = @('127.0.0.1', '127.77.0.1', '127.77.0.9')
+    function global:Test-TuttiGatewayBindAvailable {
+      param([string]$BindAddress, [int[]]$Ports)
+      $global:Available -contains $BindAddress
+    }
+    . ${psLit(lib)}
+
+    $freshDefault = Resolve-TuttiGatewayBindAddress -AppDir ${psLit(appFresh)}
+    $keepExisting = Resolve-TuttiGatewayBindAddress -AppDir ${psLit(appExisting)}
+    $keepCustom = Resolve-TuttiGatewayBindAddress -AppDir ${psLit(appCustom)}
+    $ignoreNonLoopback = Resolve-TuttiGatewayBindAddress -AppDir ${psLit(appBad)}
+
+    $global:Available = @('127.77.0.1')
+    $fallbackWhenBusy = Resolve-TuttiGatewayBindAddress -AppDir ${psLit(appFresh)}
+    $fallbackFromCustom = Resolve-TuttiGatewayBindAddress -AppDir ${psLit(appCustom)}
+
+    $global:Available = @()
+    $warnings = @()
+    $noneAvailable = Resolve-TuttiGatewayBindAddress -AppDir ${psLit(appFresh)} -WarningVariable warnings -WarningAction SilentlyContinue
+
+    [pscustomobject]@{
+      freshDefault = $freshDefault
+      keepExisting = $keepExisting
+      keepCustom = $keepCustom
+      ignoreNonLoopback = $ignoreNonLoopback
+      fallbackWhenBusy = $fallbackWhenBusy
+      fallbackFromCustom = $fallbackFromCustom
+      noneAvailable = $noneAvailable
+      warning = ($warnings -join '; ')
+      isLoopback1 = Test-TuttiLoopbackIpv4 '127.77.0.1'
+      isLoopbackZero = Test-TuttiLoopbackIpv4 '0.0.0.0'
+      isLoopbackLan = Test-TuttiLoopbackIpv4 '192.168.1.10'
+      isLoopbackV6 = Test-TuttiLoopbackIpv4 '::1'
+      isLoopbackNet = Test-TuttiLoopbackIpv4 '127.0.0.0'
+      ownsGateway = Test-TuttiGatewayProcess -ProcessName 'node.exe' -CommandLine '"C:\\Program Files\\nodejs\\node.exe" C:\\App\\gateway\\gateway.mjs'
+      ownsLegacy = Test-TuttiGatewayProcess -ProcessName 'node.exe' -CommandLine 'node C:\\Data\\gateway\\start.mjs'
+      ownsByParent = Test-TuttiGatewayProcess -ProcessName 'node.exe' -CommandLine 'node' -ParentName 'Tutti.Tray.exe'
+      ownsOtherApp = Test-TuttiGatewayProcess -ProcessName 'fonti.exe' -CommandLine 'fonti.exe serve --https 443'
+      ownsOtherNode = Test-TuttiGatewayProcess -ProcessName 'node.exe' -CommandLine 'node C:\\other\\server.mjs'
+    } | ConvertTo-Json -Depth 4
+  `;
+  const res = runPs(script);
+  assert.equal(res.status, 0, res.stderr + res.stdout);
+  const out = JSON.parse(res.stdout);
+  assert.equal(out.freshDefault, '127.0.0.1');
+  assert.equal(out.keepExisting, '127.77.0.1');
+  assert.equal(out.keepCustom, '127.77.0.9');
+  assert.equal(out.ignoreNonLoopback, '127.0.0.1');
+  assert.equal(out.fallbackWhenBusy, '127.77.0.1');
+  assert.equal(out.fallbackFromCustom, '127.77.0.1');
+  assert.equal(out.noneAvailable, '127.0.0.1');
+  assert.match(out.warning, /443/);
+  assert.equal(out.isLoopback1, true);
+  assert.equal(out.isLoopbackZero, false);
+  assert.equal(out.isLoopbackLan, false);
+  assert.equal(out.isLoopbackV6, false);
+  assert.equal(out.isLoopbackNet, false);
+  assert.equal(out.ownsGateway, true);
+  assert.equal(out.ownsLegacy, true);
+  assert.equal(out.ownsByParent, true);
+  assert.equal(out.ownsOtherApp, false);
+  assert.equal(out.ownsOtherNode, false);
+});
+
+// L2-058 AC12: real TCP socket probe detects an occupied port and reports free once released.
+test('Test-TuttiGatewayBindAvailable detects an occupied loopback port and reports free once released', { skip }, async () => {
+  const occupied = net.createServer();
+  await new Promise((resolve, reject) => {
+    occupied.once('error', reject);
+    occupied.listen(0, '127.0.0.1', resolve);
+  });
+  const busyPort = occupied.address().port;
+  const freePort = await reservePort();
+  try {
+    const busyRes = runPs(`. ${psLit(lib)}; [pscustomobject]@{ busy = Test-TuttiGatewayBindAvailable -BindAddress '127.0.0.1' -Ports @(${busyPort}, ${freePort}); free = Test-TuttiGatewayBindAvailable -BindAddress '127.0.0.1' -Ports @(${freePort}) } | ConvertTo-Json`);
+    assert.equal(busyRes.status, 0, busyRes.stderr + busyRes.stdout);
+    const busyOut = JSON.parse(busyRes.stdout);
+    assert.equal(busyOut.busy, false, 'port held by another listener is not available');
+    assert.equal(busyOut.free, true, 'free port is available');
+  } finally {
+    await new Promise((resolve) => occupied.close(resolve));
+  }
+  const afterRes = runPs(`. ${psLit(lib)}; Test-TuttiGatewayBindAvailable -BindAddress '127.0.0.1' -Ports @(${busyPort}, ${freePort})`);
+  assert.equal(afterRes.status, 0, afterRes.stderr + afterRes.stdout);
+  assert.equal(afterRes.stdout.trim(), 'True');
+});
+
+// L2-058 AC12: hosts helpers align with a non-default bind address, keep unmarked matches, and replace stale markers.
+test('hosts helpers and install.ps1 preserve bindAddress and keep hosts aligned across reinstalls', { skip }, () => {
+  const root = mkdtempSync(path.join(os.tmpdir(), 'tutti-win-reinstall-'));
+  const appDir = path.join(root, 'app');
+  const dataDir = path.join(root, 'data');
+  const hostsFile = path.join(root, 'hosts');
+  const log = path.join(root, 'calls.log');
+  mkdirSync(appDir, { recursive: true });
+  writeFileSync(path.join(appDir, 'Tutti.Tray.exe'), '');
+  writeFileSync(path.join(appDir, 'Tutti.Node.exe'), '');
+
+  // Unit check: hosts line transforms, Test-TuttiHostsHasEntry, and executing Get-TuttiHostsCommand.
+  writeFileSync(hostsFile, '127.0.0.1 localhost\n127.77.0.1 tutti.local\n127.0.0.1 tutti.local # Added by Tutti\n');
+  const hostsCheck = runPs(`
+    . ${psLit(lib)}
+    $replaced = Update-TuttiHostsLines -Lines @('127.0.0.1 localhost', '127.0.0.1 tutti.local # Added by Tutti') -HostName 'tutti.local' -BindAddress '127.77.0.1'
+    $staleBefore = Test-TuttiHostsHasEntry -HostsPath ${psLit(hostsFile)} -HostName 'tutti.local' -BindAddress '127.77.0.1'
+    $cmd = Get-TuttiHostsCommand -HostName 'tutti.local' -HostsPath ${psLit(hostsFile)} -BindAddress '127.77.0.1'
+    Invoke-Expression $cmd
+    $cleaned = @(Get-Content -LiteralPath ${psLit(hostsFile)})
+    $cleanAfter = Test-TuttiHostsHasEntry -HostsPath ${psLit(hostsFile)} -HostName 'tutti.local' -BindAddress '127.77.0.1'
+    [pscustomobject]@{
+      replaced = $replaced
+      staleBefore = $staleBefore
+      cleaned = $cleaned
+      cleanAfter = $cleanAfter
+    } | ConvertTo-Json -Depth 4
+  `);
+  assert.equal(hostsCheck.status, 0, hostsCheck.stderr + hostsCheck.stdout);
+  const hostsOut = JSON.parse(hostsCheck.stdout);
+  assert.deepEqual(hostsOut.replaced, ['127.0.0.1 localhost', '127.77.0.1 tutti.local # Added by Tutti']);
+  assert.equal(hostsOut.staleBefore, false, 'stale Tutti-marked line for 127.0.0.1 triggers update');
+  assert.deepEqual(hostsOut.cleaned, ['127.0.0.1 localhost', '127.77.0.1 tutti.local']);
+  assert.equal(hostsOut.cleanAfter, true, 'unmarked matching line needs no further update');
+
+  // End-to-end install.ps1 -App: first install falls back to 127.77.0.1 when 127.0.0.1 is taken,
+  // and second install keeps 127.77.0.1 even if 127.0.0.1 becomes free.
+  writeFileSync(hostsFile, '127.0.0.1 localhost\n127.0.0.1 tutti.local # Added by Tutti\n');
+  const stubs = (availableExpr) => `
+    $global:TuttiLog = ${psLit(log)}
+    $env:TUTTI_DATA_DIR = ${psLit(dataDir)}
+    $env:TUTTI_HOSTS_FILE = ${psLit(hostsFile)}
+    function global:Get-TuttiCurrentUser { 'PC\\ada' }
+    function global:Test-TuttiCaTrusted([string]$CaCertPath) { $true }
+    function global:Get-TuttiNodePath { ${psLit(process.execPath)} }
+    function global:Test-TuttiGatewayBindAvailable { param([string]$BindAddress, [int[]]$Ports) ${availableExpr} }
+    function Register-ScheduledTask { param($TaskName, $Xml, [switch]$Force) }
+    function Start-ScheduledTask { param($TaskName) }
+    function Invoke-WebRequest { param($Uri, $TimeoutSec, [switch]$UseBasicParsing) [pscustomobject]@{ StatusCode = 200 } }
+    function global:Get-TuttiUserPath { 'C:\\Tools' }
+    function global:Set-TuttiUserPath([string]$Value) { }
+    function Start-Process {
+      param($FilePath, $ArgumentList, $Verb, [switch]$Wait, [switch]$PassThru, $WindowStyle)
+      $encoded = $ArgumentList[$ArgumentList.IndexOf('-EncodedCommand') + 1]
+      Set-Content "$global:TuttiLog.cmd" ([System.Text.Encoding]::Unicode.GetString([Convert]::FromBase64String($encoded)))
+      [pscustomobject]@{ ExitCode = 0 }
+    }
+    function global:Test-TuttiElevated { $false }
+  `;
+
+  const first = runPs(`${stubs("$BindAddress -eq '127.77.0.1'")}; & ${psLit(installer)} -App ${psLit(appDir)}`);
+  assert.equal(first.status, 0, first.stderr + first.stdout);
+  const cfg1 = JSON.parse(readFileSync(path.join(appDir, 'gateway', 'gateway.json'), 'utf8'));
+  assert.equal(cfg1.bindAddress, '127.77.0.1');
+  const cmd1 = readFileSync(`${log}.cmd`, 'utf8');
+  assert.match(cmd1, /127\.77\.0\.1 tutti\.local # Added by Tutti/);
+
+  // Simulate hosts updated with unmarked 127.77.0.1 entry; reinstall when 127.0.0.1 is now also free.
+  writeFileSync(hostsFile, '127.0.0.1 localhost\n127.77.0.1 tutti.local\n');
+  const second = runPs(`${stubs('$true')}; & ${psLit(installer)} -App ${psLit(appDir)}`);
+  assert.equal(second.status, 0, second.stderr + second.stdout);
+  const cfg2 = JSON.parse(readFileSync(path.join(appDir, 'gateway', 'gateway.json'), 'utf8'));
+  assert.equal(cfg2.bindAddress, '127.77.0.1', 'reinstall preserves existing working bindAddress');
+  const cmd2 = readFileSync(`${log}.cmd`, 'utf8');
+  assert.doesNotMatch(cmd2, /Added by Tutti/, 'unmarked matching hosts entry is left alone');
 });

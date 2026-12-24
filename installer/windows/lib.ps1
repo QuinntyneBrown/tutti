@@ -5,6 +5,7 @@
 #   Install-TuttiTask -AppDir <dir>                          -> registers and starts the task, waits for the node to answer
 #   Uninstall-TuttiTask                                      -> quits the tray gracefully, stops and removes the task
 #   Ensure-TuttiLocalCert -TlsDir <dir> -HostName <host>     -> creates local CA once and server certificate (<= 825 days)
+#   Resolve-TuttiGatewayBindAddress -AppDir <dir>            -> keeps a free 127.x.x.x address for gateway ports 443 and 80
 #   Install-TuttiGatewayFiles / Write-TuttiGatewayConfig     -> stages scripts/lib/gateway.mjs and gateway.json for Tutti.Tray
 #   Install-TuttiElevatedSetup / Uninstall-TuttiElevatedSetup -> runs firewall, hosts and Root CA trust in one elevated step
 
@@ -456,13 +457,135 @@ function Ensure-TuttiLocalCert {
     }
 }
 
+function Test-TuttiLoopbackIpv4 {
+    param([AllowEmptyString()][AllowNull()][string]$Address)
+    if ([string]::IsNullOrWhiteSpace($Address)) { return $false }
+    $trimmed = $Address.Trim()
+    $ip = $null
+    if (-not [System.Net.IPAddress]::TryParse($trimmed, [ref]$ip)) { return $false }
+    if ($ip.AddressFamily -ne [System.Net.Sockets.AddressFamily]::InterNetwork) { return $false }
+    if ($ip.ToString() -ne $trimmed) { return $false }
+    $bytes = $ip.GetAddressBytes()
+    if ($bytes[0] -ne 127) { return $false }
+    if ($bytes[1] -eq 0 -and $bytes[2] -eq 0 -and $bytes[3] -eq 0) { return $false }
+    if ($bytes[1] -eq 255 -and $bytes[2] -eq 255 -and $bytes[3] -eq 255) { return $false }
+    return $true
+}
+
+function Test-TuttiGatewayProcess {
+    param(
+        [AllowEmptyString()][AllowNull()][string]$ProcessName,
+        [AllowEmptyString()][AllowNull()][string]$CommandLine,
+        [AllowEmptyString()][AllowNull()][string]$ParentName = ''
+    )
+    if ($ProcessName -notmatch '^(?i)node(?:\.exe)?$') { return $false }
+    if ($ParentName -match '^(?i)Tutti\.Tray(?:\.exe)?$') { return $true }
+    if ($CommandLine -match '(?i)gateway[\\/](?:gateway|start)\.mjs\b') { return $true }
+    return $false
+}
+
+function Test-TuttiGatewayPortOwnedByTutti {
+    param([Parameter(Mandatory)][string]$BindAddress, [Parameter(Mandatory)][int]$Port)
+    if (-not (Get-Command Get-NetTCPConnection -ErrorAction SilentlyContinue)) { return $false }
+    if (-not (Get-Command Get-CimInstance -ErrorAction SilentlyContinue)) { return $false }
+    try {
+        $conns = @(Get-NetTCPConnection -State Listen -LocalPort $Port -ErrorAction SilentlyContinue |
+            Where-Object { $_.LocalAddress -eq $BindAddress -or $_.LocalAddress -eq '0.0.0.0' })
+        if ($conns.Count -eq 0) { return $false }
+        foreach ($conn in $conns) {
+            $proc = Get-CimInstance Win32_Process -Filter "ProcessId=$($conn.OwningProcess)" -ErrorAction SilentlyContinue
+            if (-not $proc) { return $false }
+            $parentName = ''
+            if ($proc.ParentProcessId) {
+                $parent = Get-CimInstance Win32_Process -Filter "ProcessId=$($proc.ParentProcessId)" -ErrorAction SilentlyContinue
+                if ($parent) { $parentName = [string]$parent.Name }
+            }
+            if (-not (Test-TuttiGatewayProcess -ProcessName ([string]$proc.Name) -CommandLine ([string]$proc.CommandLine) -ParentName $parentName)) {
+                return $false
+            }
+        }
+        return $true
+    } catch {
+        return $false
+    }
+}
+
+if (-not (Get-Command Test-TuttiGatewayBindAvailable -CommandType Function -ErrorAction SilentlyContinue)) {
+    function global:Test-TuttiGatewayBindAvailable {
+        param([Parameter(Mandatory)][string]$BindAddress, [int[]]$Ports = @(443, 80))
+        if (-not (Test-TuttiLoopbackIpv4 $BindAddress)) { return $false }
+        $ip = [System.Net.IPAddress]::Parse($BindAddress.Trim())
+        foreach ($port in $Ports) {
+            $listener = [System.Net.Sockets.TcpListener]::new($ip, $port)
+            $listener.ExclusiveAddressUse = $true
+            try {
+                $listener.Start()
+                $listener.Stop()
+            } catch {
+                try { $listener.Stop() } catch { }
+                if (-not (Test-TuttiGatewayPortOwnedByTutti -BindAddress $BindAddress.Trim() -Port $port)) {
+                    return $false
+                }
+            }
+        }
+        return $true
+    }
+}
+
+function Get-TuttiExistingGatewayBindAddress {
+    param([Parameter(Mandatory)][string]$ConfigPath)
+    if (-not (Test-Path -LiteralPath $ConfigPath)) { return $null }
+    try {
+        $cfg = Get-Content -LiteralPath $ConfigPath -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
+        $addr = [string]$cfg.bindAddress
+        if (Test-TuttiLoopbackIpv4 $addr) { return $addr.Trim() }
+    } catch { }
+    return $null
+}
+
+function Resolve-TuttiGatewayBindAddress {
+    [CmdletBinding()]
+    param(
+        [string]$AppDir = '',
+        [string]$ConfigPath = '',
+        [int]$HttpsPort = 443,
+        [int]$HttpPort = 80,
+        [string[]]$Candidates = @('127.0.0.1', '127.77.0.1')
+    )
+    $ordered = New-Object System.Collections.Generic.List[string]
+    $cfgPath = if ($ConfigPath) { $ConfigPath } elseif ($AppDir) { Join-Path $AppDir 'gateway\gateway.json' } else { '' }
+    if ($cfgPath) {
+        $existing = Get-TuttiExistingGatewayBindAddress -ConfigPath $cfgPath
+        if ($existing -and -not $ordered.Contains($existing)) { $ordered.Add($existing) }
+    }
+    foreach ($candidate in $Candidates) {
+        if ((Test-TuttiLoopbackIpv4 $candidate) -and -not $ordered.Contains($candidate.Trim())) {
+            $ordered.Add($candidate.Trim())
+        }
+    }
+    if ($ordered.Count -eq 0) { $ordered.Add('127.0.0.1') }
+
+    foreach ($addr in $ordered) {
+        if (Test-TuttiGatewayBindAvailable -BindAddress $addr -Ports @($HttpsPort, $HttpPort)) {
+            return $addr
+        }
+    }
+    Write-Warning "Ports $HttpsPort and $HttpPort are in use on $($ordered -join ' and '), so the local gateway will keep 127.0.0.1 and may not start until those ports are free."
+    return '127.0.0.1'
+}
+
 function Update-TuttiHostsLines {
-    param([AllowEmptyCollection()][string[]]$Lines = @(), [Parameter(Mandatory)][string]$HostName)
-    $escaped = [regex]::Escape($HostName)
+    param(
+        [AllowEmptyCollection()][string[]]$Lines = @(),
+        [Parameter(Mandatory)][string]$HostName,
+        [string]$BindAddress = '127.0.0.1'
+    )
+    $escapedHost = [regex]::Escape($HostName)
+    $escapedBind = [regex]::Escape($BindAddress)
     $kept = @($Lines | Where-Object { $_ -notmatch [regex]::Escape($TuttiHostsMarker) })
-    $alreadyPresent = @($kept | Where-Object { $_ -match "^\s*127\.0\.0\.1\s+(?:.*\s)?$escaped(?:\s|#|$)" }).Count -gt 0
+    $alreadyPresent = @($kept | Where-Object { $_ -match "^\s*$escapedBind\s+(?:.*\s)?$escapedHost(?:\s|#|$)" }).Count -gt 0
     if ($alreadyPresent) { return ,$kept }
-    return ,(@($kept) + "127.0.0.1 $HostName $TuttiHostsMarker")
+    return ,(@($kept) + "$BindAddress $HostName $TuttiHostsMarker")
 }
 
 function Remove-TuttiHostsLines {
@@ -471,11 +594,23 @@ function Remove-TuttiHostsLines {
 }
 
 function Test-TuttiHostsHasEntry {
-    param([Parameter(Mandatory)][string]$HostsPath, [Parameter(Mandatory)][string]$HostName)
+    param(
+        [Parameter(Mandatory)][string]$HostsPath,
+        [Parameter(Mandatory)][string]$HostName,
+        [string]$BindAddress = '127.0.0.1'
+    )
     if (-not (Test-Path -LiteralPath $HostsPath)) { return $false }
-    $escaped = [regex]::Escape($HostName)
-    $lines = Get-Content -LiteralPath $HostsPath -ErrorAction SilentlyContinue
-    @($lines | Where-Object { $_ -match "^\s*127\.0\.0\.1\s+(?:.*\s)?$escaped(?:\s|#|$)" }).Count -gt 0
+    $escapedHost = [regex]::Escape($HostName)
+    $escapedBind = [regex]::Escape($BindAddress)
+    $markerPattern = [regex]::Escape($TuttiHostsMarker)
+    $entryPattern = "^\s*$escapedBind\s+(?:.*\s)?$escapedHost(?:\s|#|$)"
+    $lines = @(Get-Content -LiteralPath $HostsPath -ErrorAction SilentlyContinue)
+    $marked = @($lines | Where-Object { $_ -match $markerPattern })
+    $unmarked = @($lines | Where-Object { $_ -notmatch $markerPattern })
+    if (@($unmarked | Where-Object { $_ -match $entryPattern }).Count -gt 0) {
+        return $marked.Count -eq 0
+    }
+    return ($marked.Count -gt 0) -and (@($marked | Where-Object { $_ -notmatch $entryPattern }).Count -eq 0)
 }
 
 function Test-TuttiHostsHasMarker {
@@ -510,13 +645,19 @@ if (-not (Get-Command Test-TuttiCaTrusted -CommandType Function -ErrorAction Sil
 }
 
 function Get-TuttiHostsCommand {
-    param([Parameter(Mandatory)][string]$HostName, [string]$HostsPath = (Get-TuttiHostsPath))
+    param(
+        [Parameter(Mandatory)][string]$HostName,
+        [string]$HostsPath = (Get-TuttiHostsPath),
+        [string]$BindAddress = '127.0.0.1'
+    )
     $p = ConvertTo-TuttiPowerShellLiteral $HostsPath
-    $entry = ConvertTo-TuttiPowerShellLiteral "127.0.0.1 $HostName $TuttiHostsMarker"
+    $entry = ConvertTo-TuttiPowerShellLiteral "$BindAddress $HostName $TuttiHostsMarker"
     $marker = ConvertTo-TuttiPowerShellLiteral $TuttiHostsMarker
+    $pattern = ConvertTo-TuttiPowerShellLiteral "^\s*$([regex]::Escape($BindAddress))\s+(?:.*\s)?$([regex]::Escape($HostName))(?:\s|#|$)"
     "`$p = $p; `$lines = if (Test-Path -LiteralPath `$p) { @(Get-Content -LiteralPath `$p) } else { @() }; " +
     "`$lines = @(`$lines | Where-Object { `$_ -notmatch [regex]::Escape($marker) }); " +
-    "`$lines += $entry; Set-Content -LiteralPath `$p -Value `$lines -Encoding ASCII; " +
+    "if (@(`$lines | Where-Object { `$_ -match $pattern }).Count -eq 0) { `$lines += $entry }; " +
+    "Set-Content -LiteralPath `$p -Value `$lines -Encoding ASCII; " +
     "if (Get-Command ipconfig -ErrorAction SilentlyContinue) { ipconfig /flushdns | Out-Null }"
 }
 
@@ -556,8 +697,12 @@ function Write-TuttiGatewayConfig {
         [Parameter(Mandatory)][string]$DataDir,
         [string]$HostName = 'tutti.local',
         [int]$Port = 7700,
-        [Parameter(Mandatory)][string]$NodePath
+        [Parameter(Mandatory)][string]$NodePath,
+        [string]$BindAddress = '127.0.0.1'
     )
+    if (-not (Test-TuttiLoopbackIpv4 $BindAddress)) {
+        throw "Gateway bind address must be a loopback IPv4 address: $BindAddress"
+    }
     $gwDir = Join-Path $AppDir 'gateway'
     New-Item -ItemType Directory -Path $gwDir -Force | Out-Null
     $cfg = [ordered]@{
@@ -566,7 +711,7 @@ function Write-TuttiGatewayConfig {
         publicHostname = $HostName
         upstreamHost   = "127.0.0.1:$Port"
         apiUrl         = "http://127.0.0.1:$Port"
-        bindAddress    = '127.0.0.1'
+        bindAddress    = $BindAddress.Trim()
         httpsPort      = 443
         httpPort       = 80
         tlsCert        = (Join-Path $TlsDir "$HostName.pem")
@@ -580,20 +725,21 @@ function Install-TuttiElevatedSetup {
     param(
         [Parameter(Mandatory)][string]$NodePath,
         [string]$HostName = '',
+        [string]$BindAddress = '127.0.0.1',
         [string]$CaCertPath = '',
         [string]$HostsPath = (Get-TuttiHostsPath)
     )
     $parts = New-Object System.Collections.Generic.List[string]
     $parts.Add((Get-TuttiFirewallCommand -NodePath $NodePath))
-    $needHosts = $HostName -and -not (Test-TuttiHostsHasEntry -HostsPath $HostsPath -HostName $HostName)
+    $needHosts = $HostName -and -not (Test-TuttiHostsHasEntry -HostsPath $HostsPath -HostName $HostName -BindAddress $BindAddress)
     $needCa = $CaCertPath -and (Test-Path -LiteralPath $CaCertPath) -and -not (Test-TuttiCaTrusted $CaCertPath)
-    if ($needHosts) { $parts.Add((Get-TuttiHostsCommand -HostName $HostName -HostsPath $HostsPath)) }
+    if ($needHosts) { $parts.Add((Get-TuttiHostsCommand -HostName $HostName -HostsPath $HostsPath -BindAddress $BindAddress)) }
     if ($needCa) { $parts.Add((Get-TuttiTrustCaCommand -CaCertPath $CaCertPath)) }
 
     $command = $parts -join '; '
     if (Invoke-TuttiElevated $command) {
         Write-Output "Windows Firewall lets other computers on this network reach Tutti (rule '$TuttiFirewallRuleName')."
-        if ($needHosts) { Write-Output "Added 127.0.0.1 $HostName to $HostsPath." }
+        if ($needHosts) { Write-Output "Updated $BindAddress $HostName in $HostsPath." }
         if ($needCa) { Write-Output "Trusted the Tutti local certificate authority in LocalMachine\Root." }
         return $true
     }

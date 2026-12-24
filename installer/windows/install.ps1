@@ -56,6 +56,7 @@ $resolvedApp = (Resolve-Path $App).Path
 $dataDir = Get-TuttiDataDir
 $tlsDir = Join-Path $dataDir 'tls'
 $caCertPath = ''
+$bindAddress = '127.0.0.1'
 $httpsConfigured = $false
 
 if ($NoHttps) {
@@ -69,7 +70,8 @@ if ($NoHttps) {
         Write-Warning "Gateway scripts were not found, so https://$HostName was not configured."
     } else {
         Ensure-TuttiLocalCert -TlsDir $tlsDir -HostName $HostName
-        Write-TuttiGatewayConfig -AppDir $resolvedApp -TlsDir $tlsDir -DataDir $dataDir -HostName $HostName -Port $resolvedPort -NodePath $nodeBin
+        $bindAddress = Resolve-TuttiGatewayBindAddress -AppDir $resolvedApp
+        Write-TuttiGatewayConfig -AppDir $resolvedApp -TlsDir $tlsDir -DataDir $dataDir -HostName $HostName -Port $resolvedPort -NodePath $nodeBin -BindAddress $bindAddress
         $caCertPath = Join-Path $tlsDir 'ca.pem'
         $httpsConfigured = $true
     }
@@ -79,6 +81,7 @@ Install-TuttiTask -AppDir $resolvedApp -Port $resolvedPort
 $elevatedOk = Install-TuttiElevatedSetup `
     -NodePath (Join-Path $resolvedApp 'Tutti.Node.exe') `
     -HostName $(if ($httpsConfigured) { $HostName } else { '' }) `
+    -BindAddress $bindAddress `
     -CaCertPath $caCertPath
 Add-TuttiCommandPath -AppDir $resolvedApp
 
