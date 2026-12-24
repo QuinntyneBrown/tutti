@@ -370,3 +370,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 283 | [Filter jobs by failure and computer, and remove Troubleshoot from Computers](283-job-board-filters.md) | Slice | Completed |
 | 284 | [Make agent run timeout configurable in Settings and off by default](284-configurable-agent-timeout.md) | Slice | Completed |
 | 285 | [Always launch agents with full permissions](285-always-unrestricted-agent-launch.md) | Slice | Completed |
+| 286 | [Make Claude the default agent on this computer](286-claude-default-agent.md) | Slice | Completed |
