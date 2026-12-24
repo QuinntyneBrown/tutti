@@ -49,3 +49,11 @@ Intended differences between the mocks and Magic Patterns: the Magic Patterns sc
 Verification of steps 1 to 6: the Magic Patterns check type-checked cleanly; mocks 37 screens, 357 files, 0 errors and 0 warnings; design system 129 pages, 0 errors; contrast 79 passed in each theme; 11 diagrams rendered. Header, drawer, toast and offline mocks were looked at in light and dark at 1280 px and at 360 px with a touch pointer.
 
 Not done here: steps 7 and 8, the implementation. No production code was written.
+
+## Progress
+
+Installable app ([L2-266](../specs/L2.md#l2-266-installable-progressive-web-app)) is built. Full screen ([L2-267](../specs/L2.md#l2-267-full-screen-on-desktop)) is not started, so steps 7 and 8 stay open.
+
+Acceptance tests: `frontend/e2e/pwa.spec.ts` (published node: manifest, icons, worker, `/api`, storage, offline page, redeploy), `frontend/e2e/install-app.spec.ts` (when the option shows), `frontend/projects/tutti/src/app/service-worker.spec.ts` (registration), `backend/tests/Tutti.Acceptance/InstallableAppTests.cs` (headers, home network) and `tests/pwa-gateway.test.mjs` (gateway). They were seen to fail before the code was written, except the home network and gateway checks, which existing behaviour already met.
+
+Left to check by hand: installing from Edge or Chrome at `https://tutti.local`.

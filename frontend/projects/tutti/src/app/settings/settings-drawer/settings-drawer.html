@@ -143,6 +143,9 @@
       <dl tutti-description-list narrow>
         <div tutti-fact term="Version"><span class="settings__version">{{ node.node()?.version ?? '—' }}</span></div>
       </dl>
+      @if (install.offered()) {
+        <tutti-install-app [busy]="install.busy()" (install)="install.install()" />
+      }
     </tutti-drawer-section>
   </form>
 

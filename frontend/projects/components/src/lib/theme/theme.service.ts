@@ -5,11 +5,15 @@ export type Theme = 'light' | 'dark';
 /** localStorage key that remembers the chosen theme on this computer (L2-056 AC6). */
 export const THEME_STORAGE_KEY = 'tutti-theme';
 
+/** Each theme's canvas colour (--color-bg-canvas), for the browser's frame (L2-266). */
+const CANVAS: Record<Theme, string> = { dark: '#0e0d12', light: '#f6f3ee' };
+
 /**
  * The page theme. Dark is the default; with nothing stored it follows the OS
  * (prefers-color-scheme), including when the OS setting changes, and leaves
  * <html> alone because the tokens follow the OS by themselves. A choice is
  * written to <html data-theme> and to localStorage, and restored on the next load.
+ * It also colours the theme-color metas, which otherwise follow the OS by their media queries.
  */
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
@@ -69,5 +73,8 @@ export class ThemeService {
 
   private apply(theme: Theme): void {
     this.document.documentElement.setAttribute('data-theme', theme);
+    this.document
+      .querySelectorAll('meta[name="theme-color"]')
+      .forEach((meta) => meta.setAttribute('content', CANVAS[theme]));
   }
 }

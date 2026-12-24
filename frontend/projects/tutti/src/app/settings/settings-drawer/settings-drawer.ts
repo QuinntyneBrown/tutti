@@ -26,6 +26,7 @@ import {
   FormField,
   Icon,
   InlineMessage,
+  InstallApp,
   JoinCode,
   SegmentedControl,
   SettingRow,
@@ -36,6 +37,7 @@ import {
   type SegmentedValue,
 } from '@tutti/components';
 import { FactoryStore } from '../../core/factory-store';
+import { InstallStore } from '../../core/install-app';
 import { JobMetadataGenerator } from '../../core/job-metadata-generator';
 import { JOB_KINDS, clockTime } from '../../core/job-view';
 import { JobsStore } from '../../core/jobs-store';
@@ -93,6 +95,7 @@ const NOT_INSTALLED: Record<string, string> = {
     Fact,
     JoinCode,
     InlineMessage,
+    InstallApp,
     Button,
     Icon,
     AcceptJobsDialog,
@@ -113,6 +116,7 @@ export class SettingsDrawer {
   private readonly injector = inject(Injector);
   protected readonly node = inject(NodeInfoStore);
   protected readonly store = inject(FactoryStore);
+  protected readonly install = inject(InstallStore);
 
   protected readonly kindOptions = [...JOB_KINDS];
   protected readonly slotOptions = [1, 2, 3, 4, 5, 6, 7, 8];

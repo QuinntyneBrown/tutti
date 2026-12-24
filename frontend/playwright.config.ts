@@ -11,7 +11,13 @@ export default defineConfig({
   forbidOnly: !!process.env['CI'],
   reporter: 'list',
   // Reduced motion: boxes are measured at rest, not part-way through an opening animation.
-  use: { baseURL: `http://localhost:${port}`, ...devices['Desktop Chrome'], contextOptions: { reducedMotion: 'reduce' } },
+  use: {
+    baseURL: `http://localhost:${port}`,
+    ...devices['Desktop Chrome'],
+    contextOptions: { reducedMotion: 'reduce' },
+    // A service worker would sit between a page and its API stubs; the PWA tests allow it for themselves (L2-266).
+    serviceWorkers: 'block',
+  },
   webServer: {
     command: `npx ng serve tutti --port ${port}`,
     url: `http://localhost:${port}`,

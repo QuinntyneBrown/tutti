@@ -8,7 +8,7 @@ Two files make a site installable. The *web app manifest* names the app and its 
 
 Devices on the home network cannot open the app (L2-076), so installation applies to the computer that runs the node.
 
-Status: designed, not yet built (issue 289).
+Status: built (issue 289). Real installation in Edge or Chrome is still to be checked by hand.
 
 ## Description
 
@@ -24,7 +24,7 @@ Status: designed, not yet built (issue 289).
 
 The offline page is a string inside `sw.js`, so it changes whenever the worker does and needs no request. Its response carries `Cache-Control: no-store` and `Content-Security-Policy: default-src 'none'; style-src 'nonce-N'; script-src 'nonce-N'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`, with `N` new for each response. The one script sets `data-theme` from the `tutti-theme` key that `ThemeService` writes. **Try again** is a link with an empty `href`. The node's own CSP is unchanged: `default-src 'self'` already permits the manifest and the worker.
 
-**Node.** `UseStaticFiles` in `NodeApp` gains an `OnPrepareResponse` that sets `Cache-Control: no-cache` on `/sw.js` and `/manifest.webmanifest`. The built-in content type map is expected to give `application/manifest+json` and a JavaScript type; the acceptance test checks both, and an explicit mapping is added if either fails. The gateway forwards headers unchanged, and `HomeNetworkGuard` already refuses these files to home network devices.
+**Node.** `UseStaticFiles` in `NodeApp` gains an `OnPrepareResponse` that sets `Cache-Control: no-cache` on `/sw.js` and `/manifest.webmanifest`. The built-in content type map gives `application/manifest+json` and `text/javascript`, which the acceptance test checks. The gateway forwards headers unchanged, and `HomeNetworkGuard` already refuses these files to home network devices.
 
 **Registration.** `registerServiceWorker` runs after the app is stable, only when `serviceWorker` exists and `isSecureContext` is true: `register('/sw.js', { scope: '/', updateViaCache: 'none' })`. A rejection is ignored.
 
@@ -32,7 +32,7 @@ The offline page is a string inside `sw.js`, so it changes whenever the worker d
 
 **Redeploys.** Nothing is cached, so the shell (`no-store`) and hashed chunks come from the node. `StaleBuildReload` (issue 089) still covers a tab that asks for a removed chunk.
 
-**Testing.** The Playwright configuration sets `serviceWorkers: 'block'` for the existing stubbed tests, because a worker would sit between a page and its route stubs. PWA tests allow it and run against a real node on a free port, then stop that node to reach the offline page. Automation cannot open the browser's install prompt, so tests dispatch a synthetic `beforeinstallprompt`. Real installation in Edge or Chrome at `https://tutti.local` is checked by hand.
+**Testing.** The Playwright configuration sets `serviceWorkers: 'block'` for the existing stubbed tests, because a worker would sit between a page and its route stubs. PWA tests (`e2e/pwa.spec.ts`) allow it and run against a node that is built and published as the installers do it, on a free port with its own data folder, no mesh interface and telemetry off; they stop that node to reach the offline page. Automation cannot open the browser's install prompt, so tests dispatch a synthetic `beforeinstallprompt`. Real installation in Edge or Chrome at `https://tutti.local` is checked by hand.
 
 ## Requirements
 

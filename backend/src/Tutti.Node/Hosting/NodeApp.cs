@@ -202,7 +202,16 @@ public static class NodeApp
         app.UseMiddleware<WebOriginPreflight>(); // L2-078: a web app's preflight, before any sign-in
         app.UseMiddleware<ClientAuthentication>(); // L2-060: Bearer tokens for client programs
         app.UseMiddleware<WebOriginCheck>(); // L2-078: a client's own web app origins
-        app.UseStaticFiles(new StaticFileOptions { FileProvider = new ShellHidingFileProvider(files) });
+        app.UseStaticFiles(new StaticFileOptions
+        {
+            FileProvider = new ShellHidingFileProvider(files),
+            // L2-266: the browser asks again for the manifest and the service worker, so a redeploy takes effect at once.
+            OnPrepareResponse = response =>
+            {
+                if (response.File.Name is "sw.js" or "manifest.webmanifest")
+                    response.Context.Response.Headers.CacheControl = "no-cache";
+            },
+        });
 
         app.MapGroup("/api").MapNodeEndpoints().MapDiagnostics().MapJobEndpoints().MapWorkflowEndpoints().MapEventEndpoints().MapFactoryEndpoints().MapClientTokenEndpoints().MapClientEndpoints().MapNetworkEndpoints();
         app.MapFallback("/api/{**path}", () => Results.NotFound());
