@@ -76,6 +76,9 @@ public sealed record JobState
     /// <summary>How the previous attempt ended (L2-270).</summary>
     public FailedAttempt? LastAttempt { get; init; }
 
+    /// <summary>What the agent of the current or last run reports: its session, activity and usage (L2-272).</summary>
+    public Agents.AgentRun? Run { get; init; }
+
     /// <summary>Whether the job is still waiting for its next attempt.</summary>
     public bool WaitsUntil(DateTimeOffset now) => NotBefore is { } at && at > now;
 }
@@ -251,15 +254,16 @@ public static class JobReducer
         var next = e switch
         {
             JobClaimed c when state.Status == JobStatus.Queued =>
-                state with { Status = JobStatus.Running, Node = c.Node, StartedAt = null, LastHeartbeatAt = at, NotBefore = null },
+                state with { Status = JobStatus.Running, Node = c.Node, StartedAt = null, LastHeartbeatAt = at, NotBefore = null, Run = null },
             JobStarted s when IsRunOf(state, s.Node) => state with { StartedAt = at, LastHeartbeatAt = at },
-            JobHeartbeat h when IsRunOf(state, h.Node) => state with { LastHeartbeatAt = at, SleptMs = state.SleptMs + h.SleptMs },
+            JobHeartbeat h when IsRunOf(state, h.Node) => state with { LastHeartbeatAt = at, SleptMs = state.SleptMs + h.SleptMs, Run = h.Run ?? state.Run },
             JobCompleted c when IsRunOf(state, c.Node) => state with
             {
                 Status = c.Outcome == JobOutcome.Succeeded ? JobStatus.Succeeded : JobStatus.Failed,
                 AttemptCount = c.Outcome == JobOutcome.Failed ? state.AttemptCount + 1 : state.AttemptCount,
                 CompletedAt = at,
                 Cause = c.Cause,
+                Run = c.Run ?? state.Run,
                 Result = new JobResult(c.Summary, c.ExitCode, c.Branch, c.HeadCommit, c.Output, c.OutputErrors, c.Artifacts, c.OutputFromSummary),
             },
             JobCancelRequested r when state.Status is JobStatus.Blocked or JobStatus.Queued =>
@@ -280,6 +284,7 @@ public static class JobReducer
                 Reason = r.Reason,
                 NotBefore = r.NotBefore,
                 LastAttempt = r.Attempt ?? state.LastAttempt,
+                Run = r.Run ?? state.Run,
             },
             JobSuperseded { Node: not null } => null, // L2-023 AC4: records a stopped run; the job is unchanged
             JobSuperseded s => state with { Status = JobStatus.Cancelled, CompletedAt = at, SupersededBy = s.By, Reason = $"superseded: {s.By}" },

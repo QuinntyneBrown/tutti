@@ -27,7 +27,7 @@ flowchart LR
 - **Preamble** — after the summary line it adds: "Write your final answer to the file named by the environment variable TUTTI_OUTPUT_FILE (<path>)." and, for `json`, "Write exactly one JSON value to it, and nothing else."
 - **`JobOutputReader`** (`backend/src/Tutti.Node/Worker/JobOutputReader.cs`) — runs only after an exit with 0, before the branch is pushed. It reads the file as UTF-8 and returns the output or a failure:
   - larger than 256 KiB: "The output is larger than 256 KiB"
-  - `text`, missing or empty: the result summary (the last 4000 characters of output)
+  - `text`, missing or empty: the result summary (the agent's last message, or without events the last 4000 characters of output)
   - `json`, missing or empty: "The agent wrote no output"
   - `json` that does not parse: "The output is not valid JSON: <reason>"
   - otherwise the content, redacted (L2-048) before it is parsed, as a JSON string or the parsed JSON value.

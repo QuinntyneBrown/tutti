@@ -138,6 +138,12 @@
                 @if (slept(); as span) {
                   <div tutti-fact term="Computer slept">{{ span }}</div>
                 }
+                @if (lastActivity(); as last) {
+                  <div tutti-fact term="Last activity">
+                    <span class="job-detail__tabular">{{ last.ago }}</span
+                    >@if (last.doing) {<span class="facts__aside"> · {{ last.doing }}</span>}
+                  </div>
+                }
                 @if (lastAttempt(); as last) {
                   <div tutti-fact term="Last attempt">{{ last }}</div>
                 }
@@ -186,6 +192,11 @@
                       }
                     }
                   </div>
+                }
+                @if (j.run; as run) {
+                  <div tutti-fact term="Session" [mono]="!!run.session">{{ run.session ?? 'Unavailable' }}</div>
+                  <div tutti-fact term="Turns">{{ run.turns ?? 'Unavailable' }}</div>
+                  <div tutti-fact term="Usage">{{ usage() }}</div>
                 }
                 @if (j.result; as r) {
                   @if (r.summary) {

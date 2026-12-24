@@ -379,7 +379,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 292 | [Measure how long workflows run without the owner](292-unattended-run-score.md) | Slice | Completed |
 | 293 | [Retry failed agent attempts automatically](293-retry-failed-attempts.md) | Slice | Completed |
 | 294 | [Wait out agent usage limits and switch agents](294-usage-limits-and-failover.md) | Slice | Completed |
-| 295 | [Read structured progress from each agent](295-structured-agent-events.md) | Slice | Open |
+| 295 | [Read structured progress from each agent](295-structured-agent-events.md) | Slice | Completed |
 | 296 | [Detect and restart stalled agents](296-detect-stalled-agents.md) | Slice | Open |
 | 297 | [Continue an interrupted attempt where it stopped](297-resume-interrupted-attempts.md) | Slice | Open |
 | 298 | [Resume a failed workflow from the step that failed](298-resume-failed-run.md) | Slice | Open |

@@ -58,7 +58,10 @@ public sealed class JobWorker(
     private readonly Dictionary<Guid, Task<bool>> _claiming = [];
     private readonly Lock _gate = new();
     private int _holds;
-    internal sealed record Activity(string Agent, string Stage, long Lines = 0, long Bytes = 0, long? LastOutputMs = null);
+    internal sealed record Activity(string Agent, string Stage, long Lines = 0, long Bytes = 0, long? LastOutputMs = null)
+    {
+        public AgentRun? Run { get; init; }
+    }
     private readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, Activity> _activities = new();
     internal Activity? ActivityFor(Guid id) => _activities.GetValueOrDefault(id);
     private readonly Lock _admission = new();
@@ -591,20 +594,44 @@ public sealed class JobWorker(
 
             activity = activity with { Stage = "Running" };
             _activities[job.JobId] = activity;
+            var events = AgentEvents.For(profile, redactor.Redact); // L2-272
             var result = await runner.RunAsync(request, raw =>
             {
-                var line = redactor.Redact(raw); // L2-048: before it is stored, streamed or summarised
-                output.Append(job.JobId, line);
+                foreach (var (text, said) in events?.Read(raw) ?? [new AgentLine(raw)])
+                {
+                    var line = redactor.Redact(text); // L2-048: decoded, and before it is stored, streamed or summarised
+                    output.Append(job.JobId, line);
+                    activity = activity with { Lines = activity.Lines + 1, Bytes = activity.Bytes + Encoding.UTF8.GetByteCount(line) };
+                    if (said) tail.Add(line);
+                }
+                var now = time.GetUtcNow();
                 activity = activity with
                 {
-                    Lines = activity.Lines + 1,
-                    Bytes = activity.Bytes + Encoding.UTF8.GetByteCount(line),
-                    LastOutputMs = time.GetUtcNow().ToUnixTimeMilliseconds()
+                    LastOutputMs = now.ToUnixTimeMilliseconds(),
+                    Run = new AgentRun(profile.Name)
+                    {
+                        Structured = events?.Seen == true,
+                        Session = events?.Session,
+                        ActiveAt = events?.Progressed == false ? activity.Run?.ActiveAt : now,
+                        Doing = redactor.RedactOrNull(events?.Doing),
+                        Turns = events?.Turns,
+                        InputTokens = events?.InputTokens,
+                        OutputTokens = events?.OutputTokens,
+                        CostUsd = events?.CostUsd,
+                    },
                 };
                 _activities[job.JobId] = activity;
-                tail.Add(line);
                 return ValueTask.CompletedTask;
             }, runToken);
+            activity = activity with { Run = activity.Run is { } ended ? ended with { Doing = null } : null };
+            // L2-271: some agents give the reset time only in an event.
+            bool LimitReached(out DateTimeOffset? resets)
+            {
+                var at = time.GetUtcNow();
+                if (!UsageLimit.Read(tail.ToString(), at, time.LocalTimeZone, out resets)) return false;
+                if (events?.LimitResetsAt is { } told && told > at && told - at < UsageLimit.Furthest) resets ??= told;
+                return true;
+            }
 
             _activities[job.JobId] = activity with { Stage = "Collecting" };
             // L2-270 AC5: what a failed attempt already published, so the next one goes on from there.
@@ -616,14 +643,14 @@ public sealed class JobWorker(
             {
                 var done = await Published();
                 if (signedOut) agents.AuthenticationFailed(profile.Name, job.JobId);
-                else if (UsageLimit.Read(tail.ToString(), time.GetUtcNow(), time.LocalTimeZone, out var resets)) agents.UsageLimitReached(profile.Name, resets);
+                else if (LimitReached(out var resets)) agents.UsageLimitReached(profile.Name, resets);
                 HandBack(job, nodeId, signedOut ? FailureCauses.SignIn : FailureCauses.UsageLimit,
                     signedOut ? $"{profile.Name} is signed out" : $"{profile.Name} is at its usage limit", result.ExitCode, done);
             }
             // A runner may return, rather than throw, when its process is killed for a stop (L2-006).
             if (StopEvent(job.JobId) is { } stopped)
             {
-                if (stopped(job.JobId) is { } stopEvent) ledger.Record(stopEvent);
+                if (stopped(job.JobId) is { } stopEvent) ledger.Record(WithRun(stopEvent));
                 logger.LogInformation("Job {JobId}: stopped", job.JobId);
                 return;
             }
@@ -648,7 +675,7 @@ public sealed class JobWorker(
                 {
                     var signedOut = tail.ToString().Contains("authentication failed or timed out", StringComparison.OrdinalIgnoreCase)
                         || tail.ToString().Contains("not logged in", StringComparison.OrdinalIgnoreCase);
-                    if (signedOut || UsageLimit.Read(tail.ToString(), time.GetUtcNow(), time.LocalTimeZone, out _))
+                    if (signedOut || LimitReached(out _))
                     {
                         await SuspendAgent(signedOut);
                         return;
@@ -658,19 +685,27 @@ public sealed class JobWorker(
                     return;
                 }
                 // Some agents report their limit and still exit with 0; the answer is then missing.
-                if (!File.Exists(outputFile) && UsageLimit.Read(tail.ToString(), time.GetUtcNow(), time.LocalTimeZone, out _))
+                if (!File.Exists(outputFile) && LimitReached(out _))
                 {
                     await SuspendAgent(signedOut: false);
                     return;
                 }
                 agents.Worked(profile.Name);
                 if (agents.SignedInAgain(profile.Name) is { } waited) interventions.Record(InterventionKinds.SignIn, waited, note: profile.Name);
+                // The agent's last message is its answer; an agent without events has only its output.
+                var said = tail.ToString();
+                if (events?.Answer is { } last)
+                {
+                    var answered = new OutputTail(SummaryLength);
+                    answered.Add(redactor.Redact(last));
+                    said = answered.ToString();
+                }
                 // L2-065: an exit with 0 still fails when the output is too large, missing or not JSON; the push is skipped.
-                var read = JobOutputReader.Read(outputFile, job.Draft.Output?.Format ?? OutputFormat.Text, tail.ToString(), redactor, IsWorkflow(job) || verifying);
+                var read = JobOutputReader.Read(outputFile, job.Draft.Output?.Format ?? OutputFormat.Text, said, redactor, IsWorkflow(job) || verifying);
                 if (verifying && read.Failure is null)
                     read = new(System.Text.Json.JsonSerializer.SerializeToElement($"fixture-v1 · 3/3 passed · {profile.Name} · {nodeId:N}"), null);
                 var summary = (IsWorkflow(job) || verifying) && read.Output is { ValueKind: System.Text.Json.JsonValueKind.String } answer
-                    ? JobOutputReader.Bound(answer.GetString()!) : tail.ToString();
+                    ? JobOutputReader.Bound(answer.GetString()!) : said;
                 // L2-066: JSON output that doesn't match its schema fails the job, keeping the output; the push is skipped.
                 var mismatch = read.Failure is null && read.Output is { } json && job.Draft.Output?.Schema is { } schema
                     ? OutputSchemas.Check(json, schema) : [];
@@ -707,7 +742,7 @@ public sealed class JobWorker(
         catch (OperationCanceledException) when (StopEvent(job.JobId) is { } stop)
         {
             // Stopped on purpose, for example by leaving the factory (L2-006): record the requeue or cancel.
-            try { if (stop(job.JobId) is { } stopEvent) ledger.Record(stopEvent); }
+            try { if (stop(job.JobId) is { } stopEvent) ledger.Record(WithRun(stopEvent)); }
             catch (Exception ex) { logger.LogError(ex, "Could not record the stop of job {JobId}", job.JobId); }
             logger.LogInformation("Job {JobId}: stopped", job.JobId);
         }
@@ -745,10 +780,13 @@ public sealed class JobWorker(
         {
             await Task.Delay(HeartbeatEvery, time, ct);
             if (store.GetJob(jobId) is not { Status: JobStatus.Running } job || job.Node != nodeId) continue;
-            try { ledger.Record(new JobHeartbeat { JobId = jobId, Node = nodeId }); }
+            try { ledger.Record(new JobHeartbeat { JobId = jobId, Node = nodeId, Run = ActivityFor(jobId)?.Run }); }
             catch (Exception ex) { logger.LogError(ex, "Could not record a heartbeat for job {JobId}", jobId); }
         }
     }
+
+    /// <summary>A stopped run keeps what its agent reported (L2-272).</summary>
+    private LedgerEvent WithRun(LedgerEvent stop) => stop is JobRequeued requeued ? requeued with { Run = ActivityFor(stop.JobId)?.Run } : stop;
 
     private Func<Guid, LedgerEvent?>? StopEvent(Guid jobId)
     {
@@ -779,7 +817,8 @@ public sealed class JobWorker(
         }
         if (!EndsHere(job, nodeId)) return;
         var attempt = Attempt(job, cause, redactor.RedactOrNull(summary), exitCode, published) with { OutputErrors = outputErrors };
-        ledger.Record(new JobRequeued { JobId = job.JobId, Node = nodeId, Reason = cause, ConsumesAttempt = true, NotBefore = next, Attempt = attempt });
+        ledger.Record(new JobRequeued { JobId = job.JobId, Node = nodeId, Reason = cause, ConsumesAttempt = true, NotBefore = next, Attempt = attempt,
+            Run = ActivityFor(job.JobId)?.Run });
         logger.LogWarning("Job {JobId}: attempt {Attempt} of {MaxAttempts} ended ({Cause}); the next one starts at {Next}", job.JobId,
             job.AttemptCount + 1, job.Draft.MaxAttempts, cause, next);
     }
@@ -789,7 +828,7 @@ public sealed class JobWorker(
     {
         if (!EndsHere(job, nodeId)) return;
         ledger.Record(new JobRequeued { JobId = job.JobId, Node = nodeId, Reason = cause, ConsumesAttempt = false,
-            Attempt = Attempt(job, cause, summary, exitCode, published) });
+            Attempt = Attempt(job, cause, summary, exitCode, published), Run = ActivityFor(job.JobId)?.Run });
         logger.LogWarning("Job {JobId}: {Problem}; the job is back in the queue", job.JobId, summary);
     }
 
@@ -833,6 +872,7 @@ public sealed class JobWorker(
             Artifacts = files is { Length: > 0 } ? files.Select(f => f.Info).ToArray() : null,
             OutputFromSummary = output is null ? null : fromSummary,
             Cause = outcome == JobOutcome.Failed ? cause : null,
+            Run = ActivityFor(job.JobId)?.Run,
         };
         if (files is { Length: > 0 })
         {

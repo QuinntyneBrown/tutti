@@ -595,6 +595,7 @@ components:
         attemptCount: { type: integer }
         notBefore: { type: string, format: date-time, description: 'When its next attempt may start, after an attempt that failed' }
         lastAttempt: { $ref: '#/components/schemas/FailedAttempt' }
+        run: { $ref: '#/components/schemas/AgentRun' }
         sleptMs: { type: integer, description: How long the computer slept while it ran the job }
         cancelRequested: { type: boolean }
         cancelledBy: { $ref: '#/components/schemas/JobClient' }
@@ -611,6 +612,21 @@ components:
         result: { $ref: '#/components/schemas/Result' }
         reason: { type: string, description: 'Why it ended, such as "cancelled"' }
         supersededBy: { type: string, format: uuid }
+    AgentRun:
+      description: What the agent of the current or last run reports. A missing field is one it doesn't report, never zero.
+      type: object
+      additionalProperties: false
+      required: [agent]
+      properties:
+        agent: { type: string }
+        structured: { type: boolean, description: 'Whether it reports events, not only text' }
+        session: { type: string, description: The agent's own session ID }
+        activeAt: { type: string, format: date-time }
+        doing: { type: string, description: The command or tool that is running }
+        turns: { type: integer }
+        inputTokens: { type: integer, description: 'Input tokens, cached ones included' }
+        outputTokens: { type: integer }
+        costUsd: { type: number, description: "The agent's own estimate, not a bill" }
     FailedAttempt:
       description: How the previous attempt ended, while the job has another one.
       type: object

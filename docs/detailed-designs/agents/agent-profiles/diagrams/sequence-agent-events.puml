@@ -1,0 +1,28 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — An agent reports its run
+
+participant "Agent CLI" as A
+participant "JobWorker" as W
+participant "AgentEvents" as E
+participant "Redactor" as R
+participant "OutputLog" as O
+participant "LedgerStore" as L
+loop each line
+  A -> W : JSON line
+  W -> E : Read(line)
+  E -> R : decoded text
+  R --> E : redacted
+  E --> W : readable lines, or the line itself when unknown
+  W -> O : Append
+end
+loop every 5 s
+  W -> L : JobHeartbeat(run: session, activity, usage)
+end
+A -> W : exit
+W -> L : JobCompleted or JobRequeued(run)
+@enduml

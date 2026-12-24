@@ -119,12 +119,12 @@ public class AgentProfilesTests
     public void Builtin_profiles_always_skip_permissions_and_never_pass_sandbox()
     {
         var claude = AgentArguments.Build(AgentProfile.Claude, "hi", null, "/tmp/w");
-        Assert.Equal(["-p", "hi", "--model", "sonnet", "--dangerously-skip-permissions", "--output-format", "text"], claude);
+        Assert.Equal(["-p", "hi", "--model", "sonnet", "--dangerously-skip-permissions", "--output-format", "stream-json", "--verbose"], claude);
 
         var codex = AgentArguments.Build(AgentProfile.Codex, "hi", null, "/tmp/w");
-        Assert.Equal(["exec", "--yolo", "--skip-git-repo-check", "--", "hi"], codex);
+        Assert.Equal(["exec", "--json", "--yolo", "--skip-git-repo-check", "--", "hi"], codex);
         var codexWithModel = AgentArguments.Build(AgentProfile.Codex, "hi", "gpt-5", "/tmp/w");
-        Assert.Equal(["exec", "--yolo", "--skip-git-repo-check", "--model=gpt-5", "--", "hi"], codexWithModel);
+        Assert.Equal(["exec", "--json", "--yolo", "--skip-git-repo-check", "--model=gpt-5", "--", "hi"], codexWithModel);
 
         var agy = AgentArguments.Build(AgentProfile.Antigravity, "hi", null, "/tmp/w");
         Assert.Equal(["--dangerously-skip-permissions", "--mode", "auto", "--print", "hi"], agy);

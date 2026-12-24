@@ -39,6 +39,7 @@ public sealed class DocsNode : IAsyncDisposable
         {
             docs.NodeUrl = docs.Node.OnRealPort();
             await docs.Node.InstallFakeAgentAsync();
+            docs.Node.SkipRetryWaits();
             docs.Authority.Write(docs.Folder, "tutti-ca.pem");
             var (certificate, key) = docs.Authority.WriteServer(certificateFor, docs.Folder);
             await docs.StartGatewayAsync(certificate, key);

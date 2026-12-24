@@ -119,6 +119,20 @@ public sealed class TestNode : WebApplicationFactory<Program>
         await Services.GetRequiredService<Tutti.Node.Agents.AgentRegistry>().ProbeAllAsync(CancellationToken.None);
     }
 
+    /// <summary>
+    /// Moves the node's clock past each wait before a job's next attempt (L2-270). The clock stands still otherwise, so
+    /// a client that waits for a job that fails would wait for ever.
+    /// </summary>
+    public void SkipRetryWaits()
+    {
+        var clock = Services.GetRequiredService<Microsoft.Extensions.Time.Testing.FakeTimeProvider>();
+        Services.GetRequiredService<Tutti.Node.Ledger.LedgerStore>().JobChanged += job =>
+        {
+            if (job is { Status: Tutti.Node.Ledger.JobStatus.Queued, NotBefore: { } due } && due > clock.GetUtcNow())
+                _ = Task.Run(() => { if (due > clock.GetUtcNow()) clock.SetUtcNow(due); });
+        };
+    }
+
     /// <summary>Polls until the condition holds (real time), for background work such as the job worker.</summary>
     public static async Task Eventually(Func<bool> condition, int timeoutMs = 5000)
     {

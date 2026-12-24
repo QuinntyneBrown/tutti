@@ -22,17 +22,18 @@ public sealed record AgentProfile(string Name, IReadOnlyList<string> ArgumentTem
     // Only built-in templates may drop the model option to defer to the CLI's own settings.
     internal bool OptionalModel { get; init; }
 
+    // Claude and Codex report events as JSON lines, which AgentEvents reads (L2-272).
     /// <summary>The built-in profile for Claude Code, run non-interactively in the job's workspace.</summary>
     public static AgentProfile Claude { get; } = new(
         "claude",
-        ["-p", "{prompt}", "--model", "{model}", "--dangerously-skip-permissions", "--output-format", "text"],
+        ["-p", "{prompt}", "--model", "{model}", "--dangerously-skip-permissions", "--output-format", "stream-json", "--verbose"],
         "sonnet",
         null);
 
     /// <summary>Codex can work in a scratch directory as well as a cloned repository.</summary>
     public static AgentProfile Codex { get; } = new(
         "codex",
-        ["exec", "--yolo", "--skip-git-repo-check", "--model={model}", "--", "{prompt}"],
+        ["exec", "--json", "--yolo", "--skip-git-repo-check", "--model={model}", "--", "{prompt}"],
         null,
         null)
     { OptionalModel = true };

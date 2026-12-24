@@ -99,6 +99,10 @@ public sealed record JobHeartbeat : LedgerEvent
     /// <summary>How long the computer slept before this heartbeat (L2-280).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public long SleptMs { get; init; }
+
+    /// <summary>What the agent reported about its run so far (L2-272).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Agents.AgentRun? Run { get; init; }
 }
 
 public enum JobOutcome { Succeeded, Failed }
@@ -132,6 +136,10 @@ public sealed record JobCompleted : LedgerEvent
     /// <summary>Whether a plain text result fell back to the log tail instead of a saved answer.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? OutputFromSummary { get; init; }
+
+    /// <summary>What the agent reported about its run (L2-272).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Agents.AgentRun? Run { get; init; }
 }
 
 public sealed record JobCancelRequested : LedgerEvent
@@ -165,6 +173,10 @@ public sealed record JobRequeued : LedgerEvent
     /// <summary>How the attempt ended, for the next one (L2-270); null when the run was handed back on purpose.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public FailedAttempt? Attempt { get; init; }
+
+    /// <summary>What the agent reported about its run (L2-272).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Agents.AgentRun? Run { get; init; }
 }
 
 /// <summary>An attempt that ended without a result (L2-270): what the next attempt and the job's page need to know.</summary>

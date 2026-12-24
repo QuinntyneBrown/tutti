@@ -69,10 +69,27 @@ export interface JobDetail {
   callback?: JobCallback | null;
   /** How long the computer slept while it ran this job (L2-280). */
   sleptMs?: number;
+  /** What the agent of the current or last run reports (L2-272). */
+  run?: AgentRun | null;
   /** When a queued job may start its next attempt (L2-270). */
   notBefore?: string | null;
   /** How the previous attempt ended (L2-270). */
   lastAttempt?: { cause: string; summary?: string | null; exitCode?: number | null } | null;
+}
+
+/** What an agent reports about its run (L2-272). A missing field is one it doesn't report. */
+export interface AgentRun {
+  agent: string;
+  /** It reports events, not only text. */
+  structured?: boolean;
+  session?: string;
+  activeAt?: string;
+  /** The command or tool that is running. */
+  doing?: string;
+  turns?: number;
+  inputTokens?: number;
+  outputTokens?: number;
+  costUsd?: number;
 }
 
 /** One try at a job's callback (L2-073): when, the result in words, and whether it was delivered or sent at all. */

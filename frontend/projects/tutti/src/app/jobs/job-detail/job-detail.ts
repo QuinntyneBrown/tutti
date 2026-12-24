@@ -36,7 +36,7 @@ import {
   repositoryLabelOf,
   resumeTime,
 } from '../../core/job-view';
-import { JobDetailStore, type JobDetail as JobDetailModel, type JobEvent } from '../../core/job-detail-store';
+import { type AgentRun, JobDetailStore, type JobDetail as JobDetailModel, type JobEvent } from '../../core/job-detail-store';
 import { FactoryStore } from '../../core/factory-store';
 import { JobsStore } from '../../core/jobs-store';
 import { NodeInfoStore } from '../../core/node-info';
@@ -46,6 +46,16 @@ type HistoryTone = '' | 'succeeded' | 'failed';
 
 /** The first line of an output log that passed 10 MiB (L2-019 AC2). */
 const TRUNCATED_MARKER = 'Output truncated';
+
+/** "412k tokens · $3.18 reported", or "Unavailable" when the agent reports neither. */
+function reportedUsage(run: AgentRun | null | undefined): string {
+  const tokens = (run?.inputTokens ?? 0) + (run?.outputTokens ?? 0);
+  const parts = [
+    tokens ? `${new Intl.NumberFormat('en', { notation: 'compact', maximumSignificantDigits: 3 }).format(tokens).toLowerCase()} tokens` : null,
+    run?.costUsd != null ? `$${run.costUsd.toFixed(2)} reported` : null,
+  ].filter(Boolean);
+  return parts.length ? parts.join(' · ') : 'Unavailable';
+}
 
 /**
  * The job's own page at /jobs/:id (L2-038, MP Job Detail): under the app bar's **Jobs** link, which returns to the
@@ -141,6 +151,13 @@ export class JobDetail implements OnDestroy {
     const code = j.lastAttempt.exitCode;
     return causeLabel(j.lastAttempt.cause) + (code ? ` · exit code ${code}` : '');
   });
+  /** L2-272: how long the agent has been quiet, and the command or tool it runs. */
+  protected readonly lastActivity = computed(() => {
+    const j = this.job();
+    if (j?.status !== 'Running' || !j.run?.activeAt) return null;
+    return { ago: `${formatSpan(Math.max(0, this.now() - Date.parse(j.run.activeAt)))} ago`, doing: j.run.doing };
+  });
+  protected readonly usage = computed(() => reportedUsage(this.job()?.run));
   protected readonly slept = computed(() => {
     const ms = this.job()?.sleptMs;
     return ms ? formatSpan(ms) : null;

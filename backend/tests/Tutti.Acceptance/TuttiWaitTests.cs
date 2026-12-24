@@ -37,6 +37,7 @@ public sealed class TuttiWaitTests : IAsyncDisposable
     {
         var url = _node.OnRealPort();
         await _node.InstallFakeAgentAsync();
+        _node.SkipRetryWaits();
         var (token, _) = await TokenAsync(_node, "Laptop CLI");
         return (url, token);
     }
@@ -118,9 +119,6 @@ public sealed class TuttiWaitTests : IAsyncDisposable
             """{ "type": "object", "required": ["total"], "properties": { "total": { "type": "integer" } } }""");
         Agent.Script = JobOutputTests.Writes("{ \"total\": \"three\" }");
         var id = await SendAsync(token, url, "--schema", "result.json", "Count the invoices");
-        // A refused answer is tried once more after a wait (L2-270).
-        await TestNode.Eventually(() => Job(id).NotBefore is not null);
-        _node.Services.GetRequiredService<Microsoft.Extensions.Time.Testing.FakeTimeProvider>().Advance(TimeSpan.FromMinutes(1));
 
         var run = await TuttiAsync(token, url, ["wait", id.ToString(), "--quiet"]);
 

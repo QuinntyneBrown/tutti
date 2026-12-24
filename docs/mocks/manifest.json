@@ -965,12 +965,15 @@
         "update-waiting",
         "settings-update",
         "agent-waiting",
-        "settings-agents"
+        "settings-agents",
+        "job-activity",
+        "job-unavailable"
       ],
       "requirements": [
         "L2-269",
         "L2-270",
         "L2-271",
+        "L2-272",
         "L2-279",
         "L2-280"
       ]

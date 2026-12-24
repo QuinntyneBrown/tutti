@@ -10,7 +10,7 @@ namespace Tutti.Node.Agents;
 public static partial class UsageLimit
 {
     /// <summary>A reset further away than this is not believed.</summary>
-    private static readonly TimeSpan Furthest = TimeSpan.FromDays(35);
+    internal static readonly TimeSpan Furthest = TimeSpan.FromDays(35);
 
     [GeneratedRegex("""
         \b(hit|reached)\ your\ [\w\s-]{0,30}limit\b      # Claude Code, Codex, Copilot

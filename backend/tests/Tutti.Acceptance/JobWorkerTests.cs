@@ -115,7 +115,7 @@ public class JobWorkerTests
         Assert.Equal(agents.StatusOf("codex")!.Path, run.Executable);
         Assert.EndsWith(job.JobId.ToString("N"), run.WorkingDirectory);
         Assert.Null(run.Timeout);
-        Assert.Equal(["exec", "--yolo", "--skip-git-repo-check", "--"], run.Arguments.SkipLast(1));
+        Assert.Equal(["exec", "--json", "--yolo", "--skip-git-repo-check", "--"], run.Arguments.SkipLast(1));
         Assert.DoesNotContain("--sandbox", run.Arguments);
         Assert.EndsWith(job.Draft.Prompt, run.Arguments[^1]);
     }
@@ -223,7 +223,7 @@ public class JobWorkerTests
         var run = Assert.Single(runner.Runs);
         Assert.Equal(agents.StatusOf("codex")!.Path, run.Executable);
         Assert.Equal(TimeSpan.FromSeconds(240), run.Timeout);
-        Assert.Equal(["exec", "--yolo", "--skip-git-repo-check", "--model=test-model", "--"], run.Arguments.SkipLast(1));
+        Assert.Equal(["exec", "--json", "--yolo", "--skip-git-repo-check", "--model=test-model", "--"], run.Arguments.SkipLast(1));
         Assert.DoesNotContain("--sandbox", run.Arguments);
         Assert.EndsWith(job.Draft.Prompt, run.Arguments[^1]);
     }
