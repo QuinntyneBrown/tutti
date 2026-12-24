@@ -321,6 +321,72 @@ public class JobWorkerTests
         Assert.DoesNotContain("git:publish", custom.Services.GetRequiredService<Tutti.Node.Settings.NodeCapabilities>().All);
     }
 
+    // L2-028 AC15, L2-030 AC7, AC9. Built-in Antigravity supports owner-authorized publication without weakening ordinary jobs.
+    [Fact]
+    public async Task Antigravity_publication_grants_full_access_and_preserves_ordinary_sandbox()
+    {
+        await using var node = new TestNode();
+        var bin = Directory.CreateDirectory(Path.Combine(node.DataDirectory, "bin")).FullName;
+        string Exe(string agent) => Path.Combine(bin, OperatingSystem.IsWindows() ? agent + ".exe" : agent);
+        File.WriteAllText(Exe("agy"), "");
+        node.Services.GetRequiredService<FakeEnvironment>().Variables["PATH"] = bin;
+        await node.Services.GetRequiredService<AgentRegistry>().ProbeAllAsync(CancellationToken.None);
+        Assert.DoesNotContain("git:publish", node.Services.GetRequiredService<Tutti.Node.Settings.NodeCapabilities>().All);
+        InstallGit(node);
+        Assert.Contains("git:publish", node.Services.GetRequiredService<Tutti.Node.Settings.NodeCapabilities>().All);
+
+        var client = await node.CreateSessionClientAsync();
+        (await client.PutAsJsonAsync("/api/node/settings", new
+        {
+            agents = new[] { new { name = "agy", defaultModel = "pro", timeoutSeconds = 600 } },
+        })).EnsureSuccessStatusCode();
+
+        var draft = PublicationDraft();
+        draft["requiredCapabilities"] = new JsonArray("agent:agy", "git:publish");
+        var published = await Finished(node, await Submit(node, draft));
+        Assert.Equal(JobStatus.Succeeded, published.Status);
+        var runner = node.Services.GetRequiredService<FakeAgentRunner>();
+        var run = Assert.Single(runner.Runs);
+        Assert.Equal(Exe("agy"), run.Executable);
+        Assert.Equal(["--dangerously-skip-permissions", "--mode", "auto", "--model=pro", "--print"], run.Arguments.SkipLast(1));
+        Assert.DoesNotContain("--sandbox", run.Arguments);
+        Assert.Equal(TimeSpan.FromSeconds(600), run.Timeout);
+        Assert.Equal("1", run.Environment!["TUTTI_NO_DEPLOY"]);
+        Assert.Equal("0", run.Environment["GIT_TERMINAL_PROMPT"]);
+        if (OperatingSystem.IsWindows()) Assert.False(run.Environment.ContainsKey("GCM_INTERACTIVE"));
+        else Assert.Equal("never", run.Environment["GCM_INTERACTIVE"]);
+
+        // Ordinary job retains --sandbox and omits --dangerously-skip-permissions.
+        Assert.Equal(JobStatus.Succeeded, (await Finished(node, await Submit(node, Draft()))).Status);
+        var ordinaryRun = runner.Runs.Last();
+        Assert.Equal(["--sandbox", "--mode", "auto", "--model=pro", "--print"], ordinaryRun.Arguments.SkipLast(1));
+        Assert.DoesNotContain("--dangerously-skip-permissions", ordinaryRun.Arguments);
+
+        // With agy ranked ahead of codex, an untargeted git:publish job selects agy.
+        File.WriteAllText(Exe("codex"), "");
+        await node.Services.GetRequiredService<AgentRegistry>().ProbeAllAsync(CancellationToken.None);
+        (await client.PutAsJsonAsync("/api/node/settings", new
+        {
+            agentPriority = new[] { "agy", "codex", "claude", "copilot" },
+        })).EnsureSuccessStatusCode();
+        runner.Runs.Clear();
+        var untargeted = PublicationDraft();
+        untargeted["requiredCapabilities"] = new JsonArray("git:publish");
+        Assert.Equal(JobStatus.Succeeded, (await Finished(node, await Submit(node, untargeted))).Status);
+        var prioritizedRun = Assert.Single(runner.Runs);
+        Assert.Equal(Exe("agy"), prioritizedRun.Executable);
+        Assert.Contains("--dangerously-skip-permissions", prioritizedRun.Arguments);
+
+        // Custom agy argument templates never advertise git:publish and are never rewritten.
+        await using var custom = new TestNode().WithSetting("Tutti:Agents:agy:Arguments:0", "{prompt}");
+        var customBin = Directory.CreateDirectory(Path.Combine(custom.DataDirectory, "bin")).FullName;
+        File.WriteAllText(Path.Combine(customBin, OperatingSystem.IsWindows() ? "agy.exe" : "agy"), "");
+        custom.Services.GetRequiredService<FakeEnvironment>().Variables["PATH"] = customBin;
+        await custom.Services.GetRequiredService<AgentRegistry>().ProbeAllAsync(CancellationToken.None);
+        InstallGit(custom);
+        Assert.DoesNotContain("git:publish", custom.Services.GetRequiredService<Tutti.Node.Settings.NodeCapabilities>().All);
+    }
+
     // L2-030 AC9. A successful process and a successful dry run are insufficient.
     [Theory]
     [InlineData("unchanged")]

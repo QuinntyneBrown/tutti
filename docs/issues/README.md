@@ -366,3 +366,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 279 | [Save Hill Climb on My Judgment in local Tutti](279-hill-climb-template.md) | Slice | Completed |
 | 280 | [Add workflows or jobs to workflows and templates](280-nested-workflows.md) | Slice | Completed |
 | 281 | [Keep a free loopback address for the Windows gateway](281-gateway-bind-address.md) | Slice | Completed |
+| 282 | [Let Antigravity workers publish Git commits](282-agy-git-publication.md) | Slice | Completed |
