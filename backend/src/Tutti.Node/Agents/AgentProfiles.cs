@@ -99,6 +99,28 @@ public sealed record AgentProfile(string Name, IReadOnlyList<string> ArgumentTem
 public static class AgentArguments
 {
     /// <summary>
+    /// The arguments that go on with an earlier session (L2-274). Only for the built-in profiles whose events name one:
+    /// an owner's own arguments are never rewritten.
+    /// </summary>
+    public static IReadOnlyList<string> Resume(AgentProfile profile, string prompt, string session, string workspace)
+    {
+        var args = Build(profile, prompt, null, workspace).ToList();
+        if (profile.ArgumentTemplate == AgentProfile.Claude.ArgumentTemplate) args.AddRange(["--resume", session]);
+        else if (profile.ArgumentTemplate == AgentProfile.Codex.ArgumentTemplate)
+        {
+            args.Insert(args.Count - 2, "resume"); // before "--" and the prompt
+            args.Insert(args.Count - 1, session);
+        }
+        else throw new ArgumentException($"{profile.Name} has no sessions to resume.", nameof(profile));
+        return args;
+    }
+
+    /// <summary>Whether the output of a failed run says that the session is gone, in the words of Claude Code or Codex.</summary>
+    public static bool SessionLost(string output) =>
+        output.Contains("No conversation found with session ID", StringComparison.OrdinalIgnoreCase)
+        || output.Contains("no rollout found for", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
     /// Each template entry becomes exactly one argument, with placeholders substituted as literal text,
     /// so a prompt like <c>; rm -rf ~</c> reaches the agent unchanged and never meets a shell.
     /// </summary>

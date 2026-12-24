@@ -160,6 +160,9 @@ public sealed class TestNode : WebApplicationFactory<Program>
         }
     }
 
+    /// <summary>Keeps the jobs' checkouts in the data folder, as a real node does, so they survive a restart.</summary>
+    public bool RealWorkspaces { get; set; }
+
     public string DataDirectory { get; }
     public string WebRoot { get; }
     public ListLoggerProvider Logs { get; } = new();
@@ -182,6 +185,9 @@ public sealed class TestNode : WebApplicationFactory<Program>
             // Keep background telemetry probes independent of agent and checkout process scripts.
             services.AddSingleton(sp => new Tutti.Node.Settings.WifiReader(WifiProcesses,
                 sp.GetRequiredService<Tutti.Node.Seams.INetworkInterfaces>()));
+            if (RealWorkspaces)
+                services.RemoveAll<Tutti.Node.Seams.IWorkspaceProvider>()
+                    .AddSingleton<Tutti.Node.Seams.IWorkspaceProvider, Tutti.Node.Workspaces.WorkspaceProvider>();
             if (_secrets is not null)
                 services.RemoveAll<FakeSecretStore>().AddSingleton(_secrets);
             if (_interfaces is not null)

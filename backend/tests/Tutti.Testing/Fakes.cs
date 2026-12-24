@@ -53,6 +53,8 @@ public sealed class FakeWorkspaceProvider : IWorkspaceProvider
 {
     public string Root { get; } = Directory.CreateTempSubdirectory("tutti-ws-").FullName;
 
+    public string? Find(Guid jobId) => Path.Combine(Root, jobId.ToString("N")) is var path && Directory.Exists(path) ? path : null;
+
     public Task<string> CreateAsync(Guid jobId, CancellationToken cancellationToken) =>
         Task.FromResult(Directory.CreateDirectory(Path.Combine(Root, jobId.ToString("N"))).FullName);
 

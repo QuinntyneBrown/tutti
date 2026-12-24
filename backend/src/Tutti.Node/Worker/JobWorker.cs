@@ -435,15 +435,24 @@ public sealed class JobWorker(
         {
             if (job.Draft.LocalOnly) return job;
             if (HasRivalIntent(job)) continue;
+            // L2-274: the computer that has the checkout goes first, for a short time. It says it is busy a moment after its slot is free.
+            var home = job.PreviousRun?.Node;
+            var wait = home == me ? TimeSpan.Zero : home is { } other && peers.Snapshot().FirstOrDefault(p => p.NodeId == other) is
+                { Status: Presence.PeerStatus.Online, Accepting: true } first && Scheduling.Eligibility.Missing(job.Draft, first.Capabilities).Count == 0
+                ? PreferPrevious : (TimeSpan?)null;
             var able = rivals.Where(p => Scheduling.Eligibility.Missing(job.Draft, p.Capabilities).Count == 0).Select(p => p.NodeId);
             var free = HybridTimestamp.ToDateTime(job.UpdatedTimestamp);
-            var at = (job.NotBefore is { } due && due > free ? due : free) + Scheduling.ClaimStagger.Delay(Scheduling.ClaimStagger.Rank(job.JobId, me, able));
+            var at = (job.NotBefore is { } due && due > free ? due : free) 
+                + (wait == TimeSpan.Zero ? TimeSpan.Zero : (wait ?? TimeSpan.Zero) + Scheduling.ClaimStagger.Delay(Scheduling.ClaimStagger.Rank(job.JobId, me, able)));
             if (at <= now) return job;
             if (earliest is null || at < earliest) earliest = at;
         }
         if (earliest is { } next) WakeAfter(next - now);
         return null;
     }
+
+    /// <summary>How long the computer that ran a job before has it to itself (L2-274).</summary>
+    public static readonly TimeSpan PreferPrevious = TimeSpan.FromSeconds(30);
 
     /// <summary>Wakes the worker when the next staggered job becomes this node's to try.</summary>
     private void WakeAfter(TimeSpan delay)
@@ -536,7 +545,7 @@ public sealed class JobWorker(
                 if (JobWorkspaces.NeedsSetup(error)) Complete(job, nodeId, JobOutcome.Failed, error, null, cause: FailureCauses.Checkout);
                 else Fail(job, nodeId, FailureCauses.Checkout, error);
             }
-            var workspace = await jobWorkspaces.PrepareAsync(job, runToken);
+            var workspace = await jobWorkspaces.PrepareAsync(job, runToken, nodeId); // L2-274
             if (!workspace.Succeeded)
             {
                 logger.LogWarning("Job {JobId}: {Error}", job.JobId, workspace.Error);
@@ -550,7 +559,7 @@ public sealed class JobWorker(
                 FailCheckout(blocker);
                 return;
             }
-            if (publish && job.LastAttempt is { BaseCommit: { } firstBase, PublishedCommit: { } earlier })
+            if (publish && workspace.Kept is null && job.LastAttempt is { BaseCommit: { } firstBase, PublishedCommit: { } earlier })
                 workspace = await jobWorkspaces.ContinueFromAsync(workspace, firstBase, earlier, runToken);
             var verifyCommit = publish && job.Draft.Kind == JobKind.Implement;
             var target = verifyCommit && job.Draft.Repository is not null
@@ -565,8 +574,8 @@ public sealed class JobWorker(
             var tail = new OutputTail(SummaryLength);
             var dependencies = job.Draft.DependsOn.Select(store.GetJob).OfType<JobState>().ToList();
             var builtInCodex = CodexInput.Supported(profile);
-            var prompt = Preamble(job, workspace.Path!, dependencies,
-                windowsCodex: builtInCodex && OperatingSystem.IsWindows()) + job.Draft.Prompt;
+            var preamble = Preamble(job, workspace.Path!, dependencies,
+                windowsCodex: builtInCodex && OperatingSystem.IsWindows(), kept: workspace.Kept);
             var timeout = TimeoutFor(job, profile);
             JobOutputReader.Prepare(workspace.Path!);
             var outputFile = JobOutputReader.PathIn(workspace.Path!);
@@ -576,8 +585,6 @@ public sealed class JobWorker(
                 return;
             }
             var artifactDir = ArtifactCollector.Prepare(workspace.Path!);
-            var pipe = builtInCodex &&
-                (CodexInput.OverBudget(prompt) || job.Draft.RequiredCapabilities.Contains(CodexInput.Capability));
             var environment = new Dictionary<string, string?>
             {
                 [JobOutputReader.EnvironmentVariable] = outputFile,
@@ -588,13 +595,37 @@ public sealed class JobWorker(
                 foreach (var (key, value) in jobWorkspaces.GitEnvironment) environment[key] = value;
                 environment["TUTTI_NO_DEPLOY"] = "1";
             }
-            var request = new AgentRunRequest(executable, AgentArguments.Build(profile, pipe ? "-" : prompt, null, workspace.Path!),
-                workspace.Path!, timeout, environment, StandardInput: pipe ? prompt : null);
-            logger.LogInformation("Job {JobId}: starting agent {Agent} in {Workspace}", job.JobId, profile.Name, workspace.Path);
+            // L2-274: the record is written as things happen, so it is right after a crash too.
+            var record = workspace.Record ?? new CheckoutRecord(null, null, null, null);
+            void Remember(CheckoutRecord changed)
+            {
+                record = changed;
+                try { JobWorkspaces.WriteRecord(workspace.Path!, record); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    logger.LogWarning(ex, "Job {JobId}: could not save the state of its checkout", job.JobId);
+                }
+            }
+            var session = workspace.Kept is not null && record.Agent == profile.Name && AgentEvents.For(profile, redactor.Redact) is not null
+                && AgentRun.IsSession(record.Session) ? record.Session : null;
+            AgentRunRequest Request()
+            {
+                var prompt = preamble + (session is null ? "" : "You worked on this job before, in this conversation. Go on from where you stopped; don't start over. The job:\n\n")
+                    + job.Draft.Prompt;
+                var pipe = builtInCodex && (CodexInput.OverBudget(prompt) || job.Draft.RequiredCapabilities.Contains(CodexInput.Capability));
+                var given = pipe ? "-" : prompt;
+                return new AgentRunRequest(executable, session is null ? AgentArguments.Build(profile, given, null, workspace.Path!)
+                    : AgentArguments.Resume(profile, given, session, workspace.Path!), workspace.Path!, timeout, environment, StandardInput: pipe ? prompt : null)
+                {
+                    Started = (id, at) => Remember(record with { ProcessId = id, ProcessStartedAt = at }),
+                };
+            }
+            logger.LogInformation("Job {JobId}: starting agent {Agent} in {Workspace}{Kept}{Session}", job.JobId, profile.Name, workspace.Path,
+                workspace.Kept is null ? "" : ", kept from an earlier run", session is null ? "" : ", resuming its session");
 
             activity = activity with { Stage = "Running" };
             _activities[job.JobId] = activity;
-            var events = AgentEvents.For(profile, redactor.Redact); // L2-272
+            var events = AgentEvents.For(profile, redactor.Redact, session is not null && record.Totals is { } used ? used : new(0, 0, 0)); // L2-272
             // An agent whose arguments ask for events reports them unless it printed something else first.
             bool Reports() => events is not null && (events.Seen || activity.Lines == 0);
             activity = activity with { Run = new AgentRun(profile.Name) { Structured = Reports(), ActiveAt = time.GetUtcNow() } };
@@ -612,6 +643,8 @@ public sealed class JobWorker(
                     activity = activity with { Lines = activity.Lines + 1, Bytes = activity.Bytes + Encoding.UTF8.GetByteCount(line) };
                     if (said) tail.Add(line);
                 }
+                if (events?.Session is { } current && (record.Session != current || record.Agent != profile.Name))
+                    Remember(record with { Agent = profile.Name, Session = current, Totals = null });
                 var now = time.GetUtcNow();
                 activity = activity with
                 {
@@ -632,13 +665,27 @@ public sealed class JobWorker(
                 return ValueTask.CompletedTask;
             }
             AgentRunResult result;
-            try { result = await runner.RunAsync(request, OnOutput, watched.Token); }
+            try
+            {
+                result = await runner.RunAsync(Request(), OnOutput, watched.Token);
+                if (session is not null && result is { ExitCode: not 0, TimedOut: false, StartError: null } && AgentArguments.SessionLost(tail.ToString()))
+                {
+                    // Nothing was done yet. The checkout and the notes in the prompt are still good.
+                    logger.LogWarning("Job {JobId}: the agent's session is gone; starting a new one in the same checkout", job.JobId);
+                    session = null;
+                    Remember(record with { Session = null, Totals = null });
+                    tail = new OutputTail(SummaryLength);
+                    events = AgentEvents.For(profile, redactor.Redact);
+                    result = await runner.RunAsync(Request(), OnOutput, watched.Token);
+                }
+            }
             catch (OperationCanceledException) when (stalled is not null && !runToken.IsCancellationRequested) { result = new AgentRunResult(-1, false); }
             finally
             {
                 await ended.CancelAsync();
                 await watch;
             }
+            Remember(record with { Totals = events?.Totals ?? record.Totals, ProcessId = null, ProcessStartedAt = null });
             activity = activity with { Run = activity.Run is { } last ? last with { Doing = null } : null };
             // L2-271: some agents give the reset time only in an event.
             bool LimitReached(out DateTimeOffset? resets)
@@ -948,7 +995,8 @@ public sealed class JobWorker(
     /// The standard preamble (L2-030): job ID, workspace and the closing-summary instruction, then, for a job with
     /// dependencies, each one's job ID, title, branch and result summary (L2-032 AC5), in the order of <c>dependsOn</c>.
     /// </summary>
-    public static string Preamble(JobState job, string workspace, IReadOnlyList<JobState>? dependencies = null, bool windowsCodex = false)
+    public static string Preamble(JobState job, string workspace, IReadOnlyList<JobState>? dependencies = null, bool windowsCodex = false,
+        string? kept = null)
     {
         var text = new StringBuilder($"""
             You are running as Tutti job {job.JobId} ({job.Draft.Kind.ToString().ToLowerInvariant()}: "{job.Draft.Title}").
@@ -958,7 +1006,9 @@ public sealed class JobWorker(
 
             """);
         // L2-270: what the previous attempt ran into.
-        if (job.LastAttempt is { } last)
+        if (job.PreviousRun?.Reason is { } why && why != job.LastAttempt?.Cause) // handed back by a node that stopped or was lost
+            text.AppendLine($"This is attempt {job.AttemptCount + 1} of {job.Draft.MaxAttempts}. The previous run ended without a result ({why}).");
+        else if (job.LastAttempt is { } last)
         {
             text.AppendLine($"This is attempt {job.AttemptCount + 1} of {job.Draft.MaxAttempts}. The previous run ended without a result ({last.Cause}).");
             if (last.Cause == FailureCauses.OutputRejected)
@@ -969,9 +1019,15 @@ public sealed class JobWorker(
             }
             if (last.Cause == FailureCauses.Stalled)
                 text.AppendLine($"It was stopped because it hung. {last.Summary}. Avoid what hung, or run it with a time limit.");
-            if (last.PublishedCommit is { } done)
-                text.AppendLine($"An earlier attempt already published commit {done} to the target branch, and your checkout includes it. Continue from there; don't repeat or revert it.");
         }
+        if (job.LastAttempt?.PublishedCommit is { } done)
+            text.AppendLine($"An earlier attempt already published commit {done} to the target branch, and your checkout includes it. Continue from there; don't repeat or revert it.");
+        // L2-274: what the previous attempt left.
+        if (kept is not null)
+            text.AppendLine("Your working directory still holds what the earlier run on this computer did. Look at it first and go on from there; don't start over.")
+                .Append(kept);
+        else if (job.PreviousRun is not null)
+            text.AppendLine("Your working directory is a clean checkout. Work of the earlier run that it didn't push isn't there.");
         if (job.Draft.RequiredCapabilities.Contains(Scheduling.Eligibility.Publish))
             text.AppendLine("Once the authorized repository exists, before implementation check Git identity, git fetch origin and git push --dry-run " +
                 "to the authorized branch. Stop and report a blocker on failure. Never include credentials. Keep TUTTI_NO_DEPLOY=1. " +

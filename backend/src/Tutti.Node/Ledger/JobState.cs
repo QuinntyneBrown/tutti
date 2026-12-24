@@ -76,12 +76,18 @@ public sealed record JobState
     /// <summary>How the previous attempt ended (L2-270).</summary>
     public FailedAttempt? LastAttempt { get; init; }
 
+    /// <summary>The run before the job's last return to the queue: that computer may still have its checkout (L2-274).</summary>
+    public PreviousRun? PreviousRun { get; init; }
+
     /// <summary>What the agent of the current or last run reports: its session, activity and usage (L2-272).</summary>
     public Agents.AgentRun? Run { get; init; }
 
     /// <summary>Whether the job is still waiting for its next attempt.</summary>
     public bool WaitsUntil(DateTimeOffset now) => NotBefore is { } at && at > now;
 }
+
+/// <summary>Where a job ran before it went back to the queue, and why it did.</summary>
+public sealed record PreviousRun(Guid Node, string Reason);
 
 /// <summary>
 /// A job's callback as every computer shows it (L2-073): the address, <see cref="State"/> (<c>waiting</c>, <c>sent</c>,
@@ -284,6 +290,7 @@ public static class JobReducer
                 Reason = r.Reason,
                 NotBefore = r.NotBefore,
                 LastAttempt = r.Attempt ?? state.LastAttempt,
+                PreviousRun = new(r.Node, r.Reason ?? "requeued"),
                 Run = r.Run ?? state.Run,
             },
             JobSuperseded { Node: not null } => null, // L2-023 AC4: records a stopped run; the job is unchanged

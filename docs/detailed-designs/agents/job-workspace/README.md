@@ -17,11 +17,27 @@ For [L2-029 AC5](../../../specs/L2.md#l2-029-isolated-job-workspace), a failed c
 - **`WorkspaceJanitor`** — a background service that sweeps every 15 minutes on the injected clock. It deletes the workspace of a job that is terminal (or unknown) once 24 h have passed since it completed, and every finished job's workspace at once when free space on the data disk (`IDiskSpace`) is below 1 GiB. Workspaces of active jobs are never deleted.
 - **Tests** — acceptance tests drive git through `FakeProcessRunner` and disk space through `FakeDiskSpace`; `backend/tests/Tutti.Integration/WorkspaceCheckoutTests` clones a branch and a commit from a real local bare repository and checks a missing ref (opt-in, ADR-0002).
 
+### Go on from the last attempt
+
+`KeptCheckouts.cs` decides whether an attempt goes on in the old checkout ([L2-274](../../../specs/L2.md#l2-274-go-on-from-the-last-attempt)).
+
+- `CheckoutRecord` is a JSON file beside the checkout. It holds the remote, ref, start commit, branch, agent, session, session totals and the agent's process. It is written as things happen, so it is right after a crash.
+- It isn't in the ledger, because it means nothing on another computer. It isn't in the checkout, because the agent could change it there.
+- `JobState.PreviousRun` names the computer and reason of the last return to the queue. Only that computer goes on. A checkout from before another computer's run is out of date.
+- `git fsck --connectivity-only` finds objects that a power cut lost. It adds a few seconds in a large repository.
+- `AgentArguments.Resume` adds `--resume <id>` for Claude Code, and `resume -- <id>` for Codex. An owner's own arguments are never rewritten.
+- A resumed session counts its earlier use again. `AgentEvents` subtracts the saved totals, so each attempt reports only what it added.
+- A lost session is recognised by the CLI's own message, checked against Claude Code 2.1.358 and Codex 0.180.0. Another message costs one attempt.
+- On another computer, commits that weren't pushed are missing. An ordinary job pushes only at its end, so it starts over there.
+
+![The next attempt goes on](diagrams/sequence-continue.png)
+
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |
 | --- | --- | --- |
 | [`L2-029`](../../../../docs/specs/L2.md#l2-029-isolated-job-workspace) | [`L1-008`](../../../../docs/specs/L1.md#l1-008-agent-execution-on-a-node) | Each job runs in a new folder under `<data>/workspaces/<jobId>`. If the job names a repository, the node clones it at the requested ref with the user's own git credentials. The workspace is deleted 24 h after the job finishes, or at once when disk space falls below 1 GiB. |
+| [L2-274](../../../specs/L2.md#l2-274-go-on-from-the-last-attempt) | [L1-032](../../../specs/L1.md#l1-032-unattended-workflows) | An attempt goes on in the last one's checkout and session. |
 
 ## Diagrams
 

@@ -15,6 +15,10 @@ When a node is killed, loses power or crashes, its ledger still shows its jobs `
 - **With peers** — both events replicate. If the [lease monitor](../lease/README.md) on a peer already expired the lease while the node was down, the job is no longer `Running` here and recovery skips it; if both happen at once, the reducer applies the first event only.
 - **A clean stop** — a node that shuts down leaves its runs `Running` (the agents are stopped with the process), so they are recovered the same way on the next start.
 
+### After the requeue
+
+The next attempt goes on in the interrupted one's checkout and session. See [Go on from the last attempt](../../agents/job-workspace/README.md#go-on-from-the-last-attempt).
+
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |

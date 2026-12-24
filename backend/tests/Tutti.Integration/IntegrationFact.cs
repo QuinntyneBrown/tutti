@@ -11,3 +11,9 @@ public sealed class IntegrationFactAttribute : FactAttribute
         if (Environment.GetEnvironmentVariable("TUTTI_INTEGRATION") != "1") Skip = "Set TUTTI_INTEGRATION=1 to run integration tests.";
     }
 }
+
+/// <inheritdoc cref="IntegrationFactAttribute"/>
+public sealed class IntegrationTheoryAttribute : TheoryAttribute
+{
+    public IntegrationTheoryAttribute() => Skip = new IntegrationFactAttribute().Skip;
+}

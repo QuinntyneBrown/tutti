@@ -53,6 +53,10 @@ public sealed partial class ProcessRunner(TimeProvider time, ILogger<ProcessRunn
             return new ProcessResult(-1, false, ex.Message);
         }
 
+        if (spec.OnStarted is { } started)
+            try { started(process.Id, process.StartTime); }
+            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { } // it has already ended
+
         var gate = new SemaphoreSlim(1, 1);
         async Task Pump(StreamReader reader)
         {
@@ -89,6 +93,20 @@ public sealed partial class ProcessRunner(TimeProvider time, ILogger<ProcessRunn
             return new ProcessResult(-1, false);
         }
         return new ProcessResult(process.ExitCode, false);
+    }
+
+    public async Task<bool> StopLeftoverAsync(int processId, DateTimeOffset startedAt)
+    {
+        try
+        {
+            using var process = Process.GetProcessById(processId);
+            if ((process.StartTime - startedAt.LocalDateTime).Duration() > TimeSpan.FromSeconds(1)) return true;
+            logger.LogWarning("Stopping process {Pid}, which an earlier run of this node left behind", processId);
+            await StopAsync(process);
+            return process.HasExited;
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException) { return true; } // it is gone
+        catch (System.ComponentModel.Win32Exception) { return false; }
     }
 
     private static async Task<bool> SupplyInputAsync(Process process, string? text, CancellationToken token)

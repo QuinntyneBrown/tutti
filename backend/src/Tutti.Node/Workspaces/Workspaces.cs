@@ -22,6 +22,8 @@ public sealed class WorkspaceProvider(IAppDataPaths paths) : IWorkspaceProvider
         return path;
     }
 
+    public string? Find(Guid jobId) => PathFor(jobId) is var path && Directory.Exists(path) ? path : null;
+
     public Task<string> CreateAsync(Guid jobId, CancellationToken cancellationToken)
     {
         var path = PathFor(jobId);
@@ -37,6 +39,7 @@ public sealed class WorkspaceProvider(IAppDataPaths paths) : IWorkspaceProvider
     {
         var path = PathFor(jobId);
         if (Directory.Exists(path)) ForceDelete(path);
+        File.Delete(path + ".json"); // CheckoutRecord
         if (Directory.Exists(Root))
             foreach (var saved in Directory.EnumerateDirectories(Root, $"{jobId:N}.attempt-*"))
                 if (WorkspaceId(saved) == jobId) ForceDelete(saved);
@@ -77,6 +80,10 @@ public sealed class DriveDiskSpace : IDiskSpace
 public sealed record PreparedWorkspace(string? Path, string? Error, string? BaseCommit = null)
 {
     public bool Succeeded => Error is null;
+
+    public CheckoutRecord? Record { get; init; }
+    /// <summary>For a checkout that an earlier attempt worked in: what it left there (L2-274). Null for a clean one.</summary>
+    public string? Kept { get; init; }
 }
 
 /// <summary>Creates a job's workspace and checks out its repository with the user's own git (L2-029).</summary>
@@ -89,7 +96,7 @@ public sealed partial class JobWorkspaces(IWorkspaceProvider provider, IProcessR
 
     // ProcessRunner overlays these keys on the inherited environment. Omitting GCM_INTERACTIVE
     // preserves both the Windows desktop helper default and an explicit user opt-out (L2-031 AC6).
-    internal JobWorkspaces ForPublication(bool windows) => new(provider, processes)
+    public JobWorkspaces ForPublication(bool windows) => new(provider, processes)
     {
         Publication = true,
         GitEnvironment = windows
@@ -106,10 +113,20 @@ public sealed partial class JobWorkspaces(IWorkspaceProvider provider, IProcessR
     [GeneratedRegex("^[0-9a-fA-F]{40}$")]
     private static partial Regex CommitSha();
 
-    public async Task<PreparedWorkspace> PrepareAsync(JobState job, CancellationToken cancellationToken)
+    /// <param name="self">This computer, so that a job it ran before can go on in the same checkout (L2-274).</param>
+    public async Task<PreparedWorkspace> PrepareAsync(JobState job, CancellationToken cancellationToken, Guid? self = null)
     {
+        if (self is not null && job.PreviousRun?.Node == self && await ContinueAsync(job, cancellationToken) is { } kept) return kept;
         var path = await provider.CreateAsync(job.JobId, cancellationToken);
-        if (job.Draft.Repository is not { } repo) return new PreparedWorkspace(path, null);
+        File.Delete(RecordPath(path)); // the record of a checkout that was set aside
+        if (job.Draft.Repository is not { } repo) return Remember(new PreparedWorkspace(path, null), null);
+
+        PreparedWorkspace Remember(PreparedWorkspace workspace, string? branch)
+        {
+            var record = new CheckoutRecord(job.Draft.Repository?.Url, job.Draft.Repository?.Ref, workspace.BaseCommit, branch);
+            WriteRecord(path, record);
+            return workspace with { Record = record };
+        }
 
         string[][] steps = repo.Ref is { } r && CommitSha().IsMatch(r)
             ?
@@ -127,7 +144,7 @@ public sealed partial class JobWorkspaces(IWorkspaceProvider provider, IProcessR
                 Publication ? $"git {args[0]} failed." : null);
             if (error is not null) return new PreparedWorkspace(path, CheckoutFailed + error);
         }
-        return new PreparedWorkspace(path, null, await HeadAsync(path, cancellationToken));
+        return Remember(new PreparedWorkspace(path, null, await HeadAsync(path, cancellationToken)), await CurrentBranchAsync(path, cancellationToken));
     }
 
     /// <summary>The workspace's HEAD commit, or null when it has none.</summary>

@@ -595,6 +595,14 @@ components:
         attemptCount: { type: integer }
         notBefore: { type: string, format: date-time, description: 'When its next attempt may start, after an attempt that failed' }
         lastAttempt: { $ref: '#/components/schemas/FailedAttempt' }
+        previousRun:
+          description: Where the job ran before its last return to the queue, and why it went back
+          type: object
+          additionalProperties: false
+          required: [node, reason]
+          properties:
+            node: { type: string, format: uuid }
+            reason: { type: string }
         run: { $ref: '#/components/schemas/AgentRun' }
         sleptMs: { type: integer, description: How long the computer slept while it ran the job }
         cancelRequested: { type: boolean }

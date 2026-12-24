@@ -39,6 +39,9 @@ public sealed partial record AgentRun(string Agent)
         && Turns is null or >= 0 && InputTokens is null or >= 0 && OutputTokens is null or >= 0 && CostUsd is null or >= 0;
 }
 
+/// <summary>What an agent's session has used since it began, over all of its runs.</summary>
+public sealed record SessionTotals(long InputTokens, long OutputTokens, decimal CostUsd);
+
 /// <summary>One readable line of an agent's output. <see cref="Said"/> is false for tool activity, which never counts as its answer.</summary>
 public readonly record struct AgentLine(string Text, bool Said = true);
 
@@ -61,9 +64,28 @@ public sealed class AgentEvents
 
     /// <summary>Null when the profile prints plain text: another agent, or the owner's own arguments.</summary>
     /// <param name="redact">Applied to each decoded text whole, before it is split or shortened: half a secret isn't recognised.</param>
+    /// <param name="before">For a resumed session (L2-274): what it had used already, which the agent counts again.</param>
+    public static AgentEvents? For(AgentProfile profile, Func<string, string> redact, SessionTotals before) =>
+        For(profile, redact) is { } events ? events.Since(before) : null;
+
     public static AgentEvents? For(AgentProfile profile, Func<string, string> redact) =>
         profile.ArgumentTemplate == AgentProfile.Claude.ArgumentTemplate ? new(codex: false, redact)
         : profile.ArgumentTemplate == AgentProfile.Codex.ArgumentTemplate ? new(codex: true, redact) : null;
+
+    private SessionTotals _before = new(0, 0, 0);
+    private AgentEvents Since(SessionTotals before) { _before = before; return this; }
+
+    /// <summary>What the session has used in all, once the agent has said so.</summary>
+    public SessionTotals? Totals { get; private set; }
+
+    private void Total(long input, long output, decimal? cost)
+    {
+        Totals = new(input, output, cost ?? 0);
+        // A total below the earlier one started again from zero.
+        (InputTokens, OutputTokens) = (input >= _before.InputTokens ? input - _before.InputTokens : input,
+            output >= _before.OutputTokens ? output - _before.OutputTokens : output);
+        if (cost is { } c) CostUsd = c >= _before.CostUsd ? c - _before.CostUsd : c;
+    }
 
     /// <summary>Whether an event has been read, so the agent really reports them.</summary>
     public bool Seen { get; private set; }
@@ -141,12 +163,13 @@ public sealed class AgentEvents
             case "result":
                 _tools.Clear();
                 if (e.TryGetProperty("num_turns", out var turns)) Turns = turns.GetInt32();
+                decimal? cost = e.TryGetProperty("total_cost_usd", out var usd) ? usd.GetDecimal() : null;
                 // Per model, because the plain usage leaves subagents out.
                 if (e.TryGetProperty("modelUsage", out var models) && models.EnumerateObject().Any())
-                    (InputTokens, OutputTokens) = (models.EnumerateObject().Sum(m => Number(m.Value, "inputTokens")
+                    Total(models.EnumerateObject().Sum(m => Number(m.Value, "inputTokens")
                         + Number(m.Value, "cacheReadInputTokens") + Number(m.Value, "cacheCreationInputTokens")),
-                        models.EnumerateObject().Sum(m => Number(m.Value, "outputTokens")));
-                if (e.TryGetProperty("total_cost_usd", out var cost)) CostUsd = cost.GetDecimal();
+                        models.EnumerateObject().Sum(m => Number(m.Value, "outputTokens")), cost);
+                else if (cost is not null) CostUsd = cost;
                 if (Text(e, "result") is { Length: > 0 } answer)
                 {
                     if (answer != _lastText) Say(answer, lines);
@@ -199,7 +222,7 @@ public sealed class AgentEvents
                 _tools.Clear();
                 Turns = (Turns ?? 0) + 1;
                 if (e.TryGetProperty("usage", out var used)) // cached tokens are part of the input
-                    (InputTokens, OutputTokens) = ((InputTokens ?? 0) + Number(used, "input_tokens"), (OutputTokens ?? 0) + Number(used, "output_tokens"));
+                    Total((InputTokens ?? 0) + Number(used, "input_tokens"), (OutputTokens ?? 0) + Number(used, "output_tokens"), null);
                 return true;
             case "turn.failed":
                 _tools.Clear();

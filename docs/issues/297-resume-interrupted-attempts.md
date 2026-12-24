@@ -1,6 +1,6 @@
 # 297 — Continue an interrupted attempt where it stopped
 
-**Status:** Open · **Type:** Slice · **Journey:** J14 · **Effort:** 3 days
+**Status:** Completed · **Type:** Slice · **Journey:** J14 · **Effort:** 3 days
 
 ## Goal
 
@@ -8,14 +8,14 @@ A restart three hours into a job costs minutes, because the next attempt keeps t
 
 ## Requirements
 
-- To be added (L2-NNN)
+- [L2-274](../specs/L2.md#l2-274-go-on-from-the-last-attempt) — Go on from the last attempt
 - [L2-026](../specs/L2.md#l2-026-recover-interrupted-jobs-at-start-up) — Recover interrupted jobs at start-up
 - [L2-029](../specs/L2.md#l2-029-isolated-job-workspace) — Isolated job workspace
 
 ## Design
 
-- [Start-up recovery](../detailed-designs/lifecycle/startup-recovery/README.md) — to be updated
-- [Job workspace](../detailed-designs/agents/job-workspace/README.md) — to be updated
+- [Start-up recovery](../detailed-designs/lifecycle/startup-recovery/README.md)
+- [Job workspace](../detailed-designs/agents/job-workspace/README.md)
 
 ## Acceptance criteria
 
@@ -30,14 +30,14 @@ A restart three hours into a job costs minutes, because the next attempt keeps t
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI)
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI) — N/A — no visible change
+- [x] 4. HTML mocks match the design (UI) — N/A — no visible change
+- [x] 5. Design system updated (UI) — N/A — no visible change
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
@@ -48,3 +48,10 @@ What the code does today, read at `484e950` (0.1.215):
 
 - [246](246-protect-interrupted-work.md) keeps the old checkout, but `WorkspaceProvider.CreateAsync` renames it to `.attempt-*` and the retry starts from a new shallow clone.
 - `JobWorker.Preamble` says nothing about earlier attempts, so the agent cannot look for that work.
+
+## Result
+
+Shipped as [L2-274](../specs/L2.md#l2-274-go-on-from-the-last-attempt).
+
+- The checkout checks, leftover process and set-aside cases run against the real git (`TUTTI_INTEGRATION=1`).
+- The messages of a lost session come from the real CLIs. Resuming a real signed-in session wasn't possible in the build container.

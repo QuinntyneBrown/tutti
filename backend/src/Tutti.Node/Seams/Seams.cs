@@ -61,7 +61,11 @@ public interface INetworkInterfaces
 
 /// <summary>What to run for one agent invocation (L1-008).</summary>
 public sealed record AgentRunRequest(string Executable, IReadOnlyList<string> Arguments, string WorkingDirectory, TimeSpan? Timeout,
-    IReadOnlyDictionary<string, string?>? Environment = null, string? StandardInput = null);
+    IReadOnlyDictionary<string, string?>? Environment = null, string? StandardInput = null)
+{
+    /// <summary>Told the process's ID and start time once it runs.</summary>
+    public Action<int, DateTimeOffset>? Started { get; init; }
+}
 
 public sealed record AgentRunResult(int ExitCode, bool TimedOut, string? StartError = null);
 
@@ -81,6 +85,9 @@ public interface IRealtimeNotifier
 public interface IWorkspaceProvider
 {
     Task<string> CreateAsync(Guid jobId, CancellationToken cancellationToken);
+
+    /// <summary>The job's folder from an earlier run, or null (L2-274).</summary>
+    string? Find(Guid jobId);
 
     Task DeleteAsync(Guid jobId, CancellationToken cancellationToken);
 
@@ -136,7 +143,11 @@ public sealed record ProcessSpec(
     IReadOnlyList<string> Arguments,
     string? WorkingDirectory,
     TimeSpan? Timeout,
-    IReadOnlyDictionary<string, string?>? Environment = null, string? StandardInput = null);
+    IReadOnlyDictionary<string, string?>? Environment = null, string? StandardInput = null)
+{
+    /// <summary>Told the process's ID and start time once it runs.</summary>
+    public Action<int, DateTimeOffset>? OnStarted { get; init; }
+}
 
 /// <summary>How a process ended. <see cref="StartError"/> is set when it could not be started at all.</summary>
 public sealed record ProcessResult(int ExitCode, bool TimedOut, string? StartError = null)
@@ -151,6 +162,12 @@ public sealed record ProcessResult(int ExitCode, bool TimedOut, string? StartErr
 public interface IProcessRunner
 {
     Task<ProcessResult> RunAsync(ProcessSpec spec, Func<string, ValueTask>? onOutput, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Stops a process, with its children, that an earlier run of this node started and left behind (L2-274). The start time
+    /// tells it from another process that got the same ID since. False when it still runs.
+    /// </summary>
+    Task<bool> StopLeftoverAsync(int processId, DateTimeOffset startedAt) => Task.FromResult(true);
 }
 
 /// <summary>The node process's environment variables (L2-028 resolution, L2-048 redaction).</summary>

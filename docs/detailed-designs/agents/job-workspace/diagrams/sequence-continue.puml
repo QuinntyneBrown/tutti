@@ -1,0 +1,30 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — The next attempt goes on
+
+participant "JobWorker" as W
+participant "JobWorkspaces" as J
+participant "git" as G
+participant "Agent CLI" as A
+W -> J : PrepareAsync(job, self)
+J -> J : read the checkout's record
+J -> J : stop a leftover agent
+J -> G : origin, ancestor, branch, status, fsck
+alt intact, and fewer than two failed continuations
+  J --> W : same checkout, commits and changes, session
+  W -> A : resume the session
+  opt the session is gone
+    A --> W : exit 1
+    W -> A : new session with the notes
+  end
+else
+  J -> J : set the old checkout aside
+  J -> G : clone
+  J --> W : clean checkout
+  W -> A : new session with the notes
+end
+@enduml
