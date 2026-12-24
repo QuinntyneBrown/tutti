@@ -84,6 +84,78 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
         }
     }
 
+    public ResumePlan? PlanResume(Guid id) => store.Get(id) is { } run ? new WorkflowRecovery(store, jobsStore).Plan(run) : null;
+
+    /// <summary>
+    /// Runs failed steps of a run again, and every step that was cancelled because of them (L2-275). Asking again for a
+    /// step that was already replaced changes nothing.
+    /// </summary>
+    public WorkflowRun? Resume(Guid id, ResumeRequest request)
+    {
+        lock (_gate)
+        {
+            var member = factory.Membership ?? throw new WorkflowException("Join a factory first.", conflict: true);
+            if (store.Get(id) is not { } run) return null;
+            var recovery = new WorkflowRecovery(store, jobsStore);
+            var steps = recovery.Plan(run).Steps;
+            var chosen = new Dictionary<Guid, string?>();
+            if (request.Steps is null) foreach (var step in steps.Where(s => s.State == "failed")) chosen[step.JobId] = null;
+            foreach (var choice in request.Steps ?? [])
+            {
+                if (choice is null || choice.Prompt is { } prompt && (string.IsNullOrWhiteSpace(prompt) || prompt.Length > Jobs.JobDraftParser.MaxPrompt))
+                    throw new WorkflowException("Enter a prompt of up to 65,536 characters.");
+                if (steps.Any(s => s.JobId == choice.JobId)) chosen[choice.JobId] = choice.Prompt;
+                else if (jobsStore.GetJob(choice.JobId) is null) throw new WorkflowException("This step is not part of the run.");
+            }
+            if (chosen.Count == 0) return run;
+
+            // A nested run holds up the runs around it, so the change starts at the top.
+            var top = run;
+            for (var depth = 0; depth <= WorkflowDefinition.MaxDepth && top.ParentRunId is { } parent && store.Get(parent) is { } outer; depth++) top = outer;
+            var now = time.GetUtcNow();
+            // A repeat takes its steps from the first run, so an edited prompt goes there too and the next repeat has it.
+            var original = top.Schedule is { } loop && loop.Id != top.Id ? store.Get(loop.Id) : null;
+            var changes = recovery.Apply(top, chosen, now, (next, plan, incoming) =>
+            {
+                if (original is null || next.Id != top.Id)
+                    return WorkflowProgress.Advance(next, plan, null, now, store.TerminalJobs, incoming: incoming);
+                var prompts = next.Definition.Cards.ToDictionary(c => c.Id, c => c.Prompt);
+                original = original with
+                {
+                    Definition = original.Definition with
+                    {
+                        Cards = [.. original.Definition.Cards.Select(c => prompts.TryGetValue(c.Id, out var prompt) ? c with { Prompt = prompt } : c)],
+                    },
+                };
+                return WorkflowProgress.Advance(next, original.Definition.Plan(), original, now, store.TerminalJobs, incoming: incoming);
+            });
+            var events = changes.SelectMany(c => c.Events).ToList();
+            var emitted = events.Select(e => e.JobId).ToHashSet();
+            ledger.RecordBatch(events, (connection, tx) =>
+            {
+                if (factory.Membership != member) throw new WorkflowException("Factory membership changed.", conflict: true);
+                foreach (var change in changes)
+                {
+                    foreach (var parent in change.DroppedGenerators) WorkflowTaskStore.Drop(connection, tx, parent);
+                    store.Save(connection, tx, change.Run, create: false);
+                    if (change.Run.Resumes is not null) WorkflowStore.SaveResumes(connection, tx, change.Run);
+                    if (change.Run.Id == top.Id && original is not null) WorkflowStore.SaveResumes(connection, tx, original);
+                    foreach (var (batch, tasks) in change.Batches) WorkflowTaskStore.Transition(connection, tx, batch, batch.State, tasks);
+                    WorkflowTaskStore.Register(connection, tx, change.Run, emitted);
+                    foreach (var child in change.Created)
+                    {
+                        store.Save(connection, tx, child, create: true);
+                        WorkflowTaskStore.Register(connection, tx, child, emitted);
+                    }
+                }
+            });
+            interventions.Record(InterventionKinds.Resume, runId: id);
+            _watchProgress = _progressDirty = true;
+            notifications.Wake();
+            return store.Get(id);
+        }
+    }
+
     public void Tick()
     {
         lock (_gate)

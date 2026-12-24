@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, effect, input, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal, untracked } from '@angular/core';
 import { httpResource } from '@angular/common/http';
-import { InlineMessage, type FeedbackTone } from '@tutti/components';
+import { Button, InlineMessage, causeLabel, type FeedbackTone } from '@tutti/components';
 import { agentName, resumeTime } from '../../core/job-view';
+import { WorkflowResumeDialog } from '../workflow-resume-dialog/workflow-resume-dialog';
 
 /** What the node knows about a run (GET /api/workflows/{id}/notices). */
 export interface WorkflowNotice {
@@ -9,18 +10,26 @@ export interface WorkflowNotice {
   agent?: string;
   until?: string;
   jobs?: number;
+  step?: string;
+  others?: number;
+  cause?: string;
+  attempts?: number;
 }
+
+/** What the owner can do about a notice. */
+type Action = 'resume';
 
 interface Message {
   tone: FeedbackTone;
   lead: string;
   text: string;
+  actions?: { act: Action; label: string }[];
 }
 
 /** What holds a run up or needs its owner, above the run's graph (L1-032). */
 @Component({
   selector: 'app-workflow-notices',
-  imports: [InlineMessage],
+  imports: [Button, InlineMessage, WorkflowResumeDialog],
   templateUrl: './workflow-notices.html',
   styleUrl: './workflow-notices.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -29,6 +38,9 @@ export class WorkflowNotices {
   readonly runId = input.required<string>();
   /** Changes whenever the run was read again, so the notices are too. */
   readonly revision = input<unknown>();
+  /** The run was changed from here. */
+  readonly changed = output<void>();
+  protected readonly resuming = signal(false);
   private readonly notices = httpResource<WorkflowNotice[]>(
     () => `/api/workflows/${encodeURIComponent(this.runId())}/notices`,
   );
@@ -44,6 +56,10 @@ export class WorkflowNotices {
       first = false;
     });
   }
+
+  protected act(action: Action): void {
+    if (action === 'resume') this.resuming.set(true);
+  }
 }
 
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
@@ -52,6 +68,19 @@ function messageOf(notice: WorkflowNotice): Message | null {
   const jobs = notice.jobs ?? 0;
   const wait = `${count(jobs, 'job')} ${jobs === 1 ? 'waits' : 'wait'}`;
   switch (notice.kind) {
+    case 'failed': {
+      const others = notice.others ? ` and ${count(notice.others, 'other step')}` : '';
+      const tries = (notice.attempts ?? 0) > 1 ? ` after ${notice.attempts} attempts` : '';
+      const cancelled = jobs
+        ? ` ${count(jobs, 'step')} ${jobs === 1 ? 'was' : 'were'} cancelled because of ${others ? 'them' : 'it'}.`
+        : '';
+      return {
+        tone: 'danger',
+        lead: `Failed at ${notice.step}${others}.`,
+        text: `${causeLabel(notice.cause ?? 'unknown')}${tries}.${cancelled}`,
+        actions: [{ act: 'resume', label: 'Resume run' }],
+      };
+    }
     case 'agent-limit':
       return {
         tone: 'warning',

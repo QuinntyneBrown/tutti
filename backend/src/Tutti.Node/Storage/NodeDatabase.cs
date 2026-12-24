@@ -289,6 +289,8 @@ public sealed class NodeDatabase(IAppDataPaths paths) : IDisposable
         ALTER TABLE ledger_covered ADD COLUMN beat_hlc INTEGER;
         CREATE INDEX ix_ledger_covered_beats ON ledger_covered (origin, to_seq) WHERE beat_job IS NOT NULL;
         """,
+        // L2-275: which job replaced which when the owner resumed a run.
+        "ALTER TABLE workflow_runs ADD COLUMN resumes TEXT NULL;",
     ];
 
     public SqliteConnection Open()

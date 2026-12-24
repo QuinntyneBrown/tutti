@@ -30,6 +30,10 @@ The **Retry** button is unchanged: it makes a new job.
 
 ![Automatic retry](diagrams/sequence-automatic.png)
 
+### Retry or resume
+
+**Retry** makes a separate job from any job that ended. **Resume run** replaces failed steps inside their run ([Resume a failed run](../../workflows/run-workflow/README.md#resume-a-failed-run)). Both set `retryOf`.
+
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |

@@ -43,6 +43,11 @@ public static class WorkflowEndpoints
             store.Get(id) is { } run ? Results.Ok(run) : Results.NotFound());
         routes.MapGet("/{id:guid}/notices", (Guid id, WorkflowNotices notices) =>
             notices.ForRun(id) is { } found ? Results.Ok(found) : Results.NotFound());
+        // L2-275: what stopped the run, and running it again from there.
+        routes.MapGet("/{id:guid}/resume", (Guid id, WorkflowService service) =>
+            service.PlanResume(id) is { } plan ? Results.Ok(plan) : Results.NotFound());
+        routes.MapPost("/{id:guid}/resume", (HttpContext context, Guid id, WorkflowService service) =>
+            Read<ResumeRequest>(context, request => service.Resume(id, request) is { } run ? Results.Ok(run) : Results.NotFound()));
         // L2-269: how much work each run finished between the owner's interventions.
         routes.MapGet("/{id:guid}/score", (Guid id, WorkflowScores scores) =>
             scores.ForRun(id) is { } score ? Results.Ok(score) : Results.NotFound());

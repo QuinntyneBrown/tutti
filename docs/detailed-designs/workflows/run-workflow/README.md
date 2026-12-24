@@ -16,11 +16,26 @@ A workflow describes work as a set of job cards. An arrow from one card to anoth
 
 **Follow-up.** The list shows recent runs. `/workflows/:id` reads the stored graph with current job statuses, refreshes active work and links to each job. Use as draft copies the definition into an editable graph with fresh run identity.
 
+### Resume a failed run
+
+One failed step used to end a run for good. **Retry** made a job that the run did not know ([L2-275](../../../specs/L2.md#l2-275-resume-a-failed-run)).
+
+- `WorkflowRecovery.Find` gives every step its set of causes: the failed and owner-cancelled jobs before it. A step runs again when all its causes are chosen.
+- A step was cancelled because of others when the ledger's reason starts with `dependency-failed`, or when the run cancelled it before it had a job.
+- Steps are named by job ID. That works for cards, generated tasks and nested runs alike, and makes a repeated request harmless: a replaced job is no longer a failed step.
+- A step that runs again is an ordinary deferred step with a new ID. `Advance` creates its job, so no second path starts work.
+- The whole tree of nested runs changes in one transaction with its events.
+- An edited prompt replaces the one in the run's definition. For a repeat, the first run's definition changes too, because the next repeat is made from that.
+- `workflow_runs.resumes` keeps the history as JSON.
+
+![Resume a failed run](diagrams/sequence-resume.png)
+
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |
 | --- | --- | --- |
 | [L2-090](../../../specs/L2.md#l2-090-visual-workflows) | [L1-026](../../../specs/L1.md#l1-026-workflows) | The owner builds a directed graph of jobs. A connector from A to B means B waits for A. Starting a run creates regular jobs under L2-020 and L2-032. Keep the workflow on the originating computer and replicate its jobs as usual. |
+| [L2-275](../../../specs/L2.md#l2-275-resume-a-failed-run) | [L1-032](../../../specs/L1.md#l1-032-unattended-workflows) | Failed steps get new jobs in the same run, and steps cancelled because of them run after. |
 
 ## Diagrams
 

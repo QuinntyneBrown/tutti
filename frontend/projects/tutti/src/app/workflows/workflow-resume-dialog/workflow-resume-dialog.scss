@@ -1,0 +1,18 @@
+.resume-run {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+  font: var(--text-body-sm);
+  overflow-wrap: anywhere;
+}
+.resume-run__about {
+  color: var(--color-fg-muted);
+}
+.resume-run__about:empty {
+  display: none;
+}
+.resume-run__step {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}

@@ -66,7 +66,9 @@ public sealed class WorkflowScores(NodeDatabase database, WorkflowStore runs, Le
             // Steps that never became jobs, because an earlier one failed.
             foreach (var _ in r.Jobs.Where(j => j.Deferred && j.Status == "Cancelled")) Because(FailureCauses.Cancelled);
             var ids = r.Jobs.Where(j => !j.Deferred).Select(j => j.JobId)
-                .Concat((r.TaskLists ?? []).SelectMany(b => b.Jobs).Select(t => t.JobId).OfType<Guid>());
+                .Concat((r.TaskLists ?? []).SelectMany(b => b.Jobs).Select(t => t.JobId).OfType<Guid>())
+                // What failed before a resume stays part of the run's history (L2-275).
+                .Concat((r.Resumes ?? []).SelectMany(x => x.Steps).Select(s => s.Was));
             foreach (var job in ids.Distinct().Select(jobs.GetJob).OfType<JobState>())
             {
                 if (job.Status == JobStatus.Succeeded) completed++;

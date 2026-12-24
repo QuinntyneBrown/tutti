@@ -1,3 +1,13 @@
 @for (message of messages(); track message.lead) {
-  <tutti-inline-message [tone]="message.tone" [lead]="message.lead"> {{ message.text }}</tutti-inline-message>
+  <tutti-inline-message [tone]="message.tone" [lead]="message.lead">
+    {{ message.text }}
+    @if (message.actions; as actions) {
+      <span class="workflow-notices__actions">
+        @for (action of actions; track action.act) {
+          <button tutti-button size="sm" (click)="act(action.act)">{{ action.label }}</button>
+        }
+      </span>
+    }
+  </tutti-inline-message>
 }
+<app-workflow-resume-dialog [runId]="runId()" [(open)]="resuming" (resumed)="changed.emit()" />

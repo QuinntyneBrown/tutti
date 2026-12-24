@@ -9,6 +9,7 @@ public static class InterventionKinds
     public const string Review = "review";
     public const string Retry = "retry";
     public const string Restart = "restart";
+    public const string Resume = "resume";
     public const string SignIn = "sign-in";
     public const string DrawnPause = "drawn-pause";
 }

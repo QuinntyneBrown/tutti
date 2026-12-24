@@ -1,0 +1,52 @@
+<tutti-dialog heading="Resume run" [open]="open()" [busy]="busy()" (closed)="close()">
+  <div class="resume-run">
+    <p class="resume-run__about">Finished steps keep their results.</p>
+    @if (failed()) {
+      <tutti-inline-message tone="danger" lead="Couldn’t resume the run."> Try again.</tutti-inline-message>
+    }
+    @if (plan.isLoading()) {
+      <div aria-busy="true"><tutti-skeleton width="fill" /></div>
+    } @else if (plan.error()) {
+      <tutti-inline-message tone="danger" lead="Couldn’t read the run.">
+        <button tutti-button variant="link" size="sm" (click)="plan.reload()">Try again</button>
+      </tutti-inline-message>
+    } @else {
+      @for (step of steps(); track step.jobId) {
+        <div class="resume-run__step">
+          <tutti-checkbox
+            [checked]="step.chosen"
+            [description]="step.reason"
+            [disabled]="busy()"
+            (checkedChange)="change(step.jobId, { chosen: $event })"
+            >{{ step.title }}</tutti-checkbox
+          >
+          @if (step.chosen) {
+            <tutti-form-field label="Prompt" [error]="step.edited.trim() ? '' : 'Enter a prompt.'">
+              <tutti-textarea
+                [rows]="4"
+                [maxlength]="65536"
+                [readonly]="busy()"
+                [value]="step.edited"
+                (valueChange)="change(step.jobId, { edited: $event })"
+              />
+            </tutti-form-field>
+          }
+        </div>
+      } @empty {
+        <p>No step of this run needs to run again.</p>
+      }
+      <p class="resume-run__about" role="status">{{ restored() }}</p>
+    }
+  </div>
+  <button tutti-button tuttiDialogFooter variant="ghost" [disabled]="busy()" (click)="close()">Cancel</button>
+  <button
+    tutti-button
+    tuttiDialogFooter
+    variant="primary"
+    [busy]="busy()"
+    [disabled]="busy() || !ready()"
+    (click)="resume()"
+  >
+    {{ busy() ? 'Resuming…' : 'Resume run' }}
+  </button>
+</tutti-dialog>

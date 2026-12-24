@@ -88,6 +88,10 @@ export interface WorkflowRun {
   parentCardId?: number;
   source?: WorkflowDefinition;
   taskLists?: WorkflowTaskBatch[];
+  resumes?: {
+    at: string;
+    steps: { cardId: number; title: string; was: string; jobId: string; promptEdited?: boolean }[];
+  }[];
   count?: number;
   schedule?: WorkflowSchedule;
   id: string;

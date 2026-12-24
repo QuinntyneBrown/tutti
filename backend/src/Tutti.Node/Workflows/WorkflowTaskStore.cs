@@ -71,6 +71,16 @@ public sealed class WorkflowTaskStore(NodeDatabase database)
         }
     }
 
+    /// <summary>Forgets the list of a job that runs again; the new job gets its own (L2-275).</summary>
+    public static void Drop(SqliteConnection connection, SqliteTransaction tx, Guid parent)
+    {
+        using var cmd = connection.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = "DELETE FROM workflow_generators WHERE parent_id = $parent;";
+        cmd.Parameters.AddWithValue("$parent", parent.ToString());
+        cmd.ExecuteNonQuery();
+    }
+
     public IReadOnlyList<(WorkflowTaskBatch Batch, string Mode)> Ready()
     {
         using var connection = database.Open();

@@ -1,0 +1,27 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — Resume a failed run
+
+actor Owner
+participant "WorkflowService" as S
+participant "WorkflowRecovery" as R
+participant "WorkflowProgress" as P
+database "SQLite" as D
+Owner -> S : GET resume
+S -> R : Plan(run)
+R --> Owner : failed steps, and what they blocked
+Owner -> S : POST resume (steps, prompts)
+S -> S : lock, find the outermost run
+S -> R : Apply(run, chosen)
+loop nested runs first
+  R -> R : new job IDs, restored steps Blocked
+  R -> P : Advance(run)
+  P --> R : JobCreated for steps that can start
+end
+S -> D : one transaction: events, runs, history, task lists
+S --> Owner : the run
+@enduml

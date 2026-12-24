@@ -20,7 +20,8 @@ public sealed record WorkflowRun(Guid Id, WorkflowDefinition Definition, DateTim
     WorkflowPause[]? Pauses = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkflowSubRun[]? SubRuns = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? ParentRunId = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? ParentCardId = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? ParentCardId = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkflowResume[]? Resumes = null)
 {
     private IEnumerable<WorkflowTaskItem> Children =>
         (TaskLists ?? []).SelectMany(b => b.Jobs).Where(t => t.JobId is not null);
@@ -107,6 +108,18 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
             step.Parameters.AddWithValue("$deferred", sub.Deferred ? 1 : 0);
             step.ExecuteNonQuery();
         }
+    }
+
+    /// <summary>Keeps what a resume changed: the definition when a prompt was edited, and which job replaced which (L2-275).</summary>
+    public static void SaveResumes(SqliteConnection connection, SqliteTransaction tx, WorkflowRun run)
+    {
+        using var cmd = connection.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = "UPDATE workflow_runs SET definition = $definition, resumes = $resumes WHERE id = $id;";
+        cmd.Parameters.AddWithValue("$id", run.Id.ToString());
+        cmd.Parameters.AddWithValue("$definition", JsonSerializer.Serialize(run.Definition, WorkflowDefinition.Json));
+        cmd.Parameters.AddWithValue("$resumes", run.Resumes is null ? DBNull.Value : JsonSerializer.Serialize(run.Resumes, WorkflowDefinition.Json));
+        cmd.ExecuteNonQuery();
     }
 
     /// <summary>
@@ -236,7 +249,8 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
                 (SELECT json_group_array(json_object('cardId', card_id, 'status', status, 'email', email) ORDER BY card_id)
                  FROM workflow_pauses WHERE run_id = r.id),
                 (SELECT json_group_array(json_object('cardId', card_id, 'runId', child_run_id, 'status', status, 'deferred', json(CASE WHEN deferred != 0 THEN 'true' ELSE 'false' END)) ORDER BY card_id)
-                 FROM workflow_subruns WHERE run_id = r.id)
+                 FROM workflow_subruns WHERE run_id = r.id),
+                r.resumes
             FROM workflow_runs r WHERE r.id = $id;
             """;
         cmd.Parameters.AddWithValue("$id", id.ToString());
@@ -268,7 +282,8 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
             }
         }
         return new(id, definition, created, jobs, schedule, tasks.ForRun(id).Select(b => b.Present()).ToArray(),
-            source, pauses.Length == 0 ? null : pauses, subRuns.Length == 0 ? null : subRuns, parentRunId, parentCardId);
+            source, pauses.Length == 0 ? null : pauses, subRuns.Length == 0 ? null : subRuns, parentRunId, parentCardId,
+            reader.IsDBNull(10) ? null : JsonSerializer.Deserialize<WorkflowResume[]>(reader.GetString(10), WorkflowDefinition.Json));
     }
 
     private bool HasAnyPause(WorkflowRun run) =>

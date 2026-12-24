@@ -283,7 +283,7 @@
       <app-workflow-loop-status [schedule]="schedule" (stopped)="load(true)" />
     }
     @if (run(); as current) {
-      <app-workflow-notices [runId]="current.id" [revision]="current" />
+      <app-workflow-notices [runId]="current.id" [revision]="current" (changed)="load(true)" />
       @for (sub of pausedSubRuns(); track sub.cardId) {
         <section
           class="workflow-subrun-alert"
@@ -725,6 +725,14 @@
           @if (job(); as j) {
             @if (!j.deferred) {
               <a tutti-button [routerLink]="['/jobs', j.jobId]">View job</a>
+            }
+            @for (earlier of earlier(); track earlier.was) {
+              <p class="workflow__muted">
+                <a [routerLink]="['/jobs', earlier.was]">Earlier job</a> · Resumed {{ earlier.at }}
+                @if (earlier.promptEdited) {
+                  · Prompt changed
+                }
+              </p>
             }
           } @else if (!isPause && !isNested && !run()) {
             <details [open]="error?.field === 'repository'">

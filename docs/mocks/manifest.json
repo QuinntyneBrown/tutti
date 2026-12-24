@@ -969,7 +969,11 @@
         "job-activity",
         "job-unavailable",
         "job-quiet",
-        "settings-stall"
+        "settings-stall",
+        "failed",
+        "resume",
+        "resume-busy",
+        "resume-error"
       ],
       "requirements": [
         "L2-269",
@@ -977,6 +981,7 @@
         "L2-271",
         "L2-272",
         "L2-273",
+        "L2-275",
         "L2-279",
         "L2-280"
       ]

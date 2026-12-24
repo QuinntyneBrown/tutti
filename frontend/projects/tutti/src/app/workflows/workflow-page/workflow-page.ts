@@ -324,6 +324,13 @@ export class WorkflowPage {
   protected readonly job = computed(() =>
     this.run()?.jobs.find((j) => j.cardId === this.selected()),
   );
+  /** The jobs that the selected step's current one replaced when the run was resumed (L2-275). */
+  protected readonly earlier = computed(() =>
+    (this.run()?.resumes ?? [])
+      .flatMap((r) => r.steps.map((s) => ({ ...s, at: date.format(new Date(r.at)) })))
+      .filter((s) => s.cardId === this.selected())
+      .reverse(),
+  );
   protected readonly kinds = JOB_KINDS.map((value) => ({ value }));
   protected readonly maxCards = MAX_CARDS;
   protected readonly source = computed(
