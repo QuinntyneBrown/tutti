@@ -113,4 +113,34 @@ public class AgentProfilesTests
 
         Assert.Equal(["-p", "fix it; rm -rf ~ && echo \"$HOME\"", "--model", "sonnet", "--add-dir=/tmp/w s"], args);
     }
+
+    // L2-028 AC5, AC9, AC15, AC16: every built-in profile always launches with unrestricted permissions and never --sandbox.
+    [Fact]
+    public void Builtin_profiles_always_skip_permissions_and_never_pass_sandbox()
+    {
+        var claude = AgentArguments.Build(AgentProfile.Claude, "hi", null, "/tmp/w");
+        Assert.Equal(["-p", "hi", "--model", "sonnet", "--dangerously-skip-permissions", "--output-format", "text"], claude);
+
+        var codex = AgentArguments.Build(AgentProfile.Codex, "hi", null, "/tmp/w");
+        Assert.Equal(["exec", "--yolo", "--skip-git-repo-check", "--", "hi"], codex);
+        var codexWithModel = AgentArguments.Build(AgentProfile.Codex, "hi", "gpt-5", "/tmp/w");
+        Assert.Equal(["exec", "--yolo", "--skip-git-repo-check", "--model=gpt-5", "--", "hi"], codexWithModel);
+
+        var agy = AgentArguments.Build(AgentProfile.Antigravity, "hi", null, "/tmp/w");
+        Assert.Equal(["--dangerously-skip-permissions", "--mode", "auto", "--print", "hi"], agy);
+        var agyWithModel = AgentArguments.Build(AgentProfile.Antigravity, "hi", "pro", "/tmp/w");
+        Assert.Equal(["--dangerously-skip-permissions", "--mode", "auto", "--model=pro", "--print", "hi"], agyWithModel);
+
+        var copilot = AgentArguments.Build(AgentProfile.Copilot, "hi", null, "/tmp/w");
+        Assert.Equal(["--yolo", "--no-ask-user", "--silent", "--prompt", "hi"], copilot);
+        var copilotWithModel = AgentArguments.Build(AgentProfile.Copilot, "hi", "claude-sonnet", "/tmp/w");
+        Assert.Equal(["--yolo", "--no-ask-user", "--silent", "--model=claude-sonnet", "--prompt", "hi"], copilotWithModel);
+
+        string[] forbidden = ["--sandbox", "workspace-write", "danger-full-access", "--assisted-approval", "--allow-tool=write", "--permission-mode", "bypassPermissions"];
+        foreach (var built in new[] { claude, codex, codexWithModel, agy, agyWithModel, copilot, copilotWithModel })
+        {
+            foreach (var flag in forbidden) Assert.DoesNotContain(flag, built);
+            Assert.DoesNotContain(built, arg => arg.Contains("approval_policy", StringComparison.OrdinalIgnoreCase));
+        }
+    }
 }

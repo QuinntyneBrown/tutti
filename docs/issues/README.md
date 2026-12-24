@@ -369,3 +369,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 282 | [Let Antigravity workers publish Git commits](282-agy-git-publication.md) | Slice | Completed |
 | 283 | [Filter jobs by failure and computer, and remove Troubleshoot from Computers](283-job-board-filters.md) | Slice | Completed |
 | 284 | [Make agent run timeout configurable in Settings and off by default](284-configurable-agent-timeout.md) | Slice | Completed |
+| 285 | [Always launch agents with full permissions](285-always-unrestricted-agent-launch.md) | Slice | Completed |

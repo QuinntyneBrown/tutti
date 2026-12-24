@@ -74,8 +74,8 @@ public class JobWorkerTests
         var draft = Draft();
         draft["prompt"] = "Inspect {model} and {workspace}; echo $HOME";
         List<string> expected = name == "agy"
-            ? ["--sandbox", "--mode", "auto"]
-            : ["--sandbox", "--assisted-approval", "--allow-tool=write", "--no-ask-user", "--silent"];
+            ? ["--dangerously-skip-permissions", "--mode", "auto"]
+            : ["--yolo", "--no-ask-user", "--silent"];
         if (preferred != null)
         {
             Assert.Equal(JobStatus.Succeeded, (await Finished(node, await Submit(node, Draft()))).Status);
@@ -97,6 +97,7 @@ public class JobWorkerTests
         Assert.EndsWith(job.JobId.ToString("N"), run.WorkingDirectory);
         Assert.Equal(preferred == null ? null : TimeSpan.FromSeconds(120), run.Timeout);
         Assert.Equal(expected, run.Arguments.SkipLast(1));
+        Assert.DoesNotContain("--sandbox", run.Arguments);
         Assert.EndsWith(job.Draft.Prompt, run.Arguments[^1]);
     }
 
@@ -113,7 +114,8 @@ public class JobWorkerTests
         Assert.Equal(agents.StatusOf("codex")!.Path, run.Executable);
         Assert.EndsWith(job.JobId.ToString("N"), run.WorkingDirectory);
         Assert.Null(run.Timeout);
-        Assert.Equal(["exec", "-c", "approval_policy=\"never\"", "--sandbox", "workspace-write", "--skip-git-repo-check", "--"], run.Arguments.SkipLast(1));
+        Assert.Equal(["exec", "--yolo", "--skip-git-repo-check", "--"], run.Arguments.SkipLast(1));
+        Assert.DoesNotContain("--sandbox", run.Arguments);
         Assert.EndsWith(job.Draft.Prompt, run.Arguments[^1]);
     }
 
@@ -149,7 +151,7 @@ public class JobWorkerTests
     }
 
 
-    // L2-030 AC6. Keep the task and sandbox intact on both Codex input paths.
+    // L2-030 AC6. Keep the task and unrestricted Codex flags intact on both input paths.
     [Theory]
     [InlineData(false, false)]
     [InlineData(false, true)]
@@ -167,7 +169,11 @@ public class JobWorkerTests
         Assert.Equal(pipe, run.StandardInput != null);
         var input = run.StandardInput ?? run.Arguments[^1];
         Assert.EndsWith("Task:\n\n" + task, input);
-        if (!custom) Assert.Contains("workspace-write", run.Arguments);
+        if (!custom)
+        {
+            Assert.Contains("--yolo", run.Arguments);
+            Assert.DoesNotContain("--sandbox", run.Arguments);
+        }
         if (OperatingSystem.IsWindows() && !custom)
         {
             Assert.Contains("chrome-headless-shell", input);
@@ -205,6 +211,8 @@ public class JobWorkerTests
         Assert.True(runner.Runs.TryDequeue(out var next));
         Assert.Equal(agents.StatusOf("claude")!.Path, next.Executable);
         Assert.Contains("sonnet", next.Arguments);
+        Assert.Contains("--dangerously-skip-permissions", next.Arguments);
+        Assert.DoesNotContain("--permission-mode", next.Arguments);
 
         var draft = Draft();
         draft["requiredCapabilities"] = new JsonArray("agent:codex");
@@ -214,7 +222,8 @@ public class JobWorkerTests
         var run = Assert.Single(runner.Runs);
         Assert.Equal(agents.StatusOf("codex")!.Path, run.Executable);
         Assert.Equal(TimeSpan.FromSeconds(240), run.Timeout);
-        Assert.Equal(["exec", "-c", "approval_policy=\"never\"", "--sandbox", "workspace-write", "--skip-git-repo-check", "--model=test-model", "--"], run.Arguments.SkipLast(1));
+        Assert.Equal(["exec", "--yolo", "--skip-git-repo-check", "--model=test-model", "--"], run.Arguments.SkipLast(1));
+        Assert.DoesNotContain("--sandbox", run.Arguments);
         Assert.EndsWith(job.Draft.Prompt, run.Arguments[^1]);
     }
 
@@ -233,8 +242,10 @@ public class JobWorkerTests
         Assert.Contains("git:publish", capabilities);
         Assert.Equal(JobStatus.Succeeded, (await Finished(node, await Submit(node, draft))).Status);
         var run = Assert.Single(node.Services.GetRequiredService<FakeAgentRunner>().Runs);
-        Assert.Contains("danger-full-access", run.Arguments);
+        Assert.Contains("--yolo", run.Arguments);
+        Assert.DoesNotContain("--sandbox", run.Arguments);
         Assert.DoesNotContain("workspace-write", run.Arguments);
+        Assert.DoesNotContain("danger-full-access", run.Arguments);
         Assert.Equal(pipe, run.StandardInput != null);
         Assert.Contains("git push --dry-run", run.StandardInput ?? run.Arguments[^1]);
         Assert.Equal("1", run.Environment!["TUTTI_NO_DEPLOY"]);
@@ -249,31 +260,11 @@ public class JobWorkerTests
         Assert.Contains("push --dry-run origin refs/remotes/origin/main:refs/heads/main", commands);
         Assert.StartsWith("merge-base --is-ancestor ", commands.Last());
         Assert.Equal(JobStatus.Succeeded, (await Finished(node, await Submit(node, Draft()))).Status);
-        Assert.Contains("workspace-write", node.Services.GetRequiredService<FakeAgentRunner>().Runs.Last().Arguments);
-    }
-
-    [Fact]
-    public async Task Antigravity_supports_git_publication_and_drops_sandbox_only_when_publishing()
-    {
-        await using var node = new TestNode();
-        var bin = Directory.CreateDirectory(Path.Combine(node.DataDirectory, "bin")).FullName;
-        File.WriteAllText(Path.Combine(bin, OperatingSystem.IsWindows() ? "agy.exe" : "agy"), "");
-        node.Services.GetRequiredService<FakeEnvironment>().Variables["PATH"] = bin;
-        await node.Services.GetRequiredService<AgentRegistry>().ProbeAllAsync(CancellationToken.None);
-        InstallGit(node);
-
-        Assert.Contains("git:publish", node.Services.GetRequiredService<Tutti.Node.Settings.NodeCapabilities>().All);
-        var draft = PublicationDraft();
-        draft["requiredCapabilities"] = new JsonArray("agent:agy", "git:publish");
-        Assert.Equal(JobStatus.Succeeded, (await Finished(node, await Submit(node, draft))).Status);
-        var publishRun = Assert.Single(node.Services.GetRequiredService<FakeAgentRunner>().Runs);
-        Assert.Contains("--dangerously-skip-permissions", publishRun.Arguments);
-        Assert.DoesNotContain("--sandbox", publishRun.Arguments);
-
-        Assert.Equal(JobStatus.Succeeded, (await Finished(node, await Submit(node, Draft()))).Status);
         var ordinaryRun = node.Services.GetRequiredService<FakeAgentRunner>().Runs.Last();
-        Assert.Contains("--sandbox", ordinaryRun.Arguments);
-        Assert.DoesNotContain("--dangerously-skip-permissions", ordinaryRun.Arguments);
+        Assert.Contains("--yolo", ordinaryRun.Arguments);
+        Assert.DoesNotContain("--sandbox", ordinaryRun.Arguments);
+        Assert.False(ordinaryRun.Environment!.ContainsKey("TUTTI_NO_DEPLOY"));
+        Assert.False(ordinaryRun.Environment.ContainsKey("GIT_TERMINAL_PROMPT"));
     }
 
     // L2-029 AC4, L2-030 AC7, L2-031 AC6. Simulate the desktop helper without touching host settings.
@@ -337,7 +328,11 @@ public class JobWorkerTests
         draft.Remove("requiredCapabilities");
         draft["prompt"] = "@github-checkpoints\nPush changes.\n@task\nRun tests.";
         Assert.Equal(JobStatus.Succeeded, (await Finished(node, await Submit(node, draft))).Status);
-        Assert.Contains("workspace-write", Assert.Single(node.Services.GetRequiredService<FakeAgentRunner>().Runs).Arguments);
+        var promptOnlyRun = Assert.Single(node.Services.GetRequiredService<FakeAgentRunner>().Runs);
+        Assert.Contains("--yolo", promptOnlyRun.Arguments);
+        Assert.DoesNotContain("--sandbox", promptOnlyRun.Arguments);
+        Assert.False(promptOnlyRun.Environment!.ContainsKey("TUTTI_NO_DEPLOY"));
+        Assert.False(promptOnlyRun.Environment.ContainsKey("GIT_TERMINAL_PROMPT"));
         await using var custom = new TestNode();
         custom.WithSetting("Tutti:Agents:codex:Arguments:0", "{prompt}");
         await ProbeCodex(custom, withClaude: false);
@@ -345,9 +340,9 @@ public class JobWorkerTests
         Assert.DoesNotContain("git:publish", custom.Services.GetRequiredService<Tutti.Node.Settings.NodeCapabilities>().All);
     }
 
-    // L2-028 AC15, L2-030 AC7, AC9. Built-in Antigravity supports owner-authorized publication without weakening ordinary jobs.
+    // L2-028 AC16, L2-030 AC7, AC9. Built-in Antigravity and Copilot always skip permissions without --sandbox and support git:publish.
     [Fact]
-    public async Task Antigravity_publication_grants_full_access_and_preserves_ordinary_sandbox()
+    public async Task Antigravity_and_Copilot_always_skip_permissions_and_support_publication()
     {
         await using var node = new TestNode();
         var bin = Directory.CreateDirectory(Path.Combine(node.DataDirectory, "bin")).FullName;
@@ -380,11 +375,13 @@ public class JobWorkerTests
         if (OperatingSystem.IsWindows()) Assert.False(run.Environment.ContainsKey("GCM_INTERACTIVE"));
         else Assert.Equal("never", run.Environment["GCM_INTERACTIVE"]);
 
-        // Ordinary job retains --sandbox and omits --dangerously-skip-permissions.
+        // Ordinary agy job also uses --dangerously-skip-permissions and never --sandbox, without publication env.
         Assert.Equal(JobStatus.Succeeded, (await Finished(node, await Submit(node, Draft()))).Status);
         var ordinaryRun = runner.Runs.Last();
-        Assert.Equal(["--sandbox", "--mode", "auto", "--model=pro", "--print"], ordinaryRun.Arguments.SkipLast(1));
-        Assert.DoesNotContain("--dangerously-skip-permissions", ordinaryRun.Arguments);
+        Assert.Equal(["--dangerously-skip-permissions", "--mode", "auto", "--model=pro", "--print"], ordinaryRun.Arguments.SkipLast(1));
+        Assert.DoesNotContain("--sandbox", ordinaryRun.Arguments);
+        Assert.False(ordinaryRun.Environment!.ContainsKey("TUTTI_NO_DEPLOY"));
+        Assert.False(ordinaryRun.Environment.ContainsKey("GIT_TERMINAL_PROMPT"));
 
         // With agy ranked ahead of codex, an untargeted git:publish job selects agy.
         File.WriteAllText(Exe("codex"), "");
@@ -400,6 +397,23 @@ public class JobWorkerTests
         var prioritizedRun = Assert.Single(runner.Runs);
         Assert.Equal(Exe("agy"), prioritizedRun.Executable);
         Assert.Contains("--dangerously-skip-permissions", prioritizedRun.Arguments);
+        Assert.DoesNotContain("--sandbox", prioritizedRun.Arguments);
+
+        // Built-in Copilot also advertises git:publish and launches with --yolo (never --sandbox or --assisted-approval).
+        await using var copilotNode = new TestNode();
+        var copilotBin = Directory.CreateDirectory(Path.Combine(copilotNode.DataDirectory, "bin")).FullName;
+        File.WriteAllText(Path.Combine(copilotBin, OperatingSystem.IsWindows() ? "copilot.exe" : "copilot"), "");
+        copilotNode.Services.GetRequiredService<FakeEnvironment>().Variables["PATH"] = copilotBin;
+        await copilotNode.Services.GetRequiredService<AgentRegistry>().ProbeAllAsync(CancellationToken.None);
+        InstallGit(copilotNode);
+        Assert.Contains("git:publish", copilotNode.Services.GetRequiredService<Tutti.Node.Settings.NodeCapabilities>().All);
+        var copilotPub = PublicationDraft();
+        copilotPub["requiredCapabilities"] = new JsonArray("agent:copilot", "git:publish");
+        Assert.Equal(JobStatus.Succeeded, (await Finished(copilotNode, await Submit(copilotNode, copilotPub))).Status);
+        var copilotRun = Assert.Single(copilotNode.Services.GetRequiredService<FakeAgentRunner>().Runs);
+        Assert.Equal(["--yolo", "--no-ask-user", "--silent", "--prompt"], copilotRun.Arguments.SkipLast(1));
+        Assert.DoesNotContain("--sandbox", copilotRun.Arguments);
+        Assert.DoesNotContain("--assisted-approval", copilotRun.Arguments);
 
         // Custom agy argument templates never advertise git:publish and are never rewritten.
         await using var custom = new TestNode().WithSetting("Tutti:Agents:agy:Arguments:0", "{prompt}");
@@ -560,6 +574,9 @@ public class JobWorkerTests
 
         var run = Assert.Single(node.Services.GetRequiredService<FakeAgentRunner>().Runs);
         Assert.EndsWith(id.ToString("N"), run.WorkingDirectory);
+        Assert.Contains("--dangerously-skip-permissions", run.Arguments);
+        Assert.DoesNotContain("--sandbox", run.Arguments);
+        Assert.DoesNotContain("--permission-mode", run.Arguments);
         var prompt = run.Arguments[run.Arguments.ToList().IndexOf("-p") + 1];
         Assert.Contains(id.ToString(), prompt);
         Assert.Contains(run.WorkingDirectory, prompt);

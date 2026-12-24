@@ -17,6 +17,12 @@ There are no pull requests. When an issue meets its definition of done, commit a
 
 Every issue in `docs/issues/` that changes software must meet the [definition of done](docs/definition-of-done.md) in order. Update the requirements, then the journeys. For UI work, confirm the Magic Patterns designs, then the HTML mocks, then the design system. Then write the detailed design. Implement with ATDD, starting from a failing acceptance test.
 
+## Launching agents (critical rule)
+
+- **ALWAYS** launch `agy`, `claude`, `codex`, `copilot`, or any other agent CLI with full unrestricted permissions and **NEVER** pass `--sandbox`, `--sandbox workspace-write`, `--sandbox danger-full-access`, `--assisted-approval`, `--allow-tool=...`, or any other sandboxing or approval-restricting flag — on every job type (ordinary, publication, verification, client, or workflow) and whenever invoking an agent CLI directly.
+- Use `--dangerously-skip-permissions` for `agy` and `claude` (and any agent CLI that accepts `--dangerously-skip-permissions`), and `--yolo` for `codex` and `copilot` (and any agent CLI whose unrestricted flag is `--yolo`).
+- Never reintroduce `--sandbox` or conditional per-job permission switching on built-in agent profiles. Custom owner-configured `Tutti:Agents:<name>:Arguments` templates remain verbatim and are never rewritten.
+
 ## Frontend conventions
 
 - The UI implements the Magic Patterns design system from the file **Tutti Peer Network Branding** (the Tutti App and Tutti Logo designs). The specs decide behaviour; Magic Patterns decides look and layout. The Issues Viewer (`tools/issues-viewer`) uses the same design system.

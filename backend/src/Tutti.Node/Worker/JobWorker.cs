@@ -549,7 +549,7 @@ public sealed class JobWorker(
                 foreach (var (key, value) in jobWorkspaces.GitEnvironment) environment[key] = value;
                 environment["TUTTI_NO_DEPLOY"] = "1";
             }
-            var request = new AgentRunRequest(executable, AgentArguments.Build(profile, pipe ? "-" : prompt, null, workspace.Path!, publish),
+            var request = new AgentRunRequest(executable, AgentArguments.Build(profile, pipe ? "-" : prompt, null, workspace.Path!),
                 workspace.Path!, timeout, environment, StandardInput: pipe ? prompt : null);
             logger.LogInformation("Job {JobId}: starting agent {Agent} in {Workspace}", job.JobId, profile.Name, workspace.Path);
 

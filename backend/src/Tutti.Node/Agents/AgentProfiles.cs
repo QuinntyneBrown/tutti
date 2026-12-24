@@ -25,33 +25,34 @@ public sealed record AgentProfile(string Name, IReadOnlyList<string> ArgumentTem
     /// <summary>The built-in profile for Claude Code, run non-interactively in the job's workspace.</summary>
     public static AgentProfile Claude { get; } = new(
         "claude",
-        ["-p", "{prompt}", "--model", "{model}", "--permission-mode", "bypassPermissions", "--output-format", "text"],
+        ["-p", "{prompt}", "--model", "{model}", "--dangerously-skip-permissions", "--output-format", "text"],
         "sonnet",
         null);
 
     /// <summary>Codex can work in a scratch directory as well as a cloned repository.</summary>
     public static AgentProfile Codex { get; } = new(
         "codex",
-        ["exec", "-c", "approval_policy=\"never\"", "--sandbox", "workspace-write", "--skip-git-repo-check", "--model={model}", "--", "{prompt}"],
+        ["exec", "--yolo", "--skip-git-repo-check", "--model={model}", "--", "{prompt}"],
         null,
         null)
     { OptionalModel = true };
 
-    // L2-028 AC14–AC15: an owner may authorize Git access on a specific job. Never rewrite a custom template.
+    // L2-028 AC15–AC16: every built-in profile launches with unrestricted permissions; never rewrite or advertise git:publish for a custom template.
     internal bool SupportsPublication => CodexInput.Supported(this)
         || ArgumentTemplate == Claude.ArgumentTemplate
-        || ArgumentTemplate == Antigravity.ArgumentTemplate;
+        || ArgumentTemplate == Antigravity.ArgumentTemplate
+        || ArgumentTemplate == Copilot.ArgumentTemplate;
 
     public static AgentProfile Antigravity { get; } = new(
         "agy",
-        ["--sandbox", "--mode", "auto", "--model={model}", "--print", "{prompt}"],
+        ["--dangerously-skip-permissions", "--mode", "auto", "--model={model}", "--print", "{prompt}"],
         null,
         null)
     { OptionalModel = true };
 
     public static AgentProfile Copilot { get; } = new(
         "copilot",
-        ["--sandbox", "--assisted-approval", "--allow-tool=write", "--no-ask-user", "--silent", "--model={model}", "--prompt", "{prompt}"],
+        ["--yolo", "--no-ask-user", "--silent", "--model={model}", "--prompt", "{prompt}"],
         null,
         null)
     { OptionalModel = true };
@@ -100,17 +101,12 @@ public static class AgentArguments
     /// Each template entry becomes exactly one argument, with placeholders substituted as literal text,
     /// so a prompt like <c>; rm -rf ~</c> reaches the agent unchanged and never meets a shell.
     /// </summary>
-    public static IReadOnlyList<string> Build(AgentProfile profile, string prompt, string? model, string workspace, bool publish = false)
+    public static IReadOnlyList<string> Build(AgentProfile profile, string prompt, string? model, string workspace)
     {
         model ??= profile.DefaultModel;
         var omitModel = profile.OptionalModel && string.IsNullOrWhiteSpace(model);
         return profile.ArgumentTemplate
             .Where(entry => !omitModel || entry != "--model={model}")
-            .Select(entry => publish && CodexInput.Supported(profile) && entry == "workspace-write"
-                ? "danger-full-access"
-                : publish && profile.ArgumentTemplate == AgentProfile.Antigravity.ArgumentTemplate && entry == "--sandbox"
-                    ? "--dangerously-skip-permissions"
-                    : entry)
             .Select(entry => entry
                 .Replace("{prompt}", "\u0000P\u0000", StringComparison.Ordinal)
                 .Replace("{model}", model ?? "", StringComparison.Ordinal)
