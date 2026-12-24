@@ -56,7 +56,12 @@
       @for (task of list.tasks; track task.jobId) {
         <a class="workflow-tasks__entry workflow-tasks__link" [routerLink]="['/jobs', task.jobId]">
           <strong class="workflow-tasks__name">{{ task.title }}</strong>
-          <span class="workflow-tasks__muted">{{ task.status }}</span>
+          <span class="workflow-tasks__muted"
+            >{{ task.status }}
+            @if (task.check?.commit; as commit) {
+              · Merged {{ commit.slice(0, 7) }}
+            }
+          </span>
           <tutti-icon name="arrow-right" />
         </a>
       }

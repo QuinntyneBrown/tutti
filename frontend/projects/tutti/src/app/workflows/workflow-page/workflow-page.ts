@@ -45,6 +45,7 @@ import { WorkflowLoopStatus } from '../workflow-loop-status/workflow-loop-status
 import { WorkflowPauseAction } from '../workflow-pause-action/workflow-pause-action';
 import { WorkflowEmailSettings } from '../workflow-email-settings/workflow-email-settings';
 import { cadence, intervalError, resolveInterval } from '../interval';
+import { WorkflowUnattended } from '../workflow-unattended/workflow-unattended';
 import { WorkflowTemplates } from '../workflow-templates/workflow-templates';
 import {
   WorkflowPickerDialog,
@@ -82,6 +83,7 @@ import {
   type WorkflowCardType,
   type WorkflowParameter,
   type WorkflowDefinition,
+  type WorkflowPolicy,
   type WorkflowRun,
   type WorkflowTemplate,
   type WorkflowSchedule,
@@ -139,6 +141,7 @@ type Submission = {
     WorkflowTaskList,
     WorkflowNotices,
     WorkflowScore,
+    WorkflowUnattended,
   ],
   styleUrl: './workflow-page.scss',
   templateUrl: './workflow-page.html',
@@ -367,6 +370,7 @@ export class WorkflowPage {
   private openDefinition(definition: WorkflowDefinition): void {
     this.localOnly.set(!!definition.localOnly);
     this.requiredAgent.set(definition.requiredAgent);
+    this.policy.set(definition.unattended);
     this.parameters.set(definition.parameters ?? []);
     this.cards.set(definition.cards);
     this.selected.set(definition.cards[0].id);
@@ -470,6 +474,7 @@ export class WorkflowPage {
 
   protected readonly localOnly = signal(false);
   protected readonly requiredAgent = signal<'codex' | undefined>(undefined);
+  protected readonly policy = signal<WorkflowPolicy | undefined>(undefined);
   protected readonly preview = signal<{
     now: number;
     dependent: number;
@@ -490,6 +495,11 @@ export class WorkflowPage {
   protected chooseScope(localOnly: boolean): void {
     this.changed();
     this.localOnly.set(localOnly);
+  }
+
+  protected choosePolicy(policy: WorkflowPolicy | undefined): void {
+    this.changed();
+    this.policy.set(policy);
   }
 
   protected chooseAgent(value: string): void {
@@ -1007,6 +1017,7 @@ export class WorkflowPage {
     const definition: WorkflowDefinition = {
       ...(this.localOnly() && { localOnly: true }),
       ...(this.requiredAgent() ? { requiredAgent: this.requiredAgent() } : {}),
+      ...(this.policy() && { unattended: this.policy() }),
       title: preserve
         ? this.title()
         : (generated?.title ?? this.title().trim()) || fallbackTitle,

@@ -270,6 +270,12 @@
           <a href="/diagnostics" target="_blank" rel="noopener">Troubleshoot in a new tab</a>
         }
       </section>
+      <app-workflow-unattended
+        [policy]="policy()"
+        [cards]="runCards()"
+        [busy]="busy()"
+        (changed)="choosePolicy($event)"
+      />
       <app-schedule-fields
         class="workflow__before"
         [busy]="busy()"

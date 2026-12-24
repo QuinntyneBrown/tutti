@@ -909,7 +909,9 @@ public sealed class JobWorker(
     {
         if (AttemptPolicy.NextAttempt(job, cause, time.GetUtcNow(), Random.Shared.NextDouble()) is not { } next)
         {
-            Complete(job, nodeId, JobOutcome.Failed, summary, exitCode, headCommit: headCommit, output: output, outputErrors: outputErrors, files: files, cause: cause);
+            // A failed job with a branch says that its commit is on it all the same (L2-278).
+            var reached = published?.Head ?? job.LastAttempt?.PublishedCommit;
+            Complete(job, nodeId, JobOutcome.Failed, summary, exitCode, reached is null ? null : job.Draft.Repository?.Ref ?? "HEAD", reached ?? headCommit, output: output, outputErrors: outputErrors, files: files, cause: cause);
             return;
         }
         if (!EndsHere(job, nodeId)) return;

@@ -6,7 +6,8 @@ using Tutti.Node.Storage;
 namespace Tutti.Node.Workflows;
 
 public sealed record WorkflowCheck(string Step, int Attempt = 1, string? Outcome = null,
-    string? Feedback = null, Guid? Submission = null, bool Hold = false);
+    string? Feedback = null, Guid? Submission = null, bool Hold = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Commit = null);
 public sealed record WorkflowTaskItem(string Title, string Kind, string Prompt, Guid? JobId = null, string? Status = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Id = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int[]? After = null,
@@ -81,19 +82,19 @@ public sealed class WorkflowTaskStore(NodeDatabase database)
         cmd.ExecuteNonQuery();
     }
 
-    public IReadOnlyList<(WorkflowTaskBatch Batch, string Mode)> Ready()
+    public IReadOnlyList<(Guid RunId, WorkflowTaskBatch Batch, string Mode)> Ready()
     {
         using var connection = database.Open();
         using var cmd = connection.CreateCommand();
         cmd.CommandText = """
-            SELECT g.card_id, g.parent_id, g.mode FROM workflow_generators g
+            SELECT g.card_id, g.parent_id, g.mode, g.run_id FROM workflow_generators g
             JOIN jobs j ON j.job_id = g.parent_id
             WHERE g.state = 'Waiting' AND j.status IN ('Succeeded','Failed','Cancelled');
             """;
         using var reader = cmd.ExecuteReader();
-        var ready = new List<(WorkflowTaskBatch, string)>();
+        var ready = new List<(Guid, WorkflowTaskBatch, string)>();
         while (reader.Read())
-            ready.Add((new(reader.GetInt32(0), Guid.Parse(reader.GetString(1)), "Waiting", []), reader.GetString(2)));
+            ready.Add((Guid.Parse(reader.GetString(3)), new(reader.GetInt32(0), Guid.Parse(reader.GetString(1)), "Waiting", []), reader.GetString(2)));
         return ready;
     }
 
@@ -104,17 +105,39 @@ public sealed class WorkflowTaskStore(NodeDatabase database)
         using var cmd = connection.CreateCommand();
         cmd.CommandText = """
             SELECT g.run_id, g.card_id FROM workflow_generators g
-            WHERE g.state = 'Auditing' AND EXISTS (
+            WHERE g.state = 'Auditing' AND (EXISTS (
                 SELECT 1 FROM json_each(g.tasks) t
                 JOIN jobs j ON j.job_id = json_extract(t.value, '$.jobId')
                 WHERE json_extract(t.value, '$.check.outcome') IS NULL
                   AND j.status IN ('Succeeded','Failed','Cancelled')
-            );
+            ) OR EXISTS (
+                -- A change that waits for another one to be merged (L2-278).
+                SELECT 1 FROM json_each(g.tasks) t
+                WHERE json_extract(t.value, '$.check.step') = 'integrate'
+                  AND json_extract(t.value, '$.jobId') IS NULL AND NOT json_extract(t.value, '$.check.hold')
+            ));
             """;
         using var reader = cmd.ExecuteReader();
         var result = new List<(Guid, int)>();
         while (reader.Read()) result.Add((Guid.Parse(reader.GetString(0)), reader.GetInt32(1)));
         return result;
+    }
+
+    /// <summary>The planning jobs whose changes are being merged right now (L2-278 AC2).</summary>
+    public IReadOnlyList<Guid> Integrating()
+    {
+        using var connection = database.Open();
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = """
+            SELECT DISTINCT g.parent_id FROM workflow_generators g, json_each(g.tasks) t
+            JOIN jobs j ON j.job_id = json_extract(t.value, '$.jobId')
+            WHERE g.state = 'Auditing' AND json_extract(t.value, '$.check.step') = 'integrate'
+              AND json_extract(t.value, '$.check.outcome') IS NULL;
+            """;
+        using var reader = cmd.ExecuteReader();
+        var parents = new List<Guid>();
+        while (reader.Read()) parents.Add(Guid.Parse(reader.GetString(0)));
+        return parents;
     }
 
     public WorkflowTaskBatch[] ForRun(Guid id, int? cardId = null)

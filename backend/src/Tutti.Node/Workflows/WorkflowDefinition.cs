@@ -28,7 +28,8 @@ public sealed record WorkflowLoop(string Interval, int Seconds, string Scope)
 }
 
 public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, WorkflowParameter[]? Parameters = null, string? RequiredAgent = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool LocalOnly = false)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool LocalOnly = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkflowPolicy? Unattended = null)
 {
     public const int MaxCards = 32;
     public const int MaxDepth = 4;
@@ -39,8 +40,12 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, Work
         NumberHandling = JsonNumberHandling.Strict,
     };
 
-    public WorkflowDefinition Effective(bool parentLocalOnly, string? parentRequiredAgent) =>
-        this with { LocalOnly = LocalOnly || parentLocalOnly, RequiredAgent = parentRequiredAgent ?? RequiredAgent };
+    public WorkflowDefinition Effective(bool parentLocalOnly, string? parentRequiredAgent, WorkflowPolicy? parentPolicy = null) =>
+        this with
+        {
+            LocalOnly = LocalOnly || parentLocalOnly, RequiredAgent = parentRequiredAgent ?? RequiredAgent,
+            Unattended = WorkflowPolicy.ForNested(Unattended, parentPolicy),
+        };
 
     /// <summary>Validate the entire graph before touching the ledger. The result is in dependency order.</summary>
     public IReadOnlyList<WorkflowStep> Plan()
@@ -76,6 +81,7 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, Work
         var count = total;
         foreach (var card in Cards) Visit(card);
         total = count;
+        Unattended?.Validate(this);
         return plan;
 
         void Visit(WorkflowCard card)

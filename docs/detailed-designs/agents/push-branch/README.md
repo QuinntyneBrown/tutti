@@ -14,6 +14,10 @@ An implement job is only useful to the rest of the team once its commits leave t
 - **Worker** — after an agent exits `0`, a job with `pushBranch: true` and a repository pushes its branch. Success writes `JobCompleted(Succeeded)` with `branch` and `headCommit`; a push failure writes `JobCompleted(Failed)` with the push error as summary and the unpushed head commit, so the work can still be found in the workspace for 24 h.
 - **Tests** — acceptance tests script git through `FakeProcessRunner`; `PushBranchIntegrationTests` pushes a real commit to a local bare repository and reads the branch back (opt-in, ADR-0002).
 
+## Commits of failed jobs
+
+A job can push and then fail, for example because its answer was refused. Its result then holds `branch` and `headCommit` too, so that nobody pushes the same work again ([Merge accepted changes](../../workflows/generated-jobs/README.md#merge-accepted-changes)).
+
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |

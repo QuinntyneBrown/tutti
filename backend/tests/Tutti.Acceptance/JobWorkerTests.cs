@@ -470,6 +470,21 @@ public class JobWorkerTests
         }
     }
 
+    // L2-278 AC5. The push happened, whatever became of the answer.
+    [Fact]
+    public async Task A_failed_job_says_which_commit_it_already_put_on_the_branch()
+    {
+        await using var node = new TestNode();
+        await ProbeCodex(node, withClaude: false);
+        InstallGit(node);
+        var draft = PublicationDraft();
+        draft["maxAttempts"] = 1;
+        draft["output"] = new JsonObject { ["format"] = "json" };
+        var job = await Finished(node, await Submit(node, draft));
+        Assert.Equal((JobStatus.Failed, "output-rejected"), (job.Status, Tutti.Node.Ledger.FailureCauses.Of(job)));
+        Assert.Equal(("main", new string('b', 40)), (job.Result.Branch, job.Result.HeadCommit));
+    }
+
     private static JsonObject PublicationDraft()
     {
         var draft = Draft();

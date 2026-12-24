@@ -58,12 +58,26 @@ The [Software Development template](../../../workflows/software-development.work
 
 ![Refresh a submission after a push](diagrams/sequence-revision.png)
 
+## Merge accepted changes
+
+The owner used to download every accepted patch and apply it by hand before later issues could rely on it ([L2-278](../../../specs/L2.md#l2-278-merge-accepted-changes)).
+
+- A merge is a third step, `integrate`, between `review` and the issues that wait. With merging on, an issue counts as finished when it is integrated instead of accepted.
+- The merge is an ordinary `implement` job with the checkpoint evidence of [L2-113](../../../specs/L2.md#l2-113-github-publication-checkpoints). Workers already verify such jobs against the remote, so older workers can run them too.
+- An agent runs the merge, because only the project's own documents say how to build and test it. Tutti can prove that a commit reached the branch. It can't prove that the checks were run; the final verification does that again.
+- `WorkflowTaskStore.Integrating` lists merges in progress on this computer. Another merge for the same repository and branch waits. Computers that merge into one branch from separate runs meet in Git, where a push that isn't up to date is refused.
+- A failed job now records the commit when its work reached the branch all the same. `IssueReview` then takes the merge as done.
+- The change is still limited to 24 KiB of text.
+
+![Merge an accepted change](diagrams/sequence-merge.png)
+
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |
 | --- | --- | --- |
 | [L2-093](../../../specs/L2.md#l2-093-jobs-from-workflow-tasks) | [L1-026](../../../specs/L1.md#l1-026-workflows) | The owner shall be able to mark a job as a task generator, turn its structured task list into follow-up jobs and follow the results in the same workflow. |
 | [L2-113](../../../specs/L2.md#l2-113-github-publication-checkpoints) | [L1-026](../../../specs/L1.md#l1-026-workflows) | The Software Development workflow shall instruct each agent to push ready changes to GitHub regularly and require a record of the remote revision and checks before accepting a job. |
+| [L2-278](../../../specs/L2.md#l2-278-merge-accepted-changes) | [L1-032](../../../specs/L1.md#l1-032-unattended-workflows) | An accepted change is merged by a job of its own before dependent issues start. |
 
 ## Diagrams
 

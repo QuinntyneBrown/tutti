@@ -58,7 +58,13 @@ export interface WorkflowSubRun {
   title?: string;
   count?: number;
 }
+/** What a run may do by itself (L1-032). Absent settings are off. */
+export interface WorkflowPolicy {
+  /** Merge each accepted change into the target branch (L2-278). */
+  integrate?: boolean;
+}
 export interface WorkflowDefinition {
+  unattended?: WorkflowPolicy;
   localOnly?: boolean;
   requiredAgent?: 'codex';
   parameters?: WorkflowParameter[];
@@ -78,7 +84,7 @@ export interface WorkflowTaskBatch {
   parentId: string;
   cardId: number;
   state: 'Waiting' | 'Review' | 'Queued' | 'Empty' | 'Dismissed' | 'Failed' | 'Cancelled';
-  tasks: { title: string; kind: string; prompt: string; jobId?: string; status?: JobStatus }[];
+  tasks: { title: string; kind: string; prompt: string; jobId?: string; status?: JobStatus; check?: { outcome?: string; commit?: string } }[];
 }
 export interface WorkflowRun {
   hasPendingWork?: boolean;
@@ -106,6 +112,15 @@ export const MAX_NESTING_DEPTH = 4;
 export const MAX_TOTAL_CARDS = 128;
 export const CARD_WIDTH = 208;
 export const CARD_HEIGHT = 104;
+
+/** Whether a job of the workflow creates a list whose changes are reviewed. */
+export function reviewedLists(cards: WorkflowCard[]): boolean {
+  return cards.some((c) =>
+    c.workflow
+      ? !c.workflow.unattended && reviewedLists(c.workflow.cards)
+      : !!c.generation && /^@issue-graph\r?\n@quality-gate\r?\n/.test(c.prompt),
+  );
+}
 
 export function hasLoop(definition: WorkflowDefinition): boolean {
   return definition.cards.some((c) => !!c.loop || (c.workflow ? hasLoop(c.workflow) : false));

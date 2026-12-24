@@ -1,0 +1,15 @@
+@if (reviewed() || policy()?.integrate) {
+  <details class="unattended" [open]="!!policy()">
+    <summary class="unattended__title">Unattended run</summary>
+    <section class="unattended__group" aria-label="Accepted changes">
+      <h3 class="unattended__heading">Accepted changes</h3>
+      <tutti-checkbox
+        description="Runs the project’s checks first. Needs publication access."
+        [checked]="!!policy()?.integrate"
+        [disabled]="busy()"
+        (checkedChange)="set({ integrate: $event })"
+        >Merge into the target branch</tutti-checkbox
+      >
+    </section>
+  </details>
+}

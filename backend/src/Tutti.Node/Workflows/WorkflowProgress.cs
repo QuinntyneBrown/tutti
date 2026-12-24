@@ -98,7 +98,7 @@ internal static class WorkflowProgress
                     continue;
                 }
 
-                var childDef = card.Workflow!.Effective(run.Definition.LocalOnly, run.Definition.RequiredAgent);
+                var childDef = card.Workflow!.Effective(run.Definition.LocalOnly, run.Definition.RequiredAgent, run.Definition.Unattended);
                 var childPlan = childDef.Plan();
                 var childInitial = Initial(sub.RunId, childDef, now, childPlan,
                     parentRunId: run.Id, parentCardId: card.Id);

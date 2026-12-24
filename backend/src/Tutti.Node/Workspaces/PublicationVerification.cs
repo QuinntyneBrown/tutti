@@ -88,14 +88,17 @@ public sealed partial class JobWorkspaces
         finally { scratch?.Delete(recursive: true); }
     }
 
-    private static bool SameRepository(string configured, string reported)
+    private static string Normalize(string url)
     {
-        static string Normalize(string url)
-        {
-            var value = url.TrimEnd('/').Replace("git@github.com:", "https://github.com/")
-                .Replace("ssh://git@github.com/", "https://github.com/");
-            return value.EndsWith(".git", StringComparison.OrdinalIgnoreCase) ? value[..^4] : value;
-        }
+        var value = url.TrimEnd('/').Replace("git@github.com:", "https://github.com/")
+            .Replace("ssh://git@github.com/", "https://github.com/");
+        return value.EndsWith(".git", StringComparison.OrdinalIgnoreCase) ? value[..^4] : value;
+    }
+
+    internal static bool IsGitHub(string url) => Normalize(url).StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase);
+
+    internal static bool SameRepository(string configured, string reported)
+    {
         return Normalize(configured).Equals(Normalize(reported), StringComparison.OrdinalIgnoreCase);
     }
 

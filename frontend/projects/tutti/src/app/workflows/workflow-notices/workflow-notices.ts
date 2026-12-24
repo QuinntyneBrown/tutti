@@ -14,6 +14,9 @@ export interface WorkflowNotice {
   others?: number;
   cause?: string;
   attempts?: number;
+  branch?: string;
+  done?: number;
+  total?: number;
 }
 
 /** What the owner can do about a notice. */
@@ -68,6 +71,12 @@ function messageOf(notice: WorkflowNotice): Message | null {
   const jobs = notice.jobs ?? 0;
   const wait = `${count(jobs, 'job')} ${jobs === 1 ? 'waits' : 'wait'}`;
   switch (notice.kind) {
+    case 'integrating':
+      return {
+        tone: 'info',
+        lead: `Merging accepted changes into ${notice.branch ?? 'the default branch'}.`,
+        text: `${notice.done ?? 0} of ${notice.total} merged.`,
+      };
     case 'failed': {
       const others = notice.others ? ` and ${count(notice.others, 'other step')}` : '';
       const tries = (notice.attempts ?? 0) > 1 ? ` after ${notice.attempts} attempts` : '';

@@ -1,0 +1,28 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — Merge an accepted change
+
+participant "IssueReview" as I
+participant "Merge job" as M
+participant "JobWorker" as W
+participant "Remote branch" as G
+participant "Author's job" as A
+I -> I : review accepted, no other merge on this branch
+I -> M : create (change, target branch)
+M -> G : fetch the latest commit
+M -> M : apply, run the checks
+alt checks pass
+  M -> G : push
+  W -> G : verify the commit
+  W --> I : Succeeded, headCommit
+  I -> I : integrated, release dependents
+else conflict or failed check
+  M --> I : Failed, reported-blocker, the evidence
+  I -> A : new attempt with the evidence
+end
+I -> I : next merge on this branch
+@enduml

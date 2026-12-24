@@ -973,7 +973,9 @@
         "failed",
         "resume",
         "resume-busy",
-        "resume-error"
+        "resume-error",
+        "options",
+        "integrating"
       ],
       "requirements": [
         "L2-269",
@@ -982,6 +984,7 @@
         "L2-272",
         "L2-273",
         "L2-275",
+        "L2-278",
         "L2-279",
         "L2-280"
       ]

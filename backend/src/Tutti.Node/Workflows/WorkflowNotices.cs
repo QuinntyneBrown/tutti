@@ -14,12 +14,16 @@ public sealed record WorkflowNotice(string Kind)
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int Others { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Cause { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int Attempts { get; init; }
+    /// <summary>The branch that changes are merged into, how many are there, and how many there will be.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Branch { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int Done { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int Total { get; init; }
     /// <summary>How many of the run's jobs it concerns.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int Jobs { get; init; }
 }
 
 /// <summary>What holds a run up or needs its owner, read when its page asks (L1-032).</summary>
-public sealed class WorkflowNotices(WorkflowStore store, LedgerStore jobs, UnrunnableJobs unrunnable)
+public sealed class WorkflowNotices(WorkflowStore store, WorkflowTaskStore tasks, LedgerStore jobs, UnrunnableJobs unrunnable)
 {
     public IReadOnlyList<WorkflowNotice>? ForRun(Guid id)
     {
@@ -35,6 +39,14 @@ public sealed class WorkflowNotices(WorkflowStore store, LedgerStore jobs, Unrun
         // L2-271
         notices.AddRange(waiting.Where(w => w.Reason is JobWaiting.AgentLimit or JobWaiting.AgentSignedOut).GroupBy(w => (w.Reason, w.Agent))
             .Select(g => new WorkflowNotice(g.Key.Reason) { Agent = g.Key.Agent, Until = g.Min(w => w.Until), Jobs = g.Count() }));
+        // L2-278
+        if (run.Definition.Unattended?.Integrate == true)
+            foreach (var batch in tasks.ForRun(id).Where(b => b.State is "Auditing" or "Review"))
+            {
+                var (done, total) = IssueReview.Progress(batch);
+                if (batch.Tasks.Any(t => t.Check?.Step == "integrate") && done < total)
+                    notices.Add(new("integrating") { Branch = jobs.GetJob(batch.ParentId)?.Draft.Repository?.Ref, Done = done, Total = total });
+            }
         return notices;
     }
 }

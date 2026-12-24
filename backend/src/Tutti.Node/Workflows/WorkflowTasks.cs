@@ -9,7 +9,7 @@ using Tutti.Node.Worker;
 namespace Tutti.Node.Workflows;
 
 /// <summary>Processes task lists on the computer that started the workflow, independently of the browser (L2-093).</summary>
-public sealed class WorkflowTasks(WorkflowTaskStore store, LedgerStore jobs, LocalLedger ledger,
+public sealed class WorkflowTasks(WorkflowTaskStore store, WorkflowStore runs, LedgerStore jobs, LocalLedger ledger,
     CurrentFactory factory, IssueReview reviews, ILogger<WorkflowTasks> logger)
 {
     public static readonly JobOutputSpec Output = new()
@@ -162,14 +162,14 @@ public sealed class WorkflowTasks(WorkflowTaskStore store, LedgerStore jobs, Loc
                 if (factory.Membership != member) return;
                 if (store.ForRun(runId, card).SingleOrDefault() is { State: "Auditing" } current &&
                     jobs.GetJob(current.ParentId) is { Status: JobStatus.Succeeded } parent)
-                    reviews.Advance(member, parent, current);
+                    reviews.Advance(member, parent, current, PolicyOf(runId));
             }
             catch (Exception ex)
             {
                 logger.LogWarning(ex, "Could not review workflow {Run} card {Card}", runId, card);
             }
         }
-        foreach (var (batch, mode) in store.Ready())
+        foreach (var (runId, batch, mode) in store.Ready())
         {
             try
             {
@@ -185,7 +185,7 @@ public sealed class WorkflowTasks(WorkflowTaskStore store, LedgerStore jobs, Loc
                 if (tasks is null) store.Transition(batch, "Failed");
                 else if (tasks.Length == 0) store.Transition(batch, "Empty");
                 else if (mode == "review") store.Transition(batch, "Review", tasks);
-                else Queue(member, parent, batch, tasks);
+                else Queue(member, parent, batch, tasks, runId);
             }
             catch (Exception ex)
             {
@@ -207,16 +207,18 @@ public sealed class WorkflowTasks(WorkflowTaskStore store, LedgerStore jobs, Loc
             store.Transition(batch, "Cancelled", batch.Tasks.Where(t => t.JobId is not null).ToArray());
         else if (!approve) store.Transition(batch, "Dismissed");
         else if (jobs.GetJob(batch.ParentId) is { Status: JobStatus.Succeeded } parent)
-            Queue(member, parent, batch, batch.Tasks);
+            Queue(member, parent, batch, batch.Tasks, id);
         else throw new WorkflowException("The parent job is unavailable.", conflict: true);
         return true;
     }
 
-    private void Queue(FactoryMembership member, JobState parent, WorkflowTaskBatch batch, WorkflowTaskItem[] tasks)
+    private WorkflowPolicy PolicyOf(Guid runId) => runs.Get(runId)?.Definition.Unattended ?? new();
+
+    private void Queue(FactoryMembership member, JobState parent, WorkflowTaskBatch batch, WorkflowTaskItem[] tasks, Guid runId)
     {
         if (IssueReview.Enabled(parent.Draft.Prompt))
         {
-            reviews.Advance(member, parent, batch with { Tasks = tasks }, approve: true);
+            reviews.Advance(member, parent, batch with { Tasks = tasks }, PolicyOf(runId), approve: true);
             return;
         }
         var children = tasks.Select(t => t with { JobId = Guid.NewGuid() }).ToArray();
