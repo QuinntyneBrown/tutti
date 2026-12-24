@@ -48,8 +48,6 @@ Intended differences between the mocks and Magic Patterns: the Magic Patterns sc
 
 Verification of steps 1 to 6: the Magic Patterns check type-checked cleanly; mocks 37 screens, 357 files, 0 errors and 0 warnings; design system 129 pages, 0 errors; contrast 79 passed in each theme; 11 diagrams rendered. Header, drawer, toast and offline mocks were looked at in light and dark at 1280 px and at 360 px with a touch pointer.
 
-Not done here: steps 7 and 8, the implementation. No production code was written.
-
 ## Progress
 
 Installable app ([L2-266](../specs/L2.md#l2-266-installable-progressive-web-app)) is built. Full screen ([L2-267](../specs/L2.md#l2-267-full-screen-on-desktop)) is built: `FullScreenService` and `tutti-full-screen-toggle` in the component library, placed before the theme toggle in `TopBar`, `PageLayout` and `SettingsLayout`. Acceptance tests: `frontend/e2e/full-screen.spec.ts` plus the service, toggle and header unit specs.
@@ -57,3 +55,16 @@ Installable app ([L2-266](../specs/L2.md#l2-266-installable-progressive-web-app)
 Acceptance tests: `frontend/e2e/pwa.spec.ts` (published node: manifest, icons, worker, `/api`, storage, offline page, redeploy), `frontend/e2e/install-app.spec.ts` (when the option shows), `frontend/projects/tutti/src/app/service-worker.spec.ts` (registration), `backend/tests/Tutti.Acceptance/InstallableAppTests.cs` (headers, home network) and `tests/pwa-gateway.test.mjs` (gateway). They were seen to fail before the code was written, except the home network and gateway checks, which existing behaviour already met.
 
 Left to check by hand: installing from Edge or Chrome at `https://tutti.local`, and leaving full screen with the real Escape key and F11.
+
+## Verification on main (independent check, 2026-12-24)
+
+Built the production app and ran it as a separate test node on a free port (`http://localhost`, a secure context), driven by Chromium through Playwright and CDP. No defect was found, so no code changed.
+
+1. **Installability.** `Page.getInstallabilityErrors` returned `[]` and `Page.getAppManifest` returned no errors. The manifest, all three icons (192, 512, 512 maskable; `200 image/png`) and `/sw.js` loaded. `/sw.js` was active with scope `/` and controlled the page. The only console error was the Welcome page's own `404` for `/api/factory` (no factory yet); there were no CSP errors and no failed requests.
+2. **API, events, downloads.** `/api/health` and `/api/node` returned `200`, the `/api/events` stream opened, and an anchor download of `/api/node` saved. Cache Storage and IndexedDB were empty.
+3. **Redeploy and offline.** After stopping the node, changing `index.html` and restarting, a reload showed the new build. After stopping the node, a reload gave `503` and the offline page `Can't reach Tutti on this computer` with **Try again**, and no CSP errors.
+4. **Full screen, 1280 px.** Mouse enter and leave, Enter to enter, Space to leave, and `document.exitFullscreen()` called from outside all kept `aria-pressed` and the tooltip in sync. At 390 px with touch there was no button.
+5. **Themes.** Light and dark Welcome headers, with the button, were compared with the mocks and matched.
+6. `npm test` passed (371 checks). The browser specs `pwa.spec.ts`, `full-screen.spec.ts` and `install-app.spec.ts` are not in it; run on their own they passed 29 of 29.
+
+Still by hand: installing from Edge or Chrome at `https://tutti.local`, and leaving full screen with the real Escape key and F11.

@@ -257,6 +257,12 @@ starts instructions to append to every child. Tutti validates up to 256 tasks
 and 31 prerequisites per task together before creating jobs. Unknown IDs,
 repetitions and cycles reject the batch. See the [graph format](docs/detailed-designs/workflows/generated-jobs/README.md).
 
+### Install Tutti and go full screen
+
+Open Tutti in Edge or Chrome at `https://tutti.local` (or `http://localhost:7700`). Choose **Settings**, then **About**, then **Install Tutti**. Tutti then opens in its own window. The option appears only while the browser offers installation; Safari and Firefox do not. The app stores nothing offline. If Tutti on this computer is stopped, the window says **Can't reach Tutti on this computer**; choose **Try again** once it runs.
+
+On a desktop browser, the **Full screen** button beside the theme toggle in every header enters and leaves full screen. Escape also leaves it. Phones and tablets do not show the button. See [L2-266](docs/specs/L2.md#l2-266-installable-progressive-web-app) and [L2-267](docs/specs/L2.md#l2-267-full-screen-on-desktop).
+
 ### Download a job's files
 
 Open the job or its workflow run. Under **Artifacts**, choose **Download** beside a file.

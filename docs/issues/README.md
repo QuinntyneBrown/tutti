@@ -373,7 +373,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 286 | [Make Claude the default agent on this computer](286-claude-default-agent.md) | Slice | Completed |
 | 287 | [Filter failed jobs by time window and by this or other computers](287-failed-time-window-and-computer-groups.md) | Slice | Completed |
 | 288 | [Notifications disappear after 5 seconds](288-toasts-disappear-after-5-seconds.md) | Slice | Completed |
-| 289 | [Install Tutti as an app and use it full screen](289-installable-pwa-full-screen.md) | Slice | Open |
+| 289 | [Install Tutti as an app and use it full screen](289-installable-pwa-full-screen.md) | Slice | Completed |
 | 290 | [Drag the dividers between the factory page panels](290-draggable-factory-dividers.md) | Slice | Completed |
 | 291 | [Epic: Run long workflows unattended](291-epic-unattended-workflows.md) | Epic | Open |
 | 292 | [Measure how long workflows run without the owner](292-unattended-run-score.md) | Slice | Open |
