@@ -375,3 +375,21 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 288 | [Notifications disappear after 5 seconds](288-toasts-disappear-after-5-seconds.md) | Slice | Completed |
 | 289 | [Install Tutti as an app and use it full screen](289-installable-pwa-full-screen.md) | Slice | Open |
 | 290 | [Drag the dividers between the factory page panels](290-draggable-factory-dividers.md) | Slice | Completed |
+| 291 | [Epic: Run long workflows unattended](291-epic-unattended-workflows.md) | Epic | Open |
+| 292 | [Measure how long workflows run without the owner](292-unattended-run-score.md) | Slice | Open |
+| 293 | [Retry failed agent attempts automatically](293-retry-failed-attempts.md) | Slice | Open |
+| 294 | [Wait out agent usage limits and switch agents](294-usage-limits-and-failover.md) | Slice | Open |
+| 295 | [Read structured progress from each agent](295-structured-agent-events.md) | Slice | Open |
+| 296 | [Detect and restart stalled agents](296-detect-stalled-agents.md) | Slice | Open |
+| 297 | [Continue an interrupted attempt where it stopped](297-resume-interrupted-attempts.md) | Slice | Open |
+| 298 | [Resume a failed workflow from the step that failed](298-resume-failed-run.md) | Slice | Open |
+| 299 | [Choose what happens when a step fails](299-step-failure-policy.md) | Slice | Open |
+| 300 | [Release review holds automatically within limits](300-bounded-auto-review.md) | Slice | Open |
+| 301 | [Integrate accepted changes automatically](301-integrate-accepted-changes.md) | Slice | Open |
+| 302 | [Finish running jobs before an upgrade restarts the node](302-drain-before-upgrade.md) | Slice | Open |
+| 303 | [Keep the computer awake while work remains](303-keep-computer-awake.md) | Slice | Open |
+| 304 | [Tell the owner when a run finishes or needs help](304-run-notifications.md) | Slice | Open |
+| 305 | [Set time and usage budgets for a run](305-run-budgets.md) | Slice | Open |
+| 306 | [Keep heartbeats cheap on day-long jobs](306-constant-cost-heartbeats.md) | Slice | Open |
+| 307 | [Prove a 24-hour unattended run](307-unattended-soak-test.md) | Slice | Open |
+| 308 | [Let Parallel Epics plan the issues in this repository](308-plan-this-repository.md) | Slice | Open |
