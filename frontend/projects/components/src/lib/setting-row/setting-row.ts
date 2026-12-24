@@ -23,6 +23,8 @@ import { Switch } from '../switch/switch';
 })
 export class SettingRow {
   readonly title = input.required<string>();
+  /** Accessible name for the switch when it needs more context than the visible title (L2-263 AC6). */
+  readonly ariaLabel = input('');
   readonly help = input('');
   readonly checked = model(false);
   readonly manual = input(false, { transform: booleanAttribute });

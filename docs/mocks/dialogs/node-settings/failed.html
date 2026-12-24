@@ -7,7 +7,7 @@
 <meta name="mock:kind" content="dialog">
 <meta name="mock:screen" content="node-settings">
 <meta name="mock:state" content="failed">
-<meta name="mock:requirements" content="L2-024 L2-028 L2-040">
+<meta name="mock:requirements" content="L2-024 L2-028 L2-040 L2-263">
 <meta name="description" content="Saving failed; changes are kept and the error says what to do.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -90,37 +90,30 @@
       <button type="button" class="btn btn--ghost btn--sm" aria-label="Move claude up" disabled><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>
       <button type="button" class="btn btn--ghost btn--sm" aria-label="Move claude down"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></div>
     <div class="agent-check"><span class="agent-check__status"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Installed</span><span class="agent-check__detail">2.1.4 · /opt/homebrew/bin/claude · checked 14:02</span><button class="btn btn--ghost btn--sm" type="button"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>Check again</button></div>
-    <div class="form-row">
-      <div class="field"><label class="field__label" for="st-model-claude">Default model</label><input class="input input--mono" id="st-model-claude" value="sonnet"></div>
-      <div class="field"><label class="field__label" for="st-timeout-claude">Timeout (seconds)</label><input class="input input--mono" id="st-timeout-claude" value="1800" inputmode="numeric"></div>
-    </div>
+    <div class="field"><label class="field__label" for="st-model-claude">Default model</label><input class="input input--mono" id="st-model-claude" value="sonnet"></div>
+    <div class="setting-row"><div class="setting-row__text"><p class="setting-row__title">Stop after a time limit</p></div><button class="switch__control" type="button" role="switch" aria-checked="true" aria-label="Stop claude after a time limit"></button></div>
+    <div class="field"><label class="field__label" for="st-timeout-claude">Timeout (seconds)</label><input class="input input--mono" id="st-timeout-claude" value="900" inputmode="numeric" aria-describedby="st-timeout-claude-help"><p class="field__help" id="st-timeout-claude-help">60 to 14,400 seconds (30 minutes is 1800).</p></div>
     <div class="agent-priority"><span class="agent-priority__handle" aria-hidden="true">⠿</span>
       <span class="agent-priority__name">2. codex</span>
       <button type="button" class="btn btn--ghost btn--sm" aria-label="Move codex up"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>
       <button type="button" class="btn btn--ghost btn--sm" aria-label="Move codex down"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></div>
     <div class="agent-check"><span class="agent-check__status"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Installed</span><span class="agent-check__detail">2.1.4 · /opt/homebrew/bin/codex · checked 14:02</span><button class="btn btn--ghost btn--sm" type="button"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>Check again</button></div>
-    <div class="form-row">
-      <div class="field"><label class="field__label" for="st-model-codex">Default model</label><input class="input input--mono" id="st-model-codex" value=""></div>
-      <div class="field"><label class="field__label" for="st-timeout-codex">Timeout (seconds)</label><input class="input input--mono" id="st-timeout-codex" value="1800" inputmode="numeric"></div>
-    </div>
+    <div class="field"><label class="field__label" for="st-model-codex">Default model</label><input class="input input--mono" id="st-model-codex" value=""></div>
+    <div class="setting-row"><div class="setting-row__text"><p class="setting-row__title">Stop after a time limit</p></div><button class="switch__control" type="button" role="switch" aria-checked="false" aria-label="Stop codex after a time limit"></button></div>
     <div class="agent-priority"><span class="agent-priority__handle" aria-hidden="true">⠿</span>
       <span class="agent-priority__name">3. agy</span>
       <button type="button" class="btn btn--ghost btn--sm" aria-label="Move agy up"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>
       <button type="button" class="btn btn--ghost btn--sm" aria-label="Move agy down"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></div>
     <div class="agent-check"><span class="agent-check__status agent-check__status--missing">Not installed</span><button class="btn btn--ghost btn--sm" type="button"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>Check again</button></div>
-    <div class="form-row">
-      <div class="field"><label class="field__label" for="st-model-agy">Default model</label><input class="input input--mono" id="st-model-agy" value=""></div>
-      <div class="field"><label class="field__label" for="st-timeout-agy">Timeout (seconds)</label><input class="input input--mono" id="st-timeout-agy" value="1800" inputmode="numeric"></div>
-    </div>
+    <div class="field"><label class="field__label" for="st-model-agy">Default model</label><input class="input input--mono" id="st-model-agy" value=""></div>
+    <div class="setting-row"><div class="setting-row__text"><p class="setting-row__title">Stop after a time limit</p></div><button class="switch__control" type="button" role="switch" aria-checked="false" aria-label="Stop agy after a time limit"></button></div>
     <div class="agent-priority"><span class="agent-priority__handle" aria-hidden="true">⠿</span>
       <span class="agent-priority__name">4. copilot</span>
       <button type="button" class="btn btn--ghost btn--sm" aria-label="Move copilot up"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>
       <button type="button" class="btn btn--ghost btn--sm" aria-label="Move copilot down" disabled><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></div>
     <div class="agent-check"><span class="agent-check__status agent-check__status--missing">Not installed</span><button class="btn btn--ghost btn--sm" type="button"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>Check again</button></div>
-    <div class="form-row">
-      <div class="field"><label class="field__label" for="st-model-copilot">Default model</label><input class="input input--mono" id="st-model-copilot" value=""></div>
-      <div class="field"><label class="field__label" for="st-timeout-copilot">Timeout (seconds)</label><input class="input input--mono" id="st-timeout-copilot" value="1800" inputmode="numeric"></div>
-    </div>
+    <div class="field"><label class="field__label" for="st-model-copilot">Default model</label><input class="input input--mono" id="st-model-copilot" value=""></div>
+    <div class="setting-row"><div class="setting-row__text"><p class="setting-row__title">Stop after a time limit</p></div><button class="switch__control" type="button" role="switch" aria-checked="false" aria-label="Stop copilot after a time limit"></button></div>
   </section>
   <section class="drawer__section drawer__section--ruled" aria-labelledby="factory-title">
     <h3 id="factory-title" class="drawer__section-title">Factory</h3>
@@ -139,7 +132,7 @@
 <nav class="mock-bar" aria-label="Mock navigation">
   <a class="mock-bar__home" href="../../index.html" aria-label="All mocks">⌂</a>
   <span class="mock-bar__screen">Settings</span>
-  <ul class="mock-bar__states"><li><a href="default.html">default</a></li><li><a href="busy.html">busy</a></li><li><a href="invalid.html">invalid</a></li><li><a href="failed.html" aria-current="page">failed</a></li></ul>
+  <ul class="mock-bar__states"><li><a href="default.html">default</a></li><li><a href="timeout-enabled.html">timeout-enabled</a></li><li><a href="busy.html">busy</a></li><li><a href="invalid.html">invalid</a></li><li><a href="failed.html" aria-current="page">failed</a></li></ul>
   <button type="button" data-theme-toggle aria-pressed="true">☀ Light</button>
   <button type="button" data-chrome-toggle aria-label="Hide mock chrome">×</button>
 </nav>

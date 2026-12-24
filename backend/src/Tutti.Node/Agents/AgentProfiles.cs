@@ -12,10 +12,11 @@ public sealed class AgentProfileOptions
 }
 
 /// <summary>An agent CLI the node can run: argument template with <c>{prompt}</c>, <c>{model}</c>, <c>{workspace}</c>.</summary>
-public sealed record AgentProfile(string Name, IReadOnlyList<string> ArgumentTemplate, string? DefaultModel, TimeSpan Timeout, string? ConfiguredPath = null)
+public sealed record AgentProfile(string Name, IReadOnlyList<string> ArgumentTemplate, string? DefaultModel, TimeSpan? Timeout, string? ConfiguredPath = null)
 {
     public const int MinTimeoutSeconds = 60;
     public const int MaxTimeoutSeconds = 14_400;
+    /// <summary>Suggested 30-minute timeout when an owner turns the timer on in Settings (L2-263); off by default.</summary>
     public const int DefaultTimeoutSeconds = 1800;
 
     // Only built-in templates may drop the model option to defer to the CLI's own settings.
@@ -26,14 +27,14 @@ public sealed record AgentProfile(string Name, IReadOnlyList<string> ArgumentTem
         "claude",
         ["-p", "{prompt}", "--model", "{model}", "--permission-mode", "bypassPermissions", "--output-format", "text"],
         "sonnet",
-        TimeSpan.FromSeconds(DefaultTimeoutSeconds));
+        null);
 
     /// <summary>Codex can work in a scratch directory as well as a cloned repository.</summary>
     public static AgentProfile Codex { get; } = new(
         "codex",
         ["exec", "-c", "approval_policy=\"never\"", "--sandbox", "workspace-write", "--skip-git-repo-check", "--model={model}", "--", "{prompt}"],
         null,
-        TimeSpan.FromSeconds(DefaultTimeoutSeconds))
+        null)
     { OptionalModel = true };
 
     // L2-028 AC14–AC15: an owner may authorize Git access on a specific job. Never rewrite a custom template.
@@ -45,14 +46,14 @@ public sealed record AgentProfile(string Name, IReadOnlyList<string> ArgumentTem
         "agy",
         ["--sandbox", "--mode", "auto", "--model={model}", "--print", "{prompt}"],
         null,
-        TimeSpan.FromSeconds(DefaultTimeoutSeconds))
+        null)
     { OptionalModel = true };
 
     public static AgentProfile Copilot { get; } = new(
         "copilot",
         ["--sandbox", "--assisted-approval", "--allow-tool=write", "--no-ask-user", "--silent", "--model={model}", "--prompt", "{prompt}"],
         null,
-        TimeSpan.FromSeconds(DefaultTimeoutSeconds))
+        null)
     { OptionalModel = true };
 
     public static IReadOnlyList<AgentProfile> FromConfiguration(IConfiguration configuration)
@@ -69,13 +70,18 @@ public sealed record AgentProfile(string Name, IReadOnlyList<string> ArgumentTem
         {
             var o = child.Get<AgentProfileOptions>() ?? new AgentProfileOptions();
             var name = child.Key.ToLowerInvariant();
-            var baseline = profiles.GetValueOrDefault(name) ?? new AgentProfile(name, ["{prompt}"], null, TimeSpan.FromSeconds(DefaultTimeoutSeconds));
+            var baseline = profiles.GetValueOrDefault(name) ?? new AgentProfile(name, ["{prompt}"], null, null);
             profiles[name] = baseline with
             {
                 ArgumentTemplate = o.Arguments is { Length: > 0 } a ? a : baseline.ArgumentTemplate,
                 OptionalModel = baseline.OptionalModel && o.Arguments is not { Length: > 0 },
                 DefaultModel = o.DefaultModel ?? baseline.DefaultModel,
-                Timeout = o.TimeoutSeconds is { } t ? TimeSpan.FromSeconds(Math.Clamp(t, MinTimeoutSeconds, MaxTimeoutSeconds)) : baseline.Timeout,
+                Timeout = o.TimeoutSeconds switch
+                {
+                    <= 0 => null,
+                    { } t => TimeSpan.FromSeconds(Math.Clamp(t, MinTimeoutSeconds, MaxTimeoutSeconds)),
+                    null => baseline.Timeout,
+                },
                 ConfiguredPath = string.IsNullOrWhiteSpace(o.Path) ? null : o.Path,
             };
         }

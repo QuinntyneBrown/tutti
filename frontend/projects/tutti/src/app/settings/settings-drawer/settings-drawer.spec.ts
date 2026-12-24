@@ -70,6 +70,7 @@ describe('Settings drawer', () => {
     expect(text(drawer.querySelector('.agent-check__name'))).toBe('claude');
     expect(text(drawer.querySelector('.agent-check__detail'))).toBe('2.1.4 · /opt/homebrew/bin/claude · checked 14:02');
     expect(control(drawer, 'Default model').value).toBe('sonnet');
+    expect(switchNamed(drawer, 'Stop claude after a time limit').getAttribute('aria-checked')).toBe('true');
     expect(control(drawer, 'Timeout (seconds)').value).toBe('1800');
     const facts = [...drawer.querySelectorAll('dl > div')].map((d) => `${text(d.querySelector('dt'))} ${text(d.querySelector('dd'))}`);
     expect(facts).toEqual(['Name Studio', 'Members 1 computer', 'Version —']);
@@ -130,12 +131,14 @@ describe('Settings drawer', () => {
     expect(localStorage.getItem('tutti.manualJobTitle')).toBe('true');
   });
 
-  // L2-040 AC5
+  // L2-040 AC5, L2-263 AC6
   it('moves a profile with its edits and saves priority only on Save', async () => {
     const { app, drawer } = await settings({
       settings: { ...SETTINGS, agents: [{ name: 'codex' }, ...SETTINGS.agents] },
     });
     type(control(drawer, 'Default model'), 'test-model');
+    expect(switchNamed(drawer, 'Stop codex after a time limit').getAttribute('aria-checked')).toBe('false');
+    expect(switchNamed(drawer, 'Stop claude after a time limit').getAttribute('aria-checked')).toBe('true');
     drawer.querySelector<HTMLButtonElement>('[aria-label="Move codex down"]')!.click();
     await app.stable();
     expect(app.pending('/api/node/settings', 'PUT')).toHaveLength(0);

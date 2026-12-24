@@ -15,7 +15,7 @@ class AgentProfile {
   +Name: string
   +ArgumentTemplate: list
   +DefaultModel: string?
-  +Timeout: TimeSpan
+  +Timeout: TimeSpan?
   +ConfiguredPath: string?
   +FromConfiguration(config): list
 }

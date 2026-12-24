@@ -7,7 +7,7 @@ const SETTINGS = {
   slots: 2,
   kinds: ['spec', 'design', 'implement', 'test', 'review'],
   labels: ['gpu'],
-  agents: [{ name: 'claude', defaultModel: 'sonnet', timeoutSeconds: 1800 }],
+  agents: [{ name: 'claude', defaultModel: 'sonnet', timeoutSeconds: null }],
 };
 
 const DONE = new Set(['Succeeded', 'Failed', 'Cancelled']);

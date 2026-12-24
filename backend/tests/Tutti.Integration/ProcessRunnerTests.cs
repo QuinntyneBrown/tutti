@@ -70,6 +70,22 @@ public class ProcessRunnerTests
         }
     }
 
+    // L2-263 AC1: null timeout runs a process to completion without a timer and still honours cancellation.
+    [IntegrationFact]
+    public async Task Null_timeout_runs_to_completion_and_honours_cancellation()
+    {
+        var completed = await Runner.RunAsync(new ProcessSpec("node", ["-e", "console.log('ok')"], null, null), null, CancellationToken.None);
+        Assert.True(completed.Started, completed.StartError);
+        Assert.False(completed.TimedOut);
+        Assert.Equal(0, completed.ExitCode);
+
+        using var stop = new CancellationTokenSource(TimeSpan.FromMilliseconds(300));
+        var cancelled = await Runner.RunAsync(new ProcessSpec("node", ["-e", "setTimeout(() => {}, 30000)"], null, null), null, stop.Token)
+            .WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.True(cancelled.Started, cancelled.StartError);
+        Assert.False(cancelled.TimedOut);
+    }
+
     [IntegrationFact]
     public async Task A_closed_pipe_cannot_pass_for_successful_delivery()
     {

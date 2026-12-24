@@ -63,8 +63,10 @@ public sealed partial class ProcessRunner(TimeProvider time, ILogger<ProcessRunn
                 try { await onOutput(line); } finally { gate.Release(); }
             }
         }
-        using var timeout = new CancellationTokenSource(spec.Timeout, time);
-        using var linked = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, cancellationToken);
+        using var timeout = spec.Timeout is { } limit ? new CancellationTokenSource(limit, time) : null;
+        using var linked = timeout is not null
+            ? CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, cancellationToken)
+            : CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         // Drain stdout and stderr before writing. Either pipe can fill while the other end
         // is waiting, and no input operation should prevent timeout or cancellation.
         var output = Task.WhenAll(Pump(process.StandardOutput), Pump(process.StandardError));
@@ -79,7 +81,7 @@ public sealed partial class ProcessRunner(TimeProvider time, ILogger<ProcessRunn
         {
             await StopAsync(process);
             await pumps.WaitAsync(TimeSpan.FromSeconds(2), time, CancellationToken.None).ContinueWith(_ => { });
-            return new ProcessResult(process.HasExited ? process.ExitCode : -1, TimedOut: timeout.IsCancellationRequested);
+            return new ProcessResult(process.HasExited ? process.ExitCode : -1, TimedOut: timeout?.IsCancellationRequested == true);
         }
         if (!await input && process.ExitCode == 0)
         {

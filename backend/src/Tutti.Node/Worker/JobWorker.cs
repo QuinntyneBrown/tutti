@@ -453,11 +453,18 @@ public sealed class JobWorker(
     }
 
     /// <summary>
-    /// The run's timeout: the shorter of the job's time limit and the profile's timeout (L2-064, L2-030). It is a
-    /// duration from the agent's start, so time in the queue or preparing the workspace never counts.
+    /// The run's optional timeout: the shorter of the job's time limit and the profile's timeout (L2-064, L2-030, L2-263),
+    /// or <c>null</c> when neither sets one. It is a duration from the agent's start, so time in the queue or preparing
+    /// the workspace never counts.
     /// </summary>
-    internal static TimeSpan TimeoutFor(JobState job, AgentProfile profile) =>
-        job.Draft.TimeLimitSeconds is { } seconds && TimeSpan.FromSeconds(seconds) < profile.Timeout ? TimeSpan.FromSeconds(seconds) : profile.Timeout;
+    internal static TimeSpan? TimeoutFor(JobState job, AgentProfile profile) =>
+        (job.Draft.TimeLimitSeconds is { } seconds ? TimeSpan.FromSeconds(seconds) : (TimeSpan?)null, profile.Timeout) switch
+        {
+            ({ } limit, { } agent) => limit < agent ? limit : agent,
+            ({ } limit, null) => limit,
+            (null, { } agent) => agent,
+            (null, null) => null,
+        };
 
     private async Task RunAsync(JobState job, CancellationToken runToken, CancellationToken stoppingToken)
     {
@@ -572,7 +579,8 @@ public sealed class JobWorker(
                 return;
             }
             logger.LogInformation("Job {JobId}: agent exited with code {ExitCode}{TimedOut}", job.JobId, result.ExitCode, result.TimedOut ? " (timed out)" : "");
-            if (result.TimedOut) Complete(job, nodeId, JobOutcome.Failed, $"Timed out after {timeout.TotalSeconds:0} s", result.ExitCode);
+            if (result.TimedOut) Complete(job, nodeId, JobOutcome.Failed,
+                timeout is { } limit ? $"Timed out after {limit.TotalSeconds:0} s" : "Timed out", result.ExitCode);
             else if (result.StartError is not null) Complete(job, nodeId, JobOutcome.Failed, $"The agent could not be started: {result.StartError}", null);
             else
             {

@@ -24,7 +24,6 @@ import {
   DrawerSection,
   Fact,
   FormField,
-  FormRow,
   Icon,
   InlineMessage,
   JoinCode,
@@ -46,12 +45,20 @@ import { PeersStore } from '../../core/peers-store';
 import { AcceptJobsDialog } from '../accept-jobs-dialog/accept-jobs-dialog';
 import { LeaveFactoryDialog } from '../leave-factory-dialog/leave-factory-dialog';
 
-/** One agent's row: the probe result and its editable model and timeout. */
+/** One agent's row: the probe result and its editable model and optional timeout (L2-263). */
 interface AgentForm {
   name: string;
   model: string;
+  timeoutEnabled: boolean;
   timeout: string;
 }
+
+type AgentFieldErrors = Record<string, Partial<Record<'model' | 'timeout', string>>>;
+
+const DEFAULT_TIMEOUT_SECONDS = '1800';
+const MIN_TIMEOUT_SECONDS = 60;
+const MAX_TIMEOUT_SECONDS = 14_400;
+const TIMEOUT_ERROR = 'Enter a whole number of seconds from 60 to 14,400.';
 
 const NOT_INSTALLED: Record<string, string> = {
   'not-found': 'Not found',
@@ -73,7 +80,6 @@ const NOT_INSTALLED: Record<string, string> = {
     DrawerFooter,
     DrawerSection,
     FormField,
-    FormRow,
     TextField,
     SettingRow,
     SegmentedControl,
@@ -127,6 +133,7 @@ export class SettingsDrawer {
   /** False until GET /api/node/settings answers; Save is held back so defaults never overwrite real settings. */
   protected readonly loaded = signal(false);
   protected readonly errors = signal<Partial<Record<SettingsField | 'githubOwner', string>>>({});
+  protected readonly agentErrors = signal<AgentFieldErrors>({});
   /** The failed state: its lead and text, or null. */
   protected readonly failed = signal<{ lead: string; text: string } | null>(null);
   protected readonly consenting = signal(false);
@@ -212,8 +219,29 @@ export class SettingsDrawer {
     }
   }
 
+  protected agentError(name: string, key: 'model' | 'timeout'): string {
+    return this.agentErrors()[name]?.[key] ?? this.errors()[key] ?? '';
+  }
+
   protected setAgent(name: string, key: 'model' | 'timeout', value: string): void {
     this.agents.update((rows) => rows.map((r) => (r.name === name ? { ...r, [key]: value } : r)));
+  }
+
+  protected setAgentTimeoutEnabled(name: string, enabled: boolean): void {
+    this.agents.update((rows) =>
+      rows.map((r) =>
+        r.name === name
+          ? { ...r, timeoutEnabled: enabled, timeout: enabled && !r.timeout.trim() ? DEFAULT_TIMEOUT_SECONDS : r.timeout }
+          : r,
+      ),
+    );
+    if (!enabled) {
+      this.agentErrors.update((current) => {
+        if (!current[name]?.timeout) return current;
+        const { timeout: _, ...rest } = current[name];
+        return { ...current, [name]: rest };
+      });
+    }
   }
 
   /** The Accept jobs switch: on asks for consent first (L2-049); off applies at once. */
@@ -239,20 +267,25 @@ export class SettingsDrawer {
     if (this.busy() || !this.loaded()) return;
     const name = this.name().trim();
     const errors: Partial<Record<SettingsField | 'githubOwner', string>> = {};
+    const agentErrors: AgentFieldErrors = {};
     const owner = this.githubOwner().trim();
     if (!validOwner(owner)) errors.githubOwner = 'Enter a valid GitHub username.';
     if (!name || name.length > 64) errors.name = 'Use 1 to 64 characters.';
-    const agents = this.agents().map((a) => ({
-      name: a.name,
-      defaultModel: a.model.trim() || null,
-      timeoutSeconds: a.timeout.trim() ? Number(a.timeout.trim()) : null,
-    }));
-    if (agents.some((a) => a.timeoutSeconds !== null && !(Number.isInteger(a.timeoutSeconds) && a.timeoutSeconds > 0))) {
-      errors.timeout = 'Enter a whole number of seconds.';
-    }
+    const agents = this.agents().map((a) => {
+      if (!a.timeoutEnabled) {
+        return { name: a.name, defaultModel: a.model.trim() || null, timeoutSeconds: null };
+      }
+      const raw = a.timeout.trim();
+      const parsed = /^\d+$/.test(raw) ? Number(raw) : NaN;
+      if (!Number.isInteger(parsed) || parsed < MIN_TIMEOUT_SECONDS || parsed > MAX_TIMEOUT_SECONDS) {
+        agentErrors[a.name] = { ...agentErrors[a.name], timeout: TIMEOUT_ERROR };
+      }
+      return { name: a.name, defaultModel: a.model.trim() || null, timeoutSeconds: Number.isNaN(parsed) ? null : parsed };
+    });
     this.failed.set(null);
     this.errors.set(errors);
-    if (Object.keys(errors).length) {
+    this.agentErrors.set(agentErrors);
+    if (Object.keys(errors).length || Object.keys(agentErrors).length) {
       this.focusFirstError();
       return;
     }
@@ -277,9 +310,10 @@ export class SettingsDrawer {
       },
       error: (error: HttpErrorResponse) => {
         this.busy.set(false);
-        const fieldErrors = error.status === 400 ? serverErrors(error.error?.errors) : {};
-        if (Object.keys(fieldErrors).length) {
-          this.errors.set(fieldErrors);
+        const parsed = error.status === 400 ? serverErrors(error.error?.errors, agents.map((a) => a.name)) : { fields: {}, agents: {} };
+        if (Object.keys(parsed.fields).length || Object.keys(parsed.agents).length) {
+          this.errors.set(parsed.fields);
+          this.agentErrors.set(parsed.agents);
           this.focusFirstError();
         } else {
           this.failed.set({
@@ -345,6 +379,7 @@ export class SettingsDrawer {
         settings.agents.map((a) => ({
           name: a.name,
           model: a.defaultModel ?? '',
+          timeoutEnabled: a.timeoutSeconds != null,
           timeout: a.timeoutSeconds == null ? '' : String(a.timeoutSeconds),
         })),
         this.node.node()?.agents ?? [],
@@ -364,7 +399,7 @@ export class SettingsDrawer {
 /** Agent rows for every configured and every probed agent, keeping edits already made. */
 function mergeAgents(rows: AgentForm[], probed: readonly AgentStatus[], previous: AgentForm[] = []): AgentForm[] {
   const out = [...rows];
-  for (const p of [...previous, ...probed.map((a) => ({ name: a.name, model: '', timeout: '' }))]) {
+  for (const p of [...previous, ...probed.map((a) => ({ name: a.name, model: '', timeoutEnabled: false, timeout: '' }))]) {
     if (!out.some((r) => r.name === p.name)) out.push(p);
   }
   return out;
@@ -372,13 +407,27 @@ function mergeAgents(rows: AgentForm[], probed: readonly AgentStatus[], previous
 
 const NO_ANSWER = "Tutti on this computer didn't answer. Try again.";
 
-function serverErrors(raw: unknown): Partial<Record<SettingsField, string>> {
-  const out: Partial<Record<SettingsField, string>> = {};
+function serverErrors(
+  raw: unknown,
+  agentNames: readonly string[],
+): { fields: Partial<Record<SettingsField, string>>; agents: AgentFieldErrors } {
+  const fields: Partial<Record<SettingsField, string>> = {};
+  const agents: AgentFieldErrors = {};
   if (raw && typeof raw === 'object') {
     for (const [key, messages] of Object.entries(raw as Record<string, string[]>)) {
+      const text = Array.isArray(messages) ? messages.join(' ') : String(messages);
+      const indexed = /^agents\[(\d+)\]\.(defaultmodel|timeoutseconds)$/i.exec(key);
+      if (indexed) {
+        const name = agentNames[Number(indexed[1])];
+        const field = indexed[2].toLowerCase() === 'timeoutseconds' ? 'timeout' : 'model';
+        if (name && !agents[name]?.[field]) {
+          agents[name] = { ...agents[name], [field]: text };
+          continue;
+        }
+      }
       const field = settingsFieldOf(key);
-      if (field && !out[field]) out[field] = Array.isArray(messages) ? messages.join(' ') : String(messages);
+      if (field && !fields[field]) fields[field] = text;
     }
   }
-  return out;
+  return { fields, agents };
 }

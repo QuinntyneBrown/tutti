@@ -35,7 +35,7 @@ else error
 end
 Owner -> D: Choose manual title and kind independently
 Owner -> D: Save
-D -> D: name 1-64, timeout whole seconds
+D -> D: name 1-64, enabled timeouts 60-14,400 s
 D -> A: PUT {name, slots, kinds, labels, agents}
 alt 2xx
   D -> JobMetadataGenerator: save changed preferences

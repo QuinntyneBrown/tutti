@@ -10,6 +10,7 @@ import { SettingRow } from './setting-row';
 class Host {
   readonly accept = signal(true);
   readonly manual = signal(false);
+  readonly ariaLabel = signal('');
   readonly requests: boolean[] = [];
 }
 
@@ -51,5 +52,13 @@ describe('SettingRow', () => {
     await fixture.whenStable();
     expect(host.requests).toEqual([true]);
     expect(host.accept()).toBe(false);
+  });
+
+  // L2-263 AC6: optional ariaLabel lets repeated rows share a visible title while naming each switch distinctly.
+  it('uses ariaLabel on the switch when provided', async () => {
+    const { fixture, host, control } = await render();
+    host.ariaLabel.set('Stop codex after a time limit');
+    await fixture.whenStable();
+    expect(control.getAttribute('aria-label')).toBe('Stop codex after a time limit');
   });
 });

@@ -86,14 +86,25 @@
                 [checking]="node.probing()"
                 (checkAgain)="node.probeAgents()"
               />
-              <tutti-form-row>
-                <tutti-form-field label="Default model" [error]="errors().model ?? ''">
-                  <tutti-text-field mono autocomplete="off" [readonly]="busy()" [value]="agent.model" (valueChange)="setAgent(agent.name, 'model', $event)" />
-                </tutti-form-field>
-                <tutti-form-field label="Timeout (seconds)" [error]="errors().timeout ?? ''">
+              <tutti-form-field label="Default model" [error]="agentError(agent.name, 'model')">
+                <tutti-text-field mono autocomplete="off" [readonly]="busy()" [value]="agent.model" (valueChange)="setAgent(agent.name, 'model', $event)" />
+              </tutti-form-field>
+              <tutti-setting-row
+                title="Stop after a time limit"
+                [ariaLabel]="'Stop ' + agent.name + ' after a time limit'"
+                [checked]="agent.timeoutEnabled"
+                [disabled]="busy()"
+                (checkedChange)="setAgentTimeoutEnabled(agent.name, $event)"
+              />
+              @if (agent.timeoutEnabled) {
+                <tutti-form-field
+                  label="Timeout (seconds)"
+                  help="60 to 14,400 seconds (30 minutes is 1800)."
+                  [error]="agentError(agent.name, 'timeout')"
+                >
                   <tutti-text-field mono autocomplete="off" [readonly]="busy()" [value]="agent.timeout" (valueChange)="setAgent(agent.name, 'timeout', $event)" />
                 </tutti-form-field>
-              </tutti-form-row>
+              }
             </div>
           }
         </div>

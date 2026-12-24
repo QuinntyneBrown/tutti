@@ -231,18 +231,25 @@ public sealed class NodeSettingsStore(
             var priority = stored.AgentPriority?.Intersect(names).Union(names) ?? names;
             return new NodeSettings(current.Identity?.Name ?? Environment.MachineName, stored.Accepting ?? factory.Membership is null,
                 stored.Slots, stored.Kinds, stored.Labels,
-                priority.Select(name => stored.Agents.FirstOrDefault(a => a.Name == name) ?? new AgentSettings(name)).ToList(),
+                priority.Select(name => EffectiveAgent(name, stored.Agents.FirstOrDefault(a => a.Name == name))).ToList(),
                 stored.ConsentedAt, stored.RetentionDays ?? NodeSettings.DefaultRetentionDays);
         }
     }
 
-    /// <summary>The profile with the owner's default model and timeout applied.</summary>
+    private AgentSettings EffectiveAgent(string name, StoredAgent? saved)
+    {
+        var configured = agents.Find(name)?.Timeout is { } t ? (int)Math.Round(t.TotalSeconds) : (int?)null;
+        var timeout = saved?.TimeoutSeconds ?? (saved?.TimeoutOff == true ? null : configured);
+        return new AgentSettings(name, saved?.DefaultModel, timeout);
+    }
+
+    /// <summary>The profile with the owner's default model and effective timeout applied (L2-040, L2-263).</summary>
     public AgentProfile Apply(AgentProfile profile) =>
         Current.AgentOf(profile.Name) is { } o
             ? profile with
             {
                 DefaultModel = o.DefaultModel ?? profile.DefaultModel,
-                Timeout = o.TimeoutSeconds is { } t ? TimeSpan.FromSeconds(t) : profile.Timeout,
+                Timeout = o.TimeoutSeconds is { } t ? TimeSpan.FromSeconds(t) : null,
             }
             : profile;
 
@@ -257,8 +264,19 @@ public sealed class NodeSettingsStore(
             var before = Load();
             var accepting = acceptingChosen ? settings.Accepting : before.Accepting;
             var consentedAt = before.ConsentedAt ?? (accepting == true ? time.GetUtcNow() : null);
+            var storedAgents = settings.Agents
+                .Select(a =>
+                {
+                    var configured = agents.Find(a.Name)?.Timeout is { } t ? (int)Math.Round(t.TotalSeconds) : (int?)null;
+                    var timeoutOff = a.TimeoutSeconds is null && configured is not null;
+                    var timeout = a.TimeoutSeconds is { } s && (s != configured || before.Agents.Any(b => b.Name == a.Name && (b.TimeoutSeconds is not null || b.TimeoutOff)))
+                        ? s : (int?)null;
+                    return new StoredAgent(a.Name, a.DefaultModel, timeout, timeoutOff);
+                })
+                .Where(a => a.DefaultModel is not null || a.TimeoutSeconds is not null || a.TimeoutOff)
+                .ToList();
             var stored = new Stored(accepting, settings.Slots, settings.Kinds, settings.Labels,
-                settings.Agents.Where(a => a.DefaultModel is not null || a.TimeoutSeconds is not null).ToList(), consentedAt,
+                storedAgents, consentedAt,
                 settings.RetentionDays == NodeSettings.DefaultRetentionDays ? null : settings.RetentionDays,
                 settings.Agents.Select(a => a.Name).ToList());
             using var connection = database.Open();
@@ -303,9 +321,11 @@ public sealed class NodeSettingsStore(
         }
     }
 
+    private sealed record StoredAgent(string Name, string? DefaultModel = null, int? TimeoutSeconds = null, bool TimeoutOff = false);
+
     /// <summary>What is saved. <see cref="Accepting"/> is null until the owner chooses.</summary>
     private sealed record Stored(bool? Accepting, int Slots, IReadOnlyList<JobKind> Kinds, IReadOnlyList<string> Labels,
-        IReadOnlyList<AgentSettings> Agents, DateTimeOffset? ConsentedAt = null, int? RetentionDays = null,
+        IReadOnlyList<StoredAgent> Agents, DateTimeOffset? ConsentedAt = null, int? RetentionDays = null,
         IReadOnlyList<string>? AgentPriority = null);
 }
 

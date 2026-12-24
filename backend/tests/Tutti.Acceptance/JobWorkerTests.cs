@@ -95,7 +95,7 @@ public class JobWorkerTests
         var run = Assert.Single(runner.Runs);
         Assert.Equal(Exe(name), run.Executable);
         Assert.EndsWith(job.JobId.ToString("N"), run.WorkingDirectory);
-        Assert.Equal(TimeSpan.FromSeconds(preferred == null ? 1800 : 120), run.Timeout);
+        Assert.Equal(preferred == null ? null : TimeSpan.FromSeconds(120), run.Timeout);
         Assert.Equal(expected, run.Arguments.SkipLast(1));
         Assert.EndsWith(job.Draft.Prompt, run.Arguments[^1]);
     }
@@ -112,7 +112,7 @@ public class JobWorkerTests
         var run = Assert.Single(node.Services.GetRequiredService<FakeAgentRunner>().Runs);
         Assert.Equal(agents.StatusOf("codex")!.Path, run.Executable);
         Assert.EndsWith(job.JobId.ToString("N"), run.WorkingDirectory);
-        Assert.Equal(TimeSpan.FromSeconds(1800), run.Timeout);
+        Assert.Null(run.Timeout);
         Assert.Equal(["exec", "-c", "approval_policy=\"never\"", "--sandbox", "workspace-write", "--skip-git-repo-check", "--"], run.Arguments.SkipLast(1));
         Assert.EndsWith(job.Draft.Prompt, run.Arguments[^1]);
     }
@@ -250,6 +250,30 @@ public class JobWorkerTests
         Assert.StartsWith("merge-base --is-ancestor ", commands.Last());
         Assert.Equal(JobStatus.Succeeded, (await Finished(node, await Submit(node, Draft()))).Status);
         Assert.Contains("workspace-write", node.Services.GetRequiredService<FakeAgentRunner>().Runs.Last().Arguments);
+    }
+
+    [Fact]
+    public async Task Antigravity_supports_git_publication_and_drops_sandbox_only_when_publishing()
+    {
+        await using var node = new TestNode();
+        var bin = Directory.CreateDirectory(Path.Combine(node.DataDirectory, "bin")).FullName;
+        File.WriteAllText(Path.Combine(bin, OperatingSystem.IsWindows() ? "agy.exe" : "agy"), "");
+        node.Services.GetRequiredService<FakeEnvironment>().Variables["PATH"] = bin;
+        await node.Services.GetRequiredService<AgentRegistry>().ProbeAllAsync(CancellationToken.None);
+        InstallGit(node);
+
+        Assert.Contains("git:publish", node.Services.GetRequiredService<Tutti.Node.Settings.NodeCapabilities>().All);
+        var draft = PublicationDraft();
+        draft["requiredCapabilities"] = new JsonArray("agent:agy", "git:publish");
+        Assert.Equal(JobStatus.Succeeded, (await Finished(node, await Submit(node, draft))).Status);
+        var publishRun = Assert.Single(node.Services.GetRequiredService<FakeAgentRunner>().Runs);
+        Assert.Contains("--dangerously-skip-permissions", publishRun.Arguments);
+        Assert.DoesNotContain("--sandbox", publishRun.Arguments);
+
+        Assert.Equal(JobStatus.Succeeded, (await Finished(node, await Submit(node, Draft()))).Status);
+        var ordinaryRun = node.Services.GetRequiredService<FakeAgentRunner>().Runs.Last();
+        Assert.Contains("--sandbox", ordinaryRun.Arguments);
+        Assert.DoesNotContain("--dangerously-skip-permissions", ordinaryRun.Arguments);
     }
 
     // L2-029 AC4, L2-030 AC7, L2-031 AC6. Simulate the desktop helper without touching host settings.
@@ -563,12 +587,17 @@ public class JobWorkerTests
         Assert.StartsWith("line 000", log);
     }
 
-    // L2-030 AC3: a timed-out run fails with "Timed out after <N> s".
+    // L2-030 AC3, L2-263: a timed-out run with a configured agent timeout fails with "Timed out after <N> s".
     [Fact]
     public async Task Timed_out_run()
     {
         await using var node = new TestNode();
         await node.InstallFakeAgentAsync();
+        var put = await (await node.CreateSessionClientAsync()).PutAsJsonAsync("/api/node/settings", new
+        {
+            agents = new[] { new { name = "claude", timeoutSeconds = 1800 } },
+        });
+        put.EnsureSuccessStatusCode();
         node.Services.GetRequiredService<FakeAgentRunner>().Script = (_, _) =>
             Task.FromResult<(IReadOnlyList<string>, AgentRunResult)>((["working"], new AgentRunResult(-1, true)));
 

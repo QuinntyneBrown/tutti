@@ -90,20 +90,19 @@ public class JobTimeLimitTests
         Assert.Equal("Timed out after 300 s", job.Result?.Summary);
     }
 
-    // L2-064: with no time limit, the profile's timeout applies as before (L2-030 AC3).
+    // L2-064, L2-263: with no time limit and default settings (timeout off), no timeout is passed to the runner.
     [Fact]
-    public async Task Without_a_time_limit_the_profile_timeout_applies()
+    public async Task Without_a_time_limit_or_agent_timeout_no_timeout_applies()
     {
         await using var node = new TestNode();
         await node.InstallFakeAgentAsync();
         var runner = node.Services.GetRequiredService<FakeAgentRunner>();
-        runner.Script = (_, _) => TimesOut();
 
         var id = await Submit(node, Draft());
         var job = await Finished(node, id);
 
-        Assert.Equal(TimeSpan.FromSeconds(1800), Assert.Single(runner.Runs).Timeout);
-        Assert.Equal("Timed out after 1800 s", job.Result?.Summary);
+        Assert.Null(Assert.Single(runner.Runs).Timeout);
+        Assert.Equal(JobStatus.Succeeded, job.Status);
         var detail = await (await node.CreateSessionClientAsync()).GetFromJsonAsync<JsonElement>($"/api/jobs/{id}");
         Assert.False(detail.GetProperty("draft").TryGetProperty("timeLimitSeconds", out var limit) && limit.ValueKind != JsonValueKind.Null);
     }
@@ -152,7 +151,7 @@ public class JobTimeLimitTests
         var release = new TaskCompletionSource();
         runner.Script = async (request, _) =>
         {
-            if (request.Timeout == TimeSpan.FromSeconds(1800)) await release.Task; // the first job holds the second back
+            if (request.Timeout is null) await release.Task; // the first job holds the second back
             return ((IReadOnlyList<string>)["done"], new AgentRunResult(0, false));
         };
 

@@ -6,7 +6,7 @@
   <ng-content />
 </div>
 <tutti-switch
-  [label]="title()"
+  [label]="ariaLabel() || title()"
   [(checked)]="checked"
   [manual]="manual()"
   [disabled]="disabled()"

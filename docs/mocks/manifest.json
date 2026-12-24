@@ -405,6 +405,7 @@
       "opens_from": "factory",
       "states": [
         "default",
+        "timeout-enabled",
         "busy",
         "invalid",
         "failed"
@@ -412,7 +413,8 @@
       "requirements": [
         "L2-024",
         "L2-028",
-        "L2-040"
+        "L2-040",
+        "L2-263"
       ]
     },
     {

@@ -6,7 +6,7 @@
 | J02 | Create a factory | Start a new factory on this computer and get a join code | 6.5 | 100% |
 | J03 | Join a factory | Enter a join code; computer finds peers over encrypted multicast and regains readiness after clock correction | 23 | 100% |
 | J04 | Leave a factory or rotate its secret | Remove this computer, or issue a new secret to members | 6.5 | 100% |
-| J05 | Configure this computer | Set name, slots, job kinds, labels and agent priority | 15 | 100% |
+| J05 | Configure this computer | Set name, slots, job kinds, labels, agent priority and optional agent run timeouts | 16.5 | 100% |
 | J06 | Consent to accept jobs | Owner allows or pauses agent work on their computer | 2.5 | 100% |
 | J07 | Submit a job | Choose a repository by name, set or generate the title and kind, and queue work on this computer only or across the factory. Reuse active duplicates within that scope | 28.5 | 100% |
 | J08 | Run a job on a free computer | A capable peer checks sign-in before claiming work, runs Claude Code, Codex, Antigravity or Copilot in an isolated workspace, delivers large Codex inputs, handles Windows tool crashes unattended, checks publication access with the user’s Git settings, publishes Git commits from Codex, Claude or Antigravity, reports missing Git sign-in, fails explicitly blocked answers and verifies implementation commits | 27.5 | 100% |
