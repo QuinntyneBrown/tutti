@@ -24,6 +24,8 @@
         "default",
         "loading",
         "empty",
+        "failed",
+        "computer-no-results",
         "clients",
         "sender-no-results",
         "no-results",
@@ -49,7 +51,8 @@
         "L2-067",
         "L2-068",
         "L2-069",
-        "L2-074"
+        "L2-074",
+        "L2-262"
       ]
     },
     {

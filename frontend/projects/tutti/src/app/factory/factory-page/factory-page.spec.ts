@@ -140,14 +140,16 @@ describe('Factory page', () => {
   });
 
   describe('Jobs panel', () => {
-    // L2-036: status tabs with counts, search and a kind filter.
+    // L2-036, L2-262: status tabs with counts (including Failed), search, kind and computer filter.
     it('shows the status tabs with counts, the search and the kind filter', async () => {
       const app = await ready();
       const tabs = [...app.el.querySelectorAll('[role="tab"]')].map((t) => t.getAttribute('aria-label'));
-      expect(tabs).toEqual(['All', 'Blocked 1', 'Queued 1', 'Running 1', 'Done 2']);
+      expect(tabs).toEqual(['All', 'Blocked 1', 'Queued 1', 'Running 1', 'Done 2', 'Failed 1']);
       expect(app.el.querySelector('input[type="search"]')?.getAttribute('aria-label')).toBe('Search jobs');
       const kinds = [...app.el.querySelectorAll('.job-filters__kind select option')].map((o) => o.textContent?.trim());
       expect(kinds).toEqual(['all kinds', 'spec', 'design', 'implement', 'test', 'review', 'custom']);
+      const computers = [...app.el.querySelectorAll('.job-filters__computer select option')].map((o) => o.textContent?.trim());
+      expect(computers).toEqual(['all computers', "Ada's MacBook Pro", 'node 22222222']);
     });
 
     // L2-036 AC1: running rows show the computer and a timer that updates every second.

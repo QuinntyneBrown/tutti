@@ -106,9 +106,11 @@ describe('job view', () => {
     expect(busy.noteTone).toBeUndefined();
   });
 
-  it('counts each status tab and filters by status, kind and title', () => {
-    expect(countsOf(JOBS)).toEqual({ all: 5, blocked: 1, queued: 1, running: 1, done: 2 });
+  it('counts each status tab and filters by status, kind, computer and title', () => {
+    expect(countsOf(JOBS)).toEqual({ all: 5, blocked: 1, queued: 1, running: 1, done: 2, failed: 1 });
     expect(JOBS.filter((j) => matches(j, { status: 'done', kind: 'all', query: '' })).map((j) => j.jobId)).toEqual(['d4', 'e5']);
+    expect(JOBS.filter((j) => matches(j, { status: 'failed', kind: 'all', query: '' })).map((j) => j.jobId)).toEqual(['e5']);
+    expect(JOBS.filter((j) => matches(j, { status: 'all', kind: 'all', node: PEER_ID, query: '' })).map((j) => j.jobId)).toEqual(['e5']);
     expect(JOBS.filter((j) => matches(j, { status: 'all', kind: 'test', query: '' })).map((j) => j.jobId)).toEqual(['a1', 'c3']);
     expect(JOBS.filter((j) => matches(j, { status: 'all', kind: 'all', query: 'csv' })).map((j) => j.jobId)).toEqual(['a1', 'b2', 'd4']);
   });

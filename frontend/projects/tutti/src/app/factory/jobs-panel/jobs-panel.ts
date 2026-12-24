@@ -17,17 +17,34 @@ import {
 } from '@tutti/components';
 import { ClientTokensStore } from '../../core/client-tokens';
 import { Clock } from '../../core/clock';
-import { JOB_KINDS, countsOf, jobRowOf, matches, namesOf, statusFilterOf, type StatusFilter } from '../../core/job-view';
-
-const STATUS_WORD: Record<StatusFilter, string> = { all: '', blocked: 'blocked', queued: 'queued', running: 'running', done: 'done' };
+import {
+  JOB_KINDS,
+  computerName,
+  countsOf,
+  jobRowOf,
+  matches,
+  namesOf,
+  statusFilterOf,
+  type BoardGroup,
+  type StatusFilter,
+} from '../../core/job-view';
 import { PeersStore } from '../../core/peers-store';
 import type { JobSummary } from '../../core/jobs-store';
 import { JobsStore } from '../../core/jobs-store';
 import { NewJobDialogState } from '../../core/new-job-dialog-state';
 import { NodeInfoStore } from '../../core/node-info';
 
-const ORDER: readonly StatusFilter[] = ['blocked', 'queued', 'running', 'done'];
-const STATUSES = new Set<string>(['all', ...ORDER]);
+const STATUS_WORD: Record<StatusFilter, string> = {
+  all: '',
+  blocked: 'blocked',
+  queued: 'queued',
+  running: 'running',
+  done: 'done',
+  failed: 'failed',
+};
+
+const ORDER: readonly BoardGroup[] = ['blocked', 'queued', 'running', 'done'];
+const STATUSES = new Set<string>(['all', ...ORDER, 'failed']);
 
 /** Blocked, Queued, Running, Done; newest completed first in Done, newest created first otherwise (L2-036 AC10). */
 function byBoard(a: JobSummary, b: JobSummary): number {
@@ -42,12 +59,13 @@ function byBoard(a: JobSummary, b: JobSummary): number {
 }
 
 /**
- * The Jobs panel (L2-036, MP jobs list): status tabs with counts, search, kind filter and, once a
- * listed job came from a client, the Sent by filter (L2-063 AC4, AC5) over the library job list,
- * kept in the URL (`?status=&kind=&sender=&q=`) so a reload or a link keeps them;
- * loading, empty, no-results and error states. Every active job is loaded; done jobs come 50 at
- * a time with Show more, and the Done tab counts the server total (AC3). Long lists are
- * virtualized by the library job list (L2-052). A row opens /jobs/:id (L2-038).
+ * The Jobs panel (L2-036, L2-262, MP jobs list): status tabs with counts (including Failed),
+ * search, kind filter, Computer filter and, once a listed job came from a client, the Sent by
+ * filter (L2-063 AC4, AC5) over the library job list, kept in the URL
+ * (`?status=&kind=&node=&sender=&q=`) so a reload or a link keeps them; loading, empty,
+ * no-results and error states. Every active job is loaded; done and failed jobs come 50 at a
+ * time with Show more, and the Done and Failed tabs count their server totals (AC3, L2-262 AC1).
+ * Long lists are virtualized by the library job list (L2-052). A row opens /jobs/:id (L2-038).
  */
 @Component({
   selector: 'app-jobs-panel',
@@ -68,6 +86,8 @@ export class JobsPanel {
 
   protected readonly status = signal<string>(asStatus(this.params.get('status')));
   protected readonly kind = signal(this.params.get('kind') ?? 'all');
+  /** `all` or a computer's node id (L2-262 AC2). */
+  protected readonly computer = signal(asFilter(this.params.get('node')));
   protected readonly query = signal(this.params.get('q') ?? '');
   /** `all`, `app` or a client's id. */
   protected readonly sender = signal(this.params.get('sender') ?? 'all');
@@ -78,57 +98,133 @@ export class JobsPanel {
   ];
   protected readonly loading = computed(() => this.jobs.state() === 'idle' || this.jobs.state() === 'loading');
 
+  private readonly allLoadedJobs = computed(() => [
+    ...this.jobs.items(),
+    ...this.jobs.failedItems(),
+    ...(this.jobs.nodeDone() ?? []),
+    ...(this.jobs.nodeFailed() ?? []),
+  ]);
+
   /** L2-063 AC5: the Sent by filter shows only once a listed job came from a client. */
-  protected readonly showSender = computed(() => this.jobs.items().some((j) => !!j.client));
+  protected readonly showSender = computed(() => this.allLoadedJobs().some((j) => !!j.client));
   /** The filter in force: none while the Sent by filter is hidden. */
   private readonly senderInForce = computed(() => (this.showSender() ? this.sender() : 'all'));
+
+  /**
+   * Every computer the owner can filter by (L2-262 AC2): this computer first, then every known
+   * peer and any computer referenced by loaded jobs, sorted by name.
+   */
+  private readonly computers = computed(() => {
+    const self = this.node.node();
+    const names = namesOf(self, this.peers.names());
+    const others = new Map<string, string>();
+    for (const p of this.peers.peers()) {
+      if (p.nodeId !== self?.nodeId) {
+        others.set(p.nodeId, p.name || computerName(p.nodeId, names) || p.nodeId);
+      }
+    }
+    for (const j of this.allLoadedJobs()) {
+      if (j.node && j.node !== self?.nodeId && !others.has(j.node)) {
+        others.set(j.node, computerName(j.node, names) ?? j.node);
+      }
+    }
+    const sorted = [...others]
+      .map(([id, name]) => ({ id, name }))
+      .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+    return self ? [{ id: self.nodeId, name: self.name }, ...sorted] : sorted;
+  });
+
+  protected readonly computerOptions = computed<SelectOption[]>(() => [
+    { value: 'all', label: 'all computers' },
+    ...this.computers().map((c) => ({ value: c.id, label: c.name })),
+  ]);
+
   /**
    * Each client by id: the computer's own tokens (not revoked) by their name now, and every client a listed job came
    * from, peers' included, by the name it sent its newest job with. Sorted by name.
    */
   private readonly clients = computed(() => {
     const names = new Map<string, string>();
-    const newest = [...this.jobs.items()].filter((j) => j.client).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    const newest = [...this.allLoadedJobs()]
+      .filter((j) => j.client)
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     for (const j of newest) names.set(j.client!.id, j.client!.name);
     for (const t of this.clientTokens.tokens()) {
       if (!t.revokedAt || names.has(t.id)) names.set(t.id, t.name);
     }
-    return [...names].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+    return [...names]
+      .map(([id, name]) => ({ id, name }))
+      .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
   });
   protected readonly senderOptions = computed<SelectOption[]>(() => [
     { value: 'all', label: 'all senders' },
     { value: 'app', label: 'Tutti app' },
     ...this.clients().map((c) => ({ value: c.id, label: c.name })),
   ]);
-  /** MP: "Nothing running of kind test from Invoice bot matches “x”." Each filter in force adds its words. */
+  /** MP: "Nothing failed of kind test on Kofi's ThinkPad from Invoice bot matches “x”." Each filter in force adds its words. */
   protected readonly noResults = computed(() => {
     const status = STATUS_WORD[this.status() as StatusFilter] ?? '';
     const kind = this.kind() === 'all' ? '' : `of kind ${this.kind()}`;
+    const nodeId = this.computer();
+    const on =
+      nodeId === 'all'
+        ? ''
+        : `on ${this.computers().find((c) => c.id === nodeId)?.name ?? 'that computer'}`;
     const sender = this.senderInForce();
     const from =
-      sender === 'all' ? '' : sender === 'app' ? 'queued in the Tutti app' : `from ${this.clients().find((c) => c.id === sender)?.name ?? 'that client'}`;
+      sender === 'all'
+        ? ''
+        : sender === 'app'
+          ? 'queued in the Tutti app'
+          : `from ${this.clients().find((c) => c.id === sender)?.name ?? 'that client'}`;
     const query = this.query().trim();
-    return ['Nothing', status, kind, from, query ? `matches “${query}”` : 'right now'].filter(Boolean).join(' ') + '.';
+    return ['Nothing', status, kind, on, from, query ? `matches “${query}”` : 'right now'].filter(Boolean).join(' ') + '.';
   });
 
   protected readonly tabs = computed<StatusTab[]>(() => {
     const counts = this.loading() ? null : countsOf(this.jobs.items());
-    if (counts) counts.done = Math.max(counts.done, this.jobs.doneTotal());
+    if (counts) {
+      counts.done = Math.max(counts.done, this.jobs.doneTotal());
+      counts.failed = Math.max(counts.failed, this.jobs.failedItems().length, this.jobs.failedTotal());
+    }
     const tab = (id: StatusFilter, label: string): StatusTab => ({
       id,
       label,
       count: id === 'all' ? null : (counts?.[id] ?? null),
       controls: 'jobs-list',
     });
-    return [tab('all', 'All'), tab('blocked', 'Blocked'), tab('queued', 'Queued'), tab('running', 'Running'), tab('done', 'Done')];
+    return [
+      tab('all', 'All'),
+      tab('blocked', 'Blocked'),
+      tab('queued', 'Queued'),
+      tab('running', 'Running'),
+      tab('done', 'Done'),
+      tab('failed', 'Failed'),
+    ];
+  });
+
+  private readonly source = computed<readonly JobSummary[]>(() => {
+    const node = this.computer();
+    if (this.status() === 'failed') {
+      const scoped = node !== 'all' ? this.jobs.nodeFailed() : null;
+      return scoped ?? this.jobs.failedItems();
+    }
+    const scoped = node !== 'all' ? this.jobs.nodeDone() : null;
+    return scoped ? [...this.jobs.activeItems(), ...scoped] : this.jobs.items();
   });
 
   protected readonly rows = computed<JobRow[]>(() => {
-    const items = this.jobs.items();
+    const items = this.source();
     const node = this.node.node();
     const names = namesOf(node, this.peers.names());
-    const titles = new Map(items.map((j) => [j.jobId, j.title]));
-    const filter = { status: this.status() as StatusFilter, kind: this.kind(), query: this.query(), sender: this.senderInForce() };
+    const titles = new Map(this.allLoadedJobs().map((j) => [j.jobId, j.title]));
+    const filter = {
+      status: this.status() as StatusFilter,
+      kind: this.kind(),
+      node: this.computer(),
+      query: this.query(),
+      sender: this.senderInForce(),
+    };
     const now = this.clock.now();
     return items
       .filter((j) => matches(j, filter))
@@ -140,19 +236,54 @@ export class JobsPanel {
     const n = this.rows().length;
     return `${n} ${n === 1 ? 'job' : 'jobs'}`;
   });
-  protected readonly showMore = computed(
-    () => this.jobs.hasMoreDone() && (this.status() === 'all' || this.status() === 'done'),
-  );
+
+  protected readonly showMore = computed(() => {
+    const status = this.status();
+    const node = this.computer();
+    if (status === 'failed') {
+      return node !== 'all' && this.jobs.nodeFailed() !== null
+        ? this.jobs.hasMoreNodeFailed()
+        : this.jobs.hasMoreFailed();
+    }
+    if (status === 'all' || status === 'done') {
+      return node !== 'all' && this.jobs.nodeDone() !== null
+        ? this.jobs.hasMoreNodeDone()
+        : this.jobs.hasMoreDone();
+    }
+    return false;
+  });
+
+  protected readonly moreLabel = computed(() => {
+    const status = this.status();
+    const node = this.computer();
+    if (status === 'failed') {
+      const scoped = node !== 'all' ? this.jobs.nodeFailed() : null;
+      const shown = scoped ? scoped.length : this.jobs.failedItems().length;
+      const total = scoped ? this.jobs.nodeFailedTotal() : this.jobs.failedTotal();
+      return `${shown} of ${total} failed jobs shown`;
+    }
+    const scoped = node !== 'all' ? this.jobs.nodeDone() : null;
+    const shown = scoped ? scoped.length : this.doneLoaded();
+    const total = scoped ? this.jobs.nodeDoneTotal() : this.jobs.doneTotal();
+    return `${shown} of ${total} done jobs shown`;
+  });
+
   protected readonly doneLoaded = computed(() => this.jobs.items().filter((j) => statusFilterOf(j.status) === 'done').length);
 
   constructor() {
     // The computer's own clients, for the Sent by filter's names (L2-063 AC4).
     this.clientTokens.load(true);
+    // Keep node-scoped server history in sync when older pages exist (L2-262 AC2).
+    effect(() => {
+      const node = this.computer();
+      this.jobs.selectNode(node === 'all' ? null : node);
+    });
     // Filters live in the URL so a reload or a shared link keeps them.
     effect(() => {
       const wanted: Record<string, string | null> = {
         status: this.status() === 'all' ? null : this.status(),
         kind: this.kind() === 'all' ? null : this.kind(),
+        node: this.computer() === 'all' ? null : this.computer(),
         sender: this.sender() === 'all' ? null : this.sender(),
         q: this.query().trim() || null,
       };
@@ -166,9 +297,22 @@ export class JobsPanel {
     void this.router.navigate(['/jobs', row.id], { queryParamsHandling: 'preserve' });
   }
 
+  protected loadMore(): void {
+    const status = this.status();
+    const node = this.computer();
+    if (status === 'failed') {
+      if (node !== 'all' && this.jobs.nodeFailed() !== null) this.jobs.loadMoreNodeFailed();
+      else this.jobs.loadMoreFailed();
+      return;
+    }
+    if (node !== 'all' && this.jobs.nodeDone() !== null) this.jobs.loadMoreNodeDone();
+    else this.jobs.loadMoreDone();
+  }
+
   protected clearFilters(): void {
     this.status.set('all');
     this.kind.set('all');
+    this.computer.set('all');
     this.sender.set('all');
     this.query.set('');
   }
@@ -180,4 +324,9 @@ export class JobsPanel {
 
 function asStatus(value: string | null): StatusFilter {
   return value && STATUSES.has(value) ? (value as StatusFilter) : 'all';
+}
+
+function asFilter(value: string | null): string {
+  const trimmed = value?.trim();
+  return trimmed && trimmed !== 'all' ? trimmed : 'all';
 }

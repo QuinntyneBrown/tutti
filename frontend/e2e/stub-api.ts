@@ -222,8 +222,13 @@ export async function stubApi(
     }
     if (path.endsWith('/artifacts')) return json([]);
     if (path === '/api/jobs') {
-      const done = url.searchParams.get('status') === 'done';
-      const items = jobs.filter((j) => DONE.has(j.status) === done);
+      const status = url.searchParams.get('status');
+      const node = url.searchParams.get('node');
+      const scoped = node ? jobs.filter((j) => j.node === node) : jobs;
+      const items =
+        status === 'failed'
+          ? scoped.filter((j) => j.status === 'Failed')
+          : scoped.filter((j) => DONE.has(j.status) === (status === 'done'));
       return json({ items, total: items.length, nextCursor: null });
     }
     // L2-074 AC7: Send callback again gets through, after a moment.

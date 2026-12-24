@@ -27,6 +27,7 @@ describe('Stores', () => {
   });
   const active = (r: { url: string; params: { get(k: string): string | null } }) => r.url === '/api/jobs' && r.params.get('status') === 'active';
   const done = (r: { url: string; params: { get(k: string): string | null } }) => r.url === '/api/jobs' && r.params.get('status') === 'done';
+  const failed = (r: { url: string; params: { get(k: string): string | null } }) => r.url === '/api/jobs' && r.params.get('status') === 'failed';
 
   // L2-034; `peers` and `node` too, because a computer coming or going, or this one's owner turning Accept jobs on,
   // changes which queued jobs can run and why (L2-022 AC2, L2-069 AC6).
@@ -35,6 +36,7 @@ describe('Stores', () => {
     jobs.load();
     http.expectOne(active).flush(page(['a']));
     http.expectOne(done).flush(page([]));
+    http.expectOne(failed).flush(page([]));
     expect(jobs.items().map((j) => j.jobId)).toEqual(['a']);
 
     changes.next(new Set(['factory', 'client-tokens']));
@@ -44,11 +46,13 @@ describe('Stores', () => {
       changes.next(new Set([scope]));
       http.expectOne(active).flush(page(['a']));
       http.expectOne(done).flush(page([]));
+      http.expectOne(failed).flush(page([]));
     }
 
     changes.next(new Set(['jobs', 'job:b']));
     http.expectOne(active).flush(page(['b', 'a']));
     http.expectOne(done).flush(page([]));
+    http.expectOne(failed).flush(page([]));
     expect(jobs.items().map((j) => j.jobId)).toEqual(['b', 'a']);
     http.verify();
   });
@@ -61,6 +65,7 @@ describe('Stores', () => {
     expect(second.request.params.get('cursor')).toBe('next');
     second.flush(page(['a3'], null, 3));
     http.expectOne(done).flush(page([]));
+    http.expectOne(failed).flush(page([]));
     expect(jobs.items().map((j) => j.jobId)).toEqual(['a1', 'a2', 'a3']);
   });
 
@@ -72,6 +77,7 @@ describe('Stores', () => {
     const first = http.expectOne(done);
     expect(first.request.params.get('limit')).toBe('50');
     first.flush(page(Array.from({ length: 50 }, (_, i) => `d${i}`), 'c1', 230));
+    http.expectOne(failed).flush(page([]));
     expect(jobs.items().length).toBe(50);
     expect(jobs.doneTotal()).toBe(230);
     expect(jobs.hasMoreDone()).toBe(true);
@@ -86,6 +92,7 @@ describe('Stores', () => {
     changes.next(new Set(['jobs']));
     http.expectOne(active).flush(page([]));
     expect(http.expectOne(done).request.params.get('limit')).toBe('100');
+    http.expectOne(failed).flush(page([]));
   });
 
   it('reloads this computer on the node scope', () => {

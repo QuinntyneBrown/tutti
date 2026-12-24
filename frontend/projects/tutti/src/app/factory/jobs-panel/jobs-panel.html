@@ -6,6 +6,10 @@
       <span class="job-filters__kind-label">Kind</span>
       <tutti-select size="sm" mono [options]="kinds" [(value)]="kind" />
     </label>
+    <label class="job-filters__computer">
+      <span class="job-filters__kind-label">Computer</span>
+      <tutti-select size="sm" [options]="computerOptions()" [(value)]="computer" />
+    </label>
     @if (showSender()) {
       <label class="job-filters__kind job-filters__sender">
         <span class="job-filters__kind-label">Sent by</span>
@@ -58,8 +62,8 @@
       <tutti-job-list [jobs]="rows()" (jobSelect)="open($event)" />
       @if (showMore()) {
         <div class="jobs-panel__more">
-          <button tutti-button (click)="jobs.loadMoreDone()">Show more</button>
-          <span class="jobs-panel__more-count">{{ doneLoaded() }} of {{ jobs.doneTotal() }} done jobs shown</span>
+          <button tutti-button (click)="loadMore()">Show more</button>
+          <span class="jobs-panel__more-count">{{ moreLabel() }}</span>
         </div>
       }
     }

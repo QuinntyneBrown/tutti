@@ -2,16 +2,18 @@
 
 ## Overview
 
-The Jobs region is where people watch the factory work. Following the Magic Patterns Factory screen, it is a single list rather than four card columns: status tabs (All, Blocked, Queued, Running, Done) with counts, a search box, a kind filter and, once client programs are in use, a **Sent by** filter, then one row per job with its kind, title and priority, who sent it, computer, a four-segment status track and a live timer. The columns of L2-036 survive as the tabs, the sort order and the track. It stays fast with 1,000 jobs: done jobs arrive 50 at a time with Show more, long lists are virtualized, and the initial bundle has a compressed budget.
+The Jobs region is where people watch the factory work. Following the Magic Patterns Factory screen, it is a single list rather than four card columns: status tabs (`All`, `Blocked`, `Queued`, `Running`, `Done`, `Failed`) with counts, a search box, a kind filter, a **Computer** filter and, once client programs are in use, a **Sent by** filter, then one row per job with its kind, title and priority, who sent it, computer, a four-segment status track and a live timer. The columns of L2-036 survive as the tabs, the sort order and the track. It stays fast with 1,000 jobs: done and failed jobs arrive 50 at a time with Show more, long lists are virtualized, and the initial bundle has a compressed budget.
 
-- **column** — Blocked, Queued, Running or Done; Done groups Succeeded, Failed and Cancelled
+- **column** — Blocked, Queued, Running or Done; Done groups Succeeded, Failed and Cancelled, while Failed filters directly to Failed jobs
 - **status track** — four segments, one per column, filled up to where the job is
+- **computer** — the Tutti node that claimed a job (`job.node`), resolved from `NodeInfoStore` and `PeersStore`
 - **sender** — the client program that sent a job (L2-063), or the Tutti app when there is none
 
 ## Description
 
 - **`JobList`** (`src/app/jobs/job-list/`) — reads `JobsStore.items` and filters on the client by status tab, kind and a title search, so a job of another kind arriving through the stream never changes the result count (AC2). Rows sort by column, then newest first. Filters start from and are written back to the URL query (`status`, `kind`, `q`) with `history.replaceState`. States: loading (skeleton rows, `aria-busy`), error ("Couldn't load jobs", Try again calls `JobsStore.load()`), empty ("No jobs yet" with New job, AC4), no results ("No jobs match" with Clear filters).
-- **Paging (`JobsStore`)** — a reload fetches every active job (`status=active`, 200 a page, following `nextCursor`) and the newest done jobs (`status=done`, 50, or as many as were already shown, up to 200). `loadMoreDone()` fetches the next 50 with the saved cursor and appends them. `doneTotal` is the server's count, which the Done tab shows; `hasMoreDone` drives the **Show more** button under the list (AC3). A newer reload wins over an older one that answers late.
+- **Paging (`JobsStore`)** — a reload fetches every active job (`status=active`, 200 a page, following `nextCursor`), the newest done jobs (`status=done`, 50, or as many as were already shown, up to 200), and the newest failed jobs (`status=failed`, 50, or as many as were already shown, up to 200). `loadMoreDone()` and `loadMoreFailed()` fetch the next 50 with their saved cursors and append them. `doneTotal` and `failedTotal` hold the server totals shown on the Done and Failed tabs; `hasMoreDone` and `hasMoreFailed` drive the **Show more** button under the list (AC3, L2-262 AC1). When a specific computer (`node`) is selected and the global done or failed list has unloaded server pages, `JobsStore.selectNode(nodeId)` fetches `GET /api/jobs?status=done&node=<id>` and `GET /api/jobs?status=failed&node=<id>` (only for valid GUIDs) and keeps node-scoped cursors for **Show more**. A newer reload wins over an older one that answers late.
+- **Failed tab and Computer filter (issue 283, L2-262)** — `StatusFilter` adds `'failed'`, keeping `statusFilterOf()` on the four board groups (`blocked`, `queued`, `running`, `done`) so `All` and `Done` continue to group and sort all terminal jobs newest completed first. `JobsPanel` reads `JobsStore.failedItems()` (or node-scoped `nodeFailed()`) when `status` is `'failed'`, and renders a **Computer** select (`.job-filters__computer`) listing `all computers`, this computer first, then every known peer and any computer referenced by loaded jobs sorted by name. Selecting a computer stores `node=<nodeId>` in the URL (preserved across `/jobs/:id` navigation) and filters `matches()` to `job.node === node`. The no-results line names every filter in force (`Nothing [status] [of kind X] [on Computer] [from Name | queued in the Tutti app] [matches "q" | right now]`), and **Clear filters** resets all filters including `status` and `node`. `ComputersPanel` no longer renders the unstyled Troubleshoot link (`/diagnostics`).
 - **Virtualization** — when more than 100 rows are shown, `JobList` renders them through the CDK `cdk-virtual-scroll-viewport` with a fixed 57px row height, so the DOM holds about 30 rows whatever the count (L2-052).
 - **`JobRow`** (`src/app/jobs/job-row/`) — a button per job emitting `open(jobId)` for the detail drawer (slice 026). The note under the title reads "Waits for N jobs" when blocked, "Attempt n of m · queued 5 min ago" when queued, or the reason when failed or cancelled. The computer is this node's name when it ran here, otherwise a short id until peers are known (slice 044). The time is elapsed for a running job, ticking from the shared `Clock`, and total run time when done (AC1).
 - **`StatusTrack`** (`src/app/jobs/status-track/`) — four `.status-track__segment` spans; a job without dependencies shows Blocked as skipped; Running sweeps (no motion under `prefers-reduced-motion`); Done is green, Signal or grey by outcome.
@@ -29,6 +31,7 @@ The Jobs region is where people watch the factory work. Following the Magic Patt
 | [`L2-036`](../../../../docs/specs/L2.md#l2-036-job-board) | [`L1-012`](../../../../docs/specs/L1.md#l1-012-web-user-interface) | `/jobs` shows all jobs in columns `Blocked`, `Queued`, `Running` and `Done` (Succeeded, Failed and Cancelled), with filters for kind, status, node and text search, and a **New job** button. Each card shows title, kind, priority, node (when claimed), attempt count, and elapsed or total time. The board refreshes in real time (L2-034). |
 | [`L2-063`](../../../../docs/specs/L2.md#l2-063-show-which-client-sent-each-job) | [`L1-020`](../../../../docs/specs/L1.md) | Each row names the client that sent the job, with a command-line or web-app icon, and the board filters by who sent it, Tutti app included. |
 | [`L2-052`](../../../../docs/specs/L2.md#l2-052-web-ui-performance) | [`L1-015`](../../../../docs/specs/L1.md#l1-015-performance-and-scalability) | The initial JavaScript bundle is no more than 300 KB compressed, routes are lazy-loaded, and the job board renders 1,000 cards with list virtualization. |
+| [`L2-262`](../../../../docs/specs/L2.md#l2-262-failed-tab-computer-filter-and-clean-computers-panel) | [`L1-012`](../../../../docs/specs/L1.md#l1-012-web-user-interface) | The Jobs panel shall provide a `Failed` status tab with server-backed counts and paging, a **Computer** filter (`?node=`) with server-backed older history, and a Computers panel free of the unstyled Troubleshoot link. |
 
 ## Diagrams
 
@@ -68,6 +71,12 @@ The Sent by choice goes into the URL and the computed list; an empty result name
 
 ![Filter by who sent the job — Job board](diagrams/sender.png)
 
+### Filter by failed status and computer
+
+The Failed tab reads server-backed failed jobs; choosing a computer writes `?node=<id>` to the URL, filters the list, and loads older server pages for that computer when more than 50 jobs exist.
+
+![Filter by failed status and computer — Job board](diagrams/failed-and-computer.png)
+
 ### Show more
 
 The cursor from the last done page fetches the next 50.
@@ -77,5 +86,5 @@ The cursor from the last done page fetches the next 50.
 ## Notes
 
 - Layout follows Magic Patterns (one list with status tabs) and behaviour follows L2-036 (columns, filters, timers, empty state); the old four-column board stays in the design system marked as superseded.
-- The node filter waits for peers (slice 044).
+- The computer filter (`?node=`) arrived in [283](../../../issues/283-job-board-filters.md) alongside the `Failed` tab and the cleanup of the Computers panel.
 - **Cut-over to `@tutti/components` (major-fixes).** The board now lives in `factory/jobs-panel/` on the library `tutti-job-list`, `tutti-status-tabs`, `tutti-status-track`, `tutti-text-field` and `tutti-select`; `jobs/job-list`, `jobs/job-row`, `jobs/status-track` and `jobs/columns.ts` are gone. Behaviour is unchanged: sort Blocked, Queued, Running, Done, newest first; filters in the URL (now written through the Router with `replaceUrl`); Done counts `doneTotal`; **Show more** with "n of m done jobs shown"; virtualization above 100 rows moved into the library `JobList` (`virtualFrom`, `rowHeight`; `@angular/cdk` is a peer dependency). Row wording comes from `core/job-view.ts` (MP): a blocked job names what it waits for, and a done job shows its finish clock time. A row opens the job at `/jobs/:id` (L2-038) rather than `?job=<id>`, keeping the query. Since issue 099 that is the job's own page ([Job page](../job-detail/README.md)), whose **Jobs** link returns to the board with the same query.

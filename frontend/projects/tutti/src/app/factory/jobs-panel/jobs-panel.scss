@@ -16,7 +16,8 @@
   flex: 1 1 12rem;
 }
 
-.job-filters__kind {
+.job-filters__kind,
+.job-filters__computer {
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -24,7 +25,8 @@
   color: var(--color-fg-muted);
 }
 
-// L2-063: Sent by (MP max-w-[11rem]): a long client name cuts inside the select instead of widening the filters.
+// L2-262, L2-063: Computer and Sent by (MP max-w-[11rem]): long names cut inside the select instead of widening the filters.
+.job-filters__computer,
 .job-filters__sender {
   min-inline-size: 0;
   max-inline-size: 15rem;

@@ -230,3 +230,4 @@ Run on 2026-12-19:
 - 2026-12-23 · Added the [workflow email pattern](patterns/notifications.html#email) and its two shared images. The 600 px measure uses <code>--layout-email-width</code>. Short headlines use <code>--line-height-display</code> and <code>--letter-spacing-display</code>. The status uses <code>--letter-spacing-status</code>. The pattern reuses the existing Night, Paper, Signal, text and button colors.
 
 - 2026-12-23 · Added the [workflow run wizard](patterns/forms.html#workflow-wizard) and the sparkles icon. The pattern combines the existing dialog, progress, button and field styles with a wrapping help bubble. It reuses the current tokens.
+- 2026-12-24 · Added the `Failed` tab to [Status tabs](components/status-tabs.html) and the `.job-filters__computer` select to [Job filters](components/toolbar.html) using existing tokens.

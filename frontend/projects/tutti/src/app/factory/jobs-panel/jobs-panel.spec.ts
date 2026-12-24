@@ -1,6 +1,6 @@
 // Traces to: L2-036, L2-052, L2-063 (AC1, AC4, AC5), L2-061 AC4
 import { TestBed } from '@angular/core/testing';
-import { signal } from '@angular/core';
+import { computed, signal } from '@angular/core';
 import { Router, provideRouter } from '@angular/router';
 import { JobsPanel } from './jobs-panel';
 import { JobSummary, JobsStore } from '../../core/jobs-store';
@@ -24,8 +24,16 @@ describe('JobsPanel', () => {
   const state = signal<'idle' | 'loading' | 'ready' | 'error'>('ready');
   const load = vi.fn();
   const doneTotal = signal(0);
+  const failedTotal = signal(0);
   const hasMoreDone = signal(false);
+  const hasMoreFailed = signal(false);
   const loadMoreDone = vi.fn();
+  const loadMoreFailed = vi.fn();
+  const selectNode = vi.fn();
+  const loadMoreNodeDone = vi.fn();
+  const loadMoreNodeFailed = vi.fn();
+  const activeItems = computed(() => items().filter((j) => j.status === 'Blocked' || j.status === 'Queued' || j.status === 'Running'));
+  const failedItems = computed(() => items().filter((j) => j.status === 'Failed'));
   const tokens = signal<ClientToken[]>([]);
   const loadTokens = vi.fn();
 
@@ -36,15 +44,46 @@ describe('JobsPanel', () => {
     state.set('ready');
     load.mockReset();
     doneTotal.set(0);
+    failedTotal.set(0);
     hasMoreDone.set(false);
+    hasMoreFailed.set(false);
     loadMoreDone.mockReset();
+    loadMoreFailed.mockReset();
+    selectNode.mockReset();
+    loadMoreNodeDone.mockReset();
+    loadMoreNodeFailed.mockReset();
     tokens.set([]);
     loadTokens.mockReset();
     TestBed.configureTestingModule({
       imports: [JobsPanel],
       providers: [
         provideRouter([{ path: '**', children: [] }]),
-        { provide: JobsStore, useValue: { items, state, total: signal(0), load, doneTotal, hasMoreDone, loadMoreDone } },
+        {
+          provide: JobsStore,
+          useValue: {
+            items,
+            activeItems,
+            failedItems,
+            state,
+            total: signal(0),
+            load,
+            doneTotal,
+            failedTotal,
+            hasMoreDone,
+            hasMoreFailed,
+            loadMoreDone,
+            loadMoreFailed,
+            nodeDone: signal(null),
+            nodeDoneTotal: signal(0),
+            hasMoreNodeDone: signal(false),
+            nodeFailed: signal(null),
+            nodeFailedTotal: signal(0),
+            hasMoreNodeFailed: signal(false),
+            selectNode,
+            loadMoreNodeDone,
+            loadMoreNodeFailed,
+          },
+        },
         { provide: ClientTokensStore, useValue: { tokens, load: loadTokens } },
         { provide: NodeInfoStore, useValue: { node: signal({ nodeId: HERE, name: "Ada's MacBook Pro" }), state: signal('ready') } },
       ],

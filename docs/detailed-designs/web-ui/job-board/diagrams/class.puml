@@ -14,23 +14,45 @@ title Classes — Job board
 class JobsPanel {
   #status: Signal<StatusFilter>
   #kind: Signal<string>
+  #computer: Signal<string>
   #sender: Signal<string>
   #query: Signal<string>
+  #computers: Signal<ComputerOption[]>
+  #computerOptions: Signal<SelectOption[]>
   #clients: Signal<JobClient[]>
   #senderOptions: Signal<SelectOption[]>
   #showSender: Signal<boolean>
   #noResults: Signal<string>
   #clearFilters()
+  #loadMore()
+}
+class JobsStore {
+  +items: Signal<JobSummary[]>
+  +activeItems: Signal<JobSummary[]>
+  +failedItems: Signal<JobSummary[]>
+  +doneTotal: Signal<number>
+  +failedTotal: Signal<number>
+  +hasMoreDone: Signal<boolean>
+  +hasMoreFailed: Signal<boolean>
+  +nodeDone: Signal<JobSummary[] | null>
+  +nodeFailed: Signal<JobSummary[] | null>
+  +selectNode(nodeId: string | null)
+  +loadMoreDone()
+  +loadMoreFailed()
+  +loadMoreNodeDone()
+  +loadMoreNodeFailed()
 }
 class JobFilter {
-  +status
-  +kind
+  +status: StatusFilter
+  +kind: string
+  +node?: string
   +sender?: 'all' | 'app' | clientId
-  +query
+  +query: string
 }
 class JobRow {
   +id
   +title
+  +computer: string | null
   +sender?: JobSender
   +sub
   +status
@@ -41,6 +63,8 @@ class JobSender {
 }
 class JobSummary {
   +jobId
+  +node?: string | null
+  +status: JobStatus
   +client?: JobClient
 }
 class JobClient {
@@ -48,6 +72,7 @@ class JobClient {
   +name
   +kind: 'cli' | 'web'
 }
+JobsPanel --> JobsStore
 JobsPanel --> JobFilter
 JobsPanel --> JobRow : jobRowOf()
 JobRow --> JobSender

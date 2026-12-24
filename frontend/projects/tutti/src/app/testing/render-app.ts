@@ -73,11 +73,16 @@ export async function renderApp(url: string, options: RenderOptions = {}) {
       pending('/api/node').forEach((r) => r.flush(body));
       await stable();
     },
-    /** Answers every pending GET /api/jobs: active jobs to `status=active`, the rest to `status=done`. */
+    /** Answers every pending GET /api/jobs: active, done and failed (with optional node filter). */
     async jobs(items: JobSummary[] = JOBS) {
       for (const r of pending('/api/jobs')) {
-        const done = r.request.params.get('status') === 'done';
-        const page = items.filter((j) => DONE.has(j.status) === done);
+        const status = r.request.params.get('status');
+        const node = r.request.params.get('node');
+        const scoped = node ? items.filter((j) => j.node === node) : items;
+        const page =
+          status === 'failed'
+            ? scoped.filter((j) => j.status === 'Failed')
+            : scoped.filter((j) => DONE.has(j.status) === (status === 'done'));
         r.flush({ items: page, total: page.length, nextCursor: null });
       }
       await stable();

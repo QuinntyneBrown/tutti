@@ -16,14 +16,19 @@ export function namesOf(node: NodeInfo | null, peers?: ReadonlyMap<string, strin
   return { selfId: node?.nodeId ?? null, selfName: node?.name ?? null, peers };
 }
 
-/** The Jobs panel's status tabs (L2-036): Done is Succeeded, Failed and Cancelled. */
-export type StatusFilter = 'all' | 'blocked' | 'queued' | 'running' | 'done';
+/** The four board groups (L2-036): Done groups Succeeded, Failed and Cancelled. */
+export type BoardGroup = 'blocked' | 'queued' | 'running' | 'done';
+
+/** The Jobs panel's status tabs (L2-036, L2-262): Done is Succeeded, Failed and Cancelled; Failed is Failed only. */
+export type StatusFilter = 'all' | BoardGroup | 'failed';
 
 export interface JobFilter {
   readonly status: StatusFilter;
   /** A job kind, or `all`. */
   readonly kind: string;
   readonly query: string;
+  /** Which computer claimed it (L2-262): `all`, or a node id. */
+  readonly node?: string;
   /** Who sent it (L2-063 AC4): `all`, `app` for jobs queued in the Tutti app, or a client's id. */
   readonly sender?: string;
 }
@@ -97,7 +102,7 @@ export function computerName(node: string | null | undefined, names: Names): str
   return `node ${node.slice(0, 8)}`;
 }
 
-export function statusFilterOf(status: JobStatus): Exclude<StatusFilter, 'all'> {
+export function statusFilterOf(status: JobStatus): BoardGroup {
   switch (status) {
     case 'Blocked':
       return 'blocked';
@@ -111,14 +116,23 @@ export function statusFilterOf(status: JobStatus): Exclude<StatusFilter, 'all'> 
 }
 
 export function countsOf(jobs: readonly JobSummary[]): Record<StatusFilter, number> {
-  const counts: Record<StatusFilter, number> = { all: jobs.length, blocked: 0, queued: 0, running: 0, done: 0 };
-  for (const job of jobs) counts[statusFilterOf(job.status)]++;
+  const counts: Record<StatusFilter, number> = { all: jobs.length, blocked: 0, queued: 0, running: 0, done: 0, failed: 0 };
+  for (const job of jobs) {
+    counts[statusFilterOf(job.status)]++;
+    if (job.status === 'Failed') counts.failed++;
+  }
   return counts;
 }
 
 export function matches(job: JobSummary, filter: JobFilter): boolean {
-  if (filter.status !== 'all' && statusFilterOf(job.status) !== filter.status) return false;
+  if (filter.status === 'failed') {
+    if (job.status !== 'Failed') return false;
+  } else if (filter.status !== 'all' && statusFilterOf(job.status) !== filter.status) {
+    return false;
+  }
   if (filter.kind !== 'all' && job.kind !== filter.kind) return false;
+  const node = filter.node ?? 'all';
+  if (node !== 'all' && job.node !== node) return false;
   const sender = filter.sender ?? 'all';
   if (sender === 'app' ? !!job.client : sender !== 'all' && job.client?.id !== sender) return false;
   const query = filter.query.trim().toLowerCase();
