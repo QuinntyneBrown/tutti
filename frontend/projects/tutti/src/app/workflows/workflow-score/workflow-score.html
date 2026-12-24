@@ -17,6 +17,11 @@
       {{ pauses }} drawn {{ pauses === 1 ? 'pause' : 'pauses' }}, not counted.
     </p>
   }
+  @if (value()?.sleptMs; as slept) {
+    <p class="workflow-score__note">
+      This computer slept for {{ span(slept) }} {{ runId() ? 'during the run' : 'in this period' }}.
+    </p>
+  }
   @if (value()?.estimated) {
     <p class="workflow-score__note">
       Estimated. This run started before Tutti recorded interventions.

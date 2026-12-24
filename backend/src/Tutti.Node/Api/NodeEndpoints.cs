@@ -23,7 +23,7 @@ public static class NodeEndpoints
         // L2-028 AC1: and the probe result of each agent profile.
         // L2-022: and the capabilities it advertises.
         // L2-039 AC5, AC6: and its slots, accepting switch and CPU sample, for the Computers panel.
-        api.MapGet("/node", (CurrentNode current, AgentRegistry agents, Settings.NodeCapabilities capabilities, Settings.NodeSettingsStore settings, Seams.ICpuSampler cpu) =>
+        api.MapGet("/node", (CurrentNode current, AgentRegistry agents, Settings.NodeCapabilities capabilities, Settings.NodeSettingsStore settings, Seams.ICpuSampler cpu, Power.StayAwake awake) =>
             current.Identity is { } id
                 ? Results.Ok(new
                 {
@@ -31,6 +31,7 @@ public static class NodeEndpoints
                     slots = settings.Current.Slots, accepting = settings.Current.Accepting,
                     cpu = cpu.ReadPercent(),
                     version = HealthReport.Version,
+                    awake = awake.State, // L2-280
                 })
                 : Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: "Storage is unavailable"));
 
@@ -90,5 +91,6 @@ public static class NodeEndpoints
         capabilities = capabilities.All,
         consentedAt = s.ConsentedAt, // L2-049: when the owner first turned accepting on
         retentionDays = s.RetentionDays, // L2-019
+        stayAwake = s.StayAwake, stayAwakeAbove = s.StayAwakeAbove, // L2-280
     };
 }

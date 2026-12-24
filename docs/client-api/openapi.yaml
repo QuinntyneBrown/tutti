@@ -593,6 +593,7 @@ components:
         attemptCount: { type: integer }
         notBefore: { type: string, format: date-time, description: 'When its next attempt may start, after an attempt that failed' }
         lastAttempt: { $ref: '#/components/schemas/FailedAttempt' }
+        sleptMs: { type: integer, description: How long the computer slept while it ran the job }
         cancelRequested: { type: boolean }
         cancelledBy: { $ref: '#/components/schemas/JobClient' }
         idempotencyKey: { type: string }

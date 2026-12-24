@@ -135,6 +135,9 @@
                 } @else {
                   <div tutti-fact term="Attempt">{{ attempt() }}</div>
                 }
+                @if (slept(); as span) {
+                  <div tutti-fact term="Computer slept">{{ span }}</div>
+                }
                 @if (lastAttempt(); as last) {
                   <div tutti-fact term="Last attempt">{{ last }}</div>
                 }

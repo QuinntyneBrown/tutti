@@ -95,6 +95,10 @@ public sealed record JobStarted : LedgerEvent
 public sealed record JobHeartbeat : LedgerEvent
 {
     public Guid Node { get; init; }
+
+    /// <summary>How long the computer slept before this heartbeat (L2-280).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public long SleptMs { get; init; }
 }
 
 public enum JobOutcome { Succeeded, Failed }

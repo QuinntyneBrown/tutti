@@ -15,14 +15,18 @@ export interface NodeSettings {
   kinds: string[];
   labels: string[];
   agents: AgentSettings[];
+  /** Hold idle sleep while work remains, and on battery only above this charge (L2-280). */
+  stayAwake?: boolean;
+  stayAwakeAbove?: number;
 }
 
 /** Maps an API error key (L2-020 style) to the settings field it belongs to. */
-export type SettingsField = 'name' | 'slots' | 'kinds' | 'labels' | 'model' | 'timeout';
+export type SettingsField = 'name' | 'slots' | 'kinds' | 'labels' | 'model' | 'timeout' | 'stayAwakeAbove';
 
 export function settingsFieldOf(key: string): SettingsField | null {
   const k = key.toLowerCase();
   if (k === 'name' || k === 'slots' || k === 'kinds' || k === 'labels') return k;
+  if (k === 'stayawakeabove') return 'stayAwakeAbove';
   if (k.endsWith('defaultmodel')) return 'model';
   if (k.endsWith('timeoutseconds')) return 'timeout';
   return null;

@@ -387,7 +387,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 300 | [Release review holds automatically within limits](300-bounded-auto-review.md) | Slice | Open |
 | 301 | [Integrate accepted changes automatically](301-integrate-accepted-changes.md) | Slice | Open |
 | 302 | [Finish running jobs before an upgrade restarts the node](302-drain-before-upgrade.md) | Slice | Open |
-| 303 | [Keep the computer awake while work remains](303-keep-computer-awake.md) | Slice | Open |
+| 303 | [Keep the computer awake while work remains](303-keep-computer-awake.md) | Slice | Completed |
 | 304 | [Tell the owner when a run finishes or needs help](304-run-notifications.md) | Slice | Open |
 | 305 | [Set time and usage budgets for a run](305-run-budgets.md) | Slice | Open |
 | 306 | [Keep heartbeats cheap on day-long jobs](306-constant-cost-heartbeats.md) | Slice | Open |

@@ -6,7 +6,7 @@ import { WorkflowScore } from './workflow-score';
 
 const score = {
   jobsCompleted: 4, elapsedMs: 60_000, agentMs: 50_000, waitingMs: 10_000,
-  interventions: 1, jobsPerIntervention: 4, drawnPauses: 1, causes: {},
+  interventions: 1, jobsPerIntervention: 4, drawnPauses: 1, causes: {}, sleptMs: 42 * 60_000,
 };
 
 async function render(runId?: string) {
@@ -24,6 +24,7 @@ describe('WorkflowScore', () => {
     await fixture.whenStable();
     expect(el.textContent).toContain('Run score');
     expect(el.textContent).toContain('1 drawn pause, not counted.');
+    expect(el.textContent).toContain('This computer slept for 42 min 00 s during the run.');
     expect(el.textContent).toContain('Estimated. This run started before Tutti recorded interventions.');
     expect(el.querySelector('a[download]')).toBeNull();
   });

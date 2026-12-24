@@ -280,6 +280,8 @@ public sealed class NodeDatabase(IAppDataPaths paths) : IDisposable
         CREATE INDEX ix_workflow_interventions_run ON workflow_interventions (run_id);
         CREATE INDEX ix_workflow_interventions_at ON workflow_interventions (at);
         """,
+        // L2-280. When this computer slept while Tutti ran.
+        "CREATE TABLE sleep_gaps (started INTEGER NOT NULL, ended INTEGER NOT NULL);",
     ];
 
     public SqliteConnection Open()

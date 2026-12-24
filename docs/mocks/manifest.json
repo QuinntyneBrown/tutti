@@ -959,11 +959,14 @@
         "estimated",
         "summary",
         "empty",
-        "job-retry"
+        "job-retry",
+        "settings-awake",
+        "settings-awake-off"
       ],
       "requirements": [
         "L2-269",
-        "L2-270"
+        "L2-270",
+        "L2-280"
       ]
     }
   ]

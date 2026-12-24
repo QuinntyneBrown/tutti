@@ -21,6 +21,13 @@ public sealed record NodeSettings(
     DateTimeOffset? ConsentedAt = null,
     int RetentionDays = NodeSettings.DefaultRetentionDays)
 {
+    /// <summary>Whether idle sleep is held while work remains, and on battery only above this charge (L2-280).</summary>
+    public bool StayAwake { get; init; } = true;
+    public int StayAwakeAbove { get; init; } = DefaultStayAwakeAbove;
+    public const int DefaultStayAwakeAbove = 30;
+    public const int MinStayAwakeAbove = 5;
+    public const int MaxStayAwakeAbove = 100;
+
     /// <summary>How long finished jobs keep their full history before compaction (L2-019).</summary>
     public const int DefaultRetentionDays = 30;
     public const int MinRetentionDays = 1;
@@ -54,7 +61,7 @@ public static partial class NodeSettingsParser
     [GeneratedRegex("^[a-z0-9][a-z0-9._-]{0,57}$")]
     public static partial Regex LabelPattern();
 
-    private static readonly HashSet<string> Known = ["name", "accepting", "slots", "kinds", "labels", "agents", "agentPriority", "retentionDays"];
+    private static readonly HashSet<string> Known = ["name", "accepting", "slots", "kinds", "labels", "agents", "agentPriority", "retentionDays", "stayAwake", "stayAwakeAbove"];
 
     public static (NodeSettings? Settings, Dictionary<string, string[]> Errors) Parse(JsonElement root, NodeSettings current, IReadOnlyList<string> agentNames)
     {
@@ -94,6 +101,19 @@ public static partial class NodeSettingsParser
             if (r.ValueKind != JsonValueKind.Number || !r.TryGetInt32(out var value) || value is < NodeSettings.MinRetentionDays or > NodeSettings.MaxRetentionDays)
                 Error("retentionDays", $"Must be a whole number from {NodeSettings.MinRetentionDays} to {NodeSettings.MaxRetentionDays}.");
             else retention = value;
+        }
+
+        var (stayAwake, stayAwakeAbove) = (current.StayAwake, current.StayAwakeAbove);
+        if (Present(root, "stayAwake", out var awake))
+        {
+            if (awake.ValueKind is JsonValueKind.True or JsonValueKind.False) stayAwake = awake.GetBoolean();
+            else Error("stayAwake", "Must be true or false.");
+        }
+        if (Present(root, "stayAwakeAbove", out var above))
+        {
+            if (above.ValueKind != JsonValueKind.Number || !above.TryGetInt32(out stayAwakeAbove)
+                || stayAwakeAbove is < NodeSettings.MinStayAwakeAbove or > NodeSettings.MaxStayAwakeAbove)
+                Error("stayAwakeAbove", $"Must be a whole number from {NodeSettings.MinStayAwakeAbove} to {NodeSettings.MaxStayAwakeAbove}.");
         }
 
         var kinds = current.Kinds;
@@ -142,7 +162,10 @@ public static partial class NodeSettingsParser
         }
 
         if (errors.Count > 0) return (null, errors);
-        return (new NodeSettings(name, accepting, slots, kinds, labels, priority.Select(n => agents[n]).ToList(), current.ConsentedAt, retention), errors);
+        return (new NodeSettings(name, accepting, slots, kinds, labels, priority.Select(n => agents[n]).ToList(), current.ConsentedAt, retention)
+        {
+            StayAwake = stayAwake, StayAwakeAbove = stayAwakeAbove,
+        }, errors);
     }
 
     private static AgentSettings? ParseAgent(JsonElement e, string field, IReadOnlyList<string> agentNames, Action<string, string> error)
@@ -232,7 +255,11 @@ public sealed class NodeSettingsStore(
             return new NodeSettings(current.Identity?.Name ?? Environment.MachineName, stored.Accepting ?? factory.Membership is null,
                 stored.Slots, stored.Kinds, stored.Labels,
                 priority.Select(name => EffectiveAgent(name, stored.Agents.FirstOrDefault(a => a.Name == name))).ToList(),
-                stored.ConsentedAt, stored.RetentionDays ?? NodeSettings.DefaultRetentionDays);
+                stored.ConsentedAt, stored.RetentionDays ?? NodeSettings.DefaultRetentionDays)
+            {
+                StayAwake = stored.StayAwake ?? true,
+                StayAwakeAbove = stored.StayAwakeAbove ?? NodeSettings.DefaultStayAwakeAbove,
+            };
         }
     }
 
@@ -278,7 +305,8 @@ public sealed class NodeSettingsStore(
             var stored = new Stored(accepting, settings.Slots, settings.Kinds, settings.Labels,
                 storedAgents, consentedAt,
                 settings.RetentionDays == NodeSettings.DefaultRetentionDays ? null : settings.RetentionDays,
-                settings.Agents.Select(a => a.Name).ToList());
+                settings.Agents.Select(a => a.Name).ToList(), settings.StayAwake ? null : false,
+                settings.StayAwakeAbove == NodeSettings.DefaultStayAwakeAbove ? null : settings.StayAwakeAbove);
             using var connection = database.Open();
             using var tx = connection.BeginTransaction();
             using (var write = connection.CreateCommand())
@@ -326,7 +354,7 @@ public sealed class NodeSettingsStore(
     /// <summary>What is saved. <see cref="Accepting"/> is null until the owner chooses.</summary>
     private sealed record Stored(bool? Accepting, int Slots, IReadOnlyList<JobKind> Kinds, IReadOnlyList<string> Labels,
         IReadOnlyList<StoredAgent> Agents, DateTimeOffset? ConsentedAt = null, int? RetentionDays = null,
-        IReadOnlyList<string>? AgentPriority = null);
+        IReadOnlyList<string>? AgentPriority = null, bool? StayAwake = null, int? StayAwakeAbove = null);
 }
 
 /// <summary>

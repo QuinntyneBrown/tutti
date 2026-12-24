@@ -113,6 +113,10 @@ public static class NodeApp
         builder.Services.AddSingleton<IWorkspaceProvider, WorkspaceProvider>();
         builder.Services.AddSingleton<IDiskSpace, DriveDiskSpace>();
         builder.Services.AddSingleton<ICpuSampler, SystemCpuSampler>();
+        builder.Services.AddSingleton<ISleepBlocker, SystemSleepBlocker>();
+        builder.Services.AddSingleton<IPowerSource, SystemPowerSource>();
+        builder.Services.AddSingleton<Power.StayAwake>();
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<Power.StayAwake>()); // L2-280
         builder.Services.AddSingleton<JobWorkspaces>();
         builder.Services.AddSingleton<WorkspaceJanitor>();
         builder.Services.AddHostedService(sp => sp.GetRequiredService<WorkspaceJanitor>());

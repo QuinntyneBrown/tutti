@@ -105,6 +105,28 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
         }
     }
 
+    /// <summary>
+    /// How many runs of this computer still have work going on (L2-280): a job queued or running, here
+    /// or on a peer. A run that only waits for a person doesn't count.
+    /// </summary>
+    internal int Active()
+    {
+        using var connection = database.Open();
+        // Usually nothing is active, so the runs aren't read at all.
+        return Convert.ToInt32(NodeDatabase.Scalar(connection, """
+            WITH active AS MATERIALIZED (
+                SELECT job_id FROM jobs WHERE status IN ('Queued', 'Running') AND json_extract(state, '$.draft.dedupKey') LIKE 'workflow:%'
+            )
+            SELECT COUNT(*) FROM (
+                SELECT r.id FROM workflow_runs r, json_each(r.jobs) l
+                WHERE EXISTS (SELECT 1 FROM active) AND json_extract(l.value, '$.jobId') IN (SELECT job_id FROM active)
+                UNION
+                SELECT g.run_id FROM workflow_generators g, json_each(g.tasks) t
+                WHERE EXISTS (SELECT 1 FROM active) AND json_extract(t.value, '$.jobId') IN (SELECT job_id FROM active)
+            );
+            """));
+    }
+
     internal List<Guid> Waiting()
     {
         using var connection = database.Open();

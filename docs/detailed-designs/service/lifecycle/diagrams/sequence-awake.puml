@@ -1,0 +1,27 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — Hold sleep while work remains
+
+participant "StayAwake" as S
+participant "JobWorker" as W
+participant "WorkflowStore" as R
+participant "ISleepBlocker" as B
+participant "SQLite" as D
+loop every 15 s
+  S -> W : running jobs
+  S -> R : active workflows from here
+  alt work, switch on, charge above threshold
+    S -> B : Hold()
+  else
+    S -> B : Release()
+  end
+  opt more than 75 s since the last look
+    S -> D : sleep_gaps(started, ended)
+    S -> D : JobHeartbeat(sleptMs) per running job
+  end
+end
+@enduml

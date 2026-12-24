@@ -136,6 +136,10 @@ export class JobDetail implements OnDestroy {
     const code = j.lastAttempt.exitCode;
     return causeLabel(j.lastAttempt.cause) + (code ? ` · exit code ${code}` : '');
   });
+  protected readonly slept = computed(() => {
+    const ms = this.job()?.sleptMs;
+    return ms ? formatSpan(ms) : null;
+  });
   protected readonly nextAttempt = computed(() => {
     const j = this.job();
     const left = j?.status === 'Queued' && j.notBefore ? Date.parse(j.notBefore) - this.now() : 0;

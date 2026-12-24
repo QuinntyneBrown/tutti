@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { httpResource } from '@angular/common/http';
-import { Button, RunScore, SegmentedControl, type RunScoreFigures } from '@tutti/components';
+import { Button, RunScore, SegmentedControl, formatSpan, type RunScoreFigures } from '@tutti/components';
 
 interface Score extends RunScoreFigures {
   drawnPauses: number;
   estimated?: boolean;
+  sleptMs?: number;
   estimatedRuns?: number;
   runs?: unknown[];
 }
@@ -25,6 +26,7 @@ export class WorkflowScore {
     { value: 7, label: '7 days' },
     { value: 30, label: '30 days' },
   ];
+  protected readonly span = formatSpan;
   private readonly path = computed(() =>
     this.runId()
       ? `/api/workflows/${encodeURIComponent(this.runId()!)}/score`

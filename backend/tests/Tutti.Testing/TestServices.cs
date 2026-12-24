@@ -24,6 +24,8 @@ public static class TestServices
         services.RemoveAll<IProcessEnvironment>().AddSingleton<FakeEnvironment>().AddSingleton<IProcessEnvironment>(sp => sp.GetRequiredService<FakeEnvironment>());
         services.RemoveAll<IDiskSpace>().AddSingleton<FakeDiskSpace>().AddSingleton<IDiskSpace>(sp => sp.GetRequiredService<FakeDiskSpace>());
         services.RemoveAll<ICpuSampler>().AddSingleton<FakeCpuSampler>().AddSingleton<ICpuSampler>(sp => sp.GetRequiredService<FakeCpuSampler>());
+        services.RemoveAll<ISleepBlocker>().AddSingleton<FakePower>().AddSingleton<ISleepBlocker>(sp => sp.GetRequiredService<FakePower>());
+        services.RemoveAll<IPowerSource>().AddSingleton<IPowerSource>(sp => sp.GetRequiredService<FakePower>());
         services.RemoveAll<INetworkInterfaces>().AddSingleton<FakeNetworkInterfaces>().AddSingleton<INetworkInterfaces>(sp => sp.GetRequiredService<FakeNetworkInterfaces>());
         services.RemoveAll<INetworkEvents>().AddSingleton<FakeNetworkEvents>().AddSingleton<INetworkEvents>(sp => sp.GetRequiredService<FakeNetworkEvents>());
         services.RemoveAll<IHostResolver>().AddSingleton<FakeHostResolver>().AddSingleton<IHostResolver>(sp => sp.GetRequiredService<FakeHostResolver>());

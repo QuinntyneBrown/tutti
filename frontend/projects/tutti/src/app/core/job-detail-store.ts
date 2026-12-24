@@ -67,6 +67,8 @@ export interface JobDetail {
   waiting?: JobWaiting | null;
   /** The client's callback: its address, state and attempts, never its secret (L2-073). */
   callback?: JobCallback | null;
+  /** How long the computer slept while it ran this job (L2-280). */
+  sleptMs?: number;
   /** When a queued job may start its next attempt (L2-270). */
   notBefore?: string | null;
   /** How the previous attempt ended (L2-270). */

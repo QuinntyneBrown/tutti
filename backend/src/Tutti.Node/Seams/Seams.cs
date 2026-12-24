@@ -100,6 +100,23 @@ public interface ICpuSampler
     int? ReadPercent();
 }
 
+/// <summary>Keeps the computer from going to sleep when it is idle; the display may still turn off (L2-280).</summary>
+public interface ISleepBlocker
+{
+    /// <summary>Holds sleep until <see cref="Release"/>; calling it again is harmless. False when this computer can't.</summary>
+    bool Hold();
+
+    void Release();
+}
+
+/// <summary>Whether the computer runs on its battery, and the charge in percent when it has one.</summary>
+public readonly record struct PowerReading(bool OnBattery, int? Charge);
+
+public interface IPowerSource
+{
+    PowerReading Read();
+}
+
 /// <summary>The credential store could not read, write or delete a secret.</summary>
 public sealed class SecretStoreException(string message, Exception? inner = null) : Exception(message, inner);
 

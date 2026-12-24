@@ -67,6 +67,10 @@ public sealed record JobState
     public Guid? SupersededBy { get; init; }
     /// <summary>Why the job failed, from <see cref="FailureCauses"/> (L2-269).</summary>
     public string? Cause { get; init; }
+
+    /// <summary>How long the computers that ran this job slept during its attempts (L2-280).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public long SleptMs { get; init; }
     /// <summary>When a queued job may start its next attempt (L2-270); null when it may start now.</summary>
     public DateTimeOffset? NotBefore { get; init; }
     /// <summary>How the previous attempt ended (L2-270).</summary>
@@ -249,7 +253,7 @@ public static class JobReducer
             JobClaimed c when state.Status == JobStatus.Queued =>
                 state with { Status = JobStatus.Running, Node = c.Node, StartedAt = null, LastHeartbeatAt = at, NotBefore = null },
             JobStarted s when IsRunOf(state, s.Node) => state with { StartedAt = at, LastHeartbeatAt = at },
-            JobHeartbeat h when IsRunOf(state, h.Node) => state with { LastHeartbeatAt = at },
+            JobHeartbeat h when IsRunOf(state, h.Node) => state with { LastHeartbeatAt = at, SleptMs = state.SleptMs + h.SleptMs },
             JobCompleted c when IsRunOf(state, c.Node) => state with
             {
                 Status = c.Outcome == JobOutcome.Succeeded ? JobStatus.Succeeded : JobStatus.Failed,

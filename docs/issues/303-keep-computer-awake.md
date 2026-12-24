@@ -1,6 +1,6 @@
 # 303 — Keep the computer awake while work remains
 
-**Status:** Open · **Type:** Slice · **Journey:** J16 · **Effort:** 1 day
+**Status:** Completed · **Type:** Slice · **Journey:** J16 · **Effort:** 1 day
 
 ## Goal
 
@@ -8,12 +8,12 @@ A laptop left running overnight does not go to sleep in the middle of a workflow
 
 ## Requirements
 
-- To be added (L2-NNN)
+- [L2-280](../specs/L2.md#l2-280-staying-awake-while-work-remains) — Staying awake while work remains
 - [L2-041](../specs/L2.md#l2-041-background-service-lifecycle) — Background service lifecycle
 
 ## Design
 
-- [Service lifecycle](../detailed-designs/service/lifecycle/README.md) — to be updated
+- [Service lifecycle](../detailed-designs/service/lifecycle/README.md)
 
 ## Acceptance criteria
 
@@ -27,14 +27,14 @@ A laptop left running overnight does not go to sleep in the middle of a workflow
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI)
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI)
+- [x] 4. HTML mocks match the design (UI)
+- [x] 5. Design system updated (UI) — N/A — Settings uses the existing setting row and number field
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
@@ -45,3 +45,11 @@ What the code does today, read at `484e950` (0.1.215):
 - No sleep assertion exists in the node or the installers (no `caffeinate`, `SetThreadExecutionState` or `systemd-inhibit`).
 - The originating computer matters most. It alone advances the workflow, processes generated tasks and runs schedules (`WorkflowScheduler`), so a run stops progressing past those points while it sleeps, even if peers are awake.
 - Closing a laptop lid can still force sleep. Say so in Settings.
+
+## Result
+
+Shipped as [L2-280](../specs/L2.md#l2-280-staying-awake-while-work-remains).
+
+- Magic Patterns: [Unattended runs · 291](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=pdbjPRvVXwXFV5JLTj5nuF), states settings-awake, settings-awake-off and score-slept.
+- The choices, the battery readers, the gap and the helper commands are tested. The holds themselves were **not** tried on a real Mac, Windows or Linux desktop here. On a Mac, check with `pmset -g assertions` while a job runs. On Windows use `powercfg /requests`, and on Linux `systemd-inhibit --list`.
+- A run whose only queued job no computer can take still counts as active and keeps the computer awake, within the battery limit.

@@ -25,6 +25,8 @@ export interface NodeInfo {
   accepting?: boolean;
   /** Current CPU utilization percentage (0–100), or null when unavailable (L2-039 AC6). */
   cpu?: number | null;
+  /** Whether idle sleep is held now, and for what (L2-280); `reason` says why not while there is work. */
+  awake?: { held: boolean; jobs: number; workflows: number; reason?: string | null; charge?: number | null };
   /** The installed build, from the repository's VERSION file (L2-058). */
   version?: string;
 }

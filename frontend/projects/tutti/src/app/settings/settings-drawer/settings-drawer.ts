@@ -28,6 +28,7 @@ import {
   InlineMessage,
   InstallApp,
   JoinCode,
+  NumberField,
   SegmentedControl,
   SettingRow,
   TagInput,
@@ -94,6 +95,7 @@ const NOT_INSTALLED: Record<string, string> = {
     DescriptionList,
     Fact,
     JoinCode,
+    NumberField,
     InlineMessage,
     InstallApp,
     Button,
@@ -132,6 +134,18 @@ export class SettingsDrawer {
   protected readonly kinds = signal<readonly string[]>([...JOB_KINDS]);
   protected readonly labels = signal<readonly string[]>([]);
   protected readonly agents = signal<AgentForm[]>([]);
+
+  protected readonly stayAwake = signal(true);
+  protected readonly stayAwakeAbove = signal<number | null>(30);
+  private power = { stayAwake: true, stayAwakeAbove: 30 };
+  /** What holds sleep now, or why nothing does while there is work (L2-280). */
+  protected readonly awake = computed(() => {
+    const awake = this.node.node()?.awake;
+    if (awake?.held) return `Holding sleep now for ${holders(awake)}. The display can still turn off.`;
+    if (awake?.reason === 'battery') return `Not holding sleep. The battery is at ${awake.charge} %.`;
+    if (awake?.reason === 'unavailable') return 'This computer doesn’t let Tutti hold sleep.';
+    return '';
+  });
 
   protected readonly busy = signal(false);
   /** False until GET /api/node/settings answers; Save is held back so defaults never overwrite real settings. */
@@ -275,6 +289,10 @@ export class SettingsDrawer {
     const owner = this.githubOwner().trim();
     if (!validOwner(owner)) errors.githubOwner = 'Enter a valid GitHub username.';
     if (!name || name.length > 64) errors.name = 'Use 1 to 64 characters.';
+    const above = this.stayAwakeAbove();
+    if (this.stayAwake() && (above === null || !Number.isInteger(above) || above < 5 || above > 100)) {
+      errors.stayAwakeAbove = 'Enter a whole number from 5 to 100.';
+    }
     const agents = this.agents().map((a) => {
       if (!a.timeoutEnabled) {
         return { name: a.name, defaultModel: a.model.trim() || null, timeoutSeconds: null };
@@ -301,6 +319,8 @@ export class SettingsDrawer {
       labels: [...this.labels()],
       agents,
       agentPriority: agents.map((a) => a.name),
+      ...(this.stayAwake() === this.power.stayAwake ? {} : { stayAwake: this.stayAwake() }),
+      ...(!this.stayAwake() || above === this.power.stayAwakeAbove ? {} : { stayAwakeAbove: above }),
     };
     this.http.put<NodeSettings>('/api/node/settings', body).subscribe({
       next: () => {
@@ -378,6 +398,9 @@ export class SettingsDrawer {
     this.slots.set(settings.slots);
     this.kinds.set(this.kindOptions.filter((k) => settings.kinds.includes(k)));
     this.labels.set([...settings.labels]);
+    this.power = { stayAwake: settings.stayAwake ?? true, stayAwakeAbove: settings.stayAwakeAbove ?? 30 };
+    this.stayAwake.set(this.power.stayAwake);
+    this.stayAwakeAbove.set(this.power.stayAwakeAbove);
     this.agents.update((rows) =>
       mergeAgents(
         settings.agents.map((a) => ({
@@ -398,6 +421,14 @@ export class SettingsDrawer {
       { injector: this.injector },
     );
   }
+}
+
+/** "1 running job", "2 workflows" or both. */
+function holders({ jobs, workflows }: { jobs: number; workflows: number }): string {
+  const parts = [];
+  if (jobs) parts.push(jobs === 1 ? '1 running job' : `${jobs} running jobs`);
+  if (workflows) parts.push(workflows === 1 ? '1 workflow' : `${workflows} workflows`);
+  return parts.join(' and ');
 }
 
 /** Agent rows for every configured and every probed agent, keeping edits already made. */

@@ -111,6 +111,23 @@
       </tutti-drawer-section>
     }
 
+    <tutti-drawer-section heading="Power" ruled>
+      <tutti-setting-row
+        title="Stay awake while work remains"
+        help="Closing a laptop’s lid can still make it sleep."
+        [disabled]="busy()"
+        [(checked)]="stayAwake"
+      />
+      @if (stayAwake()) {
+        <tutti-form-field label="On battery, only above (%)" [error]="errors().stayAwakeAbove ?? ''">
+          <tutti-number-field [(value)]="stayAwakeAbove" />
+        </tutti-form-field>
+        @if (awake(); as text) {
+          <p class="settings__factory-note" role="status">{{ text }}</p>
+        }
+      }
+    </tutti-drawer-section>
+
     <tutti-drawer-section heading="Factory" ruled>
       @if (member() && factory(); as f) {
         <dl tutti-description-list narrow>

@@ -9,11 +9,18 @@ namespace Tutti.Node.Workflows;
 /// started before interventions were recorded, so its count is only what the ledger still shows.
 /// </summary>
 public sealed record RunScore(Guid RunId, string Title, DateTimeOffset StartedAt, bool Finished, int JobsCompleted, long ElapsedMs, long AgentMs,
-    long WaitingMs, int Interventions, double? JobsPerIntervention, int DrawnPauses, IReadOnlyDictionary<string, int> Causes, bool Estimated);
+    long WaitingMs, int Interventions, double? JobsPerIntervention, int DrawnPauses, IReadOnlyDictionary<string, int> Causes, bool Estimated)
+{
+    /// <summary>How long this computer slept during the run (L2-280).</summary>
+    public long SleptMs { get; init; }
+}
 
 /// <summary>The same figures over every run started in a period on this computer (L2-269 AC4).</summary>
 public sealed record PeriodScore(int Days, DateTimeOffset From, DateTimeOffset To, int JobsCompleted, long ElapsedMs, long AgentMs, long WaitingMs,
-    int Interventions, double? JobsPerIntervention, int DrawnPauses, IReadOnlyDictionary<string, int> Causes, int EstimatedRuns, IReadOnlyList<RunScore> Runs);
+    int Interventions, double? JobsPerIntervention, int DrawnPauses, IReadOnlyDictionary<string, int> Causes, int EstimatedRuns, IReadOnlyList<RunScore> Runs)
+{
+    public long SleptMs { get; init; }
+}
 
 /// <summary>Works the scores out from the ledger and the recorded interventions; it stores nothing of its own.</summary>
 public sealed class WorkflowScores(NodeDatabase database, WorkflowStore runs, LedgerStore jobs, TimeProvider time)
@@ -31,7 +38,7 @@ public sealed class WorkflowScores(NodeDatabase database, WorkflowStore runs, Le
         return new(days, from, to, completed, scores.Sum(s => s.ElapsedMs), scores.Sum(s => s.AgentMs), scores.Sum(s => s.WaitingMs), counted,
             PerIntervention(completed, counted), scores.Sum(s => s.DrawnPauses),
             scores.SelectMany(s => s.Causes).GroupBy(c => c.Key).ToDictionary(g => g.Key, g => g.Sum(c => c.Value)),
-            scores.Count(s => s.Estimated), scores);
+            scores.Count(s => s.Estimated), scores) { SleptMs = Slept(from.ToUnixTimeMilliseconds(), to.ToUnixTimeMilliseconds()) };
     }
 
     private static double? PerIntervention(int completed, int interventions) =>
@@ -77,8 +84,16 @@ public sealed class WorkflowScores(NodeDatabase database, WorkflowStore runs, Le
         var interventions = Count($"run_id IN ({names}) AND kind <> 'drawn-pause'");
         return new(run.Id, run.Definition.Title, run.CreatedAt, finished, completed, elapsed, worked.Sum(w => w.To - w.From), elapsed - busy,
             interventions, PerIntervention(completed, interventions), Count($"run_id IN ({names}) AND kind = 'drawn-pause'"), causes,
-            Convert.ToInt64(Scalar($"SELECT scored FROM workflow_runs WHERE id = '{run.Id}';")) == 0);
+            Convert.ToInt64(Scalar($"SELECT scored FROM workflow_runs WHERE id = '{run.Id}';")) == 0)
+        {
+            SleptMs = Slept(started, started + elapsed),
+        };
     }
+
+    /// <summary>How much of the window this computer slept through.</summary>
+    private long Slept(long from, long to) => Convert.ToInt64(Scalar($"""
+        SELECT COALESCE(SUM(MIN(ended, {to}) - MAX(started, {from})), 0) FROM sleep_gaps WHERE ended > {from} AND started < {to};
+        """));
 
     /// <summary>The time covered by at least one interval, inside the window.</summary>
     private static long Union(List<(long From, long To)> intervals, long from, long to)

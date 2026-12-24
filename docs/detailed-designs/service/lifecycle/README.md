@@ -23,11 +23,28 @@ Tutti runs in the background for each user, started by the operating system's se
 - **A crash** — nothing above runs. The jobs stay `Running` on this node. Start-up recovery requeues them when the node is back (L2-026), and the lease monitor requeues them sooner if peers see the node go silent (L2-025).
 - **Tests** — `TestNode` sets a grace of 0, so disposing a node stops it at once. `TestNode.KillAsync()` calls `NodeShutdown.Abandon()` before disposing, so the stop behaves like a crash, as the start-up recovery tests need.
 
+### Staying awake
+
+`StayAwake` looks every 15 s at the running jobs and the workflows of this computer that still have work ([L2-280](../../../specs/L2.md#l2-280-staying-awake-while-work-remains)). It holds idle sleep through `ISleepBlocker` and publishes the `node` scope when the state changes. `GET /api/node` gives it as `awake`.
+
+| System | Hold | Why nothing is left after a crash |
+| --- | --- | --- |
+| macOS | `caffeinate -i -w <pid>` | It exits with the node's process |
+| Linux | `systemd-inhibit --what=idle … tail --pid=<pid>` | `tail` exits with the node's process, and the inhibitor ends with it |
+| Windows | `SetThreadExecutionState` on a thread that stays alive | Windows drops a thread's request with the thread |
+
+Nothing blocks a sleep the owner asks for, so Linux takes only an `idle` lock, not `sleep`. A Linux without logind refuses it. Settings then says the computer can't hold sleep.
+
+A look that comes more than 75 s late means the computer slept. The gap goes into `sleep_gaps`, which the scores read. Each running job gets a `JobHeartbeat` with `sleptMs`, so every computer sees it, and older peers ignore the field.
+
+![Hold sleep while work remains](diagrams/sequence-awake.png)
+
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |
 | --- | --- | --- |
 | [`L2-041`](../../../specs/L2.md#l2-041-background-service-lifecycle) | [`L1-013`](../../../specs/L1.md#l1-013-node-runtime-and-hosting) | AC2: when the grace period ends, the agent is stopped, the job requeued and the process exits with code 0. AC3 covers the single instance lock. AC4 closes live updates before the worker finishes or requeues its jobs. |
+| [L2-280](../../../specs/L2.md#l2-280-staying-awake-while-work-remains) | [L1-032](../../../specs/L1.md#l1-032-unattended-workflows) | Idle sleep is held while there is work here, and a sleep that happened anyway is recorded. |
 
 ## Diagrams
 
