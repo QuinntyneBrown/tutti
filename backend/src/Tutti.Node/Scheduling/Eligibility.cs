@@ -141,7 +141,7 @@ public static class Waiting
     /// <summary>"a", "a and b", "a, b and c".</summary>
     private static string List(IReadOnlyList<string> capabilities)
     {
-        var items = capabilities.Select(c => c.StartsWith(Settings.JobAccess.Folder, StringComparison.Ordinal) ? "the folder " + c[Settings.JobAccess.Folder.Length..] : c).ToArray();
+        var items = capabilities.Select(Settings.JobAccess.Describe).ToArray();
         return items.Length == 1 ? items[0] : $"{string.Join(", ", items.Take(items.Length - 1))} and {items[^1]}";
     }
 }

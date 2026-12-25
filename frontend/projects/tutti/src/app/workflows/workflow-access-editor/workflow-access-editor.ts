@@ -1,13 +1,21 @@
 import { httpResource } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { Checkbox } from '@tutti/components';
-import { OFFERED_ACCESS_URL, accessKey, type OfferedAccess } from '../../core/job-access';
+import {
+  OFFERED_ACCESS_URL,
+  accessKey,
+  type OfferedAccess,
+  type OfferedName,
+} from '../../core/job-access';
 import type { WorkflowAccess } from '../workflow';
 
 type Kind = keyof WorkflowAccess;
-const KINDS: readonly { kind: Kind; label: string }[] = [{ kind: 'folders', label: 'Folder' }];
+const KINDS: readonly { kind: Kind; label: string }[] = [
+  { kind: 'folders', label: 'Folder' },
+  { kind: 'signIns', label: 'Sign-in' },
+];
 
-/** What a step asks for by name (L2-288), from what the computers online offer. A name nobody offers stays, and says so. */
+/** What a step asks for by name (L2-288, L2-289), from what the computers online offer. A name nobody offers stays, and says so. */
 @Component({
   selector: 'app-workflow-access-editor',
   imports: [Checkbox],
@@ -17,12 +25,17 @@ const KINDS: readonly { kind: Kind; label: string }[] = [{ kind: 'folders', labe
 })
 export class WorkflowAccessEditor {
   readonly access = input<WorkflowAccess>();
+  /** The saved workflow, if it is one: a sign-in is only for those that Settings allow. */
+  readonly workflow = input<string | null>();
   readonly busy = input(false);
   /** A run shows only what its step asked for. */
   readonly fixed = input(false);
   readonly changed = output<WorkflowAccess | undefined>();
 
-  protected readonly offered = httpResource<OfferedAccess>(() => OFFERED_ACCESS_URL);
+  protected readonly offered = httpResource<OfferedAccess>(() => ({
+    url: OFFERED_ACCESS_URL,
+    ...(this.workflow() && { params: { workflow: this.workflow()! } }),
+  }));
   protected readonly rows = computed(() => {
     const offered = this.offered.hasValue() ? this.offered.value() : undefined;
     return KINDS.flatMap(({ kind, label }) => {
@@ -35,7 +48,10 @@ export class WorkflowAccessEditor {
           name: n.name,
           on: chosen.some((c) => accessKey(c) === accessKey(n.name)),
           text: `${label}: ${n.name}`,
-          note: 'On ' + n.computers.join(', '),
+          note:
+            kind === 'signIns' && !this.fixed()
+              ? this.permission(n)
+              : 'On ' + n.computers.join(', '),
         })),
         ...missing.map((name) => ({
           kind,
@@ -48,9 +64,17 @@ export class WorkflowAccessEditor {
     });
   });
 
+  private permission(offered: OfferedName): string {
+    if (!this.workflow()) return 'Save the workflow, then allow it in Settings, under Job access.';
+    return this.offered.value()?.allowed?.includes(accessKey(offered.name))
+      ? 'On ' + offered.computers.join(', ')
+      : 'Not allowed for this workflow. Change it in Settings, under Job access.';
+  }
+
   protected toggle(kind: Kind, name: string, on: boolean): void {
     const rest = (this.access()?.[kind] ?? []).filter((n) => accessKey(n) !== accessKey(name));
-    const next: WorkflowAccess = { ...this.access(), [kind]: on ? [...rest, name] : rest };
+    const { folders, signIns } = this.access() ?? {};
+    const next: WorkflowAccess = { folders, signIns, [kind]: on ? [...rest, name] : rest };
     for (const { kind } of KINDS) if (!next[kind]?.length) delete next[kind];
     this.changed.emit(Object.keys(next).length ? next : undefined);
   }

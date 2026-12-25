@@ -32,6 +32,16 @@ public sealed class WorkflowTemplates(NodeDatabase database, CurrentFactory fact
         return items;
     }
 
+    /// <summary>Marks steps that ask for a sign-in with the saved workflow that they are part of, or refuses (L2-289 AC3).</summary>
+    public WorkflowDefinition Mark(WorkflowDefinition definition) =>
+        !WorkflowSignIns.Asks(definition) ? WorkflowSignIns.Mark(definition, null)
+        : WorkflowSignIns.Mark(definition, Find(definition));
+
+    /// <summary>The saved workflow with these steps.</summary>
+    public Guid Find(WorkflowDefinition definition) =>
+        List().Select(t => Get(t.Id)).FirstOrDefault(t => t is not null && WorkflowSignIns.Same(t.Definition, definition))?.Id
+        ?? throw new WorkflowException("Save this workflow first. Only a saved workflow, without unsaved changes, can use a sign-in.");
+
     public WorkflowTemplate? Get(Guid id)
     {
         using var connection = database.Open();
@@ -55,6 +65,7 @@ public sealed class WorkflowTemplates(NodeDatabase database, CurrentFactory fact
         var member = factory.Membership ?? throw new WorkflowException("Join a factory first.", conflict: true);
         if (template.Id == Guid.Empty || template.Definition is null || template.Revision < 0)
             throw new WorkflowException("Check the template ID, definition and revision.");
+        template = template with { Definition = WorkflowSignIns.Mark(template.Definition, null) };
         template.Definition.Plan();
         WorkflowParameters.Validate(template.Definition);
         var json = JsonSerializer.Serialize(template.Definition, WorkflowDefinition.Json);

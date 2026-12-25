@@ -11,12 +11,16 @@ namespace Tutti.Node.Settings;
 public static partial class JobAccess
 {
     public const string Folder = "folder:";
+    /// <summary>"sign-in:studio" says that a computer has it, "sign-in:studio:1a2b3c4d" that this workflow may use it (L2-289).</summary>
+    public const string SignIn = "sign-in:";
+    /// <summary>Stands where the workflow would be, for steps that aren't part of a saved one.</summary>
+    public const string Unsaved = "unsaved";
     public const int MaxName = 40;
     /// <summary>Of each kind, on one computer.</summary>
     public const int MaxNames = 16;
 
     /// <summary>What only the owner may ask for: a client can't choose it (L2-288 AC2).</summary>
-    public static readonly string[] Prefixes = [Folder];
+    public static readonly string[] Prefixes = [Folder, SignIn];
 
     [GeneratedRegex(@"\A[A-Za-z0-9](?:[A-Za-z0-9 ._-]{0,38}[A-Za-z0-9])?\z")]
     private static partial Regex Name();
@@ -37,6 +41,17 @@ public static partial class JobAccess
 
     public static string Variable(string prefix, string name) => prefix + Key(name).Replace('-', '_').ToUpperInvariant();
 
+    public static string WorkflowKey(Guid template) =>
+        Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(template.ToByteArray()))[..8];
+
+    /// <summary>A capability in words, for the owner.</summary>
+    public static string Describe(string capability) =>
+        capability.StartsWith(Folder, StringComparison.Ordinal) ? "the folder " + capability[Folder.Length..]
+        : !capability.StartsWith(SignIn, StringComparison.Ordinal) ? capability
+        : capability[SignIn.Length..].Split(':') is [var name, var workflow]
+            ? $"the sign-in {name}, " + (workflow == Unsaved ? "for a saved workflow" : "allowed for this workflow")
+            : "the sign-in " + capability[SignIn.Length..];
+
     public static bool Restricted(string capability) => Prefixes.Any(p => capability.StartsWith(p, StringComparison.Ordinal));
 
     /// <summary>The names of one kind that a job asked for, as keys.</summary>
@@ -54,7 +69,7 @@ public sealed record JobFolder(string Name, string Path, bool Write)
 public sealed class JobFolderException(string message) : Exception(message);
 
 /// <summary>The folders this computer offers to jobs (L2-288). They stay in its own database.</summary>
-public sealed class JobFolders(NodeDatabase database, IAppDataPaths paths, IDiskSpace disk, Redactor redactor)
+public sealed class JobFolders(NodeDatabase database, IAppDataPaths paths, IDiskSpace disk, Redactor redactor, AccessRoom room)
 {
     /// <summary>What a copy leaves free on the drive.</summary>
     private const long Reserve = 1L << 30;
@@ -77,6 +92,7 @@ public sealed class JobFolders(NodeDatabase database, IAppDataPaths paths, IDisk
         var folders = new List<JobFolder>();
         while (reader.Read()) folders.Add(new(reader.GetString(0), reader.GetString(1), reader.GetBoolean(2)));
         redactor.CoverPaths(folders.Select(f => (f.Path, $"[folder {f.Name}]")));
+        room.Use(JobAccess.Folder, folders.Select(f => JobAccess.Folder + f.Key));
         return folders;
     }
 
@@ -89,6 +105,7 @@ public sealed class JobFolders(NodeDatabase database, IAppDataPaths paths, IDisk
             var others = All.Where(f => f.Key != key && f.Key != (replaces is null ? null : JobAccess.Key(replaces))).ToArray();
             if (others.Length >= JobAccess.MaxNames) throw new JobFolderException($"Use at most {JobAccess.MaxNames} folders.");
             if (replaces is not null && JobAccess.Key(replaces) != key && All.Any(f => f.Key == key)) throw new JobFolderException("Another folder has this name.");
+            if (!room.Fits(JobAccess.Folder, others.Select(f => f.Key).Append(key).Select(k => JobAccess.Folder + k))) throw new JobFolderException(AccessRoom.Full);
             var real = Check(path);
             if (others.FirstOrDefault(f => Within(real, f.Path) || Within(f.Path, real)) is { } other)
                 throw new JobFolderException($"This folder and {other.Name} overlap.");

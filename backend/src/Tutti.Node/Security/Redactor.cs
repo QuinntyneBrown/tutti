@@ -1,3 +1,5 @@
+using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Options;
 using Tutti.Node.Seams;
@@ -26,6 +28,28 @@ public sealed partial class Redactor(IProcessEnvironment environment)
     private static partial Regex SecretName();
 
     private volatile string[]? _values;
+
+    private readonly Lock _gate = new();
+    private volatile string[] _covered = [];
+
+    /// <summary>
+    /// Values to hide whatever their variables are called (L2-289), also as JSON, a URL or base64 writes them. They stay
+    /// hidden until Tutti restarts.
+    /// </summary>
+    public void CoverValues(IEnumerable<string> values)
+    {
+        lock (_gate)
+            _covered = [.. values.SelectMany(Forms).Concat(_covered).Distinct().OrderByDescending(v => v.Length)];
+
+        static IEnumerable<string> Forms(string value) =>
+        [
+            value, value.Trim(), JsonSerializer.Serialize(value)[1..^1], JsonSerializer.Serialize(value, Relaxed)[1..^1],
+            Uri.EscapeDataString(value), System.Net.WebUtility.UrlEncode(value), System.Net.WebUtility.HtmlEncode(value),
+            Convert.ToBase64String(Encoding.UTF8.GetBytes(value)),
+        ];
+    }
+
+    private static readonly JsonSerializerOptions Relaxed = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     private volatile (Regex Path, string Mask)[] _paths = [];
 
@@ -61,7 +85,7 @@ public sealed partial class Redactor(IProcessEnvironment environment)
     {
         if (string.IsNullOrEmpty(text)) return text;
         if (_values is null) Refresh();
-        foreach (var value in _values!)
+        foreach (var value in _covered.Concat(_values!))
             if (text.Contains(value, StringComparison.Ordinal)) text = text.Replace(value, Mask, StringComparison.Ordinal);
         return MaskPaths(KnownTokens().Replace(text, Mask));
     }

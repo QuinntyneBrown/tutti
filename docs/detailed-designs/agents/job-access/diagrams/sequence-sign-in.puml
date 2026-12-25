@@ -1,0 +1,33 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor Owner
+participant WorkflowService
+participant WorkflowTemplates
+participant JobWorker
+participant JobInputs
+participant SignIns
+database "Credential store" as Store
+participant Redactor
+participant Agent
+
+Owner -> SignIns : Save values and allowed workflows
+SignIns -> Store : Values (L2-289 AC1)
+Owner -> WorkflowService : Start a run
+WorkflowService -> WorkflowTemplates : Which saved workflow has these steps?
+WorkflowTemplates --> WorkflowService : Its ID, or refuse (AC3)
+WorkflowService -> JobWorker : Job needs sign-in:studio:1a2b3c4d
+note right : Only a computer that allows\nthis workflow has it (AC2)
+JobWorker -> JobInputs : Prepare
+JobInputs -> SignIns : Open for this job
+SignIns -> Store : Read
+SignIns -> Redactor : Hide these values (AC4)
+SignIns -> SignIns : Note the job and the time (AC5)
+SignIns --> JobInputs : Values
+JobWorker -> Agent : Variables of this attempt
+Agent --> JobWorker : Output
+JobWorker -> Redactor : Redact
+@enduml

@@ -22,6 +22,8 @@ public sealed record ScheduleRequest(string StartAt, int? EverySeconds = null, s
             throw new WorkflowException(parsed.Errors.First().Value[0]);
         if (parsed.Callback is not null || draft.DependsOn.Count != 0 || draft.DedupKey is not null)
             throw new WorkflowException("Schedule a standalone job without dependencies, callbacks or a deduplication key.");
+        if (draft.RequiredCapabilities.Any(c => c.StartsWith(Settings.JobAccess.SignIn, StringComparison.Ordinal)))
+            throw new WorkflowException("Only a step of a saved workflow can use a sign-in.");
         return draft;
     }
 

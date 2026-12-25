@@ -27,6 +27,7 @@ public sealed class JobWorker(
     IAgentRunner runner,
     IJobInputs inputs,
     JobFolders folders,
+    SignIns signIns,
     OutputLog output,
     Security.Redactor redactor,
     NodeSettingsStore settings,
@@ -207,6 +208,7 @@ public sealed class JobWorker(
         store.JobChanged += OnJobChanged;
         settings.Changed += OnSettingsChanged;
         folders.Changed += Wake;
+        signIns.Changed += Wake;
         agents.Changed += Wake;
         try
         {
@@ -226,6 +228,7 @@ public sealed class JobWorker(
             store.JobChanged -= OnJobChanged;
             settings.Changed -= OnSettingsChanged;
             folders.Changed -= Wake;
+            signIns.Changed -= Wake;
             agents.Changed -= Wake;
         }
     }

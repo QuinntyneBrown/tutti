@@ -29,13 +29,14 @@ public sealed record PendingWork(Guid Id, long Deadline, Guid? LastId, ScheduleR
     }
 }
 
-public sealed class WorkSchedules(NodeDatabase database, CurrentFactory factory, TimeProvider time)
+public sealed class WorkSchedules(NodeDatabase database, CurrentFactory factory, WorkflowTemplates templates, TimeProvider time)
 {
     public ScheduleSummary Create(ScheduleRequest request)
     {
         var member = factory.Membership ?? throw new WorkflowException("Join a factory first.", true);
         var start = request.Start();
         var title = request.Validate();
+        if (request.Definition is { } steps) request = request with { Definition = templates.Mark(steps) }; // L2-289
         var kind = request.Job is null ? "workflow" : "job";
         var id = Guid.NewGuid();
         using var connection = database.Open();

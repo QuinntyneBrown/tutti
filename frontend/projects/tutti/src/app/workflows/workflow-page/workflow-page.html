@@ -750,6 +750,7 @@
           @if (!isPause && !isNested) {
             <app-workflow-access-editor
               [access]="c.access"
+              [workflow]="templateId"
               [busy]="busy()"
               [fixed]="!!run()"
               (changed)="edit({ access: $event })"

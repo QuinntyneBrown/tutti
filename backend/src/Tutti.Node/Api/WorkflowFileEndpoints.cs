@@ -91,6 +91,7 @@ internal static class WorkflowFileEndpoints
     private static IResult Download(WorkflowDefinition definition)
     {
         Validate(definition);
+        definition = WorkflowSignIns.Mark(definition, null);
         var file = new WorkflowFile(Format, Version, definition);
         var bytes = JsonSerializer.SerializeToUtf8Bytes(file, FileJson);
         if (bytes.Length > WorkflowEndpoints.BodyLimit)

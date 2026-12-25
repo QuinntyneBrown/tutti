@@ -117,6 +117,7 @@ export function decisionProblem(decision: WorkflowDecision | undefined): string 
 /** What a step asks for by name (L2-288). */
 export interface WorkflowAccess {
   folders?: string[];
+  signIns?: string[];
 }
 export interface WorkflowCard {
   access?: WorkflowAccess;

@@ -1,7 +1,23 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, inject, model, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  model,
+  output,
+  signal,
+} from '@angular/core';
 import type { Observable } from 'rxjs';
-import { Button, Dialog, DialogFooter, FormField, InlineMessage, Select, TextField } from '@tutti/components';
+import {
+  Button,
+  Dialog,
+  DialogFooter,
+  FormField,
+  InlineMessage,
+  Select,
+  TextField,
+} from '@tutti/components';
 import { JOB_ACCESS_URL, type JobFolder } from '../../core/job-access';
 
 /** Adds, changes or removes a folder that jobs may use (L2-288). The node checks the folder. */
@@ -83,8 +99,14 @@ export class FolderDialog {
       },
       error: (e: HttpErrorResponse) => {
         this.busy.set(false);
-        const errors = e.status === 400 ? (e.error?.errors as Record<string, string[]> | undefined) : undefined;
-        if (errors) this.errors.set(Object.fromEntries(Object.entries(errors).map(([field, messages]) => [field, messages[0]])));
+        const errors =
+          e.status === 400 ? (e.error?.errors as Record<string, string[]> | undefined) : undefined;
+        if (errors)
+          this.errors.set(
+            Object.fromEntries(
+              Object.entries(errors).map(([field, messages]) => [field, messages[0]]),
+            ),
+          );
         else this.failure.set('Couldn’t save the folder. Try again.');
       },
     });

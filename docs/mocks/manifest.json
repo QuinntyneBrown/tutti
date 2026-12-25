@@ -1031,13 +1031,16 @@
         "access-folder",
         "access-folder-error",
         "step-access",
-        "job-waiting"
+        "job-waiting",
+        "access-sign-in",
+        "access-sign-in-change"
       ],
       "requirements": [
         "L2-285",
         "L2-286",
         "L2-287",
-        "L2-288"
+        "L2-288",
+        "L2-289"
       ]
     }
   ]

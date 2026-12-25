@@ -11,7 +11,14 @@
             <p class="access-panel__name">{{ row.name }}</p>
             <p class="access-panel__detail">{{ row.detail }}</p>
           </div>
-          <button tutti-button variant="secondary" [attr.aria-label]="'Edit ' + row.name" (click)="edit.emit(row.name)">Edit</button>
+          <button
+            tutti-button
+            variant="secondary"
+            [attr.aria-label]="'Edit ' + row.name"
+            (click)="edit.emit(row.name)"
+          >
+            Edit
+          </button>
         </li>
       }
     </ul>

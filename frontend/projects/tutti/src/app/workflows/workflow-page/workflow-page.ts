@@ -43,6 +43,7 @@ import { WorkflowLimitsPanel } from '../workflow-limits/workflow-limits';
 import { WorkflowNotices } from '../workflow-notices/workflow-notices';
 import { WorkflowScore } from '../workflow-score/workflow-score';
 import { WorkflowLoopStatus } from '../workflow-loop-status/workflow-loop-status';
+import { capabilityName } from '../../core/job-access';
 import { WorkflowAccessEditor } from '../workflow-access-editor/workflow-access-editor';
 import { WorkflowDecisionEditor } from '../workflow-decision-editor/workflow-decision-editor';
 import { WorkflowDecisions } from '../workflow-decisions/workflow-decisions';
@@ -179,7 +180,7 @@ export class WorkflowPage {
   private readonly confirmation = inject(WorkflowConfirmation);
   private runId = this.route.paramMap.get('id');
   private readonly copyId = this.route.queryParamMap.get('from');
-  private readonly templateId = this.route.queryParamMap.get('template');
+  protected readonly templateId = this.route.queryParamMap.get('template');
   private readonly pending = new Map<Action, { body: Submission; source: string }>();
   private refresh?: ReturnType<typeof setTimeout>;
   private intervalTimer?: ReturnType<typeof setTimeout>;
@@ -584,14 +585,25 @@ export class WorkflowPage {
         repository: c.repository?.url.trim() ? c.repository : undefined,
       }));
       const data = await firstValueFrom(
-        this.http.post<NonNullable<ReturnType<typeof this.preview>>>('/api/diagnostics/preview', {
-          cards,
-          title: this.title() || 'Draft',
-          localOnly: this.localOnly() || undefined,
-          requiredAgent: this.requiredAgent(),
-        }),
+        this.http.post<NonNullable<ReturnType<typeof this.preview>>>(
+          '/api/diagnostics/preview' +
+            (this.templateId ? '?workflow=' + encodeURIComponent(this.templateId) : ''),
+          {
+            cards,
+            title: this.title() || 'Draft',
+            localOnly: this.localOnly() || undefined,
+            requiredAgent: this.requiredAgent(),
+          },
+        ),
       );
-      if (revision === this.previewRevision) this.preview.set(data);
+      if (revision === this.previewRevision)
+        this.preview.set({
+          ...data,
+          cards: data.cards.map((c) => ({
+            ...c,
+            matrix: c.matrix.map((m) => ({ ...m, missing: m.missing.map(capabilityName) })),
+          })),
+        });
     } catch (e) {
       if (revision === this.previewRevision)
         this.previewError.set(

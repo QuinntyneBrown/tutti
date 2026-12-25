@@ -138,7 +138,10 @@ public static class NodeApp
         builder.Services.AddSingleton(RedactingLoggerFactory.Create);
         // L2-024, L2-022: the owner's settings and the capabilities the node advertises.
         builder.Services.AddSingleton<Tutti.Node.Settings.NodeSettingsStore>();
+        builder.Services.AddSingleton<Tutti.Node.Settings.AccessRoom>();
         builder.Services.AddSingleton<Tutti.Node.Settings.JobFolders>(); // L2-288
+        builder.Services.AddSingleton<Tutti.Node.Settings.SignIns>(); // L2-289
+        builder.Services.AddHostedService<Tutti.Node.Settings.SignInStartup>();
         builder.Services.AddSingleton<Tutti.Node.Settings.NodeCapabilities>();
         builder.Services.AddSingleton<Tutti.Node.Scheduling.UnrunnableJobs>();
         builder.Services.AddSingleton<IJobInputs, JobInputs>(); // L2-287

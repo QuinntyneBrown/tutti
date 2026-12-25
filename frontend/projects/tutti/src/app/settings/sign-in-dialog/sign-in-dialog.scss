@@ -1,0 +1,44 @@
+.sign-in-dialog {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+
+  &__intro {
+    margin: 0;
+    color: var(--color-fg-muted);
+    font: var(--text-body-sm);
+  }
+
+  &__value {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    align-items: end;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
+  &__workflows {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  &__legend {
+    margin: 0 0 var(--space-2);
+    padding: 0;
+    font: var(--text-label);
+  }
+
+  &__uses {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    overflow-wrap: anywhere;
+    font: var(--text-body-sm);
+    list-style: none;
+  }
+}

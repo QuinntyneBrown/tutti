@@ -25,7 +25,7 @@ public interface IJobInputs
 /// Puts the files that earlier steps published in a read-only folder beside the job's checkout (L2-287). Every attempt
 /// gets a fresh copy, so an earlier attempt cannot have changed it.
 /// </summary>
-internal sealed class JobInputs(LedgerStore ledger, ArtifactTransfers transfers, PeerTable peers, Settings.JobFolders folders, TimeProvider time, ILogger<JobInputs> logger) : IJobInputs
+internal sealed class JobInputs(LedgerStore ledger, ArtifactTransfers transfers, PeerTable peers, Settings.JobFolders folders, Settings.SignIns signIns, TimeProvider time, ILogger<JobInputs> logger) : IJobInputs
 {
     public const string EnvironmentVariable = "TUTTI_INPUT_DIR";
 
@@ -54,6 +54,7 @@ internal sealed class JobInputs(LedgerStore ledger, ArtifactTransfers transfers,
         var text = new StringBuilder();
         if (await FoldersAsync(job, workspace, environment, text, doing, ct) is { } missing) return new(missing);
         if (await FilesAsync(job, workspace, environment, text, doing, ct) is { } failed) return new(failed);
+        if (await SignInsAsync(job, environment, text, ct) is { } refused) return new(refused);
         return new(environment, text.ToString());
     }
 
@@ -89,6 +90,27 @@ internal sealed class JobInputs(LedgerStore ledger, ArtifactTransfers transfers,
                 logger.LogWarning(ex, "Job {JobId}: the folder {Folder} can't be used", job.JobId, folder.Name);
                 return $"The folder {folder.Name} can't be used. {(ex is Settings.JobFolderException ? ex.Message : "Its files can't be read or copied.")}";
             }
+        }
+        text.Append('\n');
+        return null;
+    }
+
+    /// <summary>L2-289: the values of the sign-ins that the job asked for, as variables of this attempt only.</summary>
+    private async Task<string?> SignInsAsync(JobState job, Dictionary<string, string?> environment, StringBuilder text, CancellationToken ct)
+    {
+        var asked = Settings.JobAccess.Asked(job.Draft, Settings.JobAccess.SignIn).ToArray();
+        if (asked.Length == 0) return null;
+        text.Append("You may sign in with these accounts. Their values are in environment variables. Use the variables by name. Never print a value or write it to an answer, a file or a commit, and use it only for the app it is for.\n");
+        foreach (var name in asked)
+        {
+            try
+            {
+                var (signIn, values) = await signIns.OpenAsync(name, job, ct);
+                foreach (var (variable, value) in values)
+                    if (!environment.TryAdd(variable, value)) return $"Two sign-ins of this job have the variable {variable}. Rename one in Settings.";
+                text.Append($"- \"{signIn.Name}\": {string.Join(", ", values.Keys)}\n");
+            }
+            catch (Settings.SignInException ex) { return ex.Message; }
         }
         text.Append('\n');
         return null;

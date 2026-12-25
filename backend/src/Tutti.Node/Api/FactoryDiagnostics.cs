@@ -290,10 +290,10 @@ public static class DiagnosticsEndpoints
         owner.MapGet("/export", (RecoveryHistory history) => Results.Ok(history.Export()));
         owner.MapPost("/recheck", (FactoryDiagnostics report, CancellationToken ct) => report.Check(false, ct));
         owner.MapPost("/repair", (FactoryDiagnostics report, CancellationToken ct) => report.Check(true, ct));
-        owner.MapPost("/preview", (HttpContext context, FactoryDiagnostics report) =>
+        owner.MapPost("/preview", (HttpContext context, FactoryDiagnostics report, Guid? workflow) =>
             WorkflowEndpoints.Read<Workflows.WorkflowDefinition>(context, body =>
             {
-                try { return Results.Ok(report.Preview(body)); }
+                try { return Results.Ok(report.Preview(Workflows.WorkflowSignIns.Mark(body, workflow))); }
                 catch (Workflows.WorkflowException ex) { return Results.Problem(statusCode: 400, title: ex.Message); }
             }));
         owner.MapPost("/verify", (HttpContext context, FactoryDiagnostics report, LocalLedger local) =>

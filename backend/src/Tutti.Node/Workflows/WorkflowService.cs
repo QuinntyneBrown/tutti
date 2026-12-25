@@ -13,7 +13,7 @@ public sealed record WorkflowOrigin(Func<WorkflowRun?> Known, Action<Microsoft.D
 
 /// <summary>Coordinates owner actions and scheduled runs on this node (L2-090, L2-092, L2-093).</summary>
 public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules schedules, WorkflowNotifications notifications, LocalLedger ledger,
-    WorkflowTasks tasks, PauseDecisions decisions, WorkSchedules work, LedgerStore jobsStore, WorkflowBudgets budgets, Interventions interventions, CurrentFactory factory, TimeProvider time, ILogger<WorkflowService> logger)
+    WorkflowTemplates templates, WorkflowTasks tasks, PauseDecisions decisions, WorkSchedules work, LedgerStore jobsStore, WorkflowBudgets budgets, Interventions interventions, CurrentFactory factory, TimeProvider time, ILogger<WorkflowService> logger)
 {
     private readonly Lock _gate = new();
     private long _lastProgressCheck = -1;
@@ -37,11 +37,14 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
             if (origin?.Known() is { } known) return known;
             if (store.Get(request.Id) is { } existing)
             {
-                if (JsonSerializer.Serialize(existing.Definition) != JsonSerializer.Serialize(definition) ||
+                if (!WorkflowSignIns.Same(existing.Definition, definition) ||
                     JsonSerializer.Serialize(existing.Source) != JsonSerializer.Serialize(source))
                     throw new WorkflowException("This run ID was already used for another workflow.", conflict: true);
                 return existing;
             }
+            // L2-289 AC3: only a saved workflow can use a sign-in, and its jobs say which one that is.
+            definition = WorkflowSignIns.Mark(definition, WorkflowSignIns.Asks(request.Definition) ? templates.Find(request.Definition) : null);
+            plan = definition.Plan();
             // L2-269 AC2: starting a failed workflow again is the owner's work on the earlier run.
             if (origin is null && interventions.FailedRunOf(definition) is { } failed && store.Get(failed)?.Status is "Failed" or "Cancelled")
                 interventions.Record(InterventionKinds.Restart, runId: failed);

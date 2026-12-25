@@ -1,3 +1,4 @@
+import { capabilityName } from './job-access';
 import type { ActivityItem, ComputerRow, JobRow, OutputLineTone, Priority } from '@tutti/components';
 import type { JobStatus, JobSummary } from './jobs-store';
 import type { NodeInfo } from './node-info';
@@ -100,7 +101,7 @@ export const UNRUNNABLE_AFTER_MS = 10_000;
 /** What a queued job needs that no online computer has, once it has waited 10 s; otherwise null. */
 export function unrunnableNeeds(job: Pick<JobSummary, 'status' | 'createdAt' | 'missingCapabilities'>, now: number): string | null {
   if (job.status !== 'Queued' || !job.missingCapabilities?.length) return null;
-  return now - Date.parse(job.createdAt) >= UNRUNNABLE_AFTER_MS ? job.missingCapabilities.join(', ') : null;
+  return now - Date.parse(job.createdAt) >= UNRUNNABLE_AFTER_MS ? job.missingCapabilities.map(capabilityName).join(', ') : null;
 }
 
 /**

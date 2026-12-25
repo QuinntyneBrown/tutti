@@ -1,0 +1,125 @@
+<tutti-dialog [(open)]="open" [heading]="was()?.name ?? 'Add sign-in'" [busy]="busy()">
+  <form
+    id="sign-in-form"
+    class="sign-in-dialog"
+    novalidate
+    autocomplete="off"
+    (submit)="submit($event)"
+  >
+    <p class="sign-in-dialog__intro">
+      Kept in this computer’s credential store. Values are never shown again. Use an account with
+      the least access that works: an agent can do whatever the account can.
+    </p>
+    <tutti-form-field label="Name" [error]="errors()['name'] ?? ''">
+      <tutti-text-field [(value)]="name" [maxlength]="40" autocomplete="off" />
+    </tutti-form-field>
+    @for (row of rows(); track row.id) {
+      <div class="sign-in-dialog__value">
+        <tutti-form-field label="Variable">
+          <tutti-text-field
+            mono
+            autocomplete="off"
+            placeholder="STUDIO_PASSWORD"
+            [value]="row.variable"
+            [maxlength]="64"
+            (valueChange)="edit(row.id, { variable: $event, saved: false })"
+          />
+        </tutti-form-field>
+        <tutti-form-field label="Value">
+          <tutti-text-field
+            type="password"
+            autocomplete="new-password"
+            [value]="row.value"
+            [placeholder]="row.saved ? 'Saved. Type to replace.' : ''"
+            (valueChange)="edit(row.id, { value: $event })"
+          />
+        </tutti-form-field>
+        @if (rows().length > 1) {
+          <button
+            tutti-button
+            type="button"
+            variant="ghost"
+            [attr.aria-label]="'Remove ' + (row.variable || 'this value')"
+            (click)="drop(row.id)"
+          >
+            Remove
+          </button>
+        }
+      </div>
+    }
+    <div>
+      <button
+        tutti-button
+        type="button"
+        variant="secondary"
+        [disabled]="rows().length >= 8"
+        (click)="add()"
+      >
+        Add value
+      </button>
+    </div>
+    <p class="sign-in-dialog__intro">
+      Every value is hidden from what jobs write, so leave out common words. Put a plain user name
+      in the prompt.
+    </p>
+    @if (errors()['values']) {
+      <tutti-inline-message tone="danger">{{ errors()['values'] }}</tutti-inline-message>
+    }
+    <fieldset class="sign-in-dialog__workflows">
+      <legend class="sign-in-dialog__legend">Workflows that may use it</legend>
+      @for (workflow of workflows(); track workflow.key) {
+        <tutti-checkbox
+          [checked]="allowed().has(workflow.key)"
+          (checkedChange)="allow(workflow.key, $event)"
+          >{{ workflow.title }}</tutti-checkbox
+        >
+      } @empty {
+        <p class="sign-in-dialog__intro">No saved workflows yet. Save one, then allow it here.</p>
+      }
+      @if (errors()['workflows']) {
+        <tutti-inline-message tone="danger">{{ errors()['workflows'] }}</tutti-inline-message>
+      }
+    </fieldset>
+    @if (was()) {
+      <section aria-labelledby="sign-in-uses">
+        <h3 class="sign-in-dialog__legend" id="sign-in-uses">Used by</h3>
+        <ul class="sign-in-dialog__uses">
+          @for (use of uses(); track use.id) {
+            <li>
+              <a class="link" [routerLink]="use.link">{{ use.text }}</a>
+            </li>
+          } @empty {
+            <li>No job yet.</li>
+          }
+        </ul>
+      </section>
+    }
+    @if (failure()) {
+      <tutti-inline-message tone="danger">{{ failure() }}</tutti-inline-message>
+    }
+  </form>
+  @if (was()) {
+    <button tutti-button tuttiDialogFooter variant="ghost" [disabled]="busy()" (click)="remove()">
+      Delete
+    </button>
+  }
+  <button
+    tutti-button
+    tuttiDialogFooter
+    variant="secondary"
+    [disabled]="busy()"
+    (click)="open.set(false)"
+  >
+    Cancel
+  </button>
+  <button
+    tutti-button
+    tuttiDialogFooter
+    variant="primary"
+    type="submit"
+    form="sign-in-form"
+    [busy]="busy()"
+  >
+    Save
+  </button>
+</tutti-dialog>

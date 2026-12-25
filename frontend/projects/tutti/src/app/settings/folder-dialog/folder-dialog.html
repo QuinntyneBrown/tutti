@@ -1,4 +1,9 @@
-<tutti-dialog [(open)]="open" [heading]="was() ? 'Change folder' : 'Add folder'" size="sm" [busy]="busy()">
+<tutti-dialog
+  [(open)]="open"
+  [heading]="was() ? 'Change folder' : 'Add folder'"
+  size="sm"
+  [busy]="busy()"
+>
   <form id="folder-form" class="folder-dialog" novalidate (submit)="submit($event)">
     <p class="folder-dialog__intro">Jobs see its name. Only their agent gets the path.</p>
     <tutti-form-field label="Name" [error]="errors()['name'] ?? ''">
@@ -15,10 +20,27 @@
     }
   </form>
   @if (was()) {
-    <button tutti-button tuttiDialogFooter variant="ghost" [disabled]="busy()" (click)="remove()">Remove</button>
+    <button tutti-button tuttiDialogFooter variant="ghost" [disabled]="busy()" (click)="remove()">
+      Remove
+    </button>
   }
-  <button tutti-button tuttiDialogFooter variant="secondary" [disabled]="busy()" (click)="open.set(false)">Cancel</button>
-  <button tutti-button tuttiDialogFooter variant="primary" type="submit" form="folder-form" [busy]="busy()">
+  <button
+    tutti-button
+    tuttiDialogFooter
+    variant="secondary"
+    [disabled]="busy()"
+    (click)="open.set(false)"
+  >
+    Cancel
+  </button>
+  <button
+    tutti-button
+    tuttiDialogFooter
+    variant="primary"
+    type="submit"
+    form="folder-form"
+    [busy]="busy()"
+  >
     {{ was() ? 'Save' : 'Add folder' }}
   </button>
 </tutti-dialog>

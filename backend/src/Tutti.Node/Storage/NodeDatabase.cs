@@ -351,6 +351,24 @@ public sealed class NodeDatabase(IAppDataPaths paths) : IDisposable
             writable INTEGER NOT NULL
         );
         """,
+        // L2-289. Sign-ins without their values, and which jobs got them.
+        """
+        CREATE TABLE sign_ins (
+            id TEXT PRIMARY KEY,
+            key TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL,
+            variables TEXT NOT NULL,
+            workflows TEXT NOT NULL
+        );
+        CREATE TABLE sign_in_uses (
+            sign_in TEXT NOT NULL,
+            job_id TEXT NOT NULL,
+            title TEXT NOT NULL,
+            workflow TEXT NOT NULL,
+            at INTEGER NOT NULL
+        );
+        CREATE INDEX sign_in_uses_by_sign_in ON sign_in_uses (sign_in);
+        """,
     ];
 
     public SqliteConnection Open()
