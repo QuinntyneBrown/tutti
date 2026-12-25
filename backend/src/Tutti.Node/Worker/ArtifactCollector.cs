@@ -48,6 +48,8 @@ internal static class ArtifactCollector
             input.ReadExactly(content);
             if (input.ReadByte() != -1) throw new InvalidDataException("An artifact changed while it was being saved.");
             var text = Encoding.UTF8.GetString(content);
+            if (redactor.MaskPaths(text) != text)
+                throw new InvalidDataException("An artifact has the path of a folder on this computer. Use file names, or the folder's name, instead.");
             if (redactor.Redact(text) != text) throw new InvalidDataException("An artifact contains a credential.");
             remaining -= content.Length;
             files.Add(new(ArtifactInfo.Describe(Guid.NewGuid(), name, content), content));

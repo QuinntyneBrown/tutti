@@ -26,6 +26,7 @@ public sealed class JobWorker(
     Verification verification,
     IAgentRunner runner,
     IJobInputs inputs,
+    JobFolders folders,
     OutputLog output,
     Security.Redactor redactor,
     NodeSettingsStore settings,
@@ -114,8 +115,19 @@ public sealed class JobWorker(
 
     private bool Eligible(JobState job, NodeSettings current, IReadOnlyList<string> mine) =>
         current.AcceptsKind(job.Draft.Kind) && Scheduling.Eligibility.Missing(job.Draft, mine).Count == 0 &&
-        ProfileFor(job) is not null;
+        ProfileFor(job) is not null && MayUse(job);
 
+    /// <summary>L2-288: a client can't have asked for a folder, and only one job at a time writes to one.</summary>
+    private bool MayUse(JobState job)
+    {
+        if (!job.Draft.RequiredCapabilities.Any(JobAccess.Restricted)) return true;
+        if (job.Client is not null) return false;
+        var writes = JobAccess.Asked(job.Draft, JobAccess.Folder).Where(key => folders.All.Any(f => f.Key == key && f.Write)).ToHashSet();
+        if (writes.Count == 0) return true;
+        Guid[] busy;
+        lock (_gate) busy = [.. _running.Keys.Concat(_claiming.Keys).Where(id => id != job.JobId)];
+        return !busy.Any(id => store.GetJob(id) is { } other && JobAccess.Asked(other.Draft, JobAccess.Folder).Any(writes.Contains));
+    }
 
     /// <summary>Concurrent job slots, from the node settings (L2-024).</summary>
     public int Slots => settings.Current.Slots;
@@ -194,6 +206,7 @@ public sealed class JobWorker(
         _ready = true;
         store.JobChanged += OnJobChanged;
         settings.Changed += OnSettingsChanged;
+        folders.Changed += Wake;
         agents.Changed += Wake;
         try
         {
@@ -212,6 +225,7 @@ public sealed class JobWorker(
             _ready = false;
             store.JobChanged -= OnJobChanged;
             settings.Changed -= OnSettingsChanged;
+            folders.Changed -= Wake;
             agents.Changed -= Wake;
         }
     }
@@ -504,6 +518,7 @@ public sealed class JobWorker(
         output.Begin(job.JobId); // L2-038: live subscribers get lines until End
         using var beating = CancellationTokenSource.CreateLinkedTokenSource(runToken);
         var heartbeat = HeartbeatAsync(job.JobId, nodeId, beating.Token); // L2-025: from the claim, so a long clone keeps the lease
+        string? place = null;
         try
         {
             var verifying = job.Draft.RequiredCapabilities.Contains($"verify:{nodeId:N}");
@@ -554,6 +569,7 @@ public sealed class JobWorker(
                 return;
             }
 
+            place = workspace.Path;
             if (publish && job.Draft.Repository is not null &&
                 await jobWorkspaces.CheckPublicationAsync(workspace.Path!, runToken) is { } blocker)
             {
@@ -603,7 +619,7 @@ public sealed class JobWorker(
                 [JobOutputReader.EnvironmentVariable] = outputFile,
                 [ArtifactCollector.EnvironmentVariable] = artifactDir,
             };
-            if (given.Folder is not null) environment[JobInputs.EnvironmentVariable] = given.Folder;
+            foreach (var (key, value) in given.Environment) environment[key] = value;
             if (publish)
             {
                 foreach (var (key, value) in jobWorkspaces.GitEnvironment) environment[key] = value;
@@ -843,6 +859,7 @@ public sealed class JobWorker(
         {
             beating.Cancel();
             try { await heartbeat; } catch (OperationCanceledException) { }
+            if (place is not null) inputs.Release(place);
             _activities.TryRemove(job.JobId, out _);
             output.End(job.JobId);
             lock (_gate)

@@ -1,0 +1,31 @@
+<tutti-settings-layout
+  [sections]="sections"
+  current="job-access"
+  [factoryName]="factoryName()"
+  backHref="/jobs"
+  brandHref="/jobs"
+  (navigate)="go($event)"
+  (back)="back($event)"
+>
+  <div class="job-access">
+    @if (access.error()) {
+      <tutti-inline-message tone="danger">
+        Couldn’t load job access.
+        <button tutti-button variant="secondary" size="sm" (click)="access.reload()">Try again</button>
+      </tutti-inline-message>
+    } @else if (!access.hasValue()) {
+      <div role="status" aria-label="Loading job access"><tutti-skeleton /></div>
+    } @else {
+      <p class="job-access__intro">What jobs on this computer may use, if their step asks for it.</p>
+      <app-access-panel
+        heading="Local folders"
+        empty="No folders. Jobs see only their own."
+        addLabel="Add folder"
+        [rows]="folders()"
+        (add)="openFolder()"
+        (edit)="openFolder($event)"
+      />
+    }
+  </div>
+</tutti-settings-layout>
+<app-folder-dialog (changed)="access.reload()" />

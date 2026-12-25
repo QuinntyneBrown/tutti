@@ -55,6 +55,9 @@ export async function renderApp(url: string, options: RenderOptions = {}) {
     else r.flush({ status: 404, title: 'Not in a factory' }, { status: 404, statusText: 'Not Found' });
   }
   await navigated;
+  await tick();
+  // The step editor asks what the computers offer (L2-288); the page isn't stable until it knows.
+  http.match('/api/workflows/access').forEach((r) => r.flush({ folders: [] }));
   await fixture.whenStable();
   const el = fixture.nativeElement as HTMLElement;
 

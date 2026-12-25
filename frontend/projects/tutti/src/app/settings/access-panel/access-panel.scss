@@ -1,0 +1,51 @@
+.access-panel {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+
+  &__head,
+  &__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
+  &__heading {
+    margin: 0;
+    font: var(--text-label);
+  }
+
+  &__list {
+    display: grid;
+    gap: var(--space-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font: var(--text-body-sm);
+  }
+
+  &__name,
+  &__detail,
+  &__empty {
+    margin: 0;
+  }
+
+  &__name {
+    font: var(--text-label);
+  }
+
+  &__empty {
+    color: var(--color-fg-muted);
+    font: var(--text-body-sm);
+  }
+}

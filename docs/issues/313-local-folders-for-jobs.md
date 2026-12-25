@@ -1,6 +1,6 @@
 # 313 — Let a job use a chosen folder on its computer
 
-**Status:** Open · **Type:** Slice · **Journey:** J24 · **Effort:** 3 days
+**Status:** Completed · **Type:** Slice · **Journey:** J24 · **Effort:** 3 days
 
 ## Goal
 
@@ -8,7 +8,7 @@ A job can work on large files already on a computer, such as a shoot of 1,000 JP
 
 ## Requirements
 
-- To be added (L2-NNN)
+- [L2-288](../specs/L2.md#l2-288-local-folders-for-jobs) — Local folders for jobs
 - [L2-096](../specs/L2.md#l2-096-publish-and-retain-job-artifacts) — Publish and retain job artifacts
 - [L2-098](../specs/L2.md#l2-098-upload-and-download-workflows) — Upload and download workflows
 - [L2-090](../specs/L2.md#l2-090-visual-workflows) — Visual workflows
@@ -16,7 +16,7 @@ A job can work on large files already on a computer, such as a shoot of 1,000 JP
 
 ## Design
 
-- [Run a workflow](../detailed-designs/workflows/run-workflow/README.md) — to be updated
+- [Job access](../detailed-designs/agents/job-access/README.md)
 
 ## Acceptance criteria
 
@@ -32,14 +32,14 @@ A job can work on large files already on a computer, such as a shoot of 1,000 JP
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI)
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI) — [Business app workflows · 309](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=bxubt9FttUzqhBHyx4bvKa)
+- [x] 4. HTML mocks match the design (UI)
+- [x] 5. Design system updated (UI) — N/A, the pages use existing components and tokens
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 

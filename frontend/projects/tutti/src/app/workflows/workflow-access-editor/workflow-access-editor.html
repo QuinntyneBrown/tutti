@@ -1,0 +1,23 @@
+@if (!fixed() || rows().length) {
+  <fieldset class="access-editor">
+    <legend class="access-editor__legend">Access</legend>
+    @for (row of rows(); track row.kind + row.name) {
+      <tutti-checkbox
+        [checked]="row.on"
+        [description]="row.note"
+        [disabled]="busy() || fixed()"
+        (checkedChange)="toggle(row.kind, row.name, $event)"
+        >{{ row.text }}</tutti-checkbox
+      >
+    }
+    <p class="access-editor__help">
+      @if (offered.error()) {
+        Couldn’t load what your computers offer.
+      } @else if (rows().length) {
+        Only a computer that has all of these can take the job.
+      } @else {
+        Nothing is offered yet. Add folders in Settings, under Job access.
+      }
+    </p>
+  </fieldset>
+}

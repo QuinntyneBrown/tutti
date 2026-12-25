@@ -27,6 +27,27 @@ public sealed partial class Redactor(IProcessEnvironment environment)
 
     private volatile string[]? _values;
 
+    private volatile (Regex Path, string Mask)[] _paths = [];
+
+    /// <summary>Folders whose place on this computer is private (L2-288), in every way that output writes a path.</summary>
+    public void CoverPaths(IEnumerable<(string Path, string Mask)> paths) => _paths = [.. paths.OrderByDescending(p => p.Path.Length).Select(p =>
+        (new Regex(Written(p.Path), RegexOptions.CultureInvariant | (OperatingSystem.IsLinux() ? RegexOptions.None : RegexOptions.IgnoreCase)), p.Mask))];
+
+    // One separator can be /, \ or an escaped \, and Git Bash writes D:\ as /d/.
+    private static string Written(string path)
+    {
+        const string separator = @"(?:/|\\+)";
+        var parts = path.Split(['/', '\\']);
+        var first = parts[0].Length == 2 && parts[0][1] == ':' ? $"(?:{parts[0][0]}:|(?<![A-Za-z0-9])/{parts[0][0]})" : Regex.Escape(parts[0]);
+        return first + string.Concat(parts.Skip(1).Select(p => separator + Regex.Escape(p))) + @"(?![\p{L}\p{N}_-])";
+    }
+
+    public string MaskPaths(string text)
+    {
+        foreach (var (path, mask) in _paths) text = path.Replace(text, _ => mask);
+        return text;
+    }
+
     /// <summary>Reads the secret-looking environment values again.</summary>
     public void Refresh() =>
         _values = environment.All()
@@ -42,7 +63,7 @@ public sealed partial class Redactor(IProcessEnvironment environment)
         if (_values is null) Refresh();
         foreach (var value in _values!)
             if (text.Contains(value, StringComparison.Ordinal)) text = text.Replace(value, Mask, StringComparison.Ordinal);
-        return KnownTokens().Replace(text, Mask);
+        return MaskPaths(KnownTokens().Replace(text, Mask));
     }
 
     public string? RedactOrNull(string? text) => text is null ? null : Redact(text);

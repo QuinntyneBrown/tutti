@@ -39,7 +39,7 @@ public sealed class WorkspaceProvider(IAppDataPaths paths) : IWorkspaceProvider
     {
         var path = PathFor(jobId);
         if (Directory.Exists(path)) ForceDelete(path);
-        if (Directory.Exists(Worker.JobInputs.PathFor(path))) ForceDelete(Worker.JobInputs.PathFor(path));
+        foreach (var beside in Worker.JobInputs.Beside(path).ToArray()) ForceDelete(beside);
         File.Delete(path + ".json"); // CheckoutRecord
         if (Directory.Exists(Root))
             foreach (var saved in Directory.EnumerateDirectories(Root, $"{jobId:N}.attempt-*"))

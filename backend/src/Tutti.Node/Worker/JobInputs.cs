@@ -6,20 +6,26 @@ using Tutti.Node.Workspaces;
 
 namespace Tutti.Node.Worker;
 
-/// <summary>The input folder of a job, what to tell its agent about it, or why it could not be filled.</summary>
-public sealed record PreparedInputs(string? Folder = null, string Text = "", string? Error = null);
+/// <summary>The variables that a job gets, what to tell its agent about them, or why something was missing.</summary>
+public sealed record PreparedInputs(IReadOnlyDictionary<string, string?> Environment, string Text = "", string? Error = null)
+{
+    public PreparedInputs(string error) : this(new Dictionary<string, string?>(), Error: error) { }
+}
 
 public interface IJobInputs
 {
     /// <param name="doing">Told what is being fetched, for the job's page.</param>
     Task<PreparedInputs> PrepareAsync(JobState job, string workspace, Action<string> doing, CancellationToken ct);
+
+    /// <summary>Deletes what only this attempt needed.</summary>
+    void Release(string workspace);
 }
 
 /// <summary>
 /// Puts the files that earlier steps published in a read-only folder beside the job's checkout (L2-287). Every attempt
 /// gets a fresh copy, so an earlier attempt cannot have changed it.
 /// </summary>
-internal sealed class JobInputs(LedgerStore ledger, ArtifactTransfers transfers, PeerTable peers, TimeProvider time, ILogger<JobInputs> logger) : IJobInputs
+internal sealed class JobInputs(LedgerStore ledger, ArtifactTransfers transfers, PeerTable peers, Settings.JobFolders folders, TimeProvider time, ILogger<JobInputs> logger) : IJobInputs
 {
     public const string EnvironmentVariable = "TUTTI_INPUT_DIR";
 
@@ -31,13 +37,72 @@ internal sealed class JobInputs(LedgerStore ledger, ArtifactTransfers transfers,
 
     public static string PathFor(string workspace) => workspace + ".inputs";
 
+    private static string CopiesFor(string workspace) => workspace + ".folders";
+
+    /// <summary>The folders beside a checkout that belong to its job.</summary>
+    public static IEnumerable<string> Beside(string workspace) => new[] { PathFor(workspace), CopiesFor(workspace) }.Where(Directory.Exists);
+
+    public void Release(string workspace)
+    {
+        try { if (Directory.Exists(CopiesFor(workspace))) WorkspaceProvider.ForceDelete(CopiesFor(workspace)); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { logger.LogWarning(ex, "Could not delete a copy of a folder"); }
+    }
+
     public async Task<PreparedInputs> PrepareAsync(JobState job, string workspace, Action<string> doing, CancellationToken ct)
+    {
+        var environment = new Dictionary<string, string?>();
+        var text = new StringBuilder();
+        if (await FoldersAsync(job, workspace, environment, text, doing, ct) is { } missing) return new(missing);
+        if (await FilesAsync(job, workspace, environment, text, doing, ct) is { } failed) return new(failed);
+        return new(environment, text.ToString());
+    }
+
+    /// <summary>L2-288: the folders that the job asked for. The agent gets the path of one it may change, and a copy of any other.</summary>
+    private async Task<string?> FoldersAsync(JobState job, string workspace, Dictionary<string, string?> environment, StringBuilder text,
+        Action<string> doing, CancellationToken ct)
+    {
+        Release(workspace);
+        var asked = Settings.JobAccess.Asked(job.Draft, Settings.JobAccess.Folder).ToArray();
+        if (asked.Length == 0) return null;
+        text.Append("Besides your working directory, you may use these folders on this computer. Never write where they are in your answer, in published files or in commits: use the folder's name and the paths inside it.\n");
+        foreach (var key in asked)
+        {
+            if (folders.All.FirstOrDefault(f => f.Key == key) is not { } folder) return $"This computer no longer offers the folder {key}.";
+            try
+            {
+                var path = await Task.Run(() => folders.Open(folder), ct);
+                if (!folder.Write)
+                {
+                    doing($"Copying the folder {folder.Name}");
+                    var copy = Path.Combine(CopiesFor(workspace), key);
+                    await Task.Run(() => folders.Copy(path, copy, ct), ct);
+                    path = copy;
+                }
+                var variable = Settings.JobAccess.Variable("TUTTI_FOLDER_", key);
+                environment[variable] = path;
+                text.Append($"- \"{folder.Name}\": {path}, also in {variable}. ").Append(folder.Write
+                    ? "You may read and change it. These are the owner's own files, so delete or replace only what the task asks for.\n"
+                    : "This is a copy. Changes to it are lost when you finish.\n");
+            }
+            catch (Exception ex) when (ex is Settings.JobFolderException or IOException or UnauthorizedAccessException)
+            {
+                logger.LogWarning(ex, "Job {JobId}: the folder {Folder} can't be used", job.JobId, folder.Name);
+                return $"The folder {folder.Name} can't be used. {(ex is Settings.JobFolderException ? ex.Message : "Its files can't be read or copied.")}";
+            }
+        }
+        text.Append('\n');
+        return null;
+    }
+
+    private async Task<string?> FilesAsync(JobState job, string workspace, Dictionary<string, string?> environment, StringBuilder text,
+        Action<string> doing, CancellationToken ct)
     {
         var root = PathFor(workspace);
         if (Directory.Exists(root)) WorkspaceProvider.ForceDelete(root);
-        if (job.Draft.InputsFrom is not { Count: > 0 } sources) return new();
+        if (job.Draft.InputsFrom is not { Count: > 0 } sources) return null;
         Directory.CreateDirectory(root);
-        var text = new StringBuilder($"Files from earlier steps are in {root}, which is also in {EnvironmentVariable}. You may read them there. Do not change them; copy what you want to edit. One folder per step:\n");
+        text.Append($"Files from earlier steps are in {root}, which is also in {EnvironmentVariable}. You may read them there. Do not change them; copy what you want to edit. One folder per step:\n");
+        environment[EnvironmentVariable] = root;
         var number = 0;
         foreach (var id in sources)
         {
@@ -53,7 +118,7 @@ internal sealed class JobInputs(LedgerStore ledger, ArtifactTransfers transfers,
                 if (bytes is null || !ArtifactInfo.IsSafeName(file.Name))
                 {
                     WorkspaceProvider.ForceDelete(root);
-                    return new(Error: $"Couldn't get the file {file.Name} that step \"{title}\" published. {reason ?? "Its name is not safe."}");
+                    return $"Couldn't get the file {file.Name} that step \"{title}\" published. {reason ?? "Its name is not safe."}";
                 }
                 var path = Path.Combine(folder, file.Name);
                 await File.WriteAllBytesAsync(path, bytes, ct);
@@ -64,7 +129,8 @@ internal sealed class JobInputs(LedgerStore ledger, ArtifactTransfers transfers,
             text.Append($"- {name}: \"{title.ReplaceLineEndings(" ")}\"{(files.Count == 0 ? ", which published no files" : "")}\n");
         }
         if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(root, UnixFileMode.UserRead | UnixFileMode.UserExecute);
-        return new(root, text.Append('\n').ToString());
+        text.Append('\n');
+        return null;
     }
 
     private async Task<(byte[]? Bytes, string? Reason)> FetchAsync(JobState source, ArtifactInfo file, string title, Action<string> doing, CancellationToken ct)

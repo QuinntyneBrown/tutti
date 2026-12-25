@@ -114,7 +114,12 @@ export function decisionProblem(decision: WorkflowDecision | undefined): string 
   }
   return '';
 }
+/** What a step asks for by name (L2-288). */
+export interface WorkflowAccess {
+  folders?: string[];
+}
 export interface WorkflowCard {
+  access?: WorkflowAccess;
   decision?: WorkflowDecision;
   emailWhenPaused?: boolean;
   parameters?: WorkflowParameter[];

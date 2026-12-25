@@ -1023,12 +1023,21 @@
         "decide-error",
         "decided",
         "step-files",
-        "run-files"
+        "run-files",
+        "access",
+        "access-empty",
+        "access-loading",
+        "access-error",
+        "access-folder",
+        "access-folder-error",
+        "step-access",
+        "job-waiting"
       ],
       "requirements": [
         "L2-285",
         "L2-286",
-        "L2-287"
+        "L2-287",
+        "L2-288"
       ]
     }
   ]

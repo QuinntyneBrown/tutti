@@ -1,0 +1,21 @@
+<section class="access-panel" [attr.aria-labelledby]="id">
+  <div class="access-panel__head">
+    <h2 class="access-panel__heading" [id]="id">{{ heading() }}</h2>
+    <button tutti-button variant="secondary" (click)="add.emit()">{{ addLabel() }}</button>
+  </div>
+  @if (rows().length) {
+    <ul class="access-panel__list">
+      @for (row of rows(); track row.name) {
+        <li class="access-panel__row">
+          <div class="access-panel__text">
+            <p class="access-panel__name">{{ row.name }}</p>
+            <p class="access-panel__detail">{{ row.detail }}</p>
+          </div>
+          <button tutti-button variant="secondary" [attr.aria-label]="'Edit ' + row.name" (click)="edit.emit(row.name)">Edit</button>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="access-panel__empty">{{ empty() }}</p>
+  }
+</section>

@@ -1,0 +1,10 @@
+.folder-dialog {
+  display: grid;
+  gap: var(--space-4);
+
+  &__intro {
+    margin: 0;
+    color: var(--color-fg-muted);
+    font: var(--text-body-sm);
+  }
+}

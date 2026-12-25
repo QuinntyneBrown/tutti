@@ -1,0 +1,33 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor Owner
+participant JobAccessPage
+participant JobFolders
+participant NodeCapabilities
+participant JobWorker
+participant JobInputs
+participant Agent
+
+Owner -> JobAccessPage : Name a folder
+JobAccessPage -> JobFolders : PUT /api/node/access/folders/{name}
+JobFolders -> JobFolders : Check the real path and its links (L2-288 AC4)
+JobFolders -> NodeCapabilities : folder:<name> (AC2)
+note right : Peers see only the name
+JobWorker -> NodeCapabilities : Does this computer have what the job asks for?
+JobWorker -> JobWorker : Does another job write to it? (AC5)
+JobWorker -> JobInputs : Prepare
+JobInputs -> JobFolders : Check again
+alt Read and write
+  JobInputs --> JobWorker : The folder's path
+else Read only
+  JobInputs -> JobInputs : Copy it (AC7)
+  JobInputs --> JobWorker : The copy's path
+end
+JobWorker -> Agent : Path in the instructions and TUTTI_FOLDER_<NAME> (AC3)
+Agent --> JobWorker : Output
+JobWorker -> JobWorker : Replace the path with the folder's name
+@enduml

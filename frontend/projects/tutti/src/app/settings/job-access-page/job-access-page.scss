@@ -1,0 +1,11 @@
+.job-access {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+
+  &__intro {
+    margin: 0;
+    color: var(--color-fg-muted);
+    font: var(--text-body-sm);
+  }
+}

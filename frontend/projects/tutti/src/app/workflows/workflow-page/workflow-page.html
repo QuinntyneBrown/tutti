@@ -747,6 +747,14 @@
               />
             </tutti-form-field>
           }
+          @if (!isPause && !isNested) {
+            <app-workflow-access-editor
+              [access]="c.access"
+              [busy]="busy()"
+              [fixed]="!!run()"
+              (changed)="edit({ access: $event })"
+            />
+          }
           @if (run() ? c.after.length : others().length) {
             <fieldset class="workflow__deps">
               <legend>Runs after</legend>

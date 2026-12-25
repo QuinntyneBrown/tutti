@@ -15,11 +15,28 @@ public sealed record WorkflowCard(int Id, int X, int Y, string Title, string Pro
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkflowParameterValue[]? WorkflowValues = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? OnFailure = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkflowDecision? Decision = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int[]? FilesFrom = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int[]? FilesFrom = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkflowAccess? Access = null)
 {
     // What follows a step that failed (L2-276). Without a choice, or with "stop", its branch ends.
     [JsonIgnore] public bool Continues => OnFailure == "continue";
     [JsonIgnore] public bool Repairs => OnFailure == "repair";
+}
+
+/// <summary>What a step asks for by name (L2-288). Which computers have it is never part of a workflow.</summary>
+public sealed record WorkflowAccess([property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string[]? Folders = null)
+{
+    public const int MaxNames = 4;
+
+    internal IReadOnlyList<string> Capabilities(int card) => [.. Names(card, Folders, "folder", Settings.JobAccess.Folder)];
+
+    private static IEnumerable<string> Names(int card, string[]? names, string kind, string prefix)
+    {
+        if (names is null) return [];
+        if (names.Length > MaxNames) throw new WorkflowException($"Step {card} can use at most {MaxNames} {kind}s.");
+        if (names.FirstOrDefault(n => !Settings.JobAccess.IsName(n)) is { } wrong) throw new WorkflowException($"Step {card}: check the {kind} name \"{wrong}\".");
+        return names.Select(n => prefix + Settings.JobAccess.Key(n)).Distinct();
+    }
 }
 
 public sealed record WorkflowStep(WorkflowCard Card, JobDraft? Draft);
@@ -113,6 +130,8 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, Work
                 throw new WorkflowException($"Choose what happens when step {card.Id} fails.");
             if (card.FilesFrom is { } from && (card.Kind == "pause" || from.Distinct().Count() != from.Length || from.Except(card.After).Any()))
                 throw new WorkflowException($"Step {card.Id} can only get files from the steps it runs after.");
+            if (card is { Access: not null, Kind: "pause" or "workflow" })
+                throw new WorkflowException($"Only a job can use folders. Change step {card.Id}.");
             if (card.Decision is not null && card.Kind != "pause") throw new WorkflowException("Only a pause can ask for a decision.");
             if (card.Kind == "workflow")
             {
@@ -168,6 +187,8 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, Work
                 draft = draft with { TimeLimitSeconds = 300, MaxAttempts = 1 };
             if (publish)
                 draft = draft with { RequiredCapabilities = [.. draft.RequiredCapabilities, Scheduling.Eligibility.Git, Scheduling.Eligibility.Publish] };
+            if (card.Access is not null)
+                draft = draft with { RequiredCapabilities = [.. draft.RequiredCapabilities, .. card.Access.Capabilities(card.Id)] };
             var output = card.Generation is not null ? WorkflowTasks.OutputFor(draft.Prompt) :
                 publish ? GitHubCheckpoints.Evidence : null;
             plan.Add(new(card, draft with { Output = output }));

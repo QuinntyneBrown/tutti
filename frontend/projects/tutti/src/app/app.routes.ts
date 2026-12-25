@@ -51,6 +51,13 @@ export const routes: Routes = [
     loadComponent: () => import('./settings/clients-page/clients-page').then((m) => m.ClientsPage),
   },
   {
+    // The Job access section (L2-288): what jobs on this computer may use.
+    path: 'settings/job-access',
+    title: 'Job access · Settings · Tutti',
+    canActivate: [memberGuard],
+    loadComponent: () => import('./settings/job-access-page/job-access-page').then((m) => m.JobAccessPage),
+  },
+  {
     // The Network section (L2-076): the address client programs use, and who may connect.
     path: 'settings/network',
     title: 'Network · Settings · Tutti',

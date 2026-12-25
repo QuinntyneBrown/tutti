@@ -37,6 +37,8 @@ public static class JobEndpoints
                 if (validation.Draft!.RequiredCapabilities.Contains(Scheduling.Eligibility.Publish) &&
                     (client is not null || validation.Draft.Repository is null))
                     return Invalid(new Dictionary<string, string[]> { ["requiredCapabilities"] = ["Git publication requires an owner and a repository."] });
+                if (client is not null && validation.Draft.RequiredCapabilities.Any(Settings.JobAccess.Restricted))
+                    return Invalid(new Dictionary<string, string[]> { ["requiredCapabilities"] = ["Only the owner can let a job use a folder."] });
                 // L2-073: callbacks are for client programs; the app's own jobs have none.
                 if (validation.Callback is not null && client is null)
                     return Invalid(new Dictionary<string, string[]> { ["callback"] = ["Only client programs can ask for a callback."] });

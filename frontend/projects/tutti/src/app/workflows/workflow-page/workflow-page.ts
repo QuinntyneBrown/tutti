@@ -43,6 +43,7 @@ import { WorkflowLimitsPanel } from '../workflow-limits/workflow-limits';
 import { WorkflowNotices } from '../workflow-notices/workflow-notices';
 import { WorkflowScore } from '../workflow-score/workflow-score';
 import { WorkflowLoopStatus } from '../workflow-loop-status/workflow-loop-status';
+import { WorkflowAccessEditor } from '../workflow-access-editor/workflow-access-editor';
 import { WorkflowDecisionEditor } from '../workflow-decision-editor/workflow-decision-editor';
 import { WorkflowDecisions } from '../workflow-decisions/workflow-decisions';
 import { WorkflowPauseAction } from '../workflow-pause-action/workflow-pause-action';
@@ -150,6 +151,7 @@ type Submission = {
     WorkflowPickerDialog,
     WorkflowTemplates,
     WorkflowLoopStatus,
+    WorkflowAccessEditor,
     WorkflowDecisionEditor,
     WorkflowDecisions,
     WorkflowPauseAction,

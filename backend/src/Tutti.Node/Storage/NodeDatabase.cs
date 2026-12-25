@@ -342,6 +342,15 @@ public sealed class NodeDatabase(IAppDataPaths paths) : IDisposable
         ALTER TABLE workflow_pauses ADD COLUMN draft TEXT;
         ALTER TABLE workflow_runs ADD COLUMN inherited TEXT;
         """,
+        // L2-288. The folders that jobs may use, by name. The paths never leave this database.
+        """
+        CREATE TABLE job_folders (
+            key TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            path TEXT NOT NULL,
+            writable INTEGER NOT NULL
+        );
+        """,
     ];
 
     public SqliteConnection Open()
