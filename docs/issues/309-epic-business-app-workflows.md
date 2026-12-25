@@ -30,7 +30,7 @@ Already in place: workflows with dependencies ([164](164-epic-workflows.md)), pa
 - [x] [313 — Let a job use a chosen folder on its computer](313-local-folders-for-jobs.md) — 3 days
 - [x] [314 — Give chosen jobs a named sign-in](314-named-sign-ins-for-jobs.md) — 3 days
 - [x] [315 — Connect tool servers to chosen jobs](315-tool-servers-for-jobs.md) — 3 days
-- [ ] [316 — Share workflows for the 21 photographer journeys](316-studio-journey-templates.md) — 3 days
+- [x] [316 — Share workflows for the 21 photographer journeys](316-studio-journey-templates.md) — 3 days
 
 ## Done when
 

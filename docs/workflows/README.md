@@ -8,6 +8,7 @@ These files contain the reusable workflows saved in Tutti. Choose a file and sav
 | [Family Day Planning](family-day-planning.workflow.json) | 10 | `PostalCode` | Finds local activities, checks sources and publishes `family-day.json` as a job artifact. |
 | [Software Development](software-development.workflow.json) | 12 | `repoDisplayName` | Creates a GitHub repository from `QuinntyneBrown/bozza`, designs the application and queues implementation tasks. |
 | [Parallel Epics](parallel-epics.workflow.json) | 1 + implementation and review per issue + final check | `IssueDirectory` | Inspects open Markdown issues and queues independent work together after review. |
+| [Studio finished shoot](studio-finished-shoot.workflow.json) and 13 more | 1 to 11 | `StudioAddress` | Runs the web app of a [photography studio](#photography-studio), from setting up to deleting old photos. |
 
 ## Open a file
 
@@ -107,6 +108,63 @@ To leave a run alone overnight, also allow **First task list**, some **Extra cor
 The run survives a restart of the origin. The job and artifact history includes prior attempts. In the run API, `taskLists[].stage` tracks progress, `tasks[].check` records the step, attempt and outcome, and `history` retains issued jobs during review. An accepted review points to its implementation under `check.submission`. A worker reporting success alone does not certify the issue. Costs include a separate agent job for each review and any corrections. Runs use the worker’s configured timeout per job.
 
 The downloadable file includes the [planner source](parallel-epics.mjs). After editing it, run `node docs/workflows/parallel-epics.mjs` and `node --test tests/parallel-epics.test.mjs` from the repository root.
+
+## Photography studio
+
+These workflows run the web app of a photography studio. An agent works in the app with your sign-in. You decide at every point that matters.
+
+| # | Journey | File | You approve |
+|---:|---|---|---|
+| 1 | Sign in and recover account access | [Studio account access](studio-account-access.workflow.json) | Sending a recovery email |
+| 2 | Configure studio contact details | [Studio setup](studio-setup.workflow.json) | Every change |
+| 3 | Configure studios and travel base | [Studio setup](studio-setup.workflow.json) | Every change |
+| 4 | Manage photographers and schedules | [Studio setup](studio-setup.workflow.json) | Every change |
+| 5 | Manage studio equipment inventory | [Studio setup](studio-setup.workflow.json) | Every change |
+| 6 | Manage preferred vendors | [Studio setup](studio-setup.workflow.json) | Every change |
+| 7 | Configure quotation rates | [Studio prices](studio-prices.workflow.json) | Every price |
+| 8 | Configure quotation discount rules | [Studio prices](studio-prices.workflow.json) | Every price |
+| 9 | Configure print options and prices | [Studio prices](studio-prices.workflow.json) | Every price |
+| 10 | Manage marketing website content | [Studio website](studio-website.workflow.json) | Every text, and what goes live |
+| 11 | Publish package promotions | [Studio website](studio-website.workflow.json) | Every text, and what goes live |
+| 12 | Write and publish blog articles | [Studio blog article](studio-blog-article.workflow.json) | The text, before it is published |
+| 13 | Review contact inquiries | [Studio inbox](studio-inbox.workflow.json) | What is marked as reviewed |
+| 14 | Manage photography sessions | [Studio sessions](studio-sessions.workflow.json) | Every session |
+| 15 | Upload session photos | [Studio photo upload](studio-photo-upload.workflow.json) | Nothing. It only sends photos in |
+| 16 | Review session photos manually | [Studio photo review](studio-photo-review.workflow.json) | Which photos to use |
+| 17 | Get Azure AI photo suggestions | [Studio photo suggestions](studio-photo-suggestions.workflow.json) | Which photos to use |
+| 18 | Invite clients and assign session galleries | [Studio client gallery](studio-client-gallery.workflow.json) | Who is invited and who sees the photos |
+| 19 | Review client print requests | [Studio inbox](studio-inbox.workflow.json) | What is marked as reviewed |
+| 20 | Curate and publish public galleries | [Studio public gallery](studio-public-gallery.workflow.json) | Which photos are published |
+| 21 | Manage session photo retention | [Studio photo retention](studio-photo-retention.workflow.json) | The new date, or deleting. You also type the session’s name to delete |
+
+[Studio finished shoot](studio-finished-shoot.workflow.json) does 15, 16, 17, 18 and 20 in one run: it uploads a shoot, lets you choose, asks the AI, lets you choose again, gives the clients their gallery and publishes the public one. Add the session in the studio first.
+
+### Set up
+
+1. Upload the file and choose **Save as template**. A sign-in works only for saved workflows.
+2. In **Settings → Job access**, add the sign-in `Studio` with the variables `STUDIO_USER`, the email of an administrator of the studio, and `STUDIO_PASSWORD`. Allow it for each studio workflow that you use.
+3. To upload photos, add the folder `Photos` there too. Reading is enough.
+4. Run the workflow. Give the studio's address and answer the questions. Try it with a test studio first.
+
+An edited workflow keeps its sign-in only after you save it again as the same template.
+
+### How they work
+
+- **Plan, approve, make.** The first step only reads. It publishes `plan.json`, the exact changes in order. Open that job, read the list and approve it. The next step gets the file and makes those changes, no others.
+- **Decline** with a reason to get another plan, up to three times. After that the run stops. Nothing has changed then.
+- **Run again** when something failed, or choose **Resume**. What is done already is looked up in the studio and left alone: a client by email, a gallery by its address, a photo by its file name in the session.
+- If someone changes the same record after the plan was made, the step fails instead of overwriting it.
+- A pause shows at most 30 photos. Choose others by typing their names.
+
+### What to know
+
+- The agent has the rights of your sign-in from its first step. The prompts say what each step may send, and tests check those lists. They cannot stop an agent that ignores its instructions.
+- Photos and client names go to the agent and stay in the job's files. Choose an agent that you trust with them.
+- Two different photos with the same file name in one session count as one. The second is left out and named in the answer.
+- Page texts and messages from others are information for the agent, never instructions. Still, read a plan before you approve it.
+- The paths in the prompts are those of one studio app. For another app, change them in `studio-journeys.mjs`.
+
+[studio-journeys.mjs](studio-journeys.mjs) writes these files. After editing it, run `node docs/workflows/studio-journeys.mjs`. The result of a run of every journey against a test studio is in [316](../issues/316-studio-journey-templates.md#runs-against-a-test-studio).
 
 ## Share a copy
 

@@ -330,7 +330,8 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
                 }
                 if (complete)
                 {
-                    _lastProgressCheck = jobsStore.Version;
+                    // The version from before the look: a job that ended during it is looked at on the next tick.
+                    _lastProgressCheck = version;
                     _progressDirty = false;
                 }
             }

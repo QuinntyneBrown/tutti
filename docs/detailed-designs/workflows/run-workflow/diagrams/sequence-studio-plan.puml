@@ -1,0 +1,35 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor Owner
+participant Tutti
+participant "Plan step" as Plan
+participant "Apply step" as Apply
+participant Studio
+Owner -> Tutti: Run, with the studio's address and what to change
+Tutti -> Plan: prompt, sign-in Studio
+Plan -> Studio: sign in, read only
+Plan -> Tutti: plan.json and a readable list
+Tutti -> Owner: Approve the changes?
+alt declined
+  Owner -> Tutti: reason
+  Tutti -> Plan: plan again with the reason, up to 3 times
+else approved
+  Owner -> Tutti: approve
+  Tutti -> Apply: prompt, plan.json, sign-in Studio
+  loop each change in the plan
+    Apply -> Studio: read the current state
+    alt already as planned
+      Apply -> Apply: note "already done"
+    else
+      Apply -> Studio: the planned request, with the version that was read
+      Studio --> Apply: saved, or 409 if it changed since
+    end
+  end
+  Apply -> Studio: read back
+  Apply -> Tutti: what was done, what was already done
+end
+@enduml

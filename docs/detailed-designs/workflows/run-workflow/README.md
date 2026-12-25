@@ -72,6 +72,23 @@ A step got the answers of earlier steps, but not their files ([L2-287](../../../
 
 ![Give a step its files](diagrams/sequence-input-files.png)
 
+## Studio workflows
+
+The parts above exist to run a business app. The shared [studio workflows](../../../workflows/README.md#photography-studio) use them all ([L2-291](../../../specs/L2.md#l2-291-shared-workflows-for-a-photography-studio)).
+
+- `studio-journeys.mjs` writes the files. The sign-in rules and the way to apply a plan are the same text in each file, so they are written once.
+- The studio has no tool server, so agents use its HTTP API, the one its own pages use.
+- A first step reads and writes `plan.json`: the exact requests, in order. The owner approves that list. The next step gets the file and sends only those requests. So what was approved is what is sent.
+- Each prompt lists the requests its step may send. The tests read the same list. They refuse a change that no approval comes before, and their fake studio refuses a request that is not on the list.
+- **This list is an instruction, not a lock.** Every step that reads has the owner's sign-in, and the studio has no read-only one. An agent that ignores its prompt could change something early.
+- A plan holds the version of each record it read. If the record changed since, the studio answers 409, and the step fails instead of overwriting.
+- "Done already" is read from the studio, never remembered. A client is matched by email, a gallery by its address, a photo by its file name in the session.
+- A session's photo list has no checksums. So two different photos with one file name in one session count as the same, and the step names what it skipped.
+- Deleting needs more than an approval: the owner types the session's name. The studio also refuses if what uses the photos has changed since.
+- A pause shows at most 30 photos, because a job publishes at most 32 files. Others are chosen by name.
+
+![Plan, approve, apply](diagrams/sequence-studio-plan.png)
+
 ## Limits
 
 Nothing capped what a run could use ([L2-282](../../../specs/L2.md#l2-282-limits-of-a-run)).
@@ -142,6 +159,7 @@ The test found five faults that the separate tests had missed:
 | [L2-287](../../../specs/L2.md#l2-287-files-from-earlier-steps) | [L1-026](../../../specs/L1.md#l1-026-workflows) | A step gets the files that chosen earlier steps published. |
 | [L2-282](../../../specs/L2.md#l2-282-limits-of-a-run) | [L1-032](../../../specs/L1.md#l1-032-unattended-workflows) | A run can be limited in time, attempts and reported usage. |
 | [L2-284](../../../specs/L2.md#l2-284-a-long-run-through-faults) | [L1-032](../../../specs/L1.md#l1-032-unattended-workflows) | One long run through ten faults needs the owner once. |
+| [L2-291](../../../specs/L2.md#l2-291-shared-workflows-for-a-photography-studio) | [L1-026](../../../specs/L1.md#l1-026-workflows) | Shared workflows run the 21 journeys of a photography studio, with the owner's approval before every change that matters. |
 
 ## Client view
 
