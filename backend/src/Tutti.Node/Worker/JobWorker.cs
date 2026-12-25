@@ -413,7 +413,7 @@ public sealed class JobWorker(
             {
                 lock (_gate) if (_running.ContainsKey(summary.JobId) || _claiming.ContainsKey(summary.JobId)) continue;
                 var job = store.GetJob(summary.JobId);
-                if (job is null || job.Status != JobStatus.Queued || !Eligible(job, current, mine)) continue;
+                if (job is null || job.Status != JobStatus.Queued || job.OnHold || !Eligible(job, current, mine)) continue;
                 // L2-270: its next attempt isn't due yet.
                 if (job.WaitsUntil(now)) { if (earliest is null || job.NotBefore < earliest) earliest = job.NotBefore; }
                 else candidates.Add(job);

@@ -1,0 +1,25 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — Hold a run at its limit
+
+participant "WorkflowService" as S
+participant "WorkflowBudgets" as B
+database "Ledger" as L
+participant "JobWorker (any computer)" as W
+actor Owner
+S -> B : Apply (a job changed, or every 10 s)
+B -> L : starts, times and reported cost of the run's jobs
+alt a limit is reached
+  B -> L : JobRequeued { hold: true } for each job not started
+  W -> L : pick the next job
+  note right : on hold: skipped
+  Owner -> S : POST /limits
+  S -> B : Apply
+  B -> L : JobRequeued { hold: false }
+  W -> L : claim
+end
+@enduml

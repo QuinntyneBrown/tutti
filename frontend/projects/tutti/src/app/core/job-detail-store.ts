@@ -122,6 +122,8 @@ export interface JobEvent {
   outcome?: 'succeeded' | 'failed';
   exitCode?: number | null;
   reason?: string | null;
+  /** On JobRequeued: whether its run's limit holds it (L2-282). */
+  hold?: boolean;
   by?: string;
   /** On JobCancelRequested: the client that asked (L2-067). */
   client?: JobClient | null;

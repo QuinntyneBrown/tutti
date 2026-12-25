@@ -1,6 +1,6 @@
 # 305 — Set time and usage budgets for a run
 
-**Status:** Open · **Type:** Slice · **Journey:** J24 · **Effort:** 2 days
+**Status:** Completed · **Type:** Slice · **Journey:** J24 · **Effort:** 2 days
 
 ## Goal
 
@@ -8,13 +8,13 @@ The owner can leave a run going overnight knowing the most it can use.
 
 ## Requirements
 
-- To be added (L2-NNN)
+- [L2-282](../specs/L2.md#l2-282-limits-of-a-run) — Limits of a run
 - [L2-090](../specs/L2.md#l2-090-visual-workflows) — Visual workflows
 - [L2-064](../specs/L2.md#l2-064-job-time-limit) — Job time limit
 
 ## Design
 
-- [Run a workflow](../detailed-designs/workflows/run-workflow/README.md) — to be updated
+- [Run a workflow](../detailed-designs/workflows/run-workflow/README.md)
 
 ## Acceptance criteria
 
@@ -28,14 +28,14 @@ The owner can leave a run going overnight knowing the most it can use.
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI)
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI)
+- [x] 4. HTML mocks match the design (UI)
+- [x] 5. Design system updated (UI) — N/A — uses the existing number field, form field, button and inline message
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
@@ -46,3 +46,11 @@ What the code does today, read at `484e950` (0.1.215):
 
 - Slices 293, 299 and 300 add automatic work, so a run needs a ceiling. Nothing records usage or caps a run today.
 - Reported cost can differ from what a subscription is billed. Label it as reported by the agent.
+
+## Result
+
+Shipped as [L2-282](../specs/L2.md#l2-282-limits-of-a-run).
+
+- Magic Patterns: [Unattended runs · 291](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=pdbjPRvVXwXFV5JLTj5nuF), states options, options-invalid, limit-usage and limit-reached.
+- Changing limits happens in place on the run's page.
+- Computers with a Tutti older than this one don't know holds. Update them before you rely on limits.

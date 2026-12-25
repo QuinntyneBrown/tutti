@@ -1,0 +1,8 @@
+@for (field of fields; track field.name) {
+  <tutti-form-field [label]="field.label" [help]="field.help" [error]="error(field.name)">
+    <tutti-number-field
+      [value]="limits()?.[field.name] ?? null"
+      (valueChange)="set(field.name, $event)"
+    />
+  </tutti-form-field>
+}

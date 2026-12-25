@@ -1,5 +1,9 @@
 <details class="unattended" [open]="!!policy()">
   <summary class="unattended__title">Unattended run</summary>
+  <section class="unattended__group" aria-label="Limits">
+    <h3 class="unattended__heading">Limits</h3>
+    <app-workflow-limit-fields [limits]="policy()?.limits" (changed)="set({ limits: $event })" />
+  </section>
   <section class="unattended__group" aria-label="Email me when a run">
     <h3 class="unattended__heading">Email me when a run</h3>
     <tutti-checkbox

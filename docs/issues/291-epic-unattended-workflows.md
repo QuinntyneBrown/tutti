@@ -56,7 +56,7 @@ Found by reading the code and past run records at `484e950` (0.1.215). No workfl
 
 ### Bound it and prove it
 
-- [ ] [305 — Set time and usage budgets for a run](305-run-budgets.md) — 2 days
+- [x] [305 — Set time and usage budgets for a run](305-run-budgets.md) — 2 days
 - [x] [306 — Keep heartbeats cheap on day-long jobs](306-constant-cost-heartbeats.md) — 2 days
 - [ ] [307 — Prove a 24-hour unattended run](307-unattended-soak-test.md) — 3 days
 

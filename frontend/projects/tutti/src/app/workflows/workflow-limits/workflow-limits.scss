@@ -1,0 +1,41 @@
+.workflow-limits {
+  display: grid;
+  gap: var(--space-4);
+  margin-block-end: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface);
+  font: var(--text-body-sm);
+}
+.workflow-limits__head,
+.workflow-limits__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.workflow-limits__head {
+  justify-content: space-between;
+}
+.workflow-limits__title {
+  font: var(--text-label);
+}
+.workflow-limits__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--space-4);
+  margin: 0;
+}
+.workflow-limits__label {
+  margin: 0;
+  color: var(--color-fg-muted);
+}
+.workflow-limits__value {
+  margin: 0;
+  font: var(--text-label);
+}
+.workflow-limits__error {
+  margin: 0;
+  color: var(--color-danger-fg);
+}

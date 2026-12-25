@@ -10,6 +10,7 @@ public static class InterventionKinds
     public const string Retry = "retry";
     public const string Restart = "restart";
     public const string Resume = "resume";
+    public const string Limit = "limit";
     public const string SignIn = "sign-in";
     public const string DrawnPause = "drawn-pause";
 }

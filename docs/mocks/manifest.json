@@ -982,7 +982,11 @@
         "release-held",
         "step-policy",
         "gaps",
-        "email-failed"
+        "email-failed",
+        "options-invalid",
+        "limit-usage",
+        "limit-reached",
+        "limit-raise"
       ],
       "requirements": [
         "L2-269",
@@ -996,7 +1000,8 @@
         "L2-278",
         "L2-279",
         "L2-280",
-        "L2-281"
+        "L2-281",
+        "L2-282"
       ]
     }
   ]

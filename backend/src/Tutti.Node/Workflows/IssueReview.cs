@@ -10,7 +10,7 @@ namespace Tutti.Node.Workflows;
 
 /// <summary>Origin-side checkpoints for reviewed issue graphs (L2-093 AC11–14).
 /// The ledger only sees released jobs. Rejected attempts therefore cannot cancel future work.</summary>
-public sealed class IssueReview(LedgerStore jobs, LocalLedger ledger, CurrentFactory factory, WorkflowTaskStore tasks, TimeProvider time)
+public sealed class IssueReview(LedgerStore jobs, LocalLedger ledger, CurrentFactory factory, WorkflowTaskStore tasks, WorkflowBudgets budgets, TimeProvider time)
 {
     private const int AttemptsPerRound = 3;
     private const string Marker = "@issue-graph\n@quality-gate\n";
@@ -84,7 +84,7 @@ public sealed class IssueReview(LedgerStore jobs, LocalLedger ledger, CurrentFac
         return null;
     }
 
-    public void Advance(FactoryMembership member, JobState parent, WorkflowTaskBatch batch, WorkflowPolicy policy, bool approve = false)
+    public void Advance(FactoryMembership member, Guid run, JobState parent, WorkflowTaskBatch batch, WorkflowPolicy policy, bool approve = false)
     {
         var (review, verify) = Instructions(parent.Draft.Prompt);
         var rows = batch.Tasks.ToList();
@@ -217,7 +217,7 @@ public sealed class IssueReview(LedgerStore jobs, LocalLedger ledger, CurrentFac
             rows.Any(t => t.Check!.Outcome is null && (t.JobId is not null || t.Check is { Step: "integrate", Hold: false })) ? "Auditing" : "Review";
         // A change that waits for its turn is looked at again and again.
         if (state == batch.State && pending.Count == 0 && rows.SequenceEqual(batch.Tasks)) return;
-        ledger.RecordBatch(pending, (connection, tx) =>
+        ledger.RecordBatch(budgets.Hold(run, pending), (connection, tx) =>
         {
             if (factory.Membership != member) throw new WorkflowException("Factory membership changed.", conflict: true);
             WorkflowTaskStore.Transition(connection, tx, batch with { Releases = [.. releases] }, state, rows.Select(t => t with { Status = null }).ToArray());

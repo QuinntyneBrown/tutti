@@ -59,6 +59,8 @@ public sealed class LedgerStore(NodeDatabase database)
             bool Private(LedgerEvent e)
             {
                 if (e is JobCreated created) return created.Draft.LocalOnly;
+                // L2-282: a job can be created on hold.
+                if (e is JobRequeued { Hold: true } && pending?.OfType<JobCreated>().FirstOrDefault(c => c.JobId == e.JobId) is { } same) return same.Draft.LocalOnly;
                 var first = Scalar(connection, tx, "SELECT seq FROM ledger_events WHERE job_id = $j LIMIT 1;",
                     ("$j", e.JobId.ToString()));
                 if (first is long sequence) return sequence < 0;
@@ -125,7 +127,8 @@ public sealed class LedgerStore(NodeDatabase database)
         using (var connection = database.Open())
         using (var cmd = Command(connection, null, """
             SELECT type, hlc FROM ledger_events
-            WHERE job_id = $j AND type IN ('JobStarted', 'JobCompleted', 'JobRequeued', 'JobCancelled', 'JobSnapshot') ORDER BY hlc;
+            WHERE job_id = $j AND type IN ('JobStarted', 'JobCompleted', 'JobRequeued', 'JobCancelled', 'JobSnapshot')
+              AND json_extract(body, '$.hold') IS NULL ORDER BY hlc;
             """, ("$j", job.JobId.ToString())))
         using (var reader = cmd.ExecuteReader())
             while (reader.Read())

@@ -66,6 +66,8 @@ export interface WorkflowPolicy {
   integrate?: boolean;
   /** What starts without the owner's approval (L2-277). */
   release?: { first?: boolean; rounds?: number; final?: boolean };
+  /** The most a run may use (L2-282). */
+  limits?: WorkflowLimits;
   /** What the owner gets an email about (L2-281); `stalled` is in minutes. */
   email?: { finished?: boolean; failed?: boolean; review?: boolean; stalled?: number };
 }
@@ -121,6 +123,20 @@ export const MAX_NESTING_DEPTH = 4;
 export const MAX_TOTAL_CARDS = 128;
 export const CARD_WIDTH = 208;
 export const CARD_HEIGHT = 104;
+
+export interface WorkflowLimits {
+  elapsedHours?: number;
+  agentHours?: number;
+  attempts?: number;
+  usageUsd?: number;
+}
+
+/** Whether every limit is one that the node accepts. */
+export function validLimits(limits: WorkflowLimits = {}): boolean {
+  return Object.entries(limits).every(
+    ([name, n]) => n > 0 && n <= 1_000_000 && (name !== 'attempts' || Number.isInteger(n)),
+  );
+}
 
 /** Whether a job of the workflow creates a list that waits for the owner's approval. */
 export function heldLists(cards: WorkflowCard[]): boolean {

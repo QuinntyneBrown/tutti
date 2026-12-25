@@ -177,6 +177,13 @@ public sealed record JobRequeued : LedgerEvent
     /// <summary>What the agent reported about its run (L2-272).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Agents.AgentRun? Run { get; init; }
+
+    /// <summary>
+    /// Set for a job that hasn't started: whether it stays in the queue until the owner lets its workflow run go on
+    /// (L2-282). It names no computer, so peers from before it ignore the event.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? Hold { get; init; }
 }
 
 /// <summary>An attempt that ended without a result (L2-270): what the next attempt and the job's page need to know.</summary>

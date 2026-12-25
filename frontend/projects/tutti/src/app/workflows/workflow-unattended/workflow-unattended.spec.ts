@@ -66,7 +66,7 @@ describe('Unattended run settings', () => {
     expect(changes.at(-1)).toEqual({ email: { failed: true, stalled: 60 } });
     fixture.componentRef.setInput('policy', { email: { stalled: 60 } });
     fixture.detectChanges();
-    const minutes = root.querySelector<HTMLInputElement>('input[type=number]')!;
+    const minutes = root.querySelector<HTMLInputElement>('[aria-label="Email me when a run"] input[type=number]')!;
     const type = (value: string) => {
       minutes.value = value;
       minutes.dispatchEvent(new Event('input'));

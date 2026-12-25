@@ -7,12 +7,14 @@ namespace Tutti.Node.Workflows;
 
 /// <summary>Coordinates owner actions and scheduled runs on this node (L2-090, L2-092, L2-093).</summary>
 public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules schedules, WorkflowNotifications notifications, LocalLedger ledger,
-    WorkflowTasks tasks, WorkSchedules work, LedgerStore jobsStore, Interventions interventions, CurrentFactory factory, TimeProvider time, ILogger<WorkflowService> logger)
+    WorkflowTasks tasks, WorkSchedules work, LedgerStore jobsStore, WorkflowBudgets budgets, Interventions interventions, CurrentFactory factory, TimeProvider time, ILogger<WorkflowService> logger)
 {
     private readonly Lock _gate = new();
     private long _lastProgressCheck = -1;
     private bool _watchProgress = true;
     private bool _progressDirty = true;
+    private long _budgetVersion = -1;
+    private DateTimeOffset _budgetsChecked;
 
     public WorkflowRun Start(WorkflowRequest request)
     {
@@ -131,7 +133,7 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
             });
             var events = changes.SelectMany(c => c.Events).ToList();
             var emitted = events.Select(e => e.JobId).ToHashSet();
-            ledger.RecordBatch(events, (connection, tx) =>
+            ledger.RecordBatch(budgets.Hold(top.Id, events), (connection, tx) =>
             {
                 if (factory.Membership != member) throw new WorkflowException("Factory membership changed.", conflict: true);
                 foreach (var change in changes)
@@ -156,11 +158,78 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
         }
     }
 
+    /// <summary>Reads the runs with limits only when jobs changed, or now and then because time passes.</summary>
+    private void CheckBudgets()
+    {
+        var (now, version) = (time.GetUtcNow(), jobsStore.Version);
+        if (version == _budgetVersion && now - _budgetsChecked < TimeSpan.FromSeconds(10)) return;
+        try
+        {
+            budgets.Apply();
+            (_budgetVersion, _budgetsChecked) = (jobsStore.Version, now);
+        }
+        catch (Exception ex) { logger.LogWarning(ex, "Could not check the limits of workflow runs"); }
+    }
+
+    /// <summary>Changes the limits of an unfinished run, which goes on at once if none is reached any more (L2-282).</summary>
+    public BudgetState? Limit(Guid id, LimitPolicy limits)
+    {
+        limits.Validate();
+        lock (_gate)
+        {
+            if (budgets.Outermost(id) is not { } run) return null;
+            if (!run.HasPendingWork) throw new WorkflowException("This run is over.", conflict: true);
+            var policy = (run.Definition.Unattended ?? new()) with { Limits = limits == new LimitPolicy() ? null : limits };
+            var next = run with { Definition = run.Definition with { Unattended = policy == new WorkflowPolicy() ? null : policy } };
+            ledger.RecordBatch([], (connection, tx) =>
+            {
+                store.Save(connection, tx, next, create: false);
+                WorkflowStore.SaveResumes(connection, tx, next);
+            });
+            if (budgets.Of(run).Reached.Length > 0) interventions.Record(InterventionKinds.Limit, runId: run.Id);
+            budgets.Apply(next);
+            return budgets.Of(next);
+        }
+    }
+
+    /// <summary>Ends a run: cancels its jobs, and what waits in it (L2-282).</summary>
+    public bool StopRun(Guid id)
+    {
+        lock (_gate)
+        {
+            var member = factory.Membership ?? throw new WorkflowException("Join a factory first.", conflict: true);
+            if (budgets.Outermost(id) is not { } run) return false;
+            var tree = budgets.Tree(run).ToList();
+            var stopping = tree.SelectMany(r => r.JobIds).Select(jobsStore.GetJob).OfType<JobState>()
+                .Where(j => j.Status.IsActive() && !j.CancelRequested).GroupBy(j => j.Draft.LocalOnly);
+            foreach (var scope in stopping) ledger.RecordBatch([.. scope.Select(j => new JobCancelRequested { JobId = j.JobId })], null);
+            ledger.RecordBatch([], (connection, tx) =>
+            {
+                if (factory.Membership != member) throw new WorkflowException("Factory membership changed.", conflict: true);
+                foreach (var r in tree)
+                {
+                    store.Save(connection, tx, r with
+                    {
+                        Jobs = [.. r.Jobs.Select(j => j.Deferred ? j with { Status = "Cancelled" } :
+                            j.Status == WorkflowStore.Repairing ? j with { Repair = true } : j)],
+                        Pauses = r.Pauses?.Select(p => p.Status is "Blocked" or "Paused" ? p with { Status = "Cancelled" } : p).ToArray(),
+                        SubRuns = r.SubRuns?.Select(s => s.Deferred ? s with { Status = "Cancelled" } : s).ToArray(),
+                    }, create: false);
+                    foreach (var batch in tasks.Open(r.Id))
+                        WorkflowTaskStore.Transition(connection, tx, batch, "Cancelled", [.. batch.Tasks.Where(t => t.JobId is not null).Select(t => t with { Status = null })]);
+                }
+            });
+            _watchProgress = _progressDirty = true;
+            return true;
+        }
+    }
+
     public void Tick()
     {
         lock (_gate)
         {
             if (factory.Membership is not { } member) return;
+            CheckBudgets();
             tasks.Process(member);
             // Recheck on the first tick after restart, after local workflow decisions, and whenever jobs change.
             var version = jobsStore.Version;
@@ -299,7 +368,7 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
             return false;
 
         var emitted = events.Select(e => e.JobId).ToHashSet();
-        ledger.RecordBatch(events, (connection, tx) =>
+        ledger.RecordBatch(budgets.Hold(run.Id, events), (connection, tx) =>
         {
             if (factory.Membership != member) throw new WorkflowException("Factory membership changed.", conflict: true);
             store.Save(connection, tx, updated, create: initial is not null);

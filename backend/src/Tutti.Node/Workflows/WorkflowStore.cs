@@ -40,7 +40,7 @@ public sealed record WorkflowRun(Guid Id, WorkflowDefinition Definition, DateTim
 
     /// <summary>Whether something is said to the owner about this run while it goes on (L2-281). Nested runs are part of the outer one.</summary>
     [JsonIgnore]
-    internal bool Reported => ParentRunId is null && Definition.Unattended?.Email?.Any == true;
+    internal bool Reported => ParentRunId is null && Definition.Unattended is { Email.Any: true } or { Limits: not null };
 
     /// <summary>The jobs that are in the ledger: its steps' and those of its task lists.</summary>
     [JsonIgnore]
@@ -149,7 +149,7 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
         // Usually nothing is active, so the runs aren't read at all.
         return Convert.ToInt32(NodeDatabase.Scalar(connection, """
             WITH active AS MATERIALIZED (
-                SELECT job_id FROM jobs WHERE status IN ('Queued', 'Running') AND json_extract(state, '$.draft.dedupKey') LIKE 'workflow:%'
+                SELECT job_id FROM jobs WHERE status IN ('Queued', 'Running') AND json_extract(state, '$.onHold') IS NULL AND json_extract(state, '$.draft.dedupKey') LIKE 'workflow:%'
             )
             SELECT COUNT(*) FROM (
                 SELECT r.id FROM workflow_runs r, json_each(r.jobs) l

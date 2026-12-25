@@ -177,8 +177,7 @@ public sealed class WorkflowEventEmailTests
         await node.EventuallyAsync(async () => await NoticesAsync(node, run) is ["Failed"]);
         Mail(node).Send = (_, _) => Task.CompletedTask;
         await node.PostAsync($"/api/workflows/{run}/retry-email");
-        await node.EventuallyAsync(async () => await NoticesAsync(node, run) is []);
-        Assert.Equal(2, Mail(node).Attempts.Count);
+        await node.EventuallyAsync(async () => Mail(node).Attempts.Count == 2 && await NoticesAsync(node, run) is []);
         Assert.Equal(HttpStatusCode.Conflict, (await node.Client.PostAsync($"/api/workflows/{run}/retry-email", null)).StatusCode);
     }
 

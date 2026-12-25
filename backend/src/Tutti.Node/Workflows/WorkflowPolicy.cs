@@ -8,17 +8,19 @@ namespace Tutti.Node.Workflows;
 public sealed partial record WorkflowPolicy(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Integrate = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ReleasePolicy? Release = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] EmailPolicy? Email = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] EmailPolicy? Email = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] LimitPolicy? Limits = null)
 {
     /// <summary>
-    /// The policy of a nested run: its own, else what the outer run allows for reviewed lists. The outer run sends the
-    /// emails about all of it.
+    /// The policy of a nested run: its own, else what the outer run allows for reviewed lists. The outer run's emails
+    /// and limits are for all of it.
     /// </summary>
     internal static WorkflowPolicy? ForNested(WorkflowPolicy? own, WorkflowPolicy? outer) =>
-        (own ?? outer) is { } policy && policy with { Email = null } is var kept && kept != new WorkflowPolicy() ? kept : null;
+        (own ?? outer) is { } policy && policy with { Email = null, Limits = null } is var kept && kept != new WorkflowPolicy() ? kept : null;
 
     internal void Validate(WorkflowDefinition definition)
     {
+        Limits?.Validate();
         if (Email is { Stalled: < 0 or > EmailPolicy.MaxStalled or (> 0 and < EmailPolicy.MinStalled) })
             throw new WorkflowException($"Enter {EmailPolicy.MinStalled} to {EmailPolicy.MaxStalled} minutes without progress.");
         if (Release is { Rounds: < 0 or > ReleasePolicy.MaxRounds })
@@ -55,6 +57,20 @@ public sealed record EmailPolicy(
     public const int MinStalled = 5, MaxStalled = 1440;
 
     [JsonIgnore] internal bool Any => Finished || Failed || Review || Stalled > 0;
+}
+
+/// <summary>The most that a run, its nested runs included, may use (L2-282). A limit that is left out doesn't exist.</summary>
+public sealed record LimitPolicy(
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? ElapsedHours = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? AgentHours = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Attempts = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? UsageUsd = null)
+{
+    internal void Validate()
+    {
+        foreach (var limit in new[] { ElapsedHours, AgentHours, Attempts, UsageUsd })
+            if (limit is <= 0 or > 1_000_000) throw new WorkflowException("Enter limits above 0 and up to 1,000,000, or leave them out.");
+    }
 }
 
 /// <summary>What may start without the owner's approval (L2-277): the first task list, more rounds of corrections, and the final check.</summary>

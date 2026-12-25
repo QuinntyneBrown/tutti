@@ -284,6 +284,14 @@
     }
     @if (run(); as current) {
       <app-workflow-notices [runId]="current.id" [revision]="current" (changed)="load(true)" (review)="review()" />
+      @if (current.definition.unattended?.limits) {
+        <app-workflow-limits
+          [runId]="current.id"
+          [revision]="current"
+          [active]="!!current.hasPendingWork"
+          (changed)="load(true)"
+        />
+      }
       @for (sub of pausedSubRuns(); track sub.cardId) {
         <section
           class="workflow-subrun-alert"

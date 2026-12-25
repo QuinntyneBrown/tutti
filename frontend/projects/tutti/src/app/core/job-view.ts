@@ -290,6 +290,8 @@ export function jobRowOf(job: JobSummary, ctx: RowContext): JobRow {
             ? `${agentName(agent)} is at its usage limit${until ? ` · until ${resumeTime(until, ctx.now)}` : ''}`
             : reason === 'agent-signed-out'
               ? `${agentName(agent)} is signed out`
+              : reason === 'run-limit'
+                ? 'Held · its run reached a limit'
               : 'No computer can take this job';
         return { ...base, note, noteTone: 'warning', time: 'waiting', timeTone: 'quiet' };
       }

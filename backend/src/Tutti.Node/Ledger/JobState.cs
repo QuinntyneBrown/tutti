@@ -73,6 +73,9 @@ public sealed record JobState
     public long SleptMs { get; init; }
     /// <summary>When a queued job may start its next attempt (L2-270); null when it may start now.</summary>
     public DateTimeOffset? NotBefore { get; init; }
+    /// <summary>Whether the job waits because its workflow run reached a limit (L2-282).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool OnHold { get; init; }
     /// <summary>How the previous attempt ended (L2-270).</summary>
     public FailedAttempt? LastAttempt { get; init; }
 
@@ -260,7 +263,7 @@ public static class JobReducer
         var next = e switch
         {
             JobClaimed c when state.Status == JobStatus.Queued =>
-                state with { Status = JobStatus.Running, Node = c.Node, StartedAt = null, LastHeartbeatAt = at, NotBefore = null, Run = null },
+                state with { Status = JobStatus.Running, Node = c.Node, StartedAt = null, LastHeartbeatAt = at, NotBefore = null, OnHold = false, Run = null },
             JobStarted s when IsRunOf(state, s.Node) => state with { StartedAt = at, LastHeartbeatAt = at },
             JobHeartbeat h when IsRunOf(state, h.Node) => state with { LastHeartbeatAt = at, SleptMs = state.SleptMs + h.SleptMs, Run = h.Run ?? state.Run },
             JobCompleted c when IsRunOf(state, c.Node) => state with
@@ -276,6 +279,7 @@ public static class JobReducer
                 state with { Status = JobStatus.Cancelled, CancelRequested = true, CompletedAt = at, Reason = "cancelled", CancelledBy = state.CancelledBy ?? r.Client },
             JobCancelRequested r => state with { CancelRequested = true, CancelledBy = state.CancelledBy ?? r.Client },
             JobCancelled c => state with { Status = JobStatus.Cancelled, CompletedAt = at, Reason = c.Reason ?? "cancelled" },
+            JobRequeued { Hold: { } hold } => state.Status is JobStatus.Blocked or JobStatus.Queued ? state with { OnHold = hold } : null,
             JobRequeued r when IsRunOf(state, r.Node) && state.CancelRequested => state with
             {
                 Status = JobStatus.Cancelled, CompletedAt = at, Reason = "cancelled",

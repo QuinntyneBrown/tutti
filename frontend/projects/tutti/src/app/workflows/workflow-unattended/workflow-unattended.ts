@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { Checkbox, FormField, NumberField, Select } from '@tutti/components';
 import { WorkflowEmailSettings } from '../workflow-email-settings/workflow-email-settings';
+import { WorkflowLimitFields } from '../workflow-limit-fields/workflow-limit-fields';
 import { heldLists, reviewedLists, type WorkflowCard, type WorkflowPolicy } from '../workflow';
 
 /** Leaves out what is off, so a workflow without settings stays as it was. */
@@ -12,7 +13,7 @@ function compact<T extends object>(value: T): T | undefined {
 /** What the workflow may do by itself while nobody watches (L1-032). Everything is off at first. */
 @Component({
   selector: 'app-workflow-unattended',
-  imports: [Checkbox, FormField, NumberField, Select, WorkflowEmailSettings],
+  imports: [Checkbox, FormField, NumberField, Select, WorkflowEmailSettings, WorkflowLimitFields],
   templateUrl: './workflow-unattended.html',
   styleUrl: './workflow-unattended.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

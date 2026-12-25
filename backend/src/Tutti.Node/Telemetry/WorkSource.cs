@@ -52,7 +52,7 @@ public sealed class WorkSource(
         if (job == null || job.Draft.LocalOnly || job.Node != currentNode.Identity?.NodeId) return null;
         var events = store.EventsFor(id);
         var claim = events.OfType<JobClaimed>().LastOrDefault(e => e.Node == job.Node);
-        var queued = events.OfType<JobRequeued>().LastOrDefault(e => e.Timestamp <= claim?.Timestamp);
+        var queued = events.OfType<JobRequeued>().LastOrDefault(e => e.Hold is null && e.Timestamp <= claim?.Timestamp);
         using var connection = database.Open();
         using var query = connection.CreateCommand();
         query.CommandText = """

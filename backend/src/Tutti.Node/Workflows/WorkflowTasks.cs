@@ -10,7 +10,7 @@ namespace Tutti.Node.Workflows;
 
 /// <summary>Processes task lists on the computer that started the workflow, independently of the browser (L2-093).</summary>
 public sealed class WorkflowTasks(WorkflowTaskStore store, WorkflowStore runs, LedgerStore jobs, LocalLedger ledger,
-    CurrentFactory factory, IssueReview reviews, TimeProvider time, ILogger<WorkflowTasks> logger)
+    CurrentFactory factory, IssueReview reviews, WorkflowBudgets budgets, TimeProvider time, ILogger<WorkflowTasks> logger)
 {
     public static readonly JobOutputSpec Output = new()
     {
@@ -162,7 +162,7 @@ public sealed class WorkflowTasks(WorkflowTaskStore store, WorkflowStore runs, L
                 if (factory.Membership != member) return;
                 if (store.ForRun(runId, card).SingleOrDefault() is { State: "Auditing" } current &&
                     jobs.GetJob(current.ParentId) is { Status: JobStatus.Succeeded } parent)
-                    reviews.Advance(member, parent, current, PolicyOf(runId));
+                    reviews.Advance(member, runId, parent, current, PolicyOf(runId));
             }
             catch (Exception ex)
             {
@@ -203,7 +203,7 @@ public sealed class WorkflowTasks(WorkflowTaskStore store, WorkflowStore runs, L
         if (batch is null) return false;
         if (batch.State == (approve ? "Queued" : "Dismissed")) return true;
         if (approve && batch.State == "Auditing" && batch.Tasks.Any(t => t.Check!.Hold) && jobs.GetJob(batch.ParentId) is { } planner)
-            reviews.Advance(member, planner, batch, PolicyOf(id), approve: true); // Other tasks go on meanwhile (L2-277 AC3).
+            reviews.Advance(member, id, planner, batch, PolicyOf(id), approve: true); // Other tasks go on meanwhile (L2-277 AC3).
         if (approve && batch.State is "Auditing" or "Verified") return true;
         if (!approve && batch.State == "Cancelled") return true;
         if (batch.State != "Review") throw new WorkflowException("These tasks are not awaiting review.", conflict: true);
@@ -216,6 +216,9 @@ public sealed class WorkflowTasks(WorkflowTaskStore store, WorkflowStore runs, L
         return true;
     }
 
+    /// <summary>The run's lists that can still start something.</summary>
+    internal IEnumerable<WorkflowTaskBatch> Open(Guid run) => store.ForRun(run).Where(b => b.State is "Waiting" or "Review" or "Auditing");
+
     private WorkflowTaskBatch Released(WorkflowTaskBatch batch, string by) =>
         batch with { Releases = [.. batch.Releases ?? [], new("first", by, time.GetUtcNow())] };
 
@@ -225,7 +228,7 @@ public sealed class WorkflowTasks(WorkflowTaskStore store, WorkflowStore runs, L
     {
         if (IssueReview.Enabled(parent.Draft.Prompt))
         {
-            reviews.Advance(member, parent, batch with { Tasks = tasks }, PolicyOf(runId), approve: true);
+            reviews.Advance(member, runId, parent, batch with { Tasks = tasks }, PolicyOf(runId), approve: true);
             return;
         }
         var children = tasks.Select(t => t with { JobId = Guid.NewGuid() }).ToArray();
@@ -249,7 +252,7 @@ public sealed class WorkflowTasks(WorkflowTaskStore store, WorkflowStore runs, L
                 DedupKey = $"workflow:{t.JobId:N}",
             },
         }).ToArray();
-        ledger.RecordBatch(events, (connection, tx) =>
+        ledger.RecordBatch(budgets.Hold(runId, events), (connection, tx) =>
         {
             if (factory.Membership != member) throw new WorkflowException("Factory membership changed.", conflict: true);
             WorkflowTaskStore.Transition(connection, tx, batch, "Queued", children);

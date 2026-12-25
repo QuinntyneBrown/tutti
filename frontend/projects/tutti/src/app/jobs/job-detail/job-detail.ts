@@ -399,6 +399,8 @@ export class JobDetail implements OnDestroy {
         if (this.job()?.cancelledBy) return { text: `Cancelled by ${this.job()!.cancelledBy!.name}`, tone: 'failed' };
         return { text: e.reason ? `Cancelled · ${e.reason}` : 'Cancelled', tone: 'failed' };
       case 'JobRequeued':
+        // L2-282
+        if (e.hold != null) return { text: e.hold ? 'Held · its run reached a limit' : 'Released', tone: '' };
         return { text: e.reason ? `Back in the queue · ${e.reason}` : 'Back in the queue', tone: '' };
       case 'CallbackAttempted': {
         // L2-073: each try at the callback, in the words the Callback section uses.

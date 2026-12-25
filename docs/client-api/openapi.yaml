@@ -500,7 +500,7 @@ components:
       additionalProperties: false
       required: [reason, message]
       properties:
-        reason: { type: string, enum: [no-computer-accepting, kind-not-accepted, missing-capabilities, no-agent, all-busy, agent-limit, agent-signed-out] }
+        reason: { type: string, enum: [no-computer-accepting, kind-not-accepted, missing-capabilities, no-agent, all-busy, agent-limit, agent-signed-out, run-limit] }
         message: { type: string }
         capabilities: { type: array, items: { type: string }, description: 'For missing-capabilities' }
         agent: { type: string, description: 'For agent-limit and agent-signed-out' }
@@ -594,6 +594,7 @@ components:
         nodeName: { type: string, description: That computer's name }
         attemptCount: { type: integer }
         notBefore: { type: string, format: date-time, description: 'When its next attempt may start, after an attempt that failed' }
+        onHold: { type: boolean, description: 'True while its workflow run is at a limit that the owner set. The job starts after the owner raises it' }
         lastAttempt: { $ref: '#/components/schemas/FailedAttempt' }
         previousRun:
           description: Where the job ran before its last return to the queue, and why it went back

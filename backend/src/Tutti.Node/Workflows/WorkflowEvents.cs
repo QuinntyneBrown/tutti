@@ -7,7 +7,7 @@ namespace Tutti.Node.Workflows;
 
 /// <summary>
 /// Something in a run that its owner wants to hear about (L2-281). <see cref="Kind"/> is <c>finished</c>, <c>failed</c>,
-/// <c>review</c> or <c>stalled</c>. <see cref="Key"/> tells two events of a kind apart, so each is recorded once.
+/// <c>review</c>, <c>stalled</c>, <c>limit-near</c> or <c>limit</c>. <see cref="Key"/> tells two events of a kind apart, so each is recorded once.
 /// </summary>
 internal sealed record WorkflowEvent(string Kind, string Key, string? Step = null, string? Cause = null, string? Action = null);
 
@@ -15,7 +15,7 @@ internal sealed record WorkflowEvent(string Kind, string Key, string? Step = nul
 internal sealed record RunEmail(Guid RunId, string Title, long[] Ids, WorkflowEvent[] Events, int Succeeded, int Failed, int Skipped, TimeSpan Elapsed);
 
 /// <summary>Finds the events of the runs that report them, and holds their emails until they are sent.</summary>
-public sealed class WorkflowEvents(NodeDatabase database, WorkflowStore store, WorkflowTaskStore tasks, LedgerStore jobs, WorkflowScores scores,
+public sealed class WorkflowEvents(NodeDatabase database, WorkflowStore store, WorkflowTaskStore tasks, LedgerStore jobs, WorkflowScores scores, WorkflowBudgets budgets,
     UnrunnableJobs unrunnable, WorkflowNotifications notifications, TimeProvider time)
 {
     /// <summary>What happens within this time goes into one email.</summary>
@@ -60,7 +60,15 @@ public sealed class WorkflowEvents(NodeDatabase database, WorkflowStore store, W
 
     private IEnumerable<WorkflowEvent> Find(WorkflowRun run, DateTimeOffset now)
     {
-        if (run.Definition.Unattended?.Email is not { } wanted) yield break;
+        if (run.Definition.Unattended?.Email is not { Any: true } wanted) yield break;
+        var budget = run is { HasPendingWork: true, Definition.Unattended.Limits: not null } ? budgets.Of(run) : null;
+        // The limit is part of the key: a raised one is announced again. L2-282.
+        foreach (var name in budget?.Near ?? [])
+            yield return new("limit-near", $"{name} {Limit(budget!, name)}", Limits[name], $"80% of its limit is used. The limit is {Limit(budget!, name)}.",
+                "Raise the limit, or let the run stop there.");
+        foreach (var name in budget?.Reached ?? [])
+            yield return new("limit", $"{name} {Limit(budget!, name)}", Limits[name], $"Its limit of {Limit(budget!, name)} is reached. The remaining steps are held.",
+                "Raise the limit, or stop the run.");
         if (wanted.Finished && !run.HasPendingWork && run.Status is "Succeeded" or WorkflowStore.WithGaps or "Failed")
             yield return new("finished", $"{run.Resumes?.Length ?? 0}");
         if (wanted.Failed)
@@ -71,8 +79,21 @@ public sealed class WorkflowEvents(NodeDatabase database, WorkflowStore store, W
         var held = tree.SelectMany(Held).ToList();
         if (wanted.Review)
             foreach (var e in held) yield return e;
-        if (wanted.Stalled > 0 && run.HasPendingWork && Stalled(tree, held, wanted, now) is { } stalled) yield return stalled;
+        if (wanted.Stalled > 0 && run.HasPendingWork && budget is not { Reached.Length: > 0 } && Stalled(tree, held, wanted, now) is { } stalled) yield return stalled;
     }
+
+    private static readonly Dictionary<string, string> Limits = new()
+    {
+        ["elapsed"] = "Elapsed time", ["agent"] = "Agent time", ["attempts"] = "Attempts", ["usage"] = "Reported usage",
+    };
+
+    private static string Limit(BudgetState budget, string name) => name switch
+    {
+        "elapsed" => FormattableString.Invariant($"{budget.Limits!.ElapsedHours} h"),
+        "agent" => FormattableString.Invariant($"{budget.Limits!.AgentHours} h"),
+        "attempts" => FormattableString.Invariant($"{budget.Limits!.Attempts}"),
+        _ => FormattableString.Invariant($"${budget.Limits!.UsageUsd}"),
+    };
 
     private IEnumerable<WorkflowRun> Tree(WorkflowRun run) =>
         (run.SubRuns ?? []).Where(s => !s.Deferred).Select(s => store.Get(s.RunId)).OfType<WorkflowRun>().SelectMany(Tree).Prepend(run);

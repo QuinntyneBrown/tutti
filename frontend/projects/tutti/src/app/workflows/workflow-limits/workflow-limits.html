@@ -1,0 +1,65 @@
+@if (rows().length || editing()) {
+  <section class="workflow-limits" aria-label="Limits">
+    @if (active()) {
+      @if (reached(); as limit) {
+        <tutti-inline-message
+          tone="warning"
+          [lead]="limit.label + ': the limit of ' + limit.most + ' is reached.'"
+        >
+          Running jobs will finish.
+          {{ state()!.held }} {{ state()!.held === 1 ? 'step is' : 'steps are' }} held.
+          <span class="workflow-limits__actions">
+            <button tutti-button size="sm" [disabled]="!!busy()" [busy]="busy() === 'stop'" (click)="stop()">
+              Stop run
+            </button>
+            <button tutti-button size="sm" variant="primary" [disabled]="!!busy()" (click)="edit()">
+              Raise limit
+            </button>
+          </span>
+        </tutti-inline-message>
+      } @else {
+        @for (limit of near(); track limit.name) {
+          <tutti-inline-message tone="info" [lead]="limit.label + ': 80% of the limit used.'">
+            {{ limit.used }} of {{ limit.most }}.
+          </tutti-inline-message>
+        }
+      }
+    }
+    <div class="workflow-limits__head">
+      <h2 class="workflow-limits__title">Limits</h2>
+      @if (active() && !editing()) {
+        <button tutti-button size="sm" (click)="edit()">Change limits</button>
+      }
+    </div>
+    @if (editing()) {
+      <app-workflow-limit-fields [limits]="draft()" (changed)="draft.set($event)" />
+      <div class="workflow-limits__actions">
+        <button tutti-button [disabled]="!!busy()" (click)="editing.set(false)">Cancel</button>
+        <button
+          tutti-button
+          variant="primary"
+          [disabled]="!valid() || !!busy()"
+          [busy]="busy() === 'save'"
+          (click)="save()"
+        >
+          Save limits
+        </button>
+      </div>
+    } @else {
+      <dl class="workflow-limits__facts">
+        @for (row of rows(); track row.name) {
+          <div class="workflow-limits__fact">
+            <dt class="workflow-limits__label">{{ row.label }}</dt>
+            <dd class="workflow-limits__value">{{ row.used }} of {{ row.most }}</dd>
+            @if (row.note) {
+              <dd class="workflow-limits__label">{{ row.note }}</dd>
+            }
+          </div>
+        }
+      </dl>
+    }
+    @if (error()) {
+      <p class="workflow-limits__error" role="alert">{{ error() }}</p>
+    }
+  </section>
+}

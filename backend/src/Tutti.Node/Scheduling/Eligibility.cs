@@ -59,6 +59,9 @@ public sealed record JobWaiting(string Reason, string Message, IReadOnlyList<str
     public const string AgentLimit = "agent-limit";
     public const string AgentSignedOut = "agent-signed-out";
     public const string AllBusy = "all-busy";
+    public const string RunLimit = "run-limit";
+
+    internal static readonly JobWaiting Held = new(RunLimit, "Its workflow run reached a limit. Raise the limit on the run's page to go on.");
 }
 
 /// <summary>One computer as the waiting check sees it: this one, or an online peer as its last Announce described it.</summary>
@@ -154,13 +157,13 @@ public sealed class UnrunnableJobs(Ledger.LedgerStore store, Settings.NodeCapabi
         return summary with
         {
             MissingCapabilities = Eligibility.MissingOnline(job.Draft, computers.Select(c => (IEnumerable<string>)c.Capabilities)),
-            Waiting = Waiting.For(job.Draft, computers, factory.Membership?.Name),
+            Waiting = job.OnHold ? JobWaiting.Held : Waiting.For(job.Draft, computers, factory.Membership?.Name),
         };
     }
 
     /// <summary>Why nobody has taken the job yet (L2-069); null unless it is Queued.</summary>
     public JobWaiting? WaitingFor(Ledger.JobState? job) =>
-        job is { Status: Ledger.JobStatus.Queued } ? Waiting.For(job.Draft, Computers(job.Draft.LocalOnly), factory.Membership?.Name) : null;
+        job is { Status: Ledger.JobStatus.Queued } ? job.OnHold ? JobWaiting.Held : Waiting.For(job.Draft, Computers(job.Draft.LocalOnly), factory.Membership?.Name) : null;
 
     private List<Candidate> Computers(bool localOnly)
     {

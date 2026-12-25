@@ -43,6 +43,21 @@ One optional step used to cancel everything after it ([L2-276](../../../specs/L2
 
 ![A step fails for good](diagrams/sequence-step-failure.png)
 
+## Limits
+
+Nothing capped what a run could use ([L2-282](../../../specs/L2.md#l2-282-limits-of-a-run)).
+
+- `WorkflowBudgets.Of` adds up the outermost run and its nested runs from the ledger, so a restart changes nothing. Attempts are counted when they start. Cost is added when an attempt ends, and from the agent's reports while it runs.
+- A hold is a `JobRequeued` event with `hold` and no computer. A new event type would stop older peers from reading the ledger. They ignore this one, so **a computer with an older Tutti can still start a held job**.
+- A job created while a limit is reached is held in the same transaction. No computer sees it free.
+- Limits aren't exact. Jobs that already run finish. Jobs that start at the same moment, before the hold arrives, also count and finish.
+- Time passes without events, so runs with limits are checked at least every 10 seconds. Elapsed time includes pauses and holds.
+- An old finished job is kept as a snapshot. It counts its attempts and its last reported cost.
+- The limit's value is part of the email's key, so a raised limit is announced again.
+- Emails and limits both use `workflow_runs.reported` to find the runs to look at.
+
+![Hold a run at its limit](diagrams/sequence-limits.png)
+
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |
@@ -50,6 +65,7 @@ One optional step used to cancel everything after it ([L2-276](../../../specs/L2
 | [L2-090](../../../specs/L2.md#l2-090-visual-workflows) | [L1-026](../../../specs/L1.md#l1-026-workflows) | The owner builds a directed graph of jobs. A connector from A to B means B waits for A. Starting a run creates regular jobs under L2-020 and L2-032. Keep the workflow on the originating computer and replicate its jobs as usual. |
 | [L2-275](../../../specs/L2.md#l2-275-resume-a-failed-run) | [L1-032](../../../specs/L1.md#l1-032-unattended-workflows) | Failed steps get new jobs in the same run, and steps cancelled because of them run after. |
 | [L2-276](../../../specs/L2.md#l2-276-what-happens-when-a-step-fails) | [L1-032](../../../specs/L1.md#l1-032-unattended-workflows) | A failed step can be skipped or repaired instead of ending its branch. |
+| [L2-282](../../../specs/L2.md#l2-282-limits-of-a-run) | [L1-032](../../../specs/L1.md#l1-032-unattended-workflows) | A run can be limited in time, attempts and reported usage. |
 
 ## Diagrams
 

@@ -76,6 +76,13 @@ public static class WorkflowEndpoints
             return Results.NoContent();
         });
 
+        // L2-282: what the run used, and what to do when that reached a limit.
+        routes.MapGet("/{id:guid}/limits", (Guid id, WorkflowBudgets budgets) =>
+            budgets.Of(id) is { } state ? Results.Ok(state) : Results.NotFound());
+        routes.MapPost("/{id:guid}/limits", (HttpContext context, Guid id, WorkflowService service) =>
+            Read<LimitPolicy>(context, limits => service.Limit(id, limits) is { } state ? Results.Ok(state) : Results.NotFound()));
+        routes.MapPost("/{id:guid}/stop", (Guid id, WorkflowService service) =>
+            service.StopRun(id) ? Results.NoContent() : Results.NotFound());
         // L2-281: emails about the run that did not go out.
         routes.MapPost("/{id:guid}/retry-email", (Guid id, WorkflowEvents events) =>
         {
