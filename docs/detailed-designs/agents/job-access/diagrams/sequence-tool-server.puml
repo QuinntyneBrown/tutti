@@ -1,0 +1,34 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title A job uses a tool server
+participant "JobWorker" as Worker
+participant "ToolSessions" as Sessions
+participant "SignIns" as SignIns
+participant "Agent" as Agent
+participant "Tool server" as Server
+
+Worker -> Sessions : Open the servers that the step asked for
+Sessions -> SignIns : Read the sign-in (L2-290 AC8)
+SignIns --> Sessions : Values
+Sessions -> Server : Start or reach it, sign in, list its tools
+alt It can't be used
+  Server --> Sessions : Error, or nothing in 30 s
+  Sessions --> Worker : The job fails with "inputs" (AC4)
+else It answered
+  Server --> Sessions : Tools
+  Sessions --> Worker : Address on this computer and a key
+  Worker -> Agent : Start with that address and key (AC3)
+  Agent -> Sessions : Call a tool
+  Sessions -> Server : Call the tool
+  Server --> Sessions : Result
+  Sessions --> Agent : Result
+  Sessions -> Sessions : Note the tool's name and the time (AC5)
+  Agent --> Worker : Ends, or is stopped
+  Worker -> Sessions : Close: the key ends
+  Sessions -> Server : Stop (AC7)
+end
+@enduml

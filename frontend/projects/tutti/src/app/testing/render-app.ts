@@ -57,7 +57,7 @@ export async function renderApp(url: string, options: RenderOptions = {}) {
   await navigated;
   await tick();
   // The step editor asks what the computers offer (L2-288); the page isn't stable until it knows.
-  http.match('/api/workflows/access').forEach((r) => r.flush({ folders: [], signIns: [], allowed: [] }));
+  http.match('/api/workflows/access').forEach((r) => r.flush({ folders: [], signIns: [], toolServers: [], allowed: [] }));
   await fixture.whenStable();
   const el = fixture.nativeElement as HTMLElement;
 

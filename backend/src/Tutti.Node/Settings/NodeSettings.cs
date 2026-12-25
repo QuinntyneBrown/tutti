@@ -389,7 +389,7 @@ public sealed class NodeSettingsStore(
 /// installed agent, <c>tool:git</c>, <c>tool:dotnet</c> and <c>tool:node</c> when found on <c>PATH</c>, and
 /// <c>label:&lt;label&gt;</c> for each label the owner added.
 /// </summary>
-public sealed class NodeCapabilities(AgentRegistry agents, NodeSettingsStore settings, IProcessEnvironment env, CurrentNode node, JobFolders folders, SignIns signIns)
+public sealed class NodeCapabilities(AgentRegistry agents, NodeSettingsStore settings, IProcessEnvironment env, CurrentNode node, JobFolders folders, SignIns signIns, ToolServers toolServers)
 {
     public static readonly string[] Tools = ["git", "dotnet", "node"];
 
@@ -410,6 +410,9 @@ public sealed class NodeCapabilities(AgentRegistry agents, NodeSettingsStore set
         .. settings.Current.Labels.Select(l => $"label:{l}"),
         .. folders.All.Select(f => JobAccess.Folder + f.Key),
         .. signIns.Capabilities,
+        // Also while the agent is at its limit, so that a waiting job gives that as the reason.
+        .. agents.Profiles.Any(p => p.SupportsToolServers && agents.StatusOf(p.Name) is { } s && (s.Installed || s.Reason is "usage-limit" or "signed-out"))
+            ? toolServers.Capabilities : [],
     ];
 
     private bool OnPath(string tool)

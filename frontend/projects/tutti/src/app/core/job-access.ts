@@ -25,9 +25,22 @@ export interface SignIn {
   }[];
 }
 
+/** A business app's own tools, over MCP (L2-290). */
+export interface ToolServer {
+  readonly name: string;
+  /** A program with its arguments, or an address. */
+  readonly target: string;
+  readonly signIn: string | null;
+  /** How many tools the last test found. */
+  readonly tools: number | null;
+}
+
 export interface JobAccess {
   readonly folders: readonly JobFolder[];
   readonly signIns: readonly SignIn[];
+  readonly toolServers: readonly ToolServer[];
+  /** The installed agents, and whether a job can give them tool servers. */
+  readonly toolAgents: readonly { readonly name: string; readonly supported: boolean }[];
   readonly workflows: readonly AllowedWorkflow[];
 }
 
@@ -40,6 +53,7 @@ export interface OfferedName {
 export interface OfferedAccess {
   readonly folders: readonly OfferedName[];
   readonly signIns: readonly OfferedName[];
+  readonly toolServers: readonly OfferedName[];
   /** The sign-ins that some computer lets this workflow use, as keys. */
   readonly allowed: readonly string[];
 }
@@ -47,10 +61,11 @@ export interface OfferedAccess {
 export const JOB_ACCESS_URL = '/api/node/access';
 export const OFFERED_ACCESS_URL = '/api/workflows/access';
 
-/** A capability in words: what `folder:` and `sign-in:` ones ask for. */
+/** A capability in words: what `folder:`, `sign-in:` and `tools:` ones ask for. */
 export function capabilityName(capability: string): string {
   const [kind, name, workflow] = capability.split(':');
   if (kind === 'folder') return `the folder ${name}`;
+  if (kind === 'tools') return `the tool server ${name}`;
   if (kind !== 'sign-in') return capability;
   return (
     `the sign-in ${name}` +

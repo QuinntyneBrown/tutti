@@ -1,4 +1,4 @@
-// Traces to: L2-288 AC1–2, AC4, AC7; L2-289 AC1–2, AC5. The real pages with isolated owner responses.
+// Traces to: L2-288 AC1–2, AC4, AC7; L2-289 AC1–2, AC5; L2-290 AC1–2, AC5–6, AC8. The real pages with isolated owner responses.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { stubApi } from './stub-api';
@@ -19,7 +19,7 @@ test('adds, changes and removes a folder', async ({ page }) => {
   let refuse = true;
   await page.route('**/api/node/access**', async (route) => {
     const request = route.request();
-    if (request.method() === 'GET') return route.fulfill(failing ? { status: 503, json: {} } : { json: { folders, signIns: [], workflows: [] } });
+    if (request.method() === 'GET') return route.fulfill(failing ? { status: 503, json: {} } : { json: { folders, signIns: [], toolServers: [], toolAgents: [], workflows: [] } });
     if (request.method() === 'DELETE') {
       folders = [];
       return route.fulfill({ status: 204 });
@@ -79,7 +79,7 @@ test('a step asks for a folder by name, and says when nobody has it', async ({ p
   await page.route('**/api/workflows**', (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path.endsWith('/templates/saved')) return route.fulfill({ json: { id: 'saved', definition, revision: 1 } });
-    if (path.endsWith('/access')) return route.fulfill({ json: { folders: [{ name: 'photo-library', computers: ['Studio Mac'] }], signIns: [{ name: 'studio', computers: ['Studio Mac'] }, { name: 'Print lab', computers: ['Studio Mac'] }], allowed: ['studio'] } });
+    if (path.endsWith('/access')) return route.fulfill({ json: { folders: [{ name: 'photo-library', computers: ['Studio Mac'] }], signIns: [{ name: 'studio', computers: ['Studio Mac'] }, { name: 'Print lab', computers: ['Studio Mac'] }], toolServers: [{ name: 'studio-tools', computers: ['Studio Mac'] }], allowed: ['studio'] } });
     if (route.request().method() === 'POST') {
       sent.push(route.request().postDataJSON().definition);
       return route.fulfill({ status: 503, json: { title: 'Try again shortly.' } });
@@ -88,17 +88,18 @@ test('a step asks for a folder by name, and says when nobody has it', async ({ p
   });
   await page.goto('/workflows/new?template=saved');
   const access = page.getByRole('group', { name: 'Access' });
-  await expect(access.getByText('On Studio Mac')).toHaveCount(2);
+  await expect(access.getByText('On Studio Mac')).toHaveCount(3);
   await expect(access.getByText('No computer online offers it.')).toBeVisible();
   await access.getByRole('checkbox', { name: 'Folder: photo-library' }).check();
   await access.getByRole('checkbox', { name: 'Folder: Contracts' }).click();
   await expect(access.getByRole('checkbox', { name: 'Folder: Contracts' })).toHaveCount(0);
   await expect(access.getByText('Not allowed for this workflow. Change it in Settings, under Job access.')).toHaveCount(1);
   await access.getByRole('checkbox', { name: 'Sign-in: studio' }).check();
+  await access.getByRole('checkbox', { name: 'Tool server: studio-tools' }).check();
   await checkLayout(page);
   await page.getByRole('button', { name: /^Run/ }).first().click();
   await expect.poll(() => sent.length).toBe(1);
-  expect(sent[0].cards[0].access).toEqual({ folders: ['photo-library'], signIns: ['studio'] });
+  expect(sent[0].cards[0].access).toEqual({ folders: ['photo-library'], signIns: ['studio'], toolServers: ['studio-tools'] });
 });
 
 test('saves a sign-in without showing its values again, and shows what used it', async ({ page }) => {
@@ -113,7 +114,7 @@ test('saves a sign-in without showing its values again, and shows what used it',
   const sent: { values: Record<string, string | null>; workflows: string[]; name?: string }[] = [];
   await page.route('**/api/node/access**', async (route) => {
     const request = route.request();
-    if (request.method() === 'GET') return route.fulfill({ json: { folders: [], signIns, workflows } });
+    if (request.method() === 'GET') return route.fulfill({ json: { folders: [], signIns, toolServers: [], toolAgents: [], workflows } });
     if (request.method() === 'DELETE') {
       signIns = [];
       return route.fulfill({ status: 204 });
@@ -192,7 +193,7 @@ test('running a saved workflow sends exactly the steps that were saved', async (
       return route.fulfill({ json: { id: 'saved', definition, revision: 2 } });
     }
     if (path.endsWith('/templates/saved')) return route.fulfill({ json: { id: 'saved', definition, revision: 1 } });
-    if (path.endsWith('/access')) return route.fulfill({ json: { folders: [], signIns: [], allowed: [] } });
+    if (path.endsWith('/access')) return route.fulfill({ json: { folders: [], signIns: [], toolServers: [], allowed: [] } });
     if (body) {
       ran = body.definition;
       return route.fulfill({ status: 503, json: { title: 'Try again shortly.' } });
@@ -208,4 +209,88 @@ test('running a saved workflow sends exactly the steps that were saved', async (
   await dialog.getByRole('button', { name: 'Start run' }).click();
   await expect.poll(() => ran).toBeTruthy();
   expect(ran).toEqual(definition);
+});
+
+test('adds a tool server after testing it, and says which agent can’t use it', async ({ page }) => {
+  await stubApi(page);
+  let toolServers: object[] = [];
+  const sent: object[] = [];
+  const answers: object[] = [
+    { ok: false, error: 'It refused the sign-in (401).' },
+    { ok: true, tools: ['list_sessions', 'upload_photo', 'create_gallery', 'publish'] },
+  ];
+  await page.route('**/api/node/access**', async (route) => {
+    const request = route.request();
+    if (request.method() === 'GET')
+      return route.fulfill({
+        json: { folders: [], signIns: [{ name: 'Studio', variables: ['STUDIO_TOKEN'], workflows: [], uses: [] }], toolServers, toolAgents: [{ name: 'claude', supported: true }, { name: 'codex', supported: false }], workflows: [] },
+      });
+    if (request.method() === 'DELETE') {
+      toolServers = [];
+      return route.fulfill({ status: 204 });
+    }
+    const body = request.postDataJSON();
+    sent.push(body);
+    if (request.method() === 'POST') return route.fulfill({ json: answers.shift() });
+    if (body.target.startsWith('http:')) return route.fulfill({ status: 400, json: { errors: { target: ['Use an https address without a user name.'] } } });
+    toolServers = [{ name: body.name ?? 'studio-tools', target: body.target, signIn: body.signIn, tools: 4 }];
+    return route.fulfill({ json: toolServers[0] });
+  });
+  await page.goto('/settings/job-access');
+  const panel = page.getByRole('region', { name: 'Tool servers' });
+  await expect(panel.getByText('No tool servers.')).toBeVisible();
+  await panel.getByRole('button', { name: 'Add tool server' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog.getByText('Give the tool server a name.')).toBeVisible();
+  await expect(dialog.getByText('Enter a command or an address.')).toBeVisible();
+  await dialog.getByRole('textbox', { name: 'Name' }).fill('studio-tools');
+  await dialog.getByRole('textbox', { name: 'Command or address' }).fill('http://studio.local/mcp');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog.getByText('Use an https address without a user name.')).toBeVisible();
+  await dialog.getByRole('textbox', { name: 'Command or address' }).fill('https://studio.local/mcp');
+  await dialog.getByRole('button', { name: 'Test connection' }).click();
+  await expect(dialog.getByText('Couldn’t connect. It refused the sign-in (401).')).toBeVisible();
+  await checkLayout(page);
+  await dialog.getByRole('combobox', { name: 'Sign-in' }).selectOption('Studio');
+  await expect(dialog.getByText('Couldn’t connect.')).toHaveCount(0);
+  await expect(dialog.getByText('acts with this account')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Test connection' }).click();
+  await expect(dialog.getByText('Connected. 4 tools: list_sessions, upload_photo, create_gallery and 1 more.')).toBeVisible();
+  await checkLayout(page);
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(panel.getByText('https://studio.local/mcp · Signs in with Studio · 4 tools')).toBeVisible();
+  expect(sent.at(-1)).toEqual({ target: 'https://studio.local/mcp', signIn: 'Studio' });
+  await expect(page.getByText('because it runs with your own arguments: Codex')).toBeVisible();
+  await checkLayout(page);
+  await panel.getByRole('button', { name: 'Edit studio-tools' }).click();
+  await expect(dialog.getByRole('combobox', { name: 'Sign-in' })).toHaveValue('Studio');
+  await dialog.getByRole('button', { name: 'Remove' }).click();
+  await expect(panel.getByText('No tool servers.')).toBeVisible();
+});
+
+test('a job’s page lists the tools that its agent called', async ({ page }) => {
+  const at = (s: number) => new Date(Date.UTC(2025, 3, 19, 14, 30, s)).toISOString();
+  await stubApi(page, {
+    jobs: [
+      {
+        jobId: 't1', kind: 'custom', title: 'Upload the edited photos', status: 'Succeeded', node: null, startedAt: at(0), completedAt: at(50),
+        run: {
+          agent: 'claude',
+          tools: [
+            { server: 'studio-tools', tool: 'upload_photo', at: at(41) },
+            { server: 'studio-tools', tool: 'create_gallery', at: at(44), failed: true },
+          ],
+          toolCalls: 23,
+        },
+      } as never,
+    ],
+  });
+  await page.goto('/jobs/t1');
+  const tools = page.getByRole('region', { name: 'Tools used' });
+  await expect(tools.getByText('The last 2 of 23 calls.')).toBeVisible();
+  await expect(tools.getByRole('listitem')).toHaveCount(2);
+  await expect(tools.getByRole('listitem').first()).toContainText(/upload_photo\s*studio-tools · \d+:30:41/);
+  await expect(tools.getByRole('listitem').nth(1)).toContainText('Failed');
+  await checkLayout(page);
 });

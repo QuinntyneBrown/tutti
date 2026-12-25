@@ -4,7 +4,7 @@ import type { SettingsNavigateEvent, SettingsSectionLink } from '@tutti/componen
 /** The Settings page's sections (L2-059): Clients, Job access (L2-288) and Network (L2-076). */
 export const SETTINGS_SECTIONS: readonly SettingsSectionLink[] = [
   { id: 'clients', label: 'Clients', hint: 'Tokens for programs that send jobs', icon: 'plug', href: '/settings/clients' },
-  { id: 'job-access', label: 'Job access', hint: 'Folders and sign-ins for jobs', icon: 'folder-lock', href: '/settings/job-access' },
+  { id: 'job-access', label: 'Job access', hint: 'Folders, sign-ins and tools', icon: 'folder-lock', href: '/settings/job-access' },
   { id: 'network', label: 'Network', hint: 'Address and certificate', icon: 'network', href: '/settings/network' },
 ];
 

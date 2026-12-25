@@ -11,6 +11,10 @@ namespace Tutti.Node.Agents;
 [method: JsonConstructor]
 public sealed partial record AgentRun(string Agent)
 {
+    /// <summary>The last calls of the job's tool servers, oldest first, and how many there were (L2-290).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<ToolCall>? Tools { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int ToolCalls { get; init; }
+
     public const int MaxDoing = 200;
 
     /// <summary>Whether the agent reports events, so silence means something (L2-273).</summary>
@@ -36,7 +40,18 @@ public sealed partial record AgentRun(string Agent)
     /// <summary>Peer input is never trusted (L2-046).</summary>
     [JsonIgnore]
     public bool IsValid => Agent is { Length: > 0 and <= 64 } && (Session is null || IsSession(Session)) && Doing is null or { Length: <= MaxDoing }
+        && ToolCalls >= 0 && (Tools is null || Tools.Count <= ToolCall.Max && Tools.All(t => t is { IsValid: true }))
         && Turns is null or >= 0 && InputTokens is null or >= 0 && OutputTokens is null or >= 0 && CostUsd is null or >= 0;
+}
+
+/// <summary>One call of a tool: only its name, never what was sent or came back (L2-290 AC5).</summary>
+public sealed record ToolCall(string Server, string Tool, DateTimeOffset At)
+{
+    public const int Max = 20;
+    private const int MaxName = 80;
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Failed { get; init; }
+    [JsonIgnore] public bool IsValid => Server is { Length: > 0 and <= MaxName } && Tool is { Length: > 0 and <= MaxName };
+    public static string Short(string name) => name.Length <= MaxName ? name : name[..(MaxName - 1)] + "…";
 }
 
 /// <summary>What an agent's session has used since it began, over all of its runs.</summary>

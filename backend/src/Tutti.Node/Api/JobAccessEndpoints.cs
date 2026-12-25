@@ -3,12 +3,15 @@ using Tutti.Node.Presence;
 using Tutti.Node.Seams;
 using Tutti.Node.Security;
 using Tutti.Node.Settings;
+using Tutti.Node.Tools;
 
 namespace Tutti.Node.Api;
 
 /// <summary>What jobs on this computer may use (L2-288). Owner routes: only they show a path.</summary>
 public static class JobAccessEndpoints
 {
+    private sealed record ToolServerBody(string? Target, string? SignIn, string? Name = null);
+
     public const string Scope = "job-access";
 
     private sealed record SignInBody(Dictionary<string, string?>? Values, string[]? Workflows, string? Name = null);
@@ -18,10 +21,13 @@ public static class JobAccessEndpoints
     public static RouteGroupBuilder MapJobAccessEndpoints(this RouteGroupBuilder api)
     {
         var access = api.MapGroup("/node/access").RequireOwner();
-        access.MapGet("", (JobFolders folders, SignIns signIns) => Results.Ok(new
+        access.MapGet("", (JobFolders folders, SignIns signIns, ToolServers toolServers, Agents.AgentRegistry agents) => Results.Ok(new
         {
             folders = folders.All.Select(Body),
             signIns = signIns.All.Select(s => Body(s, signIns)),
+            toolServers = toolServers.All.Select(s => Body(s, signIns)),
+            // L2-290 AC6. Installed ones only.
+            toolAgents = agents.Profiles.Where(p => agents.StatusOf(p.Name)?.Installed == true).Select(p => new { name = p.Name, supported = p.SupportsToolServers }),
             workflows = signIns.Options(signIns.All.SelectMany(s => s.Workflows)),
         }));
 
@@ -83,8 +89,42 @@ public static class JobAccessEndpoints
             return Results.NoContent();
         });
 
+        // L2-290. A test saves nothing.
+        access.MapPost("/tool-servers/test", async (HttpContext context, ToolServers toolServers, ToolSessions sessions, CancellationToken ct) =>
+        {
+            var (body, error) = await ToolServerAsync(context);
+            if (body is null) return error!;
+            var server = new ToolServer(string.IsNullOrWhiteSpace(body.Name) ? "tool server" : body.Name.Trim(), body.Target ?? "", body.SignIn);
+            try
+            {
+                await using var connection = await sessions.ConnectAsync(await toolServers.TargetAsync(server, null, ct), ct);
+                toolServers.Tested(server, connection.Tools.Count);
+                return Results.Ok(new { ok = true, tools = connection.ToolNames });
+            }
+            catch (SignInException ex) { return Invalid(ex.Field, ex.Message); }
+            catch (ToolServerException ex) { return Results.Ok(new { ok = false, error = ex.Message }); }
+        });
+        access.MapPut("/tool-servers/{name}", async (HttpContext context, string name, ToolServers toolServers, SignIns signIns, IRealtimeNotifier notifier) =>
+        {
+            var (body, error) = await ToolServerAsync(context);
+            if (body is null) return error!;
+            try
+            {
+                var saved = toolServers.Save(new((body.Name ?? name).Trim(), body.Target ?? "", body.SignIn), body.Name is null ? null : name);
+                notifier.Publish([Scope]);
+                return Results.Ok(Body(saved, signIns));
+            }
+            catch (SignInException ex) { return Invalid(ex.Field, ex.Message); }
+        });
+        access.MapDelete("/tool-servers/{name}", (string name, ToolServers toolServers, IRealtimeNotifier notifier) =>
+        {
+            if (!toolServers.Remove(name)) return Results.NotFound();
+            notifier.Publish([Scope]);
+            return Results.NoContent();
+        });
+
         // What a step can ask for: the names that this computer and those online offer. No paths.
-        api.MapGroup("/workflows/access").RequireOwner().MapGet("", (JobFolders folders, SignIns signIns, PeerTable peers, NodeSettingsStore settings, Guid? workflow) =>
+        api.MapGroup("/workflows/access").RequireOwner().MapGet("", (JobFolders folders, SignIns signIns, ToolServers toolServers, PeerTable peers, NodeSettingsStore settings, Guid? workflow) =>
         {
             var online = peers.Snapshot().Where(p => p.Status == PeerStatus.Online).ToArray();
             object[] Names(string prefix, IEnumerable<string> own) => [.. own.Select(n => (Name: n, Computer: settings.Current.Name))
@@ -100,11 +140,29 @@ public static class JobAccessEndpoints
             {
                 folders = Names(JobAccess.Folder, folders.All.Select(f => f.Name)),
                 signIns = Names(JobAccess.SignIn, signIns.All.Select(s => s.Name)),
+                toolServers = Names(JobAccess.ToolServer, toolServers.All.Select(s => s.Name)),
                 allowed,
             });
         });
         return api;
     }
+
+    private static async Task<(ToolServerBody? Body, IResult? Error)> ToolServerAsync(HttpContext context)
+    {
+        var (document, error) = await JsonBody.ReadAsync(context);
+        if (error is not null) return (null, error);
+        using (document)
+            try { return document!.RootElement.Deserialize<ToolServerBody>(JsonSerializerOptions.Web) is { } body ? (body, null) : (null, Invalid("target", "Enter a tool server.")); }
+            catch (JsonException) { return (null, Invalid("target", "Enter a tool server.")); }
+    }
+
+    private static object Body(ToolServer server, SignIns signIns) => new
+    {
+        name = server.Name,
+        target = server.Target,
+        signIn = server.SignIn is { } key ? signIns.All.FirstOrDefault(s => s.Key == key)?.Name ?? key : null,
+        tools = server.Tools,
+    };
 
     private static object Body(JobFolder folder) => new { name = folder.Name, path = folder.Path, access = folder.Write ? "write" : "read" };
 

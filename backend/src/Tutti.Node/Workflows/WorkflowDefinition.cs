@@ -24,17 +24,19 @@ public sealed record WorkflowCard(int Id, int X, int Y, string Title, string Pro
 }
 
 /// <summary>
-/// What a step asks for by name (L2-288, L2-289). Which computers have it is never part of a workflow.
+/// What a step asks for by name (L2-288 to L2-290). Which computers have it is never part of a workflow.
 /// <see cref="Workflow"/> is Tutti's own mark in a run: the saved workflow that it came from.
 /// </summary>
 public sealed record WorkflowAccess([property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string[]? Folders = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string[]? SignIns = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? Workflow = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? Workflow = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string[]? ToolServers = null)
 {
     public const int MaxNames = 4;
 
     internal IReadOnlyList<string> Capabilities(int card) => [.. Names(card, Folders, "folder", Settings.JobAccess.Folder),
-        .. Names(card, SignIns, "sign-in", Settings.JobAccess.SignIn).Select(c => $"{c}:{(Workflow is { } from ? Settings.JobAccess.WorkflowKey(from) : Settings.JobAccess.Unsaved)}")];
+        .. Names(card, SignIns, "sign-in", Settings.JobAccess.SignIn).Select(c => $"{c}:{(Workflow is { } from ? Settings.JobAccess.WorkflowKey(from) : Settings.JobAccess.Unsaved)}"),
+        .. Names(card, ToolServers, "tool server", Settings.JobAccess.ToolServer)];
 
     private static IEnumerable<string> Names(int card, string[]? names, string kind, string prefix)
     {
@@ -137,7 +139,7 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, Work
             if (card.FilesFrom is { } from && (card.Kind == "pause" || from.Distinct().Count() != from.Length || from.Except(card.After).Any()))
                 throw new WorkflowException($"Step {card.Id} can only get files from the steps it runs after.");
             if (card is { Access: not null, Kind: "pause" or "workflow" })
-                throw new WorkflowException($"Only a job can use folders and sign-ins. Change step {card.Id}.");
+                throw new WorkflowException($"Only a job can use folders, sign-ins and tool servers. Change step {card.Id}.");
             if (card.Decision is not null && card.Kind != "pause") throw new WorkflowException("Only a pause can ask for a decision.");
             if (card.Kind == "workflow")
             {

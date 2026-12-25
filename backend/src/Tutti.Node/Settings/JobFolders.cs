@@ -13,6 +13,7 @@ public static partial class JobAccess
     public const string Folder = "folder:";
     /// <summary>"sign-in:studio" says that a computer has it, "sign-in:studio:1a2b3c4d" that this workflow may use it (L2-289).</summary>
     public const string SignIn = "sign-in:";
+    public const string ToolServer = "tools:";
     /// <summary>Stands where the workflow would be, for steps that aren't part of a saved one.</summary>
     public const string Unsaved = "unsaved";
     public const int MaxName = 40;
@@ -20,7 +21,7 @@ public static partial class JobAccess
     public const int MaxNames = 16;
 
     /// <summary>What only the owner may ask for: a client can't choose it (L2-288 AC2).</summary>
-    public static readonly string[] Prefixes = [Folder, SignIn];
+    public static readonly string[] Prefixes = [Folder, SignIn, ToolServer];
 
     [GeneratedRegex(@"\A[A-Za-z0-9](?:[A-Za-z0-9 ._-]{0,38}[A-Za-z0-9])?\z")]
     private static partial Regex Name();
@@ -47,6 +48,7 @@ public static partial class JobAccess
     /// <summary>A capability in words, for the owner.</summary>
     public static string Describe(string capability) =>
         capability.StartsWith(Folder, StringComparison.Ordinal) ? "the folder " + capability[Folder.Length..]
+        : capability.StartsWith(ToolServer, StringComparison.Ordinal) ? "the tool server " + capability[ToolServer.Length..]
         : !capability.StartsWith(SignIn, StringComparison.Ordinal) ? capability
         : capability[SignIn.Length..].Split(':') is [var name, var workflow]
             ? $"the sign-in {name}, " + (workflow == Unsaved ? "for a saved workflow" : "allowed for this workflow")

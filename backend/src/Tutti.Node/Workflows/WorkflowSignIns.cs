@@ -25,6 +25,11 @@ internal static class WorkflowSignIns
         };
     }
 
+    /// <summary>The same request sent again: everything is equal but the mark, which only Tutti writes.</summary>
+    public static bool Identical(WorkflowDefinition a, WorkflowDefinition b) =>
+        JsonSerializer.Serialize(Mark(a, null), WorkflowDefinition.Json) == JsonSerializer.Serialize(Mark(b, null), WorkflowDefinition.Json);
+
+    /// <summary>Whether a run does what the saved workflow does.</summary>
     public static bool Same(WorkflowDefinition a, WorkflowDefinition b) => Text(a) == Text(b);
 
     // Where a step is on the canvas doesn't change what it does. Tutti can make up titles and kinds again for each run.

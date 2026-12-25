@@ -37,8 +37,23 @@
         (add)="openSignIn()"
         (edit)="openSignIn($event)"
       />
+      <app-access-panel
+        heading="Tool servers"
+        empty="No tool servers."
+        addLabel="Add tool server"
+        [rows]="toolServers()"
+        (add)="openToolServer()"
+        (edit)="openToolServer($event)"
+      />
+      @if (toolServers().length && withoutTools()) {
+        <tutti-inline-message tone="info"
+          >Can’t use tool servers, because it runs with your own arguments:
+          {{ withoutTools() }}.</tutti-inline-message
+        >
+      }
     }
   </div>
 </tutti-settings-layout>
 <app-folder-dialog (changed)="access.reload()" />
 <app-sign-in-dialog [workflows]="workflows()" (changed)="access.reload()" />
+<app-tool-server-dialog [signIns]="signInNames()" (changed)="access.reload()" />

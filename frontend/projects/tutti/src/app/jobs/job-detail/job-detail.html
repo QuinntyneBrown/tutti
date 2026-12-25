@@ -226,6 +226,30 @@
               </details>
             </section>
 
+            @if (toolCalls().length) {
+              <section aria-labelledby="job-tools-title">
+                <h2 class="job-detail__section-title" id="job-tools-title">Tools used</h2>
+                @if (earlierCalls() > 0) {
+                  <p class="job-detail__tools-more">
+                    The last {{ toolCalls().length }} of {{ j.run?.toolCalls }} calls.
+                  </p>
+                }
+                <ul class="job-detail__tools job-detail__ruled">
+                  @for (t of toolCalls(); track $index) {
+                    <li>
+                      <span class="job-detail__tool">{{ t.tool }}</span>
+                      <span class="job-detail__tools-more">
+                        {{ t.server }} · <time [attr.datetime]="t.at">{{ t.time }}</time>
+                        @if (t.failed) {
+                          · Failed
+                        }
+                      </span>
+                    </li>
+                  }
+                </ul>
+              </section>
+            }
+
             @if (history().length) {
               <section aria-labelledby="job-history-title">
                 <h2 class="job-detail__section-title" id="job-history-title">History</h2>

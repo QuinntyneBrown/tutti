@@ -28,6 +28,8 @@ public sealed class JobWorker(
     IJobInputs inputs,
     JobFolders folders,
     SignIns signIns,
+    ToolServers toolServers,
+    Hosting.WebHostOptions web,
     OutputLog output,
     Security.Redactor redactor,
     NodeSettingsStore settings,
@@ -64,9 +66,15 @@ public sealed class JobWorker(
     internal sealed record Activity(string Agent, string Stage, long Lines = 0, long Bytes = 0, long? LastOutputMs = null)
     {
         public AgentRun? Run { get; init; }
+        public Tools.ToolSession? Tools { get; init; }
     }
     private readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, Activity> _activities = new();
-    internal Activity? ActivityFor(Guid id) => _activities.GetValueOrDefault(id);
+    internal Activity? ActivityFor(Guid id)
+    {
+        if (_activities.GetValueOrDefault(id) is not { } activity) return null;
+        if (activity.Tools?.Calls is not { Count: > 0 } calls || activity.Run is not { } run) return activity;
+        return activity with { Run = run with { Tools = calls.Latest, ToolCalls = calls.Count } };
+    }
     private readonly Lock _admission = new();
     private CancellationToken _lifetime;
     private volatile bool _ready, _stopped;
@@ -209,6 +217,7 @@ public sealed class JobWorker(
         settings.Changed += OnSettingsChanged;
         folders.Changed += Wake;
         signIns.Changed += Wake;
+        toolServers.Changed += Wake;
         agents.Changed += Wake;
         try
         {
@@ -229,6 +238,7 @@ public sealed class JobWorker(
             settings.Changed -= OnSettingsChanged;
             folders.Changed -= Wake;
             signIns.Changed -= Wake;
+            toolServers.Changed -= Wake;
             agents.Changed -= Wake;
         }
     }
@@ -487,11 +497,12 @@ public sealed class JobWorker(
     {
         var wanted = job.Draft.RequiredCapabilities.FirstOrDefault(c => c.StartsWith("agent:", StringComparison.Ordinal))?["agent:".Length..];
         var publish = job.Draft.RequiredCapabilities.Contains(Scheduling.Eligibility.Publish);
+        var tools = JobAccess.Asked(job.Draft, JobAccess.ToolServer).Any();
         foreach (var agent in settings.Current.Agents)
         {
             if (wanted is not null && wanted != agent.Name) continue;
             if (agents.StatusOf(agent.Name)?.Installed == true && agents.Find(agent.Name) is { } profile &&
-                (!publish || profile.SupportsPublication)) return profile;
+                (!publish || profile.SupportsPublication) && (!tools || profile.SupportsToolServers)) return profile;
         }
         return null;
     }
@@ -522,6 +533,7 @@ public sealed class JobWorker(
         using var beating = CancellationTokenSource.CreateLinkedTokenSource(runToken);
         var heartbeat = HeartbeatAsync(job.JobId, nodeId, beating.Token); // L2-025: from the claim, so a long clone keeps the lease
         string? place = null;
+        Tools.ToolSession? tools = null;
         try
         {
             var verifying = job.Draft.RequiredCapabilities.Contains($"verify:{nodeId:N}");
@@ -600,6 +612,10 @@ public sealed class JobWorker(
                 Complete(job, nodeId, JobOutcome.Failed, unavailable, null, cause: FailureCauses.Inputs);
                 return;
             }
+            tools = given.Tools;
+            activity = activity with { Tools = tools };
+            var toolAddress = $"http://127.0.0.1:{web.Port}";
+            if (tools is not null) Tutti.Node.Tools.AgentTools.Write(Tutti.Node.Tools.AgentTools.FolderFor(workspace.Path!), tools, toolAddress);
             ledger.Record(new JobStarted { JobId = job.JobId, Node = nodeId });
             var launched = time.GetUtcNow();
             redactor.Refresh();
@@ -623,6 +639,7 @@ public sealed class JobWorker(
                 [ArtifactCollector.EnvironmentVariable] = artifactDir,
             };
             foreach (var (key, value) in given.Environment) environment[key] = value;
+            if (tools is not null) environment[Tutti.Node.Tools.AgentTools.TokenVariable] = tools.Token;
             if (publish)
             {
                 foreach (var (key, value) in jobWorkspaces.GitEnvironment) environment[key] = value;
@@ -647,8 +664,10 @@ public sealed class JobWorker(
                     + job.Draft.Prompt;
                 var pipe = builtInCodex && (CodexInput.OverBudget(prompt) || job.Draft.RequiredCapabilities.Contains(CodexInput.Capability));
                 var argument = pipe ? "-" : prompt;
-                return new AgentRunRequest(executable, session is null ? AgentArguments.Build(profile, argument, null, workspace.Path!)
-                    : AgentArguments.Resume(profile, argument, session, workspace.Path!), workspace.Path!, timeout, environment, StandardInput: pipe ? prompt : null)
+                var arguments = session is null ? AgentArguments.Build(profile, argument, null, workspace.Path!)
+                    : AgentArguments.Resume(profile, argument, session, workspace.Path!);
+                if (tools is not null) arguments = Tutti.Node.Tools.AgentTools.Arguments(profile, arguments, Tutti.Node.Tools.AgentTools.FolderFor(workspace.Path!), tools, toolAddress);
+                return new AgentRunRequest(executable, arguments, workspace.Path!, timeout, environment, StandardInput: pipe ? prompt : null)
                 {
                     Started = (id, at) => Remember(record with { ProcessId = id, ProcessStartedAt = at }),
                 };
@@ -862,6 +881,7 @@ public sealed class JobWorker(
         {
             beating.Cancel();
             try { await heartbeat; } catch (OperationCanceledException) { }
+            if (tools is not null) await tools.DisposeAsync(); // L2-290 AC7
             if (place is not null) inputs.Release(place);
             _activities.TryRemove(job.JobId, out _);
             output.End(job.JobId);

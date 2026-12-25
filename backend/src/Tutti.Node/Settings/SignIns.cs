@@ -119,10 +119,12 @@ public sealed partial class SignIns(NodeDatabase database, ISecretStore secrets,
                     DELETE FROM sign_ins WHERE id = $old;
                     INSERT INTO sign_ins (id, key, name, variables, workflows) VALUES ($id, $key, $name, $variables, $workflows);
                     UPDATE sign_in_uses SET sign_in = $id WHERE sign_in = $old;
+                    UPDATE tool_servers SET sign_in = $key WHERE sign_in = $oldKey;
                     """;
                 cmd.Parameters.AddWithValue("$old", old?.Id.ToString() ?? "");
                 cmd.Parameters.AddWithValue("$id", saved.Id.ToString());
                 cmd.Parameters.AddWithValue("$key", key);
+                cmd.Parameters.AddWithValue("$oldKey", old?.Key ?? key);
                 cmd.Parameters.AddWithValue("$name", name);
                 cmd.Parameters.AddWithValue("$variables", JsonSerializer.Serialize(saved.Variables));
                 cmd.Parameters.AddWithValue("$workflows", JsonSerializer.Serialize(saved.Workflows));
@@ -177,6 +179,22 @@ public sealed partial class SignIns(NodeDatabase database, ISecretStore secrets,
             return (signIn, values);
         }
         catch (SecretStoreException) { throw new SignInException($"This computer's credential store can't be read for the sign-in {asked.Split(':')[0]}."); }
+        finally { _gate.Release(); }
+    }
+
+    /// <summary>The values for a tool server that the owner gave this sign-in (L2-290 AC8). A connection test has no job.</summary>
+    public async Task<IReadOnlyDictionary<string, string>> OpenForServerAsync(string key, string server, JobState? job, CancellationToken ct)
+    {
+        await _gate.WaitAsync(ct);
+        try
+        {
+            if (All.FirstOrDefault(s => s.Key == key) is not { } signIn) throw new SignInException($"This computer has no sign-in {key}.");
+            var values = await ReadAsync(signIn, ct) ?? throw new SignInException($"This computer's credential store has no values for the sign-in {signIn.Name}. Save it again in Settings.");
+            Cover(values);
+            if (job is not null) Used(signIn, new("", $"Tool server {server}"), job);
+            return values;
+        }
+        catch (SecretStoreException) { throw new SignInException($"This computer's credential store can't be read for the sign-in {key}."); }
         finally { _gate.Release(); }
     }
 

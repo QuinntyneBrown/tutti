@@ -273,6 +273,13 @@ export class JobDetail implements OnDestroy {
           : 'waiting';
     return { state, name, problems };
   });
+  /** L2-290 AC5: names and times only. */
+  protected readonly toolCalls = computed(() =>
+    (this.job()?.run?.tools ?? []).map((t) => ({ ...t, time: clockTimeSeconds(t.at) })),
+  );
+  protected readonly earlierCalls = computed(
+    () => (this.job()?.run?.toolCalls ?? 0) - this.toolCalls().length,
+  );
   protected readonly history = computed(() =>
     this.detail
       .events()

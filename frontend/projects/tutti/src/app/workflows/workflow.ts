@@ -118,6 +118,7 @@ export function decisionProblem(decision: WorkflowDecision | undefined): string 
 export interface WorkflowAccess {
   folders?: string[];
   signIns?: string[];
+  toolServers?: string[];
 }
 export interface WorkflowCard {
   access?: WorkflowAccess;

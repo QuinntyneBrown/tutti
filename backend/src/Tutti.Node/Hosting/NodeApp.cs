@@ -142,6 +142,11 @@ public static class NodeApp
         builder.Services.AddSingleton<Tutti.Node.Settings.JobFolders>(); // L2-288
         builder.Services.AddSingleton<Tutti.Node.Settings.SignIns>(); // L2-289
         builder.Services.AddHostedService<Tutti.Node.Settings.SignInStartup>();
+        builder.Services.AddSingleton<Tutti.Node.Settings.ToolServers>(); // L2-290
+        builder.Services.AddSingleton<Tutti.Node.Tools.ToolProcesses>();
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<Tutti.Node.Tools.ToolProcesses>());
+        builder.Services.AddSingleton<Tutti.Node.Tools.IToolTransport, Tutti.Node.Tools.ToolTransport>();
+        builder.Services.AddSingleton<Tutti.Node.Tools.ToolSessions>();
         builder.Services.AddSingleton<Tutti.Node.Settings.NodeCapabilities>();
         builder.Services.AddSingleton<Tutti.Node.Scheduling.UnrunnableJobs>();
         builder.Services.AddSingleton<IJobInputs, JobInputs>(); // L2-287
@@ -234,6 +239,7 @@ public static class NodeApp
         });
 
         app.MapGroup("/api").MapNodeEndpoints().MapDiagnostics().MapJobEndpoints().MapWorkflowEndpoints().MapEventEndpoints().MapFactoryEndpoints().MapClientTokenEndpoints().MapJobAccessEndpoints().MapClientEndpoints().MapClientWorkflowEndpoints().MapNetworkEndpoints();
+        app.MapJobTools(); // L2-290: a running agent's way to the tool servers of its job
         app.MapFallback("/api/{**path}", () => Results.NotFound());
 
         // L2-042 AC2: "/" and any other path is a client-side route, so it gets the app shell.

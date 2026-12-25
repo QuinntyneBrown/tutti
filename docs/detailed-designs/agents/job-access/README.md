@@ -40,6 +40,31 @@ A copy needs time and space. Tutti refuses it if it would leave less than 1 GB f
 
 ![A job gets a sign-in](diagrams/sequence-sign-in.png)
 
+### Tool servers
+
+Tutti stands between the agent and the server ([L2-290](../../../specs/L2.md#l2-290-tool-servers-for-jobs)). It connects to each server itself, and the agent connects to Tutti.
+
+- **Why not give the server to the agent.** The agent would need the sign-in. Each agent would start the program in its own way, report calls in its own way or not at all, and go on without a server that failed. With Tutti in between, a server that fails stops the job before the agent starts, every call is seen, and Tutti stops the program.
+- **Connect.** `ToolConnection` does the MCP start, then lists the tools. `ToolTransport` runs a program and talks over its input and output, or posts to an address and reads JSON or an event stream. A redirect is refused, because it could carry the sign-in elsewhere. Only tools are passed on: no resources, prompts or requests from the server to the model.
+- **Sign-in.** A program gets the values as its environment variables. An address gets one value as a bearer token, or two as a user name and password, where the name of one variable ends in `USER`, `USERNAME`, `EMAIL` or `LOGIN`.
+- **The agent's side.** `/job-tools/<server>` on Tutti's own port answers with a 256-bit key that belongs to one attempt. The gateway for the home network passes on only `/api`, so other devices cannot reach it.
+- **Trust.** Attaching a sign-in to a tool server lets every step that asks for the server use it, also from an unsaved workflow. The step never sees the values, but it can do what the tools can do. Use an account with the least access that works.
+- **Programs.** They start in an empty folder of Tutti's, not in the checkout, so a repository cannot change what `npx` starts. `ToolProcesses` notes each one in a file. At the next start, Tutti stops those that a crash left behind.
+- **Record.** `ToolSession` keeps the last 20 calls. They travel with the run's other facts on heartbeats and the final event ([L2-272](../../../specs/L2.md)). Arguments and results can hold a client's details, so they are not kept.
+
+How each agent is told. Tutti writes the files to `<checkout>.tools`, and deletes them after the attempt:
+
+| Agent | How | Checked with the real program |
+|---|---|---|
+| Claude Code 2.1.358 | `--mcp-config <file>` | Yes, as a Tutti job. It called a tool and used the answer. |
+| Codex 0.179.0 | `-c mcp_servers.tutti-<name>.url=…`, with the key in `TUTTI_TOOLS_TOKEN` | In part. It signed in and listed the tools. The account was at its usage limit, so no call was made. |
+| Antigravity 1.6.4 | `--add-dir <folder>`, which has `.agents/mcp_config.json` | Yes, as a Tutti job. It called a tool and used the answer. |
+| GitHub Copilot 1.0.129 | `--additional-mcp-config @<file>` | Not in a run: it was not signed in on this computer. The option is in its help, and it read the same entry from a file. |
+
+An agent with the owner's own arguments is not supported, because Tutti never rewrites those. `GET /api/node/access` lists each installed agent and whether it is supported.
+
+![A job uses a tool server](diagrams/sequence-tool-server.png)
+
 ### Room for names
 
 An announcement is one datagram of 1,200 bytes. One that is too long isn't sent, and the computer would leave the factory. `AccessRoom` lets all offered names together use 400 bytes. That is about 16 sign-ins with one workflow each.
@@ -50,3 +75,4 @@ An announcement is one datagram of 1,200 bytes. One that is too long isn't sent,
 | --- | --- | --- |
 | [L2-288](../../../specs/L2.md#l2-288-local-folders-for-jobs) | [L1-026](../../../specs/L1.md#l1-026-workflows) | A job uses a folder that its computer offers by name. |
 | [L2-289](../../../specs/L2.md#l2-289-named-sign-ins-for-jobs) | [L1-026](../../../specs/L1.md#l1-026-workflows) | Jobs of chosen workflows get a sign-in by name. |
+| [L2-290](../../../specs/L2.md#l2-290-tool-servers-for-jobs) | [L1-026](../../../specs/L1.md#l1-026-workflows) | Jobs use an app through its own tools. |

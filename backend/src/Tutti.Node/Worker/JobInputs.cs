@@ -7,7 +7,7 @@ using Tutti.Node.Workspaces;
 namespace Tutti.Node.Worker;
 
 /// <summary>The variables that a job gets, what to tell its agent about them, or why something was missing.</summary>
-public sealed record PreparedInputs(IReadOnlyDictionary<string, string?> Environment, string Text = "", string? Error = null)
+public sealed record PreparedInputs(IReadOnlyDictionary<string, string?> Environment, string Text = "", string? Error = null, Tools.ToolSession? Tools = null)
 {
     public PreparedInputs(string error) : this(new Dictionary<string, string?>(), Error: error) { }
 }
@@ -25,7 +25,7 @@ public interface IJobInputs
 /// Puts the files that earlier steps published in a read-only folder beside the job's checkout (L2-287). Every attempt
 /// gets a fresh copy, so an earlier attempt cannot have changed it.
 /// </summary>
-internal sealed class JobInputs(LedgerStore ledger, ArtifactTransfers transfers, PeerTable peers, Settings.JobFolders folders, Settings.SignIns signIns, TimeProvider time, ILogger<JobInputs> logger) : IJobInputs
+internal sealed class JobInputs(LedgerStore ledger, ArtifactTransfers transfers, PeerTable peers, Settings.JobFolders folders, Settings.SignIns signIns, Settings.ToolServers toolServers, Tools.ToolSessions sessions, TimeProvider time, ILogger<JobInputs> logger) : IJobInputs
 {
     public const string EnvironmentVariable = "TUTTI_INPUT_DIR";
 
@@ -40,12 +40,16 @@ internal sealed class JobInputs(LedgerStore ledger, ArtifactTransfers transfers,
     private static string CopiesFor(string workspace) => workspace + ".folders";
 
     /// <summary>The folders beside a checkout that belong to its job.</summary>
-    public static IEnumerable<string> Beside(string workspace) => new[] { PathFor(workspace), CopiesFor(workspace) }.Where(Directory.Exists);
+    public static IEnumerable<string> Beside(string workspace) => new[] { PathFor(workspace), CopiesFor(workspace), Tools.AgentTools.FolderFor(workspace) }.Where(Directory.Exists);
 
     public void Release(string workspace)
     {
-        try { if (Directory.Exists(CopiesFor(workspace))) WorkspaceProvider.ForceDelete(CopiesFor(workspace)); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { logger.LogWarning(ex, "Could not delete a copy of a folder"); }
+        try
+        {
+            foreach (var folder in new[] { CopiesFor(workspace), Tools.AgentTools.FolderFor(workspace) })
+                if (Directory.Exists(folder)) WorkspaceProvider.ForceDelete(folder);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { logger.LogWarning(ex, "Could not delete what only the attempt needed"); }
     }
 
     public async Task<PreparedInputs> PrepareAsync(JobState job, string workspace, Action<string> doing, CancellationToken ct)
@@ -55,7 +59,28 @@ internal sealed class JobInputs(LedgerStore ledger, ArtifactTransfers transfers,
         if (await FoldersAsync(job, workspace, environment, text, doing, ct) is { } missing) return new(missing);
         if (await FilesAsync(job, workspace, environment, text, doing, ct) is { } failed) return new(failed);
         if (await SignInsAsync(job, environment, text, ct) is { } refused) return new(refused);
-        return new(environment, text.ToString());
+        // Last, so nothing can fail after the servers have started.
+        try { return new(environment, Tools: await ToolsAsync(job, text, doing, ct), Text: text.ToString()); }
+        catch (Tools.ToolServerException ex) { return new(ex.Message); }
+    }
+
+    /// <summary>L2-290: connects to the tool servers that the job asked for. The caller ends the session.</summary>
+    private async Task<Tools.ToolSession?> ToolsAsync(JobState job, StringBuilder text, Action<string> doing, CancellationToken ct)
+    {
+        var asked = Settings.JobAccess.Asked(job.Draft, Settings.JobAccess.ToolServer).ToArray();
+        if (asked.Length == 0) return null;
+        var targets = new List<(string, Tools.ToolTarget)>();
+        text.Append("You have the tools of these servers, over MCP. Prefer them to other ways of using the same app:\n");
+        foreach (var key in asked)
+        {
+            if (toolServers.All.FirstOrDefault(s => s.Key == key) is not { } server) throw new Tools.ToolServerException($"This computer no longer offers the tool server {key}.");
+            try { targets.Add((key, await toolServers.TargetAsync(server, job, ct))); }
+            catch (Tools.ToolServerException ex) { throw new Tools.ToolServerException($"The tool server {server.Name} can't be used. {ex.Message}"); }
+            text.Append($"- \"{server.Name}\": the MCP server {Tools.AgentTools.NameOf(key)}\n");
+        }
+        text.Append('\n');
+        doing(targets.Count == 1 ? $"Connecting to the tool server {targets[0].Item2.Name}" : "Connecting to tool servers");
+        return await sessions.OpenAsync(targets, ct);
     }
 
     /// <summary>L2-288: the folders that the job asked for. The agent gets the path of one it may change, and a copy of any other.</summary>

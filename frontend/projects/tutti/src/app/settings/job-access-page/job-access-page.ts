@@ -10,10 +10,12 @@ import {
 } from '@tutti/components';
 import { FactoryStore } from '../../core/factory-store';
 import { JOB_ACCESS_URL, type JobAccess } from '../../core/job-access';
+import { agentName } from '../../core/job-view';
 import { NodeInfoStore } from '../../core/node-info';
 import { AccessPanel } from '../access-panel/access-panel';
 import { FolderDialog } from '../folder-dialog/folder-dialog';
 import { SignInDialog } from '../sign-in-dialog/sign-in-dialog';
+import { ToolServerDialog } from '../tool-server-dialog/tool-server-dialog';
 import { SETTINGS_SECTIONS, backToJobs, goToSection } from '../settings-sections';
 
 const when = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
@@ -29,6 +31,7 @@ const when = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle
     SettingsLayout,
     SignInDialog,
     Skeleton,
+    ToolServerDialog,
   ],
   templateUrl: './job-access-page.html',
   styleUrl: './job-access-page.scss',
@@ -40,6 +43,7 @@ export class JobAccessPage {
   private readonly node = inject(NodeInfoStore);
   private readonly folderDialog = viewChild.required(FolderDialog);
   private readonly signInDialog = viewChild.required(SignInDialog);
+  private readonly toolServerDialog = viewChild.required(ToolServerDialog);
 
   protected readonly sections = SETTINGS_SECTIONS;
   protected readonly factoryName = computed(
@@ -63,12 +67,36 @@ export class JobAccessPage {
       ].join(' · '),
     })),
   );
+  protected readonly signInNames = computed(() => this.signIns().map((s) => s.name));
+  protected readonly toolServers = computed(() =>
+    (this.access.hasValue() ? this.access.value().toolServers : []).map((s) => ({
+      name: s.name,
+      detail: [
+        s.target,
+        ...(s.signIn ? [`Signs in with ${s.signIn}`] : []),
+        ...(s.tools === null ? [] : [`${s.tools} ${s.tools === 1 ? 'tool' : 'tools'}`]),
+      ].join(' · '),
+    })),
+  );
+  /** L2-290 AC6: Tutti never changes an owner's own arguments, so it can't name a server in them. */
+  protected readonly withoutTools = computed(() =>
+    (this.access.hasValue() ? this.access.value().toolAgents : [])
+      .filter((a) => !a.supported)
+      .map((a) => agentName(a.name))
+      .join(', '),
+  );
   protected readonly workflows = computed(() =>
     this.access.hasValue() ? this.access.value().workflows : [],
   );
 
   protected openSignIn(name?: string): void {
     this.signInDialog().show(this.access.value()?.signIns.find((s) => s.name === name) ?? null);
+  }
+
+  protected openToolServer(name?: string): void {
+    this.toolServerDialog().show(
+      this.access.value()?.toolServers.find((s) => s.name === name) ?? null,
+    );
   }
 
   protected openFolder(name?: string): void {

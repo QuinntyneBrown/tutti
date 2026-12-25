@@ -1033,14 +1033,19 @@
         "step-access",
         "job-waiting",
         "access-sign-in",
-        "access-sign-in-change"
+        "access-sign-in-change",
+        "access-server",
+        "access-server-tested",
+        "access-server-failed",
+        "job-tools"
       ],
       "requirements": [
         "L2-285",
         "L2-286",
         "L2-287",
         "L2-288",
-        "L2-289"
+        "L2-289",
+        "L2-290"
       ]
     }
   ]

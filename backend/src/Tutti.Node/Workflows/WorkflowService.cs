@@ -37,7 +37,7 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
             if (origin?.Known() is { } known) return known;
             if (store.Get(request.Id) is { } existing)
             {
-                if (!WorkflowSignIns.Same(existing.Definition, definition) ||
+                if (!WorkflowSignIns.Identical(existing.Definition, definition) ||
                     JsonSerializer.Serialize(existing.Source) != JsonSerializer.Serialize(source))
                     throw new WorkflowException("This run ID was already used for another workflow.", conflict: true);
                 return existing;

@@ -90,6 +90,9 @@ export interface AgentRun {
   inputTokens?: number;
   outputTokens?: number;
   costUsd?: number;
+  /** The last calls of the job's tool servers, oldest first, and how many there were (L2-290). */
+  tools?: { server: string; tool: string; at: string; failed?: boolean }[];
+  toolCalls?: number;
 }
 
 /** One try at a job's callback (L2-073): when, the result in words, and whether it was delivered or sent at all. */

@@ -13,9 +13,10 @@ type Kind = keyof WorkflowAccess;
 const KINDS: readonly { kind: Kind; label: string }[] = [
   { kind: 'folders', label: 'Folder' },
   { kind: 'signIns', label: 'Sign-in' },
+  { kind: 'toolServers', label: 'Tool server' },
 ];
 
-/** What a step asks for by name (L2-288, L2-289), from what the computers online offer. A name nobody offers stays, and says so. */
+/** What a step asks for by name (L2-288 to L2-290), from what the computers online offer. A name nobody offers stays, and says so. */
 @Component({
   selector: 'app-workflow-access-editor',
   imports: [Checkbox],
@@ -73,8 +74,13 @@ export class WorkflowAccessEditor {
 
   protected toggle(kind: Kind, name: string, on: boolean): void {
     const rest = (this.access()?.[kind] ?? []).filter((n) => accessKey(n) !== accessKey(name));
-    const { folders, signIns } = this.access() ?? {};
-    const next: WorkflowAccess = { folders, signIns, [kind]: on ? [...rest, name] : rest };
+    const { folders, signIns, toolServers } = this.access() ?? {};
+    const next: WorkflowAccess = {
+      folders,
+      signIns,
+      toolServers,
+      [kind]: on ? [...rest, name] : rest,
+    };
     for (const { kind } of KINDS) if (!next[kind]?.length) delete next[kind];
     this.changed.emit(Object.keys(next).length ? next : undefined);
   }

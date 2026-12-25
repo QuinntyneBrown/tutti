@@ -1,0 +1,66 @@
+<tutti-dialog
+  [(open)]="open"
+  [heading]="was() ? 'Change tool server' : 'Add tool server'"
+  [busy]="busy()"
+>
+  <form id="tool-server-form" class="tool-server-dialog" novalidate (submit)="submit($event)">
+    <p class="tool-server-dialog__intro">Jobs that ask for it can use its tools.</p>
+    <tutti-form-field label="Name" [error]="errors()['name'] ?? ''">
+      <tutti-text-field [(value)]="name" [maxlength]="40" autocomplete="off" />
+    </tutti-form-field>
+    <tutti-form-field
+      label="Command or address"
+      help="A program on this computer with its arguments, or an https address."
+      [error]="errors()['target'] ?? ''"
+    >
+      <tutti-text-field [(value)]="target" mono autocomplete="off" />
+    </tutti-form-field>
+    <tutti-form-field label="Sign-in" [help]="signInHelp()" [error]="errors()['signIn'] ?? ''">
+      <tutti-select [(value)]="signIn" [options]="choices()" />
+    </tutti-form-field>
+    <div role="status">
+      @if (testing()) {
+        <tutti-inline-message tone="info">Connecting…</tutti-inline-message>
+      } @else if (result(); as r) {
+        <tutti-inline-message [tone]="r.tone">{{ r.text }}</tutti-inline-message>
+      }
+    </div>
+    @if (failure()) {
+      <tutti-inline-message tone="danger">{{ failure() }}</tutti-inline-message>
+    }
+  </form>
+  @if (was()) {
+    <button tutti-button tuttiDialogFooter variant="ghost" [disabled]="busy()" (click)="remove()">
+      Remove
+    </button>
+  }
+  <button
+    tutti-button
+    tuttiDialogFooter
+    variant="secondary"
+    [disabled]="busy()"
+    [busy]="testing()"
+    (click)="test()"
+  >
+    Test connection
+  </button>
+  <button
+    tutti-button
+    tuttiDialogFooter
+    variant="secondary"
+    [disabled]="busy()"
+    (click)="open.set(false)"
+  >
+    Cancel
+  </button>
+  <button
+    tutti-button
+    tuttiDialogFooter
+    variant="primary"
+    type="submit"
+    form="tool-server-form"
+    [busy]="busy()"
+  >
+    Save
+  </button>
+</tutti-dialog>

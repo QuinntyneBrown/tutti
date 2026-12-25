@@ -29,6 +29,7 @@ public static class TestServices
         services.RemoveAll<INetworkInterfaces>().AddSingleton<FakeNetworkInterfaces>().AddSingleton<INetworkInterfaces>(sp => sp.GetRequiredService<FakeNetworkInterfaces>());
         services.RemoveAll<INetworkEvents>().AddSingleton<FakeNetworkEvents>().AddSingleton<INetworkEvents>(sp => sp.GetRequiredService<FakeNetworkEvents>());
         services.RemoveAll<IHostResolver>().AddSingleton<FakeHostResolver>().AddSingleton<IHostResolver>(sp => sp.GetRequiredService<FakeHostResolver>());
+        services.RemoveAll<Tutti.Node.Tools.IToolTransport>().AddSingleton<Tutti.Node.Tools.ToolTransport>().AddSingleton<FakeToolTransport>().AddSingleton<Tutti.Node.Tools.IToolTransport>(sp => sp.GetRequiredService<FakeToolTransport>());
         services.RemoveAll<IMeshTransport>().AddSingleton(network).AddSingleton(_ => network.Join(nodeName));
         return services;
     }

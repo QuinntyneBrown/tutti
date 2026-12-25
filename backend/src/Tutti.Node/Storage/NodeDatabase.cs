@@ -369,6 +369,16 @@ public sealed class NodeDatabase(IAppDataPaths paths) : IDisposable
         );
         CREATE INDEX sign_in_uses_by_sign_in ON sign_in_uses (sign_in);
         """,
+        // L2-290. Tool servers, with the key of their sign-in and how many tools the last test found.
+        """
+        CREATE TABLE tool_servers (
+            key TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            target TEXT NOT NULL,
+            sign_in TEXT,
+            tools INTEGER
+        );
+        """,
     ];
 
     public SqliteConnection Open()
