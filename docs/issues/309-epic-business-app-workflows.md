@@ -1,16 +1,16 @@
 # 309 — Epic: Run business app journeys as workflows
 
-**Status:** Open · **Type:** Epic · **Journey:** J24 · **Effort:** 20 days
+**Status:** Completed · **Type:** Epic · **Journey:** J24 · **Effort:** 20 days
 
 ## Goal
 
 Tutti can run the everyday journeys of a business app as workflows, with the owner making the decisions. The first app is a photography studio with 21 photographer journeys, listed in [316](316-studio-journey-templates.md).
 
-## What stops this today
+## What stopped this
 
-Found by reading the code and requirements at `034f8a29` (0.1.235). No studio workflow was run.
+Found by reading the code and requirements at `034f8a29` (0.1.235), before the work began.
 
-| Need | Today | Slice |
+| Need | Before | Slice |
 | --- | --- | --- |
 | Something happens in another app | Only the owner can start a workflow, by hand or on a schedule | [310](310-start-workflow-from-client.md) |
 | A step needs a decision | A pause offers only Continue | [311](311-decide-at-a-pause.md) |
@@ -35,6 +35,10 @@ Already in place: workflows with dependencies ([164](164-epic-workflows.md)), pa
 ## Done when
 
 All slices are complete, [J24](../journeys.md) is updated and [316](316-studio-journey-templates.md) records a result for each of the 21 journeys.
+
+## Result
+
+Closed on 25 December 2026. Each of the 21 journeys passed once against a test studio ([results](316-studio-journey-templates.md#runs-against-a-test-studio)). Not shown there: real photo storage, RAW files, large shoots and the real AI.
 
 ## Notes
 

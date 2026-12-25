@@ -393,7 +393,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 306 | [Keep heartbeats cheap on day-long jobs](306-constant-cost-heartbeats.md) | Slice | Completed |
 | 307 | [Prove a 24-hour unattended run](307-unattended-soak-test.md) | Slice | Open |
 | 308 | [Let Parallel Epics plan the issues in this repository](308-plan-this-repository.md) | Slice | Completed |
-| 309 | [Epic: Run business app journeys as workflows](309-epic-business-app-workflows.md) | Epic | Open |
+| 309 | [Epic: Run business app journeys as workflows](309-epic-business-app-workflows.md) | Epic | Completed |
 | 310 | [Start a saved workflow from a client program or the command line](310-start-workflow-from-client.md) | Slice | Completed |
 | 311 | [Approve, send back or answer at a workflow pause](311-decide-at-a-pause.md) | Slice | Completed |
 | 312 | [Give a step the files published by earlier steps](312-pass-files-between-steps.md) | Slice | Completed |
