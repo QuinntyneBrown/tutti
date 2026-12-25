@@ -1015,10 +1015,17 @@
         "loading",
         "empty",
         "error",
-        "run-client"
+        "run-client",
+        "pause-edit",
+        "decide",
+        "decide-invalid",
+        "decline",
+        "decide-error",
+        "decided"
       ],
       "requirements": [
-        "L2-285"
+        "L2-285",
+        "L2-286"
       ]
     }
   ]

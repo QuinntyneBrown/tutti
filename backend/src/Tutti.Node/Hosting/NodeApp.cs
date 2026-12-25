@@ -102,6 +102,7 @@ public static class NodeApp
         builder.Services.AddSingleton<Settings.LocalAuthority>(); // L2-077
         builder.Services.AddSingleton<ICallbackTransport, Adapters.HttpCallbackTransport>();
         builder.Services.AddSingleton<Callbacks.CallbackSender>();
+        builder.Services.AddSingleton<Workflows.PauseDecisions>(); // L2-286
         builder.Services.AddSingleton<Workflows.ClientRuns>(); // L2-285
         builder.Services.AddHostedService<Callbacks.RunCallbacks>();
         builder.Services.AddSingleton<Callbacks.CallbackDispatcher>();

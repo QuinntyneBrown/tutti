@@ -1,0 +1,103 @@
+<tutti-checkbox
+  [checked]="!!decision().approval"
+  [disabled]="busy()"
+  (checkedChange)="set({ approval: $event || undefined })"
+  >Ask for approval</tutti-checkbox
+>
+@if (decision().approval) {
+  <div class="decision-editor__pair">
+    <tutti-form-field label="If declined">
+      <tutti-select
+        [value]="decision().backTo ? '' + decision().backTo : ''"
+        [options]="targets()"
+        [disabled]="busy()"
+        (valueChange)="back($event)"
+      />
+    </tutti-form-field>
+    @if (decision().backTo) {
+      <tutti-form-field label="Rounds at most" help="After that, declining stops the branch.">
+        <tutti-select
+          [value]="'' + (decision().rounds ?? 1)"
+          [options]="rounds"
+          [disabled]="busy()"
+          (valueChange)="set({ rounds: +$event })"
+        />
+      </tutti-form-field>
+    }
+  </div>
+}
+@for (question of questions(); track $index; let i = $index) {
+  <fieldset class="decision-editor__question">
+    <legend class="decision-editor__legend">Question {{ i + 1 }}</legend>
+    <tutti-form-field label="Question">
+      <tutti-text-field
+        #question
+        required
+        [value]="question.text"
+        [readonly]="busy()"
+        [maxlength]="500"
+        (valueChange)="edit(i, { text: $event })"
+      />
+    </tutti-form-field>
+    <div class="decision-editor__pair">
+      <tutti-form-field label="Name" help="Later steps get the answer under it.">
+        <tutti-text-field
+          mono
+          required
+          autocomplete="off"
+          [value]="question.name"
+          [readonly]="busy()"
+          [maxlength]="64"
+          (valueChange)="edit(i, { name: $event })"
+        />
+      </tutti-form-field>
+      <tutti-form-field label="Answer">
+        <tutti-select
+          [value]="question.type"
+          [options]="types"
+          [disabled]="busy()"
+          (valueChange)="type(i, $event)"
+        />
+      </tutti-form-field>
+    </div>
+    @if (question.options; as options) {
+      <tutti-form-field label="Options" help="One on each line.">
+        <tutti-textarea
+          [value]="options.join('\n')"
+          [rows]="3"
+          [readonly]="busy()"
+          (valueChange)="setOptions(i, $event)"
+        />
+      </tutti-form-field>
+    }
+    <div class="decision-editor__end">
+      <tutti-checkbox
+        [checked]="question.required !== false"
+        [disabled]="busy()"
+        (checkedChange)="edit(i, { required: $event ? undefined : false })"
+        >Required</tutti-checkbox
+      >
+      <button
+        tutti-icon-button
+        [label]="'Remove question ' + (i + 1)"
+        [disabled]="busy()"
+        (click)="remove(i)"
+      >
+        <tutti-icon name="trash-2" />
+      </button>
+    </div>
+  </fieldset>
+}
+@if (problem()) {
+  <p class="decision-editor__problem" role="alert">{{ problem() }}</p>
+}
+<div>
+  <button
+    tutti-button
+    variant="secondary"
+    [disabled]="busy() || questions().length >= 10"
+    (click)="add()"
+  >
+    <tutti-icon name="plus" />Add question
+  </button>
+</div>

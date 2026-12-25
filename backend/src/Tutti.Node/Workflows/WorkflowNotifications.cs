@@ -3,7 +3,7 @@ using Tutti.Node.Storage;
 
 namespace Tutti.Node.Workflows;
 
-internal sealed record WorkflowNotification(Guid RunId, int CardId, string Title);
+internal sealed record WorkflowNotification(Guid RunId, int CardId, string Title, bool Decides = false);
 
 /// <summary>The pause row is also the durable email queue. A delivery can only update the email state.</summary>
 public sealed class WorkflowNotifications(NodeDatabase database)
@@ -29,10 +29,12 @@ public sealed class WorkflowNotifications(NodeDatabase database)
             UPDATE workflow_pauses SET email = 'Sending'
             WHERE rowid = (SELECT rowid FROM workflow_pauses WHERE status = 'Paused' AND email = 'Pending'
                            ORDER BY rowid LIMIT 1)
-            RETURNING run_id, card_id, (SELECT title FROM workflow_runs WHERE id = run_id);
+            RETURNING run_id, card_id, (SELECT title FROM workflow_runs WHERE id = run_id),
+                (SELECT json_extract(c.value, '$.decision') IS NOT NULL FROM workflow_runs r, json_each(r.definition, '$.cards') c
+                 WHERE r.id = run_id AND json_extract(c.value, '$.id') = card_id);
             """;
         using var reader = cmd.ExecuteReader();
-        return reader.Read() ? new(Guid.Parse(reader.GetString(0)), reader.GetInt32(1), reader.GetString(2)) : null;
+        return reader.Read() ? new(Guid.Parse(reader.GetString(0)), reader.GetInt32(1), reader.GetString(2), reader.GetBoolean(3)) : null;
     }
 
     internal bool StillPaused(WorkflowNotification item)

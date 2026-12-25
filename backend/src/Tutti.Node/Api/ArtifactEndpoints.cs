@@ -43,40 +43,35 @@ internal static class ArtifactEndpoints
         });
         routes.MapGet("", (Guid id, WorkflowStore runs, LedgerStore ledger) =>
             runs.Get(id) is { } run ? Results.Ok(RunGroups(run, runs, ledger)) : Results.NotFound());
-        routes.MapGet("/{jobId:guid}/{artifactId:guid}", async (Guid id, Guid jobId, Guid artifactId, WorkflowStore runs,
-            LedgerStore ledger, ArtifactTransfers transfers, CancellationToken ct) =>
-            runs.Get(id) is { } run && Members(run, runs).Any(m => m.JobId == jobId) && ledger.GetJob(jobId) is { } job
-                ? await Download(job, artifactId, transfers, ct) : Results.NotFound());
+        routes.MapGet("/{jobId:guid}/{artifactId:guid}", (Guid id, Guid jobId, Guid artifactId, WorkflowStore runs,
+            LedgerStore ledger, ArtifactTransfers transfers, CancellationToken ct) => FileOf(id, jobId, artifactId, runs, ledger, transfers, ct, preview: false));
+        // L2-286 AC2: a picture to choose from.
+        routes.MapGet("/{jobId:guid}/{artifactId:guid}/preview", (Guid id, Guid jobId, Guid artifactId, WorkflowStore runs,
+            LedgerStore ledger, ArtifactTransfers transfers, CancellationToken ct) => FileOf(id, jobId, artifactId, runs, ledger, transfers, ct, preview: true));
+
+        static async Task<IResult> FileOf(Guid id, Guid jobId, Guid artifactId, WorkflowStore runs, LedgerStore ledger, ArtifactTransfers transfers,
+            CancellationToken ct, bool preview) =>
+            runs.Get(id) is { } run && (WorkflowStore.Members(run, runs.Get).Any(m => m.JobId == jobId) || run.Inherited?.After.Contains(jobId) == true) && ledger.GetJob(jobId) is { } job
+                ? await Download(job, artifactId, transfers, ct, preview) : Results.NotFound();
     }
 
-    private static IEnumerable<(Guid JobId, int CardId, int? TaskNumber)> Members(WorkflowRun run, WorkflowStore runs)
-    {
-        foreach (var card in run.Jobs)
-        {
-            yield return (card.JobId, card.CardId, null);
-            var batch = run.TaskLists?.FirstOrDefault(b => b.ParentId == card.JobId);
-            if (batch is null) continue;
-            for (var i = 0; i < batch.Jobs.Length; i++)
-                if (batch.Jobs[i].JobId is { } child) yield return (child, card.CardId, i + 1);
-        }
-        foreach (var sub in run.SubRuns ?? [])
-        {
-            if (sub.Deferred || runs.Get(sub.RunId) is not { } childRun) continue;
-            foreach (var member in Members(childRun, runs))
-                yield return (member.JobId, sub.CardId, member.TaskNumber);
-        }
-    }
+    /// <summary>The type of a picture, from its first bytes and never from its name; null when it is not one a page may show.</summary>
+    private static string? ImageType(ReadOnlySpan<byte> bytes) =>
+        bytes.StartsWith((ReadOnlySpan<byte>)[0xFF, 0xD8, 0xFF]) ? "image/jpeg" :
+        bytes.StartsWith((ReadOnlySpan<byte>)[0x89, 0x50, 0x4E, 0x47]) ? "image/png" :
+        bytes.StartsWith("GIF8"u8) ? "image/gif" :
+        bytes.Length > 12 && bytes.StartsWith("RIFF"u8) && bytes[8..].StartsWith("WEBP"u8) ? "image/webp" : null;
 
     private static IEnumerable<Group> RunGroups(WorkflowRun run, WorkflowStore runs, LedgerStore ledger)
     {
-        foreach (var (id, card, task) in Members(run, runs))
+        foreach (var (id, card, task) in WorkflowStore.Members(run, runs.Get))
             if (ledger.GetJob(id) is { } job && ArtifactStore.List(job) is { Count: > 0 } files)
                 yield return new(id, job.Draft.Title, files, card, task);
     }
 
     private static IResult MissingFile() => Results.Problem(statusCode: 404, title: "File not found");
 
-    private static async Task<IResult> Download(JobState job, Guid artifactId, ArtifactTransfers transfers, CancellationToken ct)
+    private static async Task<IResult> Download(JobState job, Guid artifactId, ArtifactTransfers transfers, CancellationToken ct, bool preview = false)
     {
         var json = ArtifactStore.SavedJson(job);
         var info = json?.Info ?? job.Result?.Artifacts?.FirstOrDefault(f => f.Id == artifactId);
@@ -86,6 +81,7 @@ internal static class ArtifactEndpoints
         if (unavailable || bytes is not null && !info.Matches(bytes))
             return Results.Problem(statusCode: 503, title: "File unavailable", detail: "Check that the computer that ran the job is online and try again.");
         if (bytes is null) return MissingFile();
+        if (preview) return ImageType(bytes) is { } type ? Results.File(bytes, type) : Results.Problem(statusCode: 415, title: "This file has no preview");
         return Results.File(bytes, "application/octet-stream", info.Name);
     }
 }

@@ -17,7 +17,99 @@ export interface WorkflowParameterValue {
   value: string;
   cardId?: number;
 }
+/** One question of a pause (L2-286); `options` for a choice only. Required unless it says otherwise. */
+export interface WorkflowQuestion {
+  name: string;
+  text: string;
+  type: 'text' | 'choice' | 'choices' | 'files';
+  options?: string[];
+  required?: boolean;
+}
+/** What a pause asks besides Continue. Without `backTo`, declining stops the branch. */
+export interface WorkflowDecision {
+  approval?: boolean;
+  backTo?: number;
+  rounds?: number;
+  questions?: WorkflowQuestion[];
+}
+export interface DecisionFileRef {
+  jobId: string;
+  artifactId: string;
+  name?: string;
+}
+export interface PauseDecision {
+  decision: 'approved' | 'answered' | 'sent-back' | 'declined';
+  at: string;
+  reason?: string;
+  answers?: Record<string, string | (string | DecisionFileRef)[]>;
+}
+/** Every step that comes before this one. */
+export function stepsBefore(cards: readonly WorkflowCard[], id: number): Set<number> {
+  const found = new Set<number>();
+  const visit = (step: number) =>
+    cards
+      .find((c) => c.id === step)
+      ?.after.filter((a) => !found.has(a))
+      .forEach((a) => {
+        found.add(a);
+        visit(a);
+      });
+  visit(id);
+  return found;
+}
+/** Stops the branch instead where the step to send work back to is no longer a job before the pause. */
+export function withReachableDecisions(cards: WorkflowCard[]): WorkflowCard[] {
+  return cards.map((card) => {
+    const back = card.decision?.backTo;
+    if (!back) return card;
+    const target = cards.find((c) => c.id === back);
+    if (
+      target &&
+      target.kind !== 'pause' &&
+      target.kind !== 'workflow' &&
+      stepsBefore(cards, card.id).has(back)
+    )
+      return card;
+    const { backTo: _, rounds: __, ...decision } = card.decision!;
+    return { ...card, decision };
+  });
+}
+/** Leaves out the blank lines and spaces of options that are still being typed. */
+export function tidyDecision(decision: WorkflowDecision | undefined): WorkflowDecision | undefined {
+  if (!decision?.questions) return decision;
+  return {
+    ...decision,
+    questions: decision.questions.map((q) => ({
+      ...q,
+      options: q.options?.map((o) => o.trim()).filter(Boolean),
+    })),
+  };
+}
+/** What is wrong with a pause's questions, or nothing. The node checks the same. */
+export function decisionProblem(decision: WorkflowDecision | undefined): string {
+  const names = new Set<string>();
+  for (const [i, question] of (decision?.questions ?? []).entries()) {
+    const label = 'question ' + (i + 1);
+    if (!question.text.trim()) return `Enter ${label}.`;
+    if (!/^[A-Za-z_][A-Za-z0-9_-]{0,63}$/.test(question.name))
+      return `Give ${label} a name that starts with a letter, with letters, digits, - and _ only.`;
+    if (names.has(question.name)) return `The name ${question.name} is used twice.`;
+    names.add(question.name);
+    if (question.type === 'choice' || question.type === 'choices') {
+      const options = question.options ?? [];
+      if (
+        options.length < 2 ||
+        options.length > 20 ||
+        new Set(options).size !== options.length ||
+        options.some((o) => o.length > 200)
+      )
+        return `Give ${label} 2 to 20 different options.`;
+    }
+  }
+  return '';
+}
 export interface WorkflowCard {
+  decision?: WorkflowDecision;
   emailWhenPaused?: boolean;
   parameters?: WorkflowParameter[];
   loop?: WorkflowLoop;
@@ -50,6 +142,7 @@ export function cardType(card: WorkflowCard): WorkflowCardType {
 export interface WorkflowPause {
   cardId: number;
   status: 'Blocked' | 'Paused' | 'Continued' | 'Cancelled';
+  decisions?: PauseDecision[];
   email: 'Off' | 'Pending' | 'Sending' | 'Sent' | 'Failed' | 'Missing';
 }
 export interface WorkflowSubRun {
@@ -92,10 +185,22 @@ export interface WorkflowTaskBatch {
   parentId: string;
   cardId: number;
   state: 'Waiting' | 'Review' | 'Queued' | 'Empty' | 'Dismissed' | 'Failed' | 'Cancelled';
-  tasks: { title: string; kind: string; prompt: string; jobId?: string; status?: JobStatus; check?: { outcome?: string; commit?: string } }[];
+  tasks: {
+    title: string;
+    kind: string;
+    prompt: string;
+    jobId?: string;
+    status?: JobStatus;
+    check?: { outcome?: string; commit?: string };
+  }[];
   /** Tasks that need the owner while others go on. */
   held?: WorkflowTaskBatch['tasks'];
-  releases?: { what: 'first' | 'round' | 'final'; by: 'owner' | 'policy'; at: string; task?: string }[];
+  releases?: {
+    what: 'first' | 'round' | 'final';
+    by: 'owner' | 'policy';
+    at: string;
+    task?: string;
+  }[];
 }
 export interface WorkflowRun {
   hasPendingWork?: boolean;
@@ -109,7 +214,14 @@ export interface WorkflowRun {
   taskLists?: WorkflowTaskBatch[];
   resumes?: {
     at: string;
-    steps: { cardId: number; title: string; was: string; jobId: string; promptEdited?: boolean; repair?: boolean }[];
+    steps: {
+      cardId: number;
+      title: string;
+      was: string;
+      jobId: string;
+      promptEdited?: boolean;
+      repair?: boolean;
+    }[];
   }[];
   count?: number;
   schedule?: WorkflowSchedule;

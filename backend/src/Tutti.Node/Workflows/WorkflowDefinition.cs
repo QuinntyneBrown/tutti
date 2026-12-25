@@ -13,7 +13,8 @@ public sealed record WorkflowCard(int Id, int X, int Y, string Title, string Pro
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkflowDefinition? Workflow = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? TemplateId = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkflowParameterValue[]? WorkflowValues = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? OnFailure = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? OnFailure = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkflowDecision? Decision = null)
 {
     // What follows a step that failed (L2-276). Without a choice, or with "stop", its branch ends.
     [JsonIgnore] public bool Continues => OnFailure == "continue";
@@ -109,6 +110,7 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, Work
             if (card.OnFailure is not (null or "stop" or "continue" or "repair") || card.Kind == "pause" && card.OnFailure is not null ||
                 card.Kind == "workflow" && card.Repairs)
                 throw new WorkflowException($"Choose what happens when step {card.Id} fails.");
+            if (card.Decision is not null && card.Kind != "pause") throw new WorkflowException("Only a pause can ask for a decision.");
             if (card.Kind == "workflow")
             {
                 if (card.Loop is not null || card.Generation is not null || card.Repository is not null ||
@@ -132,6 +134,7 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, Work
                     throw new WorkflowException($"Enter instructions for pause {card.Id} (up to 65,536 characters).");
                 if (string.IsNullOrWhiteSpace(card.Title) || card.Title.Length > JobDraftParser.MaxTitle)
                     throw new WorkflowException($"Enter a title for pause {card.Id} (up to 200 characters).");
+                card.Decision?.Validate(card.Id, PauseDecisions.Before(this, card.Id).Where(id => byId[id].Kind is not ("pause" or "workflow")).ToHashSet());
                 plan.Add(new(card, null));
                 return;
             }

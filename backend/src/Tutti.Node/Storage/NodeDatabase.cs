@@ -336,6 +336,12 @@ public sealed class NodeDatabase(IAppDataPaths paths) : IDisposable
         );
         CREATE INDEX ix_workflow_run_clients_callback ON workflow_run_clients (callback_state, callback_next_at);
         """,
+        // L2-286. What the owner decided at a pause, what they have entered so far, and what a nested run got from its parent.
+        """
+        ALTER TABLE workflow_pauses ADD COLUMN decisions TEXT;
+        ALTER TABLE workflow_pauses ADD COLUMN draft TEXT;
+        ALTER TABLE workflow_runs ADD COLUMN inherited TEXT;
+        """,
     ];
 
     public SqliteConnection Open()

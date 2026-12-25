@@ -21,6 +21,10 @@ public static class WorkflowEndpoints
             if (services.GetRequiredService<CurrentFactory>().Membership is null)
                 return Results.Problem(statusCode: 409, title: "Join a factory first");
             try { return await next(context); }
+            catch (DecisionException ex)
+            {
+                return Results.ValidationProblem(ex.Errors.ToDictionary(e => e.Key, e => new[] { e.Value }), title: ex.Message);
+            }
             catch (WorkflowException ex) { return Results.Problem(statusCode: ex.Conflict ? 409 : 400, title: ex.Message); }
         });
         var schedules = owner.MapGroup("/schedules");
@@ -70,6 +74,13 @@ public static class WorkflowEndpoints
 
         routes.MapPost("/{id:guid}/pauses/{cardId:int}/continue", (Guid id, int cardId, WorkflowService service) =>
             service.Continue(id, cardId) ? Results.NoContent() : Results.NotFound());
+        // L2-286: a pause that asks for approval or answers.
+        routes.MapGet("/{id:guid}/pauses/{cardId:int}", (Guid id, int cardId, PauseDecisions decisions) =>
+            decisions.Form(id, cardId) is { } form ? Results.Ok(form) : Results.NotFound());
+        routes.MapPut("/{id:guid}/pauses/{cardId:int}/draft", (HttpContext context, Guid id, int cardId, PauseDecisions decisions) =>
+            Read<DecisionDraft>(context, draft => decisions.Keep(id, cardId, draft) ? Results.NoContent() : Results.Problem(statusCode: 409, title: "This step is not paused.")));
+        routes.MapPost("/{id:guid}/pauses/{cardId:int}/decide", (HttpContext context, Guid id, int cardId, WorkflowService service) =>
+            Read<DecisionRequest>(context, request => service.Decide(id, cardId, request) ? Results.NoContent() : Results.NotFound()));
         routes.MapPost("/{id:guid}/pauses/{cardId:int}/retry-email", (Guid id, int cardId, WorkflowNotifications queue) =>
         {
             queue.Retry(id, cardId);

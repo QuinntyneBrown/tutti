@@ -234,7 +234,8 @@
             [checked]="localOnly()"
             [disabled]="busy() || !!prompting()"
             (checkedChange)="chooseScope($event)"
-          >This computer only</tutti-switch>
+            >This computer only</tutti-switch
+          >
           <button
             tutti-button
             [disabled]="busy() || checking() || !runCards().length"
@@ -280,13 +281,20 @@
       <p class="workflow__before"><strong>This computer only</strong></p>
     }
     @if (run()?.client; as client) {
-      <p class="workflow__before">Started by <strong>{{ client.name }}</strong></p>
+      <p class="workflow__before">
+        Started by <strong>{{ client.name }}</strong>
+      </p>
     }
     @if (run()?.schedule; as schedule) {
       <app-workflow-loop-status [schedule]="schedule" (stopped)="load(true)" />
     }
     @if (run(); as current) {
-      <app-workflow-notices [runId]="current.id" [revision]="current" (changed)="load(true)" (review)="review()" />
+      <app-workflow-notices
+        [runId]="current.id"
+        [revision]="current"
+        (changed)="load(true)"
+        (review)="review()"
+      />
       @if (current.definition.unattended?.limits) {
         <app-workflow-limits
           [runId]="current.id"
@@ -317,9 +325,14 @@
           [runId]="current.id"
           [pause]="action.pause"
           [instructions]="action.instructions"
+          [decision]="action.decision"
+          [backTitle]="action.backTitle"
           (settings)="showEmailSettings(action.pause.cardId)"
           (changed)="load(true)"
         />
+      }
+      @for (made of decided(); track made.card.id) {
+        <app-workflow-decisions [card]="made.card" [decisions]="made.decisions" />
       }
       @if (finished()) {
         <app-workflow-score class="workflow__before" [runId]="current.id" />
@@ -524,10 +537,13 @@
                   <div class="workflow-nested__inputs">
                     @for (spec of nestedSpecs(); track nestedKey(spec.name, spec.cardId)) {
                       @let key = nestedKey(spec.name, spec.cardId);
-                      @let fieldErr = error?.field === 'nested' && error?.nestedKey === key ? error!.message : '';
+                      @let fieldErr =
+                        error?.field === 'nested' && error?.nestedKey === key ? error!.message : '';
                       <tutti-form-field
                         [attr.role]="fieldErr ? 'alert' : null"
-                        [label]="spec.cardId !== undefined ? spec.scope + ' · ' + spec.name : spec.name"
+                        [label]="
+                          spec.cardId !== undefined ? spec.scope + ' · ' + spec.name : spec.name
+                        "
                         [help]="
                           spec.defaultValue
                             ? 'Default: ' + spec.defaultValue
@@ -618,8 +634,16 @@
           }
           @if (isPause && !run()) {
             <p class="workflow__muted">
-              Connected steps wait until you choose Continue. Other branches can keep running.
+              Connected steps wait until you {{ c.decision ? 'decide' : 'choose Continue' }}. Other
+              branches can keep running.
             </p>
+            <app-workflow-decision-editor
+              [card]="c"
+              [cards]="cards()"
+              [busy]="busy()"
+              [problem]="error?.field === 'decision' ? error!.message : ''"
+              (changed)="edit({ decision: $event })"
+            />
             <tutti-checkbox
               [checked]="!!c.emailWhenPaused"
               [disabled]="busy()"
@@ -752,7 +776,8 @@
             }
             @for (earlier of earlier(); track earlier.was) {
               <p class="workflow__muted">
-                <a [routerLink]="['/jobs', earlier.was]">Earlier job</a> · {{ earlier.repair ? 'Repaired' : 'Resumed' }} {{ earlier.at }}
+                <a [routerLink]="['/jobs', earlier.was]">Earlier job</a> ·
+                {{ earlier.repair ? 'Repaired' : 'Resumed' }} {{ earlier.at }}
                 @if (earlier.promptEdited) {
                   · Prompt changed
                 }

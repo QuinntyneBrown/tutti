@@ -1,0 +1,24 @@
+<section class="decisions" [attr.aria-label]="'Decisions · Step ' + card().id">
+  <h2 class="decisions__heading">Decisions · Step {{ card().id }}</h2>
+  @for (round of rounds(); track $index) {
+    <div class="decisions__round">
+      <p class="decisions__line">
+        <strong>{{ round.name }}</strong>
+        <time class="decisions__time" [attr.datetime]="round.at">{{ round.when }}</time>
+      </p>
+      @if (round.reason) {
+        <p class="decisions__text">{{ round.reason }}</p>
+      }
+      @if (round.answers.length) {
+        <dl class="decisions__answers">
+          @for (answer of round.answers; track $index) {
+            <div>
+              <dt class="decisions__question">{{ answer.text }}</dt>
+              <dd class="decisions__text">{{ answer.value }}</dd>
+            </div>
+          }
+        </dl>
+      }
+    </div>
+  }
+</section>

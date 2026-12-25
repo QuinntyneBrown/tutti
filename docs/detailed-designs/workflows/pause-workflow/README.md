@@ -22,6 +22,22 @@ A workflow connects steps in dependency order. A *pause* asks the owner to act b
 
 A successful send records Sent. Missing settings or a failed send leave the pause actionable. A restart turns interrupted sends into visible failures because the server might already have accepted the message. Only an explicit owner POST to `/api/workflows/{id}/pauses/{cardId}/retry-email` retries such a delivery. An email already in transit can arrive after Continue. The delivery result never changes the workflow decision.
 
+### Decisions
+
+A pause can ask for more than Continue ([L2-286](../../../specs/L2.md#l2-286-decisions-at-a-pause)). The card's optional `decision` holds `approval`, `backTo` (the job to send back to; none stops the branch), `rounds` and `questions`. `WorkflowDefinition.Plan` checks it. A pause without `decision` works as before.
+
+**The form.** `GET /api/workflows/{id}/pauses/{cardId}` gives the round, the files that earlier steps published and the saved draft. `PUT …/draft` keeps what the owner has typed in `workflow_pauses.draft`; the page sends it a moment after each change. `POST …/decide` takes the round, whether it is approved, the answers and the reason. `PauseDecisions` checks each answer against its question. Files must come from a step before the pause. A file answer stores the job, file ID and name.
+
+**Deciding once.** Each decision is added to `workflow_pauses.decisions`, and its place in that list is its round. The workflow lock orders requests. A request for a round that is already decided succeeds if it says the same, and is `409` otherwise. The decision, the new state of the run and the new jobs are saved in one transaction.
+
+**Answers.** `WorkflowProgress` walks the plan in dependency order and collects the answers of every pause before each step. It puts them before the job's prompt as one line of JSON, after the marker lines that Tutti reads. JSON keeps line breaks inside strings, so an answer cannot add a marker or a line of its own. Parameters are expanded when a run starts, so braces in an answer stay as they are. A nested run keeps what its parent handed it in `workflow_runs.inherited`, because it may reach its first job much later.
+
+**Sending back.** The path is the chosen job and every step that comes after it and before the pause. Each job and nested run on it gets a new ID, each pause on it asks again, and task lists of replaced jobs are dropped, as when a run is resumed. The new job of the chosen step gets the reason and depends on the job it replaces, so the agent has the earlier result. `resumes` records which job replaced which, with `sentBack: true`. The pause sends its email again if it has one.
+
+**Declining for good.** The pause becomes Cancelled, which cancels what waits for it. `WorkflowRecovery` treats a declined pause as a cause that nobody can choose, so a resume leaves its branch alone.
+
+![A decision that sends work back](diagrams/sequence-decide.png)
+
 ### Other emails
 
 A paused run can also be reported when it makes no progress, if the pause itself has no email ([Emails about a run](../send-branded-email/README.md#emails-about-a-run)).
@@ -31,6 +47,7 @@ A paused run can also be reported when it makes no progress, if the pause itself
 | L2 ID | Refines (L1) | Requirement |
 | --- | --- | --- |
 | [L2-257](../../../specs/L2.md#l2-257-workflow-pauses) | [L1-026](../../../specs/L1.md#l1-026-workflows) | The owner can place a Pause anywhere in a workflow, receive an optional email when action is needed and continue that run. |
+| [L2-286](../../../specs/L2.md#l2-286-decisions-at-a-pause) | [L1-026](../../../specs/L1.md#l1-026-workflows) | A pause can ask for approval and answers, pass the answers on, and send work back. |
 
 ## Diagrams
 

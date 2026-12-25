@@ -149,7 +149,7 @@ public sealed class WorkflowEvents(NodeDatabase database, WorkflowStore store, W
         if (held.Count > 0) return wanted.Review ? null : Event(held[0].Step!, held[0].Cause!, held[0].Action!);
         foreach (var r in tree)
             foreach (var pause in (r.Pauses ?? []).Where(p => p.Status == "Paused"))
-                return pause.Email != "Off" ? null : Event(Title(r, pause.CardId), "It is paused.", "Follow its instructions, then choose Continue.");
+                return pause.Email != "Off" ? null : Event(Title(r, pause.CardId), "It is paused.", r.Definition.Cards.First(c => c.Id == pause.CardId).Decision is null ? "Follow its instructions, then choose Continue." : "Follow its instructions, then decide.");
         return Event(tree[0].Definition.Title, "It waits for another step.", "Open the run to see where it is.");
     }
 

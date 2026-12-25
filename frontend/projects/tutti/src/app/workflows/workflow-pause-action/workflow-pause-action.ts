@@ -10,7 +10,8 @@ import {
 } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Button, Icon } from '@tutti/components';
-import type { WorkflowPause } from '../workflow';
+import type { WorkflowDecision as Decision, WorkflowPause } from '../workflow';
+import { WorkflowDecision } from '../workflow-decision/workflow-decision';
 
 const emailStatus: Record<WorkflowPause['email'], string> = {
   Off: 'Email off',
@@ -23,7 +24,7 @@ const emailStatus: Record<WorkflowPause['email'], string> = {
 
 @Component({
   selector: 'app-workflow-pause-action',
-  imports: [Button, Icon],
+  imports: [Button, Icon, WorkflowDecision],
   styleUrl: './workflow-pause-action.scss',
   templateUrl: './workflow-pause-action.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -33,6 +34,9 @@ export class WorkflowPauseAction {
   readonly runId = input.required<string>();
   readonly pause = input.required<WorkflowPause>();
   readonly instructions = input.required<string>();
+  /** What this pause asks besides Continue (L2-286). */
+  readonly decision = input<Decision>();
+  readonly backTitle = input('');
   readonly changed = output<void>();
   readonly settings = output<void>();
   protected readonly heading = computed(() => 'pause-' + this.pause().cardId);

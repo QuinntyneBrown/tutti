@@ -22,7 +22,8 @@ public sealed record WorkflowResume(DateTimeOffset At, WorkflowReplacement[] Ste
 
 public sealed record WorkflowReplacement(int CardId, string Title, Guid Was, Guid JobId,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool PromptEdited = false,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Repair = false);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Repair = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool SentBack = false);
 
 /// <summary>What a resume changes in one run of the tree.</summary>
 internal sealed record ResumedRun(WorkflowRun Run, IReadOnlyList<JobCreated> Events, IReadOnlyList<WorkflowRun> Created,
@@ -37,8 +38,12 @@ internal sealed class WorkflowRecovery(WorkflowStore store, LedgerStore jobs)
     private const string DependencyFailed = "dependency-failed";
     private static readonly HashSet<Guid> None = [];
 
+    /// <summary>Stands for a declined pause (L2-286 AC6): nobody can choose it, so what it stopped never runs again.</summary>
+    private static readonly Guid Declined = Guid.Empty;
+
     private sealed class Causes
     {
+        public bool Declines => Cards.Values.Any(c => c.Contains(Declined));
         public Dictionary<int, HashSet<Guid>> Cards { get; } = [];
         public Dictionary<Guid, HashSet<Guid>> Tasks { get; } = [];
         public List<ResumeStep> Steps { get; } = [];
@@ -74,21 +79,21 @@ internal sealed class WorkflowRecovery(WorkflowStore store, LedgerStore jobs)
             HashSet<Guid> mine = [];
             if (pauses.TryGetValue(card.Id, out var pause))
             {
-                if (pause.Status == "Cancelled") mine = after;
+                if (pause.Status == "Cancelled") mine = pause.Decisions is [.., { Decision: PauseDecision.Declined }] ? [.. after, Declined] : after;
             }
             else if (subRuns.TryGetValue(card.Id, out var sub))
             {
                 if (sub.Deferred && sub.Status == "Cancelled")
                 {
                     mine = after;
-                    found.Blocked.Add(new(card.Title, [.. after]));
+                    if (!after.Contains(Declined)) found.Blocked.Add(new(card.Title, [.. after]));
                 }
                 else if (!sub.Deferred && sub.Status != WorkflowStore.Skipped && store.Get(sub.RunId) is { } child)
                 {
                     var inner = Find(child);
                     found.Steps.AddRange(inner.Steps);
                     found.Blocked.AddRange(inner.Blocked);
-                    if (child.Status is "Failed" or "Cancelled") mine = inner.All;
+                    if (child.Status is "Failed" or "Cancelled") mine = inner.Declines ? [.. inner.All, Declined] : inner.All;
                 }
             }
             else if (byCard.TryGetValue(card.Id, out var step))
@@ -98,7 +103,7 @@ internal sealed class WorkflowRecovery(WorkflowStore store, LedgerStore jobs)
                 if (step.Status == "Cancelled" && (job is null || Because(job)))
                 {
                     mine = after;
-                    found.Blocked.Add(new(card.Title.Length > 0 ? card.Title : draft!.Title, [.. after]));
+                    if (!after.Contains(Declined)) found.Blocked.Add(new(card.Title.Length > 0 ? card.Title : draft!.Title, [.. after]));
                 }
                 else if (step.Status is "Failed" or "Cancelled")
                 {

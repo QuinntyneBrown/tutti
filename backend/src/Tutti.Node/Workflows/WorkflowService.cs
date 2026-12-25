@@ -13,7 +13,7 @@ public sealed record WorkflowOrigin(Func<WorkflowRun?> Known, Action<Microsoft.D
 
 /// <summary>Coordinates owner actions and scheduled runs on this node (L2-090, L2-092, L2-093).</summary>
 public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules schedules, WorkflowNotifications notifications, LocalLedger ledger,
-    WorkflowTasks tasks, WorkSchedules work, LedgerStore jobsStore, WorkflowBudgets budgets, Interventions interventions, CurrentFactory factory, TimeProvider time, ILogger<WorkflowService> logger)
+    WorkflowTasks tasks, PauseDecisions decisions, WorkSchedules work, LedgerStore jobsStore, WorkflowBudgets budgets, Interventions interventions, CurrentFactory factory, TimeProvider time, ILogger<WorkflowService> logger)
 {
     private readonly Lock _gate = new();
     private long _lastProgressCheck = -1;
@@ -85,13 +85,72 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
             if (pause is null) return false;
             if (pause.Status == "Continued") return true;
             if (pause.Status != "Paused") throw new WorkflowException("This step is not paused.", conflict: true);
-            Advance(member, run!, cardId);
-            interventions.Record(InterventionKinds.DrawnPause, runId: id, cardId: cardId);
-            _progressDirty = true;
-            _watchProgress = true;
-            if (run!.ParentRunId is Guid parentId) AdvanceAncestors(member, parentId);
+            if (run!.Definition.Cards.Single(c => c.Id == cardId).Decision is not null)
+                throw new WorkflowException("This pause needs a decision.", conflict: true);
+            Advance(member, run, cardId);
+            Decided(member, run, cardId);
             return true;
         }
+    }
+
+    private void Decided(FactoryMembership member, WorkflowRun run, int cardId)
+    {
+        interventions.Record(InterventionKinds.DrawnPause, runId: run.Id, cardId: cardId);
+        _progressDirty = true;
+        _watchProgress = true;
+        if (run.ParentRunId is Guid parentId) AdvanceAncestors(member, parentId);
+    }
+
+    /// <summary>
+    /// Carries out the owner's decision at a pause (L2-286): goes on with the answers, sends the work back to an earlier
+    /// step, or stops the branch. The first decision on a round counts. False when there is no such pause.
+    /// </summary>
+    public bool Decide(Guid id, int cardId, DecisionRequest request)
+    {
+        lock (_gate)
+        {
+            var member = factory.Membership ?? throw new WorkflowException("Join a factory first.", conflict: true);
+            var run = store.Get(id);
+            if (run?.Pauses?.SingleOrDefault(p => p.CardId == cardId) is not { } pause) return false;
+            var card = run.Definition.Cards.Single(c => c.Id == cardId);
+            if (card.Decision is null) throw new WorkflowException("This pause only needs Continue.", conflict: true);
+            var made = pause.Decisions ?? [];
+            if (request.Round >= 0 && request.Round < made.Length)
+                return made[request.Round].Decision is PauseDecision.Approved or PauseDecision.Answered == request.Approve ? true
+                    : throw new WorkflowException("This was already decided.", conflict: true);
+            if (pause.Status != "Paused" || request.Round != made.Length) throw new WorkflowException("This step is not paused.", conflict: true);
+            var decision = decisions.Check(run, card, request, time.GetUtcNow());
+            var next = decision.Decision == PauseDecision.SentBack ? SendBack(run, card) : run;
+            next = next with
+            {
+                Pauses = [.. next.Pauses!.Select(p => p.CardId != cardId ? p : p with
+                {
+                    Decisions = [.. made, decision], Status = decision.Decision switch { PauseDecision.SentBack => "Blocked", PauseDecision.Declined => "Cancelled", _ => p.Status },
+                })],
+            };
+            Advance(member, next, continued: request.Approve ? cardId : null, was: run);
+            Decided(member, run, cardId);
+            return true;
+        }
+    }
+
+    /// <summary>Puts new jobs in place of the chosen step's and of every step between it and the pause.</summary>
+    private WorkflowRun SendBack(WorkflowRun run, WorkflowCard pause)
+    {
+        var target = pause.Decision!.BackTo!.Value;
+        var again = PauseDecisions.Before(run.Definition, pause.Id).Where(id => id == target || PauseDecisions.Before(run.Definition, id).Contains(target)).ToHashSet();
+        var titles = run.Definition.Cards.ToDictionary(c => c.Id, c => c.Title);
+        var replaced = run.Jobs.Where(j => again.Contains(j.CardId)).Select(j =>
+            new WorkflowReplacement(j.CardId, jobsStore.GetJob(j.JobId)?.Draft.Title ?? titles[j.CardId], j.JobId, Guid.NewGuid(), SentBack: true)).ToArray();
+        var ids = replaced.ToDictionary(r => r.CardId, r => r.JobId);
+        return run with
+        {
+            Jobs = [.. run.Jobs.Select(j => ids.TryGetValue(j.CardId, out var id) ? new WorkflowJob(j.CardId, id, "Blocked", Deferred: true) : j)],
+            Pauses = [.. run.Pauses!.Select(p => again.Contains(p.CardId) ? p with { Status = "Blocked" } : p)],
+            SubRuns = run.SubRuns?.Select(s => again.Contains(s.CardId) ? new WorkflowSubRun(s.CardId, Guid.NewGuid(), "Blocked", Deferred: true, Title: titles[s.CardId]) : s).ToArray(),
+            TaskLists = run.TaskLists?.Where(b => replaced.All(r => r.Was != b.ParentId)).ToArray(),
+            Resumes = [.. run.Resumes ?? [], new(time.GetUtcNow(), replaced)],
+        };
     }
 
     public ResumePlan? PlanResume(Guid id) => store.Get(id) is { } run ? new WorkflowRecovery(store, jobsStore).Plan(run) : null;
@@ -348,7 +407,12 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
         var definition = original.Definition with
         {
             Cards = original.Definition.Cards.Where(c => selected.Contains(c.Id))
-                .Select(c => c with { After = c.After.Where(selected.Contains).ToArray() }).ToArray(),
+                .Select(c => c with
+                {
+                    After = c.After.Where(selected.Contains).ToArray(),
+                    // The step to send work back to is outside this branch, so declining stops it (L2-286).
+                    Decision = c.Decision is { BackTo: { } back } asks && !selected.Contains(back) ? asks with { BackTo = null, Rounds = null } : c.Decision,
+                }).ToArray(),
         };
         var id = Guid.NewGuid();
         Dispatch(member, id, definition, now, plan, next with { LastRunId = id }, original);
@@ -364,28 +428,36 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
 
     private bool Advance(FactoryMembership member, WorkflowRun run, int? continued = null,
         IReadOnlyList<WorkflowStep>? initial = null, WorkflowRun? original = null, PendingWork? pending = null,
-        WorkflowOrigin? origin = null)
+        WorkflowOrigin? origin = null, WorkflowRun? was = null)
     {
+        // What is saved now; run already holds a decision (L2-286).
+        var saved = was ?? run;
         if (run.Schedule is { } loop && loop.Id != run.Id) original ??= store.Get(loop.Id);
         var plan = initial ?? (original ?? run).Definition.Plan();
         var (updated, events, createdRuns) = WorkflowProgress.Advance(
             run, plan, original, time.GetUtcNow(), store.TerminalJobs, jobsStore.GetJob, continued);
         var subDrift = initial is null && store.SubRunStatusDrifted(run.Id, updated.SubRuns);
         if (initial is null && !subDrift && createdRuns.Count == 0 && events.Count == 0 &&
-            updated.Jobs.SequenceEqual(run.Jobs) &&
-            (updated.Pauses ?? []).SequenceEqual(run.Pauses ?? []) &&
-            (updated.SubRuns ?? []).SequenceEqual(run.SubRuns ?? []))
+            updated.Jobs.SequenceEqual(saved.Jobs) &&
+            (updated.Pauses ?? []).SequenceEqual(saved.Pauses ?? []) &&
+            (updated.SubRuns ?? []).SequenceEqual(saved.SubRuns ?? []))
             return false;
 
+        var replaced = (updated.Resumes ?? []).Skip(saved.Resumes?.Length ?? 0).SelectMany(r => r.Steps).ToArray();
+        if (was is not null)
+        {
+            var before = replaced.ToDictionary(r => r.JobId, r => r.Was);
+            events = [.. events.Select(e => before.TryGetValue(e.JobId, out var old) ? e with { RetryOf = old } : e)];
+        }
         var emitted = events.Select(e => e.JobId).ToHashSet();
         ledger.RecordBatch(budgets.Hold(run.Id, events), (connection, tx) =>
         {
             if (factory.Membership != member) throw new WorkflowException("Factory membership changed.", conflict: true);
             store.Save(connection, tx, updated, create: initial is not null);
-            if (updated.Resumes?.Length > (run.Resumes?.Length ?? 0))
+            if (replaced.Length > 0)
             {
                 WorkflowStore.SaveResumes(connection, tx, updated);
-                foreach (var repaired in updated.Resumes[^1].Steps) WorkflowTaskStore.Drop(connection, tx, repaired.Was);
+                foreach (var repaired in replaced) WorkflowTaskStore.Drop(connection, tx, repaired.Was);
             }
             WorkflowTaskStore.Register(connection, tx, updated, emitted);
             foreach (var child in createdRuns)

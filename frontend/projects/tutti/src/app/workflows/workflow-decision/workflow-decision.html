@@ -1,0 +1,156 @@
+@if (unavailable()) {
+  <tutti-inline-message tone="danger">
+    Couldn’t load the questions.
+    <button tutti-button variant="secondary" size="sm" (click)="load()">Try again</button>
+  </tutti-inline-message>
+} @else if (!form()) {
+  <div role="status" aria-label="Loading the questions"><tutti-skeleton /></div>
+} @else {
+  @for (question of decision().questions ?? []; track question.name) {
+    @let error = errors()[question.name] ?? '';
+    @let optional = question.required === false;
+    @switch (question.type) {
+      @case ('text') {
+        <tutti-form-field
+          [label]="question.text"
+          [optional]="optional"
+          [error]="error"
+          [attr.role]="error ? 'alert' : null"
+        >
+          <tutti-textarea
+            [rows]="2"
+            [maxlength]="4000"
+            [value]="text(question.name)"
+            [readonly]="busy()"
+            (valueChange)="answer(question.name, $event)"
+          />
+        </tutti-form-field>
+      }
+      @case ('choice') {
+        <div class="decision__question" [class.decision__question--invalid]="error">
+          <tutti-radio-group
+            [legend]="question.text + (optional ? ' (optional)' : '')"
+            [options]="options(question.options)"
+            [value]="text(question.name) || null"
+            [disabled]="busy()"
+            [invalid]="!!error"
+            (valueChange)="answer(question.name, $event ?? '')"
+          />
+          @if (error) {
+            <p class="decision__error" role="alert">{{ error }}</p>
+          }
+        </div>
+      }
+      @default {
+        <fieldset class="decision__question" [class.decision__question--invalid]="error">
+          <legend class="decision__legend">
+            {{ question.text }}{{ optional ? ' (optional)' : '' }}
+          </legend>
+          @if (question.type === 'choices') {
+            @for (option of question.options; track option) {
+              <tutti-checkbox
+                [checked]="has(question.name, option)"
+                [disabled]="busy()"
+                (checkedChange)="toggle(question.name, option, $event)"
+                >{{ option }}</tutti-checkbox
+              >
+            }
+          } @else {
+            <div class="decision__files">
+              @for (file of files(); track file.key) {
+                @let on = hasFile(question.name, file.ref);
+                <label class="decision__file" [class.decision__file--chosen]="on">
+                  @if (file.preview && !broken().has(file.key)) {
+                    <img
+                      class="decision__preview"
+                      [src]="file.preview"
+                      alt=""
+                      loading="lazy"
+                      (error)="hide(file.key)"
+                    />
+                  } @else {
+                    <span class="decision__preview"><tutti-icon name="file-text" /></span>
+                  }
+                  <span class="decision__name">
+                    <input
+                      type="checkbox"
+                      class="decision__tick"
+                      [checked]="on"
+                      [disabled]="busy()"
+                      (change)="toggleFile(question.name, file.ref, !on)"
+                    />
+                    <span
+                      >{{ file.name }}<small class="decision__step">{{ file.step }}</small></span
+                    >
+                  </span>
+                </label>
+              } @empty {
+                <p class="decision__none">The earlier steps published no files.</p>
+              }
+            </div>
+          }
+          @if (error) {
+            <p class="decision__error" role="alert">{{ error }}</p>
+          }
+        </fieldset>
+      }
+    }
+  }
+  @if (declining()) {
+    <tutti-form-field
+      class="decision__reason"
+      label="Why do you decline?"
+      [help]="declineHelp()"
+      [error]="errors()['reason'] ?? ''"
+      [attr.role]="errors()['reason'] ? 'alert' : null"
+    >
+      <tutti-textarea
+        [rows]="2"
+        [maxlength]="2000"
+        [value]="reason()"
+        [readonly]="busy()"
+        (valueChange)="explain($event)"
+      />
+    </tutti-form-field>
+  }
+  @if (failed()) {
+    <tutti-inline-message tone="danger">{{ failed() }}</tutti-inline-message>
+  }
+  <div class="decision__actions">
+    @if (declining()) {
+      <button tutti-button variant="secondary" [disabled]="busy()" (click)="decline(false)">
+        Cancel
+      </button>
+      <button
+        tutti-button
+        variant="primary"
+        [busy]="busy()"
+        [disabled]="busy()"
+        (click)="decide(false)"
+      >
+        {{ sendsBack() ? 'Send back' : 'Stop this branch' }}
+      </button>
+    } @else {
+      @if (decision().approval) {
+        <button
+          tutti-button
+          class="decision__decline"
+          variant="secondary"
+          [disabled]="busy()"
+          (click)="decline(true)"
+        >
+          Decline
+        </button>
+      }
+      <button
+        tutti-button
+        variant="primary"
+        [busy]="busy()"
+        [disabled]="busy()"
+        (click)="decide(true)"
+      >
+        {{ decision().approval ? 'Approve' : 'Send answers' }}
+      </button>
+    }
+  </div>
+}

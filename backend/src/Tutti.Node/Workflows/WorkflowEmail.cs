@@ -19,20 +19,23 @@ internal static class WorkflowEmail
         var step = item.CardId;
         var url = Url(item.RunId, port);
         var encoded = WebUtility.HtmlEncode(title);
+        // The link only opens the run; a decision is made there (L2-286 AC6).
+        var (then, choice) = item.Decides ? ("then decide there.", "then decide&nbsp;there.")
+            : ("then choose Continue.", $"then choose&nbsp;{Strong}Continue</strong>.");
         return Message(address, $"Workflow paused · Step {step} needs your attention", $"""
             Tutti · Workflow paused
 
             {title}
             Step {step} is paused and needs your attention.
 
-            Follow the instructions in Tutti, then choose Continue.
+            Follow the instructions in Tutti, {then}
             Open the workflow on the computer that started this run.
 
             {url}
 
             If the link doesn’t open, find the paused run in Workflows.
             """, url, new("Workflow paused", $"Step {step} is waiting in {encoded}. Open the run on the computer that started it.", "Over to you",
-            $"<strong dir=\"auto\" style=\"color:#16151a;font-weight:600;\">{encoded}</strong> is waiting at {Strong}step&nbsp;{step}</strong>. Follow the instructions in Tutti, then choose&nbsp;{Strong}Continue</strong>.",
+            $"<strong dir=\"auto\" style=\"color:#16151a;font-weight:600;\">{encoded}</strong> is waiting at {Strong}step&nbsp;{step}</strong>. Follow the instructions in Tutti, {choice}",
             $"Use the computer that started this run. If the link doesn’t open, find the paused run in {Strong}Workflows</strong>.", Art: true));
     }
 

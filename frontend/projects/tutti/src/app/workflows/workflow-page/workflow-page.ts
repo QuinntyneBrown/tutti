@@ -43,6 +43,8 @@ import { WorkflowLimitsPanel } from '../workflow-limits/workflow-limits';
 import { WorkflowNotices } from '../workflow-notices/workflow-notices';
 import { WorkflowScore } from '../workflow-score/workflow-score';
 import { WorkflowLoopStatus } from '../workflow-loop-status/workflow-loop-status';
+import { WorkflowDecisionEditor } from '../workflow-decision-editor/workflow-decision-editor';
+import { WorkflowDecisions } from '../workflow-decisions/workflow-decisions';
 import { WorkflowPauseAction } from '../workflow-pause-action/workflow-pause-action';
 import { WorkflowEmailSettings } from '../workflow-email-settings/workflow-email-settings';
 import { cadence, intervalError, resolveInterval } from '../interval';
@@ -91,6 +93,9 @@ import {
   loopsUrl,
   templatesUrl,
   type WorkflowSummary,
+  decisionProblem,
+  tidyDecision,
+  withReachableDecisions,
 } from '../workflow';
 
 const url = '/api/workflows';
@@ -99,7 +104,15 @@ type Problem = {
   parameter?: ParameterProblem;
   nestedKey?: string;
   message: string;
-  field?: 'workflow' | 'title' | 'prompt' | 'repository' | 'interval' | 'parameter' | 'nested';
+  field?:
+    | 'workflow'
+    | 'title'
+    | 'prompt'
+    | 'repository'
+    | 'interval'
+    | 'parameter'
+    | 'nested'
+    | 'decision';
 };
 type Action = 'run' | 'save' | 'update';
 type Submission = {
@@ -136,6 +149,8 @@ type Submission = {
     WorkflowPickerDialog,
     WorkflowTemplates,
     WorkflowLoopStatus,
+    WorkflowDecisionEditor,
+    WorkflowDecisions,
     WorkflowPauseAction,
     WorkflowEmailSettings,
     ArtifactList,
@@ -199,7 +214,9 @@ export class WorkflowPage {
   protected readonly finished = computed(() => {
     const run = this.run();
     return (
-      !!run && !run.hasPendingWork && ['Succeeded', 'Completed with gaps', 'Failed', 'Cancelled'].includes(run.status)
+      !!run &&
+      !run.hasPendingWork &&
+      ['Succeeded', 'Completed with gaps', 'Failed', 'Cancelled'].includes(run.status)
     );
   });
   protected readonly loading = signal(false);
@@ -213,7 +230,9 @@ export class WorkflowPage {
   protected readonly problem = signal<Problem | undefined>(undefined);
   protected readonly cards = signal<WorkflowCard[]>([newCard(1)]);
   protected readonly picking = signal<
-    false | { mode: 'add'; position?: { x: number; y: number } } | { mode: 'replace'; cardId: number }
+    | false
+    | { mode: 'add'; position?: { x: number; y: number } }
+    | { mode: 'replace'; cardId: number }
   >(false);
   protected readonly replacingWorkflow = computed(() => {
     const state = this.picking();
@@ -244,8 +263,23 @@ export class WorkflowPage {
         .map((pause) => ({
           pause,
           instructions: run.definition.cards.find((c) => c.id === pause.cardId)!.prompt,
+          ...this.decisionOf(run.definition.cards, pause.cardId),
         })) ?? []
     );
+  });
+  private decisionOf(cards: WorkflowCard[], id: number) {
+    const decision = cards.find((c) => c.id === id)?.decision;
+    return { decision, backTitle: cards.find((c) => c.id === decision?.backTo)?.title ?? '' };
+  }
+  /** Pauses where something was decided (L2-286). */
+  protected readonly decided = computed(() => {
+    const run = this.run();
+    return (run?.pauses ?? [])
+      .filter((p) => p.decisions?.length)
+      .map((p) => ({
+        card: run!.definition.cards.find((c) => c.id === p.cardId)!,
+        decisions: p.decisions!,
+      }));
   });
   protected readonly selected = signal(1);
   protected readonly prompting = signal<false | 'form' | 'wizard'>(false);
@@ -534,7 +568,9 @@ export class WorkflowPage {
         ...c,
         title:
           c.title.trim() ||
-          (c.kind === 'workflow' ? c.workflow?.title || 'Workflow ' + c.id : (c.kind === 'pause' ? 'Pause ' : 'Job ') + c.id),
+          (c.kind === 'workflow'
+            ? c.workflow?.title || 'Workflow ' + c.id
+            : (c.kind === 'pause' ? 'Pause ' : 'Job ') + c.id),
         repository: c.repository?.url.trim() ? c.repository : undefined,
       }));
       const data = await firstValueFrom(
@@ -942,7 +978,8 @@ export class WorkflowPage {
       return this.invalid('Enter a workflow title.', 'workflow');
     for (const card of cards) {
       if (card.kind === 'workflow') {
-        if (!card.workflow) return this.invalid(`Choose a workflow for step ${card.id}.`, undefined, card.id);
+        if (!card.workflow)
+          return this.invalid(`Choose a workflow for step ${card.id}.`, undefined, card.id);
         if (!card.title.trim())
           return this.invalid(`Enter a title for workflow ${card.id}.`, 'title', card.id);
         if (forRun) {
@@ -966,6 +1003,8 @@ export class WorkflowPage {
           return this.invalid(`Enter instructions for pause ${card.id}.`, 'prompt', card.id);
         if (card.prompt.length > 65536)
           return this.invalid('Keep the instructions within 65,536 characters.', 'prompt', card.id);
+        const wrong = decisionProblem(tidyDecision(card.decision));
+        if (wrong) return this.invalid(wrong, 'decision', card.id);
         continue;
       }
       if (this.manualTitle() && !card.title.trim())
@@ -1034,13 +1073,15 @@ export class WorkflowPage {
       ...(this.localOnly() && { localOnly: true }),
       ...(this.requiredAgent() ? { requiredAgent: this.requiredAgent() } : {}),
       ...(this.policy() && { unattended: this.policy() }),
-      title: preserve
-        ? this.title()
-        : (generated?.title ?? this.title().trim()) || fallbackTitle,
+      title: preserve ? this.title() : (generated?.title ?? this.title().trim()) || fallbackTitle,
       parameters: this.parameters().length ? this.parameters() : undefined,
-      cards: cards.map((card) => {
+      cards: withReachableDecisions(cards).map((card) => {
         if (card.kind === 'pause')
-          return { ...card, title: card.title.trim() || 'Pause ' + card.id };
+          return {
+            ...card,
+            decision: tidyDecision(card.decision),
+            title: card.title.trim() || 'Pause ' + card.id,
+          };
         if (card.kind === 'workflow')
           return {
             ...card,

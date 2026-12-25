@@ -8,7 +8,11 @@ namespace Tutti.Node.Workflows;
 public sealed record WorkflowJob(int CardId, Guid JobId, string Status = "Queued",
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Deferred = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Repair = false);
-public sealed record WorkflowPause(int CardId, string Status, string Email);
+/// <param name="Decisions">What the owner decided at a pause that asks for it, one for each round (L2-286).</param>
+public sealed record WorkflowPause(int CardId, string Status, string Email,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PauseDecision[]? Decisions = null);
+/// <summary>What a nested run got from the steps before it: their jobs, what is missing and the owner's answers.</summary>
+internal sealed record WorkflowInherited(Guid[] After, string[] Gaps, string[] Given);
 public sealed record WorkflowSubRun(int CardId, Guid RunId, string Status,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Deferred = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Title = null,
@@ -25,6 +29,9 @@ public sealed record WorkflowRun(Guid Id, WorkflowDefinition Definition, DateTim
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkflowResume[]? Resumes = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkflowRunClient? Client = null)
 {
+    [JsonIgnore]
+    internal WorkflowInherited? Inherited { get; init; }
+
     private IEnumerable<WorkflowTaskItem> Children =>
         (TaskLists ?? []).SelectMany(b => b.Jobs).Where(t => t.JobId is not null);
     // A failed branch can mask another branch that is still running in the summary.
@@ -79,8 +86,8 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
         using var cmd = connection.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText = create ? """
-            INSERT INTO workflow_runs (id, title, created_at, definition, jobs, loop_id, source, parent_run_id, parent_card_id, scored, watched, reported)
-            VALUES ($id, $title, $created, $definition, $jobs, $loop, $source, $parentRun, $parentCard, 1, $watched, $reported);
+            INSERT INTO workflow_runs (id, title, created_at, definition, jobs, loop_id, source, parent_run_id, parent_card_id, scored, watched, reported, inherited)
+            VALUES ($id, $title, $created, $definition, $jobs, $loop, $source, $parentRun, $parentCard, 1, $watched, $reported, $inherited);
             """ : "UPDATE workflow_runs SET jobs = $jobs, watched = $watched, reported = $reported WHERE id = $id;";
         cmd.Parameters.AddWithValue("$watched", run.Watched ? 1 : 0);
         cmd.Parameters.AddWithValue("$reported", run.Reported ? 1 : 0);
@@ -95,6 +102,7 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
             cmd.Parameters.AddWithValue("$loop", (object?)run.Schedule?.Id.ToString() ?? DBNull.Value);
             cmd.Parameters.AddWithValue("$parentRun", (object?)run.ParentRunId?.ToString() ?? DBNull.Value);
             cmd.Parameters.AddWithValue("$parentCard", (object?)run.ParentCardId ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("$inherited", run.Inherited is null ? DBNull.Value : JsonSerializer.Serialize(run.Inherited, WorkflowDefinition.Json));
         }
         cmd.Parameters.AddWithValue("$jobs", JsonSerializer.Serialize(run.Jobs, WorkflowDefinition.Json));
         if (cmd.ExecuteNonQuery() != 1) throw new WorkflowException("Workflow no longer exists.", true);
@@ -105,11 +113,17 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
             step.Transaction = tx;
             step.CommandText = create
                 ? "INSERT INTO workflow_pauses (run_id, card_id, status, email) VALUES ($id, $card, $status, $email);"
-                : "UPDATE workflow_pauses SET status = $status WHERE run_id = $id AND card_id = $card;";
+                // A pause that asks again also sends its email again (L2-286).
+                : """
+                  UPDATE workflow_pauses SET status = $status, decisions = $decisions, draft = CASE WHEN $status = 'Paused' THEN draft END,
+                      email = CASE WHEN $status = 'Blocked' AND status <> 'Blocked' AND email <> 'Off' THEN 'Pending' ELSE email END
+                  WHERE run_id = $id AND card_id = $card;
+                  """;
             step.Parameters.AddWithValue("$id", run.Id.ToString());
             step.Parameters.AddWithValue("$card", pause.CardId);
             step.Parameters.AddWithValue("$status", pause.Status);
             if (create) step.Parameters.AddWithValue("$email", pause.Email);
+            else step.Parameters.AddWithValue("$decisions", pause.Decisions is null ? DBNull.Value : JsonSerializer.Serialize(pause.Decisions, WorkflowDefinition.Json));
             step.ExecuteNonQuery();
         }
         foreach (var sub in run.SubRuns ?? [])
@@ -118,10 +132,10 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
             step.Transaction = tx;
             step.CommandText = create
                 ? "INSERT INTO workflow_subruns (run_id, card_id, child_run_id, status, deferred) VALUES ($id, $card, $child, $status, $deferred);"
-                : "UPDATE workflow_subruns SET status = $status, deferred = $deferred WHERE run_id = $id AND card_id = $card;";
+                : "UPDATE workflow_subruns SET child_run_id = $child, status = $status, deferred = $deferred WHERE run_id = $id AND card_id = $card;";
             step.Parameters.AddWithValue("$id", run.Id.ToString());
             step.Parameters.AddWithValue("$card", sub.CardId);
-            if (create) step.Parameters.AddWithValue("$child", sub.RunId.ToString());
+            step.Parameters.AddWithValue("$child", sub.RunId.ToString());
             step.Parameters.AddWithValue("$status", sub.Status);
             step.Parameters.AddWithValue("$deferred", sub.Deferred ? 1 : 0);
             step.ExecuteNonQuery();
@@ -275,12 +289,13 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
             SELECT r.definition, r.created_at, r.loop_id, r.source, r.jobs, r.parent_run_id, r.parent_card_id,
                 (SELECT json_group_object(j.job_id, j.status)
                  FROM json_each(r.jobs) link JOIN jobs j ON j.job_id = json_extract(link.value, '$.jobId')),
-                (SELECT json_group_array(json_object('cardId', card_id, 'status', status, 'email', email) ORDER BY card_id)
+                (SELECT json_group_array(json_object('cardId', card_id, 'status', status, 'email', email, 'decisions', json(decisions)) ORDER BY card_id)
                  FROM workflow_pauses WHERE run_id = r.id),
                 (SELECT json_group_array(json_object('cardId', card_id, 'runId', child_run_id, 'status', status, 'deferred', json(CASE WHEN deferred != 0 THEN 'true' ELSE 'false' END)) ORDER BY card_id)
                  FROM workflow_subruns WHERE run_id = r.id),
                 r.resumes,
-                (SELECT json_object('id', client_id, 'name', client_name) FROM workflow_run_clients WHERE run_id = COALESCE(r.loop_id, r.id))
+                (SELECT json_object('id', client_id, 'name', client_name) FROM workflow_run_clients WHERE run_id = COALESCE(r.loop_id, r.id)),
+                r.inherited
             FROM workflow_runs r WHERE r.id = $id;
             """;
         cmd.Parameters.AddWithValue("$id", id.ToString());
@@ -319,7 +334,29 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
         return new(id, definition, created, jobs, schedule, tasks.ForRun(id).Select(b => b.Present()).ToArray(),
             source, pauses.Length == 0 ? null : pauses, subRuns.Length == 0 ? null : subRuns, parentRunId, parentCardId,
             reader.IsDBNull(10) ? null : JsonSerializer.Deserialize<WorkflowResume[]>(reader.GetString(10), WorkflowDefinition.Json),
-            reader.IsDBNull(11) ? null : JsonSerializer.Deserialize<WorkflowRunClient>(reader.GetString(11), WorkflowDefinition.Json));
+            reader.IsDBNull(11) ? null : JsonSerializer.Deserialize<WorkflowRunClient>(reader.GetString(11), WorkflowDefinition.Json))
+        {
+            Inherited = reader.IsDBNull(12) ? null : JsonSerializer.Deserialize<WorkflowInherited>(reader.GetString(12), WorkflowDefinition.Json),
+        };
+    }
+
+    /// <summary>Every job of a run with its step, those of its task lists and nested runs included.</summary>
+    internal static IEnumerable<(Guid JobId, int CardId, int? TaskNumber)> Members(WorkflowRun run, Func<Guid, WorkflowRun?> read)
+    {
+        foreach (var card in run.Jobs)
+        {
+            yield return (card.JobId, card.CardId, null);
+            var batch = run.TaskLists?.FirstOrDefault(b => b.ParentId == card.JobId);
+            if (batch is null) continue;
+            for (var i = 0; i < batch.Jobs.Length; i++)
+                if (batch.Jobs[i].JobId is { } child) yield return (child, card.CardId, i + 1);
+        }
+        foreach (var sub in run.SubRuns ?? [])
+        {
+            if (sub.Deferred || read(sub.RunId) is not { } childRun) continue;
+            foreach (var member in Members(childRun, read))
+                yield return (member.JobId, sub.CardId, member.TaskNumber);
+        }
     }
 
     private bool HasAnyPause(WorkflowRun run) =>

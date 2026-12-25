@@ -1,0 +1,30 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor Owner
+participant WorkflowPage
+participant WorkflowService
+participant PauseDecisions
+participant WorkflowProgress
+database "SQLite and ledger" as Store
+
+Owner -> WorkflowPage : Answer, then Send back
+WorkflowPage -> WorkflowService : POST …/decide {round, approve, answers, reason}
+activate WorkflowService
+WorkflowService -> PauseDecisions : Check round, answers, reason (L2-286 AC2, AC5)
+PauseDecisions --> WorkflowService : Decision
+alt Approved
+  WorkflowService -> WorkflowProgress : Continue with the answers
+else Rounds left
+  WorkflowService -> WorkflowProgress : New jobs from the chosen step to the pause
+else Stop this branch
+  WorkflowService -> WorkflowProgress : Cancel what waits
+end
+WorkflowProgress --> WorkflowService : Run and new jobs
+WorkflowService -> Store : Decision, run and jobs in one transaction
+WorkflowService --> WorkflowPage : 204, or 409 if decided otherwise
+deactivate WorkflowService
+@enduml
