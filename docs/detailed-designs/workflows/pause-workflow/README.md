@@ -22,6 +22,10 @@ A workflow connects steps in dependency order. A *pause* asks the owner to act b
 
 A successful send records Sent. Missing settings or a failed send leave the pause actionable. A restart turns interrupted sends into visible failures because the server might already have accepted the message. Only an explicit owner POST to `/api/workflows/{id}/pauses/{cardId}/retry-email` retries such a delivery. An email already in transit can arrive after Continue. The delivery result never changes the workflow decision.
 
+### Other emails
+
+A paused run can also be reported when it makes no progress, if the pause itself has no email ([Emails about a run](../send-branded-email/README.md#emails-about-a-run)).
+
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |

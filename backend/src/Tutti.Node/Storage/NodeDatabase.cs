@@ -298,6 +298,24 @@ public sealed class NodeDatabase(IAppDataPaths paths) : IDisposable
         ALTER TABLE workflow_runs ADD COLUMN watched INTEGER NOT NULL DEFAULT 0;
         CREATE INDEX ix_workflow_runs_watched ON workflow_runs (id) WHERE watched = 1;
         """,
+        // L2-281: what happened in a run that its owner wants to hear about, and what became of the email.
+        """
+        ALTER TABLE workflow_runs ADD COLUMN reported INTEGER NOT NULL DEFAULT 0;
+        CREATE INDEX ix_workflow_runs_reported ON workflow_runs (id) WHERE reported = 1;
+        CREATE TABLE workflow_events (
+            id     INTEGER PRIMARY KEY,
+            run_id TEXT NOT NULL,
+            kind   TEXT NOT NULL,
+            key    TEXT NOT NULL,
+            at     INTEGER NOT NULL,
+            step   TEXT,
+            cause  TEXT,
+            action TEXT,
+            email  TEXT NOT NULL,
+            UNIQUE (run_id, kind, key)
+        );
+        CREATE INDEX ix_workflow_events_email ON workflow_events (email, run_id);
+        """,
     ];
 
     public SqliteConnection Open()

@@ -66,6 +66,8 @@ export interface WorkflowPolicy {
   integrate?: boolean;
   /** What starts without the owner's approval (L2-277). */
   release?: { first?: boolean; rounds?: number; final?: boolean };
+  /** What the owner gets an email about (L2-281); `stalled` is in minutes. */
+  email?: { finished?: boolean; failed?: boolean; review?: boolean; stalled?: number };
 }
 export interface WorkflowDefinition {
   unattended?: WorkflowPolicy;

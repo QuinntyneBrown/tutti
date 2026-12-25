@@ -1,6 +1,6 @@
 # 304 — Tell the owner when a run finishes or needs help
 
-**Status:** Open · **Type:** Slice · **Journey:** J24 · **Effort:** 2 days
+**Status:** Completed · **Type:** Slice · **Journey:** J24 · **Effort:** 2 days
 
 ## Goal
 
@@ -8,14 +8,14 @@ The owner hears about a problem when it happens, not the next morning, and gets 
 
 ## Requirements
 
-- To be added (L2-NNN)
+- [L2-281](../specs/L2.md#l2-281-emails-about-a-run) — Emails about a run
 - [L2-258](../specs/L2.md#l2-258-branded-email) — Branded email
 - [L2-257](../specs/L2.md#l2-257-workflow-pauses) — Workflow pauses
 
 ## Design
 
-- [Branded email](../detailed-designs/workflows/send-branded-email/README.md) — to be updated
-- [Pause a workflow](../detailed-designs/workflows/pause-workflow/README.md) — to be updated
+- [Branded email](../detailed-designs/workflows/send-branded-email/README.md)
+- [Pause a workflow](../detailed-designs/workflows/pause-workflow/README.md)
 
 ## Acceptance criteria
 
@@ -30,14 +30,14 @@ The owner hears about a problem when it happens, not the next morning, and gets 
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI)
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI)
+- [x] 4. HTML mocks match the design (UI)
+- [x] 5. Design system updated (UI) — N/A — uses the existing email pattern, checkbox, number field and inline message
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
@@ -47,3 +47,10 @@ See [the definition of done](../definition-of-done.md). Mark steps that don't ap
 What the code does today, read at `484e950` (0.1.215):
 
 - Email exists only for pause cards. `WorkflowNotifications` reads its queue from `workflow_pauses`, so a failed run, a review hold and a finished run send nothing.
+
+## Result
+
+Shipped as [L2-281](../specs/L2.md#l2-281-emails-about-a-run).
+
+- Magic Patterns: [Unattended runs · 291](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=pdbjPRvVXwXFV5JLTj5nuF), state options.
+- Tests use a fake mailer. No real email was sent.

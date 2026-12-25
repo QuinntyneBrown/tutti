@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal, untracked } from '@angular/core';
-import { httpResource } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { HttpClient, httpResource } from '@angular/common/http';
 import { Button, InlineMessage, causeLabel, type FeedbackTone } from '@tutti/components';
 import { agentName, resumeTime } from '../../core/job-view';
+import { WorkflowEmailSettings } from '../workflow-email-settings/workflow-email-settings';
 import { WorkflowResumeDialog } from '../workflow-resume-dialog/workflow-resume-dialog';
 
 /** What the node knows about a run (GET /api/workflows/{id}/notices). */
@@ -23,7 +24,7 @@ export interface WorkflowNotice {
 }
 
 /** What the owner can do about a notice. */
-type Action = 'resume' | 'review';
+type Action = 'resume' | 'review' | 'email' | 'email-settings';
 
 interface Message {
   tone: FeedbackTone;
@@ -42,7 +43,7 @@ const HELD: Record<string, string> = {
 /** What holds a run up or needs its owner, above the run's graph (L1-032). */
 @Component({
   selector: 'app-workflow-notices',
-  imports: [Button, InlineMessage, WorkflowResumeDialog],
+  imports: [Button, InlineMessage, WorkflowEmailSettings, WorkflowResumeDialog],
   templateUrl: './workflow-notices.html',
   styleUrl: './workflow-notices.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -56,6 +57,9 @@ export class WorkflowNotices {
   /** Show the tasks that wait for approval. */
   readonly review = output<void>();
   protected readonly resuming = signal(false);
+  protected readonly settings = signal(false);
+  private readonly http = inject(HttpClient);
+  private later?: ReturnType<typeof setTimeout>;
   private readonly notices = httpResource<WorkflowNotice[]>(
     () => `/api/workflows/${encodeURIComponent(this.runId())}/notices`,
   );
@@ -64,6 +68,7 @@ export class WorkflowNotices {
   );
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.later));
     let first = true;
     effect(() => {
       this.revision();
@@ -74,7 +79,23 @@ export class WorkflowNotices {
 
   protected act(action: Action): void {
     if (action === 'resume') this.resuming.set(true);
-    else this.review.emit();
+    else if (action === 'review') this.review.emit();
+    else if (action === 'email-settings') this.settings.set(true);
+    else this.retryEmail();
+  }
+
+  private retryEmail(): void {
+    this.http.post(`/api/workflows/${encodeURIComponent(this.runId())}/retry-email`, null).subscribe({
+      // It is on its way, or somebody else sent it. A new problem shows up here again.
+      next: () => this.retried(),
+      error: () => this.retried(),
+    });
+  }
+
+  private retried(): void {
+    this.settings.set(false);
+    this.notices.reload();
+    this.later = setTimeout(() => this.notices.reload(), 3000);
   }
 }
 
@@ -84,6 +105,16 @@ function messageOf(notice: WorkflowNotice): Message | null {
   const jobs = notice.jobs ?? 0;
   const wait = `${count(jobs, 'job')} ${jobs === 1 ? 'waits' : 'wait'}`;
   switch (notice.kind) {
+    case 'email':
+      return {
+        tone: 'warning',
+        lead: notice.cause === 'Missing' ? 'Email isn’t set up.' : 'Couldn’t send email.',
+        text: 'The run goes on without it.',
+        actions: [
+          { act: 'email', label: 'Retry email' },
+          { act: 'email-settings', label: 'Email settings' },
+        ],
+      };
     case 'gaps':
       return {
         tone: 'warning',

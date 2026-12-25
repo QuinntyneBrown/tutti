@@ -54,4 +54,15 @@ describe('WorkflowNotices', () => {
     [...el.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Review tasks')!.click();
     expect(asked).toBe(1);
   });
+
+  // L2-281 AC5
+  it('says when an email did not go out, and sends it again', async () => {
+    const { http, el } = await render([{ kind: 'email', cause: 'Failed' }]);
+    expect(el.textContent).toContain('Couldn’t send email.');
+    [...el.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Retry email')!.click();
+    http.expectOne({ method: 'POST', url: '/api/workflows/r1/retry-email' }).flush(null);
+    TestBed.tick();
+    http.expectOne('/api/workflows/r1/notices').flush([]);
+    TestBed.resetTestingModule();
+  });
 });

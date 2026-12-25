@@ -76,6 +76,13 @@ public static class WorkflowEndpoints
             return Results.NoContent();
         });
 
+        // L2-281: emails about the run that did not go out.
+        routes.MapPost("/{id:guid}/retry-email", (Guid id, WorkflowEvents events) =>
+        {
+            events.Retry(id);
+            return Results.NoContent();
+        });
+
         var tasks = routes.MapGroup("/{id:guid}/tasks/{cardId:int}");
         tasks.MapPost("/approve", (Guid id, int cardId, WorkflowService service) =>
             service.Decide(id, cardId, approve: true) ? Results.NoContent() : Results.NotFound());

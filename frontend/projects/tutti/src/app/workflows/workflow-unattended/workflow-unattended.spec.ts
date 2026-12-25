@@ -1,4 +1,6 @@
-// Traces to: L2-278 AC6, L2-277 AC1
+// Traces to: L2-278 AC6, L2-277 AC1, L2-281 AC1
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { text } from '../../testing/dom';
 import { newCard, type WorkflowCard, type WorkflowPolicy } from '../workflow';
@@ -11,6 +13,9 @@ const reviewed: WorkflowCard = {
 };
 
 function show(cards = [reviewed], policy?: WorkflowPolicy) {
+  TestBed.resetTestingModule().configureTestingModule({
+    providers: [provideHttpClient(), provideHttpClientTesting()],
+  });
   const fixture = TestBed.createComponent(WorkflowUnattended);
   fixture.componentRef.setInput('cards', cards);
   fixture.componentRef.setInput('policy', policy);
@@ -25,7 +30,7 @@ function show(cards = [reviewed], policy?: WorkflowPolicy) {
 
 describe('Unattended run settings', () => {
   it('offers merging only for a reviewed list, off at first', () => {
-    expect(show([newCard(1)]).root.querySelector('details')).toBeNull();
+    expect(text(show([newCard(1)]).root)).not.toContain('Merge into');
     const { box, changes, fixture } = show();
     const merge = box('Merge into the target branch');
     expect(merge.checked).toBe(false);
@@ -47,6 +52,32 @@ describe('Unattended run settings', () => {
     expect(box('Final verification').checked).toBe(true);
     box('Merge into the target branch').click();
     expect(changes.at(-1)).toEqual({ release: { first: true } });
+  });
+
+  it('sends emails only as chosen, with a time that the node accepts', () => {
+    const { box, changes, fixture, root } = show([newCard(1)]);
+    expect(root.querySelector('app-workflow-email-settings')).toBeNull();
+    box('Fails').click();
+    expect(changes).toEqual([{ email: { failed: true } }]);
+    fixture.componentRef.setInput('policy', { email: { failed: true } });
+    fixture.detectChanges();
+    expect(root.querySelector('app-workflow-email-settings')).not.toBeNull();
+    box('Makes no progress').click();
+    expect(changes.at(-1)).toEqual({ email: { failed: true, stalled: 60 } });
+    fixture.componentRef.setInput('policy', { email: { stalled: 60 } });
+    fixture.detectChanges();
+    const minutes = root.querySelector<HTMLInputElement>('input[type=number]')!;
+    const type = (value: string) => {
+      minutes.value = value;
+      minutes.dispatchEvent(new Event('input'));
+    };
+    type('');
+    expect(changes).toHaveLength(2);
+    type('3');
+    expect(changes.at(-1)).toEqual({ email: { stalled: 3 } });
+    fixture.componentRef.setInput('policy', { email: { stalled: 3 } });
+    fixture.detectChanges();
+    expect(text(root)).toContain('Enter 5 to 1440 minutes.');
   });
 
   it('offers only the first release for a list without reviews', () => {

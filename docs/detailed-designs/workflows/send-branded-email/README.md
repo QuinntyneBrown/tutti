@@ -18,11 +18,26 @@ An owner can ask Tutti to send an email when a [workflow pause](../pause-workflo
 
 **Transmission.** `WorkflowMailer` implements `IWorkflowMailer` with one authenticated SMTP submission over STARTTLS. The configured owner address receives the message and appears as its sender with the display name Tutti. The .NET serializer writes the two choices as `multipart/alternative` with the HTML and its resources grouped in `multipart/related`. The HTML budget is 32 KiB. The whole message, including encoded images, stays below 256 KiB. The existing delivery state records success or failure independently of the pause decision.
 
+## Emails about a run
+
+A failed or finished run used to send nothing ([L2-281](../../../specs/L2.md#l2-281-emails-about-a-run)).
+
+- `WorkflowEvents.Find` works out what is true of a run now. It doesn't listen for changes, so nothing is missed while Tutti is stopped.
+- A unique key stops duplicates: the failed job, the held task, the last sign of progress, or how often the run was resumed.
+- `workflow_runs.reported` marks the runs to look at. They are read when a job changes, and every 30 seconds for what only depends on time.
+- The last sign of progress is the newest start, end or agent activity of any job. Agent activity also arrives from other computers, with their heartbeats.
+- The dispatcher sends pause emails first, then these. It never runs inside a workflow's transaction.
+- The masthead and layout are shared with the pause email. The dial with the pause sign is left out.
+- Causes and actions are fixed texts in Tutti. What an agent said stays on the run's page.
+
+![Tell the owner about a run](diagrams/sequence-run-events.png)
+
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |
 | --- | --- | --- |
 | [L2-258](../../../specs/L2.md#l2-258-branded-email) | [L1-026](../../../specs/L1.md#l1-026-workflows) | Tutti shall send a single, recognizable notification that owners can act on in an HTML or text inbox. This applies to every outgoing Tutti email, currently the workflow pause alert in [L2-257](../../../specs/L2.md#l2-257-workflow-pauses). |
+| [L2-281](../../../specs/L2.md#l2-281-emails-about-a-run) | [L1-032](../../../specs/L1.md#l1-032-unattended-workflows) | Finished, failed, held and stalled runs can send an email. |
 
 ## Diagrams
 

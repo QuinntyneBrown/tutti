@@ -76,7 +76,7 @@ public sealed class WorkflowSchedules(NodeDatabase database)
 }
 
 /// <summary>Only the originating computer schedules repeats. No browser connection is needed.</summary>
-public sealed class WorkflowScheduler(WorkflowService service, TimeProvider time, CurrentFactory factory, NodeHealth health,
+public sealed class WorkflowScheduler(WorkflowService service, WorkflowEvents events, TimeProvider time, CurrentFactory factory, NodeHealth health,
     ILogger<WorkflowScheduler> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -87,6 +87,8 @@ public sealed class WorkflowScheduler(WorkflowService service, TimeProvider time
             {
                 try { service.Tick(); }
                 catch (Exception ex) { logger.LogWarning(ex, "Could not check workflow deadlines"); }
+                try { events.Tick(); }
+                catch (Exception ex) { logger.LogWarning(ex, "Could not check what to tell the owner about workflows"); }
             }
             await Task.Delay(TimeSpan.FromSeconds(2), time, stoppingToken);
         }

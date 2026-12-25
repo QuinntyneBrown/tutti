@@ -38,6 +38,10 @@ public sealed record WorkflowRun(Guid Id, WorkflowDefinition Definition, DateTim
     [JsonIgnore]
     internal bool Watched => HasPendingWork && Definition.Cards.Any(c => c.Continues || c.Repairs);
 
+    /// <summary>Whether something is said to the owner about this run while it goes on (L2-281). Nested runs are part of the outer one.</summary>
+    [JsonIgnore]
+    internal bool Reported => ParentRunId is null && Definition.Unattended?.Email?.Any == true;
+
     /// <summary>The jobs that are in the ledger: its steps' and those of its task lists.</summary>
     [JsonIgnore]
     public IEnumerable<Guid> JobIds => Jobs.Where(j => !j.Deferred).Select(j => j.JobId).Concat(Children.Select(t => t.JobId!.Value));
@@ -74,10 +78,11 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
         using var cmd = connection.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText = create ? """
-            INSERT INTO workflow_runs (id, title, created_at, definition, jobs, loop_id, source, parent_run_id, parent_card_id, scored, watched)
-            VALUES ($id, $title, $created, $definition, $jobs, $loop, $source, $parentRun, $parentCard, 1, $watched);
-            """ : "UPDATE workflow_runs SET jobs = $jobs, watched = $watched WHERE id = $id;";
+            INSERT INTO workflow_runs (id, title, created_at, definition, jobs, loop_id, source, parent_run_id, parent_card_id, scored, watched, reported)
+            VALUES ($id, $title, $created, $definition, $jobs, $loop, $source, $parentRun, $parentCard, 1, $watched, $reported);
+            """ : "UPDATE workflow_runs SET jobs = $jobs, watched = $watched, reported = $reported WHERE id = $id;";
         cmd.Parameters.AddWithValue("$watched", run.Watched ? 1 : 0);
+        cmd.Parameters.AddWithValue("$reported", run.Reported ? 1 : 0);
         cmd.Parameters.AddWithValue("$id", run.Id.ToString());
         if (create)
         {

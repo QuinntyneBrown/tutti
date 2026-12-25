@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { Checkbox, FormField, Select } from '@tutti/components';
+import { Checkbox, FormField, NumberField, Select } from '@tutti/components';
+import { WorkflowEmailSettings } from '../workflow-email-settings/workflow-email-settings';
 import { heldLists, reviewedLists, type WorkflowCard, type WorkflowPolicy } from '../workflow';
 
 /** Leaves out what is off, so a workflow without settings stays as it was. */
@@ -11,7 +12,7 @@ function compact<T extends object>(value: T): T | undefined {
 /** What the workflow may do by itself while nobody watches (L1-032). Everything is off at first. */
 @Component({
   selector: 'app-workflow-unattended',
-  imports: [Checkbox, FormField, Select],
+  imports: [Checkbox, FormField, NumberField, Select, WorkflowEmailSettings],
   templateUrl: './workflow-unattended.html',
   styleUrl: './workflow-unattended.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -26,7 +27,12 @@ export class WorkflowUnattended {
 
   protected readonly rounds = ['0', '1', '2', '3', '4', '5'].map((value) => ({ value }));
   protected readonly held = computed(() => heldLists(this.cards()));
-  protected readonly visible = computed(() => this.reviewed() || this.held() || !!this.policy());
+  protected readonly stalledError = computed(() => {
+    const minutes = this.policy()?.email?.stalled;
+    return minutes && !(Number.isInteger(minutes) && minutes >= 5 && minutes <= 1440)
+      ? 'Enter 5 to 1440 minutes.'
+      : '';
+  });
 
   /** Only merged changes can be verified, so the final check is released only with merging. */
   protected integrate(on: boolean): void {
@@ -38,6 +44,10 @@ export class WorkflowUnattended {
 
   protected release(change: NonNullable<WorkflowPolicy['release']>): void {
     this.set({ release: compact({ ...this.policy()?.release, ...change }) });
+  }
+
+  protected email(change: NonNullable<WorkflowPolicy['email']>): void {
+    this.set({ email: compact({ ...this.policy()?.email, ...change }) });
   }
 
   protected set(change: Partial<WorkflowPolicy>): void {

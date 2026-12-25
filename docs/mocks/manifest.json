@@ -852,11 +852,14 @@
       "states": [
         "default",
         "images-off",
-        "plain-text"
+        "plain-text",
+        "run-finished",
+        "run-needs-you"
       ],
       "requirements": [
         "L2-257",
-        "L2-258"
+        "L2-258",
+        "L2-281"
       ]
     },
     {
@@ -978,7 +981,8 @@
         "integrating",
         "release-held",
         "step-policy",
-        "gaps"
+        "gaps",
+        "email-failed"
       ],
       "requirements": [
         "L2-269",
@@ -991,7 +995,8 @@
         "L2-277",
         "L2-278",
         "L2-279",
-        "L2-280"
+        "L2-280",
+        "L2-281"
       ]
     }
   ]

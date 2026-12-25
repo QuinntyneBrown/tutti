@@ -1,0 +1,24 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — Tell the owner about a run
+
+participant "WorkflowScheduler" as S
+participant "WorkflowEvents" as E
+database "workflow_events" as D
+participant "WorkflowEmailDispatcher" as M
+actor Owner
+S -> E : Tick
+E -> E : what is true of the run now?
+E -> D : insert what is new (run, kind, key)
+E -> D : drop what is settled and not sent
+opt first event is 5 min old, or the run is over
+  E -> M : wake
+  M -> D : claim all pending of the run
+  M -> Owner : one email
+  M -> D : Sent, Failed or Missing
+end
+@enduml

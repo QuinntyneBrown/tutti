@@ -93,7 +93,7 @@ public sealed class WorkflowScores(NodeDatabase database, WorkflowStore runs, Le
     }
 
     /// <summary>How much of the window this computer slept through.</summary>
-    private long Slept(long from, long to) => Convert.ToInt64(Scalar($"""
+    internal long Slept(long from, long to) => Convert.ToInt64(Scalar($"""
         SELECT COALESCE(SUM(MIN(ended, {to}) - MAX(started, {from})), 0) FROM sleep_gaps WHERE ended > {from} AND started < {to};
         """));
 

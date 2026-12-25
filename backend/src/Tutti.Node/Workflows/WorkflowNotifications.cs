@@ -18,6 +18,7 @@ public sealed class WorkflowNotifications(NodeDatabase database)
         // The server may already have accepted the message when this node stopped. Never resend silently.
         using var connection = database.Open();
         NodeDatabase.Execute(connection, "UPDATE workflow_pauses SET email = 'Failed' WHERE email = 'Sending';");
+        NodeDatabase.Execute(connection, "UPDATE workflow_events SET email = 'Failed' WHERE email = 'Sending';");
     }
 
     internal WorkflowNotification? Claim()

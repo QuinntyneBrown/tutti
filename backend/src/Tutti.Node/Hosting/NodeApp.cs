@@ -87,6 +87,7 @@ public static class NodeApp
         builder.Services.AddSingleton<Workflows.WorkflowService>();
         builder.Services.AddSingleton<Workflows.WorkflowEmailSettings>();
         builder.Services.AddSingleton<Workflows.WorkflowNotifications>();
+        builder.Services.AddSingleton<Workflows.WorkflowEvents>();
         builder.Services.AddSingleton<Workflows.IWorkflowMailer, WorkflowMailer>();
         builder.Services.AddSingleton<IdempotencyKeys>();
         builder.Services.AddSingleton<Callbacks.CallbackSecrets>(); // L2-073

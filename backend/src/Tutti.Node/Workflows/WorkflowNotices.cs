@@ -27,7 +27,7 @@ public sealed record WorkflowNotice(string Kind)
 }
 
 /// <summary>What holds a run up or needs its owner, read when its page asks (L1-032).</summary>
-public sealed class WorkflowNotices(WorkflowStore store, WorkflowTaskStore tasks, LedgerStore jobs, UnrunnableJobs unrunnable)
+public sealed class WorkflowNotices(WorkflowStore store, WorkflowTaskStore tasks, LedgerStore jobs, UnrunnableJobs unrunnable, WorkflowEvents events)
 {
     /// <summary>The steps that a run went on without, those of its nested runs included.</summary>
     private IEnumerable<string> Gaps(WorkflowRun run)
@@ -66,6 +66,8 @@ public sealed class WorkflowNotices(WorkflowStore store, WorkflowTaskStore tasks
                 if (batch.Tasks.Any(t => t.Check?.Step == "integrate") && done < total)
                     notices.Add(new("integrating") { Branch = jobs.GetJob(batch.ParentId)?.Draft.Repository?.Ref, Done = done, Total = total });
             }
+        // L2-281
+        if (events.Problem(id) is { } problem) notices.Add(new("email") { Cause = problem });
         return notices;
     }
 }

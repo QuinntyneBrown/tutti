@@ -1,48 +1,84 @@
-@if (visible()) {
-  <details class="unattended" [open]="!!policy()">
-    <summary class="unattended__title">Unattended run</summary>
-    @if (reviewed() || held() || policy()?.release) {
-      <section class="unattended__group" aria-label="Release reviews automatically">
-        <h3 class="unattended__heading">Release reviews automatically</h3>
-        <tutti-checkbox
-          [checked]="!!policy()?.release?.first"
-          [disabled]="busy()"
-          (checkedChange)="release({ first: $event })"
-          >First task list</tutti-checkbox
-        >
-        @if (reviewed() || policy()?.release?.rounds) {
-          <tutti-form-field
-            label="Extra correction rounds"
-            help="Up to 3 tries each. The same objection twice waits for you."
-          >
-            <tutti-select
-              [options]="rounds"
-              [disabled]="busy()"
-              [value]="'' + (policy()?.release?.rounds ?? 0)"
-              (valueChange)="release({ rounds: +$event })"
-            />
-          </tutti-form-field>
-          <tutti-checkbox
-            [description]="policy()?.integrate ? '' : 'Needs merging into the target branch.'"
-            [checked]="!!policy()?.release?.final"
-            [disabled]="busy() || !policy()?.integrate"
-            (checkedChange)="release({ final: $event })"
-            >Final verification</tutti-checkbox
-          >
-        }
-      </section>
+<details class="unattended" [open]="!!policy()">
+  <summary class="unattended__title">Unattended run</summary>
+  <section class="unattended__group" aria-label="Email me when a run">
+    <h3 class="unattended__heading">Email me when a run</h3>
+    <tutti-checkbox
+      [checked]="!!policy()?.email?.finished"
+      [disabled]="busy()"
+      (checkedChange)="email({ finished: $event })"
+      >Finishes</tutti-checkbox
+    >
+    <tutti-checkbox
+      [checked]="!!policy()?.email?.failed"
+      [disabled]="busy()"
+      (checkedChange)="email({ failed: $event })"
+      >Fails</tutti-checkbox
+    >
+    <tutti-checkbox
+      [checked]="!!policy()?.email?.review"
+      [disabled]="busy()"
+      (checkedChange)="email({ review: $event })"
+      >Needs review</tutti-checkbox
+    >
+    <tutti-checkbox
+      [checked]="!!policy()?.email?.stalled"
+      [disabled]="busy()"
+      (checkedChange)="email({ stalled: $event ? 60 : 0 })"
+      >Makes no progress</tutti-checkbox
+    >
+    @if (policy()?.email?.stalled) {
+      <tutti-form-field label="Minutes without progress" [error]="stalledError()">
+        <tutti-number-field
+          [value]="policy()!.email!.stalled!"
+          (valueChange)="$event && email({ stalled: $event })"
+        />
+      </tutti-form-field>
     }
-    @if (reviewed() || policy()?.integrate) {
-      <section class="unattended__group" aria-label="Accepted changes">
-        <h3 class="unattended__heading">Accepted changes</h3>
-        <tutti-checkbox
-          description="Runs the project’s checks first. Needs publication access."
-          [checked]="!!policy()?.integrate"
-          [disabled]="busy()"
-          (checkedChange)="integrate($event)"
-          >Merge into the target branch</tutti-checkbox
-        >
-      </section>
+    @if (policy()?.email) {
+      <app-workflow-email-settings />
     }
-  </details>
-}
+  </section>
+  @if (reviewed() || held() || policy()?.release) {
+    <section class="unattended__group" aria-label="Release reviews automatically">
+      <h3 class="unattended__heading">Release reviews automatically</h3>
+      <tutti-checkbox
+        [checked]="!!policy()?.release?.first"
+        [disabled]="busy()"
+        (checkedChange)="release({ first: $event })"
+        >First task list</tutti-checkbox
+      >
+      @if (reviewed() || policy()?.release?.rounds) {
+        <tutti-form-field
+          label="Extra correction rounds"
+          help="Up to 3 tries each. The same objection twice waits for you."
+        >
+          <tutti-select
+            [options]="rounds"
+            [disabled]="busy()"
+            [value]="'' + (policy()?.release?.rounds ?? 0)"
+            (valueChange)="release({ rounds: +$event })"
+          />
+        </tutti-form-field>
+        <tutti-checkbox
+          [description]="policy()?.integrate ? '' : 'Needs merging into the target branch.'"
+          [checked]="!!policy()?.release?.final"
+          [disabled]="busy() || !policy()?.integrate"
+          (checkedChange)="release({ final: $event })"
+          >Final verification</tutti-checkbox
+        >
+      }
+    </section>
+  }
+  @if (reviewed() || policy()?.integrate) {
+    <section class="unattended__group" aria-label="Accepted changes">
+      <h3 class="unattended__heading">Accepted changes</h3>
+      <tutti-checkbox
+        description="Runs the project’s checks first. Needs publication access."
+        [checked]="!!policy()?.integrate"
+        [disabled]="busy()"
+        (checkedChange)="integrate($event)"
+        >Merge into the target branch</tutti-checkbox
+      >
+    </section>
+  }
+</details>

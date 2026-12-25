@@ -7,13 +7,20 @@ namespace Tutti.Node.Workflows;
 /// <summary>What a run may do by itself while nobody watches (L1-032). Everything is off unless the owner chose it.</summary>
 public sealed partial record WorkflowPolicy(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Integrate = false,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ReleasePolicy? Release = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ReleasePolicy? Release = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] EmailPolicy? Email = null)
 {
-    /// <summary>The policy of a nested run: its own, else what the outer run allows for reviewed lists.</summary>
-    internal static WorkflowPolicy? ForNested(WorkflowPolicy? own, WorkflowPolicy? outer) => own ?? outer;
+    /// <summary>
+    /// The policy of a nested run: its own, else what the outer run allows for reviewed lists. The outer run sends the
+    /// emails about all of it.
+    /// </summary>
+    internal static WorkflowPolicy? ForNested(WorkflowPolicy? own, WorkflowPolicy? outer) =>
+        (own ?? outer) is { } policy && policy with { Email = null } is var kept && kept != new WorkflowPolicy() ? kept : null;
 
     internal void Validate(WorkflowDefinition definition)
     {
+        if (Email is { Stalled: < 0 or > EmailPolicy.MaxStalled or (> 0 and < EmailPolicy.MinStalled) })
+            throw new WorkflowException($"Enter {EmailPolicy.MinStalled} to {EmailPolicy.MaxStalled} minutes without progress.");
         if (Release is { Rounds: < 0 or > ReleasePolicy.MaxRounds })
             throw new WorkflowException($"Allow between 0 and {ReleasePolicy.MaxRounds} extra correction rounds.");
         if (Release?.Final == true && !Integrate)
@@ -36,6 +43,18 @@ public sealed partial record WorkflowPolicy(
 
     [GeneratedRegex("^[0-9a-fA-F]{40}$")]
     private static partial Regex Revision();
+}
+
+/// <summary>What the owner gets an email about (L2-281). <see cref="Stalled"/> is in minutes without progress; 0 is off.</summary>
+public sealed record EmailPolicy(
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Finished = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Failed = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Review = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int Stalled = 0)
+{
+    public const int MinStalled = 5, MaxStalled = 1440;
+
+    [JsonIgnore] internal bool Any => Finished || Failed || Review || Stalled > 0;
 }
 
 /// <summary>What may start without the owner's approval (L2-277): the first task list, more rounds of corrections, and the final check.</summary>

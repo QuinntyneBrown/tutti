@@ -10,4 +10,7 @@
     }
   </tutti-inline-message>
 }
+@if (settings()) {
+  <app-workflow-email-settings />
+}
 <app-workflow-resume-dialog [runId]="runId()" [(open)]="resuming" (resumed)="changed.emit()" />
