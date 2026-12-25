@@ -51,7 +51,7 @@ Found by reading the code and past run records at `484e950` (0.1.215). No workfl
 
 - [x] [301 — Integrate accepted changes automatically](301-integrate-accepted-changes.md) — 3 days
 - [x] [300 — Release review holds automatically within limits](300-bounded-auto-review.md) — 2 days
-- [ ] [299 — Choose what happens when a step fails](299-step-failure-policy.md) — 2 days
+- [x] [299 — Choose what happens when a step fails](299-step-failure-policy.md) — 2 days
 - [ ] [304 — Tell the owner when a run finishes or needs help](304-run-notifications.md) — 2 days
 
 ### Bound it and prove it

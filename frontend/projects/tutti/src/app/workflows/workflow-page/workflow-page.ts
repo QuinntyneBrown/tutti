@@ -188,7 +188,7 @@ export class WorkflowPage {
     return [
       ...run.jobs
         .concat(tasks as never)
-        .filter((job) => job.jobId && (job.status === 'Succeeded' || job.status === 'Failed'))
+        .filter((job) => job.jobId && ['Succeeded', 'Failed', 'Skipped'].includes(job.status))
         .map((job) => job.jobId),
       ...subs,
     ].join(',');
@@ -197,7 +197,7 @@ export class WorkflowPage {
   protected readonly finished = computed(() => {
     const run = this.run();
     return (
-      !!run && !run.hasPendingWork && ['Succeeded', 'Failed', 'Cancelled'].includes(run.status)
+      !!run && !run.hasPendingWork && ['Succeeded', 'Completed with gaps', 'Failed', 'Cancelled'].includes(run.status)
     );
   });
   protected readonly loading = signal(false);
@@ -298,6 +298,20 @@ export class WorkflowPage {
     if (this.intervalState() === 'checking') return 'Checking interval…';
     return loop?.seconds ? cadence(loop.seconds) + ' · ' + this.intervalSource() : '';
   });
+  protected readonly failures = [
+    { value: 'stop', label: 'Stop this branch' },
+    { value: 'continue', label: 'Continue without it' },
+    { value: 'repair', label: 'Try a repair job' },
+  ];
+  protected readonly nestedFailures = this.failures.slice(0, 2);
+  protected readonly failureHelp = {
+    continue: 'Later steps run and are told what is missing.',
+    repair: 'One job gets the failure and this prompt. Its result takes this step’s place.',
+  };
+  protected chooseFailure(value: string): void {
+    this.edit({ onFailure: value === 'continue' || value === 'repair' ? value : undefined });
+  }
+
   protected readonly modes = [
     { value: 'auto', label: 'Automatically · up to 20' },
     { value: 'review', label: 'After review · up to 20' },

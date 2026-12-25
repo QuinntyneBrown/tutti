@@ -21,7 +21,8 @@ public sealed record ResumeChoice(Guid JobId, string? Prompt = null);
 public sealed record WorkflowResume(DateTimeOffset At, WorkflowReplacement[] Steps);
 
 public sealed record WorkflowReplacement(int CardId, string Title, Guid Was, Guid JobId,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool PromptEdited = false);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool PromptEdited = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Repair = false);
 
 /// <summary>What a resume changes in one run of the tree.</summary>
 internal sealed record ResumedRun(WorkflowRun Run, IReadOnlyList<JobCreated> Events, IReadOnlyList<WorkflowRun> Created,
@@ -82,7 +83,7 @@ internal sealed class WorkflowRecovery(WorkflowStore store, LedgerStore jobs)
                     mine = after;
                     found.Blocked.Add(new(card.Title, [.. after]));
                 }
-                else if (!sub.Deferred && store.Get(sub.RunId) is { } child)
+                else if (!sub.Deferred && sub.Status != WorkflowStore.Skipped && store.Get(sub.RunId) is { } child)
                 {
                     var inner = Find(child);
                     found.Steps.AddRange(inner.Steps);

@@ -118,7 +118,7 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
             var changes = recovery.Apply(top, chosen, now, (next, plan, incoming) =>
             {
                 if (original is null || next.Id != top.Id)
-                    return WorkflowProgress.Advance(next, plan, null, now, store.TerminalJobs, incoming: incoming);
+                    return WorkflowProgress.Advance(next, plan, null, now, store.TerminalJobs, jobsStore.GetJob, incoming: incoming);
                 var prompts = next.Definition.Cards.ToDictionary(c => c.Id, c => c.Prompt);
                 original = original with
                 {
@@ -127,7 +127,7 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
                         Cards = [.. original.Definition.Cards.Select(c => prompts.TryGetValue(c.Id, out var prompt) ? c with { Prompt = prompt } : c)],
                     },
                 };
-                return WorkflowProgress.Advance(next, original.Definition.Plan(), original, now, store.TerminalJobs, incoming: incoming);
+                return WorkflowProgress.Advance(next, original.Definition.Plan(), original, now, store.TerminalJobs, jobsStore.GetJob, incoming: incoming);
             });
             var events = changes.SelectMany(c => c.Events).ToList();
             var emitted = events.Select(e => e.JobId).ToHashSet();
@@ -176,7 +176,9 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
                     {
                         try
                         {
-                            if (store.Get(id) is { } run && Advance(member, run)) progressed = true;
+                            if (store.Get(id) is not { } run) continue;
+                            if (Advance(member, run)) progressed = true;
+                            else if (!run.HasPendingWork) store.Unwatch(id);
                         }
                         catch (Exception ex)
                         {
@@ -288,7 +290,7 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
         if (run.Schedule is { } loop && loop.Id != run.Id) original ??= store.Get(loop.Id);
         var plan = initial ?? (original ?? run).Definition.Plan();
         var (updated, events, createdRuns) = WorkflowProgress.Advance(
-            run, plan, original, time.GetUtcNow(), store.TerminalJobs, continued);
+            run, plan, original, time.GetUtcNow(), store.TerminalJobs, jobsStore.GetJob, continued);
         var subDrift = initial is null && store.SubRunStatusDrifted(run.Id, updated.SubRuns);
         if (initial is null && !subDrift && createdRuns.Count == 0 && events.Count == 0 &&
             updated.Jobs.SequenceEqual(run.Jobs) &&
@@ -301,6 +303,11 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
         {
             if (factory.Membership != member) throw new WorkflowException("Factory membership changed.", conflict: true);
             store.Save(connection, tx, updated, create: initial is not null);
+            if (updated.Resumes?.Length > (run.Resumes?.Length ?? 0))
+            {
+                WorkflowStore.SaveResumes(connection, tx, updated);
+                foreach (var repaired in updated.Resumes[^1].Steps) WorkflowTaskStore.Drop(connection, tx, repaired.Was);
+            }
             WorkflowTaskStore.Register(connection, tx, updated, emitted);
             foreach (var child in createdRuns)
             {
@@ -310,7 +317,7 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
             pending?.Advance(connection, tx, run.CreatedAt, run.Id);
             if (initial is not null && run.Schedule is { } schedule) WorkflowSchedules.Save(connection, tx, schedule);
         });
-        if (updated.Pauses is not null || updated.SubRuns is not null || createdRuns.Count > 0)
+        if (updated.Pauses is not null || updated.SubRuns is not null || createdRuns.Count > 0 || updated.Watched)
         {
             _watchProgress = true;
             _progressDirty = true;

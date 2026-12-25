@@ -705,6 +705,19 @@
               </tutti-form-field>
             }
           }
+          @if (!isPause && (!run() || c.onFailure)) {
+            <tutti-form-field
+              label="If this step fails"
+              [help]="c.onFailure ? failureHelp[c.onFailure] : ''"
+            >
+              <tutti-select
+                [options]="isNested ? nestedFailures : failures"
+                [value]="c.onFailure ?? 'stop'"
+                (valueChange)="chooseFailure($event)"
+                [disabled]="busy() || !!run()"
+              />
+            </tutti-form-field>
+          }
           @if (run() ? c.after.length : others().length) {
             <fieldset class="workflow__deps">
               <legend>Runs after</legend>
@@ -734,7 +747,7 @@
             }
             @for (earlier of earlier(); track earlier.was) {
               <p class="workflow__muted">
-                <a [routerLink]="['/jobs', earlier.was]">Earlier job</a> · Resumed {{ earlier.at }}
+                <a [routerLink]="['/jobs', earlier.was]">Earlier job</a> · {{ earlier.repair ? 'Repaired' : 'Resumed' }} {{ earlier.at }}
                 @if (earlier.promptEdited) {
                   · Prompt changed
                 }

@@ -22,6 +22,8 @@ export interface WorkflowCard {
   parameters?: WorkflowParameter[];
   loop?: WorkflowLoop;
   generation?: 'auto' | 'review';
+  /** What follows when the step fails (L2-276); its branch stops without one. */
+  onFailure?: 'continue' | 'repair';
   workflow?: WorkflowDefinition;
   templateId?: string;
   workflowValues?: WorkflowParameterValue[];
@@ -101,7 +103,7 @@ export interface WorkflowRun {
   taskLists?: WorkflowTaskBatch[];
   resumes?: {
     at: string;
-    steps: { cardId: number; title: string; was: string; jobId: string; promptEdited?: boolean }[];
+    steps: { cardId: number; title: string; was: string; jobId: string; promptEdited?: boolean; repair?: boolean }[];
   }[];
   count?: number;
   schedule?: WorkflowSchedule;

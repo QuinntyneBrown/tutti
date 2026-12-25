@@ -17,6 +17,7 @@ public sealed record WorkflowNotice(string Kind)
     /// <summary>What was said about it, and whether other work goes on.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Text { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Busy { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string[]? Steps { get; init; }
     /// <summary>The branch that changes are merged into, how many are there, and how many there will be.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Branch { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int Done { get; init; }
@@ -28,6 +29,15 @@ public sealed record WorkflowNotice(string Kind)
 /// <summary>What holds a run up or needs its owner, read when its page asks (L1-032).</summary>
 public sealed class WorkflowNotices(WorkflowStore store, WorkflowTaskStore tasks, LedgerStore jobs, UnrunnableJobs unrunnable)
 {
+    /// <summary>The steps that a run went on without, those of its nested runs included.</summary>
+    private IEnumerable<string> Gaps(WorkflowRun run)
+    {
+        var titles = run.Definition.Cards.ToDictionary(c => c.Id, c => c.Title.Length > 0 ? c.Title : $"Step {c.Id}");
+        return run.Jobs.Where(j => j.Status == WorkflowStore.Skipped).Select(j => titles[j.CardId])
+            .Concat((run.SubRuns ?? []).SelectMany(s => s.Status == WorkflowStore.Skipped ? [titles[s.CardId]]
+                : s.Status == WorkflowStore.WithGaps && store.Get(s.RunId) is { } child ? Gaps(child) : []));
+    }
+
     public IReadOnlyList<WorkflowNotice>? ForRun(Guid id)
     {
         if (store.Get(id) is not { } run) return null;
@@ -39,6 +49,8 @@ public sealed class WorkflowNotices(WorkflowStore store, WorkflowTaskStore tasks
         if (stopped.Steps.Where(s => s.State == "failed").ToList() is [var first, ..] failed)
             notices.Add(new("failed") { Step = first.Title, Others = failed.Count - 1, Cause = first.Cause, Attempts = first.Attempts,
                 Jobs = stopped.Blocked.Length });
+        // L2-276
+        if (run.Status == WorkflowStore.WithGaps) notices.Add(new("gaps") { Steps = [.. Gaps(run)] });
         // L2-271
         notices.AddRange(waiting.Where(w => w.Reason is JobWaiting.AgentLimit or JobWaiting.AgentSignedOut).GroupBy(w => (w.Reason, w.Agent))
             .Select(g => new WorkflowNotice(g.Key.Reason) { Agent = g.Key.Agent, Until = g.Min(w => w.Until), Jobs = g.Count() }));

@@ -293,6 +293,11 @@ public sealed class NodeDatabase(IAppDataPaths paths) : IDisposable
         "ALTER TABLE workflow_runs ADD COLUMN resumes TEXT NULL;",
         // L2-277: who released held tasks, and when.
         "ALTER TABLE workflow_generators ADD COLUMN releases TEXT NOT NULL DEFAULT '[]';",
+        // L2-276: runs with steps that may be skipped or repaired, while they have work left.
+        """
+        ALTER TABLE workflow_runs ADD COLUMN watched INTEGER NOT NULL DEFAULT 0;
+        CREATE INDEX ix_workflow_runs_watched ON workflow_runs (id) WHERE watched = 1;
+        """,
     ];
 
     public SqliteConnection Open()

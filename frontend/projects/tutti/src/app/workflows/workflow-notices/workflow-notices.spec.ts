@@ -35,4 +35,23 @@ describe('WorkflowNotices', () => {
     await fixture.whenStable();
     expect(el.querySelector('tutti-inline-message')).toBeNull();
   });
+
+  // L2-276 AC4, L2-277 AC3
+  it('lists the steps a run went without, and offers the tasks that need the owner', async () => {
+    const { fixture, el } = await render([
+      { kind: 'gaps', steps: ['Lint', 'Changelog'] },
+      { kind: 'held', step: 'Retry 3 · Export', cause: 'repeated', text: 'No negative case', busy: true },
+    ]);
+    const text = [...el.querySelectorAll('tutti-inline-message')].map((m) => m.textContent!.replace(/\s+/g, ' '));
+    expect(text[0]).toContain(
+      'Completed with gaps. Skipped: Lint, Changelog. Later steps were told what was missing.',
+    );
+    expect(text[1]).toContain(
+      'Retry 3 · Export needs you. Rejected twice for the same reason: No negative case. Other work continues.',
+    );
+    let asked = 0;
+    fixture.componentInstance.review.subscribe(() => asked++);
+    [...el.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Review tasks')!.click();
+    expect(asked).toBe(1);
+  });
 });

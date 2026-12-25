@@ -1,0 +1,24 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — A step fails for good
+
+participant "Ledger" as L
+participant "WorkflowService" as S
+participant "WorkflowProgress" as P
+L -> S : job changed
+S -> P : Advance(run)
+alt onFailure = continue
+  P -> P : step is Skipped
+  P --> S : next jobs, prompts name what is missing
+else onFailure = repair, first failure
+  P --> S : repair job (retryOf the failed one)
+  S -> S : keep which job replaced which
+else stop, or the repair failed
+  P --> S : later steps Cancelled
+end
+S -> L : one transaction: jobs and run
+@enduml

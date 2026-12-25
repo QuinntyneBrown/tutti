@@ -18,6 +18,7 @@ export interface WorkflowNotice {
   done?: number;
   total?: number;
   text?: string;
+  steps?: string[];
   busy?: boolean;
 }
 
@@ -83,6 +84,12 @@ function messageOf(notice: WorkflowNotice): Message | null {
   const jobs = notice.jobs ?? 0;
   const wait = `${count(jobs, 'job')} ${jobs === 1 ? 'waits' : 'wait'}`;
   switch (notice.kind) {
+    case 'gaps':
+      return {
+        tone: 'warning',
+        lead: 'Completed with gaps.',
+        text: `Skipped: ${(notice.steps ?? []).join(', ')}. Later steps were told what was missing.`,
+      };
     case 'held': {
       const why = HELD[notice.cause ?? ''] ?? '';
       const said = notice.text ? ` ${notice.text.replace(/[.\s]*$/, '.')}` : '';

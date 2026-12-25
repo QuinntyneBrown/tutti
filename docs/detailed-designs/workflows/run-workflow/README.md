@@ -30,12 +30,26 @@ One failed step used to end a run for good. **Retry** made a job that the run di
 
 ![Resume a failed run](diagrams/sequence-resume.png)
 
+### When a step fails
+
+One optional step used to cancel everything after it ([L2-276](../../../specs/L2.md#l2-276-what-happens-when-a-step-fails)).
+
+- `Skipped` and `Repairing` are read from the job's status and the card's choice, so nothing extra can disagree with the ledger.
+- The ledger cancels jobs that wait for a failed one. So jobs after a step with a choice are created only when that step is done, like jobs after a pause.
+- `workflow_runs.watched` marks unfinished runs that have such steps. Only those are looked at again when a job changes.
+- A repair is stored in `resumes` with `repair: true`. The step's job is marked too, which limits it to one.
+- The notes for the agent go after the `@issue-graph`, `@quality-gate` and checkpoint lines, because Tutti reads those from the start of the prompt.
+- Nothing chooses `continue` by itself. Tasks of a reviewed list keep their own rules ([Release reviews automatically](../generated-jobs/README.md#release-reviews-automatically)).
+
+![A step fails for good](diagrams/sequence-step-failure.png)
+
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |
 | --- | --- | --- |
 | [L2-090](../../../specs/L2.md#l2-090-visual-workflows) | [L1-026](../../../specs/L1.md#l1-026-workflows) | The owner builds a directed graph of jobs. A connector from A to B means B waits for A. Starting a run creates regular jobs under L2-020 and L2-032. Keep the workflow on the originating computer and replicate its jobs as usual. |
 | [L2-275](../../../specs/L2.md#l2-275-resume-a-failed-run) | [L1-032](../../../specs/L1.md#l1-032-unattended-workflows) | Failed steps get new jobs in the same run, and steps cancelled because of them run after. |
+| [L2-276](../../../specs/L2.md#l2-276-what-happens-when-a-step-fails) | [L1-032](../../../specs/L1.md#l1-032-unattended-workflows) | A failed step can be skipped or repaired instead of ending its branch. |
 
 ## Diagrams
 

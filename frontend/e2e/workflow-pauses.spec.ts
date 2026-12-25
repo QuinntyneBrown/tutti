@@ -250,7 +250,7 @@ test('paused run remains actionable beside a failure and recovers from email and
   await expect(ui.action()).toContainText('Email isn’t set up');
   api.fault = 'settings';
   await ui.configure();
-  await expect(page.getByRole('alert')).toContainText('Try again shortly.');
+  await expect(page.getByRole('alert').filter({ hasText: 'Try again shortly.' })).toBeVisible();
   api.fault = '';
   await ui.configure();
   await expect(ui.button('Change')).toBeVisible();

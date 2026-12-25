@@ -18,6 +18,10 @@ A pipeline is a chain of jobs: spec, design, implement, test, review. Each one m
 - **Cancel dialog** — `CancelJobDialog` now names the `Blocked` jobs that wait on the job, which are cancelled with it: "1 job waits on this one and will be cancelled too: Review CSV export." (MP CancelJobDialog, mock `dialogs/cancel-job`).
 - **Not here** — passing dependency results into the downstream preamble (AC5) and the dependency picker in the New job dialog are in [Dependency context](../dependency-context/README.md) (slice [060](../../../issues/060-pipeline-context-and-picker.md)).
 
+### Steps of a workflow
+
+A job that depends on a failed job is always cancelled. A workflow step that may be skipped or repaired avoids this: the jobs after it don't exist until it is done ([When a step fails](../../workflows/run-workflow/README.md#when-a-step-fails)).
+
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |

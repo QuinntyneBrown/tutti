@@ -24,8 +24,8 @@ internal static class WorkflowProgress
     }
 
     public static (WorkflowRun Run, List<JobCreated> Events, List<WorkflowRun> CreatedRuns) Advance(WorkflowRun run,
-        IReadOnlyList<WorkflowStep> plan, WorkflowRun? original, DateTimeOffset now, Func<Guid, Guid[]> terminalJobs,
-        int? continued = null, Guid[]? incoming = null)
+        IReadOnlyList<WorkflowStep> plan, WorkflowRun? original, DateTimeOffset now, Func<Guid, Guid[]> terminalJobs, Func<Guid, JobState?> read,
+        int? continued = null, Guid[]? incoming = null, string[]? gaps = null)
     {
         // A repeated branch can also depend on work outside it. Resolve that work against the first run.
         var jobs = (original?.Jobs ?? []).ToDictionary(j => j.CardId);
@@ -39,6 +39,10 @@ internal static class WorkflowProgress
         var createdRuns = new List<WorkflowRun>();
         var predecessors = new Dictionary<int, Guid[]>();
         var rootPredecessors = incoming ?? [];
+        var cards = plan.ToDictionary(s => s.Card.Id, s => s.Card);
+        // What the steps after a skipped one do without; pauses and nested workflows hand it on (L2-276).
+        var missing = new Dictionary<int, string[]>();
+        var repairs = new List<WorkflowReplacement>();
 
         foreach (var (card, draft) in plan)
         {
@@ -50,8 +54,11 @@ internal static class WorkflowProgress
                 .Take(JobDraftParser.MaxDependencies)
                 .ToArray();
 
+            string[] without = [.. card.After.Length == 0 ? gaps ?? [] : card.After.SelectMany(Missing).Distinct()];
+
             if (card.Kind == "pause")
             {
+                missing[card.Id] = without;
                 predecessors[card.Id] = after;
                 var pause = pauses[card.Id];
                 if (card.Id == continued)
@@ -70,7 +77,10 @@ internal static class WorkflowProgress
                 var sub = subRuns[card.Id];
                 if (!sub.Deferred)
                 {
-                    if (sub.Status == "Succeeded")
+                    // A skipped nested workflow has failed jobs, and the ledger cancels what waits for those.
+                    if (sub.Status == WorkflowStore.Skipped)
+                        predecessors[card.Id] = [];
+                    else if (Done(sub.Status))
                     {
                         var childLeaves = terminalJobs(sub.RunId);
                         predecessors[card.Id] = childLeaves.Length > 0 ? childLeaves : after;
@@ -103,7 +113,7 @@ internal static class WorkflowProgress
                 var childInitial = Initial(sub.RunId, childDef, now, childPlan,
                     parentRunId: run.Id, parentCardId: card.Id);
                 var (childUpdated, childEvents, childCreated) = Advance(childInitial, childPlan, null, now,
-                    terminalJobs, incoming: after);
+                    terminalJobs, read, incoming: after, gaps: without);
                 createdRuns.Add(childUpdated);
                 createdRuns.AddRange(childCreated);
                 events.AddRange(childEvents);
@@ -119,7 +129,26 @@ internal static class WorkflowProgress
             }
 
             var job = jobs[card.Id];
-            predecessors[card.Id] = [job.JobId];
+            if (job.Status == WorkflowStore.Repairing && run.Jobs.Any(j => j.JobId == job.JobId) && read(job.JobId) is { } broken)
+            {
+                // One more job with the same assignment stands in for the failed one.
+                var id = Guid.NewGuid();
+                repairs.Add(new(card.Id, broken.Draft.Title, job.JobId, id, Repair: true));
+                jobs[card.Id] = new(card.Id, id, "Queued", Repair: true);
+                predecessors[card.Id] = [id];
+                events.Add(new JobCreated
+                {
+                    JobId = id, RetryOf = job.JobId,
+                    Draft = broken.Draft with
+                    {
+                        Title = Short("Repair · " + broken.Draft.Title, JobDraftParser.MaxTitle), DedupKey = $"workflow:{id:N}",
+                        Prompt = Tell(broken.Draft.Prompt, "An earlier job with this assignment failed (" + Why(broken) +
+                            "). Find and fix the cause first, then complete the assignment. Your result takes the place of the failed one."),
+                    },
+                });
+                continue;
+            }
+            predecessors[card.Id] = job.Status == WorkflowStore.Skipped ? [] : [job.JobId];
             if (!job.Deferred || job.Status == "Cancelled") continue;
             if (card.After.Any(Failed))
             {
@@ -134,7 +163,12 @@ internal static class WorkflowProgress
             events.Add(new JobCreated
             {
                 JobId = job.JobId,
-                Draft = draft! with { DependsOn = after, DedupKey = $"workflow:{job.JobId:N}" },
+                Draft = draft! with
+                {
+                    DependsOn = after, DedupKey = $"workflow:{job.JobId:N}",
+                    Prompt = without.Length == 0 ? draft.Prompt : Tell(draft.Prompt, "Input is missing, because an earlier step failed and the workflow went on without it:\n" +
+                        string.Join('\n', without) + "\nDo what is possible without it, and say in your answer what is incomplete because of it."),
+                },
             });
         }
 
@@ -143,6 +177,7 @@ internal static class WorkflowProgress
             Jobs = run.Jobs.Select(j => jobs[j.CardId]).ToArray(),
             Pauses = run.Pauses?.Select(p => pauses[p.CardId]).ToArray(),
             SubRuns = run.SubRuns?.Select(s => subRuns[s.CardId]).ToArray(),
+            Resumes = repairs.Count == 0 ? run.Resumes : [.. run.Resumes ?? [], new(now, [.. repairs])],
         }, events, createdRuns);
 
         string Status(int id) =>
@@ -150,12 +185,39 @@ internal static class WorkflowProgress
             pauses.TryGetValue(id, out var pause) ? pause.Status : subRuns[id].Status;
         bool Failed(int id) => Status(id) is "Failed" or "Cancelled";
         bool Succeeded(int id) =>
-            jobs.TryGetValue(id, out var job) ? job.Status == "Succeeded" :
+            jobs.TryGetValue(id, out var job) ? Done(job.Status) :
             pauses.TryGetValue(id, out var pause) ? pause.Status == "Continued" :
-            !subRuns[id].Deferred && subRuns[id].Status == "Succeeded";
+            !subRuns[id].Deferred && Done(subRuns[id].Status);
         bool Held(int id) =>
-            jobs.TryGetValue(id, out var job) ? job.Deferred :
+            // The ledger cancels what waits for a failed job, so such a job is waited for here instead.
+            jobs.TryGetValue(id, out var job) ? job.Deferred || (cards[id].Continues || cards[id].Repairs) && !Done(job.Status) :
             pauses.TryGetValue(id, out var pause) ? pause.Status != "Continued" :
-            subRuns[id].Deferred || subRuns[id].Status != "Succeeded";
+            subRuns[id].Deferred || !Done(subRuns[id].Status);
+        string[] Missing(int id) =>
+            missing.TryGetValue(id, out var handed) ? handed :
+            jobs.TryGetValue(id, out var job) ? job.Status == WorkflowStore.Skipped ? [Line(cards[id], read(job.JobId) is { } j ? Why(j) : null)] : [] :
+            subRuns.TryGetValue(id, out var sub) && sub.Status is WorkflowStore.Skipped or WorkflowStore.WithGaps
+                ? [Line(cards[id], sub.Status == WorkflowStore.WithGaps ? "some of its steps were skipped" : null)] : [];
+    }
+
+    private static bool Done(string status) => status is "Succeeded" or WorkflowStore.Skipped or WorkflowStore.WithGaps;
+
+    private static string Line(WorkflowCard card, string? why) =>
+        $"- Step {card.Id}, \"{(card.Title.Length > 0 ? card.Title : Short(card.Prompt, 80))}\"" + (why is null ? "" : $": {why}");
+
+    private static string Why(JobState job) =>
+        FailureCauses.Of(job) + (job.Result?.Summary is { Length: > 0 } summary ? ": " + Short(summary.ReplaceLineEndings(" "), 1000) : "");
+
+    private static string Short(string text, int length) => text.Length <= length ? text : text[..(length - 1)] + "…";
+
+    /// <summary>Puts a message for the agent before an assignment. The marker lines that Tutti reads stay first.</summary>
+    private static string Tell(string prompt, string message)
+    {
+        var text = prompt.ReplaceLineEndings("\n");
+        var markers = GitHubCheckpoints.Prefix(text) ?? "";
+        if (markers.Length == 0)
+            foreach (var marker in new[] { "@issue-graph\n", "@quality-gate\n" })
+                if (text.AsSpan(markers.Length).StartsWith(marker)) markers += marker;
+        return markers + message + "\n\n" + text[markers.Length..];
     }
 }

@@ -976,7 +976,9 @@
         "resume-error",
         "options",
         "integrating",
-        "release-held"
+        "release-held",
+        "step-policy",
+        "gaps"
       ],
       "requirements": [
         "L2-269",
@@ -985,6 +987,7 @@
         "L2-272",
         "L2-273",
         "L2-275",
+        "L2-276",
         "L2-277",
         "L2-278",
         "L2-279",

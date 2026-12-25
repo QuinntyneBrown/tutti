@@ -12,7 +12,13 @@ public sealed record WorkflowCard(int Id, int X, int Y, string Title, string Pro
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? EmailWhenPaused = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkflowDefinition? Workflow = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? TemplateId = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkflowParameterValue[]? WorkflowValues = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkflowParameterValue[]? WorkflowValues = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? OnFailure = null)
+{
+    // What follows a step that failed (L2-276). Without a choice, or with "stop", its branch ends.
+    [JsonIgnore] public bool Continues => OnFailure == "continue";
+    [JsonIgnore] public bool Repairs => OnFailure == "repair";
+}
 
 public sealed record WorkflowStep(WorkflowCard Card, JobDraft? Draft);
 
@@ -100,6 +106,9 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, Work
 
             visiting.Remove(card.Id);
             seen.Add(card.Id);
+            if (card.OnFailure is not (null or "stop" or "continue" or "repair") || card.Kind == "pause" && card.OnFailure is not null ||
+                card.Kind == "workflow" && card.Repairs)
+                throw new WorkflowException($"Choose what happens when step {card.Id} fails.");
             if (card.Kind == "workflow")
             {
                 if (card.Loop is not null || card.Generation is not null || card.Repository is not null ||
