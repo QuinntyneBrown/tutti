@@ -165,6 +165,7 @@ public sealed class WorkflowEvents(NodeDatabase database, WorkflowStore store, W
         FailureCauses.TimedOut => "It ran out of time.",
         FailureCauses.Interrupted => "It was interrupted.",
         FailureCauses.Checkout => "The repository could not be checked out.",
+        FailureCauses.Inputs => "Something it needs was not available.",
         FailureCauses.OutputRejected => "Its answer was not in the expected form.",
         FailureCauses.ReportedBlocker => "The agent reported that it could not finish.",
         _ => "It failed.",

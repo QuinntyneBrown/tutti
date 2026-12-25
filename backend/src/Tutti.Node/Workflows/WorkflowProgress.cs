@@ -123,7 +123,7 @@ internal static class WorkflowProgress
                 var childDef = card.Workflow!.Effective(run.Definition.LocalOnly, run.Definition.RequiredAgent, run.Definition.Unattended);
                 var childPlan = childDef.Plan();
                 var childInitial = Initial(sub.RunId, childDef, now, childPlan,
-                    parentRunId: run.Id, parentCardId: card.Id) with { Inherited = new(after, without, told) };
+                    parentRunId: run.Id, parentCardId: card.Id) with { Inherited = new(after, without, told, Files(card)) };
                 var (childUpdated, childEvents, childCreated) = Advance(childInitial, childPlan, null, now,
                     terminalJobs, read, incoming: after, gaps: without);
                 createdRuns.Add(childUpdated);
@@ -175,12 +175,18 @@ internal static class WorkflowProgress
             var (redo, before) = SentBack(card.Id);
             var prompt = redo is null ? draft!.Prompt : Tell(draft!.Prompt, redo);
             foreach (var answers in told.Reverse()) prompt = Tell(prompt, answers);
+            Guid[] first = before is { } last ? [last] : [];
+            Guid[] files = Files(card);
+            Guid[] dependsOn = [.. first.Concat(files).Concat(after).Distinct().Take(JobDraftParser.MaxDependencies)];
+            files = [.. files.Intersect(dependsOn)];
             events.Add(new JobCreated
             {
                 JobId = job.JobId,
                 Draft = draft with
                 {
-                    DependsOn = before is { } last ? [last, .. after.Take(JobDraftParser.MaxDependencies - 1)] : after, DedupKey = $"workflow:{job.JobId:N}",
+                    InputsFrom = files.Length == 0 ? null : files,
+                    RequiredCapabilities = files.Length == 0 ? draft.RequiredCapabilities : [.. draft.RequiredCapabilities, Worker.JobInputs.Capability],
+                    DependsOn = dependsOn, DedupKey = $"workflow:{job.JobId:N}",
                     Prompt = without.Length == 0 ? prompt : Tell(prompt, "Input is missing, because an earlier step failed and the workflow went on without it:\n" +
                         string.Join('\n', without) + "\nDo what is possible without it, and say in your answer what is incomplete because of it."),
                 },
@@ -205,6 +211,11 @@ internal static class WorkflowProgress
                 JsonSerializer.Serialize(from.Decisions[^1].Reason, PauseDecisions.Line) + "\nDo the step again so that this no longer holds. Your earlier result is among the results of earlier jobs.",
                 was is { } old && read(old)?.Status == JobStatus.Succeeded ? old : null);
         }
+
+        // The jobs whose files a step gets (L2-287): those behind each link that passes them, through pauses and into nested runs.
+        Guid[] Files(WorkflowCard card) => card.After.Length == 0 ? run.Inherited?.Files ?? [] : [.. (card.FilesFrom ?? []).SelectMany(Offered).Distinct()];
+        Guid[] Offered(int id) => cards[id].Kind != "pause" ? predecessors[id]
+            : cards[id].After.Length == 0 ? run.Inherited?.Files ?? [] : [.. cards[id].After.SelectMany(Offered)];
 
         string Status(int id) =>
             jobs.TryGetValue(id, out var job) ? job.Status :

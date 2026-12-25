@@ -1021,11 +1021,14 @@
         "decide-invalid",
         "decline",
         "decide-error",
-        "decided"
+        "decided",
+        "step-files",
+        "run-files"
       ],
       "requirements": [
         "L2-285",
-        "L2-286"
+        "L2-286",
+        "L2-287"
       ]
     }
   ]

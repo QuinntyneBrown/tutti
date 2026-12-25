@@ -46,4 +46,8 @@ public sealed record JobDraft
 
     /// <summary>The output the agent writes, or none for text (L2-065).</summary>
     public JobOutputSpec? Output { get; init; }
+
+    /// <summary>The earlier jobs whose published files the agent gets (L2-287). Only a workflow sets it.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<Guid>? InputsFrom { get; init; }
 }

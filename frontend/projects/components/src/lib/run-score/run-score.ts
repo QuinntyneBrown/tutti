@@ -23,6 +23,7 @@ const CAUSES: Record<string, string> = {
   'timed-out': 'Timed out',
   interrupted: 'Interrupted',
   checkout: 'Checkout',
+  inputs: 'Input not available',
   'output-rejected': 'Output rejected',
   'reported-blocker': 'Reported blocker',
   cancelled: 'Cancelled',

@@ -25,6 +25,7 @@ public sealed class JobWorker(
     IProcessEnvironment host,
     Verification verification,
     IAgentRunner runner,
+    IJobInputs inputs,
     OutputLog output,
     Security.Redactor redactor,
     NodeSettingsStore settings,
@@ -569,6 +570,17 @@ public sealed class JobWorker(
                 if (!AgentSuspended()) Fail(job, nodeId, FailureCauses.AgentError, "Agent readiness changed during preparation");
                 return;
             }
+            // L2-287: this can wait for another computer, so it comes before the agent's time starts.
+            var given = await inputs.PrepareAsync(job, workspace.Path!, doing =>
+            {
+                activity = activity with { Run = new AgentRun(profile.Name) { Doing = redactor.Redact(doing), ActiveAt = time.GetUtcNow() } };
+                _activities[job.JobId] = activity;
+            }, runToken);
+            if (given.Error is { } unavailable)
+            {
+                Complete(job, nodeId, JobOutcome.Failed, unavailable, null, cause: FailureCauses.Inputs);
+                return;
+            }
             ledger.Record(new JobStarted { JobId = job.JobId, Node = nodeId });
             var launched = time.GetUtcNow();
             redactor.Refresh();
@@ -576,7 +588,7 @@ public sealed class JobWorker(
             var dependencies = job.Draft.DependsOn.Select(store.GetJob).OfType<JobState>().ToList();
             var builtInCodex = CodexInput.Supported(profile);
             var preamble = Preamble(job, workspace.Path!, dependencies,
-                windowsCodex: builtInCodex && OperatingSystem.IsWindows(), kept: workspace.Kept);
+                windowsCodex: builtInCodex && OperatingSystem.IsWindows(), kept: workspace.Kept, inputs: given.Text);
             var timeout = TimeoutFor(job, profile);
             JobOutputReader.Prepare(workspace.Path!);
             var outputFile = JobOutputReader.PathIn(workspace.Path!);
@@ -591,6 +603,7 @@ public sealed class JobWorker(
                 [JobOutputReader.EnvironmentVariable] = outputFile,
                 [ArtifactCollector.EnvironmentVariable] = artifactDir,
             };
+            if (given.Folder is not null) environment[JobInputs.EnvironmentVariable] = given.Folder;
             if (publish)
             {
                 foreach (var (key, value) in jobWorkspaces.GitEnvironment) environment[key] = value;
@@ -614,9 +627,9 @@ public sealed class JobWorker(
                 var prompt = preamble + (session is null ? "" : "You worked on this job before, in this conversation. Go on from where you stopped; don't start over. The job:\n\n")
                     + job.Draft.Prompt;
                 var pipe = builtInCodex && (CodexInput.OverBudget(prompt) || job.Draft.RequiredCapabilities.Contains(CodexInput.Capability));
-                var given = pipe ? "-" : prompt;
-                return new AgentRunRequest(executable, session is null ? AgentArguments.Build(profile, given, null, workspace.Path!)
-                    : AgentArguments.Resume(profile, given, session, workspace.Path!), workspace.Path!, timeout, environment, StandardInput: pipe ? prompt : null)
+                var argument = pipe ? "-" : prompt;
+                return new AgentRunRequest(executable, session is null ? AgentArguments.Build(profile, argument, null, workspace.Path!)
+                    : AgentArguments.Resume(profile, argument, session, workspace.Path!), workspace.Path!, timeout, environment, StandardInput: pipe ? prompt : null)
                 {
                     Started = (id, at) => Remember(record with { ProcessId = id, ProcessStartedAt = at }),
                 };
@@ -1000,7 +1013,7 @@ public sealed class JobWorker(
     /// dependencies, each one's job ID, title, branch and result summary (L2-032 AC5), in the order of <c>dependsOn</c>.
     /// </summary>
     public static string Preamble(JobState job, string workspace, IReadOnlyList<JobState>? dependencies = null, bool windowsCodex = false,
-        string? kept = null)
+        string? kept = null, string inputs = "")
     {
         var text = new StringBuilder($"""
             You are running as Tutti job {job.JobId} ({job.Draft.Kind.ToString().ToLowerInvariant()}: "{job.Draft.Title}").
@@ -1071,7 +1084,7 @@ public sealed class JobWorker(
             }
             text.Append('\n');
         }
-        text.Append("Task:\n\n");
+        text.Append(inputs).Append("Task:\n\n");
         return text.ToString();
     }
 

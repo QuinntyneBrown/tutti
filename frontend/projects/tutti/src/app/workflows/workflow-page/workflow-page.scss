@@ -272,3 +272,7 @@
   font: var(--text-label);
   font-weight: var(--font-weight-semibold);
 }
+.workflow__files {
+  display: block;
+  margin-inline-start: var(--space-6);
+}

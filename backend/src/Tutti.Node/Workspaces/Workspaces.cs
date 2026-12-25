@@ -39,6 +39,7 @@ public sealed class WorkspaceProvider(IAppDataPaths paths) : IWorkspaceProvider
     {
         var path = PathFor(jobId);
         if (Directory.Exists(path)) ForceDelete(path);
+        if (Directory.Exists(Worker.JobInputs.PathFor(path))) ForceDelete(Worker.JobInputs.PathFor(path));
         File.Delete(path + ".json"); // CheckoutRecord
         if (Directory.Exists(Root))
             foreach (var saved in Directory.EnumerateDirectories(Root, $"{jobId:N}.attempt-*"))
@@ -60,6 +61,9 @@ public sealed class WorkspaceProvider(IAppDataPaths paths) : IWorkspaceProvider
     /// <summary>Deletes a folder even when git left read-only files in it (Windows).</summary>
     public static void ForceDelete(string path)
     {
+        if (!OperatingSystem.IsWindows()) // Input folders are read-only too (L2-287).
+            foreach (var folder in Directory.EnumerateDirectories(path, "*", new EnumerationOptions { RecurseSubdirectories = false, AttributesToSkip = FileAttributes.ReparsePoint }).Prepend(path))
+                File.SetUnixFileMode(folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         foreach (var file in Directory.EnumerateFiles(path, "*", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = 0 }))
             File.SetAttributes(file, FileAttributes.Normal);
         Directory.Delete(path, recursive: true);

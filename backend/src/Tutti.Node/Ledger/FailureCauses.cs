@@ -17,6 +17,8 @@ public static class FailureCauses
     public const string TimedOut = "timed-out";
     public const string Interrupted = "interrupted";
     public const string Checkout = "checkout";
+    /// <summary>Something that the step asked for, such as the files of an earlier one, was not available (L2-287).</summary>
+    public const string Inputs = "inputs";
     public const string OutputRejected = "output-rejected";
     public const string ReportedBlocker = "reported-blocker";
     public const string Cancelled = "cancelled";

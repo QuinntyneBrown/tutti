@@ -410,6 +410,7 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
                 .Select(c => c with
                 {
                     After = c.After.Where(selected.Contains).ToArray(),
+                    FilesFrom = c.FilesFrom?.Where(selected.Contains).ToArray(),
                     // The step to send work back to is outside this branch, so declining stops it (L2-286).
                     Decision = c.Decision is { BackTo: { } back } asks && !selected.Contains(back) ? asks with { BackTo = null, Rounds = null } : c.Decision,
                 }).ToArray(),

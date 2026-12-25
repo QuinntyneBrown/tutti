@@ -140,6 +140,7 @@ public static class NodeApp
         builder.Services.AddSingleton<Tutti.Node.Settings.NodeSettingsStore>();
         builder.Services.AddSingleton<Tutti.Node.Settings.NodeCapabilities>();
         builder.Services.AddSingleton<Tutti.Node.Scheduling.UnrunnableJobs>();
+        builder.Services.AddSingleton<IJobInputs, JobInputs>(); // L2-287
         builder.Services.AddSingleton<JobWorker>();
         builder.Services.AddHostedService(sp => sp.GetRequiredService<JobWorker>());
         builder.Services.AddHostedService<Tutti.Node.Scheduling.LeaseMonitor>(); // L2-025: requeue the runs of silent nodes

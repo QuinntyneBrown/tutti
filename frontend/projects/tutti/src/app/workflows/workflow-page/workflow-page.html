@@ -766,7 +766,24 @@
                           : prev.title || prev.prompt || 'Job ' + prev.id
                     }}</span>
                   </tutti-checkbox>
+                  @if (connected && !isPause) {
+                    @let passes = !!c.filesFrom?.includes(prev.id);
+                    @if (!run() || passes) {
+                      <tutti-checkbox
+                        class="workflow__files"
+                        [checked]="passes"
+                        [disabled]="busy() || !!run()"
+                        (checkedChange)="passFiles(prev.id, $event)"
+                        >Pass its files<span class="visually-hidden">
+                          from step {{ prev.id }}</span
+                        ></tutti-checkbox
+                      >
+                    }
+                  }
                 }
+              }
+              @if (c.filesFrom?.length) {
+                <p class="workflow__muted">This step can read the files, outside its repository.</p>
               }
             </fieldset>
           }
@@ -777,7 +794,8 @@
             @for (earlier of earlier(); track earlier.was) {
               <p class="workflow__muted">
                 <a [routerLink]="['/jobs', earlier.was]">Earlier job</a> ·
-                {{ earlier.repair ? 'Repaired' : 'Resumed' }} {{ earlier.at }}
+                {{ earlier.repair ? 'Repaired' : earlier.sentBack ? 'Sent back' : 'Resumed' }}
+                {{ earlier.at }}
                 @if (earlier.promptEdited) {
                   · Prompt changed
                 }

@@ -95,6 +95,7 @@ import {
   type WorkflowSummary,
   decisionProblem,
   tidyDecision,
+  withLinkedFiles,
   withReachableDecisions,
 } from '../workflow';
 
@@ -297,16 +298,23 @@ export class WorkflowPage {
     return cards
       .filter((c) => !skipped.has(c.id))
       .map((card) => {
-        const visited = new Set<number>();
-        const after: number[] = [];
-        const visit = (id: number) => {
-          if (visited.has(id)) return;
-          visited.add(id);
-          if (skipped.has(id)) byId.get(id)?.after.forEach(visit);
-          else after.push(id);
+        const reach = (from: number[]) => {
+          const visited = new Set<number>();
+          const found: number[] = [];
+          const visit = (id: number) => {
+            if (visited.has(id)) return;
+            visited.add(id);
+            if (skipped.has(id)) byId.get(id)?.after.forEach(visit);
+            else found.push(id);
+          };
+          from.forEach(visit);
+          return found;
         };
-        card.after.forEach(visit);
-        return { ...card, after };
+        return withLinkedFiles({
+          ...card,
+          after: reach(card.after),
+          filesFrom: card.filesFrom && reach(card.filesFrom),
+        });
       });
   });
   protected readonly runLoop = computed(() => this.runCards().some((c) => c.loop));
@@ -922,7 +930,7 @@ export class WorkflowPage {
     this.cards.update((cards) =>
       cards
         .filter((c) => c.id !== id)
-        .map((c) => ({ ...c, after: c.after.filter((a) => a !== id) })),
+        .map((c) => withLinkedFiles({ ...c, after: c.after.filter((a) => a !== id) })),
     );
     this.select(this.cards()[0]?.id ?? 0);
     this.canvas()?.reveal(this.selected());
@@ -937,9 +945,15 @@ export class WorkflowPage {
     }
     const target = this.cards().find((c) => c.id === to)!;
     this.select(to);
-    this.edit({
-      after: checked ? [...target.after, from] : target.after.filter((id) => id !== from),
-    });
+    const after = checked ? [...target.after, from] : target.after.filter((id) => id !== from);
+    this.edit({ after, filesFrom: withLinkedFiles({ ...target, after }).filesFrom });
+  }
+
+  /** Whether the selected step gets the files of a step it runs after (L2-287). */
+  protected passFiles(from: number, passed: boolean): void {
+    const files = (this.card()?.filesFrom ?? []).filter((id) => id !== from);
+    if (passed) files.push(from);
+    this.edit({ filesFrom: files.length ? files : undefined });
   }
 
   protected readonly excluded = computed(() => {

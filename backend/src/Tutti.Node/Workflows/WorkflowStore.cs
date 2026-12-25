@@ -12,7 +12,7 @@ public sealed record WorkflowJob(int CardId, Guid JobId, string Status = "Queued
 public sealed record WorkflowPause(int CardId, string Status, string Email,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PauseDecision[]? Decisions = null);
 /// <summary>What a nested run got from the steps before it: their jobs, what is missing and the owner's answers.</summary>
-internal sealed record WorkflowInherited(Guid[] After, string[] Gaps, string[] Given);
+internal sealed record WorkflowInherited(Guid[] After, string[] Gaps, string[] Given, Guid[]? Files = null);
 public sealed record WorkflowSubRun(int CardId, Guid RunId, string Status,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Deferred = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Title = null,

@@ -399,6 +399,7 @@ public sealed class NodeCapabilities(AgentRegistry agents, NodeSettingsStore set
     public IReadOnlyList<string> All =>
     [
         OperatingSystemCapability,
+        Worker.JobInputs.Capability,
         .. agents.Capabilities,
         .. agents.Profiles.Any(p => p.SupportsPublication && agents.StatusOf(p.Name)?.Installed == true) && OnPath("git")
             ? new[] { Scheduling.Eligibility.Publish } : Array.Empty<string>(),

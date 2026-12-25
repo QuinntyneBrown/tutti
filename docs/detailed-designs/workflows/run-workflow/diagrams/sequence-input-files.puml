@@ -1,0 +1,29 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+participant WorkflowProgress
+participant JobWorker
+participant JobInputs
+participant ArtifactTransfers
+participant "Computer that\nmade the files" as Producer
+participant Agent
+
+WorkflowProgress -> JobWorker : Job with inputsFrom (L2-287 AC1)
+JobWorker -> JobInputs : Prepare the input folder
+loop each file of each step
+  JobInputs -> ArtifactTransfers : Fetch
+  ArtifactTransfers -> Producer : Blocks, if it is another computer
+  Producer --> JobInputs : Bytes
+  JobInputs -> JobInputs : Check the digest, or wait and try again (AC3)
+end
+alt All files are there
+  JobInputs --> JobWorker : Read-only folder and what to tell the agent
+  JobWorker -> Agent : Start with TUTTI_INPUT_DIR (AC2)
+else Given up
+  JobInputs --> JobWorker : Reason that names the step
+  JobWorker -> JobWorker : Fail with cause "inputs"; no agent starts
+end
+@enduml

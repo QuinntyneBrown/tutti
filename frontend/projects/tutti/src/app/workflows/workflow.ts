@@ -57,6 +57,12 @@ export function stepsBefore(cards: readonly WorkflowCard[], id: number): Set<num
   visit(id);
   return found;
 }
+/** The card with only the files of steps that it still runs after. */
+export function withLinkedFiles(card: WorkflowCard): WorkflowCard {
+  if (!card.filesFrom) return card;
+  const filesFrom = card.filesFrom.filter((id) => card.after.includes(id));
+  return { ...card, filesFrom: filesFrom.length ? filesFrom : undefined };
+}
 /** Stops the branch instead where the step to send work back to is no longer a job before the pause. */
 export function withReachableDecisions(cards: WorkflowCard[]): WorkflowCard[] {
   return cards.map((card) => {
@@ -126,6 +132,8 @@ export interface WorkflowCard {
   prompt: string;
   kind: string;
   after: number[];
+  /** The steps in `after` whose published files this one gets (L2-287). */
+  filesFrom?: number[];
   repository?: { url: string; ref?: string };
   pushBranch?: boolean;
 }
@@ -221,6 +229,7 @@ export interface WorkflowRun {
       jobId: string;
       promptEdited?: boolean;
       repair?: boolean;
+      sentBack?: boolean;
     }[];
   }[];
   count?: number;
