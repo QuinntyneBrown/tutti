@@ -58,7 +58,6 @@ public sealed class TestNode : WebApplicationFactory<Program>
     /// <summary>Makes the node a member of a factory, as creating or joining one will (038, 039).</summary>
     public TestNode JoinFactory(Tutti.Node.Factory.FactoryMembership membership)
     {
-        _ = Server;
         Services.GetRequiredService<Tutti.Node.Factory.CurrentFactory>().Set(membership);
         return this;
     }

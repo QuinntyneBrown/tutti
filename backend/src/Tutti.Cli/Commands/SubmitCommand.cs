@@ -81,14 +81,18 @@ public static class SubmitCommand
             draft["repository"] = gitRef is null ? new JsonObject { ["url"] = url } : new JsonObject { ["url"] = url, ["ref"] = gitRef };
         }
 
-        if (a["--callback"] is { } callback)
-        {
-            var secret = context.Environment("TUTTI_CALLBACK_SECRET");
-            if (string.IsNullOrEmpty(secret))
-                throw CliFailure.Usage("--callback needs the callback's secret in TUTTI_CALLBACK_SECRET, so it stays out of your shell's history.");
-            draft["callback"] = new JsonObject { ["url"] = callback, ["secret"] = secret };
-        }
+        if (Callback(a, context) is { } callback) draft["callback"] = callback;
         return draft;
+    }
+
+    /// <summary><c>--callback &lt;url&gt;</c> with its secret from the environment; null without the option.</summary>
+    internal static JsonObject? Callback(Arguments a, CliContext context)
+    {
+        if (a["--callback"] is not { } url) return null;
+        var secret = context.Environment("TUTTI_CALLBACK_SECRET");
+        if (string.IsNullOrEmpty(secret))
+            throw CliFailure.Usage("--callback needs the callback's secret in TUTTI_CALLBACK_SECRET, so it stays out of your shell's history.");
+        return new JsonObject { ["url"] = url, ["secret"] = secret };
     }
 
     /// <summary>The prompt's first line that has text, cut at 200 characters.</summary>

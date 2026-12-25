@@ -25,17 +25,18 @@ import {
   tokenState,
   type ClientTokenInfo,
 } from '../../core/client-tokens';
+import { WorkflowChoice } from '../workflow-choice/workflow-choice';
 
 /**
  * A client's drawer (L2-061, MP Clients `client`), opened from its row: the token's prefix, when it
  * was created and last used, a **Name** field, its **Allowed web origins** (L2-078) with **Add origin** and a
- * remove button for each, **Save changes**, which saves both, and **Revoke token**, which asks first in the
- * Revoke dialog. A revoked client shows its revoked date, the note and **Close**.
+ * remove button for each, the saved workflows it may start (L2-285), **Save changes**, which saves them all, and
+ * **Revoke token**, which asks first in the Revoke dialog. A revoked client shows its revoked date, the note and **Close**.
  * The drawer returns focus to the control that opened it.
  */
 @Component({
   selector: 'app-client-drawer',
-  imports: [Drawer, DrawerEyebrow, DrawerFooter, Button, DescriptionList, Fact, FormField, TextField, InlineMessage, TokenStatus, EntryList],
+  imports: [Drawer, DrawerEyebrow, DrawerFooter, Button, DescriptionList, Fact, FormField, TextField, InlineMessage, TokenStatus, EntryList, WorkflowChoice],
   templateUrl: './client-drawer.html',
   styleUrl: './client-drawer.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -53,6 +54,8 @@ export class ClientDrawer {
   protected readonly name = signal('');
   protected readonly error = signal('');
   protected readonly origins = signal<readonly string[]>([]);
+  protected readonly workflows = signal<readonly string[]>([]);
+  private readonly workflowChoice = viewChild(WorkflowChoice);
   private readonly originList = viewChild(EntryList);
   protected readonly originError = signal('');
   protected readonly originHelp = 'Scheme and host, with a port if it has one — e.g. https://kitchen.local:5173';
@@ -81,11 +84,20 @@ export class ClientDrawer {
   private reset(): void {
     this.name.set(this.token()?.name ?? '');
     this.origins.set(this.token()?.allowedOrigins ?? []);
+    this.workflows.set(this.token()?.workflows ?? []);
     this.originList()?.clear();
     this.originError.set('');
     this.error.set('');
     this.failure.set('');
     this.busy.set(false);
+  }
+
+  /** The chosen workflows, when the owner changed them; otherwise the node keeps its list. */
+  private chosenWorkflows(): { workflows?: string[] } {
+    const now = this.workflowChoice()?.saved() ?? [];
+    const was = this.token()?.workflows ?? [];
+    const same = this.workflows().length === was.length && this.workflows().every((id) => was.includes(id));
+    return same ? {} : { workflows: now };
   }
 
   /** Add origin: checked here as the node checks it; nothing is saved until Save changes. */
@@ -121,7 +133,7 @@ export class ClientDrawer {
     }
     this.error.set('');
     this.busy.set(true);
-    this.store.update(token.id, { name, allowedOrigins: [...this.origins()] }).subscribe({
+    this.store.update(token.id, { name, allowedOrigins: [...this.origins()], ...this.chosenWorkflows() }).subscribe({
       next: (renamed) => {
         this.busy.set(false);
         this.open.set(false);

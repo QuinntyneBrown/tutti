@@ -17,10 +17,11 @@ public sealed class ClientAuthentication(RequestDelegate next, ClientTokenStore 
     public const string InvalidChallenge = "Bearer realm=\"tutti\", error=\"invalid_token\"";
     public const string AddressParameter = "access_token";
 
-    /// <summary>A job's event stream asked for as a stream (L2-070): the only request that may carry the token in its address.</summary>
+    /// <summary>The event stream of a job (L2-070) or a run (L2-285) asked for as a stream: the only request that may carry the token in its address.</summary>
     private static bool IsStreamRoute(HttpRequest request) =>
         Api.JobEndpoints.IsStreamRequest(request)
-        && (request.Path.Value ?? "").Trim('/').Split('/') is ["api", "jobs", var id, "events"] && Guid.TryParse(id, out _);
+        && (request.Path.Value ?? "").Trim('/').Split('/') is [.., var id, "events"] path && Guid.TryParse(id, out _)
+        && path[..^2] is ["api", "jobs"] or ["api", "client", "runs"];
 
     public async Task InvokeAsync(HttpContext context)
     {
@@ -37,7 +38,7 @@ public sealed class ClientAuthentication(RequestDelegate next, ClientTokenStore 
         {
             context.Response.Headers.WWWAuthenticate = InvalidChallenge;
             await Results.Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Put the token in the Authorization header",
-                detail: "Only a job's event stream takes the token in its address.").ExecuteAsync(context);
+                detail: "Only an event stream takes the token in its address.").ExecuteAsync(context);
             return;
         }
 

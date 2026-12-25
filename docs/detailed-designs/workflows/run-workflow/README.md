@@ -43,6 +43,22 @@ One optional step used to cancel everything after it ([L2-276](../../../specs/L2
 
 ![A step fails for good](diagrams/sequence-step-failure.png)
 
+### Started by a client
+
+Only the owner could start a workflow ([L2-285](../../../specs/L2.md#l2-285-clients-start-saved-workflows)).
+
+- `client_tokens.workflows` lists the template IDs a token may start. It is empty for every token until the owner chooses.
+- Clients get routes of their own under `/api/client`. The owner's `/api/workflows` still refuses tokens, so nothing there needs a second check.
+- An answer to a client is built from a few named fields. A field added to a run later is not shown to clients by accident.
+- A workflow that isn't on the list and one that doesn't exist give the same answer.
+- `workflow_run_clients` has one row per run: the client, its name then, the idempotency key and the callback. The row is saved in the transaction that creates the run, so a key can't point to a run that doesn't exist. `(client_id, key)` is unique.
+- The callback's secret stays in this computer's database, as for jobs.
+- `RunCallbacks` looks every 2 seconds for runs that are over. `CallbackSender` checks the address, signs and posts for jobs and runs alike.
+- Repeats of a loop belong to the client of the first run. Only the first run calls back.
+- The event stream reads the run once a second and sends it when it changed. Each event has the whole state, so a client that reconnects has missed nothing it needs.
+
+![A client starts a workflow](diagrams/sequence-client-start.png)
+
 ## Limits
 
 Nothing capped what a run could use ([L2-282](../../../specs/L2.md#l2-282-limits-of-a-run)).
@@ -109,8 +125,18 @@ The test found five faults that the separate tests had missed:
 | [L2-090](../../../specs/L2.md#l2-090-visual-workflows) | [L1-026](../../../specs/L1.md#l1-026-workflows) | The owner builds a directed graph of jobs. A connector from A to B means B waits for A. Starting a run creates regular jobs under L2-020 and L2-032. Keep the workflow on the originating computer and replicate its jobs as usual. |
 | [L2-275](../../../specs/L2.md#l2-275-resume-a-failed-run) | [L1-032](../../../specs/L1.md#l1-032-unattended-workflows) | Failed steps get new jobs in the same run, and steps cancelled because of them run after. |
 | [L2-276](../../../specs/L2.md#l2-276-what-happens-when-a-step-fails) | [L1-032](../../../specs/L1.md#l1-032-unattended-workflows) | A failed step can be skipped or repaired instead of ending its branch. |
+| [L2-285](../../../specs/L2.md#l2-285-clients-start-saved-workflows) | [L1-020](../../../specs/L1.md#l1-020-client-programs-and-tokens) | A client starts the saved workflows that the owner chose for its token, and follows those runs. |
 | [L2-282](../../../specs/L2.md#l2-282-limits-of-a-run) | [L1-032](../../../specs/L1.md#l1-032-unattended-workflows) | A run can be limited in time, attempts and reported usage. |
 | [L2-284](../../../specs/L2.md#l2-284-a-long-run-through-faults) | [L1-032](../../../specs/L1.md#l1-032-unattended-workflows) | One long run through ten faults needs the owner once. |
+
+## Client view
+
+| Field | Meaning |
+| --- | --- |
+| `id`, `workflowId`, `title`, `createdAt` | The run and the workflow it came from |
+| `status`, `finished` | The run's status, and whether it is over. A failed branch shows as `Failed` while other steps still run |
+| `steps` | Each step's number, title, kind and status |
+| `callback` | Its address and whether it was sent |
 
 ## Diagrams
 

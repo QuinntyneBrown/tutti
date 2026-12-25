@@ -21,6 +21,9 @@ public static class WaitCommand
     private static readonly HashSet<string> Options = ["--timeout", .. Connection.Global];
     public static readonly HashSet<string> Flags = ["--pretty", "--quiet"];
 
+    /// <summary>What <c>wait</c> and <c>follow</c> take on their own: <c>--run</c> means the ID is a run's (L2-285).</summary>
+    internal static readonly HashSet<string> RunFlags = ["--run", .. Flags];
+
     /// <summary>How <c>wait</c> behaves: output style, quiet, and how long to wait at most.</summary>
     public sealed record Settings(bool Pretty, bool Quiet, TimeSpan? Timeout, string? TimeoutText);
 
@@ -35,12 +38,15 @@ public static class WaitCommand
 
     public static async Task<int> RunAsync(IEnumerable<string> args, CliContext context)
     {
-        var a = Arguments.Parse(args, "wait", Options, Flags);
+        var a = Arguments.Parse(args, "wait", Options, WaitCommand.RunFlags);
         if (a.Words.Count != 1 || !Guid.TryParse(a.Words[0], out var id))
-            throw CliFailure.Usage("Give one job ID: tutti wait <job ID>. tutti submit and tutti jobs print them.");
+            throw CliFailure.Usage(a.Has("--run") ? "Give one run ID: tutti wait --run <run ID>. tutti start prints it."
+                : "Give one job ID: tutti wait <job ID>. tutti submit and tutti jobs print them.");
         var settings = Read(a);
         var (api, _) = Connection.Open(a, context);
-        using (api) return await WaitAsync(api, id, settings, context);
+        using (api)
+            return a.Has("--run") ? await RunWaiter.WaitAsync(api, id, settings, context, follow: false)
+                : await WaitAsync(api, id, settings, context);
     }
 
     public static async Task<int> WaitAsync(TuttiApi api, Guid id, Settings settings, CliContext context, OutputFollower? follower = null)

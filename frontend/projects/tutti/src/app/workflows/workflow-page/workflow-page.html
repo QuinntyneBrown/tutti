@@ -279,6 +279,9 @@
     @if (run()?.definition?.localOnly) {
       <p class="workflow__before"><strong>This computer only</strong></p>
     }
+    @if (run()?.client; as client) {
+      <p class="workflow__before">Started by <strong>{{ client.name }}</strong></p>
+    }
     @if (run()?.schedule; as schedule) {
       <app-workflow-loop-status [schedule]="schedule" (stopped)="load(true)" />
     }

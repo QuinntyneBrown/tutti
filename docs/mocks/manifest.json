@@ -1003,6 +1003,23 @@
         "L2-281",
         "L2-282"
       ]
+    },
+    {
+      "id": "business-apps",
+      "kind": "page",
+      "title": "Business apps",
+      "route": "/settings and /workflows",
+      "opens_from": "workflows",
+      "states": [
+        "default",
+        "loading",
+        "empty",
+        "error",
+        "run-client"
+      ],
+      "requirements": [
+        "L2-285"
+      ]
     }
   ]
 }

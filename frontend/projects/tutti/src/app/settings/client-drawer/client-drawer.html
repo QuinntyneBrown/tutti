@@ -43,6 +43,14 @@
               (remove)="removeOrigin($event)"
             />
           </section>
+          @if (open()) {
+            <app-workflow-choice
+              heading="Workflows it can start"
+              hint="None until you choose. It gives values for the parameters and follows only the runs it started."
+              [(chosen)]="workflows"
+              [disabled]="busy()"
+            />
+          }
           @if (failure(); as failure) {
             <tutti-inline-message tone="danger">{{ failure }}</tutti-inline-message>
           }

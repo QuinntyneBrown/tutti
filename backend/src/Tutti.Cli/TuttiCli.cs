@@ -35,6 +35,12 @@ public static class TuttiCli
                                             does; it takes the same options
           tutti cancel <job ID>             Cancel a job you sent
               --wait                        Until it is cancelled
+          tutti workflows                   The saved workflows this token may start, with their parameters
+          tutti start <workflow>            Start one, by its ID or title; prints the run's ID
+              --param <name>=<value>        A parameter's value; repeat it for each one
+              --key, --callback             As for tutti submit
+              --wait, --follow              Then wait for the run, or print each step's status too
+          tutti wait --run <run ID>         Wait until a run ends, then print it as JSON; so does tutti follow --run
           tutti --version                   The version
           tutti --help                      This help
 
@@ -46,9 +52,9 @@ public static class TuttiCli
           TUTTI_URL     Tutti's address, if --url is not given. Default: https://tutti.local
           TUTTI_CA_CERT The certificate authority file, if --cacert is not given
 
-        Exit codes: 0 done; 1 the job failed; 2 wrong usage; 3 token missing or refused; 4 refused by Tutti; 5 Tutti
-        can't be reached, or its certificate is not trusted; 6 the job was cancelled; 7 --timeout reached; 130 stopped
-        with Ctrl+C. Stopping tutti never cancels the job.
+        Exit codes: 0 done; 1 the job or run failed; 2 wrong usage; 3 token missing or refused; 4 refused by Tutti; 5 Tutti
+        can't be reached, or its certificate is not trusted; 6 it was cancelled; 7 --timeout reached; 130 stopped
+        with Ctrl+C. Stopping tutti never cancels anything.
         """;
 
     public static async Task<int> RunAsync(string[] args, CliContext context)
@@ -76,6 +82,10 @@ public static class TuttiCli
                     return await CancelCommand.RunAsync(rest, context);
                 case ["follow", .. var rest]:
                     return await FollowCommand.RunAsync(rest, context);
+                case ["workflows", .. var rest]:
+                    return await WorkflowsCommand.RunAsync(rest, context);
+                case ["start", .. var rest]:
+                    return await StartCommand.RunAsync(rest, context);
                 default:
                     // Options may come first: tutti --url <address> submit "…".
                     if (Leading(args) is { } reordered) return await RunAsync(reordered, context);
@@ -89,7 +99,7 @@ public static class TuttiCli
         }
     }
 
-    private static readonly string[] Commands = ["submit", "jobs", "wait", "cancel", "follow"];
+    private static readonly string[] Commands = ["submit", "jobs", "wait", "cancel", "follow", "workflows", "start"];
 
     /// <summary>Options every command takes (<c>--url</c>, <c>--cacert</c>) before the command move after it; null if none lead.</summary>
     private static string[]? Leading(string[] args)

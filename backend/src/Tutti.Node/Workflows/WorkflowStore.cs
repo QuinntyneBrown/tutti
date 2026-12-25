@@ -22,7 +22,8 @@ public sealed record WorkflowRun(Guid Id, WorkflowDefinition Definition, DateTim
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkflowSubRun[]? SubRuns = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? ParentRunId = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? ParentCardId = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkflowResume[]? Resumes = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkflowResume[]? Resumes = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkflowRunClient? Client = null)
 {
     private IEnumerable<WorkflowTaskItem> Children =>
         (TaskLists ?? []).SelectMany(b => b.Jobs).Where(t => t.JobId is not null);
@@ -278,7 +279,8 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
                  FROM workflow_pauses WHERE run_id = r.id),
                 (SELECT json_group_array(json_object('cardId', card_id, 'runId', child_run_id, 'status', status, 'deferred', json(CASE WHEN deferred != 0 THEN 'true' ELSE 'false' END)) ORDER BY card_id)
                  FROM workflow_subruns WHERE run_id = r.id),
-                r.resumes
+                r.resumes,
+                (SELECT json_object('id', client_id, 'name', client_name) FROM workflow_run_clients WHERE run_id = COALESCE(r.loop_id, r.id))
             FROM workflow_runs r WHERE r.id = $id;
             """;
         cmd.Parameters.AddWithValue("$id", id.ToString());
@@ -316,7 +318,8 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
         }
         return new(id, definition, created, jobs, schedule, tasks.ForRun(id).Select(b => b.Present()).ToArray(),
             source, pauses.Length == 0 ? null : pauses, subRuns.Length == 0 ? null : subRuns, parentRunId, parentCardId,
-            reader.IsDBNull(10) ? null : JsonSerializer.Deserialize<WorkflowResume[]>(reader.GetString(10), WorkflowDefinition.Json));
+            reader.IsDBNull(10) ? null : JsonSerializer.Deserialize<WorkflowResume[]>(reader.GetString(10), WorkflowDefinition.Json),
+            reader.IsDBNull(11) ? null : JsonSerializer.Deserialize<WorkflowRunClient>(reader.GetString(11), WorkflowDefinition.Json));
     }
 
     private bool HasAnyPause(WorkflowRun run) =>

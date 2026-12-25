@@ -1,0 +1,26 @@
+<fieldset class="workflow-choice">
+  <legend class="workflow-choice__title">{{ heading() }}</legend>
+  @if (hint()) {
+    <p class="workflow-choice__hint">{{ hint() }}</p>
+  }
+  @switch (state()) {
+    @case ('loading') {
+      <div role="status" aria-label="Loading workflows"><tutti-skeleton /></div>
+    }
+    @case ('error') {
+      <tutti-inline-message tone="danger">
+        Couldn't load the saved workflows.
+        <button tutti-button variant="secondary" size="sm" type="button" (click)="load()">Try again</button>
+      </tutti-inline-message>
+    }
+    @default {
+      @for (workflow of workflows(); track workflow.id) {
+        <tutti-checkbox [checked]="chosen().includes(workflow.id)" (checkedChange)="toggle(workflow.id, $event)" [disabled]="disabled()">{{
+          workflow.title
+        }}</tutti-checkbox>
+      } @empty {
+        <p class="workflow-choice__hint">No saved workflows yet. Save one as a template first.</p>
+      }
+    }
+  }
+</fieldset>

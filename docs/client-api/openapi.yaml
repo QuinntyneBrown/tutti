@@ -24,6 +24,7 @@ security:
 tags:
   - name: Client
   - name: Jobs
+  - name: Workflows
   - name: Streams
 paths:
   /api/client:
@@ -238,7 +239,7 @@ paths:
           schema: { type: string }
         - name: access_token
           in: query
-          description: The token, for a browser's `EventSource`, which can't send headers. Only this route takes it.
+          description: The token, for a browser's `EventSource`, which can't send headers. Only the event streams take it.
           schema: { type: string }
       responses:
         '200':
@@ -344,6 +345,131 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+  /api/client/workflows:
+    get:
+      operationId: listWorkflows
+      tags: [Workflows]
+      summary: List the saved workflows this token may start
+      description: The owner chooses them in Tutti, under Clients & network. A new token has none.
+      responses:
+        '200':
+          description: The workflows, by title, with the parameters each one takes.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Workflow' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/client/workflows/{id}/runs:
+    post:
+      operationId: startWorkflow
+      tags: [Workflows]
+      summary: Start a saved workflow
+      description: |
+        Starts the workflow as the owner saved it, with your values for its parameters. The same `Idempotency-Key`
+        and body give the same run for as long as Tutti keeps that run.
+      parameters:
+        - $ref: '#/components/parameters/WorkflowId'
+        - $ref: '#/components/parameters/RunIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RunRequest' }
+            examples:
+              gallery:
+                value: { parameters: { client: Harbour Studio } }
+              callback:
+                value:
+                  parameters: { client: Harbour Studio, "2.style": sepia }
+                  callback: { url: 'http://127.0.0.1:8787/tutti', secret: a-long-random-string-of-your-own }
+      responses:
+        '202':
+          description: The run is recorded.
+          headers:
+            Location:
+              description: The run's address.
+              required: true
+              schema: { type: string }
+            Idempotency-Replayed:
+              description: '`true` when the key had already started this run.'
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RunAnswer' }
+        '400': { $ref: '#/components/responses/Invalid' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: This token can start no workflow with this ID.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '409':
+          description: Tutti can't start a workflow now, for example because this computer has left its factory.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '413': { $ref: '#/components/responses/TooLarge' }
+        '422':
+          description: The `Idempotency-Key` was used before for another workflow or body.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503':
+          description: Tutti can't store the run now. Try again later with the same key.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+  /api/client/runs/{id}:
+    get:
+      operationId: getRun
+      tags: [Workflows]
+      summary: Read a run
+      description: The run's status and each step's status. It holds no prompts, results or repositories.
+      parameters:
+        - $ref: '#/components/parameters/RunId'
+      responses:
+        '200':
+          description: The run.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Run' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/RunNotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/client/runs/{id}/events:
+    get:
+      operationId: runEvents
+      tags: [Streams]
+      summary: Follow a run's status
+      description: |
+        A Server-Sent Events stream: a `status` event with the whole run at once and after each change, then `end`
+        when the run is over. A `: keepalive` comment comes every 20 s. After a drop, connect again: the first event
+        is the run as it is then.
+      parameters:
+        - $ref: '#/components/parameters/RunId'
+        - name: access_token
+          in: query
+          description: The token, for a browser's `EventSource`, which can't send headers.
+          schema: { type: string }
+      responses:
+        '200':
+          description: The stream.
+          content:
+            text/event-stream:
+              schema: { type: string }
+              x-events:
+                status: { $ref: '#/components/schemas/Run' }
+                end: { $ref: '#/components/schemas/EmptyEvent' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/RunNotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
 components:
   securitySchemes:
     token:
@@ -357,6 +483,24 @@ components:
       required: true
       description: The job's ID.
       schema: { type: string, format: uuid }
+    WorkflowId:
+      name: id
+      in: path
+      required: true
+      description: The workflow's ID.
+      schema: { type: string, format: uuid }
+    RunId:
+      name: id
+      in: path
+      required: true
+      description: The run's ID.
+      schema: { type: string, format: uuid }
+    RunIdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      description: "1 to 128 characters from A-Z, a-z, 0-9 and `. _ : -`. It starts one run for as long as Tutti keeps that run."
+      schema: { type: string, pattern: '^[A-Za-z0-9._:-]{1,128}$' }
+      example: gallery-harbour-studio
     IdempotencyKey:
       name: Idempotency-Key
       in: header
@@ -388,6 +532,11 @@ components:
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
+    RunNotFound:
+      description: No run with this ID that this client started.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
     TooLarge:
       description: The body is over 128 KiB.
       content:
@@ -409,6 +558,78 @@ components:
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
+    Workflow:
+      type: object
+      additionalProperties: false
+      required: [id, title, parameters]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        parameters:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, required]
+            properties:
+              name: { type: string, description: "The parameter's name; a step's own parameter is `<step>.<name>`, such as `2.style`" }
+              required: { type: boolean, description: False when the owner saved a value for it }
+    RunRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        parameters:
+          type: object
+          description: A text for each parameter. Required ones must be given.
+          additionalProperties: { type: string }
+        callback:
+          type: object
+          additionalProperties: false
+          required: [url, secret]
+          properties:
+            url: { type: string, maxLength: 2048, description: On this computer or the home network }
+            secret: { type: string, minLength: 16, maxLength: 256 }
+    RunStatus:
+      type: string
+      enum: [Queued, Running, Paused, Needs review, Succeeded, Completed with gaps, Failed, Cancelled]
+    RunAnswer:
+      type: object
+      additionalProperties: false
+      required: [runId, workflowId, status, deduplicated]
+      properties:
+        runId: { type: string, format: uuid }
+        workflowId: { type: string, format: uuid }
+        status: { $ref: '#/components/schemas/RunStatus' }
+        deduplicated: { type: boolean }
+    Run:
+      type: object
+      additionalProperties: false
+      required: [id, workflowId, title, status, finished, createdAt, steps]
+      properties:
+        id: { type: string, format: uuid }
+        workflowId: { type: string, format: uuid }
+        title: { type: string }
+        status: { $ref: '#/components/schemas/RunStatus' }
+        finished: { type: boolean, description: True when nothing is left to run }
+        createdAt: { type: string, format: date-time }
+        steps:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [step, title, kind, status]
+            properties:
+              step: { type: integer }
+              title: { type: string }
+              kind: { type: string }
+              status: { type: string }
+        callback:
+          type: object
+          additionalProperties: false
+          required: [url, state]
+          properties:
+            url: { type: string }
+            state: { type: string, enum: [waiting, sent, retrying, failed] }
     JobClient:
       description: The client that sent, or cancelled, a job, as its token was named then.
       type: object
@@ -760,7 +981,7 @@ components:
         code:
           type: string
           description: A stable name for some errors.
-          enum: [repository-url-scheme, output-schema-external-ref, output-schema-invalid, callback-url-not-local, idempotency-key-invalid, idempotency-key-reused, unknown-dependency, dependency-cycle]
+          enum: [repository-url-scheme, output-schema-external-ref, output-schema-invalid, callback-url-not-local, idempotency-key-invalid, idempotency-key-reused, unknown-dependency, dependency-cycle, workflow-parameters-invalid]
         errors:
           type: object
           description: Each invalid field, with what is wrong with it.

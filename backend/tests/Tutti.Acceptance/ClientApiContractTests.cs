@@ -32,6 +32,8 @@ public sealed class ClientApiContractTests : IAsyncDisposable
         "POST /api/jobs 429", "GET /api/jobs 429", "GET /api/jobs/{id} 429", "POST /api/jobs/{id}/cancel 429",
         "GET /api/jobs/{id}/events 429", "GET /api/jobs/{id}/output 429",
         "GET /api/jobs/{id}/artifacts 429", "GET /api/jobs/{id}/artifacts/{artifactId} 429",
+        "GET /api/client/workflows 429", "POST /api/client/workflows/{id}/runs 429", "GET /api/client/runs/{id} 429", "GET /api/client/runs/{id}/events 429",
+        "POST /api/client/workflows/{id}/runs 503", // Storage that can't be written, as for every other route that stores work
     };
 
     private readonly OpenApiDocument _document = OpenApiDocument.Load(DocumentPath);
@@ -239,12 +241,78 @@ public sealed class ClientApiContractTests : IAsyncDisposable
             NodeDatabase.Execute(db, "UPDATE job_artifacts SET content=zeroblob(length(content))");
         await CheckAsync("GET", download, 503, await http.GetAsync($"/api/jobs/{done}/artifacts/{id}"));
 
+        // A node of its own: ten refused sign-ins would lock this address out.
+        await Docs.DisposeAsync();
+        _docs = await DocsNode.StartAsync();
+        Docs.Agent.Script = WorkingNode.Answers("Done.");
+        await WaitingReasonTests.SetAsync(Docs.Node, new JsonObject { ["accepting"] = true });
+        await CheckWorkflowRoutesAsync(Docs.Client("tutti_" + new string('A', 43)), unknown);
+
         var documented = _document.Operations().SelectMany(o => o.Statuses.Select(s => $"{o.Name} {s}")).ToHashSet();
         foreach (var answer in documented.Except(_covered).Except(NotProvoked).Order())
             _failures.Add($"{answer}: documented, but nothing here provokes it");
         foreach (var answer in NotProvoked.Except(documented).Order())
             _failures.Add($"{answer}: listed as not provoked, but not documented");
         Assert.True(_failures.Count == 0, string.Join("\n", _failures));
+    }
+
+    /// <summary>L2-285. The routes that start and follow a saved workflow.</summary>
+    private async Task CheckWorkflowRoutesAsync(HttpClient stranger, Guid unknown)
+    {
+        const string list = "/api/client/workflows", start = list + "/{id}/runs", read = "/api/client/runs/{id}", events = read + "/events";
+        var factory = Docs.Node.Services.GetRequiredService<Tutti.Node.Factory.CurrentFactory>();
+        factory.Set(new(Guid.NewGuid(), "Studio", new byte[32]));
+        using var owner = await Docs.Node.CreateSessionClientAsync();
+        var definition = WorkingNode.Definition(WorkingNode.Card(1), WorkingNode.Card(2, 1));
+        definition["parameters"] = new JsonArray(new JsonObject { ["name"] = "client" });
+        definition["cards"]![0]!["prompt"] = "Prepare the gallery for {{client}}.";
+        definition["cards"]![1]!["prompt"] = "Use the {{job.style}} style.";
+        definition["cards"]![1]!["parameters"] = new JsonArray(new JsonObject { ["name"] = "style", ["defaultValue"] = "plain" });
+        var workflow = Guid.NewGuid();
+        var saved = await owner.PostAsJsonAsync("/api/workflows/templates", new { id = workflow, definition, revision = 0 });
+        Assert.True(saved.IsSuccessStatusCode, await saved.Content.ReadAsStringAsync());
+        var (token, id) = await Docs.TokenAsync("Studio website");
+        var chosen = await owner.PatchAsJsonAsync($"/api/client-tokens/{id}", new { workflows = new[] { workflow } });
+        Assert.True(chosen.IsSuccessStatusCode, await chosen.Content.ReadAsStringAsync());
+        var http = Docs.Client(token);
+        var runs = $"{list}/{workflow}/runs";
+
+        await CheckAsync("GET", list, 200, await http.GetAsync(list));
+        await CheckAsync("GET", list, 401, await stranger.GetAsync(list));
+        await CheckAsync("GET", list, 403, await http.SendAsync(WithOrigin(HttpMethod.Get, list)));
+
+        var examples = _document.Find("POST", start).Body["requestBody"]!["content"]!["application/json"]!["examples"]!.AsObject();
+        var run = Guid.Empty;
+        foreach (var (name, example) in examples)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, runs) { Content = JsonContent.Create(example!["value"]) };
+            request.Headers.Add("Idempotency-Key", "docs-run-" + name);
+            var response = await http.SendAsync(request);
+            await CheckAsync("POST", start, 202, response, name);
+            if (response.IsSuccessStatusCode) run = JsonNode.Parse(await response.Content.ReadAsStringAsync())!["runId"]!.GetValue<Guid>();
+        }
+        Assert.True(run != Guid.Empty, string.Join("\n", _failures));
+        using (var reused = new HttpRequestMessage(HttpMethod.Post, runs) { Content = JsonContent.Create(new { parameters = new { client = "Another" } }) })
+        {
+            reused.Headers.Add("Idempotency-Key", "docs-run-gallery");
+            await CheckAsync("POST", start, 422, await http.SendAsync(reused));
+        }
+        await CheckAsync("POST", start, 400, await http.PostAsJsonAsync(runs, new { parameters = new { } }));
+        await CheckAsync("POST", start, 401, await stranger.PostAsJsonAsync(runs, new { }));
+        await CheckAsync("POST", start, 403, await http.SendAsync(WithOrigin(HttpMethod.Post, runs)));
+        await CheckAsync("POST", start, 404, await http.PostAsJsonAsync($"{list}/{unknown}/runs", new { }));
+        await CheckAsync("POST", start, 413, await http.PostAsJsonAsync(runs, new { parameters = new { client = new string('p', 140 * 1024) } }));
+
+        foreach (var path in new[] { read, events })
+        {
+            var url = path.Replace("{id}", run.ToString());
+            await CheckAsync("GET", path, 200, await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead));
+            await CheckAsync("GET", path, 401, await stranger.GetAsync(url));
+            await CheckAsync("GET", path, 403, await http.SendAsync(WithOrigin(HttpMethod.Get, url)));
+            await CheckAsync("GET", path, 404, await http.GetAsync(path.Replace("{id}", unknown.ToString())));
+        }
+        factory.Clear();
+        await CheckAsync("POST", start, 409, await http.PostAsJsonAsync(runs, new { parameters = new { client = "Harbour" } }));
     }
 
     // L2-084 AC1: the sign-in limit, the 429 every route can give.

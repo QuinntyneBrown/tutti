@@ -102,6 +102,8 @@ export interface WorkflowRun {
   pauses?: WorkflowPause[];
   subRuns?: WorkflowSubRun[];
   parentRunId?: string;
+  /** The client that started the run (L2-285); absent when the owner did. */
+  client?: { id: string; name: string };
   parentCardId?: number;
   source?: WorkflowDefinition;
   taskLists?: WorkflowTaskBatch[];

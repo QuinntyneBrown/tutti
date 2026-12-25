@@ -316,6 +316,26 @@ public sealed class NodeDatabase(IAppDataPaths paths) : IDisposable
         );
         CREATE INDEX ix_workflow_events_email ON workflow_events (email, run_id);
         """,
+        // L2-285. The saved workflows a client may start, and which client started a run.
+        """
+        ALTER TABLE client_tokens ADD COLUMN workflows TEXT NOT NULL DEFAULT '[]';
+        CREATE TABLE workflow_run_clients (
+            run_id            TEXT PRIMARY KEY REFERENCES workflow_runs(id) ON DELETE CASCADE,
+            client_id         TEXT NOT NULL,
+            client_name       TEXT NOT NULL,
+            workflow_id       TEXT NOT NULL,
+            key               TEXT,
+            body_hash         TEXT NOT NULL,
+            callback_url      TEXT,
+            callback_secret   TEXT,
+            callback_state    TEXT,
+            callback_attempts INTEGER NOT NULL DEFAULT 0,
+            callback_next_at  INTEGER,
+            delivery_id       TEXT NOT NULL,
+            UNIQUE (client_id, key)
+        );
+        CREATE INDEX ix_workflow_run_clients_callback ON workflow_run_clients (callback_state, callback_next_at);
+        """,
     ];
 
     public SqliteConnection Open()

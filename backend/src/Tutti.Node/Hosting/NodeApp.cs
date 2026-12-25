@@ -101,6 +101,9 @@ public static class NodeApp
         builder.Services.AddSingleton<Settings.HomeNetworkStore>();
         builder.Services.AddSingleton<Settings.LocalAuthority>(); // L2-077
         builder.Services.AddSingleton<ICallbackTransport, Adapters.HttpCallbackTransport>();
+        builder.Services.AddSingleton<Callbacks.CallbackSender>();
+        builder.Services.AddSingleton<Workflows.ClientRuns>(); // L2-285
+        builder.Services.AddHostedService<Callbacks.RunCallbacks>();
         builder.Services.AddSingleton<Callbacks.CallbackDispatcher>();
         builder.Services.AddHostedService(sp => sp.GetRequiredService<Callbacks.CallbackDispatcher>());
         builder.Services.AddSingleton<Clients.ClientStreams>(); // L2-070
@@ -224,7 +227,7 @@ public static class NodeApp
             },
         });
 
-        app.MapGroup("/api").MapNodeEndpoints().MapDiagnostics().MapJobEndpoints().MapWorkflowEndpoints().MapEventEndpoints().MapFactoryEndpoints().MapClientTokenEndpoints().MapClientEndpoints().MapNetworkEndpoints();
+        app.MapGroup("/api").MapNodeEndpoints().MapDiagnostics().MapJobEndpoints().MapWorkflowEndpoints().MapEventEndpoints().MapFactoryEndpoints().MapClientTokenEndpoints().MapClientEndpoints().MapClientWorkflowEndpoints().MapNetworkEndpoints();
         app.MapFallback("/api/{**path}", () => Results.NotFound());
 
         // L2-042 AC2: "/" and any other path is a client-side route, so it gets the app shell.

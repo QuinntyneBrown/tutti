@@ -14,12 +14,15 @@ public static class FollowCommand
 
     public static async Task<int> RunAsync(IEnumerable<string> args, CliContext context)
     {
-        var a = Arguments.Parse(args, "follow", Options, WaitCommand.Flags);
+        var a = Arguments.Parse(args, "follow", Options, WaitCommand.RunFlags);
         if (a.Words.Count != 1 || !Guid.TryParse(a.Words[0], out var id))
-            throw CliFailure.Usage("Give one job ID: tutti follow <job ID>. tutti submit and tutti jobs print them.");
+            throw CliFailure.Usage(a.Has("--run") ? "Give one run ID: tutti follow --run <run ID>. tutti start prints it."
+                : "Give one job ID: tutti follow <job ID>. tutti submit and tutti jobs print them.");
         var settings = WaitCommand.Read(a);
         var (api, _) = Connection.Open(a, context);
-        using (api) return await FollowAsync(api, id, settings, context);
+        using (api)
+            return a.Has("--run") ? await RunWaiter.WaitAsync(api, id, settings, context, follow: true)
+                : await FollowAsync(api, id, settings, context);
     }
 
     public static async Task<int> FollowAsync(TuttiApi api, Guid id, WaitCommand.Settings settings, CliContext context)

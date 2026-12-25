@@ -24,7 +24,7 @@ Already in place: workflows with dependencies ([164](164-epic-workflows.md)), pa
 
 ## Slices, in suggested order
 
-- [ ] [310 — Start a saved workflow from a client program or the command line](310-start-workflow-from-client.md) — 3 days
+- [x] [310 — Start a saved workflow from a client program or the command line](310-start-workflow-from-client.md) — 3 days
 - [ ] [311 — Approve, send back or answer at a workflow pause](311-decide-at-a-pause.md) — 3 days
 - [ ] [312 — Give a step the files published by earlier steps](312-pass-files-between-steps.md) — 2 days
 - [ ] [313 — Let a job use a chosen folder on its computer](313-local-folders-for-jobs.md) — 3 days

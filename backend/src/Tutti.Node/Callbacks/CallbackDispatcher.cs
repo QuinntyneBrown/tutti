@@ -1,10 +1,8 @@
 using System.Globalization;
-using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.WebUtilities;
-using Tutti.Node.Clients;
 using Tutti.Node.Ledger;
 using Tutti.Node.Seams;
 
@@ -19,10 +17,8 @@ namespace Tutti.Node.Callbacks;
 /// every computer shows them. A try that gets no 2xx is made again after 30 s, 1 min, 2 min and 4 min, at the time the
 /// ledger plans, so the plan survives a restart; 410 Gone, a refusal to send, or the fifth try ends it (L2-074).
 /// </summary>
-public sealed class CallbackDispatcher(LedgerStore store, LocalLedger ledger, CallbackSecrets secrets, ClientTokenStore tokens, IHostResolver resolver,
-    ICallbackTransport transport, TimeProvider time, IConfiguration configuration, ILogger<CallbackDispatcher> logger) : BackgroundService
+public sealed class CallbackDispatcher(LedgerStore store, LocalLedger ledger, CallbackSecrets secrets, CallbackSender sender, TimeProvider time, ILogger<CallbackDispatcher> logger) : BackgroundService
 {
-    public static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(10);
     public const string SignatureHeader = "Tutti-Signature";
     public const string DeliveryHeader = "Tutti-Delivery";
 
@@ -32,9 +28,6 @@ public sealed class CallbackDispatcher(LedgerStore store, LocalLedger ledger, Ca
     private readonly Lock _gate = new();
     private readonly Dictionary<Guid, Task> _sending = [];
     private CancellationToken _stopping;
-
-    /// <summary>How long a callback waits for an answer: <c>Tutti:Callbacks:Timeout</c>, 10 s unless a test sets it.</summary>
-    private TimeSpan Timeout => configuration.GetValue<TimeSpan?>("Tutti:Callbacks:Timeout") ?? DefaultTimeout;
 
     public override Task StartAsync(CancellationToken cancellationToken)
     {
@@ -145,41 +138,8 @@ public sealed class CallbackDispatcher(LedgerStore store, LocalLedger ledger, Ca
     private async Task AttemptAsync(Guid id, CallbackSecrets.Entry entry, bool manual, CancellationToken ct)
     {
         if (store.GetJob(id) is not { Callback: { } callback } job) return;
-        var url = new Uri(callback.Url);
-        if (job.Client is { } client && tokens.Get(client.Id) is not { Revoked: false })
-        {
-            Record(job, "Not sent: the client's token was revoked", manual, final: true, sent: false);
-            return;
-        }
-        var host = url.IdnHost.Trim('[', ']');
-        IReadOnlyList<IPAddress> addresses = IPAddress.TryParse(host, out var literal) ? [literal]
-            : host.Equals("localhost", StringComparison.OrdinalIgnoreCase) ? [IPAddress.Loopback]
-            : await resolver.ResolveAsync(host, ct);
-        if (addresses.Count == 0)
-        {
-            // The name may come back (a receiver that is starting up), so it is tried again.
-            Record(job, $"Not sent: {host} was not found", manual, final: false, sent: false);
-            return;
-        }
-        // Checked again as it is sent: a .local name may point anywhere by now (L2-073 AC4).
-        if (addresses.FirstOrDefault(a => !CallbackAddress.IsLocal(a)) is { } outside)
-        {
-            Record(job, $"Not sent: {host} is at {outside}, which is not on this computer or the home network", manual, final: true, sent: false);
-            return;
-        }
-
-        var body = Body(job);
-        var headers = new Dictionary<string, string>
-        {
-            // The same on every try, so the client can drop repeats; t and the signature are fresh (L2-074 AC5).
-            [DeliveryHeader] = entry.DeliveryId.ToString(),
-            [SignatureHeader] = Signature(entry.Secret, time.GetUtcNow().ToUnixTimeSeconds(), body),
-        };
-        var timeout = Timeout;
-        var answer = await transport.PostAsync(new CallbackPost(url, addresses[0], body, headers, timeout), ct);
-        var delivered = answer.Status is >= 200 and < 300;
-        Record(job, Describe(answer, timeout), manual, final: answer.Status == StatusCodes.Status410Gone, sent: true,
-            answer.Status, (int)answer.Elapsed.TotalMilliseconds, delivered);
+        var tried = await sender.SendAsync(callback.Url, job.Client?.Id, entry.Secret, entry.DeliveryId, Body(job), ct);
+        Record(job, tried.Result, manual, tried.Final, tried.Sent, tried.Status, tried.Ms, tried.Delivered);
     }
 
     private void Record(JobState job, string result, bool manual, bool final, bool sent, int? status = null, int? ms = null, bool delivered = false)

@@ -164,29 +164,7 @@ public static partial class JobDraftParser
             }
         }
 
-        // L2-073: callback is { url, secret }: an address on this computer or the home network, and 16-256 characters.
-        CallbackRequest? callback = null;
-        if (root.TryGetProperty("callback", out var callbackJson) && callbackJson.ValueKind != JsonValueKind.Null)
-        {
-            if (callbackJson.ValueKind != JsonValueKind.Object) Error("callback", "Must be an object with url and secret.");
-            else
-            {
-                foreach (var p in callbackJson.EnumerateObject())
-                    if (p.Name is not ("url" or "secret")) Error($"callback.{p.Name}", "Unknown property.");
-                var url = ParseText(callbackJson, "url", Callbacks.CallbackAddress.MaxUrl, required: true, Error, "callback.");
-                if (url is not null && Callbacks.CallbackAddress.Check(url) is { } problem)
-                {
-                    Error("callback.url", problem.Message);
-                    code ??= problem.Code;
-                }
-                string? secret = null;
-                if (!callbackJson.TryGetProperty("secret", out var s) || s.ValueKind != JsonValueKind.String) Error("callback.secret", "Required.");
-                else if (s.GetString()!.Length is < Callbacks.CallbackSecrets.MinLength or > Callbacks.CallbackSecrets.MaxLength)
-                    Error("callback.secret", $"Use {Callbacks.CallbackSecrets.MinLength} to {Callbacks.CallbackSecrets.MaxLength} characters.");
-                else secret = s.GetString();
-                if (url is not null && secret is not null) callback = new CallbackRequest(url, secret);
-            }
-        }
+        var callback = ParseCallback(root, Error, ref code);
 
         if (errors.Count > 0) return new DraftValidation(null, errors, code);
         return new DraftValidation(new JobDraft
@@ -215,6 +193,31 @@ public static partial class JobDraftParser
     public static bool IsAllowedRepositoryUrl(string url) =>
         (Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme is "https" or "ssh" && !string.IsNullOrEmpty(uri.Host))
         || ScpLikeUrl().IsMatch(url);
+
+    /// <summary>L2-073: <c>callback</c> is <c>{ url, secret }</c>: an address on this computer or the home network, and 16-256 characters.</summary>
+    internal static CallbackRequest? ParseCallback(JsonElement root, Action<string, string> error, ref string? code)
+    {
+        if (!root.TryGetProperty("callback", out var json) || json.ValueKind == JsonValueKind.Null) return null;
+        if (json.ValueKind != JsonValueKind.Object)
+        {
+            error("callback", "Must be an object with url and secret.");
+            return null;
+        }
+        foreach (var p in json.EnumerateObject())
+            if (p.Name is not ("url" or "secret")) error($"callback.{p.Name}", "Unknown property.");
+        var url = ParseText(json, "url", Callbacks.CallbackAddress.MaxUrl, required: true, error, "callback.");
+        if (url is not null && Callbacks.CallbackAddress.Check(url) is { } problem)
+        {
+            error("callback.url", problem.Message);
+            code ??= problem.Code;
+        }
+        string? secret = null;
+        if (!json.TryGetProperty("secret", out var s) || s.ValueKind != JsonValueKind.String) error("callback.secret", "Required.");
+        else if (s.GetString()!.Length is < Callbacks.CallbackSecrets.MinLength or > Callbacks.CallbackSecrets.MaxLength)
+            error("callback.secret", $"Use {Callbacks.CallbackSecrets.MinLength} to {Callbacks.CallbackSecrets.MaxLength} characters.");
+        else secret = s.GetString();
+        return url is not null && secret is not null ? new CallbackRequest(url, secret) : null;
+    }
 
     private static string? ParseText(JsonElement obj, string name, int max, bool required, Action<string, string> error, string prefix = "")
     {

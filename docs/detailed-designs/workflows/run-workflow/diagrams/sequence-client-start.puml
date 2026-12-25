@@ -1,0 +1,28 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — A client starts a saved workflow
+
+actor "Client program" as C
+participant "ClientWorkflowEndpoints" as E
+participant "ClientRuns" as R
+participant "WorkflowService" as S
+database "tutti.db" as D
+participant "RunCallbacks" as B
+C -> E : POST /api/client/workflows/{id}/runs\nIdempotency-Key, parameters, callback
+E -> R : Start(token, id, body)
+R -> D : is the workflow on this token's list?
+R -> S : Start(definition, values, origin)
+S -> D : key used before?
+alt first use
+  S -> D : run, jobs, ledger events and client row (one transaction)
+end
+E --> C : 202 { runId }
+C -> E : GET /api/client/runs/{id}/events
+E --> C : status, status, end
+B -> D : runs that are over and still owe a callback
+B -> C : POST { type: run.succeeded, runId, status }, signed
+@enduml

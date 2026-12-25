@@ -394,7 +394,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 307 | [Prove a 24-hour unattended run](307-unattended-soak-test.md) | Slice | Open |
 | 308 | [Let Parallel Epics plan the issues in this repository](308-plan-this-repository.md) | Slice | Completed |
 | 309 | [Epic: Run business app journeys as workflows](309-epic-business-app-workflows.md) | Epic | Open |
-| 310 | [Start a saved workflow from a client program or the command line](310-start-workflow-from-client.md) | Slice | Open |
+| 310 | [Start a saved workflow from a client program or the command line](310-start-workflow-from-client.md) | Slice | Completed |
 | 311 | [Approve, send back or answer at a workflow pause](311-decide-at-a-pause.md) | Slice | Open |
 | 312 | [Give a step the files published by earlier steps](312-pass-files-between-steps.md) | Slice | Open |
 | 313 | [Let a job use a chosen folder on its computer](313-local-folders-for-jobs.md) | Slice | Open |

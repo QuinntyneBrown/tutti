@@ -230,6 +230,50 @@ curl --fail --show-error --silent --cacert tutti-ca.pem \
   "$TUTTI_URL/api/jobs/$JOB_ID/artifacts/$ARTIFACT_ID" --output invoice.csv
 ```
 
+### `GET /api/client/workflows`
+
+The saved workflows this token may start, with their parameters. The owner chooses them in Tutti, under **Clients & network**; a new token has none. `required` is false when the owner saved a value for the parameter.
+
+```sh
+tc "$TUTTI_URL/api/client/workflows"
+```
+
+```json
+[{ "id": "5a0c7d14-2b9e-4c33-8f61-0d7be2a94c58", "title": "Create a client gallery",
+   "parameters": [{ "name": "client", "required": true }, { "name": "2.style", "required": false }] }]
+```
+
+### `POST /api/client/workflows/{id}/runs`
+
+Starts one of them. Give a text for each parameter; a step's own parameter is `<step>.<name>`. A wrong or missing one is `400` and starts nothing.
+
+```sh
+tc "$TUTTI_URL/api/client/workflows/5a0c7d14-2b9e-4c33-8f61-0d7be2a94c58/runs" \
+  -H 'Content-Type: application/json' -H 'Idempotency-Key: gallery-harbour-studio' \
+  -d '{ "parameters": { "client": "Harbour Studio" } }'
+```
+
+```json
+{ "runId": "b7e2f9a0-61c4-4d0b-a8f5-3c9d1e57ab26", "workflowId": "5a0c7d14-2b9e-4c33-8f61-0d7be2a94c58", "status": "Running", "deduplicated": false }
+```
+
+The same `Idempotency-Key` and body give the same run for as long as Tutti keeps that run. Another workflow or body with that key is `422`. Add `callback` to be [called when the run ends](#callbacks).
+
+### `GET /api/client/runs/{id}`
+
+A run that this client started: its status and each step's. It holds no prompts, results or repositories. `finished` is true when nothing is left to run.
+
+```json
+{ "id": "b7e2f9a0-61c4-4d0b-a8f5-3c9d1e57ab26", "workflowId": "5a0c7d14-2b9e-4c33-8f61-0d7be2a94c58",
+  "title": "Create a client gallery", "status": "Paused", "finished": false, "createdAt": "2026-12-20T18:03:12.40+00:00",
+  "steps": [{ "step": 1, "title": "Prepare the photos", "kind": "custom", "status": "Succeeded" },
+            { "step": 2, "title": "Approve the photos", "kind": "pause", "status": "Paused" }] }
+```
+
+### `GET /api/client/runs/{id}/events`
+
+The same run as an [event stream](#event-streams): `status` at once and after each change, then `end`.
+
 ## The job draft
 
 | Field | Required | Meaning |
@@ -284,7 +328,7 @@ With `"format": "json"` and a `schema` (JSON Schema, draft 2020-12, at most 64 K
 
 ## Event streams
 
-Both streams are [Server-Sent Events](https://html.spec.whatwg.org/multipage/server-sent-events.html): send `Accept: text/event-stream`, and read `event:` and `data:` lines until a blank line ends each event. A `: keepalive` comment comes after 20 s without events; if you hear nothing for a minute, connect again.
+The streams are [Server-Sent Events](https://html.spec.whatwg.org/multipage/server-sent-events.html): send `Accept: text/event-stream`, and read `event:` and `data:` lines until a blank line ends each event. A `: keepalive` comment comes after 20 s without events; if you hear nothing for a minute, connect again.
 
 **The job event stream**, `GET /api/jobs/{id}/events`:
 
@@ -292,10 +336,12 @@ Both streams are [Server-Sent Events](https://html.spec.whatwg.org/multipage/ser
 - `output` for each line the agent prints, `{ "line", "at" }`, in order, from whichever computer runs it. Add `?include=status` to leave these out.
 - `end` when the job has ended; the stream then closes.
 - **Resume.** Every event has an `id`. After a dropped connection, connect again with the last `id` you received in `Last-Event-ID` (a browser's `EventSource` sends it by itself) or as `?lastEventId=`. You get every event after it exactly once, and nothing before it. The stream sets `retry: 2000`. If the place can't be found, you get `reset` and the stream starts again from the beginning: clear what you showed.
-- **In a browser.** `EventSource` can't send headers, so this stream also takes the token in its address, `?access_token=<token>`. No other route does, and Tutti's logs hide it.
+- **In a browser.** `EventSource` can't send headers, so this stream also takes the token in its address, `?access_token=<token>`. Only the run stream does too, and Tutti's logs hide it.
 - A token can hold 20 open streams; the 21st is `429`. Revoking the token closes its streams.
 
 **The output stream**, `GET /api/jobs/{id}/output`: `snapshot` with every line so far as `{ "lines": [{ "at", "text" }] }`, then `output` with each batch of new lines, then `end`. It has no ids: each connection starts again with every line so far, so after a drop count the lines you have and skip that many. `tutti follow` reads this stream.
+
+**The run stream**, `GET /api/client/runs/{id}/events`: `status` with the whole run at once and within about 1 s of each change, then `end`. It has no ids: after a drop, connect again and the first event is the run as it is then.
 
 ## Callbacks
 
@@ -332,6 +378,15 @@ def verify(secret: str, header: str, body: bytes) -> bool:
 ```
 
 Answer with any `2xx` within 10 s. Otherwise Tutti tries again after 30 s, 1 min, 2 min and 4 min, 5 tries in all; `410 Gone` stops the tries. `GET /api/jobs/{id}` shows `callback: { url, state, attempts }`, where `state` is `waiting`, `sent`, `retrying` or `failed`. A revoked client's callbacks are not sent.
+
+**A workflow run** takes the same `callback` in the body that starts it, and calls once the run is over, signed and tried again in the same way:
+
+```json
+{ "type": "run.succeeded", "runId": "b7e2f9a0-61c4-4d0b-a8f5-3c9d1e57ab26", "workflowId": "5a0c7d14-2b9e-4c33-8f61-0d7be2a94c58",
+  "title": "Create a client gallery", "status": "Succeeded", "occurredAt": "2026-12-20T18:20:05.10+00:00" }
+```
+
+`type` is `run.succeeded`, `run.failed` or `run.cancelled`. If the owner resumes a run that had ended, it calls again when the run ends again, with a new `Tutti-Delivery`.
 
 ## Web apps and CORS
 
@@ -460,8 +515,8 @@ Tutti answers errors as [problem details](https://www.rfc-editor.org/rfc/rfc9457
 | `400` | The body is not JSON, a field is not valid (`errors` names each), or the query is not valid |
 | `401` | No token, or a token that is unknown, malformed or revoked: "This token is not valid. Ask the owner of the computer for a new one." |
 | `403` | A route that tokens can't use, or a web app's origin that the token does not allow |
-| `404` | This client has no such job or the job has no such file |
-| `409` | Cancelling a job that has already finished |
+| `404` | This client has no such job, run or file, or the token may not start that workflow |
+| `409` | Cancelling a job that has already finished, or starting a workflow on a computer that has left its factory |
 | `413` | A body over 128 KiB |
 | `421` | An address with another host name than Tutti's |
 | `422` | An `Idempotency-Key` used before with a different body |
@@ -480,6 +535,7 @@ Tutti answers errors as [problem details](https://www.rfc-editor.org/rfc/rfc9457
 | `idempotency-key-reused` | The `Idempotency-Key` was used before with a different body |
 | `unknown-dependency` | A job in `dependsOn` does not exist, or another client sent it |
 | `dependency-cycle` | `dependsOn` would make jobs wait for each other |
+| `workflow-parameters-invalid` | A parameter of the workflow is missing, empty or unknown |
 
 Retry `429` after `Retry-After`, and `502` and `503` after a pause. With an `Idempotency-Key`, retrying `POST /api/jobs` never makes a second job.
 
@@ -493,7 +549,7 @@ Retry `429` after `Retry-After`, and `502` and `503` after a pause. With an `Ide
 | Time limit | 60 to 14,400 s |
 | Output | 256 KiB; a schema at most 64 KiB; at most 20 output errors |
 | `dependsOn`, `requiredCapabilities` | 32 and 16 |
-| `Idempotency-Key` | 1 to 128 characters, kept 24 hours |
+| `Idempotency-Key` | 1 to 128 characters, kept 24 hours for a job, and as long as the run for a workflow |
 | Jobs per page | 1 to 200, 50 if left out |
 | Open streams per token | 20 |
 | Failed sign-ins | 10 per address within 60 s, then 60 s of `429` |
@@ -595,8 +651,14 @@ tutti jobs --status active
 tutti wait <job ID>                                       # prints the output when the job ends
 tutti follow <job ID>                                     # prints the agent's lines as it prints them
 tutti cancel <job ID>
+tutti workflows                                           # the saved workflows this token may start
+tutti start "Create a client gallery" --param client="Harbour Studio"   # prints the run's ID
+tutti start "Create a client gallery" --param client="Harbour Studio" --follow
+tutti wait --run <run ID>                                 # prints the run as JSON when it ends
 ```
+
+`tutti start` takes a workflow's ID or title and a `--param <name>=<value>` for each parameter. `--wait` and `--follow` wait for the run, as `tutti wait --run` and `tutti follow --run` do, and end with the same exit codes as for a job.
 
 Use `--local-only` or set `"localOnly": true` in a job draft to keep the job on the node at the configured address. The job waits there if that computer is busy or paused. No factory peer receives it. Agents can still use their configured services and repositories. Omit the flag to use the factory.
 
-Status changes and the agent's lines go to standard error, and the output alone to standard output, so `tutti wait <id> > total.json` keeps only the output. Exit codes: `0` done, `1` the job failed, `2` wrong usage, `3` token missing or refused, `4` refused by Tutti, `5` Tutti can't be reached or its certificate is not trusted, `6` the job was cancelled, `7` `--timeout` reached, `130` stopped with Ctrl+C. Stopping `tutti` never cancels the job. `tutti --help` lists every option.
+Status changes and the agent's lines go to standard error, and the output alone to standard output, so `tutti wait <id> > total.json` keeps only the output. Exit codes: `0` done, `1` the job or run failed, `2` wrong usage, `3` token missing or refused, `4` refused by Tutti, `5` Tutti can't be reached or its certificate is not trusted, `6` it was cancelled, `7` `--timeout` reached, `130` stopped with Ctrl+C. Stopping `tutti` never cancels anything. `tutti --help` lists every option.

@@ -2,6 +2,7 @@ using System.Text.Json;
 using Tutti.Node.Clients;
 using Tutti.Node.Seams;
 using Tutti.Node.Security;
+using Tutti.Node.Workflows;
 
 namespace Tutti.Node.Api;
 
@@ -17,12 +18,12 @@ public static class ClientTokenEndpoints
 
         tokens.MapGet("", (ClientTokenStore store) => Results.Ok(store.List().Select(Body)));
 
-        tokens.MapPost("", async (HttpContext context, ClientTokenStore store, IRealtimeNotifier notifier) =>
+        tokens.MapPost("", async (HttpContext context, ClientTokenStore store, WorkflowTemplates templates, IRealtimeNotifier notifier) =>
         {
-            var (name, origins, error) = await ReadBodyAsync(context, nameRequired: true);
+            var (name, origins, workflows, error) = await ReadBodyAsync(context, templates, nameRequired: true);
             if (error is not null) return error;
 
-            var created = store.Create(name!, origins);
+            var created = store.Create(name!, origins, workflows);
             if (created.Refusal is null) notifier.Publish([Scope]);
             return created.Refusal switch
             {
@@ -42,13 +43,13 @@ public static class ClientTokenEndpoints
         });
 
         // L2-061: rename; L2-078: the web app origins. The token keeps working under its new name.
-        tokens.MapPatch("/{id}", async (string id, HttpContext context, ClientTokenStore store, IRealtimeNotifier notifier) =>
+        tokens.MapPatch("/{id}", async (string id, HttpContext context, ClientTokenStore store, WorkflowTemplates templates, IRealtimeNotifier notifier) =>
         {
             if (!Guid.TryParse(id, out var tokenId) || store.Get(tokenId) is null) return NotFound();
-            var (name, origins, error) = await ReadBodyAsync(context, nameRequired: false);
+            var (name, origins, workflows, error) = await ReadBodyAsync(context, templates, nameRequired: false);
             if (error is not null) return error;
 
-            var renamed = store.Update(tokenId, name, origins);
+            var renamed = store.Update(tokenId, name, origins, workflows);
             if (renamed.Refusal is null) notifier.Publish([Scope]);
             return renamed.Refusal switch
             {
@@ -79,22 +80,23 @@ public static class ClientTokenEndpoints
     public const string OriginRule = "Enter an origin like https://kitchen.local:5173 — scheme and host, no path.";
 
     /// <summary>
-    /// Reads <c>{ "name": …, "allowedOrigins": [ … ] }</c>, the only properties a client token's body may have, and checks
+    /// Reads <c>{ "name": …, "allowedOrigins": [ … ], "workflows": [ … ] }</c>, the only properties a client token's body may have, and checks
     /// their rules: the name always on create, and at least one of them on a change. Origins come back normalized, once each.
     /// </summary>
-    private static async Task<(string? Name, IReadOnlyList<string>? Origins, IResult? Error)> ReadBodyAsync(HttpContext context, bool nameRequired)
+    private static async Task<(string? Name, IReadOnlyList<string>? Origins, IReadOnlyList<Guid>? Workflows, IResult? Error)> ReadBodyAsync(
+        HttpContext context, WorkflowTemplates templates, bool nameRequired)
     {
         var (document, error) = await JsonBody.ReadAsync(context, 8 * 1024);
-        if (error is not null) return (null, null, error);
+        if (error is not null) return (null, null, null, error);
         using (document)
         {
             var root = document!.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
-                return (null, null, Results.ValidationProblem(new Dictionary<string, string[]> { [""] = ["The body must be a JSON object."] },
+                return (null, null, null, Results.ValidationProblem(new Dictionary<string, string[]> { [""] = ["The body must be a JSON object."] },
                     title: "The client is not valid"));
             var errors = new Dictionary<string, string[]>();
             foreach (var p in root.EnumerateObject())
-                if (p.Name is not ("name" or "allowedOrigins")) errors[p.Name] = ["Unknown property."];
+                if (p.Name is not ("name" or "allowedOrigins" or "workflows")) errors[p.Name] = ["Unknown property."];
 
             string? name = null;
             var hasName = root.TryGetProperty("name", out var n);
@@ -127,9 +129,19 @@ public static class ClientTokenEndpoints
                 }
             }
 
-            if (!nameRequired && !hasName && origins is null && errors.Count == 0)
-                errors[""] = ["Send a name or allowed origins."];
-            return errors.Count > 0 ? (null, null, Results.ValidationProblem(errors, title: "The client is not valid")) : (name, origins, null);
+            // L2-285 AC1: only workflows saved on this computer can be chosen.
+            List<Guid>? workflows = null;
+            if (root.TryGetProperty("workflows", out var chosen))
+            {
+                var saved = templates.List().Select(t => t.Id).ToHashSet();
+                if (chosen.ValueKind != JsonValueKind.Array || chosen.EnumerateArray().Any(i => i.ValueKind != JsonValueKind.String || !i.TryGetGuid(out var id) || !saved.Contains(id)))
+                    errors["workflows"] = ["Choose from the saved workflows."];
+                else workflows = [.. chosen.EnumerateArray().Select(i => i.GetGuid()).Distinct()];
+            }
+
+            if (!nameRequired && !hasName && origins is null && workflows is null && errors.Count == 0)
+                errors[""] = ["Send a name, allowed origins or workflows."];
+            return errors.Count > 0 ? (null, null, null, Results.ValidationProblem(errors, title: "The client is not valid")) : (name, origins, workflows, null);
         }
     }
 
@@ -150,5 +162,6 @@ public static class ClientTokenEndpoints
         lastUsedAt = t.LastUsedAt,
         revokedAt = t.RevokedAt,
         allowedOrigins = t.AllowedOrigins,
+        workflows = t.Workflows,
     };
 }

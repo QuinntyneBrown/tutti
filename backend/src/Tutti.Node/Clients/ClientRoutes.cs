@@ -19,6 +19,11 @@ public static class ClientRoutes
         ("GET", ["api", "jobs", "{id}", "artifacts"]),
         ("GET", ["api", "jobs", "{id}", "artifacts", "{artifactId}"]),
         ("POST", ["api", "jobs", "{id}", "cancel"]),
+        // L2-285: the saved workflows the token may start, and the runs it started.
+        ("GET", ["api", "client", "workflows"]),
+        ("POST", ["api", "client", "workflows", "{id}", "runs"]),
+        ("GET", ["api", "client", "runs", "{id}"]),
+        ("GET", ["api", "client", "runs", "{id}", "events"]),
     ];
 
     /// <summary>Every client route as <c>GET /api/jobs/{id}</c>: the routes the client API reference describes (L2-084).</summary>

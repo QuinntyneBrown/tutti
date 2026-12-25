@@ -8,6 +8,7 @@ namespace Tutti.Cli;
 public sealed class Arguments
 {
     private readonly Dictionary<string, string> _values = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, List<string>> _all = new(StringComparer.Ordinal);
     private readonly HashSet<string> _flags = new(StringComparer.Ordinal);
 
     public IReadOnlyList<string> Words { get; }
@@ -15,6 +16,9 @@ public sealed class Arguments
     private Arguments(List<string> words) => Words = words;
 
     public string? this[string option] => _values.GetValueOrDefault(option);
+
+    /// <summary>Every value of an option that may be given more than once.</summary>
+    public IReadOnlyList<string> All(string option) => _all.GetValueOrDefault(option) ?? [];
 
     public bool Has(string flag) => _flags.Contains(flag);
 
@@ -52,6 +56,8 @@ public sealed class Arguments
             else if (e.MoveNext()) value = e.Current;
             else throw CliFailure.Usage($"{name} needs a value.");
             parsed._values[name] = value;
+            if (!parsed._all.TryGetValue(name, out var all)) parsed._all[name] = all = [];
+            all.Add(value);
         }
         return parsed;
     }

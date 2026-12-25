@@ -5,6 +5,12 @@ using Tutti.Node.Ledger;
 
 namespace Tutti.Node.Workflows;
 
+/// <summary>
+/// Who starts a run, if not the owner: <see cref="Known"/> gives the run an earlier request already started, and
+/// <see cref="Save"/> records the origin in the transaction that creates the run.
+/// </summary>
+public sealed record WorkflowOrigin(Func<WorkflowRun?> Known, Action<Microsoft.Data.Sqlite.SqliteConnection, Microsoft.Data.Sqlite.SqliteTransaction, Guid> Save);
+
 /// <summary>Coordinates owner actions and scheduled runs on this node (L2-090, L2-092, L2-093).</summary>
 public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules schedules, WorkflowNotifications notifications, LocalLedger ledger,
     WorkflowTasks tasks, WorkSchedules work, LedgerStore jobsStore, WorkflowBudgets budgets, Interventions interventions, CurrentFactory factory, TimeProvider time, ILogger<WorkflowService> logger)
@@ -16,7 +22,8 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
     private long _budgetVersion = -1;
     private DateTimeOffset _budgetsChecked;
 
-    public WorkflowRun Start(WorkflowRequest request)
+    /// <param name="origin">Set when a client program starts the run (L2-285), not the owner.</param>
+    public WorkflowRun Start(WorkflowRequest request, WorkflowOrigin? origin = null)
     {
         if (request.Id == Guid.Empty || request.Definition is null)
             throw new WorkflowException("A run ID and a workflow are required.");
@@ -27,6 +34,7 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
         lock (_gate)
         {
             var member = factory.Membership ?? throw new WorkflowException("Join a factory first.", conflict: true);
+            if (origin?.Known() is { } known) return known;
             if (store.Get(request.Id) is { } existing)
             {
                 if (JsonSerializer.Serialize(existing.Definition) != JsonSerializer.Serialize(definition) ||
@@ -35,13 +43,13 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
                 return existing;
             }
             // L2-269 AC2: starting a failed workflow again is the owner's work on the earlier run.
-            if (interventions.FailedRunOf(definition) is { } failed && store.Get(failed)?.Status is "Failed" or "Cancelled")
+            if (origin is null && interventions.FailedRunOf(definition) is { } failed && store.Get(failed)?.Status is "Failed" or "Cancelled")
                 interventions.Record(InterventionKinds.Restart, runId: failed);
             var loop = definition.Cards.FirstOrDefault(c => c.Loop is not null)?.Loop;
             var now = time.GetUtcNow();
             var schedule = loop is null ? null :
                 new WorkflowSchedule(request.Id, definition.Title, request.Id, loop.Seconds, now.AddSeconds(loop.Seconds));
-            Dispatch(member, request.Id, definition, now, plan, schedule, source: source);
+            Dispatch(member, request.Id, definition, now, plan, schedule, source: source, origin: origin);
             return store.Get(request.Id)!;
         }
     }
@@ -136,6 +144,7 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
             ledger.RecordBatch(budgets.Hold(top.Id, events), (connection, tx) =>
             {
                 if (factory.Membership != member) throw new WorkflowException("Factory membership changed.", conflict: true);
+                ClientRuns.Reopen(connection, tx, top.Id);
                 foreach (var change in changes)
                 {
                     foreach (var parent in change.DroppedGenerators) WorkflowTaskStore.Drop(connection, tx, parent);
@@ -347,14 +356,15 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
 
     private void Dispatch(FactoryMembership member, Guid id, WorkflowDefinition definition, DateTimeOffset now,
         IReadOnlyList<WorkflowStep> plan, WorkflowSchedule? schedule, WorkflowRun? original = null,
-        WorkflowDefinition? source = null, PendingWork? pending = null)
+        WorkflowDefinition? source = null, PendingWork? pending = null, WorkflowOrigin? origin = null)
     {
         var run = WorkflowProgress.Initial(id, definition, now, plan, schedule, source);
-        Advance(member, run, initial: plan, original: original, pending: pending);
+        Advance(member, run, initial: plan, original: original, pending: pending, origin: origin);
     }
 
     private bool Advance(FactoryMembership member, WorkflowRun run, int? continued = null,
-        IReadOnlyList<WorkflowStep>? initial = null, WorkflowRun? original = null, PendingWork? pending = null)
+        IReadOnlyList<WorkflowStep>? initial = null, WorkflowRun? original = null, PendingWork? pending = null,
+        WorkflowOrigin? origin = null)
     {
         if (run.Schedule is { } loop && loop.Id != run.Id) original ??= store.Get(loop.Id);
         var plan = initial ?? (original ?? run).Definition.Plan();
@@ -384,6 +394,7 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
                 WorkflowTaskStore.Register(connection, tx, child, emitted);
             }
             pending?.Advance(connection, tx, run.CreatedAt, run.Id);
+            origin?.Save(connection, tx, run.Id);
             if (initial is not null && run.Schedule is { } schedule) WorkflowSchedules.Save(connection, tx, schedule);
         });
         if (updated.Pauses is not null || updated.SubRuns is not null || createdRuns.Count > 0 || updated.Watched)
