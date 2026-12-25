@@ -1,0 +1,23 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — A merge that was pushed but not reported
+
+participant "Desk (sleeps)" as D
+participant "Mac" as M
+database "Target branch" as B
+D -> D : agent starts the merge
+D --> M : no heartbeat
+M -> M : hand the job back to the queue, claim it
+M -> B : commit with "Tutti-Change: 4f2c"
+M -> M : verify the commit on the remote
+D -> D : wakes, its agent goes on
+D -> B : push
+B --> D : refused, the branch moved
+D -> B : fetch
+note right : finds the mark: nothing to do
+D -> D : result dropped, the Mac has the job
+@enduml

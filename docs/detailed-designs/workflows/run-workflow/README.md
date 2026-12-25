@@ -58,6 +58,50 @@ Nothing capped what a run could use ([L2-282](../../../specs/L2.md#l2-282-limits
 
 ![Hold a run at its limit](diagrams/sequence-limits.png)
 
+## Does it hold for a night?
+
+Each part has its own tests. This one puts them together ([L2-284](../../../specs/L2.md#l2-284-a-long-run-through-faults)), in `UnattendedSoakTests`.
+
+**Result: the owner was needed 1 time instead of 7. That is 7 times fewer. The target of 10 was missed.**
+
+| Same work, same faults | Before 293 (`36dce7e`) | Now |
+| --- | --- | --- |
+| Pieces of work finished | 102 | 102 |
+| Times the owner was needed | 7 | 1 |
+| Work per intervention | 14.6 | 102 |
+
+The old code was run three times with the final script, the code of today four times. The order of the faults varied. The figures didn't.
+
+Before, the owner cancelled the hung job, released held tasks three times, started a new run for what was left twice, and signed in once. Now they only sign in.
+
+How to read this:
+
+- Each fault happens once. More faults in a night would widen the gap, fewer would narrow it. The one sign-in is a floor: with a single unavoidable intervention, 10 times fewer needs at least ten before.
+- The simulated owner looks every ten minutes, all night, and repairs several failures with one action. A real owner sleeps. This favours the old code.
+- The old code didn't merge. Its owner had 36 changes to merge by hand. That isn't counted.
+- Agents are fake and always do good work, except where the script says otherwise. This says nothing about the quality of real work.
+
+To measure the old code again, copy the test there. It uses nothing newer:
+
+```
+git worktree add ../tutti-before 36dce7e
+cp backend/tests/Tutti.Acceptance/UnattendedSoakTests.cs ../tutti-before/backend/tests/Tutti.Acceptance/
+cd ../tutti-before/backend
+TUTTI_SOAK_BASELINE=1 dotnet test tests/Tutti.Acceptance --filter UnattendedSoak --logger "console;verbosity=detailed"
+```
+
+It takes about six minutes. `TUTTI_SOAK_REPORT=<file>` writes the log while it runs.
+
+The test found five faults that the separate tests had missed:
+
+- A review checked out the newest commit of the branch. When another change was merged meanwhile, sound work was sent back. The review now checks out the commit of the work, and uses the branch only if that fails.
+- Two computers could merge the same change, and a merge whose push was never reported failed, because its next try had nothing to commit. The mark in the commit message solves both.
+- Two computers can do one job while the network is down. The ledger settles on one result later, perhaps not the one that was reviewed. The work was then done again, and in a narrow window an unreviewed change could be merged. A review now counts only for the change it was given.
+- A sign-in on another computer, or before a restart, was missing from the score. It is now read from the ledger.
+- Work that ended while the agent was signed out counted as a sign-in.
+
+![A merge that was pushed but not reported](diagrams/sequence-merge-again.png)
+
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |
@@ -66,6 +110,7 @@ Nothing capped what a run could use ([L2-282](../../../specs/L2.md#l2-282-limits
 | [L2-275](../../../specs/L2.md#l2-275-resume-a-failed-run) | [L1-032](../../../specs/L1.md#l1-032-unattended-workflows) | Failed steps get new jobs in the same run, and steps cancelled because of them run after. |
 | [L2-276](../../../specs/L2.md#l2-276-what-happens-when-a-step-fails) | [L1-032](../../../specs/L1.md#l1-032-unattended-workflows) | A failed step can be skipped or repaired instead of ending its branch. |
 | [L2-282](../../../specs/L2.md#l2-282-limits-of-a-run) | [L1-032](../../../specs/L1.md#l1-032-unattended-workflows) | A run can be limited in time, attempts and reported usage. |
+| [L2-284](../../../specs/L2.md#l2-284-a-long-run-through-faults) | [L1-032](../../../specs/L1.md#l1-032-unattended-workflows) | One long run through ten faults needs the owner once. |
 
 ## Diagrams
 

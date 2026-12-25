@@ -67,6 +67,29 @@ public class WorkspaceCheckoutTests
         Assert.Equal(published, (await workspaces.VerifyImplementationAsync(next, job.Draft.Repository, "main", null, default)).HeadCommit);
     }
 
+    // L2-278 AC5: the push went through, but the computer stopped before it could say so. The next try has nothing to commit.
+    [IntegrationFact]
+    public async Task A_merge_that_an_earlier_try_pushed_is_found_by_its_mark()
+    {
+        var repo = await GitFixture.CreateAsync();
+        var workspaces = Workspaces();
+        var job = Job(new Uri(repo.Bare).AbsoluteUri, "main");
+        var first = await workspaces.PrepareAsync(job, default);
+        File.WriteAllText(Path.Combine(first.Path!, "README.md"), "the change");
+        await GitFixture.Git(first.Path, "commit", "-am", "Merge issue 4\n\nTutti-Change: 4f2c");
+        await GitFixture.Git(first.Path, "push", "origin", "main");
+        var merged = await GitFixture.Git(first.Path, "rev-parse", "HEAD");
+        File.WriteAllText(Path.Combine(first.Path!, "README.md"), "another change");
+        await GitFixture.Git(first.Path, "commit", "-am", "Something else");
+        await GitFixture.Git(first.Path, "push", "origin", "main");
+
+        var fresh = await workspaces.PrepareAsync(job with { JobId = Guid.NewGuid() }, default);
+        Task<BranchPush> Verify(string? mark) => workspaces.VerifyImplementationAsync(fresh, job.Draft.Repository, "main", null, default, mark);
+        Assert.Equal(merged, (await Verify("Tutti-Change: 4f2c")).HeadCommit);
+        Assert.NotNull((await Verify("Tutti-Change: 9999")).Error);
+        Assert.NotNull((await Verify(null)).Error);
+    }
+
     // L2-029 AC1 with real git: a fresh clone at the requested branch.
     [IntegrationFact]
     public async Task Clones_a_branch_from_a_bare_repository()

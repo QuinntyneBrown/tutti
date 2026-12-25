@@ -570,6 +570,7 @@ public sealed class JobWorker(
                 return;
             }
             ledger.Record(new JobStarted { JobId = job.JobId, Node = nodeId });
+            var launched = time.GetUtcNow();
             redactor.Refresh();
             var tail = new OutputTail(SummaryLength);
             var dependencies = job.Draft.DependsOn.Select(store.GetJob).OfType<JobState>().ToList();
@@ -759,7 +760,7 @@ public sealed class JobWorker(
                     return;
                 }
                 agents.Worked(profile.Name);
-                if (agents.SignedInAgain(profile.Name) is { } waited) interventions.Record(InterventionKinds.SignIn, waited, note: profile.Name);
+                if (agents.SignedInAgain(profile.Name, launched) is { } waited) interventions.Record(InterventionKinds.SignIn, waited, note: profile.Name);
                 // The agent's last message is its answer; an agent without events has only its output.
                 var said = tail.ToString();
                 if (events?.Answer is { } message)
@@ -789,7 +790,8 @@ public sealed class JobWorker(
                         : new BranchPush(null, null, null);
                     if (verifyCommit && push.Error is null)
                         push = await jobWorkspaces.VerifyImplementationAsync(workspace, job.Draft.Repository,
-                            job.Draft.PushBranch ? push.Branch : target, IsWorkflow(job) ? read.Output : null, runToken);
+                            job.Draft.PushBranch ? push.Branch : target, IsWorkflow(job) ? read.Output : null, runToken,
+                            IsWorkflow(job) ? Workflows.IssueReview.MarkOf(job.Draft) : null);
                     if (push.Error is { } pushError)
                     {
                         logger.LogWarning("Job {JobId}: {Error}", job.JobId, pushError);

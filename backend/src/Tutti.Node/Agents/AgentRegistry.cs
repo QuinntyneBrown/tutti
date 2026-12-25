@@ -134,12 +134,15 @@ public sealed class AgentRegistry(IConfiguration configuration, Storage.IAppData
 
     public const string SuspendedPrefix = "tutti:suspended:";
 
-    private readonly Dictionary<string, Guid> _signedOut = [];
+    private readonly Dictionary<string, (Guid Job, DateTimeOffset At)> _signedOut = [];
 
-    /// <summary>The job whose run found this agent signed out, once, when the agent works again (L2-269 AC2).</summary>
-    public Guid? SignedInAgain(string name)
+    /// <summary>
+    /// The job whose run found this agent signed out, once, when a run that started at <paramref name="started"/> or later
+    /// worked again (L2-269 AC2). A run from before can still finish while the sign-in is gone.
+    /// </summary>
+    public Guid? SignedInAgain(string name, DateTimeOffset started)
     {
-        lock (_gate) return _signedOut.Remove(name, out var job) ? job : null;
+        lock (_gate) return _signedOut.TryGetValue(name, out var found) && started > found.At && _signedOut.Remove(name) ? found.Job : null;
     }
 
     public void AuthenticationFailed(string name, Guid jobId)
@@ -147,7 +150,7 @@ public sealed class AgentRegistry(IConfiguration configuration, Storage.IAppData
         lock (_gate)
         {
             if (StatusOf(name) is null) return;
-            _signedOut.TryAdd(name, jobId);
+            _signedOut[name] = (_signedOut.TryGetValue(name, out var known) ? known.Job : jobId, time.GetUtcNow());
             _blocked[name] = (time.GetUtcNow(), null);
             Suspend(name, "signed-out", null);
         }

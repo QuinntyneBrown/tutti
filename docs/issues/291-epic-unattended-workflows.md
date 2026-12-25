@@ -8,7 +8,9 @@ Start a long workflow, leave, and come back to finished work. Get at least 10x m
 
 ## How 10x is measured
 
-Jobs completed per owner intervention, on the same fault script, before slice 293 and after the last slice. [292](292-unattended-run-score.md) defines the count and records the baseline. [307](307-unattended-soak-test.md) reports the result. No baseline exists yet, so 10x is a target, not a forecast.
+Jobs completed per owner intervention, on the same fault script, before slice 293 and after the last slice. [292](292-unattended-run-score.md) defines the count and records the baseline. [307](307-unattended-soak-test.md) reports the result.
+
+**Measured:** 7 times fewer interventions, not 10: 1 instead of 7 for the same work and faults, in a simulation ([how](../detailed-designs/workflows/run-workflow/README.md#does-it-hold-for-a-night)). A real 24-hour run is still to be done.
 
 ## What stops long runs today
 
@@ -59,6 +61,10 @@ Found by reading the code and past run records at `484e950` (0.1.215). No workfl
 - [x] [305 — Set time and usage budgets for a run](305-run-budgets.md) — 2 days
 - [x] [306 — Keep heartbeats cheap on day-long jobs](306-constant-cost-heartbeats.md) — 2 days
 - [ ] [307 — Prove a 24-hour unattended run](307-unattended-soak-test.md) — 3 days
+
+### Found on the way
+
+- [ ] [317 — Warn before an agent's sign-in expires](317-warn-before-sign-in-expires.md) — 1 day
 
 ## Done when
 

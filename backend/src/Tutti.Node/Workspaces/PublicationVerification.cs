@@ -32,7 +32,7 @@ public sealed partial class JobWorkspaces
 
     // L2-030 AC9 and L2-113 AC7. A dry run or an agent's assertion is not remote evidence.
     public async Task<BranchPush> VerifyImplementationAsync(PreparedWorkspace workspace, JobRepository? repo,
-        string? branch, JsonElement? evidence, CancellationToken ct)
+        string? branch, JsonElement? evidence, CancellationToken ct, string? mark = null)
     {
         var path = workspace.Path!;
         var failure = new BranchPush(null, null, "Git publication failed: could not verify the implementation on the remote branch.");
@@ -40,6 +40,12 @@ public sealed partial class JobWorkspaces
         if (repo is not null)
         {
             head = await HeadAsync(path, ct);
+            // An earlier attempt pushed, and nobody heard of it: the branch itself says so.
+            var unchanged = head == workspace.BaseCommit || evidence is { ValueKind: JsonValueKind.Object } said &&
+                said.TryGetProperty("checkpoints", out var claims) && claims.ValueKind == JsonValueKind.Array &&
+                claims.EnumerateArray().Any(c => c.GetProperty("action").GetString() == "unchanged");
+            if (mark is not null && unchanged && branch is not null && await MarkedAsync(path, repo.Url, branch, mark, ct) is { } earlier)
+                return new(branch, earlier, null);
             if (head is null || workspace.BaseCommit is not { } start || head == start)
                 return failure with { Error = "Git publication failed: implementation requires a new commit." };
             if (branch is null || await GitAsync(["merge-base", "--is-ancestor", start, head], path, ct) != null ||
@@ -86,6 +92,15 @@ public sealed partial class JobWorkspaces
             return proof ?? failure;
         }
         finally { scratch?.Delete(recursive: true); }
+    }
+
+    private async Task<string?> MarkedAsync(string path, string url, string branch, string mark, CancellationToken ct)
+    {
+        // The checkout may have only its first commit, and the branch may have moved since the push.
+        await GitAsync(["fetch", "--quiet", "--no-tags", "--unshallow", "origin"], path, ct);
+        if (await GitAsync(["fetch", "--no-tags", "--", url, $"refs/heads/{branch}"], path, ct) is not null) return null;
+        var (error, lines) = await GitWithOutputAsync(["log", "--format=%H", "--fixed-strings", $"--grep={mark}", "-n", "1", "FETCH_HEAD"], path, ct);
+        return error is null && lines.LastOrDefault()?.Trim() is { } sha && CommitSha().IsMatch(sha) ? sha : null;
     }
 
     private static string Normalize(string url)

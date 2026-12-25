@@ -55,6 +55,7 @@ public sealed class WorkflowScores(NodeDatabase database, WorkflowStore runs, Le
         }
         Visit(run);
 
+        var members = new HashSet<Guid>();
         var causes = new Dictionary<string, int>();
         void Because(string cause) => causes[cause] = causes.GetValueOrDefault(cause) + 1;
         var completed = 0;
@@ -71,6 +72,7 @@ public sealed class WorkflowScores(NodeDatabase database, WorkflowStore runs, Le
                 .Concat((r.Resumes ?? []).SelectMany(x => x.Steps).Select(s => s.Was));
             foreach (var job in ids.Distinct().Select(jobs.GetJob).OfType<JobState>())
             {
+                members.Add(job.JobId);
                 if (job.Status == JobStatus.Succeeded) completed++;
                 else if (FailureCauses.Of(job) is { } cause) Because(cause);
                 worked.AddRange(jobs.RunsOf(job, now));
@@ -83,13 +85,49 @@ public sealed class WorkflowScores(NodeDatabase database, WorkflowStore runs, Le
         var elapsed = Math.Max(0, (finished ? last ?? started : now) - started);
         var busy = Union(worked, started, started + elapsed);
         var names = string.Join(',', tree.Select(r => $"'{r.Id}'")); // GUIDs of our own runs, never text from outside
-        var interventions = Count($"run_id IN ({names}) AND kind <> 'drawn-pause'");
+        var interventions = Count($"run_id IN ({names}) AND kind NOT IN ('drawn-pause', 'sign-in')")
+            + Math.Max(Count($"run_id IN ({names}) AND kind = 'sign-in'"), SignIns(members, started));
         return new(run.Id, run.Definition.Title, run.CreatedAt, finished, completed, elapsed, worked.Sum(w => w.To - w.From), elapsed - busy,
             interventions, PerIntervention(completed, interventions), Count($"run_id IN ({names}) AND kind = 'drawn-pause'"), causes,
             Convert.ToInt64(Scalar($"SELECT scored FROM workflow_runs WHERE id = '{run.Id}';")) == 0)
         {
             SleptMs = Slept(started, started + elapsed),
         };
+    }
+
+    /// <summary>
+    /// How often an agent was signed in again after a job of the run found it signed out. The ledger tells this also for
+    /// other computers and after a restart; what <see cref="Interventions"/> recorded is only what this computer saw (L2-284).
+    /// </summary>
+    private int SignIns(HashSet<Guid> members, long since)
+    {
+        using var connection = database.Open();
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = """
+            SELECT job_id, type, json_extract(body, '$.node') || ' ' || json_extract(body, '$.run.agent'), hlc,
+              (SELECT MAX(s.hlc) FROM ledger_events s WHERE s.job_id = e.job_id AND s.type = 'JobStarted' AND s.hlc < e.hlc) FROM ledger_events e
+            WHERE json_extract(body, '$.run.agent') IS NOT NULL AND hlc >= $since
+              AND (type = 'JobRequeued' AND json_extract(body, '$.reason') = 'sign-in' OR type = 'JobCompleted' AND json_extract(body, '$.outcome') = 'succeeded')
+            ORDER BY hlc;
+            """;
+        cmd.Parameters.AddWithValue("$since", HybridTimestamp.Pack(since, 0));
+        using var reader = cmd.ExecuteReader();
+        // By computer and agent: whether this run was the first to find out, and when an agent was refused last.
+        var signedOut = new Dictionary<string, (bool Ours, long At)>();
+        var count = 0;
+        while (reader.Read())
+        {
+            var who = reader.GetString(2);
+            if (reader.GetString(1) == nameof(JobRequeued))
+                signedOut[who] = (signedOut.TryGetValue(who, out var known) ? known.Ours : members.Contains(Guid.Parse(reader.GetString(0))), reader.GetInt64(3));
+            // An agent that was already at work can finish while the sign-in is gone.
+            else if (signedOut.TryGetValue(who, out var refused) && !reader.IsDBNull(4) && reader.GetInt64(4) > refused.At)
+            {
+                signedOut.Remove(who);
+                if (refused.Ours) count++;
+            }
+        }
+        return count;
     }
 
     /// <summary>How much of the window this computer slept through.</summary>

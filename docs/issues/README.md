@@ -401,3 +401,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 314 | [Give chosen jobs a named sign-in](314-named-sign-ins-for-jobs.md) | Slice | Open |
 | 315 | [Connect tool servers to chosen jobs](315-tool-servers-for-jobs.md) | Slice | Open |
 | 316 | [Share workflows for the 21 photographer journeys](316-studio-journey-templates.md) | Slice | Open |
+| 317 | [Warn before an agent's sign-in expires](317-warn-before-sign-in-expires.md) | Slice | Open |

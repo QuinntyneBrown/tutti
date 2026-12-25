@@ -90,6 +90,47 @@ public sealed class WorkflowScoreTests
         Assert.Equal(1, total["interventions"]!.GetValue<int>());
     }
 
+    // L2-284 AC5: what a computer remembers in memory isn't enough.
+    [Fact]
+    public async Task A_sign_in_counts_after_a_restart_too()
+    {
+        var data = TestNode.NewDataDirectory();
+        Guid run;
+        await using (var node = await WorkingNode.StartAsync(data, agents: "codex"))
+        {
+            node.Agent.Script = Answers(null, 1, "Error: not logged in");
+            run = await node.RunAsync(Card(1), Card(2, 1));
+            await node.EventuallyAsync(() => node.Agents.StatusOf("codex") is { Reason: "signed-out" });
+        }
+        await using var next = await WorkingNode.StartAsync(data, agents: "codex");
+        await next.UntilAsync(run, "Succeeded", TimeSpan.FromSeconds(1));
+        Assert.Equal(1, (await next.GetAsync($"{Url}/{run}/score"))["interventions"]!.GetValue<int>());
+    }
+
+    // L2-284 AC5: an agent that was already at work finishes, though the sign-in is gone by then.
+    [Fact]
+    public async Task Work_that_ends_while_the_agent_is_signed_out_is_no_sign_in()
+    {
+        await using var node = await WorkingNode.StartAsync(agents: "codex");
+        await node.SetAsync(new { slots = 2 });
+        var (working, signedIn) = (new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously), false);
+        node.Agent.Script = async (request, token) =>
+        {
+            var early = string.Join('\n', request.Arguments).Contains("Step 1.");
+            if (early) await working.Task.WaitAsync(token);
+            return await (early || Volatile.Read(ref signedIn) ? Answers("TUTTI_OK\ndone") : Answers(null, 1, "Error: not logged in"))(request, token);
+        };
+        var run = await node.RunAsync(Card(1), Card(2));
+        await node.EventuallyAsync(() => node.Agents.StatusOf("codex") is { Reason: "signed-out" } && node.Agent.Runs.Count >= 2);
+        working.SetResult();
+        await node.EventuallyAsync(async () => (await node.JobAsync(run, 1)).Status == JobStatus.Succeeded);
+        await node.EventuallyAsync(() => node.Agent.Runs.Count >= 3, TimeSpan.FromMinutes(1)); // it was checked, and refused again
+        await node.EventuallyAsync(() => node.Agents.StatusOf("codex") is { Reason: "signed-out" });
+        Volatile.Write(ref signedIn, true);
+        await node.UntilAsync(run, "Succeeded", TimeSpan.FromMinutes(1));
+        Assert.Equal(1, (await node.GetAsync($"{Url}/{run}/score"))["interventions"]!.GetValue<int>());
+    }
+
     // AC4: a run from before interventions were recorded says so.
     [Fact]
     public async Task A_run_from_before_this_version_is_marked_estimated()

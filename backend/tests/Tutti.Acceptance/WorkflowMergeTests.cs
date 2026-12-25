@@ -63,6 +63,7 @@ public sealed partial class WorkflowTests
         Assert.Equal(("Merge Issue 4", JobKind.Implement, "main"), (merge.Draft.Title, merge.Draft.Kind, merge.Draft.Repository!.Ref));
         Assert.Contains(Change, merge.Draft.Prompt);
         Assert.Contains("only when every check passed", merge.Draft.Prompt);
+        Assert.Contains($"\nMark: Tutti-Change: {Latest(await ReadRun(owner, run), 4, "work")}\n", merge.Draft.Prompt);
         Assert.Equal(["agent:codex", "tool:git", "git:publish"], merge.Draft.RequiredCapabilities);
         Assert.Contains("checkpoints", merge.Draft.Output!.Schema!.Value.ToString());
 
@@ -137,6 +138,81 @@ public sealed partial class WorkflowTests
             Assert.Equal((Merged, "integrated"), (steps[2]["check"]!["commit"]!.ToString(), steps[2]["check"]!["outcome"]!.ToString()));
         }
         finally { dir.Delete(true); }
+    }
+
+    // L2-284 AC4: another merge moves the branch between the work and its review.
+    [Fact]
+    public async Task A_review_checks_out_the_commit_it_is_about()
+    {
+        await using var node = new TestNode().JoinFactory(Factory);
+        var owner = await node.CreateSessionClientAsync();
+        var service = node.Services.GetRequiredService<WorkflowService>();
+        var store = node.Services.GetRequiredService<LedgerStore>();
+        var run = await Start(owner, MergingPlan());
+        Succeed(node, JobId(run, 1), Graph((4, [])));
+        service.Tick();
+        Submit(node, Latest(await ReadRun(owner, run), 4, "work"));
+        service.Tick();
+        var review = Latest(await ReadRun(owner, run), 4, "review");
+        Assert.Equal(BaseCommit, store.GetJob(review)!.Draft.Repository!.Ref);
+        // The commit was never pushed, for example.
+        End(node, review, JobOutcome.Failed, "Checkout failed.", FailureCauses.Checkout);
+        service.Tick();
+        Assert.Equal("main", store.GetJob(Latest(await ReadRun(owner, run), 4, "review"))!.Draft.Repository!.Ref);
+    }
+
+    /// <summary>A peer that was out of reach claimed the job before this computer did, and its result arrives now.</summary>
+    private static void EarlierResult(TestNode node, Guid id, string change)
+    {
+        var store = node.Services.GetRequiredService<LedgerStore>();
+        var (peer, at) = (Guid.NewGuid(), store.EventsFor(id).OfType<JobClaimed>().First().Timestamp - 10);
+        store.AppendAll([
+            new JobClaimed { JobId = id, Node = peer, Origin = peer, Sequence = 1, Timestamp = at },
+            new JobStarted { JobId = id, Node = peer, Origin = peer, Sequence = 2, Timestamp = at + 1 },
+            new JobCompleted
+            {
+                JobId = id, Node = peer, Origin = peer, Sequence = 3, Timestamp = at + 2, Outcome = JobOutcome.Succeeded, ExitCode = 0,
+                Output = JsonSerializer.SerializeToElement(new { commit = BaseCommit, summary = "Implemented addition.", checks = "node --test passed 12 cases", change }),
+                Artifacts = [Tutti.Node.Jobs.ArtifactInfo.Describe(Guid.NewGuid(), "work.patch", System.Text.Encoding.UTF8.GetBytes(change))],
+            }]);
+    }
+
+    // L2-284 AC4
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_change_that_replaced_the_reviewed_one_is_reviewed_before_it_is_merged(bool whileReviewed)
+    {
+        await using var node = new TestNode().JoinFactory(Factory);
+        var owner = await node.CreateSessionClientAsync();
+        var service = node.Services.GetRequiredService<WorkflowService>();
+        var store = node.Services.GetRequiredService<LedgerStore>();
+        var run = await Start(owner, MergingPlan());
+        Succeed(node, JobId(run, 1), Graph((3, []), (4, [])));
+        service.Tick();
+        await Accept(owner, node, run, 3); // its merge goes first
+        var work = Latest(await ReadRun(owner, run), 4, "work");
+        Submit(node, work);
+        service.Tick();
+        const string other = "export const add = (a, b) => b + a;\n";
+        var first = Latest(await ReadRun(owner, run), 4, "review");
+        if (whileReviewed) EarlierResult(node, work, other);
+        Succeed(node, first, Verdict());
+        service.Tick();
+        if (!whileReviewed) EarlierResult(node, work, other);
+        Merge(node, Latest(await ReadRun(owner, run), 3, "integrate"), Merged);
+        service.Tick();
+        service.Tick();
+        var now = await ReadRun(owner, run);
+        Assert.Single(Steps(now, "integrate"));
+        var second = Latest(now, 4, "review");
+        Assert.NotEqual(first, second);
+        Assert.Contains(other, store.GetJob(second)!.Draft.Prompt);
+        Assert.Single(Steps(now, "work").Where(t => t["id"]!.GetValue<int>() == 4));
+        Succeed(node, second, Verdict());
+        service.Tick();
+        service.Tick();
+        Assert.Contains(other, store.GetJob(Latest(await ReadRun(owner, run), 4, "integrate"))!.Draft.Prompt);
     }
 
     // AC2: two runs, one branch
