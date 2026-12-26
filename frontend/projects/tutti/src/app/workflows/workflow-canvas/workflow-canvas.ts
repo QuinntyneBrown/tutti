@@ -51,7 +51,7 @@ function path(from: WorkflowCard, end: Point): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'workflow-canvas',
-    '(keydown.escape)': 'cancel()',
+    '(keydown.escape)': 'escape($event)',
     '(dragover)': 'dragOver($event)',
     '(drop)': 'drop($event)',
   },
@@ -130,6 +130,13 @@ export class WorkflowCanvas {
       pos < scroll + 20 || pos + size > scroll + span - 20 ? pos + (size - span) / 2 : scroll;
     host.scrollLeft = offset(card.x, CARD_WIDTH, host.scrollLeft, host.clientWidth);
     host.scrollTop = offset(card.y, CARD_HEIGHT, host.scrollTop, host.clientHeight);
+  }
+
+  /** Uses up Escape only when there is something to cancel (L2-292 AC4). */
+  protected escape(event: Event): void {
+    if (!this.from() && !this.gesture) return;
+    event.preventDefault();
+    this.cancel();
   }
 
   cancel(): void {

@@ -34,6 +34,7 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 | [Segmented control](components/segmented-control.html) | One-of-few choice: kind, priority, attempts, slots | text, mono | hover, focus, selected, disabled |
 | [Theme toggle](components/theme-toggle.html) | Sun/moon icon button that switches dark and light | dark, light | hover, focus |
 | [Full screen toggle](components/full-screen-toggle.html) | Header icon button that enters and leaves full screen | off, on | hover, focus |
+| [Maximizable](components/maximizable.html) | A panel that can cover the window and return to its place | in place, maximized | off, on |
 | [Link](components/link.html) | Inline links and text actions | inline, external, text action | hover, focus |
 | [Menu](components/menu.html) | A list of actions behind a button | icons, shortcut, divider, danger item | hover, disabled, open |
 

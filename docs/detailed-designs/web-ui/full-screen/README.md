@@ -6,7 +6,9 @@
 
 The browser also has its own full screen, usually F11. The page is not told about it, so the button does not reflect it.
 
-Status: implemented (issue 289).
+One panel can also be maximized: the workflow graph covers the window and, where the browser supports it, goes full screen ([issue 318](../../../issues/318-maximize-workflow-graph.md)).
+
+Status: implemented (issues 289 and 318).
 
 ## Description
 
@@ -20,11 +22,27 @@ The capability test is used rather than a width test, so a narrow desktop window
 
 **Testing.** Unit tests stub `matchMedia`, `fullscreenEnabled` and `requestFullscreen`. Playwright covers the button by keyboard and pointer, leaving by `document.exitFullscreen()` as Escape does, refusal, a touch context with no button, and axe at 320 px and desktop in both themes. Leaving with the real Escape key is checked by hand, because headless browsers do not reserve it.
 
+### Maximize one panel
+
+`maximizable/` (`section[tuttiMaximizable]`, exported as `tuttiMaximizable`) wraps the workflow graph ([L2-292](../../../specs/L2.md#l2-292-maximize-the-workflow-graph)).
+
+- **Covering the window.** `maximized` is a signal. While it is true the host is `position: fixed` over the page, on the overlay layer. The element is not moved or copied, so its cards, focus and drafts are kept.
+- **Why not full screen on the element itself.** The browser then shows only that element. The workflow picker, other dialogs and toasts would be invisible, and phones would get nothing. So the browser's full screen is still asked for on the document.
+- **Entering.** `FullScreenService.enter()` resolves to whether this call started full screen. A refusal is silent, because the graph already covers the window.
+- **Leaving.** The panel leaves full screen only if it started it. When `active` goes from true to false, for example with Escape, the panel is restored. If the graph is restored or destroyed while the request is still open, full screen ends as soon as it starts.
+- **Escape.** Without the browser's full screen the panel hears Escape itself. It does nothing when a dialog is open or the key was already used, as `WorkflowCanvas` does when it cancels a connection.
+- **Focus and scrolling.** While maximized the host is a modal dialog that keeps Tab inside with the dialogs' `trapTab`. The page behind doesn't scroll, and its scroll position returns afterwards.
+
+`WorkflowPage` puts the button in the graph's bar. While the graph is maximized the page hides the shared parameters, shows its messages inside the graph and doesn't move focus to the prompt of a new step.
+
+![Maximize and restore the workflow graph](diagrams/sequence-maximize.png)
+
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |
 |-------|--------------|-------------|
 | `L2-267` | `L1-031` | On a computer whose browser supports it, every app header shall have a **Full screen** button beside the theme toggle, which enters and leaves full screen for the whole app, in a browser tab and in the installed app. |
+| `L2-292` | `L1-026` | On the page of a workflow run and in the workflow editor, the owner can make the graph fill the whole screen. |
 
 ## Diagrams
 

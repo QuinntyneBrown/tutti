@@ -12,6 +12,7 @@ export * from './lib/theme/theme.service';
 export * from './lib/theme-toggle/theme-toggle';
 export * from './lib/full-screen/full-screen.service';
 export * from './lib/full-screen-toggle/full-screen-toggle';
+export * from './lib/maximizable/maximizable';
 export * from './lib/public-actions';
 export * from './lib/public-forms';
 export * from './lib/public-feedback';

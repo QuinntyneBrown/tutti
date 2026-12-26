@@ -1,0 +1,37 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — Maximize and restore the workflow graph
+
+actor Owner
+participant WorkflowPage as P
+participant Maximizable as M
+participant FullScreenService as S
+participant Browser as B
+Owner -> P: Maximize workflow
+P -> M: toggle()
+M -> M: maximized = true, covers the window
+M -> S: enter()
+alt supported and allowed (L2-292 AC2)
+  S -> B: documentElement.requestFullscreen()
+  B --> S: fullscreenchange
+  S --> M: true
+else phone, unsupported or refused
+  S --> M: false, no warning
+end
+alt the button (L2-292 AC3)
+  Owner -> P: Restore workflow
+  P -> M: toggle()
+  M -> S: leave(), if this panel started it
+else Escape in full screen
+  Owner -> B: Escape
+  B --> S: fullscreenchange
+  S --> M: active = false
+else Escape without full screen
+  Owner -> M: Escape, no dialog open
+end
+M -> M: maximized = false, scroll position returns
+@enduml

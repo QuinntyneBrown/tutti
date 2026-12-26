@@ -161,11 +161,11 @@
       </div>
     }
   } @else {
-    @if (stale()) {
+    @if (stale() && !graph()?.maximized()) {
       <p class="workflow__error" role="alert">Couldn’t refresh the run. Retrying…</p>
     }
     @let error = problem();
-    @if (error && !error.field && !prompting()) {
+    @if (error && !error.field && !prompting() && !graph()?.maximized()) {
       <p class="workflow__error" role="alert">{{ error.message }}</p>
     }
     @if (imported) {
@@ -342,9 +342,15 @@
       }
     }
     <div class="workflow__panel">
-      <section class="workflow__graph" aria-label="Workflow graph">
+      <section
+        tuttiMaximizable
+        class="workflow__graph"
+        [class.workflow__graph--maximized]="graph()?.maximized()"
+        aria-label="Workflow graph"
+      >
         @if (!run()) {
           <app-workflow-parameters-editor
+            class="workflow__shared"
             [shared]="true"
             [parameters]="parameters()"
             [busy]="busy()"
@@ -428,7 +434,26 @@
           } @else {
             <span class="workflow__muted">· {{ run()?.status }}</span>
           }
+          <button
+            tutti-icon-button
+            label="Maximize workflow"
+            [attr.aria-pressed]="!!graph()?.maximized()"
+            [tooltip]="graph()?.maximized() ? 'Restore workflow' : 'Maximize workflow'"
+            (click)="graph()?.toggle()"
+          >
+            <tutti-icon [name]="graph()?.maximized() ? 'minimize-2' : 'maximize-2'" />
+          </button>
         </div>
+        @if (graph()?.maximized()) {
+          @if (stale()) {
+            <p class="workflow__error workflow__error--graph" role="alert">
+              Couldn’t refresh the run. Retrying…
+            </p>
+          }
+          @if (error && !error.field && !prompting()) {
+            <p class="workflow__error workflow__error--graph" role="alert">{{ error.message }}</p>
+          }
+        }
         @if (connecting(); as from) {
           <div class="workflow__bar" role="status">
             Connect {{ from }} to another step

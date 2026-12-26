@@ -228,7 +228,7 @@
         "schedule-loop",
         "schedule-review",
         "schedule-error",
-        "schedule-busy"
+        "schedule-busy", "maximized", "maximized-running"
       ],
       "requirements": [
         "L2-090",
@@ -242,7 +242,7 @@
         "L2-096",
         "L2-097",
         "L2-098",
-        "L2-100"
+        "L2-100", "L2-292"
       ]
     },
     {

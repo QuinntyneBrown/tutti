@@ -1,0 +1,8 @@
+// Maximized, the panel covers the window: over the page, under dialogs and toasts.
+:host(.maximizable--on) {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-overlay);
+  overflow: hidden;
+  background: var(--color-bg-surface);
+}

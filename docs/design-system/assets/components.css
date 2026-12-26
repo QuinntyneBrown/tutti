@@ -1790,3 +1790,7 @@ a.clients__name:hover, button.clients__name:hover { text-decoration: underline; 
   color: var(--color-fg-muted);
 }
 .run-score__note:empty { display: none; }
+
+/* Maximizable: a panel that can cover the window (L2-292). */
+.maximizable--on { position: fixed; inset: 0; z-index: var(--z-overlay); overflow: hidden; background: var(--color-bg-surface); }
+.workflow__graph.maximizable--on .workflow-canvas { flex: 1 1 0; height: auto; min-height: 0; overscroll-behavior: contain; }

@@ -54,12 +54,43 @@ export class FullScreenService {
     }
   }
 
+  /**
+   * Enters full screen for a view that also works without it, so a refusal is silent.
+   * Resolves to whether this call started it.
+   */
+  async enter(): Promise<boolean> {
+    if (!this.availableState() || this.read()) return false;
+    this.quiet = true;
+    try {
+      await this.doc.documentElement.requestFullscreen();
+      return true;
+    } catch {
+      // `fullscreenerror` can follow the rejection.
+      this.lastRefusal = Date.now();
+      return false;
+    } finally {
+      this.quiet = false;
+    }
+  }
+
+  /** Leaves full screen, if the document is in it. Never throws. */
+  async leave(): Promise<void> {
+    if (!this.read()) return;
+    try {
+      await this.doc.exitFullscreen();
+    } catch {
+      // It already ended.
+    }
+  }
+
   private read(): boolean {
     return !!this.doc.fullscreenElement;
   }
 
+  private quiet = false;
   private lastRefusal = 0;
   private refused(): void {
+    if (this.quiet) return;
     // A refused request can both reject and fire fullscreenerror: say it once.
     const now = Date.now();
     if (now - this.lastRefusal < 500) return;

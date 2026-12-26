@@ -10,6 +10,8 @@ class FullScreenService {
   +available: Signal<boolean>
   +active: Signal<boolean>
   +toggle(): Promise<void>
+  +enter(): Promise<boolean>
+  +leave(): Promise<void>
   -sync()
   -refused()
 }
@@ -21,6 +23,14 @@ class TopBar
 class SettingsLayout
 class PageLayout
 class ToastService
+class Maximizable {
+  <<section[tuttiMaximizable]>>
+  +maximized: Signal<boolean>
+  +toggle()
+}
+class WorkflowPage
+WorkflowPage *-- Maximizable
+Maximizable --> FullScreenService
 TopBar *-- FullScreenToggle
 SettingsLayout *-- FullScreenToggle
 PageLayout *-- FullScreenToggle

@@ -23,6 +23,7 @@ import {
   FormField,
   Icon,
   IconButton,
+  Maximizable,
   PageLayout,
   Select,
   Skeleton,
@@ -136,6 +137,7 @@ type Submission = {
     FormField,
     Icon,
     IconButton,
+    Maximizable,
     PageLayout,
     Select,
     Skeleton,
@@ -196,6 +198,8 @@ export class WorkflowPage {
   protected readonly manualKind = computed(() => this.imported || this.metadata.manualKind());
   protected readonly schedule = viewChild(ScheduleFields);
   protected readonly canvas = viewChild(WorkflowCanvas);
+  /** The graph, which can cover the window (L2-292). */
+  protected readonly graph = viewChild(Maximizable);
   private readonly emailSettings = viewChild(WorkflowEmailSettings);
   protected readonly listing = this.route.routeConfig?.path === 'workflows';
   protected readonly runs = signal<(WorkflowSummary & { started: string })[]>([]);
@@ -914,6 +918,8 @@ export class WorkflowPage {
     this.select(id);
     this.move({ id, x: position?.x ?? next.x, y: position?.y ?? next.y });
     this.canvas()?.reveal(id);
+    // The prompt is behind a maximized graph.
+    if (this.graph()?.maximized()) return;
     afterNextRender(
       () => this.host.nativeElement.querySelector('textarea')?.focus({ preventScroll: true }),
       { injector: this.injector },
