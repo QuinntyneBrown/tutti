@@ -1,5 +1,6 @@
 using Tutti.Node.Jobs;
 using Tutti.Node.Ledger;
+using Tutti.Node.Seams;
 using Tutti.Node.Storage;
 using Tutti.Node.Worker;
 using Tutti.Node.Workspaces;
@@ -41,6 +42,49 @@ public class WorkspaceCheckoutTests
         await GitFixture.Git(next.Path, "push", "origin", "main");
         await GitFixture.Git(path, "remote", "set-url", "origin", Path.Combine(path, "missing"));
         Assert.Equal(head, (await Verify()).HeadCommit);
+    }
+
+    // L2-030 AC9. Git leaves read-only packs in the temporary folder, which Windows refuses to delete.
+    [IntegrationFact]
+    public async Task Verifying_a_receipt_removes_its_temporary_folder_with_read_only_packs()
+    {
+        var repo = await GitFixture.CreateAsync();
+        const string url = "https://github.com/example/read-only-packs";
+        var runner = new GitHubStandIn(GitFixture.Runner, url, new Uri(repo.Bare).AbsoluteUri);
+        var workspaces = new JobWorkspaces(new WorkspaceProvider(new AppDataPaths(Directory.CreateTempSubdirectory("tutti-data-").FullName)), runner);
+        var head = await GitFixture.Git(repo.Bare, "rev-parse", "main");
+        var evidence = System.Text.Json.JsonSerializer.SerializeToElement(new
+        {
+            checkpoints = new[] { new { repository = url, branch = "main", commit = head, action = "pushed" } },
+        });
+        var workspace = new PreparedWorkspace(Directory.CreateTempSubdirectory("tutti-work-").FullName, null);
+
+        var push = await workspaces.VerifyImplementationAsync(workspace, null, null, evidence, default);
+
+        Assert.Null(push.Error);
+        Assert.Equal(head, push.HeadCommit);
+        Assert.True(runner.SawReadOnlyPack);
+        Assert.False(Directory.Exists(runner.Scratch));
+    }
+
+    /// <summary>Runs the real git, with a local repository in place of a GitHub address and every fetch kept as a pack.</summary>
+    private sealed class GitHubStandIn(IProcessRunner inner, string url, string local) : IProcessRunner
+    {
+        public string? Scratch { get; private set; }
+        public bool SawReadOnlyPack { get; private set; }
+
+        public async Task<ProcessResult> RunAsync(ProcessSpec spec, Func<string, ValueTask> onLine, CancellationToken cancellationToken)
+        {
+            var result = await inner.RunAsync(spec with
+            {
+                Arguments = ["-c", $"url.{local}.insteadOf={url}", "-c", "fetch.unpackLimit=1", .. spec.Arguments],
+            }, onLine, cancellationToken);
+            Scratch = spec.WorkingDirectory;
+            var packs = Path.Combine(Scratch!, "objects", "pack");
+            SawReadOnlyPack |= Directory.Exists(packs) && Directory.EnumerateFiles(packs, "*.pack")
+                .Any(file => File.GetAttributes(file).HasFlag(FileAttributes.ReadOnly));
+            return result;
+        }
     }
 
     // L2-270 AC5. The first attempt published, then failed: the next one starts from the tip and needs no second commit.

@@ -91,7 +91,7 @@ public sealed partial class JobWorkspaces
             }
             return proof ?? failure;
         }
-        finally { scratch?.Delete(recursive: true); }
+        finally { if (scratch is not null) WorkspaceProvider.ForceDelete(scratch.FullName); }
     }
 
     private async Task<string?> MarkedAsync(string path, string url, string branch, string mark, CancellationToken ct)
