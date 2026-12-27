@@ -601,7 +601,7 @@ test('schedule just the steps selected for this run with the wizard', async ({ p
   await ui.button('Review').click();
   expect(schedules).toHaveLength(0);
   await ui.dialog.getByRole('button', { name: 'Schedule workflow', exact: true }).click();
-  await expect(page).toHaveURL(/\/workflows$/);
+  await expect(page).toHaveURL(/\/workflows\?tab=schedules$/);
   expect(ui.requests).toHaveLength(0);
   expect(schedules).toEqual([
     expect.objectContaining({

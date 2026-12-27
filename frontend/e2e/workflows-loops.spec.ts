@@ -57,6 +57,7 @@ async function setup(page: Page, model = false) {
     lastRunId: submitted?.id,
     stopped,
   });
+  await page.route('**/api/schedules', (route) => route.fulfill({ json: [] }));
   await page.route('**/api/workflows**', (route) => {
     if (route.request().url().endsWith('/artifacts')) return route.fulfill({ json: [] });
     const req = route.request();
@@ -72,6 +73,7 @@ async function setup(page: Page, model = false) {
     if (path.endsWith('/templates')) return route.fulfill({ json: [] });
     if (path.endsWith('/workflows') && req.method() === 'GET') return route.fulfill({ json: [] });
     if (req.method() === 'POST') submitted = req.postDataJSON();
+    if (!submitted) return route.fulfill({ status: 404 }); // Nothing has run yet.
     return route.fulfill({
       json: {
         ...submitted,
@@ -163,13 +165,15 @@ test('loop duration uses a local fallback and guards invalid input with manual m
   await expect(button(page, 'Stop loop')).toBeVisible();
   expect(api.body()!.definition.cards[1].loop?.scope).toBe('workflow');
   await page.getByRole('link', { name: 'Workflows' }).click();
-  await expect(page.getByRole('heading', { name: 'Active loops' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Schedules 1' }).click();
+  await expect(page.getByRole('row', { name: /Invoices/ })).toContainText('Every 30 minutes');
   const axe = await new AxeBuilder({ page }).analyze();
   expect(axe.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious')).toEqual(
     [],
   );
-  await button(page, 'Stop loop').click();
-  await expect(page.getByRole('heading', { name: 'Active loops' })).toHaveCount(0);
+  await button(page, 'Stop Invoices').click();
+  await button(page, 'Stop schedule').click();
+  await expect(page.getByText('Nothing is scheduled')).toBeVisible();
   expect(api.stopped()).toBe(true);
 });
 

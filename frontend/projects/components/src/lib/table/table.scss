@@ -73,3 +73,85 @@
 .table--fixed {
   table-layout: fixed;
 }
+
+.table__sub {
+  display: block;
+  font: var(--text-caption);
+  color: var(--color-fg-muted);
+}
+
+.table {
+  .table__num {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .table__end {
+    inline-size: 1%;
+    text-align: end;
+    white-space: nowrap;
+  }
+
+  .table__main {
+    min-inline-size: 12rem;
+    overflow-wrap: anywhere;
+  }
+}
+
+// Stack (MP Workflows page): nothing scrolls sideways, so a menu in a row can open over the edge.
+.table-wrap--stack {
+  overflow: visible;
+
+  @media (max-width: 47.99rem) {
+    .table,
+    .table tbody {
+      display: block;
+    }
+
+    // The heads stay for assistive technology; sorting needs a wider screen.
+    .table thead {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      visibility: hidden;
+    }
+
+    .table tbody tr {
+      position: relative;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-1) var(--space-4);
+      padding: var(--space-3) var(--space-4);
+      border-block-start: var(--border-width-hairline) solid var(--color-border-default);
+
+      &:first-child {
+        border-block-start: 0;
+      }
+
+      &:has(.table__end) {
+        padding-inline-end: calc(var(--space-12) + var(--space-8));
+      }
+    }
+
+    .table td {
+      padding: 0;
+      border: 0;
+    }
+
+    .table .table__main {
+      order: -1;
+      flex: 1 0 100%;
+      min-inline-size: 0;
+    }
+
+    .table .table__end {
+      position: absolute;
+      inset-block-start: var(--space-2);
+      inset-inline-end: var(--space-2);
+      inline-size: auto;
+    }
+  }
+}

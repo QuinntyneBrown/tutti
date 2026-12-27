@@ -1,0 +1,48 @@
+<tutti-table caption="Scheduled workflows" stack>
+  <thead>
+    <tr>
+      <th tutti-sort-header key="name" [(sort)]="sort">Workflow</th>
+      <th tutti-sort-header key="next" [(sort)]="sort">Next run</th>
+      <th scope="col">Repeats</th>
+      <th scope="col"><span class="visually-hidden">Actions</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (row of rows(); track row.id) {
+      <tr>
+        <td class="table__main">
+          @if (row.lastId; as last) {
+            <a class="schedule-table__name" [routerLink]="['/workflows', last]" title="Open the latest run">{{
+              row.name
+            }}</a>
+          } @else {
+            <span class="schedule-table__name">{{ row.name }}</span>
+          }
+          @if (row.project) {
+            <span class="table__sub">{{ row.project }}</span>
+          }
+        </td>
+        <td class="table__num schedule-table__fact">
+          <time [attr.datetime]="row.nextAt" [title]="full(row.nextAt)">{{ day(row.nextAt) }}</time>
+        </td>
+        <td class="schedule-table__fact">{{ row.every }}</td>
+        <td class="table__end">
+          <button tutti-button size="sm" [attr.aria-label]="'Stop ' + row.name" (click)="ask(row)">Stop</button>
+        </td>
+      </tr>
+    }
+  </tbody>
+</tutti-table>
+
+<tutti-dialog heading="Stop this schedule?" size="sm" [(open)]="open" [busy]="stopping()">
+  <p class="schedule-table__question">
+    “{{ asking()?.name }}” will not start again. Existing work continues.
+  </p>
+  @if (failed()) {
+    <tutti-inline-message tone="danger">Couldn’t stop the schedule. Try again.</tutti-inline-message>
+  }
+  <button tutti-button tuttiDialogFooter [disabled]="stopping()" (click)="open.set(false)">Keep schedule</button>
+  <button tutti-button variant="primary" tuttiDialogFooter [busy]="stopping()" (click)="stop()">
+    {{ stopping() ? 'Stopping…' : 'Stop schedule' }}
+  </button>
+</tutti-dialog>

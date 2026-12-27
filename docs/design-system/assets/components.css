@@ -389,7 +389,7 @@ legend { font: var(--text-label); padding: 0; margin-bottom: calc(var(--space-1)
 .sidebar__group { font: var(--text-caption); color: var(--color-fg-subtle); padding: var(--space-4) var(--space-3) var(--space-1); }
 /* Underlined tabs for sections inside a panel. */
 .tabs { display: flex; gap: var(--space-1); border-bottom: 1px solid var(--color-border-default); overflow-x: auto; scrollbar-width: none; }
-.tab { position: relative; display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--control-height-md); padding: 0 var(--space-3); border: 0; background: none; color: var(--color-fg-muted); font: var(--text-label); cursor: pointer; white-space: nowrap; }
+.tab { position: relative; display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--control-height-md); padding: 0 var(--space-3); border: 0; background: none; color: var(--color-fg-muted); font: var(--text-label); cursor: pointer; white-space: nowrap; text-decoration: none; }
 .tab::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: transparent; transition: background-color var(--duration-fast) var(--ease-standard); }
 .tab:hover, .tab[data-state="hover"] { color: var(--color-fg-default); }
 .tab[aria-selected="true"] { color: var(--color-fg-default); } .tab[aria-selected="true"]::after { background: var(--color-brand); }
@@ -1794,3 +1794,53 @@ a.clients__name:hover, button.clients__name:hover { text-decoration: underline; 
 /* Maximizable: a panel that can cover the window (L2-292). */
 .maximizable--on { position: fixed; inset: 0; z-index: var(--z-overlay); overflow: hidden; background: var(--color-bg-surface); }
 .workflow__graph.maximizable--on .workflow-canvas { flex: 1 1 0; height: auto; min-height: 0; overscroll-behavior: contain; }
+
+/* Tab count: how many items a tab holds. */
+.tab__count { color: var(--color-fg-muted); font: var(--font-weight-regular) var(--font-size-xs) / 1 var(--font-family-mono); font-variant-numeric: tabular-nums; }
+
+/* Run status (MP Workflows page): icon, colour and word, so Running and Failed never look alike. */
+.run-status { display: inline-flex; align-items: center; gap: calc(var(--space-1) * 1.5); color: var(--color-fg-muted); font: var(--font-weight-medium) var(--font-size-xs) / var(--line-height-normal) var(--font-family-sans); white-space: nowrap; }
+.run-status .icon { flex: none; width: 1rem; height: 1rem; }
+.run-status--running { color: var(--color-fg-default); }
+.run-status--running .icon { color: var(--color-brand); animation: spin 1.6s linear infinite; }
+.run-status--succeeded { color: var(--color-success-fg); }
+.run-status--failed { color: var(--color-danger-fg); }
+.run-status--paused, .run-status--needs-review, .run-status--completed-with-gaps { color: var(--color-warning-fg); }
+@media (prefers-reduced-motion: reduce) { .run-status--running .icon { animation: none; } }
+
+/* Sort header (MP Workflows page): a button in a column head, with an arrow only when sorted. */
+.sort-header { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--target-min); padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.sort-header:hover, .sort-header[data-state="hover"], th[aria-sort] .sort-header { color: var(--color-fg-default); }
+.sort-header .icon { width: var(--space-3); height: var(--space-3); }
+
+/* Table cells and the stacked table (MP Workflows page): each row is a block under 768px. */
+.table__sub { display: block; font: var(--text-caption); color: var(--color-fg-muted); }
+.table__name { color: var(--color-fg-default); font-weight: var(--font-weight-medium); text-decoration: none; }
+a.table__name:hover { text-decoration: underline; }
+.table .table__num { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--color-fg-muted); }
+.table .table__end { width: 1%; text-align: end; white-space: nowrap; }
+.table .table__main { min-width: 12rem; overflow-wrap: anywhere; }
+.table-wrap--stack { overflow: visible; }
+@media (max-width: 47.99rem) {
+  .table-wrap--stack .table, .table-wrap--stack .table tbody { display: block; }
+  .table-wrap--stack .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); visibility: hidden; }
+  .table-wrap--stack .table tbody tr { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); padding: var(--space-3) var(--space-4); border-top: 1px solid var(--color-border-default); }
+  .table-wrap--stack .table tbody tr:first-child { border-top: 0; }
+  .table-wrap--stack .table tbody tr:has(.table__end) { padding-right: calc(var(--space-12) + var(--space-8)); }
+  .table-wrap--stack .table td { padding: 0; border: 0; }
+  .table-wrap--stack .table .table__main { order: -1; flex: 1 0 100%; min-width: 0; }
+  .table-wrap--stack .table .table__end { position: absolute; top: var(--space-2); right: var(--space-2); width: auto; }
+}
+
+/* Workflows page (L2-293). */
+.workflows__head, .workflows__actions, .workflows__bar, .workflows__foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.workflows__head { justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-5); }
+.workflows__title { font: var(--text-h3); }
+.workflows__tabs { margin-bottom: var(--space-5); }
+.workflows__bar { margin-bottom: var(--space-3); }
+.workflows__search { flex: 0 1 18rem; }
+.workflows__card { border: 1px solid var(--color-border-default); border-radius: var(--radius-lg); background: var(--color-bg-surface); }
+.workflows__loading { display: grid; gap: var(--space-3); }
+.workflows__foot { justify-content: space-between; gap: var(--space-3); margin-top: var(--space-3); color: var(--color-fg-muted); font: var(--text-body-sm); }
+.workflows__error { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); color: var(--color-danger-fg); font: var(--text-body-sm); }
+@media (max-width: 36rem) { .workflows__search { flex-basis: 100%; } }

@@ -1,0 +1,45 @@
+<tutti-table caption="Workflow templates" stack>
+  <thead>
+    <tr>
+      <th tutti-sort-header key="name" [(sort)]="sort">Template</th>
+      <th tutti-sort-header key="jobs" first="desc" [(sort)]="sort">Jobs</th>
+      <th scope="col"><span class="visually-hidden">Actions</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (row of rows(); track row.id) {
+      <tr>
+        <td class="table__main">
+          <a class="template-table__name" routerLink="/workflows/new" [queryParams]="{ template: row.id }">{{
+            row.name
+          }}</a>
+          @if (row.project) {
+            <span class="table__sub">{{ row.project }}</span>
+          }
+        </td>
+        <td class="table__num template-table__fact">
+          {{ files.active() === row.id ? 'Downloading…' : jobs(row) }}
+        </td>
+        <td class="table__end">
+          <tutti-menu
+            [label]="'More actions for ' + row.name"
+            menuLabel="Template actions"
+            [items]="items()"
+            (selected)="act($event, row)"
+          />
+        </td>
+      </tr>
+    }
+  </tbody>
+</tutti-table>
+
+<tutti-dialog heading="Delete template?" size="sm" [(open)]="open" [busy]="deleting()">
+  <p class="template-table__question">“{{ asking()?.name }}” will be deleted. Its runs stay.</p>
+  @if (error()) {
+    <tutti-inline-message tone="danger">{{ error() }}</tutti-inline-message>
+  }
+  <button tutti-button tuttiDialogFooter [disabled]="deleting()" (click)="open.set(false)">Cancel</button>
+  <button tutti-button variant="danger" tuttiDialogFooter [busy]="deleting()" (click)="remove()">
+    {{ deleting() ? 'Deleting…' : 'Delete template' }}
+  </button>
+</tutti-dialog>

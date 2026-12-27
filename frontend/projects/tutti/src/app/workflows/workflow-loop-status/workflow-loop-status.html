@@ -1,16 +1,6 @@
-<div class="loop" [class.loop--listing]="listing()">
-  @if (listing()) {
-    <a class="loop__link" [routerLink]="['/workflows', schedule().lastRunId]">
-      <tutti-icon name="clock" />
-      <span class="loop__text"
-        ><strong>{{ schedule().title }}</strong
-        ><span class="loop__next">{{ summary() }}</span></span
-      >
-    </a>
-  } @else {
-    <tutti-icon name="clock" />
-    <span class="loop__text" role="status">{{ summary() }}</span>
-  }
+<div class="loop">
+  <tutti-icon name="clock" />
+  <span class="loop__text" role="status">{{ summary() }}</span>
   @if (!schedule().stopped) {
     <button tutti-button [busy]="stopping()" (click)="stop()">Stop loop</button>
   }

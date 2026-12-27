@@ -15,7 +15,7 @@ Add a loop card with a prompt and an interval. Show the browser’s interpretati
 ## Design
 
 - [Magic Patterns · Workflows](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=pJkJwdrt2zZ6zK8WGoorFB)
-- [Loop](../mocks/pages/workflows/loop.html), [Interval error](../mocks/pages/workflows/loop-invalid.html), [Active loops](../mocks/pages/workflows/loops.html), [Run](../mocks/pages/workflows/loop-active.html)
+- [Loop](../mocks/pages/workflows/loop.html), [Interval error](../mocks/pages/workflows/loop-invalid.html), [Active loops](../mocks/pages/workflows-page/schedules.html), [Run](../mocks/pages/workflows/loop-active.html)
 - [Cards](../design-system/components/card.html), [Forms](../design-system/patterns/forms.html)
 - [Detailed design](../detailed-designs/workflows/workflow-loops/README.md)
 

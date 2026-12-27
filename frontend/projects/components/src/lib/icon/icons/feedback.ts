@@ -14,11 +14,22 @@ export const FEEDBACK_ICONS = {
   // A callback waiting to try again (MP CallbackLabel, L2-074).
   clock: [{ circle: [12, 12, 10] }, { path: 'M12 6v6l4 2' }],
   pause: [{ path: 'M6 4h3v16H6zM15 4h3v16h-3z' }],
+  // Run statuses (MP Workflows page): Queued, Needs review, Cancelled.
+  hourglass: [
+    { path: 'M5 22h14' },
+    { path: 'M5 2h14' },
+    { path: 'M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22' },
+    { path: 'M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2' },
+  ],
+  'list-checks': [{ path: 'M13 5h8' }, { path: 'M13 12h8' }, { path: 'M13 19h8' }, { path: 'm3 17 2 2 4-4' }, { path: 'm3 7 2 2 4-4' }],
+  ban: [{ circle: [12, 12, 10] }, { path: 'M4.929 4.929 19.07 19.071' }],
   mail: [{ path: 'M3 5h18v14H3zM3 6l9 7 9-7' }],
   // Close and dismiss.
   x: [{ path: 'M18 6 6 18' }, { path: 'm6 6 12 12' }],
   // Output log: Jump to latest.
   'arrow-down': [{ path: 'M12 5v14' }, { path: 'm19 12-7 7-7-7' }],
+  // Sorted column, smallest first.
+  'arrow-up': [{ path: 'm5 12 7-7 7 7' }, { path: 'M12 19V5' }],
   // Menu trigger: More actions.
   ellipsis: [{ circle: [12, 12, 1] }, { circle: [19, 12, 1] }, { circle: [5, 12, 1] }],
   // Error page and empty state recovery: Try again, Reload.

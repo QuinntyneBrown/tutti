@@ -202,7 +202,7 @@ test('running a saved workflow sends exactly the steps that were saved', async (
   });
   await page.goto('/workflows/new?template=saved');
   await page.getByRole('button', { name: /^(Update|Save changes)/ }).first().click();
-  await expect(page).toHaveURL(/\/workflows$/);
+  await expect(page).toHaveURL(/\/workflows\?tab=templates$/);
   await page.goto('/workflows/new?template=saved');
   await page.getByRole('button', { name: /^Run/ }).first().click();
   const dialog = page.getByRole('dialog');

@@ -241,12 +241,12 @@ test('paused run remains actionable beside a failure and recovers from email and
   api.run.pauses![0].email = 'Missing';
   const ui = api.ui;
   await page.goto('/workflows');
-  const item = page.getByRole('link', { name: /Staging release/ });
+  const item = page.getByRole('row', { name: /Staging release/ });
   await expect(item).toContainText('Failed');
   await expect(item).not.toContainText('Paused');
   api.run.pauses![0].status = 'Paused';
   await expect(item).toContainText('Paused', { timeout: 6500 });
-  await item.click();
+  await item.getByRole('link').click();
   await expect(ui.action()).toContainText('Email isn’t set up');
   api.fault = 'settings';
   await ui.configure();

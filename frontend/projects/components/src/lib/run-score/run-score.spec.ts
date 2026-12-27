@@ -45,6 +45,12 @@ describe('RunScore', () => {
     expect(el.textContent).not.toContain('Elapsed');
   });
 
+  it('says so when the node leaves the figure out', async () => {
+    const { el } = await render({ runs: 7, figures: { ...figures, jobsPerIntervention: undefined } });
+    expect(el.textContent).toContain('No interventions');
+    expect(el.textContent).not.toContain('undefined');
+  });
+
   it('offers another try when it fails to load', async () => {
     const { fixture, el } = await render({ failed: true });
     let retried = 0;

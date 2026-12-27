@@ -1,0 +1,16 @@
+.template-table__name {
+  color: var(--color-fg-default);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+}
+.template-table__name:hover {
+  text-decoration: underline;
+}
+.template-table__fact {
+  color: var(--color-fg-muted);
+}
+.template-table__question {
+  margin-block-end: var(--space-3);
+  color: var(--color-fg-muted);
+  overflow-wrap: anywhere;
+}

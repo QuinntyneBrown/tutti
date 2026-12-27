@@ -86,9 +86,15 @@ async function setup(page: Page, empty = false) {
   return writes;
 }
 
-async function download(page: Page, name: string) {
+/** Opens the menu of the template and focuses Download. */
+async function templateMenu(page: Page, title = 'Invoice export') {
+  await button(page, 'More actions for ' + title).press('Enter');
+  await expect(page.getByRole('menuitem', { name: 'Download' })).toBeFocused();
+}
+async function download(page: Page, name: string, template = false) {
   const control = button(page, name);
-  await control.focus();
+  if (template) await templateMenu(page);
+  else await control.focus();
   const pending = page.waitForEvent('download', { timeout: 5000 });
   await page.keyboard.press('Enter');
   const result = await pending;
@@ -105,11 +111,10 @@ test('keyboard downloads a template and the original workflow behind a run witho
   const writes = await setup(page);
   await page.route(base + '/templates/example/download', (r) => attachment(r));
   await page.route(base + '/repeat/download', (r) => attachment(r));
-  await page.goto('/workflows');
-  const label = 'Download template Invoice export';
-  await expect(button(page, label)).toBeVisible();
-  expect(await download(page, label)).toEqual(file(definition));
-  await expect(page).toHaveURL(/\/workflows$/);
+  await page.goto('/workflows?tab=templates');
+  const label = 'More actions for Invoice export';
+  expect(await download(page, label, true)).toEqual(file(definition));
+  await expect(page).toHaveURL(/\/workflows\?tab=templates$/);
   await page.goto('/workflows/repeat');
   await expect(field(page, 'Prompt')).toHaveValue('Launch-specific value');
   expect(await download(page, 'Download workflow')).toEqual(file(definition));
@@ -130,16 +135,17 @@ test('a template download can fail and retry without navigating or deleting the 
     await wait;
     return r.fulfill({ status: 503 });
   });
-  await page.goto('/workflows');
-  const name = 'Download template Invoice export';
-  await button(page, name).click({ timeout: 4000 });
-  await expect(button(page, 'Downloading template Invoice export')).toBeDisabled();
+  await page.goto('/workflows?tab=templates');
+  const name = 'More actions for Invoice export';
+  await templateMenu(page);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('row', { name: /Invoice export/ })).toContainText('Downloading…');
   fail = false;
   resume();
   await expect(page.getByRole('alert')).toContainText('Couldn’t download the workflow');
-  expect(await download(page, name)).toEqual(file(definition));
+  expect(await download(page, name, true)).toEqual(file(definition));
   await expect(page.getByRole('alert')).toHaveCount(0);
-  await expect(button(page, 'Delete template Invoice export')).toBeEnabled();
+  await expect(page.getByRole('row', { name: /Invoice export/ })).toBeVisible();
   expect(writes).toEqual([]);
 });
 
@@ -201,7 +207,7 @@ test('upload opens a private editable draft and saving creates a separate templa
   expect(writes).toEqual([]);
   await field(page, 'Prompt').fill('Updated {{project}}');
   await button(page, 'Save as template').click();
-  await expect(page).toHaveURL(/\/workflows$/);
+  await expect(page).toHaveURL(/\/workflows\?tab=templates$/);
   expect(uploads).toBe(1);
   expect(writes).toHaveLength(1);
   expect(writes[0].id).not.toBe('example');
@@ -325,7 +331,7 @@ for (const theme of ['light', 'dark'] as const) {
       try {
         const writes = await setup(page);
         await page.route(base + '/upload', (r) => r.fulfill({ json: definition }));
-        await page.goto('/workflows');
+        await page.goto('/workflows?tab=templates');
         const layouts = async () => {
           for (const width of [320, 390, 768, 1280]) {
             await page.setViewportSize({ width, height: 850 });
@@ -333,7 +339,7 @@ for (const theme of ['light', 'dark'] as const) {
               await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
             ).toBe(true);
             for (const control of await page
-              .locator('.workflow__actions button,.templates__files button')
+              .locator('.workflow__actions button,.workflows__actions button,.table__end button')
               .all()) {
               const rect = await control.boundingBox();
               expect(rect!.x).toBeGreaterThanOrEqual(0);
@@ -341,11 +347,11 @@ for (const theme of ['light', 'dark'] as const) {
             }
           }
           const results = await new AxeBuilder({ page })
-            .include('.workflow__head,.templates,.workflow__review')
+            .include('.workflow__head,.workflows__head,.table-wrap,.workflow__review')
             .analyze();
           expect(results.violations).toEqual([]);
         };
-        await expect(button(page, 'Download template Invoice export')).toBeVisible();
+        await expect(button(page, 'More actions for Invoice export')).toBeVisible();
         await layouts();
         await page.setViewportSize({ width: 320, height: 800 });
         const chooser = page.waitForEvent('filechooser');
@@ -372,7 +378,7 @@ test('Software Development fits on two lines beside the template actions at 320 
       json: [{ id: 'software', title: 'Software Development', count: 12, revision: 1 }],
     }),
   );
-  await page.goto('/workflows');
+  await page.goto('/workflows?tab=templates');
   const name = page.getByText('Software Development', { exact: true });
   await expect(name).toBeVisible();
   expect(
@@ -382,7 +388,7 @@ test('Software Development fits on two lines beside the template actions at 320 
       return range.getClientRects().length;
     }),
   ).toBeLessThanOrEqual(2);
-  await expect(button(page, 'Download template Software Development')).toBeVisible();
+  await expect(button(page, 'More actions for Software Development')).toBeVisible();
 });
 
 test('resizing the Family Day Planning draft keeps the selected card inside the canvas', async ({

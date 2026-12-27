@@ -100,7 +100,8 @@ test('weekly workflow reviews parameter values before scheduling on Monday', asy
   await dialog.getByRole('textbox', { name: 'topic' }).fill('Invoices');
   expect(posts).toHaveLength(0);
   await dialog.getByRole('button', { name: 'Schedule workflow' }).click();
-  await expect(page).toHaveURL(/\/workflows$/);
+  await expect(page).toHaveURL(/\/workflows\?tab=schedules$/);
+  await expect(page.getByRole('row', { name: /Invoice export/ })).toContainText('Weekly on Monday');
   expect(posts).toEqual([
     {
       weeklyZone: 'America/Toronto',
@@ -112,40 +113,35 @@ test('weekly workflow reviews parameter values before scheduling on Monday', asy
     },
   ]);
 });
-for (const [route, width] of [
-  ['jobs', 320],
-  ['workflows', 1280],
-] as const) {
-  test('manage schedules from ' + route, async ({ page }) => {
-    await page.setViewportSize({ width, height: 760 });
-    const { deletes } = await setup(page);
-    await page.goto('/' + route);
-    const open = button(page, 'Schedules');
-    await expect(open).toBeVisible({ timeout: 3000 });
-    await open.click();
-    await expect(page.getByRole('link', { name: 'View latest run' })).toHaveAttribute(
-      'href',
-      '/workflows/previous',
-    );
-    await button(page, 'Stop').click();
-    await expect(page.getByText(/Existing work will continue/)).toBeVisible();
-    expect(deletes).toHaveLength(0);
-    expect(
-      await page.locator('[role=dialog]').evaluate((el) => el.scrollWidth <= el.clientWidth),
-    ).toBe(true);
-    const audit = await new AxeBuilder({ page }).include('[role=dialog]').analyze();
-    expect(
-      audit.violations.filter((v) => ['serious', 'critical'].includes(v.impact ?? '')),
-    ).toEqual([]);
-    await button(page, 'Stop schedule').click();
-    await expect(page.getByRole('alert')).toContainText('Couldn’t stop');
-    await button(page, 'Stop schedule').click();
-    await expect(page.getByText(/No upcoming schedules/)).toBeVisible();
-    expect(deletes[1]).toMatch(/\/api\/schedules\/monthly$/);
-    await page.keyboard.press('Escape');
-    await expect(open).toBeFocused();
-  });
-}
+test('manage schedules from jobs', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  const { deletes } = await setup(page);
+  await page.goto('/jobs');
+  const open = button(page, 'Schedules');
+  await expect(open).toBeVisible({ timeout: 3000 });
+  await open.click();
+  await expect(page.getByRole('link', { name: 'View latest run' })).toHaveAttribute(
+    'href',
+    '/workflows/previous',
+  );
+  await button(page, 'Stop').click();
+  await expect(page.getByText(/Existing work will continue/)).toBeVisible();
+  expect(deletes).toHaveLength(0);
+  expect(
+    await page.locator('[role=dialog]').evaluate((el) => el.scrollWidth <= el.clientWidth),
+  ).toBe(true);
+  const audit = await new AxeBuilder({ page }).include('[role=dialog]').analyze();
+  expect(
+    audit.violations.filter((v) => ['serious', 'critical'].includes(v.impact ?? '')),
+  ).toEqual([]);
+  await button(page, 'Stop schedule').click();
+  await expect(page.getByRole('alert')).toContainText('Couldn’t stop');
+  await button(page, 'Stop schedule').click();
+  await expect(page.getByText(/No upcoming schedules/)).toBeVisible();
+  expect(deletes[1]).toMatch(/\/api\/schedules\/monthly$/);
+  await page.keyboard.press('Escape');
+  await expect(open).toBeFocused();
+});
 
 test('phone rejects missing daylight-saving time and keeps the draft', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });

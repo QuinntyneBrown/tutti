@@ -23,7 +23,8 @@ export const routes: Routes = [
     path: 'workflows',
     title: 'Workflows · Tutti',
     canActivate: [memberGuard],
-    loadComponent: workflows,
+    loadComponent: () =>
+      import('./workflows/workflows-page/workflows-page').then((m) => m.WorkflowsPage),
   },
   {
     path: 'workflows/new',

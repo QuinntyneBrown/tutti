@@ -100,6 +100,7 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 | Component | What it is | Variants | States |
 |---|---|---|---|
 | [Table](components/table.html) | Rows of facts with quiet heads and 1px lines | default, numeric | hover, selected |
+| [Sort header](components/sort-header.html) | A column head that sorts its table | default, hover, focus, ascending, descending | — |
 | [Streaming table](components/streaming-table.html) | Streaming telemetry rows around unchanged Table | live, paused, filtered, column order, datum detail | nominal, warning, critical, stale, missing |
 | [Latest values and autoflow](components/latest-values.html) | Single/grouped latest-value tables and flowing columns | LatestTable, LatestTableSet, AutoflowView | nominal, warning, critical, stale, missing |
 | [Live plots](components/plots.html) | Single, overlaid and stacked live plots with legends and shared cursor | PlotView, PlotLegend, StackedPlotView | live, paused, zoomed, cursor, gaps, limits, empty |
@@ -112,6 +113,7 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 | [Kind tag](components/kind-tag.html) | The job's kind as a quiet mono tag | spec, design, implement, test, review, custom | — |
 | [Priority tag](components/priority-tag.html) | High or Low priority; hidden for normal | high, low | — |
 | [Status label](components/status-label.html) | A job's status in toned words | blocked, queued, running, succeeded, failed, cancelled, cancelling | — |
+| [Run status](components/run-status.html) | A workflow run's status as an icon, a colour and a word | queued, running, paused, needs review, succeeded, completed with gaps, failed, cancelled | — |
 | [Steps](components/steps.html) | Numbered steps for a task done once, with a note | with or without a note | — |
 | [Status track](components/status-track.html) | Four segments: Blocked, Queued, Running, Done | blocked, queued, running, succeeded, failed, cancelled; with or without dependencies | running sheen |
 | [Status dot](components/status-dot.html) | A computer's state as a 10px dot | running, idle, paused, offline, incompatible | — |

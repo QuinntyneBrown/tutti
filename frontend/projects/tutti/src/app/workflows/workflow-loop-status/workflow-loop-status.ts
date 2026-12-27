@@ -10,7 +10,6 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
 import { Button, Icon } from '@tutti/components';
 import { cadence } from '../interval';
 import { loopsUrl, type WorkflowSchedule } from '../workflow';
@@ -22,13 +21,12 @@ const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle
   templateUrl: './workflow-loop-status.html',
   styleUrl: './workflow-loop-status.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Button, Icon, RouterLink],
+  imports: [Button, Icon],
 })
 export class WorkflowLoopStatus {
   private readonly http = inject(HttpClient);
   private readonly destroy = inject(DestroyRef);
   readonly schedule = input.required<WorkflowSchedule>();
-  readonly listing = input(false);
   readonly stopped = output<void>();
   protected readonly stopping = signal(false);
   protected readonly error = signal(false);

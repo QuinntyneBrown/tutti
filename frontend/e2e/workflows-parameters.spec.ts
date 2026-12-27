@@ -110,7 +110,7 @@ test('parameter editors insert into the selected prompt and save only reusable d
   await button(page, 'Insert project').click();
   await expect(prompt).toHaveValue('{{project}}');
   await button(page, 'Save as template').click();
-  await expect(page).toHaveURL(/\/workflows$/);
+  await expect(page).toHaveURL(/\/workflows\?tab=templates$/);
   expect(api.requests).toHaveLength(1);
   expect(api.requests[0]).toMatchObject({
     revision: 0,
@@ -216,7 +216,7 @@ test('parameter dialog groups defaults, previews prompts and cancels safely with
   await expect(field(page, 'Prompt')).toHaveValue(example.cards[0].prompt);
   expect(api.requests).toEqual([]);
   await button(page, 'Update template').click();
-  await expect(page).toHaveURL(/\/workflows$/);
+  await expect(page).toHaveURL(/\/workflows\?tab=templates$/);
   expect(api.requests).toHaveLength(1);
   expect(api.requests[0]).toMatchObject({
     id: 'example',
@@ -397,7 +397,7 @@ test('parameter renames keep matching references in sync across jobs without cro
   await local.locator('summary').click();
   await field(local, 'Name').fill('file');
   await button(page, 'Update template').click();
-  await expect(page).toHaveURL(/\/workflows$/);
+  await expect(page).toHaveURL(/\/workflows\?tab=templates$/);
   expect(api.requests[0].definition).toMatchObject({
     parameters: [{ name: 'format', defaultValue: 'Invoices' }],
     cards: [

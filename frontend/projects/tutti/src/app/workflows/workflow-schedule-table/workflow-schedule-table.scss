@@ -1,0 +1,16 @@
+.schedule-table__name {
+  color: var(--color-fg-default);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+}
+a.schedule-table__name:hover {
+  text-decoration: underline;
+}
+.schedule-table__fact {
+  color: var(--color-fg-muted);
+}
+.schedule-table__question {
+  margin-block-end: var(--space-3);
+  color: var(--color-fg-muted);
+  overflow-wrap: anywhere;
+}

@@ -1,0 +1,65 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML class structure — Workflows page
+
+class WorkflowsPage {
+  -view: Signal<View>
+  -failed: Signal<Set>
+  +set(change)
+  +open(tab)
+  +clear()
+  -poll()
+}
+class View {
+  tab
+  search
+  project
+  show
+  sort: Sort
+  page
+}
+class WorkflowRunTable {
+  +rows: RunRow[]
+  +sort: Sort
+}
+class WorkflowTemplateTable {
+  +rows: TemplateRow[]
+  +sort: Sort
+  +deleted(id)
+  +stale()
+}
+class WorkflowScheduleTable {
+  +rows: ScheduleRow[]
+  +sort: Sort
+  +stopped(id)
+}
+class Named {
+  name
+  project
+}
+class RunRow {
+  status
+  needsYou
+}
+class TemplateRow
+class ScheduleRow {
+  loop
+  nextAt
+  every
+  lastId
+}
+Named <|-- RunRow
+Named <|-- TemplateRow
+Named <|-- ScheduleRow
+WorkflowsPage *-- View
+WorkflowsPage *-- WorkflowRunTable
+WorkflowsPage *-- WorkflowTemplateTable
+WorkflowsPage *-- WorkflowScheduleTable
+WorkflowRunTable ..> RunRow
+WorkflowTemplateTable ..> TemplateRow
+WorkflowScheduleTable ..> ScheduleRow
+@enduml

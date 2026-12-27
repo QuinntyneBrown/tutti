@@ -44,3 +44,9 @@
     background-color: var(--color-brand);
   }
 }
+
+.tab__count {
+  color: var(--color-fg-muted);
+  font: var(--font-weight-regular) var(--font-size-xs) / 1 var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
+}

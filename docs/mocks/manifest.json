@@ -142,15 +142,52 @@
       ]
     },
     {
-      "id": "workflows",
+      "id": "workflows-page",
       "kind": "page",
-      "title": "Workflows",
+      "title": "Workflows page",
       "route": "/workflows",
       "opens_from": "factory",
       "states": [
         "default",
-        "list",
+        "filtered",
+        "no-results",
+        "paged",
+        "templates",
+        "menu",
+        "template-downloading",
+        "template-file-error",
+        "delete-template",
+        "delete-error",
+        "schedules",
+        "stop",
+        "stop-error",
+        "schedules-empty",
+        "unattended",
         "empty",
+        "loading",
+        "error",
+        "file-uploading",
+        "file-invalid"
+      ],
+      "requirements": [
+        "L2-293",
+        "L2-091",
+        "L2-093",
+        "L2-095",
+        "L2-055",
+        "L2-056",
+        "L2-100",
+        "L2-269"
+      ]
+    },
+    {
+      "id": "workflows",
+      "kind": "page",
+      "title": "Workflow",
+      "route": "/workflows/{id}",
+      "opens_from": "workflows-page",
+      "states": [
+        "default",
         "loading",
         "error",
         "new",
@@ -165,19 +202,15 @@
         "running",
         "finished",
         "failed",
-        "templates",
         "template",
         "template-steps",
         "template-empty",
         "saving",
         "save-error",
-        "delete-template",
-        "delete-error",
         "loop",
         "loop-local",
         "loop-checking",
         "loop-invalid",
-        "loops",
         "loop-active",
         "loop-stopped",
         "loop-error",
@@ -191,7 +224,6 @@
         "tasks-invalid",
         "tasks-error",
         "tasks-busy",
-        "tasks-list",
         "parameters-empty",
         "parameters",
         "parameters-invalid",
@@ -215,10 +247,6 @@
         "artifacts-error",
         "artifact-busy",
         "artifact-error",
-        "file-uploading",
-        "file-invalid",
-        "file-template-busy",
-        "file-template-error",
         "file-draft",
         "file-downloading",
         "file-error",
@@ -228,7 +256,9 @@
         "schedule-loop",
         "schedule-review",
         "schedule-error",
-        "schedule-busy", "maximized", "maximized-running"
+        "schedule-busy",
+        "maximized",
+        "maximized-running"
       ],
       "requirements": [
         "L2-090",
@@ -242,8 +272,12 @@
         "L2-096",
         "L2-097",
         "L2-098",
-        "L2-100", "L2-292"
-      ]
+        "L2-100",
+        "L2-292"
+      ],
+      "not_applicable": {
+        "empty": "A draft always has one job."
+      }
     },
     {
       "id": "workflow-pauses",

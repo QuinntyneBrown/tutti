@@ -1,0 +1,9 @@
+@startuml
+!include <C4/C4_Context>
+title C4 Context — Workflows page
+
+Person(owner, "Owner", "Runs and schedules workflows")
+System(tutti, "Tutti", "Web UI and node on this computer")
+Rel(owner, tutti, "Finds runs, templates and schedules")
+SHOW_LEGEND()
+@enduml

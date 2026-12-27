@@ -1,0 +1,15 @@
+@startuml
+!include <C4/C4_Container>
+title C4 Container — Workflows page
+
+Person(owner, "Owner")
+System_Boundary(tutti, "Tutti") {
+  Container(app, "Tutti app", "Angular", "Workflows page")
+  Container(lib, "Component library", "Angular library", "Tabs, table, sort header, run status")
+  Container(node, "Node", ".NET", "Workflows, templates, loops, schedules")
+}
+Rel(owner, app, "Uses")
+Rel(app, lib, "Renders with")
+Rel(app, node, "GET lists, POST stop, DELETE", "HTTPS/JSON")
+SHOW_LEGEND()
+@enduml

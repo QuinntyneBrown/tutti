@@ -1,0 +1,6 @@
+<button class="sort-header" type="button" (click)="choose()">
+  <ng-content />
+  @if (direction(); as way) {
+    <tutti-icon class="sort-header__arrow" [name]="way === 'asc' ? 'arrow-up' : 'arrow-down'" />
+  }
+</button>

@@ -12,18 +12,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { Button, Dialog, DialogFooter, Icon } from '@tutti/components';
-import { cadence } from '../../workflows/interval';
-import { schedulesUrl } from '../schedule';
-
-interface ScheduleSummary {
-  id: string;
-  kind: 'job' | 'workflow';
-  title: string;
-  nextAt: string;
-  everySeconds?: number;
-  weeklyZone?: string;
-  lastId?: string;
-}
+import { recurrence, schedulesUrl, type ScheduleSummary } from '../schedule';
 
 const local = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -53,20 +42,7 @@ export class SchedulesDialog {
     return local.format(new Date(item.nextAt));
   }
 
-  protected recurrence(item: ScheduleSummary) {
-    if (item.weeklyZone) {
-      const weekday = new Date(item.nextAt).toLocaleDateString('en', {
-        weekday: 'long',
-        timeZone: item.weeklyZone,
-      });
-      return 'Weekly on ' + weekday + ' · ' + item.weeklyZone;
-    }
-    return item.everySeconds === 3600
-      ? 'Hourly'
-      : item.everySeconds
-        ? cadence(item.everySeconds)
-        : 'Once';
-  }
+  protected readonly recurrence = recurrence;
 
   // Disabling or removing a button otherwise sends keyboard focus outside the modal.
   private focus(selector: string) {

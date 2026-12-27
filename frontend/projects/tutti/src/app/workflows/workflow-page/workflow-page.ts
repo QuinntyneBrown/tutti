@@ -1,5 +1,4 @@
 import { GitHubRepositories } from '../../core/github-repositories';
-import { SchedulesDialog } from '../../scheduling/schedules-dialog/schedules-dialog';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -15,7 +14,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { firstValueFrom, forkJoin, type Observable } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 import {
   Button,
   Checkbox,
@@ -52,7 +51,6 @@ import { WorkflowPauseAction } from '../workflow-pause-action/workflow-pause-act
 import { WorkflowEmailSettings } from '../workflow-email-settings/workflow-email-settings';
 import { cadence, intervalError, resolveInterval } from '../interval';
 import { WorkflowUnattended } from '../workflow-unattended/workflow-unattended';
-import { WorkflowTemplates } from '../workflow-templates/workflow-templates';
 import {
   WorkflowPickerDialog,
   type PickedWorkflow,
@@ -92,10 +90,7 @@ import {
   type WorkflowPolicy,
   type WorkflowRun,
   type WorkflowTemplate,
-  type WorkflowSchedule,
-  loopsUrl,
   templatesUrl,
-  type WorkflowSummary,
   decisionProblem,
   tidyDecision,
   withLinkedFiles,
@@ -130,7 +125,6 @@ type Submission = {
   selector: 'app-workflow-page',
   providers: [WorkflowFiles],
   imports: [
-    SchedulesDialog,
     Button,
     Checkbox,
     Switch,
@@ -152,7 +146,6 @@ type Submission = {
     WorkflowWizard,
     WorkflowParameterDialog,
     WorkflowPickerDialog,
-    WorkflowTemplates,
     WorkflowLoopStatus,
     WorkflowAccessEditor,
     WorkflowDecisionEditor,
@@ -201,9 +194,6 @@ export class WorkflowPage {
   /** The graph, which can cover the window (L2-292). */
   protected readonly graph = viewChild(Maximizable);
   private readonly emailSettings = viewChild(WorkflowEmailSettings);
-  protected readonly listing = this.route.routeConfig?.path === 'workflows';
-  protected readonly runs = signal<(WorkflowSummary & { started: string })[]>([]);
-  protected readonly loops = signal<WorkflowSchedule[]>([]);
   protected readonly run = signal<WorkflowRun | undefined>(undefined);
   protected readonly completedJobs = computed(() => {
     const run = this.run();
@@ -416,7 +406,7 @@ export class WorkflowPage {
     const info = this.router.currentNavigation()?.extras.info;
     this.imported = info instanceof UploadedWorkflow;
     if (info instanceof UploadedWorkflow) this.openDefinition(info.definition);
-    else if (!this.listing && !this.runId && this.metadata.automatic()) void this.metadata.check();
+    else if (!this.runId && this.metadata.automatic()) void this.metadata.check();
     this.destroy.onDestroy(() => {
       clearTimeout(this.refresh);
       clearTimeout(this.intervalTimer);
@@ -446,60 +436,38 @@ export class WorkflowPage {
   protected load(poll = false): void {
     clearTimeout(this.refresh);
     const id = this.runId ?? this.templateId ?? this.copyId;
-    if (!this.listing && !id) return;
+    if (!id) return;
     this.loading.set(!poll);
     this.unavailable.set('');
     const base = this.templateId && !this.runId ? templatesUrl : url;
     const version = ++this.requestVersion;
-    const request: Observable<
-      WorkflowRun | WorkflowTemplate | { runs: WorkflowSummary[]; loops: WorkflowSchedule[] }
-    > = this.listing
-      ? forkJoin({
-          runs: this.http.get<WorkflowSummary[]>(url),
-          loops: this.http.get<WorkflowSchedule[]>(loopsUrl),
-        })
-      : this.http.get<WorkflowRun | WorkflowTemplate>(base + '/' + encodeURIComponent(id!));
+    const request = this.http.get<WorkflowRun | WorkflowTemplate>(base + '/' + encodeURIComponent(id));
     request.pipe(takeUntilDestroyed(this.destroy)).subscribe({
       next: (data) => {
         if (version !== this.requestVersion) return;
         this.loading.set(false);
         this.stale.set(false);
         let active = false;
-        if ('runs' in data) {
-          this.runs.set(
-            data.runs.map((r) => ({ ...r, started: date.format(new Date(r.createdAt)) })),
-          );
-          this.loops.set(data.loops);
+        if ('revision' in data) this.template.set(data);
+        else if (this.runId) {
+          this.run.set(data);
           active =
-            data.loops.length > 0 ||
-            data.runs.some(
-              (r) =>
-                r.hasPendingWork ||
-                r.hasPauses ||
-                ['Running', 'Queued', 'Needs review', 'Paused'].includes(r.status),
-            );
-        } else {
-          if ('revision' in data) this.template.set(data);
-          else if (this.runId) {
-            this.run.set(data);
-            active =
-              !!data.hasPendingWork ||
-              ['Running', 'Queued', 'Needs review', 'Paused'].includes(data.status) ||
-              !!data.pauses?.some((p) => p.status === 'Paused' || p.status === 'Blocked') ||
-              !!data.subRuns?.some((s) =>
-                ['Blocked', 'Queued', 'Running', 'Paused', 'Needs review'].includes(s.status),
-              ) ||
-              (!!data.schedule && !data.schedule.stopped);
-          }
-          if (!poll) {
-            const definition =
-              this.copyId && !this.runId && 'source' in data && data.source
-                ? data.source
-                : data.definition;
-            this.openDefinition(definition);
-            const first = this.actions()[0];
-            if (first) this.selected.set(first.pause.cardId);
-          }
+            !!data.hasPendingWork ||
+            ['Running', 'Queued', 'Needs review', 'Paused'].includes(data.status) ||
+            !!data.pauses?.some((p) => p.status === 'Paused' || p.status === 'Blocked') ||
+            !!data.subRuns?.some((s) =>
+              ['Blocked', 'Queued', 'Running', 'Paused', 'Needs review'].includes(s.status),
+            ) ||
+            (!!data.schedule && !data.schedule.stopped);
+        }
+        if (!poll) {
+          const definition =
+            this.copyId && !this.runId && 'source' in data && data.source
+              ? data.source
+              : data.definition;
+          this.openDefinition(definition);
+          const first = this.actions()[0];
+          if (first) this.selected.set(first.pause.cardId);
         }
         if (active) this.refresh = setTimeout(() => this.load(true), 3000);
       },
@@ -521,7 +489,7 @@ export class WorkflowPage {
   protected back(event: MouseEvent): void {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    void this.router.navigateByUrl(this.listing ? '/jobs' : '/workflows');
+    void this.router.navigateByUrl('/workflows');
   }
 
   protected review(): void {
@@ -1185,7 +1153,7 @@ export class WorkflowPage {
         await firstValueFrom(this.http.post(schedulesUrl, { ...timing, definition, values }));
         if (this.destroy.destroyed) return;
         this.confirmation.show('Workflow scheduled', definition.title);
-        await this.router.navigate(['/workflows'], { replaceUrl: true });
+        await this.router.navigate(['/workflows'], { queryParams: { tab: 'schedules' }, replaceUrl: true });
         return;
       }
       const running = action === 'run';
@@ -1201,6 +1169,7 @@ export class WorkflowPage {
         [saved.definition.title, submission.source].filter(Boolean).join(' · '),
       );
       await this.router.navigate(running ? ['/workflows', saved.id] : ['/workflows'], {
+        queryParams: running ? {} : { tab: 'templates' },
         replaceUrl: true,
       });
     } catch (err) {

@@ -348,7 +348,7 @@ test('template from a draft can be reused, updated, copied and deleted without l
   await expect(page.getByRole('heading', { name: 'Job 2' })).toBeVisible();
   await prompt(page).fill('Test export');
   await button(page, 'Save as template').click({ timeout: 2200 });
-  await expect(page.getByRole('heading', { name: 'Templates' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: /^Templates/ })).toHaveAttribute('aria-selected', 'true');
   expect(runs).toHaveLength(0);
   expect(requests[0].definition).toMatchObject({
     title: 'Review export',
@@ -375,13 +375,17 @@ test('template from a draft can be reused, updated, copied and deleted without l
   expect(runs[0].id).not.toBe(requests[2].id);
   expect(requests[2].definition.cards[0].prompt).toBe('Design permission groups');
   await page.getByRole('link', { name: 'Workflows' }).click();
-  const remove = button(page, 'Delete template Audit permissions');
-  await remove.press('Enter');
+  await page.getByRole('tab', { name: /^Templates/ }).click();
+  const remove = async () => {
+    await button(page, 'More actions for Audit permissions').press('Enter');
+    await page.getByRole('menuitem', { name: 'Delete' }).press('Enter');
+  };
+  await remove();
   await button(page, 'Cancel').click();
   expect(saved.size).toBe(2);
-  await remove.click();
+  await remove();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
-  await button(page, 'Delete').click();
+  await button(page, 'Delete template').click();
   await expect(updated).toHaveCount(0);
   expect(saved.size).toBe(1);
   expect(runs).toHaveLength(1);
@@ -401,7 +405,7 @@ test('template save errors retain edits and reuse the original save ID', async (
   await expect(page.getByRole('alert')).toHaveText('Storage is unavailable');
   await expect(prompt(page)).toHaveValue('Test this change');
   await button(page, 'Save as template').click();
-  await expect(page.getByRole('heading', { name: 'Templates' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: /^Templates/ })).toHaveAttribute('aria-selected', 'true');
   expect(requests[0]).toEqual(failed);
 });
 
@@ -420,16 +424,18 @@ test('a newer template version survives a stale delete, then reloads in place', 
     },
   };
   saved.set(item.id, item);
-  await page.goto('/workflows');
-  await button(page, 'Delete template Invoice export').click();
+  await page.goto('/workflows?tab=templates');
+  await button(page, 'More actions for Invoice export').click();
+  await page.getByRole('menuitem', { name: 'Delete' }).click();
   saved.set(item.id, {
     ...item,
     revision: 2,
     definition: { ...item.definition, title: 'Updated export' },
   });
-  await button(page, 'Delete').click();
+  await button(page, 'Delete template').click();
   await expect(page.getByRole('alert')).toContainText('This template changed.');
-  await button(page, 'Reload templates').click();
+  await expect(page.getByRole('dialog')).toContainText('Updated export');
+  await button(page, 'Cancel').click();
   await expect(page.getByRole('link', { name: /Updated export/ })).toBeVisible();
   const axe = await new AxeBuilder({ page }).analyze();
   expect(axe.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious')).toEqual(

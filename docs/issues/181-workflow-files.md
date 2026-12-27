@@ -13,7 +13,7 @@ Download a workflow, including its prompts, parameters and connections, and open
 ## Design
 
 - [Workflows](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=pJkJwdrt2zZ6zK8WGoorFB) in Tutti App, including the nine states beginning with `file-`
-- [List](../mocks/pages/workflows/templates.html), [uploaded draft](../mocks/pages/workflows/file-draft.html) and [run](../mocks/pages/workflows/finished.html)
+- [List](../mocks/pages/workflows-page/templates.html), [uploaded draft](../mocks/pages/workflows/file-draft.html) and [run](../mocks/pages/workflows/finished.html)
 - [Workflow files](../design-system/patterns/data-tables-and-lists.html#workflow-files)
 - [Detailed design](../detailed-designs/workflows/workflow-files/README.md)
 

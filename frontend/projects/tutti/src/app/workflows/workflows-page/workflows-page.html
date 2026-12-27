@@ -1,0 +1,154 @@
+<tutti-page-layout
+  [factoryName]="factory.factory()?.name ?? null"
+  backHref="/jobs"
+  backLabel="Jobs"
+  (back)="back($event)"
+>
+  <div class="workflows__head">
+    <h1 class="workflows__title">Workflows</h1>
+    <div class="workflows__actions">
+      <input
+        #fileInput
+        type="file"
+        accept=".json,application/json"
+        hidden
+        aria-label="Workflow JSON file"
+        (change)="files.upload(fileInput)"
+      />
+      <button
+        tutti-button
+        [busy]="files.active() === 'upload'"
+        [disabled]="!!files.active()"
+        (click)="fileInput.click()"
+      >
+        <tutti-icon name="upload" />{{ files.active() === 'upload' ? 'Checking file…' : 'Upload workflow' }}
+      </button>
+      <a tutti-button variant="primary" routerLink="/workflows/new"><tutti-icon name="plus" />New workflow</a>
+    </div>
+  </div>
+  @if (files.error()) {
+    <p class="workflows__error" role="alert">{{ files.error() }}</p>
+  }
+
+  <tutti-tabs
+    class="workflows__tabs"
+    label="Workflows"
+    idPrefix="workflows"
+    [tabs]="tabs()"
+    [selected]="view().tab"
+    (selectedChange)="open($event)"
+  />
+  <div
+    id="workflows-panel"
+    class="workflows__panel"
+    role="tabpanel"
+    tabindex="-1"
+    [attr.aria-labelledby]="'workflows-' + view().tab"
+  >
+    @if (list(); as list) {
+      @if (list.all.length) {
+        <div class="workflows__bar">
+          <tutti-text-field
+            class="workflows__search"
+            search
+            ariaLabel="Search by name or project"
+            placeholder="Search by name or project"
+            [value]="view().search"
+            (valueChange)="set({ search: $event })"
+          />
+          @if (projects().length) {
+            <tutti-select
+              size="sm"
+              ariaLabel="Project"
+              [options]="projects()"
+              [value]="view().project"
+              (valueChange)="set({ project: $event })"
+            />
+          }
+          @if (view().tab === 'runs') {
+            <tutti-status-tabs
+              class="workflows__filters"
+              label="Status"
+              [tabs]="filters()"
+              [selected]="view().show"
+              (selectedChange)="show($event)"
+            />
+          }
+        </div>
+      }
+      @if (list.failed && list.ready) {
+        <p class="workflows__error" role="alert">
+          Couldn’t read all {{ list.noun }}. Some may be missing or out of date.
+          <button tutti-button size="sm" (click)="load()">Try again</button>
+        </p>
+      }
+      <div id="workflows-rows">
+        @if (!list.ready) {
+          @if (list.failed) {
+            <tutti-empty-state
+              class="workflows__card"
+              error
+              [heading]="'Couldn’t load ' + list.noun"
+              text="Check that Tutti is running on this computer."
+            >
+              <button tutti-button (click)="load()">Try again</button>
+            </tutti-empty-state>
+          } @else {
+            <div class="workflows__loading" aria-busy="true">
+              <span class="visually-hidden" role="status">Loading {{ list.noun }}…</span>
+              <tutti-skeleton width="fill" /><tutti-skeleton width="fill" /><tutti-skeleton width="fill" />
+            </div>
+          }
+        } @else if (!list.all.length) {
+          <tutti-empty-state class="workflows__card" [heading]="list.none" [text]="list.hint" />
+        } @else if (!total()) {
+          <tutti-empty-state
+            class="workflows__card"
+            [heading]="'No ' + list.noun + ' match'"
+            text="Try fewer words or another filter."
+          >
+            <button tutti-button (click)="clear()">Clear filters</button>
+          </tutti-empty-state>
+        } @else {
+          @switch (view().tab) {
+            @case ('runs') {
+              <app-workflow-run-table [rows]="runPage()" [sort]="view().sort" (sortChange)="set({ sort: $event })" />
+            }
+            @case ('templates') {
+              <app-workflow-template-table
+                [rows]="templatePage()"
+                [sort]="view().sort"
+                (sortChange)="set({ sort: $event })"
+                (deleted)="deleted($event)"
+                (stale)="reloadTemplates()"
+              />
+            }
+            @case ('schedules') {
+              <app-workflow-schedule-table
+                [rows]="schedulePage()"
+                [sort]="view().sort"
+                (sortChange)="set({ sort: $event })"
+                (stopped)="stopped($event)"
+              />
+            }
+          }
+        }
+      </div>
+      @if (list.ready && list.all.length) {
+        <div class="workflows__foot">
+          <p role="status">
+            {{ total() ? from() + 1 + '–' + to() + ' of ' + total() : '0 of ' + list.all.length }}
+            @if (view().tab === 'runs') {
+              · From the newest 100 runs
+            }
+          </p>
+          @if (pageCount() > 1) {
+            <tutti-pagination [page]="page()" [pageCount]="pageCount()" (pageChange)="set({ page: $event })" />
+          }
+        </div>
+      }
+    } @else {
+      <app-workflow-score />
+    }
+  </div>
+</tutti-page-layout>

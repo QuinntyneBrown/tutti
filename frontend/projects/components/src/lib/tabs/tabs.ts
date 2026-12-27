@@ -15,6 +15,8 @@ export interface Tab {
   readonly id: string;
   readonly label: string;
   readonly controls?: string;
+  /** How many items the tab holds, shown after its label and part of its name. */
+  readonly count?: number | null;
 }
 
 /**

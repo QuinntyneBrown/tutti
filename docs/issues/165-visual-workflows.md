@@ -15,7 +15,7 @@ Compose jobs on a canvas, connect them in dependency order and run them together
 ## Design
 
 - [Magic Patterns · Workflows](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=pJkJwdrt2zZ6zK8WGoorFB)
-- [List](../mocks/pages/workflows/list.html), [editor](../mocks/pages/workflows/default.html), [run](../mocks/pages/workflows/running.html)
+- [List](../mocks/pages/workflows-page/default.html), [editor](../mocks/pages/workflows/default.html), [run](../mocks/pages/workflows/running.html)
 - [Cards](../design-system/components/card.html), [inspector](../design-system/patterns/forms.html)
 - [Detailed design](../detailed-designs/workflows/run-workflow/README.md)
 

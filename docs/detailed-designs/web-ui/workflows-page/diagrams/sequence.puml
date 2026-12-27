@@ -1,0 +1,47 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — Read, filter and refresh — Workflows page
+
+actor Owner
+box "Frontend (Angular)" #EEF4FF
+  participant WorkflowsPage as P
+  participant Router as R
+end box
+box "Node" #F4FBF7
+  participant Api as N
+end box
+Owner -> P: Opens /workflows?show=failed
+P -> P: view = read(address)
+par
+  P -> N: GET /api/workflows
+else
+  P -> N: GET /api/workflows/templates
+else
+  P -> N: GET /api/workflows/loops
+else
+  P -> N: GET /api/schedules
+end
+alt a list arrives (L2-293 AC2)
+  N --> P: rows
+  P --> Owner: table of that tab
+else a list fails (L2-293 AC9)
+  N --> P: error
+  P --> Owner: message and Try again on that tab only
+end
+Owner -> P: Types in the search box
+P -> P: view changes, page = 1
+P -> R: navigate(query, replaceUrl)
+P --> Owner: matching rows and counts
+loop every 3 s while work is active
+  P -> N: GET runs, loops, schedules
+  N --> P: rows
+  P --> Owner: same tab, filters and page
+end
+Owner -> R: Back
+R --> P: popstate navigation
+P -> P: view = read(address)
+@enduml

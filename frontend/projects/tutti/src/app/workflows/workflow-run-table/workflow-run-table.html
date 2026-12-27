@@ -1,0 +1,32 @@
+<tutti-table caption="Workflow runs" stack>
+  <thead>
+    <tr>
+      <th tutti-sort-header key="status" [(sort)]="sort">Status</th>
+      <th tutti-sort-header key="name" [(sort)]="sort">Workflow</th>
+      <th tutti-sort-header key="jobs" first="desc" [(sort)]="sort">Jobs</th>
+      <th tutti-sort-header key="start" first="desc" [(sort)]="sort">Started</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (row of rows(); track row.id) {
+      <tr>
+        <td class="run-table__status">
+          <tutti-run-status [status]="row.status" />
+          @if (row.hasPauses && row.status !== 'Paused') {
+            <tutti-run-status status="Paused" />
+          }
+        </td>
+        <td class="table__main">
+          <a class="run-table__name" [routerLink]="['/workflows', row.id]">{{ row.name }}</a>
+          @if (row.project) {
+            <span class="table__sub">{{ row.project }}</span>
+          }
+        </td>
+        <td class="table__num run-table__fact">{{ row.count }} {{ row.count === 1 ? 'job' : 'jobs' }}</td>
+        <td class="table__num run-table__fact">
+          <time [attr.datetime]="row.createdAt" [title]="full(row.createdAt)">{{ day(row.createdAt) }}</time>
+        </td>
+      </tr>
+    }
+  </tbody>
+</tutti-table>

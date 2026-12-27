@@ -1,0 +1,48 @@
+// Run status (MP Workflows page): 16px icon and a 12px medium word. Never wraps.
+:host {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--space-1) * 1.5);
+  color: var(--color-fg-muted);
+  font: var(--font-weight-medium) var(--font-size-xs) / var(--line-height-normal) var(--font-family-sans);
+  white-space: nowrap;
+}
+
+.run-status__icon {
+  flex: none;
+}
+
+:host(.run-status--running) {
+  color: var(--color-fg-default);
+
+  .run-status__icon {
+    color: var(--color-brand);
+    animation: run-status-turn 1.6s linear infinite;
+  }
+}
+
+:host(.run-status--succeeded) {
+  color: var(--color-success-fg);
+}
+
+:host(.run-status--failed) {
+  color: var(--color-danger-fg);
+}
+
+:host(.run-status--paused),
+:host(.run-status--needs-review),
+:host(.run-status--completed-with-gaps) {
+  color: var(--color-warning-fg);
+}
+
+@keyframes run-status-turn {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host(.run-status--running) .run-status__icon {
+    animation: none;
+  }
+}

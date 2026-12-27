@@ -1,42 +1,15 @@
 <tutti-page-layout
   [factoryName]="factory.factory()?.name ?? null"
-  [backHref]="listing ? '/jobs' : '/workflows'"
-  [backLabel]="listing ? 'Jobs' : 'Workflows'"
+  backHref="/workflows"
+  backLabel="Workflows"
   (back)="back($event)"
 >
   <div class="workflow__head">
     <h1 class="workflow__title">
-      {{
-        listing
-          ? 'Workflows'
-          : run()?.definition?.title || template()?.definition?.title || 'New workflow'
-      }}
+      {{ run()?.definition?.title || template()?.definition?.title || 'New workflow' }}
     </h1>
     <div class="workflow__actions">
-      @if (listing) {
-        <app-schedules-dialog />
-        <input
-          #fileInput
-          type="file"
-          accept=".json,application/json"
-          hidden
-          aria-label="Workflow JSON file"
-          (change)="files.upload(fileInput)"
-        />
-        <button
-          tutti-button
-          [busy]="files.active() === 'upload'"
-          [disabled]="!!files.active()"
-          (click)="fileInput.click()"
-        >
-          <tutti-icon name="upload" />{{
-            files.active() === 'upload' ? 'Checking file…' : 'Upload workflow'
-          }}
-        </button>
-        <a tutti-button variant="primary" routerLink="/workflows/new"
-          ><tutti-icon name="plus" />New workflow</a
-        >
-      } @else if (!loading() && !unavailable()) {
+      @if (!loading() && !unavailable()) {
         <button
           tutti-button
           [busy]="files.active() === 'download'"
@@ -120,46 +93,6 @@
     <div class="workflow__empty" role="alert">
       {{ unavailable() }} <button tutti-button (click)="load()">Try again</button>
     </div>
-  } @else if (listing) {
-    @if (loops().length) {
-      <section class="workflow__stack workflow__before">
-        <h2 class="workflow__heading">Active loops</h2>
-        @for (schedule of loops(); track schedule.id) {
-          <app-workflow-loop-status [schedule]="schedule" [listing]="true" (stopped)="load(true)" />
-        }
-      </section>
-    }
-    <app-workflow-score class="workflow__before" />
-    <app-workflow-templates />
-    @if (runs().length) {
-      <section class="workflow__stack">
-        <h2 class="workflow__heading">Recent runs</h2>
-        @for (item of runs(); track item.id) {
-          <a class="workflow__row" [routerLink]="['/workflows', item.id]">
-            <tutti-icon
-              [name]="item.hasPauses || item.status === 'Paused' ? 'pause' : 'workflow'"
-            />
-            <div class="workflow__summary">
-              <strong>{{ item.title }}</strong>
-              <p class="workflow__muted">
-                {{ item.count }} {{ item.count === 1 ? 'job' : 'jobs' }} · {{ item.status }}
-                @if (item.hasPauses && item.status !== 'Paused') {
-                  · Paused
-                }
-                ·
-                <time [attr.datetime]="item.createdAt">{{ item.started }}</time>
-              </p>
-            </div>
-            <tutti-icon name="arrow-right" />
-          </a>
-        }
-      </section>
-    } @else {
-      <div class="workflow__empty">
-        <tutti-icon name="workflow" />
-        <h2>No runs yet</h2>
-      </div>
-    }
   } @else {
     @if (stale() && !graph()?.maximized()) {
       <p class="workflow__error" role="alert">Couldn’t refresh the run. Retrying…</p>

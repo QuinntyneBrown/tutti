@@ -15,7 +15,7 @@ Save an editable workflow as a reusable template. Start independent copies witho
 ## Design
 
 - [Magic Patterns · Workflows](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=pJkJwdrt2zZ6zK8WGoorFB)
-- [Templates](../mocks/pages/workflows/templates.html), [Edit a copy](../mocks/pages/workflows/template.html), [Delete](../mocks/pages/workflows/delete-template.html)
+- [Templates](../mocks/pages/workflows-page/templates.html), [Edit a copy](../mocks/pages/workflows/template.html), [Delete](../mocks/pages/workflows-page/delete-template.html)
 - [Cards](../design-system/components/card.html), [Forms](../design-system/patterns/forms.html)
 - [Detailed design](../detailed-designs/workflows/workflow-templates/README.md)
 

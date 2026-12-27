@@ -1,0 +1,14 @@
+.run-table__status tutti-run-status {
+  display: flex;
+}
+.run-table__name {
+  color: var(--color-fg-default);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+}
+.run-table__name:hover {
+  text-decoration: underline;
+}
+.run-table__fact {
+  color: var(--color-fg-muted);
+}

@@ -9,8 +9,8 @@ export interface RunScoreFigures {
   readonly agentMs: number;
   readonly waitingMs: number;
   readonly interventions: number;
-  /** Null when nobody intervened. */
-  readonly jobsPerIntervention: number | null;
+  /** Null, or left out by the node, when nobody intervened. */
+  readonly jobsPerIntervention?: number | null;
   /** How many jobs ended without success, by cause. */
   readonly causes?: Readonly<Record<string, number>>;
 }
@@ -80,7 +80,7 @@ export class RunScore {
       { label: 'Interventions', value: String(score.interventions) },
       {
         label: 'Jobs per intervention',
-        value: score.jobsPerIntervention === null ? 'No interventions' : String(score.jobsPerIntervention),
+        value: score.jobsPerIntervention == null ? 'No interventions' : String(score.jobsPerIntervention),
       },
     ];
   });

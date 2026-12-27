@@ -11,6 +11,9 @@
       (click)="selected.set(tab.id)"
     >
       {{ tab.label }}
+      @if (tab.count != null) {
+        <span class="tab__count">{{ tab.count }}</span>
+      }
     </button>
   }
 </div>
