@@ -5,6 +5,7 @@
       <th tutti-sort-header key="name" [(sort)]="sort">Workflow</th>
       <th tutti-sort-header key="jobs" first="desc" [(sort)]="sort">Jobs</th>
       <th tutti-sort-header key="start" first="desc" [(sort)]="sort">Started</th>
+      <th tutti-sort-header key="time" first="desc" [(sort)]="sort">Duration</th>
     </tr>
   </thead>
   <tbody>
@@ -21,11 +22,15 @@
           @if (row.project) {
             <span class="table__sub">{{ row.project }}</span>
           }
+          @if (row.why) {
+            <span class="table__sub">{{ row.why }}</span>
+          }
         </td>
-        <td class="table__num run-table__fact">{{ row.count }} {{ row.count === 1 ? 'job' : 'jobs' }}</td>
+        <td class="table__num run-table__fact">{{ progress(row) }}</td>
         <td class="table__num run-table__fact">
           <time [attr.datetime]="row.createdAt" [title]="full(row.createdAt)">{{ day(row.createdAt) }}</time>
         </td>
+        <td class="table__num run-table__fact">{{ span(row.took) }}</td>
       </tr>
     }
   </tbody>

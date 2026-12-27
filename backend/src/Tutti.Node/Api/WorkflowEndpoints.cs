@@ -42,7 +42,7 @@ public static class WorkflowEndpoints
         routes.MapRunArtifacts();
         routes.MapWorkflowFiles();
         routes.MapWorkflowEmail();
-        routes.MapGet("", (WorkflowStore store) => Results.Ok(store.Recent()));
+        routes.MapGet("", (WorkflowFacts facts) => Results.Ok(facts.Recent()));
         routes.MapGet("/{id:guid}", (Guid id, WorkflowStore store) =>
             store.Get(id) is { } run ? Results.Ok(run) : Results.NotFound());
         routes.MapGet("/{id:guid}/notices", (Guid id, WorkflowNotices notices) =>
@@ -108,7 +108,7 @@ public static class WorkflowEndpoints
             service.Decide(id, cardId, approve: false) ? Results.NoContent() : Results.NotFound());
 
         var templates = routes.MapGroup("/templates");
-        templates.MapGet("", (WorkflowTemplates store) => Results.Ok(store.List()));
+        templates.MapGet("", (WorkflowFacts facts) => Results.Ok(facts.Templates()));
         templates.MapGet("/{id:guid}", (Guid id, WorkflowTemplates store) =>
             store.Get(id) is { } item ? Results.Ok(item) : Results.NotFound());
         templates.MapPost("", (HttpContext context, WorkflowTemplates store) =>

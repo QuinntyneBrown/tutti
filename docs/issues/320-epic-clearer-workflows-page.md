@@ -9,7 +9,7 @@ The owner sees at once which workflows need them, finds any workflow or run in s
 ## Slices, in order
 
 - [x] [321 — Find workflows and runs in tabs and tables](321-workflows-tabs-and-tables.md) — 3 days
-- [ ] [322 — Say how long a run took, how far it is and why it stopped](322-workflow-run-facts.md) — 2 days
+- [x] [322 — Say how long a run took, how far it is and why it stopped](322-workflow-run-facts.md) — 2 days
 - [ ] [323 — Open the Workflows page on what needs you](323-workflows-overview.md) — 3 days
 
 ## Done when

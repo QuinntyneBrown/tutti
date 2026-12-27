@@ -9,7 +9,13 @@ namespace Tutti.Node.Workflows;
 public sealed record WorkflowTemplate(Guid Id, WorkflowDefinition Definition, int Revision);
 public sealed record WorkflowTemplateSummary(Guid Id, string Title, int Count, int Revision,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool HasPauses = false,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool HasWorkflows = false);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool HasWorkflows = false)
+{
+    /// <summary>The latest run that was started from it and when that was (L2-294); null when it never ran.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public WorkflowTemplateRun? LastRun { get; init; }
+}
+public sealed record WorkflowTemplateRun(Guid Id, DateTimeOffset CreatedAt, string Status);
 
 /// <summary>Local definitions only. Template changes never record a ledger event (L2-091).</summary>
 public sealed class WorkflowTemplates(NodeDatabase database, CurrentFactory factory)

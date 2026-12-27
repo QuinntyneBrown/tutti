@@ -19,7 +19,23 @@ public sealed record WorkflowSubRun(int CardId, Guid RunId, string Status,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int Count = 0);
 public sealed record WorkflowSummary(Guid Id, string Title, DateTimeOffset CreatedAt, int Count, string Status,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool HasPauses = false,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool HasPendingWork = false);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool HasPendingWork = false)
+{
+    /// <summary>How many of its jobs ended, those of task lists and nested runs included (L2-294).</summary>
+    public int Ended { get; init; }
+    /// <summary>When the last job ended; null while the run goes on, and when none did.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTimeOffset? EndedAt { get; init; }
+    /// <summary>The step that waits for the owner or failed.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Step { get; init; }
+    /// <summary>Why that step failed, from <see cref="Ledger.FailureCauses"/>.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Cause { get; init; }
+    /// <summary>The saved workflow that the run was started from.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Guid? TemplateId { get; init; }
+}
 public sealed record WorkflowRun(Guid Id, WorkflowDefinition Definition, DateTimeOffset CreatedAt, WorkflowJob[] Jobs,
     WorkflowSchedule? Schedule = null, WorkflowTaskBatch[]? TaskLists = null, WorkflowDefinition? Source = null,
     WorkflowPause[]? Pauses = null,
@@ -31,6 +47,10 @@ public sealed record WorkflowRun(Guid Id, WorkflowDefinition Definition, DateTim
 {
     [JsonIgnore]
     internal WorkflowInherited? Inherited { get; init; }
+
+    /// <summary>The saved workflow that the run was started from (L2-294); null when there was none.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Guid? TemplateId { get; init; }
 
     private IEnumerable<WorkflowTaskItem> Children =>
         (TaskLists ?? []).SelectMany(b => b.Jobs).Where(t => t.JobId is not null);
@@ -86,8 +106,8 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
         using var cmd = connection.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText = create ? """
-            INSERT INTO workflow_runs (id, title, created_at, definition, jobs, loop_id, source, parent_run_id, parent_card_id, scored, watched, reported, inherited)
-            VALUES ($id, $title, $created, $definition, $jobs, $loop, $source, $parentRun, $parentCard, 1, $watched, $reported, $inherited);
+            INSERT INTO workflow_runs (id, title, created_at, definition, jobs, loop_id, source, parent_run_id, parent_card_id, scored, watched, reported, inherited, template_id)
+            VALUES ($id, $title, $created, $definition, $jobs, $loop, $source, $parentRun, $parentCard, 1, $watched, $reported, $inherited, $template);
             """ : "UPDATE workflow_runs SET jobs = $jobs, watched = $watched, reported = $reported WHERE id = $id;";
         cmd.Parameters.AddWithValue("$watched", run.Watched ? 1 : 0);
         cmd.Parameters.AddWithValue("$reported", run.Reported ? 1 : 0);
@@ -102,6 +122,7 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
             cmd.Parameters.AddWithValue("$loop", (object?)run.Schedule?.Id.ToString() ?? DBNull.Value);
             cmd.Parameters.AddWithValue("$parentRun", (object?)run.ParentRunId?.ToString() ?? DBNull.Value);
             cmd.Parameters.AddWithValue("$parentCard", (object?)run.ParentCardId ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("$template", (object?)run.TemplateId?.ToString() ?? DBNull.Value);
             cmd.Parameters.AddWithValue("$inherited", run.Inherited is null ? DBNull.Value : JsonSerializer.Serialize(run.Inherited, WorkflowDefinition.Json));
         }
         cmd.Parameters.AddWithValue("$jobs", JsonSerializer.Serialize(run.Jobs, WorkflowDefinition.Json));
@@ -295,7 +316,7 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
                  FROM workflow_subruns WHERE run_id = r.id),
                 r.resumes,
                 (SELECT json_object('id', client_id, 'name', client_name) FROM workflow_run_clients WHERE run_id = COALESCE(r.loop_id, r.id)),
-                r.inherited
+                r.inherited, r.template_id
             FROM workflow_runs r WHERE r.id = $id;
             """;
         cmd.Parameters.AddWithValue("$id", id.ToString());
@@ -337,6 +358,7 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
             reader.IsDBNull(11) ? null : JsonSerializer.Deserialize<WorkflowRunClient>(reader.GetString(11), WorkflowDefinition.Json))
         {
             Inherited = reader.IsDBNull(12) ? null : JsonSerializer.Deserialize<WorkflowInherited>(reader.GetString(12), WorkflowDefinition.Json),
+            TemplateId = reader.IsDBNull(13) ? null : Guid.Parse(reader.GetString(13)),
         };
     }
 

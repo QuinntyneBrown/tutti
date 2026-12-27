@@ -3,6 +3,7 @@
     <tr>
       <th tutti-sort-header key="name" [(sort)]="sort">Template</th>
       <th tutti-sort-header key="jobs" first="desc" [(sort)]="sort">Jobs</th>
+      <th tutti-sort-header key="last" first="desc" [(sort)]="sort">Last run</th>
       <th scope="col"><span class="visually-hidden">Actions</span></th>
     </tr>
   </thead>
@@ -19,6 +20,16 @@
         </td>
         <td class="table__num template-table__fact">
           {{ files.active() === row.id ? 'Downloading…' : jobs(row) }}
+        </td>
+        <td class="table__num template-table__fact">
+          @if (row.lastRun; as last) {
+            <span class="template-table__last">
+              <tutti-run-status [status]="last.status" />
+              <time [attr.datetime]="last.createdAt" [title]="full(last.createdAt)">{{ day(last.createdAt) }}</time>
+            </span>
+          } @else {
+            Never run
+          }
         </td>
         <td class="table__end">
           <tutti-menu

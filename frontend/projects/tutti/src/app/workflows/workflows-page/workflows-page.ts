@@ -59,8 +59,8 @@ interface View {
 }
 
 const SORTS: Record<TabId, { readonly keys: readonly string[]; readonly first: Sort }> = {
-  runs: { keys: ['start', 'name', 'status', 'jobs'], first: { key: 'start', direction: 'desc' } },
-  templates: { keys: ['name', 'jobs'], first: { key: 'name', direction: 'asc' } },
+  runs: { keys: ['start', 'name', 'status', 'jobs', 'time'], first: { key: 'start', direction: 'desc' } },
+  templates: { keys: ['name', 'jobs', 'last'], first: { key: 'name', direction: 'asc' } },
   schedules: { keys: ['next', 'name'], first: { key: 'next', direction: 'asc' } },
   unattended: { keys: [], first: { key: '', direction: 'asc' } },
 };
@@ -209,12 +209,12 @@ export class WorkflowsPage {
     sorted(
       this.found().filter((row) => inFilter(row, this.view().show)),
       this.view().sort,
-      (row) => ({ name: row.name, status: row.status, jobs: row.count })[this.view().sort.key] ?? Date.parse(row.createdAt),
+      (row) => ({ name: row.name, status: row.status, jobs: row.count, time: row.took ?? -1 })[this.view().sort.key] ?? Date.parse(row.createdAt),
     ),
   );
   private readonly templateList = computed(() =>
     sorted(this.allTemplates().filter((row) => this.fits(row)), this.view().sort, (row) =>
-      this.view().sort.key === 'jobs' ? row.count : row.name,
+      ({ jobs: row.count, last: row.lastRun ? Date.parse(row.lastRun.createdAt) : 0 })[this.view().sort.key] ?? row.name,
     ),
   );
   private readonly scheduleList = computed(() =>

@@ -379,6 +379,11 @@ public sealed class NodeDatabase(IAppDataPaths paths) : IDisposable
             tools INTEGER
         );
         """,
+        // L2-294. The saved workflow that a run was started from. It stays when that workflow is deleted.
+        """
+        ALTER TABLE workflow_runs ADD COLUMN template_id TEXT;
+        CREATE INDEX ix_workflow_runs_template ON workflow_runs (template_id, created_at DESC) WHERE template_id IS NOT NULL;
+        """,
     ];
 
     public SqliteConnection Open()

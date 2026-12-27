@@ -43,6 +43,8 @@ class Named {
 }
 class RunRow {
   status
+  why
+  took
   needsYou
 }
 class TemplateRow

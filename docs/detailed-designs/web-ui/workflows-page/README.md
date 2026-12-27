@@ -4,7 +4,7 @@
 
 The *Workflows page* at `/workflows` is where the owner finds runs, templates and schedules. It has one tab for each kind and one for the score of unattended work. Rows sit in tables that can be searched, filtered, sorted and paged ([issue 321](../../../issues/321-workflows-tabs-and-tables.md)).
 
-Status: implemented (issue 321). Later slices of [320](../../../issues/320-epic-clearer-workflows-page.md) add facts of runs and an overview.
+Status: implemented (issues 321 and 322). The last slice of [320](../../../issues/320-epic-clearer-workflows-page.md) adds an overview.
 
 ## Description
 
@@ -23,7 +23,17 @@ A run has one title, such as `Harbour · Visual research`. The page splits it at
 
 ### Needs you
 
-A run needs the owner when it is paused, has an open pause beside other work, or waits for a review. A failed run needs the owner only while it is the newest run with its title, so a later run clears it without an action.
+A run needs the owner when it is paused, has an open pause beside other work, or waits for a review. A failed run needs the owner only while it is the newest run of its workflow, so a later run clears it without an action. Runs are of one workflow when they have the same template, or the same title when they have none.
+
+### Facts about each run
+
+`WorkflowFacts` in `backend/src/Tutti.Node/Workflows/` adds to the list of runs how many jobs ended, when the last one ended, and the step that waits or failed with its cause ([L2-294](../../../specs/L2.md)). It works them out from the ledger while it reads the list. They are therefore also right for old runs, and nothing can go out of step.
+
+- **Progress and end** come from one query over all listed runs. It follows nested runs and task lists, and reads only each job's status and end. The end is the last job's, as in the run score ([L2-269](../../../specs/L2.md)), so both show the same time.
+- **The step** needs the definition, so it is looked up only for runs that failed or wait. A failed step that the run went on without has the status *Skipped* and is passed over. For a nested run the search goes on inside it.
+- **The template** can't be worked out later, so a run stores it in `workflow_runs.template_id`. The browser sends it when the draft came from a template or from a copy of a run that had one. A schedule keeps it in its request, a loop passes it on to each repeat, and a client's start always knows it. There is no foreign key, because runs outlive their template.
+
+The browser turns causes into words with the run score's `causeLabel`, and counts the time of a run that goes on from its own clock.
 
 ### Reading the lists
 
@@ -41,13 +51,14 @@ After **Clear filters** the search box has the focus. When a row is deleted or s
 
 The node returns the newest 100 runs. The footer says so, and search does not look beyond them.
 
-**Testing.** `workflow-list.spec.ts` covers the rules. `e2e/workflows-page.spec.ts` covers each acceptance criterion with a fixed clock, at 320 px and 1280 px with axe in both themes.
+**Testing.** `WorkflowFactTests` covers the facts on a real node with scripted agents, and `e2e/workflow-facts.spec.ts` how they show. `workflow-list.spec.ts` covers the rules. `e2e/workflows-page.spec.ts` covers each acceptance criterion with a fixed clock, at 320 px and 1280 px with axe in both themes.
 
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |
 |-------|--------------|-------------|
 | `L2-293` | `L1-026` | The Workflows page shows runs, templates and schedules in tabs and tables that the owner can search, filter, sort and page through. |
+| `L2-294` | `L1-026` | The Workflows page says how far each run is, how long it took, and why it waits or failed. |
 | `L2-100` | `L1-026` | Schedules of workflows are listed and stopped on the Schedules tab. |
 
 ## Diagrams
@@ -68,6 +79,10 @@ The class view shows what flows between them.
 
 ![Class structure of the Workflows page](diagrams/class.png)
 
-The sequence shows independent reads, a filter kept in the address and a refresh.
+The first sequence shows independent reads, a filter kept in the address and a refresh.
 
 ![Reading and filtering the Workflows page](diagrams/sequence.png)
+
+The second sequence shows where the facts of a run come from.
+
+![Facts about each run](diagrams/sequence-facts.png)

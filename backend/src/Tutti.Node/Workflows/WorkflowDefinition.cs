@@ -5,7 +5,7 @@ using Tutti.Node.Jobs;
 namespace Tutti.Node.Workflows;
 
 // Deliberately narrower than a job draft. The node owns IDs, dependencies and deduplication keys.
-public sealed record WorkflowRequest(Guid Id, WorkflowDefinition Definition, WorkflowParameterValue[]? Values = null);
+public sealed record WorkflowRequest(Guid Id, WorkflowDefinition Definition, WorkflowParameterValue[]? Values = null, Guid? TemplateId = null);
 public sealed record WorkflowCard(int Id, int X, int Y, string Title, string Prompt, string Kind, int[] After,
     JobRepository? Repository = null, bool PushBranch = false, WorkflowLoop? Loop = null, string? Generation = null,
     WorkflowParameter[]? Parameters = null,

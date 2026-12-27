@@ -14,3 +14,9 @@
   color: var(--color-fg-muted);
   overflow-wrap: anywhere;
 }
+.template-table__last {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}

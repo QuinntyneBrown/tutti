@@ -1,0 +1,31 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — Facts about each run — Workflows page
+
+box "Frontend (Angular)" #EEF4FF
+  participant WorkflowsPage as P
+end box
+box "Node" #F4FBF7
+  participant WorkflowFacts as F
+  participant WorkflowStore as S
+  database SQLite as D
+  participant LedgerStore as L
+end box
+P -> F: GET /api/workflows
+F -> S: Recent()
+S --> F: newest 100 runs with status
+F -> D: jobs ended, last end, template (nested runs and task lists included)
+D --> F: one row for each run
+loop each run that failed, is paused or needs review
+  F -> S: Get(run)
+  S --> F: steps with status
+  F -> L: GetJob(failed step)
+  L --> F: title and cause (L2-294 AC3)
+end
+F --> P: ended, endedAt, step, cause, templateId
+P -> P: "5 of 8 jobs", "2 h 20 min", "Waiting at …"
+@enduml

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, model } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { RunStatus, SortHeader, Table, type Sort } from '@tutti/components';
-import { fullDate, relativeDay, type RunRow } from '../workflow-list';
+import { fullDate, progress, relativeDay, span, type RunRow } from '../workflow-list';
 
 /** The Runs tab: one row per run (L2-293). */
 @Component({
@@ -16,4 +16,6 @@ export class WorkflowRunTable {
   readonly sort = model.required<Sort>();
   protected readonly day = relativeDay;
   protected readonly full = fullDate;
+  protected readonly progress = progress;
+  protected readonly span = span;
 }

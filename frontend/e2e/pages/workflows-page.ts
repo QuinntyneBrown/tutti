@@ -8,18 +8,18 @@ const run = (id: string, title: string, status: string, createdAt: string, count
   id, title, status, createdAt, count, ...more,
 });
 export const RUNS = [
-  run('r1', 'Research · Weekly price refresh', 'Running', '2026-12-27T14:06:00Z', 3, { hasPendingWork: true }),
-  run('r2', 'Invoice Studio · Staging release', 'Paused', '2026-12-27T12:10:00Z', 8, { hasPauses: true }),
-  run('r3', 'Invoice Studio · Invoice export', 'Succeeded', '2026-12-27T11:00:00Z', 3),
-  run('r4', 'Harbour · Visual research', 'Failed', '2026-12-27T02:40:00Z', 32),
-  run('r5', 'Harbour · Gallery', 'Succeeded', '2026-12-24T14:00:00Z', 16),
-  run('r6', 'Harbour · Gallery', 'Failed', '2026-12-24T11:00:00Z', 16),
-  run('r7', '# Goal\nKeep the docs true', 'Completed with gaps', '2026-12-23T15:00:00Z', 1),
-  run('r8', 'Coverage review', 'Cancelled', '2026-12-22T16:00:00Z', 1),
+  run('r1', 'Research · Weekly price refresh', 'Running', '2026-12-27T14:06:00Z', 3, { hasPendingWork: true, ended: 1, templateId: 't0' }),
+  run('r2', 'Invoice Studio · Staging release', 'Paused', '2026-12-27T12:10:00Z', 8, { hasPauses: true, hasPendingWork: true, ended: 5, step: 'Approve the configuration' }),
+  run('r3', 'Invoice Studio · Invoice export', 'Succeeded', '2026-12-27T11:00:00Z', 3, { ended: 3, endedAt: '2026-12-27T11:22:40Z', templateId: 't1' }),
+  run('r4', 'Harbour · Visual research', 'Failed', '2026-12-27T02:40:00Z', 32, { ended: 32, endedAt: '2026-12-27T05:52:00Z', step: 'Collect references', cause: 'timed-out', templateId: 't2' }),
+  run('r5', 'Harbour · Gallery', 'Succeeded', '2026-12-24T14:00:00Z', 16, { ended: 16, endedAt: '2026-12-24T14:00:42Z' }),
+  run('r6', 'Harbour · Gallery', 'Failed', '2026-12-24T11:00:00Z', 16, { ended: 16, endedAt: '2026-12-24T12:05:00Z', step: 'Sort the pictures', cause: 'unknown' }),
+  run('r7', '# Goal\nKeep the docs true', 'Completed with gaps', '2026-12-23T15:00:00Z', 1, { ended: 1, endedAt: '2026-12-26T19:10:00Z' }),
+  run('r8', 'Coverage review', 'Cancelled', '2026-12-22T16:00:00Z', 1, { ended: 0 }),
 ];
 export const TEMPLATES = [
-  { id: 't1', title: 'Invoice Studio · Invoice export', count: 3, revision: 4 },
-  { id: 't2', title: 'Harbour · Visual research', count: 32, revision: 1 },
+  { id: 't1', title: 'Invoice Studio · Invoice export', count: 3, revision: 4, lastRun: { id: 'r3', createdAt: '2026-12-27T11:00:00Z', status: 'Succeeded' } },
+  { id: 't2', title: 'Harbour · Visual research', count: 32, revision: 1, lastRun: { id: 'r4', createdAt: '2026-12-27T02:40:00Z', status: 'Failed' } },
 ];
 
 /** The Workflows page and a node that answers with invented workflows. */

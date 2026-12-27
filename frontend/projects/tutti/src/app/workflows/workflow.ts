@@ -195,6 +195,14 @@ export interface WorkflowSummary {
   createdAt: string;
   count: number;
   status: string;
+  /** How many jobs ended (L2-294). */
+  ended?: number;
+  /** When the last job ended; absent while the run goes on. */
+  endedAt?: string;
+  /** The step that waits for the owner or failed, and why it failed. */
+  step?: string;
+  cause?: string;
+  templateId?: string;
 }
 export interface WorkflowTaskBatch {
   parentId: string;
@@ -218,6 +226,8 @@ export interface WorkflowTaskBatch {
   }[];
 }
 export interface WorkflowRun {
+  /** The saved workflow that the run was started from (L2-294). */
+  templateId?: string;
   hasPendingWork?: boolean;
   pauses?: WorkflowPause[];
   subRuns?: WorkflowSubRun[];
@@ -358,6 +368,8 @@ export interface WorkflowTemplate {
 }
 
 export interface WorkflowTemplateSummary {
+  /** Absent when it never ran. */
+  lastRun?: { id: string; createdAt: string; status: string };
   hasPauses?: boolean;
   hasWorkflows?: boolean;
   id: string;

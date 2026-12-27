@@ -19,6 +19,7 @@ import {
   DialogFooter,
   InlineMessage,
   Menu,
+  RunStatus,
   SortHeader,
   Table,
   type MenuEntry,
@@ -26,12 +27,12 @@ import {
 } from '@tutti/components';
 import { templatesUrl } from '../workflow';
 import { WorkflowFiles } from '../workflow-files';
-import type { TemplateRow } from '../workflow-list';
+import { fullDate, relativeDay, type TemplateRow } from '../workflow-list';
 
 /** The Templates tab: open one as a draft, download it, or delete it after a question (L2-293 AC7). */
 @Component({
   selector: 'app-workflow-template-table',
-  imports: [Button, Dialog, DialogFooter, InlineMessage, Menu, RouterLink, SortHeader, Table],
+  imports: [Button, Dialog, DialogFooter, InlineMessage, Menu, RouterLink, RunStatus, SortHeader, Table],
   templateUrl: './workflow-template-table.html',
   styleUrl: './workflow-template-table.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -61,6 +62,9 @@ export class WorkflowTemplateTable {
     { divider: true },
     { id: 'delete', label: 'Delete', icon: 'trash-2', danger: true },
   ]);
+
+  protected readonly day = relativeDay;
+  protected readonly full = fullDate;
 
   protected jobs(row: TemplateRow): string {
     const word = row.hasPauses || row.hasWorkflows ? 'step' : 'job';

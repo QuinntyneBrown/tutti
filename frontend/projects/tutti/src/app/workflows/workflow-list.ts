@@ -1,4 +1,4 @@
-import type { Sort } from '@tutti/components';
+import { causeLabel, type Sort } from '@tutti/components';
 import { recurrence, type ScheduleSummary } from '../scheduling/schedule';
 import { cadence } from './interval';
 import type { WorkflowSchedule, WorkflowSummary, WorkflowTemplateSummary } from './workflow';
@@ -8,7 +8,13 @@ export interface Named {
   readonly name: string;
   readonly project: string;
 }
-export type RunRow = WorkflowSummary & Named & { readonly needsYou: boolean };
+export type RunRow = WorkflowSummary & Named & {
+    readonly needsYou: boolean;
+    /** Why it waits or failed, or nothing. */
+    readonly why: string;
+    /** Milliseconds from its start to its last job's end, or to now; null when no job ended. */
+    readonly took: number | null;
+  };
 export type TemplateRow = WorkflowTemplateSummary & Named;
 export interface ScheduleRow extends Named {
   readonly id: string;
@@ -38,21 +44,39 @@ export function named(title: string): Named {
     : { project: '', name: plain };
 }
 
+/** Which runs are of one workflow: those of its template, or with its title when there was none. */
+export function workflowOf(run: WorkflowSummary): string {
+  return run.templateId ?? 'title ' + run.title;
+}
+
+function why({ status, step, cause }: WorkflowSummary): string {
+  if (!step) return '';
+  if (status === 'Paused') return `Waiting at “${step}”`;
+  if (status === 'Needs review') return `Tasks to check from “${step}”`;
+  return `Failed at “${step}”` + (cause && cause !== 'unknown' ? ' · ' + causeLabel(cause) : '');
+}
+
 /** A paused run or one to review always needs the owner. A failure does until its workflow runs again. */
-export function runRows(runs: readonly WorkflowSummary[]): RunRow[] {
+export function runRows(runs: readonly WorkflowSummary[], now = Date.now()): RunRow[] {
   const newest = new Map<string, WorkflowSummary>();
   for (const run of runs) {
-    const last = newest.get(run.title);
-    if (!last || Date.parse(run.createdAt) > Date.parse(last.createdAt)) newest.set(run.title, run);
+    const last = newest.get(workflowOf(run));
+    if (!last || Date.parse(run.createdAt) > Date.parse(last.createdAt)) newest.set(workflowOf(run), run);
   }
   return runs.map((run) => ({
     ...run,
     ...named(run.title),
+    why: why(run),
+    took: run.endedAt
+      ? Date.parse(run.endedAt) - Date.parse(run.createdAt)
+      : run.hasPendingWork
+        ? now - Date.parse(run.createdAt)
+        : null,
     needsYou:
       !!run.hasPauses ||
       run.status === 'Paused' ||
       run.status === 'Needs review' ||
-      (run.status === 'Failed' && newest.get(run.title) === run),
+      (run.status === 'Failed' && newest.get(workflowOf(run)) === run),
   }));
 }
 
@@ -122,6 +146,23 @@ export function relativeDay(value: string, now = new Date()): string {
   const names: Record<number, string> = { [-1]: 'Yesterday', 0: 'Today', 1: 'Tomorrow' };
   const label = names[days] ?? (date.getFullYear() === now.getFullYear() ? day : dayOfYear).format(date);
   return label + ', ' + clock.format(date);
+}
+
+/** "42 s", "24 min", "2 h 20 min" or "3 d 4 h": enough to compare runs. */
+export function span(ms: number | null): string {
+  if (ms === null) return '—';
+  const seconds = Math.max(0, Math.floor(ms / 1000));
+  const minutes = Math.floor(seconds / 60);
+  const hours = Math.floor(minutes / 60);
+  if (!minutes) return seconds + ' s';
+  if (!hours) return minutes + ' min';
+  return hours < 48 ? `${hours} h ${minutes % 60} min` : `${Math.floor(hours / 24)} d ${hours % 24} h`;
+}
+
+/** "5 of 8 jobs" until the run is over, then "8 jobs". */
+export function progress(run: WorkflowSummary): string {
+  const jobs = run.count + (run.count === 1 ? ' job' : ' jobs');
+  return run.hasPendingWork && run.ended !== undefined ? run.ended + ' of ' + jobs : jobs;
 }
 
 export function fullDate(value: string): string {

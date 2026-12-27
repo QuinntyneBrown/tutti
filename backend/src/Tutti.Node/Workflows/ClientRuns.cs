@@ -68,7 +68,7 @@ public sealed class ClientRuns(NodeDatabase database, WorkflowStore store, Workf
         WorkflowRun? replayed = null;
         try
         {
-            var run = service.Start(new WorkflowRequest(Guid.NewGuid(), template.Definition, [.. start.Parameters.Select(Value)]), new WorkflowOrigin(
+            var run = service.Start(new WorkflowRequest(Guid.NewGuid(), template.Definition, [.. start.Parameters.Select(Value)], workflowId), new WorkflowOrigin(
                 () =>
                 {
                     // The owner may have taken the workflow away since the request signed in (AC7).

@@ -1,5 +1,5 @@
-// Traces to: L2-293
-import { inFilter, matches, named, relativeDay, runRows, scheduleRows, sorted } from './workflow-list';
+// Traces to: L2-293, L2-294
+import { inFilter, matches, named, progress, relativeDay, runRows, scheduleRows, sorted, span } from './workflow-list';
 
 const run = (id: string, title: string, status: string, day: number, more = {}) => ({
   id, title, status, count: 1, createdAt: `2026-12-${day}T12:00:00Z`, ...more,
@@ -23,6 +23,20 @@ describe('workflow list', () => {
     expect(rows.filter((r) => r.needsYou).map((r) => r.id)).toEqual(['b', 'c', 'd']);
     expect(rows.filter((r) => inFilter(r, 'needs')).length).toBe(3);
     expect(rows.filter((r) => inFilter(r, 'running')).map((r) => r.id)).toEqual(['d']);
+  });
+
+  it('tells workflows apart by template, and by title without one', () => {
+    const rows = runRows([
+      run('renamed', 'A new', 'Succeeded', 22, { templateId: 't' }), run('old', 'A', 'Failed', 21, { templateId: 't' }),
+      run('other', 'A', 'Failed', 20),
+    ]);
+    expect(rows.filter((r) => r.needsYou).map((r) => r.id)).toEqual(['other']);
+  });
+
+  it('says how long, how far and why', () => {
+    expect([null, 0, 59_999, 3_599_000, 8_400_000, 273_600_000].map(span)).toEqual(['—', '0 s', '59 s', '59 min', '2 h 20 min', '3 d 4 h']);
+    const [row] = runRows([run('a', 'A', 'Needs review', 20, { hasPendingWork: true, ended: 0, step: 'Plan' })], Date.parse('2026-12-20T12:05:00Z'));
+    expect([row.why, row.took, progress(row)]).toEqual(['Tasks to check from “Plan”', 300_000, '0 of 1 job']);
   });
 
   it('matches every word in the name or project', () => {

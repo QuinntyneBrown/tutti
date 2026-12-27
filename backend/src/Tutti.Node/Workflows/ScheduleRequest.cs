@@ -4,7 +4,7 @@ using Tutti.Node.Jobs;
 namespace Tutti.Node.Workflows;
 
 public sealed record ScheduleRequest(string StartAt, int? EverySeconds = null, string? WeeklyZone = null,
-    JsonElement? Job = null, WorkflowDefinition? Definition = null, WorkflowParameterValue[]? Values = null)
+    JsonElement? Job = null, WorkflowDefinition? Definition = null, WorkflowParameterValue[]? Values = null, Guid? TemplateId = null)
 {
     public DateTimeOffset Start()
     {

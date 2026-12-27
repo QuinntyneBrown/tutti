@@ -52,7 +52,7 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
             var now = time.GetUtcNow();
             var schedule = loop is null ? null :
                 new WorkflowSchedule(request.Id, definition.Title, request.Id, loop.Seconds, now.AddSeconds(loop.Seconds));
-            Dispatch(member, request.Id, definition, now, plan, schedule, source: source, origin: origin);
+            Dispatch(member, request.Id, definition, now, plan, schedule, source: source, origin: origin, template: request.TemplateId);
             return store.Get(request.Id)!;
         }
     }
@@ -385,7 +385,7 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
 
         var definition = request.Resolve();
         Dispatch(member, id, definition, now, definition.Plan(), null,
-            source: ReferenceEquals(definition, request.Definition) ? null : request.Definition, pending: pending);
+            source: ReferenceEquals(definition, request.Definition) ? null : request.Definition, pending: pending, template: request.TemplateId);
     }
 
     private void Repeat(FactoryMembership member, WorkflowSchedule schedule, DateTimeOffset now)
@@ -420,14 +420,14 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
                 }).ToArray(),
         };
         var id = Guid.NewGuid();
-        Dispatch(member, id, definition, now, plan, next with { LastRunId = id }, original);
+        Dispatch(member, id, definition, now, plan, next with { LastRunId = id }, original, template: original.TemplateId);
     }
 
     private void Dispatch(FactoryMembership member, Guid id, WorkflowDefinition definition, DateTimeOffset now,
         IReadOnlyList<WorkflowStep> plan, WorkflowSchedule? schedule, WorkflowRun? original = null,
-        WorkflowDefinition? source = null, PendingWork? pending = null, WorkflowOrigin? origin = null)
+        WorkflowDefinition? source = null, PendingWork? pending = null, WorkflowOrigin? origin = null, Guid? template = null)
     {
-        var run = WorkflowProgress.Initial(id, definition, now, plan, schedule, source);
+        var run = WorkflowProgress.Initial(id, definition, now, plan, schedule, source) with { TemplateId = template };
         Advance(member, run, initial: plan, original: original, pending: pending, origin: origin);
     }
 

@@ -119,6 +119,7 @@ type Submission = {
   definition: WorkflowDefinition;
   revision?: number;
   values?: ParameterLaunch['values'];
+  templateId?: string;
 };
 
 @Component({
@@ -422,6 +423,9 @@ export class WorkflowPage {
     this.load();
   }
 
+  /** The saved workflow that this draft came from, itself or through a run of it (L2-294). */
+  private origin?: string;
+
   private openDefinition(definition: WorkflowDefinition): void {
     this.localOnly.set(!!definition.localOnly);
     this.requiredAgent.set(definition.requiredAgent);
@@ -461,6 +465,7 @@ export class WorkflowPage {
             (!!data.schedule && !data.schedule.stopped);
         }
         if (!poll) {
+          this.origin = 'revision' in data ? data.id : data.templateId;
           const definition =
             this.copyId && !this.runId && 'source' in data && data.source
               ? data.source
@@ -1143,14 +1148,17 @@ export class WorkflowPage {
           id: original?.id ?? crypto.randomUUID(),
           definition,
           ...(launch && { values: launch.values }),
+          ...(action === 'run' && this.origin && { templateId: this.origin }),
           ...(action !== 'run' && { revision: original?.revision ?? 0 }),
         };
         submission = { body, source };
         this.pending.set(action, submission);
       }
       if (timing) {
-        const { definition, values } = submission.body;
-        await firstValueFrom(this.http.post(schedulesUrl, { ...timing, definition, values }));
+        const { definition, values, templateId } = submission.body;
+        await firstValueFrom(
+          this.http.post(schedulesUrl, { ...timing, definition, values, templateId }),
+        );
         if (this.destroy.destroyed) return;
         this.confirmation.show('Workflow scheduled', definition.title);
         await this.router.navigate(['/workflows'], { queryParams: { tab: 'schedules' }, replaceUrl: true });
