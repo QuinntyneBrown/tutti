@@ -416,3 +416,11 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 329 | [Set up tablet mode for a treadmill or bike](329-tablet-setup.md) | Slice | Completed |
 | 330 | [Read Tutti from across the room](330-tablet-across-the-room.md) | Slice | Completed |
 | 331 | [Open Tutti on a tablet that is not this computer](331-pair-a-tablet.md) | Slice | Open |
+| 332 | [Epic: Keep code lean with cleanup runs](332-epic-code-cleanup.md) | Epic | Open |
+| 333 | [Fail a review job that changed the code](333-review-jobs-change-nothing.md) | Slice | Open |
+| 334 | [Let a command decide whether a step passed](334-command-checks.md) | Slice | Open |
+| 335 | [Send a message to a running job](335-message-a-running-job.md) | Slice | Open |
+| 336 | [Repeat a schedule every month](336-monthly-schedules.md) | Slice | Open |
+| 337 | [Share a workflow that removes outdated code](337-code-cleanup-workflow.md) | Slice | Open |
+| 338 | [Improve a template from its runs](338-improve-template-from-run.md) | Slice | Open |
+| 339 | [Clean up Tutti with its own workflow](339-clean-up-tutti.md) | Slice | Open |
