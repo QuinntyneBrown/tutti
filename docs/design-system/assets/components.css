@@ -1728,8 +1728,12 @@ a.clients__name:hover, button.clients__name:hover { text-decoration: underline; 
 .repository-picker__row[aria-selected="true"] { background: var(--color-bg-subtle); }
 .repository-picker__row[aria-selected="true"] { box-shadow: inset var(--space-1) 0 var(--color-focus-ring); }
 
-/* Full screen toggle (L2-267): a header icon button, only where the pointer is a mouse or trackpad. */
-@media not all and (hover: hover) and (pointer: fine) { .btn.full-screen-toggle { display: none; } }
+/* The standard header needs a fine pointer (L2-267). Tablet mode works by touch (L2-305). */
+@media not all and (hover: hover) and (pointer: fine) { .btn.full-screen-toggle:not(.full-screen-toggle--tablet) { display: none; } }
+.full-screen-toggle--tablet { --btn-bg: var(--color-bg-surface); --btn-border: var(--color-border-default); flex: none; align-self: center; touch-action: manipulation; }
+.full-screen-toggle--tablet[aria-pressed="true"] { --btn-bg: var(--color-bg-subtle); --btn-fg: var(--color-fg-default); }
+.full-screen-toggle--tablet .icon { width: var(--space-6); height: var(--space-6); }
+.full-screen-toggle--tablet:focus-visible { outline-offset: calc(-1 * var(--focus-ring-width)); }
 /* Install Tutti (L2-266), under About in Settings. */
 .install-app { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
 /* Offline page (L2-266), built into the service worker. */
@@ -1852,7 +1856,9 @@ a.table__name:hover { text-decoration: underline; }
 .touch-layout__main { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; padding: var(--space-4); overscroll-behavior: contain; }
 .touch-layout__main:focus { outline: none; }
 .touch-layout__places { flex: none; order: 1; display: flex; gap: var(--space-1); padding: var(--space-1); background: var(--color-bg-surface); border-top: 1px solid var(--color-border-default); }
-.touch-layout__place { position: relative; flex: 1 1 0; min-width: 0; min-height: var(--control-height-md); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1); border-radius: var(--radius-lg); color: var(--color-fg-muted); font: var(--font-weight-semibold) min(var(--font-size-xs), 3.4vw) / 1.2 var(--font-family-sans); text-decoration: none; touch-action: manipulation; transition: transform var(--duration-fast) var(--ease-standard); }
+.touch-layout__links { display: flex; flex: 1; gap: var(--space-1); min-width: 0; min-height: 0; }
+.touch-layout__place { position: relative; flex: 1 1 auto; min-width: 0; min-height: var(--control-height-md); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1); border-radius: var(--radius-lg); color: var(--color-fg-muted); font: var(--font-weight-semibold) min(var(--font-size-xs), 3.4vw) / 1.2 var(--font-family-sans); text-decoration: none; touch-action: manipulation; transition: transform var(--duration-fast) var(--ease-standard); }
+.touch-layout__place:focus-visible { outline-offset: calc(-1 * var(--focus-ring-width)); }
 .touch-layout__place:active { transform: scale(0.97); }
 .touch-layout__place[aria-current="page"] { background: var(--color-bg-subtle); color: var(--color-fg-default); }
 .touch-layout__place[aria-current="page"]::before { content: ""; position: absolute; inset: auto 30% 0; height: 0.25rem; border-radius: var(--radius-full); background: var(--color-brand); }
@@ -1861,10 +1867,19 @@ a.table__name:hover { text-decoration: underline; }
 .touch-layout__icon { position: relative; display: inline-flex; }
 .touch-layout__icon .icon { width: 1.5rem; height: 1.5rem; }
 .touch-layout__count { position: absolute; top: -0.5rem; left: 1rem; min-width: 1.375rem; padding: 0 0.3125rem; border-radius: var(--radius-full); background: var(--color-warning-fg); color: var(--color-bg-surface); font: var(--font-weight-bold) 0.875rem / 1.375rem var(--font-family-sans); text-align: center; }
+@media (max-width: 35.999rem) {
+  .touch-layout__count { top: calc(-1 * var(--space-1)); right: calc(-1 * var(--space-1)); left: auto; min-width: var(--space-4); padding-inline: var(--space-0-5); font-size: var(--font-size-2xs); line-height: var(--space-4); }
+}
 @media (min-width: 48rem) { .touch-layout__main { padding: var(--space-6); } }
+@media (orientation: portrait), (max-width: 35.999rem) {
+  .touch-layout--right .touch-layout__places { flex-direction: row-reverse; }
+  [data-density="tablet"] .toast-region { bottom: calc(var(--control-height-md) + var(--space-6)); }
+}
 @media (orientation: landscape) and (min-width: 36rem) {
   .touch-layout { flex-direction: row; }
-  .touch-layout__places { order: 0; flex-direction: column; width: 7.5rem; overflow-y: auto; border: 0; border-right: 1px solid var(--color-border-default); }
+  .touch-layout__places { order: 0; flex-direction: column; width: 7.5rem; border: 0; border-right: 1px solid var(--color-border-default); }
+  .touch-layout__links { flex-direction: column; overflow-y: auto; }
+  .touch-layout__place:has(.touch-layout__count) { min-height: calc(var(--control-height-md) + var(--space-3)); }
   .touch-layout--right .touch-layout__places { order: 1; border-right: 0; border-left: 1px solid var(--color-border-default); }
   .touch-layout__place { flex: 1 0 auto; font-size: var(--font-size-xs); }
   .touch-layout__place[aria-current="page"]::before { inset: 0.75rem auto 0.75rem 0; width: 0.25rem; height: auto; }
@@ -1897,7 +1912,18 @@ button.touch-card:active, a.touch-card:active { transform: scale(0.985); backgro
 .segmented--tiles .segmented__option { flex: 1 1 auto; border: 2px solid var(--color-border-default); border-radius: var(--radius-lg); background: var(--color-bg-surface); font-weight: var(--font-weight-semibold); text-transform: none; }
 .segmented--tiles .segmented__option[aria-checked="true"] { border-color: var(--color-brand); background: var(--color-bg-subtle); }
 .dialog__close { min-width: var(--target-min); min-height: var(--target-min); }
-[data-density="tablet"] .dialog__footer .btn { flex: 1; }
+[data-density="tablet"] .dialog__close, [data-density="tablet"] .toast__close { min-width: var(--target-min); min-height: var(--target-min); }
+[data-density="tablet"] .dialog__heading { max-height: 25dvh; overflow-y: auto; overflow-wrap: anywhere; }
+.dialog__content { display: contents; }
+@media (max-height: 39.999rem) {
+  [data-density="tablet"] .dialog__content { display: block; overflow-y: auto; }
+  [data-density="tablet"] .dialog__header { padding-block: var(--space-2); }
+}
+[data-density="tablet"] .dialog__footer { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: var(--space-3); }
+@media (max-width: 39.999rem) {
+  .dialog__header:has(.full-screen-toggle--tablet) { flex-wrap: wrap; justify-content: space-between; }
+  .dialog__header:has(.full-screen-toggle--tablet) .dialog__heading { flex-basis: 100%; }
+}
 
 /* The pages of tablet mode. */
 .tablet { display: grid; gap: var(--space-5); align-content: start; max-width: 80rem; }
@@ -1919,9 +1945,11 @@ button.touch-card:active, a.touch-card:active { transform: scale(0.985); backgro
   .tablet__columns--lead { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
 }
 :root[data-text-size="largest"] .tablet__columns { grid-template-columns: minmax(0, 1fr); }
-.glance, .glance:hover { display: flex; flex-direction: column; justify-content: space-between; gap: 3vmin; min-height: 100dvh; padding: 4vmin 4vw; background: var(--color-bg-canvas); color: var(--color-fg-default); font: var(--font-weight-semibold) max(5vmin, 3vw) / 1.15 var(--font-family-sans); text-decoration: none; cursor: pointer; }
-.glance__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 3vw; }
-.glance__factory { color: var(--color-fg-muted); overflow-wrap: anywhere; }
+.glance { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 3vmin; min-height: 100dvh; padding: 4vmin 4vw; background: var(--color-bg-canvas); color: var(--color-fg-default); font: var(--font-weight-semibold) max(5vmin, 3vw) / 1.15 var(--font-family-sans); }
+.glance__back { position: absolute; inset: 0; outline-offset: calc(-1 * var(--focus-ring-width)); }
+.glance__top { position: sticky; top: 0; display: flex; align-items: center; gap: 3vw; background: var(--color-bg-canvas); pointer-events: none; }
+.glance__top .full-screen-toggle--tablet { pointer-events: auto; }
+.glance__factory { margin-right: auto; color: var(--color-fg-muted); overflow-wrap: anywhere; }
 .glance__clock { font-size: 1.6em; line-height: 1; font-variant-numeric: tabular-nums; }
 .glance__numbers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3vw; margin: 0; }
 .glance__number { display: flex; flex-direction: column-reverse; justify-content: flex-end; }

@@ -164,13 +164,19 @@ export class TabletPage {
   get dialog(): Locator {
     return this.page.getByRole('dialog');
   }
+  get fullScreen(): Locator {
+    return this.page.getByRole('button', { name: 'Full screen', exact: true });
+  }
   sent(what: string): Record<string, unknown>[] {
     return this.writes.filter((w) => w.what === what).map((w) => w.body ?? {});
   }
 
   /** Buttons, links and fields that are smaller than a finger wants, and pairs that overlap (L2-297 AC3). */
-  small(): Promise<string[]> {
+  async small(): Promise<string[]> {
+    // A heading can appear before the tablet scale and the web font have both taken effect.
+    await expect(this.page.locator('html')).toHaveAttribute('data-density', 'tablet');
     return this.page.evaluate(async () => {
+      await document.fonts.ready;
       // What still fades in would be left out.
       const ending = document.getAnimations().filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity);
       await Promise.allSettled(ending.map((animation) => animation.finished));

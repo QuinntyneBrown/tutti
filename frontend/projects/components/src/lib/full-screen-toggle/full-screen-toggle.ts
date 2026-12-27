@@ -1,12 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, InjectionToken, computed, inject } from '@angular/core';
 import { FullScreenService } from '../full-screen/full-screen.service';
 import { Icon } from '../icon/icon';
 import { IconButton } from '../icon-button/icon-button';
 
-/**
- * The header's Full screen button (L2-267). Renders nothing, and takes no space, where full
- * screen is unavailable. One name, `Full screen`; `aria-pressed` and the tooltip carry the state.
- */
+/** Provided by the tablet shell so its pages and dialogs can use full screen by touch (L2-305). */
+export const TABLET_FULL_SCREEN = new InjectionToken<boolean>('Tablet full screen', { factory: () => false });
+
+/** One name, Full screen. The pressed state and tooltip follow the browser (L2-267, L2-305). */
 @Component({
   selector: 'tutti-full-screen-toggle',
   templateUrl: './full-screen-toggle.html',
@@ -15,12 +15,13 @@ import { IconButton } from '../icon-button/icon-button';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FullScreenToggle {
+  protected readonly tablet = inject(TABLET_FULL_SCREEN);
   protected readonly screen = inject(FullScreenService);
   protected readonly tooltip = computed(() =>
     this.screen.active() ? 'Exit full screen' : 'Enter full screen',
   );
 
   protected toggle(): void {
-    void this.screen.toggle();
+    void this.screen.toggle(this.tablet);
   }
 }

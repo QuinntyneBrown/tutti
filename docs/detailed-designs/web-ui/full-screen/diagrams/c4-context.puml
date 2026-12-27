@@ -2,7 +2,7 @@
 !include <C4/C4_Context>
 title C4 Context — Full screen
 
-Person(owner, "Owner", "Uses Tutti on a desktop computer")
+Person(owner, "Owner", "Uses Tutti on a computer or paired tablet")
 System(tutti, "Tutti web UI", "Browser tab or installed app")
 System_Ext(browser, "Browser", "Fullscreen API")
 Rel(owner, tutti, "Chooses Full screen")

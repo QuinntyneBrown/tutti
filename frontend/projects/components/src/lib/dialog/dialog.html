@@ -18,6 +18,9 @@
             <p class="dialog__description" [id]="descriptionId">{{ description() }}</p>
           }
         </div>
+        @if (tablet) {
+          <tutti-full-screen-toggle />
+        }
         <button
           class="dialog__close"
           type="button"
@@ -28,8 +31,10 @@
           <tutti-icon name="x" />
         </button>
       </div>
-      <div class="dialog__body"><ng-content /></div>
-      <div class="dialog__footer"><ng-content select="[tuttiDialogFooter]" /></div>
+      <div class="dialog__content">
+        <div class="dialog__body"><ng-content /></div>
+        <div class="dialog__footer"><ng-content select="[tuttiDialogFooter]" /></div>
+      </div>
     </div>
   </div>
 }

@@ -1,7 +1,7 @@
 // MP Tablet mode, glance: every size follows the screen, not the text size, so it reads the same from
 // across the room on any tablet.
-.tablet-glance,
-.tablet-glance:hover {
+.tablet-glance {
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -11,18 +11,31 @@
   background: var(--color-bg-canvas);
   color: var(--color-fg-default);
   font: var(--font-weight-semibold) max(5vmin, 3vw) / 1.15 var(--font-family-sans);
-  text-decoration: none;
-  cursor: pointer;
+}
+
+.tablet-glance__back {
+  position: absolute;
+  inset: 0;
+  outline-offset: calc(-1 * var(--focus-ring-width));
 }
 
 .tablet-glance__top {
+  position: sticky;
+  inset-block-start: 0;
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+  align-items: center;
   gap: 3vw;
+  background: var(--color-bg-canvas);
+  // The name and clock still belong to the tap area that opens Now.
+  pointer-events: none;
+}
+
+.tablet-glance__screen {
+  pointer-events: auto;
 }
 
 .tablet-glance__factory {
+  margin-inline-end: auto;
   color: var(--color-fg-muted);
   overflow-wrap: anywhere;
 }

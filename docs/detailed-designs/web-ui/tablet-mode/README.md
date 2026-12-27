@@ -4,7 +4,7 @@
 
 *Tablet mode* at `/tablet` is a second layout of the app for touch at arm’s length: a screen on a treadmill or a tablet on an exercise bike. It has large text, large buttons and one task on each page. The jobs, workflows and rules are those of the standard view ([epic 324](../../../issues/324-epic-tablet-mode.md)).
 
-Status: implemented (issues 325 to 331). A tablet that is not this computer is [paired](../../home-network/pair-a-tablet/README.md) first.
+The owner can enter and leave full screen from any tablet page ([issue 340](../../../issues/340-tablet-full-screen.md)). A tablet on the home network is [paired](../../home-network/pair-a-tablet/README.md) first.
 
 ## Description
 
@@ -51,7 +51,13 @@ A saved workflow starts with an ID that the browser makes. It keeps the ID while
 
 ### Screen and full screen
 
-The screen stays on with the Wake Lock API. The browser lets go of it when the page is hidden, so `TabletMode` asks again when the page is back. A refusal is not an error: the device then decides. The Full screen button has its own code, because the library’s `FullScreenService` is for a mouse.
+The screen stays on with the Wake Lock API. The browser lets go of it when the page is hidden, so `TabletMode` asks again when the page is back. After a refusal the device decides.
+
+`TabletShell` provides `TABLET_FULL_SCREEN` to its descendants. The [shared toggle](../full-screen/README.md) then needs only browser support. The same document stays in full screen across route changes, with the draft and scroll position intact when the owner toggles. Setup uses the common button. **Standard view** calls `FullScreenService.leave()`.
+
+`TouchLayout` pins the button above the scrolling links in landscape and at the chosen end of the bottom bar in portrait. While `OpenDialogs.any()` is true, the button appears inside the dialog header and its keyboard focus trap. The initial focus stays on the field or safe answer. On short screens the body and footer scroll together under the header so large text cannot push the actions out of reach.
+
+`TabletGlance` places the button beside the clock in a sticky row. A separate link covers the rest of the view and opens Now. Escape opens Now only outside full screen.
 
 ### Limits
 
@@ -72,6 +78,7 @@ The screen stays on with the Wake Lock API. The browser lets go of it when the p
 | `L2-301` | `L1-033` | The owner answers a workflow, follows a run and starts a saved one. |
 | `L2-302` | `L1-033` | Setup holds the text size, the side, the screen, this computer and the way back. |
 | `L2-303` | `L1-033` | Across the room shows three numbers and one line to read from a distance. |
+| `L2-305` | `L1-033` | In tablet mode the owner shall always be able to enter and leave full screen in one tap where the browser allows it. This works on this computer and on a paired tablet (L2-304). |
 
 ## Diagrams
 
@@ -98,3 +105,7 @@ The first sequence shows how the mode starts and how a pause is answered.
 The second sequence shows a job that is spoken and started.
 
 ![Speaking and starting a job](diagrams/sequence-new-job.png)
+
+The button follows the browser through navigation and dialogs.
+
+![Using full screen throughout tablet mode](diagrams/sequence-full-screen.png)

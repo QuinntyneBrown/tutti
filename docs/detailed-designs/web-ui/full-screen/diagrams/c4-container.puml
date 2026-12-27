@@ -4,12 +4,12 @@ title C4 Container — Full screen
 
 Person(owner, "Owner")
 System_Boundary(ui, "Web UI") {
-  Container(app, "Tutti app", "Angular", "Pages and their headers")
+  Container(app, "Tutti app", "Angular", "Standard and tablet pages")
   Container(lib, "Component library", "Angular library", "Full screen toggle and service")
 }
 System_Ext(browser, "Browser", "Fullscreen API")
 Rel(owner, app, "Uses")
-Rel(app, lib, "Renders headers from")
+Rel(app, lib, "Uses headers, tablet layout and dialogs")
 Rel(lib, browser, "requestFullscreen, exitFullscreen, fullscreenchange")
 SHOW_LEGEND()
 @enduml

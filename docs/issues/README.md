@@ -424,3 +424,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 337 | [Share a workflow that removes outdated code](337-code-cleanup-workflow.md) | Slice | Open |
 | 338 | [Improve a template from its runs](338-improve-template-from-run.md) | Slice | Open |
 | 339 | [Clean up Tutti with its own workflow](339-clean-up-tutti.md) | Slice | Open |
+| 340 | [Keep Full screen in reach throughout tablet mode](340-tablet-full-screen.md) | Slice | Completed |

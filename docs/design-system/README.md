@@ -33,7 +33,7 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 | [Button group](components/button-group.html) | Joined buttons for one choice among a few | joined group | off, hover, focus, on, disabled |
 | [Segmented control](components/segmented-control.html) | One-of-few choice: kind, priority, attempts, slots | text, mono | hover, focus, selected, disabled |
 | [Theme toggle](components/theme-toggle.html) | Sun/moon icon button that switches dark and light | dark, light | hover, focus |
-| [Full screen toggle](components/full-screen-toggle.html) | Header icon button that enters and leaves full screen | off, on | hover, focus |
+| [Full screen toggle](components/full-screen-toggle.html) | Enter or leave full screen | standard header, tablet mode | off, on, hover, focus |
 | [Maximizable](components/maximizable.html) | A panel that can cover the window and return to its place | in place, maximized | off, on |
 | [Link](components/link.html) | Inline links and text actions | inline, external, text action | hover, focus |
 | [Menu](components/menu.html) | A list of actions behind a button | icons, shortcut, divider, danger item | hover, disabled, open |
@@ -78,7 +78,7 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 | [Sync pill](components/sync-pill.html) | Multicast group and how many peers are in sync | in sync, looking, isolated | live pulse |
 | [Status tabs](components/status-tabs.html) | All · Blocked · Queued · Running · Done with counts | with counts, loading | hover, focus, selected |
 | [Sidebar navigation](components/sidebar-navigation.html) | Vertical navigation for docs and tools | grouped, icons | hover, focus, current |
-| [Tablet layout](components/touch-layout.html) | The frame of tablet mode: five large places and one page | side left, side right | press, focus, current, count |
+| [Tablet layout](components/touch-layout.html) | Five places and a fixed Full screen button beside the page | side left, side right | press, focus, current, count |
 | [Touch card](components/touch-card.html) | A card that is one large target | link, button, fact; attention | press, focus |
 | [Touch count](components/touch-count.html) | A number to read at a glance and tap | default, bad | press, focus |
 | [Dictate](components/dictate.html) | Speak instead of typing | — | idle, listening, problem, unsupported |
@@ -244,3 +244,4 @@ Run on 2026-12-19:
 - 2026-12-23 · Added the [workflow run wizard](patterns/forms.html#workflow-wizard) and the sparkles icon. The pattern combines the existing dialog, progress, button and field styles with a wrapping help bubble. It reuses the current tokens.
 - 2026-12-24 · Added the `Failed` tab to [Status tabs](components/status-tabs.html) and the `.job-filters__computer` select to [Job filters](components/toolbar.html) using existing tokens.
 - 2026-12-24 · Added the full screen toggle, the Install app row and the offline page for the installable app (289), using existing tokens. All three are designed and not yet built.
+- 2026-12-27 · [340](../issues/340-tablet-full-screen.md) gives the full screen toggle a touch variant in tablet navigation, dialogs and Across the room. The existing tablet sizes and surface colours apply.

@@ -33,11 +33,6 @@
         <button tutti-button block (click)="consent.set(true)"><tutti-icon name="play" />Take jobs again</button>
       }
     }
-    @if (canFullScreen) {
-      <button tutti-button block (click)="toggleFullScreen()">
-        <tutti-icon [name]="fullScreen() ? 'minimize-2' : 'maximize-2'" />{{ fullScreen() ? 'Leave full screen' : 'Full screen' }}
-      </button>
-    }
     <a tutti-button block routerLink="/tablet/glance"><tutti-icon name="eye" />Across the room</a>
     @if (paired) {
       <p class="tablet-setup__muted">Paired with {{ node.node()?.name ?? 'the computer' }}. Remove this tablet there: Settings, Network.</p>

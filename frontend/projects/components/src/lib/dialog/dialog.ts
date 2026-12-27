@@ -15,6 +15,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { FullScreenToggle, TABLET_FULL_SCREEN } from '../full-screen-toggle/full-screen-toggle';
 import { Icon } from '../icon/icon';
 import { OpenDialogs } from './open-dialogs';
 import { autofocusIn, firstFieldIn, focusableIn, restoreFocus, trapTab } from './focus';
@@ -39,7 +40,7 @@ export class DialogFooter {}
   selector: 'tutti-dialog',
   templateUrl: './dialog.html',
   styleUrl: './dialog.scss',
-  imports: [Icon],
+  imports: [FullScreenToggle, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Dialog {
@@ -52,6 +53,7 @@ export class Dialog {
   /** Emits when the user closes the dialog (Escape or ×). */
   readonly closed = output<void>();
 
+  protected readonly tablet = inject(TABLET_FULL_SCREEN);
   protected readonly titleId = `tutti-dialog-${++nextId}-title`;
   protected readonly descriptionId = `tutti-dialog-${nextId}-description`;
   protected readonly panelClasses = computed(() => `dialog__panel dialog__panel--${this.size()}`);

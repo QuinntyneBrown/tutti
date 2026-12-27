@@ -1,0 +1,43 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title Full screen in tablet mode (L2-305)
+actor Owner
+box "Frontend — Tablet mode" #E0F2FE
+  participant TabletShell as Shell
+  participant "Layout, dialog\nor glance" as View
+end box
+box "Frontend — Component library" #EEF4FF
+  participant FullScreenToggle as Toggle
+  participant FullScreenService as Service
+  participant ToastService as Toasts
+end box
+box "Browser" #F4FBF7
+  participant Document as Doc
+end box
+Shell -> View: provide TABLET_FULL_SCREEN
+View -> Toggle: show in the current view (AC1, AC3)
+Toggle -> Service: canToggle(true)
+Service -> Doc: fullscreenEnabled
+alt supported
+  Owner -> Toggle: tap, Enter or Space (AC2)
+  Toggle -> Service: toggle(true)
+  Service -> Doc: requestFullscreen or exitFullscreen
+  alt allowed
+    Doc --> Service: fullscreenchange
+    Service --> Toggle: active from fullscreenElement
+    Toggle --> Owner: updated icon, pressed state and tooltip
+    opt another page or dialog
+      View -> Toggle: read the same active state
+    end
+  else refused (AC4)
+    Doc --> Service: rejection or fullscreenerror
+    Service -> Toasts: warn once
+  end
+else unavailable (AC4)
+  Toggle --> View: no button or gap
+end
+@enduml

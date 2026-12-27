@@ -53,7 +53,7 @@ test('a tablet that isn’t paired asks for the code, and opens tablet mode with
   await expect(ui.title).toHaveText('2 things need you');
 });
 
-// AC3
+// AC3, L2-305 AC1
 test('a paired tablet has tablet mode and nothing else', async ({ page }) => {
   const ui = await new TabletPage(page).setup();
   await servedAs(page, () => 'paired');
@@ -63,6 +63,10 @@ test('a paired tablet has tablet mode and nothing else', async ({ page }) => {
   }
   await page.goto('/jobs/j1');
   await expect(page).toHaveURL(/\/tablet\/jobs\/j1$/);
+  await ui.fullScreen.tap();
+  await expect(ui.fullScreen).toHaveAttribute('aria-pressed', 'true');
+  await ui.fullScreen.tap();
+  await expect(ui.fullScreen).toHaveAttribute('aria-pressed', 'false');
   await ui.open('/setup');
   await expect(page.getByRole('main')).toContainText('Paired with Ada\'s MacBook Pro. Remove this tablet there: Settings, Network.');
   await expect(ui.link('Standard view')).toHaveCount(0);

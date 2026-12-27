@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { Icon, type IconName } from '@tutti/components';
+import { FullScreenService, FullScreenToggle, Icon, type IconName } from '@tutti/components';
 import { Clock } from '../../core/clock';
 import { FactoryStore } from '../../core/factory-store';
 import { clockTime, timer } from '../../core/job-view';
@@ -12,10 +12,10 @@ interface Line {
   readonly text: string;
 }
 
-/** Three numbers and one line to read from about three metres (L2-303). A tap anywhere opens Now. */
+/** Three numbers and one line to read from about three metres. Taps outside Full screen open Now. */
 @Component({
   selector: 'app-tablet-glance',
-  imports: [Icon, RouterLink],
+  imports: [FullScreenToggle, Icon, RouterLink],
   templateUrl: './tablet-glance.html',
   styleUrl: './tablet-glance.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -23,6 +23,7 @@ interface Line {
 })
 export class TabletGlance {
   private readonly router = inject(Router);
+  private readonly screen = inject(FullScreenService);
   private readonly work = inject(TabletWork);
   private readonly now = inject(Clock).now;
   protected readonly factory = inject(FactoryStore).factory;
@@ -58,6 +59,6 @@ export class TabletGlance {
   });
 
   protected close(): void {
-    void this.router.navigateByUrl('/tablet');
+    if (!this.screen.active()) void this.router.navigateByUrl('/tablet');
   }
 }

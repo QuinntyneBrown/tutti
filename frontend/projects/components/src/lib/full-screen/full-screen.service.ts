@@ -5,7 +5,7 @@ import { ToastService } from '../toast/toast.service';
 const DESKTOP_POINTER = '(hover: hover) and (pointer: fine)';
 
 /**
- * Full screen for the whole document (L2-267). `active` is always read from
+ * Full screen for the whole document (L2-267, L2-305). `active` is always read from
  * `document.fullscreenElement` on `fullscreenchange`, never assumed from our own request, so
  * Escape and browser controls stay right. `available` needs browser support and a desktop
  * pointer (fine and able to hover), not a window width.
@@ -43,11 +43,17 @@ export class FullScreenService {
     });
   }
 
-  /** Enters full screen, or leaves it. Never throws: a refusal raises one warning toast. */
-  async toggle(): Promise<void> {
-    if (!this.availableState()) return;
+  /** Tablet mode works with touch alone. The desktop headers and graph still need a fine pointer. */
+  canToggle(tablet: boolean): boolean {
+    return tablet ? this.doc.fullscreenEnabled === true : this.available();
+  }
+
+  /** Enters full screen, or leaves it. A refusal raises one warning toast. */
+  async toggle(tablet = false): Promise<void> {
+    if (!this.canToggle(tablet)) return;
     try {
       if (this.read()) await this.doc.exitFullscreen();
+      else if (tablet) await this.doc.documentElement.requestFullscreen({ navigationUI: 'hide' });
       else await this.doc.documentElement.requestFullscreen();
     } catch {
       this.refused();

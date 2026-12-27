@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
+import { TABLET_FULL_SCREEN } from '@tutti/components';
 import { NodeInfoStore } from '../../core/node-info';
 import { PeersStore } from '../../core/peers-store';
 import { TabletMode } from '../../core/tablet-mode';
@@ -9,6 +10,7 @@ import { TabletWork } from '../tablet-work';
 @Component({
   selector: 'app-tablet-shell',
   imports: [RouterOutlet],
+  providers: [{ provide: TABLET_FULL_SCREEN, useValue: true }],
   templateUrl: './tablet-shell.html',
   styleUrl: './tablet-shell.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

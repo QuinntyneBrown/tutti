@@ -1,6 +1,6 @@
 // Traces to: L2-267 (AC1, AC2, AC3, AC5): the header button, its name, pressed state and tooltip.
 import { TestBed } from '@angular/core/testing';
-import { FullScreenToggle } from './full-screen-toggle';
+import { FullScreenToggle, TABLET_FULL_SCREEN } from './full-screen-toggle';
 
 type Doc = { fullscreenEnabled?: boolean; fullscreenElement?: Element | null };
 
@@ -85,5 +85,17 @@ describe('FullScreenToggle', () => {
     stub(true, false);
     const { button } = await render();
     expect(button()).toBeNull();
+  });
+
+  // L2-305 AC1, AC2
+  it('offers full screen on touch in the tablet shell and asks to hide browser navigation', async () => {
+    stub(true, false);
+    TestBed.configureTestingModule({ providers: [{ provide: TABLET_FULL_SCREEN, useValue: true }] });
+    const { fixture, button } = await render();
+    button()!.click();
+    await fixture.whenStable();
+    expect(document.documentElement.requestFullscreen).toHaveBeenCalledWith({ navigationUI: 'hide' });
+    expect(button()!.getAttribute('aria-pressed')).toBe('true');
+    expect(button()!.querySelector('.full-screen-toggle__exit')).not.toBeNull();
   });
 });

@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
+import { OpenDialogs } from '../dialog/open-dialogs';
+import { FullScreenToggle } from '../full-screen-toggle/full-screen-toggle';
 import { Icon, type IconName } from '../icon/icon';
 
 /** One of the few places of tablet mode. */
@@ -27,7 +29,7 @@ export interface TouchPlaceEvent {
   selector: 'tutti-touch-layout',
   templateUrl: './touch-layout.html',
   styleUrl: './touch-layout.scss',
-  imports: [Icon],
+  imports: [FullScreenToggle, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'touch-layout', '[class.touch-layout--right]': "side() === 'right'" },
 })
@@ -36,4 +38,5 @@ export class TouchLayout {
   readonly side = input<'left' | 'right'>('left');
   readonly label = input('Tablet mode');
   readonly navigate = output<TouchPlaceEvent>();
+  protected readonly dialogOpen = inject(OpenDialogs).any;
 }

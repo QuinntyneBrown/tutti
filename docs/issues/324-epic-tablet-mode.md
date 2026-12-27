@@ -1,6 +1,6 @@
 # 324 — Epic: Tablet mode
 
-**Status:** Completed · **Type:** Epic · **Journey:** J28 · **Effort:** 16 days
+**Status:** Completed · **Type:** Epic · **Journey:** J28 · **Effort:** 17 days
 
 ## Goal
 
@@ -15,6 +15,7 @@ The owner uses Tutti by touch alone while walking on a treadmill or riding a bik
 - [x] [329 — Set up tablet mode for a treadmill or bike](329-tablet-setup.md) — 2 days
 - [x] [330 — Read Tutti from across the room](330-tablet-across-the-room.md) — 1 day
 - [x] [331 — Pair a tablet](331-pair-a-tablet.md) — 3 days
+- [x] [340 — Keep Full screen in reach throughout tablet mode](340-tablet-full-screen.md) — 1 day
 
 ## Done when
 

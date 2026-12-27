@@ -1,25 +1,25 @@
-<main id="main">
-  <a class="tablet-glance" routerLink="/tablet">
-    <h1 class="visually-hidden">Across the room</h1>
-    <span class="tablet-glance__top">
-      <span class="tablet-glance__factory">{{ factory()?.name }}</span>
-      <span class="tablet-glance__clock">{{ time() }}</span>
-    </span>
-    <dl class="tablet-glance__numbers">
-      @for (number of numbers(); track number.label) {
-        <div class="tablet-glance__number">
-          <dt>{{ number.label }}</dt>
-          <dd
-            class="tablet-glance__value"
-            [class.tablet-glance__value--long]="number.value.length > 2"
-            [class.tablet-glance__value--warn]="number.tone === 'warn'"
-            [class.tablet-glance__value--bad]="number.tone === 'bad'"
-          >{{ number.value }}</dd>
-        </div>
-      }
-    </dl>
-    <p [class]="'tablet-glance__line tablet-glance__line--' + line().tone">
-      <tutti-icon class="tablet-glance__icon" [name]="line().icon" /><span class="tablet-glance__text">{{ line().text }}</span>
-    </p>
-  </a>
+<main id="main" class="tablet-glance">
+  <a class="tablet-glance__back" routerLink="/tablet" aria-label="Back to Now"></a>
+  <h1 class="visually-hidden">Across the room</h1>
+  <span class="tablet-glance__top">
+    <span class="tablet-glance__factory">{{ factory()?.name }}</span>
+    <span class="tablet-glance__clock">{{ time() }}</span>
+    <tutti-full-screen-toggle class="tablet-glance__screen" />
+  </span>
+  <dl class="tablet-glance__numbers">
+    @for (number of numbers(); track number.label) {
+      <div class="tablet-glance__number">
+        <dt>{{ number.label }}</dt>
+        <dd
+          class="tablet-glance__value"
+          [class.tablet-glance__value--long]="number.value.length > 2"
+          [class.tablet-glance__value--warn]="number.tone === 'warn'"
+          [class.tablet-glance__value--bad]="number.tone === 'bad'"
+        >{{ number.value }}</dd>
+      </div>
+    }
+  </dl>
+  <p [class]="'tablet-glance__line tablet-glance__line--' + line().tone">
+    <tutti-icon class="tablet-glance__icon" [name]="line().icon" /><span class="tablet-glance__text">{{ line().text }}</span>
+  </p>
 </main>

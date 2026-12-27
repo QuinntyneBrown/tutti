@@ -1111,6 +1111,9 @@
         "loading",
         "error",
         "portrait-right",
+        "full-screen",
+        "full-screen-unavailable",
+        "full-screen-refused",
         "jobs",
         "jobs-empty",
         "job",
@@ -1152,6 +1155,7 @@
         "L2-302",
         "L2-303",
         "L2-304",
+        "L2-305",
         "L2-055",
         "L2-056"
       ]

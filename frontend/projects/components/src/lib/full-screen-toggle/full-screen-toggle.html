@@ -1,7 +1,8 @@
-@if (screen.available()) {
+@if (screen.canToggle(tablet)) {
   <button
     tutti-icon-button
     class="full-screen-toggle"
+    [class.full-screen-toggle--tablet]="tablet"
     label="Full screen"
     [attr.aria-pressed]="screen.active()"
     [tooltip]="tooltip()"

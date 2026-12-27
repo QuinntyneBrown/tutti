@@ -127,6 +127,9 @@ for (const theme of ['dark', 'light'] as const) {
       await open(page);
       const button = toggle(page);
       await expect(button).toBeVisible();
+      // Check contrast after the saved theme and the Jobs content have both rendered.
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      await page.waitForLoadState('networkidle');
       const box = (await button.boundingBox())!;
       expect(box.width).toBeGreaterThanOrEqual(24);
       expect(box.height).toBeGreaterThanOrEqual(24);

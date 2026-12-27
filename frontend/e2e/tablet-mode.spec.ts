@@ -26,12 +26,13 @@ test('the owner switches to tablet mode, which stays on until they leave it', as
   await ui.open('/setup');
   await page.getByRole('link', { name: 'Standard view' }).tap();
   await expect(page).toHaveURL(/\/jobs$/);
-  expect(await page.evaluate(() => document.documentElement.dataset['density'])).toBeUndefined();
+  // The router updates the URL before the tablet shell's cleanup effect runs.
+  await expect.poll(() => page.evaluate(() => document.documentElement.dataset['density'])).toBeUndefined();
   await page.goto('/');
   await expect(page).toHaveURL(/\/jobs$/);
 });
 
-// L2-297 AC3, AC8
+// L2-297 AC3, AC8, L2-305 AC1
 for (const [width, height] of [[1280, 800], [1920, 1080], [768, 1024]]) {
   test(`every target is large and none overlap at ${width} × ${height}`, async ({ page }) => {
     const ui = await new TabletPage(page).setup();
@@ -39,6 +40,7 @@ for (const [width, height] of [[1280, 800], [1920, 1080], [768, 1024]]) {
     for (const path of PAGES) {
       await ui.open(path);
       await page.waitForLoadState('networkidle');
+      await expect(ui.fullScreen, path).toBeInViewport({ ratio: 1 });
       expect(await ui.small(), path).toEqual([]);
       expect(await ui.sideways(), path).toBe(false);
     }
@@ -117,6 +119,7 @@ test('Now says when nothing needs the owner and what could not be read', async (
   ui.broken.add('/workflows');
   await page.reload();
   await expect(ui.title).toHaveText('Couldn’t load your workflows');
+  await expect(ui.fullScreen).toBeInViewport({ ratio: 1 });
   await expect(ui.link(/Implement CSV/)).toBeVisible();
   ui.broken.clear();
   await ui.button('Try again').tap();

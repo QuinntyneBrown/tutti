@@ -9,14 +9,16 @@ title UML class structure — Full screen
 class FullScreenService {
   +available: Signal<boolean>
   +active: Signal<boolean>
-  +toggle(): Promise<void>
+  +canToggle(tablet: boolean): boolean
+  +toggle(tablet = false): Promise<void>
   +enter(): Promise<boolean>
   +leave(): Promise<void>
-  -sync()
+  -read(): boolean
   -refused()
 }
 class FullScreenToggle {
   <<tutti-full-screen-toggle>>
+  #tablet: boolean
   +toggle()
 }
 class TopBar
@@ -34,6 +36,9 @@ Maximizable --> FullScreenService
 TopBar *-- FullScreenToggle
 SettingsLayout *-- FullScreenToggle
 PageLayout *-- FullScreenToggle
+TouchLayout *-- FullScreenToggle
+TabletGlance *-- FullScreenToggle
+Dialog *-- FullScreenToggle
 FullScreenToggle --> FullScreenService
 FullScreenService ..> ToastService
 @enduml

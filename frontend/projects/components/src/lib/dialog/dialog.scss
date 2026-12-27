@@ -83,6 +83,42 @@
   min-inline-size: 0;
 }
 
+// Keep the two touch targets together below the title on narrow screens (L2-305).
+@media (max-width: 39.999rem) {
+  .dialog__header:has(tutti-full-screen-toggle:not(:empty)) {
+    flex-wrap: wrap;
+    justify-content: space-between;
+
+    .dialog__heading {
+      flex-basis: 100%;
+    }
+  }
+}
+
+.dialog__content {
+  display: contents;
+}
+
+:host-context([data-density='tablet']) {
+  .dialog__heading {
+    max-block-size: 25dvh;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+  }
+
+  // On short screens, scroll the actions with the form below the two header controls.
+  @media (max-height: 39.999rem) {
+    .dialog__content {
+      display: block;
+      overflow-y: auto;
+    }
+
+    .dialog__header {
+      padding-block: var(--space-2);
+    }
+  }
+}
+
 .dialog__title {
   // MP text-base font-semibold: 16px on 24px.
   font: var(--font-weight-semibold) var(--font-size-md) / var(--space-6) var(--font-family-sans);

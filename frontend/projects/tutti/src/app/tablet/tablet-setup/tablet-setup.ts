@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, DOCUMENT, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Button, Icon, InlineMessage, SegmentedControl, Switch, ThemeService, TouchCard, type Theme } from '@tutti/components';
+import { Button, FullScreenService, Icon, InlineMessage, SegmentedControl, Switch, ThemeService, TouchCard, type Theme } from '@tutti/components';
 import { Clock } from '../../core/clock';
 import { FactoryStore } from '../../core/factory-store';
 import { peerComputerOf, selfComputerOf } from '../../core/job-view';
@@ -29,7 +29,6 @@ const LOOKS: Record<string, Look> = {
   templateUrl: './tablet-setup.html',
   styleUrl: './tablet-setup.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(document:fullscreenchange)': 'fullScreen.set(!!document.fullscreenElement)' },
 })
 export class TabletSetup {
   private readonly http = inject(HttpClient);
@@ -40,7 +39,7 @@ export class TabletSetup {
   private readonly jobs = inject(JobsStore);
   private readonly now = inject(Clock).now;
   private readonly themes = inject(ThemeService);
-  protected readonly document = inject(DOCUMENT);
+  private readonly screen = inject(FullScreenService);
   protected readonly mode = inject(TabletMode);
   protected readonly factory = inject(FactoryStore).factory;
   protected readonly theme = this.themes.theme;
@@ -85,8 +84,6 @@ export class TabletSetup {
   protected readonly pausing = signal(false);
   protected readonly pauseFailed = signal(false);
   protected readonly consent = signal(false);
-  protected readonly canFullScreen = this.document.fullscreenEnabled === true;
-  protected readonly fullScreen = signal(!!this.document.fullscreenElement);
 
   protected resize(size: unknown): void {
     this.mode.change({ textSize: size as TextSize });
@@ -121,16 +118,8 @@ export class TabletSetup {
     this.node.load();
   }
 
-  protected toggleFullScreen(): void {
-    const change = this.document.fullscreenElement
-      ? this.document.exitFullscreen()
-      : this.document.documentElement.requestFullscreen({ navigationUI: 'hide' });
-    // The browser can refuse. The button then still says what it does.
-    change.catch(() => undefined);
-  }
-
   protected leave(): void {
     this.mode.change({ on: false });
-    if (this.document.fullscreenElement) this.document.exitFullscreen().catch(() => undefined);
+    void this.screen.leave();
   }
 }
