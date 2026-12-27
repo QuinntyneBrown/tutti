@@ -7,26 +7,13 @@
   <div class="workflows__head">
     <h1 class="workflows__title">Workflows</h1>
     <div class="workflows__actions">
-      <input
-        #fileInput
-        type="file"
-        accept=".json,application/json"
-        hidden
-        aria-label="Workflow JSON file"
-        (change)="files.upload(fileInput)"
-      />
-      <button
-        tutti-button
-        [busy]="files.active() === 'upload'"
-        [disabled]="!!files.active()"
-        (click)="fileInput.click()"
-      >
-        <tutti-icon name="upload" />{{ files.active() === 'upload' ? 'Checking file…' : 'Upload workflow' }}
+      <button tutti-button aria-keyshortcuts="Meta+K Control+K" (click)="find()">
+        <tutti-icon name="search" />Find or start<kbd class="workflows__key">{{ shortcut }}</kbd>
       </button>
-      <a tutti-button variant="primary" routerLink="/workflows/new"><tutti-icon name="plus" />New workflow</a>
+      <button tutti-button variant="primary" (click)="find()"><tutti-icon name="plus" />New workflow</button>
     </div>
   </div>
-  @if (files.error()) {
+  @if (files.error() && !finding()) {
     <p class="workflows__error" role="alert">{{ files.error() }}</p>
   }
 
@@ -45,7 +32,17 @@
     tabindex="-1"
     [attr.aria-labelledby]="'workflows-' + view().tab"
   >
-    @if (list(); as list) {
+    @if (view().tab === 'overview') {
+      <app-workflow-overview
+        [runs]="overview().runs"
+        [templates]="overview().templates"
+        [schedules]="overview().schedules"
+        [failed]="failed()"
+        (go)="go($event)"
+        (retry)="load()"
+        (dismissed)="dismissed($event)"
+      />
+    } @else if (list(); as list) {
       @if (list.all.length) {
         <div class="workflows__bar">
           <tutti-text-field
@@ -151,4 +148,5 @@
       <app-workflow-score />
     }
   </div>
+  <app-workflow-find [(open)]="finding" [templates]="allTemplates()" [runs]="allRuns()" />
 </tutti-page-layout>

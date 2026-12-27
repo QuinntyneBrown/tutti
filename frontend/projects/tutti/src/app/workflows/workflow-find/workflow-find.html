@@ -1,0 +1,77 @@
+<tutti-dialog heading="Find or start a workflow" [(open)]="open">
+  <div class="find" (keydown)="onKeydown($event)">
+    <tutti-text-field
+      search
+      ariaLabel="Search templates and runs"
+      placeholder="Search templates and runs"
+      autocomplete="off"
+      [(value)]="search"
+    />
+    <p role="status" [class]="count() ? 'visually-hidden' : 'find__none'">
+      @if (query()) {
+        {{ count() ? count() + (count() === 1 ? ' result' : ' results') : 'Nothing matches “' + query() + '”.' }}
+      } @else if (!count()) {
+        No templates or runs yet.
+      }
+    </p>
+    <div class="find__results">
+      @if (foundTemplates().length) {
+        <h3 id="find-templates" class="find__heading">Templates</h3>
+        <ul class="find__list" aria-labelledby="find-templates">
+          @for (item of foundTemplates(); track item.id; let first = $first) {
+            <li>
+              <a
+                class="find__result"
+                [class.find__result--first]="first"
+                routerLink="/workflows/new"
+                [queryParams]="{ template: item.id }"
+              >
+                <span class="find__name">{{ item.name }}</span>
+                <span class="find__fact">{{ item.project }}</span>
+              </a>
+            </li>
+          }
+        </ul>
+      }
+      @if (foundRuns().length) {
+        <h3 id="find-runs" class="find__heading">Recent runs</h3>
+        <ul class="find__list" aria-labelledby="find-runs">
+          @for (item of foundRuns(); track item.id; let first = $first) {
+            <li>
+              <a
+                class="find__result"
+                [class.find__result--first]="first && !foundTemplates().length"
+                [routerLink]="['/workflows', item.id]"
+              >
+                <span class="find__name">{{ item.name }}</span>
+                <span class="find__fact">{{ item.project }}</span>
+                <tutti-run-status [status]="item.status" />
+              </a>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  </div>
+  @if (files.error()) {
+    <tutti-inline-message tone="danger">{{ files.error() }}</tutti-inline-message>
+  }
+  <input
+    #fileInput
+    type="file"
+    accept=".json,application/json"
+    hidden
+    aria-label="Workflow JSON file"
+    (change)="files.upload(fileInput)"
+  />
+  <button
+    tutti-button
+    tuttiDialogFooter
+    [busy]="files.active() === 'upload'"
+    [disabled]="!!files.active()"
+    (click)="fileInput.click()"
+  >
+    <tutti-icon name="upload" />{{ files.active() === 'upload' ? 'Checking file…' : 'Upload workflow' }}
+  </button>
+  <a tutti-button variant="primary" tuttiDialogFooter routerLink="/workflows/new"><tutti-icon name="plus" />Blank workflow</a>
+</tutti-dialog>

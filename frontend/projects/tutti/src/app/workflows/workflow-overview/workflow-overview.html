@@ -1,0 +1,203 @@
+<ng-template #waiting let-noun="noun" let-failed="failed">
+  @if (failed) {
+    <div class="overview__card overview__note" role="alert">
+      Couldn’t load {{ noun }}. <button tutti-button size="sm" (click)="retry.emit()">Try again</button>
+    </div>
+  } @else {
+    <div class="overview__card overview__note" aria-busy="true">
+      <span class="visually-hidden">Loading {{ noun }}…</span><tutti-skeleton width="fill" />
+    </div>
+  }
+</ng-template>
+
+<div class="overview">
+  <div class="overview__main">
+    <section class="overview__section" aria-labelledby="overview-needs">
+      <div class="overview__head">
+        <h2 id="overview-needs" class="overview__title" tabindex="-1">
+          Needs you
+          @if (runs()) {
+            <span class="overview__count">{{ needs().length }}</span>
+          }
+        </h2>
+        @if (needs().length > 5) {
+          <button tutti-button variant="ghost" size="sm" (click)="go.emit('needs')">Show all {{ needs().length }}</button>
+        }
+      </div>
+      @if (problem()) {
+        <p class="overview__problem" role="alert">{{ problem() }}</p>
+      }
+      @if (!runs()) {
+        <ng-container
+          [ngTemplateOutlet]="waiting"
+          [ngTemplateOutletContext]="{ noun: 'runs', failed: failed().has('runs') }"
+        />
+      } @else if (needs().length) {
+        <ul class="overview__card overview__card--needs">
+          @for (run of needs().slice(0, 5); track run.id) {
+            <li class="overview__row">
+              <div class="overview__text">
+                <a class="overview__name" [routerLink]="['/workflows', run.id]">{{ run.name }}</a>
+                @if (run.why) {
+                  <p class="overview__why">{{ run.why }}</p>
+                }
+                <p class="overview__facts">
+                  <tutti-run-status [status]="run.hasPauses ? 'Paused' : run.status" />
+                  @if (run.project) {
+                    <span>{{ run.project }}</span>
+                  }
+                  <time [attr.datetime]="run.createdAt" [title]="full(run.createdAt)">{{ day(run.createdAt) }}</time>
+                </p>
+              </div>
+              <div class="overview__actions">
+                @if (run.status === 'Failed' && !run.hasPauses) {
+                  <button
+                    tutti-button
+                    variant="ghost"
+                    [attr.aria-label]="'Dismiss: ' + run.name"
+                    [disabled]="dismissing() === run.id"
+                    (click)="dismiss(run)"
+                  >
+                    Dismiss
+                  </button>
+                }
+                <a tutti-button [routerLink]="['/workflows', run.id]" [attr.aria-label]="step(run) + ': ' + run.name">{{
+                  step(run)
+                }}</a>
+              </div>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="overview__card overview__note"><tutti-icon class="overview__clear" name="circle-check" />Nothing needs you.</p>
+      }
+    </section>
+
+    <section class="overview__section" aria-labelledby="overview-running">
+      <div class="overview__head">
+        <h2 id="overview-running" class="overview__title">
+          Running now
+          @if (runs()) {
+            <span class="overview__count">{{ running().length }}</span>
+          }
+        </h2>
+      </div>
+      @if (!runs()) {
+        <ng-container
+          [ngTemplateOutlet]="waiting"
+          [ngTemplateOutletContext]="{ noun: 'runs', failed: failed().has('runs') }"
+        />
+      } @else if (running().length) {
+        <ul class="overview__card">
+          @for (run of running(); track run.id) {
+            <li class="overview__row">
+              <div class="overview__text">
+                <a class="overview__name" [routerLink]="['/workflows', run.id]">{{ run.name }}</a>
+                @if (run.project) {
+                  <p class="overview__sub">{{ run.project }}</p>
+                }
+              </div>
+              <div class="overview__progress">
+                <span aria-hidden="true">{{ progress(run) }}</span>
+                <tutti-progress [label]="progress(run)" [value]="run.ended ?? 0" [max]="run.count" />
+              </div>
+              <span class="overview__fact">{{ run.status === 'Queued' ? 'Queued' : span(run.took) }}</span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="overview__card overview__note">Nothing is running.</p>
+      }
+    </section>
+
+    <section class="overview__section" aria-labelledby="overview-finished">
+      <div class="overview__head">
+        <h2 id="overview-finished" class="overview__title">Finished in the last 24 hours</h2>
+        <button tutti-button variant="ghost" size="sm" (click)="go.emit('runs')">All runs</button>
+      </div>
+      @if (!runs()) {
+        <ng-container
+          [ngTemplateOutlet]="waiting"
+          [ngTemplateOutletContext]="{ noun: 'runs', failed: failed().has('runs') }"
+        />
+      } @else if (finished().length) {
+        <ul class="overview__card">
+          @for (run of finished(); track run.id) {
+            <li class="overview__row">
+              <div class="overview__text">
+                <a class="overview__name" [routerLink]="['/workflows', run.id]">{{ run.name }}</a>
+                @if (run.project) {
+                  <p class="overview__sub">{{ run.project }}</p>
+                }
+              </div>
+              <tutti-run-status [status]="run.status" />
+              <time class="overview__fact overview__fact--wide" [attr.datetime]="run.endedAt" [title]="full(run.endedAt!)">{{
+                day(run.endedAt!)
+              }}</time>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="overview__card overview__note">Nothing finished.</p>
+      }
+    </section>
+  </div>
+
+  <div class="overview__side">
+    <section class="overview__section" aria-labelledby="overview-again">
+      <div class="overview__head">
+        <h2 id="overview-again" class="overview__title">Start again</h2>
+        <button tutti-button variant="ghost" size="sm" (click)="go.emit('templates')">All templates</button>
+      </div>
+      @if (!templates()) {
+        <ng-container
+          [ngTemplateOutlet]="waiting"
+          [ngTemplateOutletContext]="{ noun: 'templates', failed: failed().has('templates') }"
+        />
+      } @else if (again().length) {
+        <ul class="overview__card">
+          @for (item of again(); track item.id) {
+            <li class="overview__row overview__row--tight">
+              <div class="overview__text">
+                <a class="overview__name" routerLink="/workflows/new" [queryParams]="{ template: item.id }">{{ item.name }}</a>
+                @if (item.project) {
+                  <p class="overview__sub">{{ item.project }}</p>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="overview__card overview__note">No templates yet.</p>
+      }
+    </section>
+
+    <section class="overview__section" aria-labelledby="overview-next">
+      <div class="overview__head">
+        <h2 id="overview-next" class="overview__title">Coming up</h2>
+        <button tutti-button variant="ghost" size="sm" (click)="go.emit('schedules')">All schedules</button>
+      </div>
+      @if (!schedules()) {
+        <ng-container
+          [ngTemplateOutlet]="waiting"
+          [ngTemplateOutletContext]="{ noun: 'schedules', failed: failed().has('loops') || failed().has('planned') }"
+        />
+      } @else if (next().length) {
+        <ul class="overview__card">
+          @for (item of next(); track item.id) {
+            <li class="overview__row overview__row--tight">
+              <div class="overview__text">
+                <p class="overview__name">{{ item.name }}</p>
+                <p class="overview__sub">
+                  <time [attr.datetime]="item.nextAt" [title]="full(item.nextAt)">{{ day(item.nextAt) }}</time> · {{ item.every }}
+                </p>
+              </div>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="overview__card overview__note">Nothing is scheduled.</p>
+      }
+    </section>
+  </div>
+</div>

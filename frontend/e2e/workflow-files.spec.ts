@@ -155,6 +155,7 @@ const sourceFile = {
   buffer: Buffer.from(JSON.stringify(file(definition), null, 2)),
 };
 async function upload(page: Page, input = sourceFile) {
+  if (!(await page.getByRole('dialog').isVisible())) await button(page, 'New workflow').click();
   const action = button(page, 'Upload workflow');
   await expect(action).toBeVisible();
   const chooser = page.waitForEvent('filechooser');
@@ -236,16 +237,16 @@ test('empty list allows upload, reports invalid files and retries the same file 
     return route.fulfill({ json: definition });
   });
   await page.goto('/workflows');
-  await expect(page.getByText('No runs yet')).toBeVisible();
+  await expect(page.getByText('Nothing is running.')).toBeVisible();
   await upload(page, { ...sourceFile, name: 'wrong.txt' });
-  await expect(page.getByRole('alert')).toContainText('JSON file');
+  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('JSON file');
   await upload(page, { ...sourceFile, buffer: Buffer.alloc(1024 * 1024 + 1) });
-  await expect(page.getByRole('alert')).toContainText('1 MiB');
+  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('1 MiB');
   expect(requests).toBe(0);
   await upload(page);
   await expect(button(page, 'Checking file…')).toBeDisabled();
   resume();
-  await expect(page.getByRole('alert')).toContainText('The connections form a cycle.');
+  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('The connections form a cycle.');
   await expect(button(page, 'Upload workflow')).toBeFocused();
   await upload(page);
   await expect(page.getByText('Uploaded draft')).toBeVisible();
@@ -354,6 +355,7 @@ for (const theme of ['light', 'dark'] as const) {
         await expect(button(page, 'More actions for Invoice export')).toBeVisible();
         await layouts();
         await page.setViewportSize({ width: 320, height: 800 });
+        await button(page, 'New workflow').tap();
         const chooser = page.waitForEvent('filechooser');
         await button(page, 'Upload workflow').tap();
         await (await chooser).setFiles(sourceFile);

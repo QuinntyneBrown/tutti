@@ -22,6 +22,17 @@ class View {
   sort: Sort
   page
 }
+class WorkflowOverview {
+  +runs: RunRow[]
+  +templates: TemplateRow[]
+  +schedules: ScheduleRow[]
+  +go(tab)
+  +dismissed(id)
+}
+class WorkflowFind {
+  +open
+  -search
+}
 class WorkflowRunTable {
   +rows: RunRow[]
   +sort: Sort
@@ -46,6 +57,7 @@ class RunRow {
   why
   took
   needsYou
+  dismissed
 }
 class TemplateRow
 class ScheduleRow {
@@ -58,6 +70,8 @@ Named <|-- RunRow
 Named <|-- TemplateRow
 Named <|-- ScheduleRow
 WorkflowsPage *-- View
+WorkflowsPage *-- WorkflowOverview
+WorkflowsPage *-- WorkflowFind
 WorkflowsPage *-- WorkflowRunTable
 WorkflowsPage *-- WorkflowTemplateTable
 WorkflowsPage *-- WorkflowScheduleTable

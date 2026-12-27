@@ -32,6 +32,9 @@ public sealed record WorkflowSummary(Guid Id, string Title, DateTimeOffset Creat
     /// <summary>Why that step failed, from <see cref="Ledger.FailureCauses"/>.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Cause { get; init; }
+    /// <summary>Whether the owner put this failure aside (L2-295).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Dismissed { get; init; }
     /// <summary>The saved workflow that the run was started from.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Guid? TemplateId { get; init; }

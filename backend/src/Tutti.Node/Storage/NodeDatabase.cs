@@ -384,6 +384,8 @@ public sealed class NodeDatabase(IAppDataPaths paths) : IDisposable
         ALTER TABLE workflow_runs ADD COLUMN template_id TEXT;
         CREATE INDEX ix_workflow_runs_template ON workflow_runs (template_id, created_at DESC) WHERE template_id IS NOT NULL;
         """,
+        // L2-295. When the owner put a failure aside. A step that fails after that counts again.
+        "ALTER TABLE workflow_runs ADD COLUMN dismissed_at INTEGER;",
     ];
 
     public SqliteConnection Open()

@@ -9,7 +9,7 @@ namespace Tutti.Node.Workflows;
 /// What the lists say about each run besides its status (L2-294). It is worked out from the ledger as the list is read,
 /// so it is also there for runs from before.
 /// </summary>
-public sealed class WorkflowFacts(NodeDatabase database, WorkflowStore store, WorkflowTemplates templates, LedgerStore jobs)
+public sealed class WorkflowFacts(NodeDatabase database, WorkflowStore store, WorkflowTemplates templates, LedgerStore jobs, TimeProvider time)
 {
     public IReadOnlyList<WorkflowSummary> Recent()
     {
@@ -17,11 +17,23 @@ public sealed class WorkflowFacts(NodeDatabase database, WorkflowStore store, Wo
         var ends = Ends(runs);
         return [.. runs.Select(run =>
         {
-            var (ended, at, template) = ends.GetValueOrDefault(run.Id);
-            var (step, cause) = run.Status is "Failed" or "Paused" or "Needs review" && store.Get(run.Id) is { } full
+            var (ended, at, template, dismissed) = ends.GetValueOrDefault(run.Id);
+            var (step, cause, failed) = run.Status is "Failed" or "Paused" or "Needs review" && store.Get(run.Id) is { } full
                 ? Because(full, run.Status) ?? default : default;
-            return run with { Ended = ended, EndedAt = run.HasPendingWork ? null : at, Step = step, Cause = cause, TemplateId = template };
+            return run with { Ended = ended, EndedAt = run.HasPendingWork ? null : at, Step = step, Cause = cause, TemplateId = template,
+                Dismissed = run.Status == "Failed" && dismissed is { } when && !(failed > when) };
         })];
+    }
+
+    /// <summary>Puts the failure of a run aside, so that it no longer asks for the owner (L2-295 AC3).</summary>
+    public bool Dismiss(Guid run)
+    {
+        using var connection = database.Open();
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = "UPDATE workflow_runs SET dismissed_at = $now WHERE id = $id;";
+        cmd.Parameters.AddWithValue("$now", time.GetUtcNow().ToUnixTimeMilliseconds());
+        cmd.Parameters.AddWithValue("$id", run.ToString());
+        return cmd.ExecuteNonQuery() == 1;
     }
 
     public IReadOnlyList<WorkflowTemplateSummary> Templates()
@@ -40,7 +52,7 @@ public sealed class WorkflowFacts(NodeDatabase database, WorkflowStore store, Wo
     }
 
     /// <summary>How many jobs of each run ended and when the last one did, without reading their drafts and results.</summary>
-    private Dictionary<Guid, (int Ended, DateTimeOffset? At, Guid? Template)> Ends(IReadOnlyList<WorkflowSummary> runs)
+    private Dictionary<Guid, (int Ended, DateTimeOffset? At, Guid? Template, DateTimeOffset? Dismissed)> Ends(IReadOnlyList<WorkflowSummary> runs)
     {
         using var connection = database.Open();
         using var cmd = connection.CreateCommand();
@@ -55,33 +67,34 @@ public sealed class WorkflowFacts(NodeDatabase database, WorkflowStore store, Wo
                 SELECT m.root, COUNT(*) AS ended, MAX(json_extract(j.state, '$.completedAt')) AS at
                 FROM members m JOIN jobs j ON j.job_id = m.job_id WHERE j.status IN ('Succeeded', 'Failed', 'Cancelled') GROUP BY m.root
             )
-            SELECT r.id, COALESCE(e.ended, 0), e.at, r.template_id
+            SELECT r.id, COALESCE(e.ended, 0), e.at, r.template_id, r.dismissed_at
             FROM json_each($ids) i JOIN workflow_runs r ON r.id = i.value LEFT JOIN ends e ON e.root = r.id;
             """;
         cmd.Parameters.AddWithValue("$ids", JsonSerializer.Serialize(runs.Select(r => r.Id)));
         using var reader = cmd.ExecuteReader();
-        var found = new Dictionary<Guid, (int, DateTimeOffset?, Guid?)>();
+        var found = new Dictionary<Guid, (int, DateTimeOffset?, Guid?, DateTimeOffset?)>();
         while (reader.Read())
             found[Guid.Parse(reader.GetString(0))] = (reader.GetInt32(1),
                 reader.IsDBNull(2) ? null : DateTimeOffset.Parse(reader.GetString(2), CultureInfo.InvariantCulture),
-                reader.IsDBNull(3) ? null : Guid.Parse(reader.GetString(3)));
+                reader.IsDBNull(3) ? null : Guid.Parse(reader.GetString(3)),
+                reader.IsDBNull(4) ? null : DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(4)));
         return found;
     }
 
     /// <summary>The first step that gives the run its status. One that the run went on without has another status.</summary>
-    private (string Step, string? Cause)? Because(WorkflowRun run, string status)
+    private (string Step, string? Cause, DateTimeOffset? At)? Because(WorkflowRun run, string status)
     {
         string Title(int card) => run.Definition.Cards.First(c => c.Id == card).Title is { Length: > 0 } title ? title : $"Step {card}";
-        (string, string?)? Job(Guid id) => jobs.GetJob(id) is { } job ? (job.Draft.Title, FailureCauses.Of(job)) : null;
-        if (run.Pauses?.FirstOrDefault(p => p.Status == status) is { } pause) return (Title(pause.CardId), null);
-        if (run.Jobs.FirstOrDefault(j => j.Status == status) is { } step) return Job(step.JobId) ?? (Title(step.CardId), null);
+        (string, string?, DateTimeOffset?)? Job(Guid id) => jobs.GetJob(id) is { } job ? (job.Draft.Title, FailureCauses.Of(job), job.CompletedAt) : null;
+        if (run.Pauses?.FirstOrDefault(p => p.Status == status) is { } pause) return (Title(pause.CardId), null, null);
+        if (run.Jobs.FirstOrDefault(j => j.Status == status) is { } step) return Job(step.JobId) ?? (Title(step.CardId), null, null);
         foreach (var batch in run.TaskLists ?? [])
         {
             if (!batch.Outcomes().Any(o => WorkflowStore.StatusOf([o]) == status)) continue;
             return batch.Jobs.FirstOrDefault(t => t.Status == status)?.JobId is { } task && Job(task) is { } named ? named
-                : (Title(run.Jobs.First(j => j.JobId == batch.ParentId).CardId), null);
+                : (Title(run.Jobs.First(j => j.JobId == batch.ParentId).CardId), null, null);
         }
         if (run.SubRuns?.FirstOrDefault(s => s.Status == status) is not { } sub) return null;
-        return !sub.Deferred && store.Get(sub.RunId) is { } child && Because(child, status) is { } inner ? inner : (Title(sub.CardId), null);
+        return !sub.Deferred && store.Get(sub.RunId) is { } child && Because(child, status) is { } inner ? inner : (Title(sub.CardId), null, null);
     }
 }

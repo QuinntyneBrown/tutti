@@ -16,13 +16,13 @@ import {
   NavigationEnd,
   NavigationStart,
   Router,
-  RouterLink,
   type ParamMap,
 } from '@angular/router';
 import {
   Button,
   EmptyState,
   Icon,
+  OpenDialogs,
   PageLayout,
   Pagination,
   Select,
@@ -36,7 +36,9 @@ import { FactoryStore } from '../../core/factory-store';
 import { schedulesUrl, type ScheduleSummary } from '../../scheduling/schedule';
 import { loopsUrl, templatesUrl, type WorkflowSchedule, type WorkflowSummary, type WorkflowTemplateSummary } from '../workflow';
 import { WorkflowFiles } from '../workflow-files';
+import { WorkflowFind } from '../workflow-find/workflow-find';
 import { RUN_FILTERS, inFilter, matches, named, runRows, scheduleRows, sorted, type RunFilter } from '../workflow-list';
+import { WorkflowOverview } from '../workflow-overview/workflow-overview';
 import { WorkflowRunTable } from '../workflow-run-table/workflow-run-table';
 import { WorkflowScheduleTable } from '../workflow-schedule-table/workflow-schedule-table';
 import { WorkflowScore } from '../workflow-score/workflow-score';
@@ -44,9 +46,9 @@ import { WorkflowTemplateTable } from '../workflow-template-table/workflow-templ
 
 const PAGE_SIZE = 15;
 const REFRESH_MS = 3000;
-const TABS = ['runs', 'templates', 'schedules', 'unattended'] as const;
+const TABS = ['overview', 'runs', 'templates', 'schedules', 'unattended'] as const;
 type TabId = (typeof TABS)[number];
-type ListId = Exclude<TabId, 'unattended'>;
+type ListId = Exclude<TabId, 'overview' | 'unattended'>;
 
 /** What the owner chose. It is kept in the address; defaults are left out of it (L2-293 AC1). */
 interface View {
@@ -59,6 +61,7 @@ interface View {
 }
 
 const SORTS: Record<TabId, { readonly keys: readonly string[]; readonly first: Sort }> = {
+  overview: { keys: [], first: { key: '', direction: 'asc' } },
   runs: { keys: ['start', 'name', 'status', 'jobs', 'time'], first: { key: 'start', direction: 'desc' } },
   templates: { keys: ['name', 'jobs', 'last'], first: { key: 'name', direction: 'asc' } },
   schedules: { keys: ['next', 'name'], first: { key: 'next', direction: 'asc' } },
@@ -69,7 +72,7 @@ const fresh = (tab: TabId): View => ({ tab, search: '', project: '', show: 'all'
 
 /** An unknown value in the address becomes the default. */
 function read(params: ParamMap): View {
-  const tab = TABS.find((id) => id === params.get('tab')) ?? 'runs';
+  const tab = TABS.find((id) => id === params.get('tab')) ?? 'overview';
   const { keys, first } = SORTS[tab];
   const key = keys.find((k) => k === params.get('sort')) ?? first.key;
   const direction = params.get('dir');
@@ -86,7 +89,7 @@ function read(params: ParamMap): View {
 function write(view: View): Record<string, string | number | null> {
   const { first } = SORTS[view.tab];
   return {
-    tab: view.tab === 'runs' ? null : view.tab,
+    tab: view.tab === 'overview' ? null : view.tab,
     q: view.search.trim() || null,
     project: view.project || null,
     show: view.show === 'all' ? null : view.show,
@@ -96,7 +99,7 @@ function write(view: View): Record<string, string | number | null> {
   };
 }
 
-/** The Workflows page: runs, templates and schedules in tables, and the score of unattended work (L2-293). */
+/** The Workflows page: an overview, runs, templates and schedules in tables, and unattended work (L2-293 to L2-296). */
 @Component({
   selector: 'app-workflows-page',
   providers: [WorkflowFiles],
@@ -106,12 +109,13 @@ function write(view: View): Record<string, string | number | null> {
     Icon,
     PageLayout,
     Pagination,
-    RouterLink,
     Select,
     Skeleton,
     StatusTabs,
     Tabs,
     TextField,
+    WorkflowFind,
+    WorkflowOverview,
     WorkflowRunTable,
     WorkflowScheduleTable,
     WorkflowScore,
@@ -120,6 +124,7 @@ function write(view: View): Record<string, string | number | null> {
   templateUrl: './workflows-page.html',
   styleUrl: './workflows-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:keydown)': 'onKeydown($event)' },
 })
 export class WorkflowsPage {
   private readonly http = inject(HttpClient);
@@ -131,6 +136,10 @@ export class WorkflowsPage {
   protected readonly factory = inject(FactoryStore);
   protected readonly files = inject(WorkflowFiles);
 
+  private readonly dialogs = inject(OpenDialogs);
+  protected readonly finding = signal(false);
+  protected readonly shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K';
+
   protected readonly view = signal(read(this.route.snapshot.queryParamMap));
 
   /** Null until first read. A list that was read stays on screen when a later read fails. */
@@ -141,13 +150,19 @@ export class WorkflowsPage {
   protected readonly failed = signal<ReadonlySet<string>>(new Set());
   private refresh?: ReturnType<typeof setTimeout>;
 
-  private readonly allRuns = computed(() => runRows(this.runs() ?? []));
-  private readonly allTemplates = computed(() =>
+  protected readonly allRuns = computed(() => runRows(this.runs() ?? []));
+  protected readonly allTemplates = computed(() =>
     (this.templates() ?? []).map((item) => ({ ...item, ...named(item.title) })),
   );
-  private readonly allSchedules = computed(() => scheduleRows(this.loops() ?? [], this.planned() ?? []));
+  protected readonly allSchedules = computed(() => scheduleRows(this.loops() ?? [], this.planned() ?? []));
+  protected readonly overview = computed(() => ({
+    runs: this.runs() && this.allRuns(),
+    templates: this.templates() && this.allTemplates(),
+    schedules: (this.loops() && this.planned()) || this.allSchedules().length ? this.allSchedules() : null,
+  }));
 
   protected readonly tabs = computed(() => [
+    { id: 'overview', label: 'Overview', controls: 'workflows-panel' },
     { id: 'runs', label: 'Runs', count: this.runs()?.length, controls: 'workflows-panel' },
     { id: 'templates', label: 'Templates', count: this.templates()?.length, controls: 'workflows-panel' },
     {
@@ -180,7 +195,7 @@ export class WorkflowsPage {
       },
     };
     const tab = this.view().tab;
-    if (tab === 'unattended') return null;
+    if (tab === 'overview' || tab === 'unattended') return null;
     const failed = tab === 'schedules' ? ['loops', 'planned'] : [tab];
     return { ...lists[tab], failed: failed.some((id) => this.failed().has(id)) };
   });
@@ -224,7 +239,7 @@ export class WorkflowsPage {
   );
   protected readonly total = computed(
     () =>
-      ({ runs: this.runList(), templates: this.templateList(), schedules: this.scheduleList(), unattended: [] })[
+      ({ runs: this.runList(), templates: this.templateList(), schedules: this.scheduleList(), overview: [], unattended: [] })[
         this.view().tab
       ].length,
   );
@@ -257,6 +272,30 @@ export class WorkflowsPage {
     if (tab === this.view().tab) return;
     this.view.set(fresh(tab as TabId));
     this.remember(false);
+  }
+
+  /** Opens a tab from a section of the overview, and says where the owner is now. */
+  protected go(to: 'runs' | 'needs' | 'templates' | 'schedules'): void {
+    const tab = to === 'needs' ? 'runs' : to;
+    this.view.set({ ...fresh(tab), show: to === 'needs' ? 'needs' : 'all' });
+    this.remember(false);
+    this.focus('#workflows-' + tab);
+  }
+
+  protected find(): void {
+    this.files.error.set('');
+    this.finding.set(true);
+  }
+
+  protected onKeydown(event: KeyboardEvent): void {
+    if (event.key.toLowerCase() !== 'k' || !(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey) return;
+    if (this.dialogs.any()) return;
+    event.preventDefault();
+    this.find();
+  }
+
+  protected dismissed(id: string): void {
+    this.runs.update((runs) => runs?.map((run) => (run.id === id ? { ...run, dismissed: true } : run)) ?? null);
   }
 
   protected show(filter: string): void {

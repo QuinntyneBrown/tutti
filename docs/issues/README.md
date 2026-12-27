@@ -404,7 +404,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 317 | [Warn before an agent's sign-in expires](317-warn-before-sign-in-expires.md) | Slice | Open |
 | 318 | [Maximize the workflow graph to full screen](318-maximize-workflow-graph.md) | Slice | Completed |
 | 319 | [Explore clearer designs for the Workflows page](319-explore-workflows-page-designs.md) | Slice | Completed |
-| 320 | [Epic: Make the Workflows page easy to use](320-epic-clearer-workflows-page.md) | Epic | In progress |
+| 320 | [Epic: Make the Workflows page easy to use](320-epic-clearer-workflows-page.md) | Epic | Completed |
 | 321 | [Find workflows and runs in tabs and tables](321-workflows-tabs-and-tables.md) | Slice | Completed |
 | 322 | [Say how long a run took, how far it is and why it stopped](322-workflow-run-facts.md) | Slice | Completed |
-| 323 | [Open the Workflows page on what needs you](323-workflows-overview.md) | Slice | Open |
+| 323 | [Open the Workflows page on what needs you](323-workflows-overview.md) | Slice | Completed |

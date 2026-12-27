@@ -1,5 +1,6 @@
 // Public API of the feedback components. Each group agent owns its file.
 export * from './dialog/dialog';
+export { OpenDialogs } from './dialog/open-dialogs';
 export * from './dialog-text/dialog-text';
 export * from './drawer/drawer';
 export * from './drawer-section/drawer-section';

@@ -2,15 +2,17 @@
 
 ## Overview
 
-The *Workflows page* at `/workflows` is where the owner finds runs, templates and schedules. It has one tab for each kind and one for the score of unattended work. Rows sit in tables that can be searched, filtered, sorted and paged ([issue 321](../../../issues/321-workflows-tabs-and-tables.md)).
+The *Workflows page* at `/workflows` is where the owner finds runs, templates and schedules. It opens on an overview of what needs the owner. It has one more tab for each kind and one for the score of unattended work. Rows sit in tables that can be searched, filtered, sorted and paged ([issue 321](../../../issues/321-workflows-tabs-and-tables.md)).
 
-Status: implemented (issues 321 and 322). The last slice of [320](../../../issues/320-epic-clearer-workflows-page.md) adds an overview.
+Status: implemented (issues 321 to 323, epic [320](../../../issues/320-epic-clearer-workflows-page.md)).
 
 ## Description
 
 The page used to be a mode of `WorkflowPage`, the editor. It is now a component of its own, so the editor no longer loads lists. App parts live in `frontend/projects/tutti/src/app/workflows/`.
 
 - `workflows-page/` (`WorkflowsPage`) holds the lists, what the owner chose, the tabs, the filter bar and the footer. It gives each table one page of sorted rows.
+- `workflow-overview/` draws the sections of the first tab from the same lists, and dismisses failures.
+- `workflow-find/` is the dialog **Find or start**, with upload and a blank workflow.
 - `workflow-run-table/`, `workflow-template-table/` and `workflow-schedule-table/` draw the rows. The template table owns its menu and the delete question. The schedule table owns the stop question. Each reports what changed with an output, and the page removes the row.
 - `workflow-list.ts` holds the pure rules: names, who needs the owner, filters, search, sorting and day names. It has unit tests.
 - `WorkflowFiles` uploads and downloads as before. `WorkflowScore` fills the Unattended work tab.
@@ -24,6 +26,16 @@ A run has one title, such as `Harbour · Visual research`. The page splits it at
 ### Needs you
 
 A run needs the owner when it is paused, has an open pause beside other work, or waits for a review. A failed run needs the owner only while it is the newest run of its workflow, so a later run clears it without an action. Runs are of one workflow when they have the same template, or the same title when they have none.
+
+The owner can also dismiss a failure. `POST /api/workflows/{id}/dismiss` stores the time in `workflow_runs.dismissed_at`, so it counts on every device. The list compares it with the end of the failed step. If that step failed again later, for example after **Resume**, the failure is back without anything having to clear the mark. An open pause still needs the owner when a failure beside it was dismissed.
+
+### Overview
+
+The overview makes no requests of its own for lists. It shows the newest things from the lists that the page has read already, and each section waits for, or fails with, its own list. Its buttons to the other tabs add a history entry, so Back returns to the overview. The button of a paused run says **Open step**, not Continue, because it only opens the run. The answer is given there.
+
+### Find or start
+
+The page listens for ⌘K and Ctrl+K. It leaves the shortcut alone while any dialog is open, which it knows from the library's `OpenDialogs`. Results are links in two lists, not a combobox: Tab, the arrow keys and Enter all work, and a link can open in a new tab. The search covers what the page has read, so runs older than the newest 100 are not found. **New workflow** opens the same dialog, because most new work starts from a template. A blank workflow is one step further away than before.
 
 ### Facts about each run
 
@@ -51,7 +63,7 @@ After **Clear filters** the search box has the focus. When a row is deleted or s
 
 The node returns the newest 100 runs. The footer says so, and search does not look beyond them.
 
-**Testing.** `WorkflowFactTests` covers the facts on a real node with scripted agents, and `e2e/workflow-facts.spec.ts` how they show. `workflow-list.spec.ts` covers the rules. `e2e/workflows-page.spec.ts` covers each acceptance criterion with a fixed clock, at 320 px and 1280 px with axe in both themes.
+**Testing.** `e2e/workflows-overview.spec.ts` covers the overview and the dialog. `WorkflowFactTests` covers the facts on a real node with scripted agents, and `e2e/workflow-facts.spec.ts` how they show. `workflow-list.spec.ts` covers the rules. `e2e/workflows-page.spec.ts` covers each acceptance criterion with a fixed clock, at 320 px and 1280 px with axe in both themes.
 
 ## Requirements
 
@@ -59,6 +71,8 @@ The node returns the newest 100 runs. The footer says so, and search does not lo
 |-------|--------------|-------------|
 | `L2-293` | `L1-026` | The Workflows page shows runs, templates and schedules in tabs and tables that the owner can search, filter, sort and page through. |
 | `L2-294` | `L1-026` | The Workflows page says how far each run is, how long it took, and why it waits or failed. |
+| `L2-295` | `L1-026` | The Workflows page opens on what needs the owner, what is running and what just finished. |
+| `L2-296` | `L1-026` | The owner finds or starts a workflow from the keyboard. |
 | `L2-100` | `L1-026` | Schedules of workflows are listed and stopped on the Schedules tab. |
 
 ## Diagrams

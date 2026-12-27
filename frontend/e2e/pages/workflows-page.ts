@@ -48,6 +48,8 @@ export class WorkflowsPage {
       if (this.broken.has(path)) return route.fulfill({ status: 503, json: { title: 'Storage is unavailable' } });
       if (request.method() !== 'GET') {
         this.writes.push(request.method() + ' ' + path);
+        if (path.endsWith('/dismiss')) this.runs = this.runs.map((run) => (path.includes('/' + run['id'] + '/') ? { ...run, dismissed: true } : run));
+        if (path.endsWith('/dismiss')) return route.fulfill({ status: 204 });
         const id = path.split('/').find((part) => /^[tsl]\d$/.test(part));
         this.templates = this.templates.filter((x) => x['id'] !== id);
         this.loops = this.loops.filter((x) => x['id'] !== id);
@@ -72,6 +74,10 @@ export class WorkflowsPage {
   }
   filter(name: string): Locator {
     return this.page.getByRole('tablist', { name: 'Status' }).getByRole('tab', { name: new RegExp('^' + name) });
+  }
+  /** A section of the overview. */
+  section(name: string): Locator {
+    return this.page.getByRole('region', { name: new RegExp('^' + name) });
   }
   get search(): Locator {
     return this.page.getByRole('searchbox', { name: 'Search by name or project' });

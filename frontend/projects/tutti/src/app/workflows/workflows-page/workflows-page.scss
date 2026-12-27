@@ -59,7 +59,18 @@
   color: var(--color-danger-fg);
   font: var(--text-body-sm);
 }
+.workflows__key {
+  margin-inline-start: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-fg-muted);
+  font: var(--font-weight-regular) var(--font-size-xs) / 1 var(--font-family-mono);
+}
 @media (max-width: 36rem) {
+  .workflows__key {
+    display: none;
+  }
   .workflows__search {
     flex-basis: 100%;
   }

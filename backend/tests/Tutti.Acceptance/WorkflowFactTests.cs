@@ -1,4 +1,4 @@
-// Traces to: L2-294
+// Traces to: L2-294, L2-295 AC3
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
@@ -132,5 +132,28 @@ public sealed class WorkflowFactTests
         Assert.Null(row["endedAt"]);
         Assert.Equal(0, row["ended"]!.GetValue<int>());
         Assert.Null(row["step"]);
+    }
+
+    // L2-295 AC3: a dismissed failure stays dismissed until its step fails again.
+    [Fact]
+    public async Task A_dismissed_failure_comes_back_when_the_step_fails_again()
+    {
+        await using var node = await WorkingNode.StartAsync();
+        node.Agent.Script = Answers("TUTTI_FAILED\nMissing template");
+        var run = await node.RunAsync(Card(1));
+        await node.UntilAsync(run, "Failed");
+        Assert.Null((await Row(node, run))["dismissed"]);
+
+        await node.PostAsync($"{Url}/{run}/dismiss");
+        await node.PostAsync($"{Url}/{run}/dismiss");
+        var row = await Row(node, run);
+        Assert.True(row["dismissed"]!.GetValue<bool>());
+        Assert.Equal("Failed", row["status"]!.GetValue<string>());
+
+        node.Time.Advance(TimeSpan.FromMinutes(1));
+        await node.PostAsync($"{Url}/{run}/resume");
+        await node.UntilAsync(run, "Failed");
+        Assert.Null((await Row(node, run))["dismissed"]);
+        Assert.Equal(System.Net.HttpStatusCode.NotFound, (await node.Client.PostAsync($"{Url}/{Guid.NewGuid()}/dismiss", null)).StatusCode);
     }
 }

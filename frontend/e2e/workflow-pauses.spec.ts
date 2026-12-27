@@ -240,7 +240,7 @@ test('paused run remains actionable beside a failure and recovers from email and
   api.run.pauses![0].status = 'Blocked';
   api.run.pauses![0].email = 'Missing';
   const ui = api.ui;
-  await page.goto('/workflows');
+  await page.goto('/workflows?tab=runs');
   const item = page.getByRole('row', { name: /Staging release/ });
   await expect(item).toContainText('Failed');
   await expect(item).not.toContainText('Paused');

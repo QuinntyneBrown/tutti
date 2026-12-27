@@ -4,6 +4,8 @@ title C4 Component — Workflows page
 
 Container_Boundary(app, "Tutti app") {
   Component(page, "WorkflowsPage", "Angular", "Lists, choices, tabs, address")
+  Component(overview, "WorkflowOverview", "Angular", "Needs you, running, finished, dismiss")
+  Component(find, "WorkflowFind", "Angular", "Find or start, upload")
   Component(runs, "WorkflowRunTable", "Angular", "Runs")
   Component(templates, "WorkflowTemplateTable", "Angular", "Templates, menu, delete")
   Component(schedules, "WorkflowScheduleTable", "Angular", "Schedules, stop")
@@ -12,19 +14,22 @@ Container_Boundary(app, "Tutti app") {
   Component(rules, "workflow-list", "TypeScript", "Names, filters, sorting, days")
 }
 Container_Boundary(node_b, "Node") {
-  Component(node, "WorkflowEndpoints", "ASP.NET Core", "Lists, stop, delete")
+  Component(node, "WorkflowEndpoints", "ASP.NET Core", "Lists, stop, delete, dismiss")
   Component(facts, "WorkflowFacts", ".NET", "Progress, end, step, template")
 }
+Rel(page, overview, "Gives all rows")
+Rel(page, find, "Opens with all rows")
 Rel(page, runs, "Gives one page of rows")
 Rel(page, templates, "Gives one page of rows")
 Rel(page, schedules, "Gives one page of rows")
 Rel(page, score, "Shows")
 Rel(page, rules, "Applies")
-Rel(page, files, "Uploads")
+Rel(find, files, "Uploads")
 Rel(templates, files, "Downloads")
 Rel(page, node, "Reads lists")
 Rel(templates, node, "Deletes")
 Rel(schedules, node, "Stops")
-Rel(node, facts, "Reads runs and templates")
+Rel(overview, node, "Dismisses a failure")
+Rel(node, facts, "Reads runs and templates, dismisses")
 SHOW_LEGEND()
 @enduml

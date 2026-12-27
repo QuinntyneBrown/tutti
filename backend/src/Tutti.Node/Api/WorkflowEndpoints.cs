@@ -45,6 +45,7 @@ public static class WorkflowEndpoints
         routes.MapGet("", (WorkflowFacts facts) => Results.Ok(facts.Recent()));
         routes.MapGet("/{id:guid}", (Guid id, WorkflowStore store) =>
             store.Get(id) is { } run ? Results.Ok(run) : Results.NotFound());
+        routes.MapPost("/{id:guid}/dismiss", (Guid id, WorkflowFacts facts) => facts.Dismiss(id) ? Results.NoContent() : Results.NotFound());
         routes.MapGet("/{id:guid}/notices", (Guid id, WorkflowNotices notices) =>
             notices.ForRun(id) is { } found ? Results.Ok(found) : Results.NotFound());
         // L2-275: what stopped the run, and running it again from there.

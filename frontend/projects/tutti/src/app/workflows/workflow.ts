@@ -195,6 +195,8 @@ export interface WorkflowSummary {
   createdAt: string;
   count: number;
   status: string;
+  /** The owner put this failure aside (L2-295). */
+  dismissed?: boolean;
   /** How many jobs ended (L2-294). */
   ended?: number;
   /** When the last job ended; absent while the run goes on. */

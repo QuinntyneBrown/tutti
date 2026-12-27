@@ -58,7 +58,8 @@ test('connect and drag jobs, run once and reopen with the inferred title', async
   });
   await page.goto('/jobs');
   await page.getByRole('link', { name: 'Workflows' }).click({ timeout: 4000 });
-  await page.getByRole('link', { name: 'New workflow' }).click();
+  await page.getByRole('button', { name: 'New workflow' }).click();
+  await page.getByRole('link', { name: 'Blank workflow' }).click();
   await expect(page.getByText('Prompt API ready.')).toBeVisible();
   await expect(page.getByRole('textbox')).toHaveCount(1);
   await prompt(page).fill('Build a CSV export');

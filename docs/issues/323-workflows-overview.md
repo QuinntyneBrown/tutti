@@ -1,6 +1,6 @@
 # 323 — Open the Workflows page on what needs you
 
-**Status:** Open · **Type:** Slice · **Journey:** J24 · **Effort:** 3 days
+**Status:** Completed · **Type:** Slice · **Journey:** J24 · **Effort:** 3 days
 
 ## Goal
 
@@ -15,20 +15,21 @@ The Workflows page opens on what needs the owner, what is running and what just 
 
 - [Exploration 1, Needs you first](../design-explorations/workflows-page/1-needs-you-first.html)
 - [Magic Patterns: Workflows page · 320](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=nwPzdqd63G7hqkhCLBuazP)
+- [Mocks](../mocks/pages/workflows-page/default.html)
 - [Detailed design](../detailed-designs/web-ui/workflows-page/README.md)
 
 ## Definition of done
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI)
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI)
+- [x] 4. HTML mocks match the design (UI)
+- [x] 5. Design system updated (UI): N/A, the sections and the dialog use existing components
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 

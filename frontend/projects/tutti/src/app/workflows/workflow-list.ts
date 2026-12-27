@@ -76,7 +76,7 @@ export function runRows(runs: readonly WorkflowSummary[], now = Date.now()): Run
       !!run.hasPauses ||
       run.status === 'Paused' ||
       run.status === 'Needs review' ||
-      (run.status === 'Failed' && newest.get(workflowOf(run)) === run),
+      (run.status === 'Failed' && !run.dismissed && newest.get(workflowOf(run)) === run),
   }));
 }
 
@@ -128,6 +128,12 @@ export function sorted<T>(rows: readonly T[], sort: Sort, by: (row: T) => string
     const [x, y] = [by(a), by(b)];
     return way * (typeof x === 'string' ? x.localeCompare(y as string, undefined, { numeric: true }) : x - (y as number));
   });
+}
+
+/** The templates used last first, and those that never ran by name. */
+export function byLastRun(rows: readonly TemplateRow[]): TemplateRow[] {
+  const at = (row: TemplateRow) => (row.lastRun ? Date.parse(row.lastRun.createdAt) : 0);
+  return [...rows].sort((a, b) => at(b) - at(a) || a.name.localeCompare(b.name));
 }
 
 const clock = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' });

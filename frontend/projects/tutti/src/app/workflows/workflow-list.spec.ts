@@ -1,5 +1,5 @@
-// Traces to: L2-293, L2-294
-import { inFilter, matches, named, progress, relativeDay, runRows, scheduleRows, sorted, span } from './workflow-list';
+// Traces to: L2-293, L2-294, L2-295
+import { byLastRun, inFilter, matches, named, progress, relativeDay, runRows, scheduleRows, sorted, span } from './workflow-list';
 
 const run = (id: string, title: string, status: string, day: number, more = {}) => ({
   id, title, status, count: 1, createdAt: `2026-12-${day}T12:00:00Z`, ...more,
@@ -23,6 +23,22 @@ describe('workflow list', () => {
     expect(rows.filter((r) => r.needsYou).map((r) => r.id)).toEqual(['b', 'c', 'd']);
     expect(rows.filter((r) => inFilter(r, 'needs')).length).toBe(3);
     expect(rows.filter((r) => inFilter(r, 'running')).map((r) => r.id)).toEqual(['d']);
+  });
+
+  it('leaves a dismissed failure out, but not a pause of the same run', () => {
+    const rows = runRows([
+      run('a', 'A', 'Failed', 22, { dismissed: true }), run('b', 'B', 'Failed', 22, { dismissed: true, hasPauses: true }),
+    ]);
+    expect(rows.map((r) => r.needsYou)).toEqual([false, true]);
+  });
+
+  it('puts the templates used last first', () => {
+    const template = (id: string, name: string, day?: number) => ({
+      id, name, project: '', title: name, count: 1, revision: 1,
+      ...(day && { lastRun: { id: 'r', status: 'Succeeded', createdAt: `2026-12-${day}T12:00:00Z` } }),
+    });
+    expect(byLastRun([template('1', 'B'), template('2', 'A'), template('3', 'C', 20), template('4', 'D', 21)]).map((t) => t.id))
+      .toEqual(['4', '3', '2', '1']);
   });
 
   it('tells workflows apart by template, and by title without one', () => {

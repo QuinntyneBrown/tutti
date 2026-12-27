@@ -149,6 +149,13 @@
       "opens_from": "factory",
       "states": [
         "default",
+        "all-clear",
+        "dismiss-error",
+        "section-error",
+        "find",
+        "find-results",
+        "find-none",
+        "runs",
         "filtered",
         "no-results",
         "paged",
@@ -172,6 +179,8 @@
       "requirements": [
         "L2-293",
         "L2-294",
+        "L2-295",
+        "L2-296",
         "L2-091",
         "L2-093",
         "L2-095",
