@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timeline · Workflows page designs</title>
+<meta name="description" content="Past, present and scheduled runs on one time axis.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../../design-system/tokens/tokens.css">
+<link rel="stylesheet" href="../../design-system/assets/components.css">
+<link rel="stylesheet" href="../../mocks/assets/mock.css">
+<link rel="stylesheet" href="assets/explore.css">
+</head>
+<body>
+<main id="main" class="wf-page wf-page--wide" tabindex="-1"><noscript>This prototype needs JavaScript.</noscript></main>
+<script src="assets/data.js"></script>
+<script src="assets/explore.js"></script>
+<script src="../../mocks/assets/mock.js"></script>
+<script>
+(function () {
+  var root = document.getElementById('main');
+  if (UI.pageState(root)) return;
+  var esc = UI.esc, HOUR = 3600000, DAY = 24 * HOUR;
+  var wide = matchMedia('(min-width: 48rem)');
+  var s = { view: UI.params.get('view') || (wide.matches ? 'day' : 'list'), day: +UI.params.get('day') || 0, show: UI.params.get('show') || 'all' };
+  if (['day', 'week', 'list'].indexOf(s.view) < 0) s.view = 'day';
+  var shows = [['all', 'All', function () { return true; }], ['needs', 'Needs you', function (r) { return r.workflow.needsYou && r === r.workflow.last; }], ['running', 'Running', function (r) { return r.code === 'R'; }], ['failed', 'Failed', function (r) { return r.code === 'F'; }]];
+  function show() { return shows.find(function (x) { return x[0] === s.show; }) || shows[0]; }
+  function midnight(offset) { var d = new Date(WF.NOW); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + offset); return d; }
+  /* Scheduled starts between two moments. A repeat is drawn each time it is due. */
+  function due(w, from, to) {
+    if (!w.schedule || s.show !== 'all') return [];
+    var step = { 'Every day': 1, 'Every 7 days': 7 }[w.schedule.label], out = [];
+    for (var d = new Date(w.schedule.next); d < to; d.setDate(d.getDate() + step)) { if (d >= from) out.push(new Date(d)); if (!step) break; }
+    return out;
+  }
+  function runsIn(w, from, to) { return w.runs.filter(function (r) { return show()[2](r) && r.start < to && (r.end || WF.NOW) > from; }); }
+  function describe(r) { return r.workflow.name + ', ' + r.status + ', started ' + UI.dayName(r.start) + ' ' + UI.clock(r.start) + ', ' + UI.duration(r); }
+  function laneName(w) { return '<span class="wf-lane__title" title="' + esc(w.name) + '">' + esc(w.name) + '</span><span class="wf-lane__project">' + esc(w.project) + '</span>'; }
+  /* Active first, then by latest start, so the lanes to watch are at the top. */
+  function lanes(from, to) {
+    return WF.workflows.filter(function (w) { return runsIn(w, from, to).length || due(w, from, to).length; }).sort(function (a, b) {
+      var rank = function (w) { return w.needsYou ? 0 : w.last.code === 'R' ? 1 : 2; };
+      return rank(a) - rank(b) || b.last.start - a.last.start;
+    });
+  }
+
+  function dayView() {
+    var from = midnight(s.day), to = midnight(s.day + 1), list = lanes(from, to), now = (WF.NOW - from) / DAY * 100, today = s.day === 0;
+    if (!list.length) return '<p class="wf-calm">No runs on this day.</p>';
+    var hours = [0, 3, 6, 9, 12, 15, 18, 21].map(function (h) { return today && Math.abs(h / 24 * 100 - now) < 5 ? '' : '<span class="wf-lanes__hour" style="left:' + h / 24 * 100 + '%">' + UI.clock(new Date(+from + h * HOUR)) + '</span>'; }).join('');
+    return '<div class="wf-lanes" tabindex="0" role="region" aria-label="Runs by hour"><div class="wf-lanes__grid"><div class="wf-lanes__axis" aria-hidden="true"><span class="wf-lanes__corner">Workflow</span><div class="wf-lanes__hours">' + hours + (today ? '<span class="wf-lanes__now" style="left:' + now + '%">Now ' + UI.clock(WF.NOW) + '</span>' : '') + '</div></div>' +
+      list.map(function (w) {
+        return '<div class="wf-lane"><div class="wf-lane__name">' + laneName(w) + '</div><div class="wf-lane__track">' + (today ? '<span class="wf-lane__now" style="left:' + now + '%"></span>' : '') +
+          runsIn(w, from, to).slice().reverse().map(function (r) {
+            var a = Math.max(0, (r.start - from) / DAY * 100), b = Math.min(100, ((r.end || WF.NOW) - from) / DAY * 100);
+            return '<a class="wf-span wf-span--' + UI.slug(r.status) + '" style="left:min(' + a + '%, calc(100% - 1.75rem));width:' + (b - a) + '%" href="' + UI.href(r) + '" aria-label="' + esc(describe(r)) + '" title="' + esc(describe(r)) + '">' + UI.status(r.status) + '</a>';
+          }).join('') + due(w, from, to).map(function (d) { return '<span class="wf-span wf-span--next" style="left:' + (d - from) / DAY * 100 + '%"><span class="wf-status">' + UI.icon('clock') + UI.clock(d) + '<span class="visually-hidden"> scheduled</span></span></span>'; }).join('') + '</div></div>';
+      }).join('') + '</div></div>';
+  }
+  function weekView() {
+    var start = s.day - 5, cols = [0, 1, 2, 3, 4, 5, 6].map(function (i) { return start + i; }), list = lanes(midnight(start), midnight(start + 7));
+    if (!list.length) return '<p class="wf-calm">No runs in this week.</p>';
+    return '<div class="wf-lanes" tabindex="0" role="region" aria-label="Runs by day"><table class="wf-days"><thead><tr><th scope="col">Workflow</th>' + cols.map(function (c) { return '<th scope="col"' + (c === 0 ? ' class="wf-days__today" aria-current="date"' : '') + '>' + UI.dayName(midnight(c)) + '</th>'; }).join('') + '</tr></thead><tbody>' + list.map(function (w) {
+      return '<tr><th scope="row">' + laneName(w) + '</th>' + cols.map(function (c) {
+        var a = midnight(c), b = midnight(c + 1), some = w.runs.filter(function (r) { return show()[2](r) && r.start >= a && r.start < b; }).reverse();
+        return '<td' + (c === 0 ? ' class="wf-days__today"' : '') + '><div class="wf-days__runs">' + some.map(function (r) { return '<a class="wf-days__run wf-status wf-status--' + UI.slug(r.status) + '" href="' + UI.href(r) + '" aria-label="' + esc(describe(r)) + '" title="' + esc(describe(r)) + '">' + UI.icon(r.status) + '</a>'; }).join('') +
+          due(w, a, b).map(function (d) { return '<span class="wf-days__run wf-status" role="img" aria-label="Scheduled ' + UI.clock(d) + '" title="Scheduled ' + UI.clock(d) + '">' + UI.icon('clock') + '</span>'; }).join('') + '</div></td>';
+      }).join('') + '</tr>';
+    }).join('') + '</tbody></table></div>';
+  }
+  /* The same runs as text: the default on phones, and the easier view with a screen reader. */
+  function listView() {
+    var from = midnight(s.day - 6), to = midnight(s.day + 1), out = '';
+    var next = [];
+    if (s.day === 0) WF.workflows.forEach(function (w) { due(w, WF.NOW, new Date(+WF.NOW + 7 * DAY)).slice(0, 1).forEach(function (d) { next.push([w, d]); }); });
+    next.sort(function (a, b) { return a[1] - b[1]; });
+    if (next.length) out += '<section class="wf-agenda__day"><h2 class="wf-section__title wf-section__head">Coming up</h2><ul class="wf-list">' + next.map(function (n) { return '<li class="wf-item"><span class="wf-item__name">' + esc(n[0].name) + '</span><span class="wf-status">' + UI.icon('clock') + UI.time(n[1]) + '</span></li>'; }).join('') + '</ul></section>';
+    for (var d = s.day; d > s.day - 7; d--) {
+      var some = WF.runs.filter(function (r) { return UI.days(r.start) === d && show()[2](r); });
+      if (some.length) out += '<section class="wf-agenda__day"><h2 class="wf-section__title wf-section__head">' + UI.dayName(midnight(d)) + '</h2><ul class="wf-list">' + some.map(function (r) { return '<li class="wf-item"><div><a class="wf-item__name" href="' + UI.href(r) + '">' + esc(r.workflow.name) + '</a><div class="wf-item__meta"><span>' + UI.clock(r.start) + '</span><span>' + UI.duration(r) + '</span></div></div>' + UI.status(r.status) + '</li>'; }).join('') + '</ul></section>';
+    }
+    return out || '<p class="wf-calm">No runs in this week.</p>';
+  }
+  function draw() {
+    var week = s.view !== 'day', step = week ? 7 : 1;
+    var title = week ? UI.dayName(midnight(s.day - (s.view === 'week' ? 5 : 6))) + ' to ' + UI.dayName(midnight(s.day + (s.view === 'week' ? 1 : 0))).replace(/^(To|Yes)/, function (x) { return x.toLowerCase(); }) : UI.dayName(midnight(s.day));
+    root.innerHTML = UI.head() + '<div class="wf-bar"><div class="segmented" role="group" aria-label="View">' + [['day', 'Day'], ['week', 'Week'], ['list', 'List']].map(function (v) { return '<button type="button" data-view="' + v[0] + '" aria-pressed="' + (v[0] === s.view) + '">' + v[1] + '</button>'; }).join('') + '</div><button class="btn btn--icon btn--sm" type="button" data-move="' + -step + '" aria-label="' + (week ? 'Earlier week' : 'Day before') + '">' + UI.icon('left') + '</button><button class="btn btn--icon btn--sm" type="button" data-move="' + step + '" aria-label="' + (week ? 'Later week' : 'Day after') + '">' + UI.icon('right') + '</button><h2 class="wf-section__title" aria-live="polite">' + title + '</h2>' + (s.day ? '<button class="btn btn--secondary btn--sm" type="button" data-move="0">Today</button>' : '') +
+      '<div class="status-tabs wf-bar__end" role="group" aria-label="Status">' + shows.map(function (x) { return '<button class="chip" type="button" data-show="' + x[0] + '" aria-pressed="' + (x === show()) + '">' + x[1] + '</button>'; }).join('') + '</div></div>' + { day: dayView, week: weekView, list: listView }[s.view]();
+    UI.remember({ view: s.view === 'day' ? '' : s.view, day: s.day || '', show: s.show === 'all' ? '' : s.show });
+  }
+  root.addEventListener('click', function (e) {
+    var v = e.target.closest('[data-view]'), m = e.target.closest('[data-move]'), f = e.target.closest('[data-show]'), again;
+    if (v) { s.view = v.dataset.view; again = '[data-view=' + s.view + ']'; }
+    else if (m) { var by = +m.dataset.move; s.day = by ? s.day + by : 0; again = by ? '[data-move="' + by + '"]' : '[data-move]'; }
+    else if (f) { s.show = f.dataset.show; again = '[data-show=' + s.show + ']'; }
+    else return;
+    draw();
+    root.querySelector(again).focus();
+  });
+  draw();
+})();
+</script>
+</body>
+</html>

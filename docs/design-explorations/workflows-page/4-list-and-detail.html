@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>List and detail · Workflows page designs</title>
+<meta name="description" content="Pick a workflow on the left, act on it on the right.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../../design-system/tokens/tokens.css">
+<link rel="stylesheet" href="../../design-system/assets/components.css">
+<link rel="stylesheet" href="../../mocks/assets/mock.css">
+<link rel="stylesheet" href="assets/explore.css">
+</head>
+<body>
+<main id="main" class="wf-page wf-split-page" tabindex="-1"><noscript>This prototype needs JavaScript.</noscript></main>
+<script src="assets/data.js"></script>
+<script src="assets/explore.js"></script>
+<script src="../../mocks/assets/mock.js"></script>
+<script>
+(function () {
+  var root = document.getElementById('main');
+  if (UI.pageState(root)) { root.classList.remove('wf-split-page'); return; }
+  var esc = UI.esc;
+  var filters = [['all', 'All', function () { return true; }], ['needs', 'Needs you', function (w) { return w.needsYou; }], ['running', 'Running', function (w) { return w.last && w.last.code === 'R'; }], ['scheduled', 'Scheduled', function (w) { return w.schedule; }], ['pinned', 'Pinned', function (w) { return w.pinned; }]];
+  var s = { show: UI.params.get('show') || 'all', q: UI.params.get('q') || '', id: UI.params.get('open') };
+  function filter() { return filters.find(function (f) { return f[0] === s.show; }) || filters[0]; }
+
+  root.innerHTML = UI.head() + '<div class="wf-split" data-view="' + (s.id ? 'detail' : 'list') + '"><nav class="wf-split__list" aria-label="Workflows"><label class="search">' + UI.icon('search') + '<span class="visually-hidden">Search workflows</span><input class="input input--sm" type="search" id="q" placeholder="Search workflows"></label><div class="wf-split__chips" id="chips" role="group" aria-label="Show"></div><p class="visually-hidden" role="status" id="count"></p><div id="items"></div></nav><section class="wf-split__detail" id="detail" tabindex="-1" aria-labelledby="detail-title"></section></div>';
+  var split = root.querySelector('.wf-split'), q = document.getElementById('q'), detail = document.getElementById('detail');
+  q.value = s.q;
+
+  function bucket(w) { return w.needsYou ? 'Needs you' : w.last && w.last.code === 'R' ? 'Running' : !w.last ? 'Never run' : UI.days(w.last.start) >= -1 ? 'Today and yesterday' : 'Earlier'; }
+  var order = ['Needs you', 'Running', 'Today and yesterday', 'Earlier', 'Never run'];
+  function found() {
+    return WF.workflows.filter(function (w) { return filter()[2](w) && UI.matches(w, s.q.trim()); }).sort(function (a, b) { return order.indexOf(bucket(a)) - order.indexOf(bucket(b)) || (b.last ? b.last.start : 0) - (a.last ? a.last.start : 0); });
+  }
+  function pick(w) {
+    var last = w.last, day = last ? UI.days(last.start) : 0;
+    return '<li><a class="wf-pick" href="?open=' + w.id + '" data-pick="' + w.id + '"' + (w.id === s.id ? ' aria-current="true"' : '') + '><span class="wf-pick__name">' + esc(w.name) + '</span><span class="wf-pick__when">' + (last ? day === 0 ? UI.clock(last.start) : UI.dayName(last.start) : '') + '</span><span class="wf-pick__sub">' + esc(w.project) + '</span>' + (last ? UI.status(last.status) : '') + '</a></li>';
+  }
+  function drawList() {
+    document.getElementById('chips').innerHTML = filters.map(function (f) { return '<button class="chip" type="button" data-show="' + f[0] + '" aria-pressed="' + (f === filter()) + '">' + f[1] + ' <span class="wf-tabs__count">' + WF.workflows.filter(f[2]).length + '</span></button>'; }).join('');
+    var items = found();
+    document.getElementById('count').textContent = UI.plural(items.length, 'workflow');
+    document.getElementById('items').innerHTML = items.length ? order.map(function (b) {
+      var some = items.filter(function (w) { return bucket(w) === b; });
+      return some.length ? '<h2 class="wf-split__group">' + b + '</h2><ul class="wf-split__items">' + some.map(pick).join('') + '</ul>' : '';
+    }).join('') : UI.noResults();
+  }
+  function steps(r) {
+    var text = r.done + ' of ' + UI.plural(r.jobs, 'job') + ' done', now = { R: 'now', P: 'wait', V: 'wait', F: 'failed' }[r.code];
+    return '<div class="wf-steps" role="img" aria-label="' + text + '">' + Array.from({ length: r.jobs }, function (_, i) { return '<span class="wf-steps__job' + (i < r.done ? ' wf-steps__job--done' : i === r.done && now ? ' wf-steps__job--' + now : '') + '"></span>'; }).join('') + '</div><div class="wf-item__meta"><span>' + text + '</span><span>Started ' + UI.time(r.start, true) + '</span><span>' + (r.end ? 'Took ' : r.code === 'R' ? 'Running for ' : 'Open for ') + UI.duration(r) + '</span></div>';
+  }
+  function drawDetail() {
+    var w = UI.byId(s.id) || found()[0] || WF.workflows[0], r = w.last;
+    s.id = w.id;
+    detail.innerHTML = '<button class="btn btn--ghost btn--sm wf-split__back" type="button" data-back>' + UI.icon('back') + 'All workflows</button><div class="wf-detail"><div class="wf-detail__top"><div><h2 class="wf-detail__title" id="detail-title">' + esc(w.name) + '</h2><div class="wf-item__meta"><span>' + esc(w.project) + '</span><span>' + UI.plural(w.jobs, 'job') + '</span></div></div><div class="wf-item__actions">' + UI.startButton(w, false) + UI.menuButton(w) + '</div></div>' +
+      (w.needsYou ? '<div class="alert alert--' + (r.code === 'F' ? 'danger' : 'warning') + '">' + UI.icon(r.status) + '<div class="alert__body"><p class="alert__title">' + esc(r.reason) + '</p><div class="alert__actions"><a class="btn btn--primary btn--sm" href="' + UI.href(r) + '">' + UI.nextStep(r) + '</a>' + (r.code === 'F' ? '<button class="btn btn--secondary btn--sm" type="button" data-say="Continues after job ' + r.done + '">Resume run</button>' : '') + '</div></div></div>' : '') +
+      (r ? '<section aria-labelledby="latest"><div class="wf-section__head"><h3 class="wf-section__title" id="latest">Latest run</h3><a href="' + UI.href(r) + '">Open run</a></div>' + UI.status(r.status) + steps(r) + '</section>' : '<p class="wf-calm">This workflow has never run.</p>') +
+      '<section aria-labelledby="when"><h3 class="wf-section__title" id="when">Schedule</h3><p class="wf-item__meta">' + (w.schedule ? w.schedule.label + ', next ' + UI.time(w.schedule.next, true) : 'Runs only when you start it') + '</p></section>' +
+      (w.runs.length > 1 ? '<section aria-labelledby="past"><div class="wf-section__head"><h3 class="wf-section__title" id="past">Earlier runs <span class="wf-section__count">' + (w.runs.length - 1) + '</span></h3></div><ul class="wf-list">' + w.runs.slice(1).map(function (p) {
+        return '<li class="wf-item"><div><a class="wf-item__name" href="' + UI.href(p) + '">' + UI.time(p.start) + '</a><div class="wf-item__meta"><span>Took ' + UI.duration(p) + '</span>' + (p.reason ? '<span>' + esc(p.reason) + '</span>' : '') + '</div></div>' + UI.status(p.status) + '</li>';
+      }).join('') + '</ul></section>' : '') + '</div>';
+    detail.scrollTop = 0;
+  }
+  function save(open) { UI.remember({ show: s.show === 'all' ? '' : s.show, q: s.q.trim(), open: open ? s.id : '' }); }
+  function select(id, focus) {
+    s.id = id; split.dataset.view = 'detail'; drawDetail(); drawList(); save(true);
+    if (focus === 'list') root.querySelector('[data-pick="' + id + '"]').focus();
+    else { detail.focus({ preventScroll: true }); if (innerWidth < 992) scrollTo(0, 0); }
+  }
+  root.addEventListener('click', function (e) {
+    var p = e.target.closest('[data-pick]'), f = e.target.closest('[data-show]');
+    if (p && !e.metaKey && !e.ctrlKey) { e.preventDefault(); select(p.dataset.pick, innerWidth >= 992 ? 'list' : ''); }
+    else if (f) { s.show = f.dataset.show; drawList(); save(split.dataset.view === 'detail'); root.querySelector('[data-show=' + s.show + ']').focus(); }
+    else if (e.target.closest('[data-back]')) { split.dataset.view = 'list'; save(false); var a = root.querySelector('[data-pick="' + s.id + '"]'); if (a) a.focus(); }
+    else if (e.target.closest('[data-clear]')) { s.q = q.value = ''; s.show = 'all'; drawList(); q.focus(); }
+  });
+  /* Up and Down move through the list and show each workflow, as in a mail app. */
+  root.querySelector('.wf-split__list').addEventListener('keydown', function (e) {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    var items = [].slice.call(root.querySelectorAll('[data-pick]')), i = items.indexOf(document.activeElement);
+    if (i < 0 && document.activeElement !== q) return;
+    var next = items[i + (e.key === 'ArrowDown' ? 1 : -1)];
+    if (!next) return;
+    e.preventDefault();
+    if (innerWidth >= 992) select(next.dataset.pick, 'list'); else next.focus();
+  });
+  q.addEventListener('input', function () { s.q = q.value; drawList(); save(split.dataset.view === 'detail'); });
+  drawDetail(); drawList();
+})();
+</script>
+</body>
+</html>

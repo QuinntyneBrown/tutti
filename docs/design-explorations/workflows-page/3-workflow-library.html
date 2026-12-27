@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workflow library · Workflows page designs</title>
+<meta name="description" content="One row per workflow, with its runs, schedule and start button together.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../../design-system/tokens/tokens.css">
+<link rel="stylesheet" href="../../design-system/assets/components.css">
+<link rel="stylesheet" href="../../mocks/assets/mock.css">
+<link rel="stylesheet" href="assets/explore.css">
+</head>
+<body>
+<main id="main" class="wf-page " tabindex="-1"><noscript>This prototype needs JavaScript.</noscript></main>
+<script src="assets/data.js"></script>
+<script src="assets/explore.js"></script>
+<script src="../../mocks/assets/mock.js"></script>
+<script>
+(function () {
+  var root = document.getElementById('main');
+  if (UI.pageState(root)) return;
+  var esc = UI.esc, open = {};
+  var smart = [['all', 'All workflows', function () { return true; }], ['needs', 'Needs you', function (w) { return w.needsYou; }], ['running', 'Running', function (w) { return w.last && w.last.code === 'R'; }],
+    ['pinned', 'Pinned', function (w) { return w.pinned; }], ['scheduled', 'Scheduled', function (w) { return w.schedule; }], ['never', 'Never run', function (w) { return !w.last; }]];
+  var views = smart.concat(WF.projects.map(function (p) { return [p, p, function (w) { return w.project === p; }]; }));
+  var s = { view: UI.params.get('view') || 'all', q: UI.params.get('q') || '', sort: UI.params.get('sort') || 'recent' };
+  function current() { return views.find(function (v) { return v[0] === s.view; }) || views[0]; }
+  function button(v) { return '<button class="nav-link wf-lib__view" type="button" data-view="' + v[0] + '" aria-pressed="' + (v === current()) + '">' + v[1] + ' <span class="wf-lib__view-count">' + WF.workflows.filter(v[2]).length + '</span></button>'; }
+
+  root.innerHTML = UI.head() + '<div class="wf-lib"><nav class="wf-lib__nav" id="nav" aria-label="Views"></nav><div><div class="wf-bar"><label class="search wf-bar__search">' + UI.icon('search') + '<span class="visually-hidden">Search workflows</span><input class="input input--sm" type="search" id="q" placeholder="Search workflows"></label><span class="wf-bar__count" id="count" role="status"></span><label class="wf-bar__end"><span class="visually-hidden">Sort by</span><select class="select select--sm wf-bar__select" id="sort"><option value="recent">Latest run first</option><option value="name">Name</option><option value="fails">Most failures first</option></select></label></div><div id="list"></div></div></div>';
+  var q = document.getElementById('q'), sort = document.getElementById('sort');
+  q.value = s.q; sort.value = s.sort;
+
+  function strip(w) {
+    var last = w.runs.slice(0, 8).reverse(), ok = last.filter(function (r) { return r.code === 'S' || r.code === 'G'; }).length;
+    return '<span class="wf-strip" role="img" aria-label="' + (last.length ? ok + ' of the last ' + UI.plural(last.length, 'run') + ' succeeded' : 'No runs') + '">' + Array(8 - last.length).fill('<span class="wf-strip__run wf-strip__run--none"></span>').join('') +
+      last.map(function (r) { return '<span class="wf-strip__run wf-strip__run--' + UI.slug(r.status) + '" title="' + r.status + ', ' + UI.dayName(r.start) + '"></span>'; }).join('') + '</span>';
+  }
+  function flow(w) {
+    var on = !!open[w.id];
+    return '<li class="wf-flow"><div class="wf-flow__row"><button class="btn btn--icon btn--sm wf-flow__toggle" type="button" data-toggle="' + w.id + '" aria-expanded="' + on + '" aria-controls="runs-' + w.id + '" aria-label="Runs of ' + esc(w.name) + '"' + (w.last ? '' : ' disabled') + '>' + UI.icon('right') + '</button>' +
+      '<div><a class="wf-item__name" href="../../mocks/pages/workflows/template.html">' + esc(w.name) + '</a><div class="wf-item__meta"><span>' + UI.plural(w.jobs, 'job') + '</span>' + (w.schedule ? '<span>' + w.schedule.label + ', next ' + UI.time(w.schedule.next, true) + '</span>' : '') + '</div></div>' +
+      '<div class="wf-flow__health">' + (w.last ? '<span>' + UI.status(w.last.status) + '<span class="wf-flow__next"><br>' + UI.time(w.last.start) + '</span></span>' : '<span class="wf-flow__next">Never run</span>') + strip(w) + '</div><div class="wf-flow__actions">' + UI.startButton(w) + UI.menuButton(w) + '</div></div>' +
+      '<ul class="wf-flow__runs" id="runs-' + w.id + '"' + (on ? '' : ' hidden') + '>' + w.runs.slice(0, 5).map(function (r) { return '<li class="wf-flow__run">' + UI.status(r.status) + '<a href="' + UI.href(r) + '">' + UI.time(r.start) + '</a><span>' + UI.duration(r) + '</span>' + (r.reason ? '<span>' + esc(r.reason) + '</span>' : '') + '</li>'; }).join('') +
+      (w.runs.length > 5 ? '<li class="wf-flow__run"><a href="2-tabs-and-table.html?q=' + encodeURIComponent(w.name) + '">All ' + w.runs.length + ' runs</a></li>' : '') + '</ul></li>';
+  }
+  function draw() {
+    document.getElementById('nav').innerHTML = smart.map(button).join('') + '<span class="wf-lib__nav-title">Projects</span>' + views.slice(smart.length).map(button).join('');
+    var fails = function (w) { return w.runs.filter(function (r) { return r.code === 'F'; }).length; };
+    var found = WF.workflows.filter(function (w) { return current()[2](w) && UI.matches(w, s.q.trim()); }).sort(function (a, b) {
+      return s.sort === 'name' ? a.name.localeCompare(b.name) : s.sort === 'fails' ? fails(b) - fails(a) : (b.last ? b.last.start : 0) - (a.last ? a.last.start : 0);
+    });
+    document.getElementById('count').textContent = UI.plural(found.length, 'workflow');
+    // Project order follows the best match in each, so the freshest project comes first.
+    var projects = found.map(function (w) { return w.project; }).filter(function (p, i, all) { return all.indexOf(p) === i; });
+    document.getElementById('list').innerHTML = found.length ? projects.map(function (p, i) {
+      return '<section class="wf-group" aria-labelledby="g' + i + '"><div class="wf-section__head"><h2 class="wf-section__title" id="g' + i + '">' + p + '</h2></div><ul class="wf-list">' + found.filter(function (w) { return w.project === p; }).map(flow).join('') + '</ul></section>';
+    }).join('') : UI.noResults();
+    UI.remember({ view: s.view === 'all' ? '' : s.view, q: s.q.trim(), sort: s.sort === 'recent' ? '' : s.sort });
+  }
+  root.addEventListener('click', function (e) {
+    var view = e.target.closest('[data-view]'), toggle = e.target.closest('[data-toggle]');
+    if (view) { s.view = view.dataset.view; draw(); root.querySelector('[data-view="' + s.view + '"]').focus(); }
+    else if (toggle) { var id = toggle.dataset.toggle; open[id] = !open[id]; toggle.setAttribute('aria-expanded', open[id]); document.getElementById('runs-' + id).hidden = !open[id]; }
+    else if (e.target.closest('[data-clear]')) { s.q = q.value = ''; s.view = 'all'; draw(); q.focus(); }
+  });
+  q.addEventListener('input', function () { s.q = q.value; draw(); });
+  sort.addEventListener('change', function () { s.sort = sort.value; draw(); });
+  draw();
+})();
+</script>
+</body>
+</html>

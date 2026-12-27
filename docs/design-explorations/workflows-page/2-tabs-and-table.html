@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tabs and table · Workflows page designs</title>
+<meta name="description" content="One subject per tab, with a table to filter, sort and page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../../design-system/tokens/tokens.css">
+<link rel="stylesheet" href="../../design-system/assets/components.css">
+<link rel="stylesheet" href="../../mocks/assets/mock.css">
+<link rel="stylesheet" href="assets/explore.css">
+</head>
+<body>
+<main id="main" class="wf-page " tabindex="-1"><noscript>This prototype needs JavaScript.</noscript></main>
+<script src="assets/data.js"></script>
+<script src="assets/explore.js"></script>
+<script src="../../mocks/assets/mock.js"></script>
+<script>
+(function () {
+  var root = document.getElementById('main');
+  if (UI.pageState(root)) return;
+  var esc = UI.esc, SIZE = 15;
+  var groups = { all: ['All', ''], needs: ['Needs you', 'PVF'], running: ['Running', 'RQ'], done: ['Succeeded', 'SG'], failed: ['Failed', 'F'], cancelled: ['Cancelled', 'C'] };
+  var s = { tab: UI.params.get('tab') || 'runs', show: UI.params.get('show') || 'all', q: UI.params.get('q') || '', project: UI.params.get('project') || '', sort: UI.params.get('sort') || 'start', dir: UI.params.get('dir') || 'desc', page: +UI.params.get('page') || 1 };
+  if (!groups[s.show]) s.show = 'all';
+  var scheduled = WF.workflows.filter(function (w) { return w.schedule; }).sort(function (a, b) { return a.schedule.next - b.schedule.next; });
+  var tabs = [['runs', 'Runs', WF.runs.length], ['templates', 'Templates', WF.workflows.length], ['schedules', 'Schedules', scheduled.length]];
+  if (!tabs.some(function (t) { return t[0] === s.tab; })) s.tab = 'runs';
+
+  root.innerHTML = UI.head(true) + '<div class="tabs wf-tabs" role="tablist" aria-label="Workflows">' + tabs.map(function (t) {
+    return '<button class="tab" type="button" role="tab" id="tab-' + t[0] + '" aria-controls="panel" data-tab="' + t[0] + '">' + t[1] + ' <span class="wf-tabs__count">' + t[2] + '</span></button>';
+  }).join('') + '</div><div id="panel" role="tabpanel"><div class="wf-bar"><label class="search wf-bar__search">' + UI.icon('search') + '<span class="visually-hidden">Search by name or project</span><input class="input input--sm" type="search" id="q" placeholder="Search by name or project"></label><label><span class="visually-hidden">Project</span><select class="select select--sm wf-bar__select" id="project"><option value="">All projects</option>' +
+    WF.projects.map(function (p) { return '<option>' + p + '</option>'; }).join('') + '</select></label><div class="status-tabs" id="show" role="group" aria-label="Status"></div></div><div id="table"></div></div>';
+  var q = document.getElementById('q'), project = document.getElementById('project');
+  q.value = s.q; project.value = s.project;
+
+  function inGroup(run, key) { return key === 'all' || (key === 'needs' ? run.workflow.needsYou && run === run.workflow.last : groups[key][1].indexOf(run.code) >= 0); }
+  function th(key, label, cls) {
+    if (!key) return '<th scope="col"><span class="visually-hidden">' + label + '</span></th>';
+    var on = s.sort === key;
+    return '<th scope="col"' + (cls ? ' class="' + cls + '"' : '') + (on ? ' aria-sort="' + (s.dir === 'asc' ? 'ascending' : 'descending') + '"' : '') + '><button class="wf-table__sort" type="button" data-sort="' + key + '">' + label + (on ? '<span aria-hidden="true">' + (s.dir === 'asc' ? '↑' : '↓') + '</span>' : '') + '</button></th>';
+  }
+  var keys = {
+    runs: { name: function (r) { return r.workflow.name; }, status: function (r) { return r.status; }, jobs: function (r) { return r.jobs; }, start: function (r) { return +r.start; }, took: function (r) { return (r.end || WF.NOW) - r.start; } },
+    templates: { name: function (w) { return w.name; }, jobs: function (w) { return w.jobs; }, start: function (w) { return w.last ? +w.last.start : 0; }, took: function (w) { return w.runs.length; } },
+    schedules: { name: function (w) { return w.name; }, start: function (w) { return -w.schedule.next; } }
+  };
+  function label(w, link) { return '<td class="wf-table__main"><a class="wf-table__name" href="' + link + '">' + esc(w.name) + '</a><span class="wf-table__sub">' + esc(w.project) + '</span></td>'; }
+  var views = {
+    runs: { head: function () { return th('status', 'Status') + th('name', 'Workflow') + th('jobs', 'Jobs') + th('start', 'Started') + th('took', 'Duration') + th('', 'Actions'); },
+      row: function (r) { return '<td>' + UI.status(r.status) + '</td>' + label(r.workflow, UI.href(r)) + '<td class="wf-table__num">' + (r.code === 'S' ? r.jobs + (r.jobs === 1 ? ' job' : ' jobs') : r.done + ' of ' + r.jobs) + '</td><td class="wf-table__num">' + UI.time(r.start) + '</td><td class="wf-table__num">' + UI.duration(r) + '</td><td class="wf-table__end">' + UI.menuButton(r.workflow) + '</td>'; } },
+    templates: { head: function () { return th('name', 'Workflow') + th('jobs', 'Jobs') + th('start', 'Last run') + th('took', 'Runs') + th('', 'Actions'); },
+      row: function (w) { return label(w, '../../mocks/pages/workflows/template.html') + '<td class="wf-table__num">' + UI.plural(w.jobs, 'job') + '</td><td class="wf-table__num">' + (w.last ? UI.status(w.last.status) + ' <span class="wf-muted">' + UI.time(w.last.start) + '</span>' : '<span class="wf-muted">Never run</span>') + '</td><td class="wf-table__num">' + UI.plural(w.runs.length, 'run') + '</td><td class="wf-table__end"><div class="wf-table__actions">' + UI.startButton(w) + UI.menuButton(w) + '</div></td>'; } },
+    schedules: { head: function () { return th('name', 'Workflow') + th('start', 'Next run') + '<th scope="col">Repeats</th>' + th('', 'Actions'); },
+      row: function (w) { return label(w, '../../mocks/dialogs/schedules/default.html') + '<td class="wf-table__num">' + UI.time(w.schedule.next) + '</td><td>' + w.schedule.label + '</td><td class="wf-table__end"><button class="btn btn--secondary btn--sm" type="button" data-say="Stops the schedule for ' + esc(w.name) + '">Stop</button></td>'; } }
+  };
+
+  function draw() {
+    root.querySelectorAll('[role=tab]').forEach(function (t) { var on = t.dataset.tab === s.tab; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; });
+    document.getElementById('panel').setAttribute('aria-labelledby', 'tab-' + s.tab);
+    var isRuns = s.tab === 'runs', source = isRuns ? WF.runs : s.tab === 'templates' ? WF.workflows : scheduled;
+    var base = source.filter(function (x) { var w = x.workflow || x; return UI.matches(w, s.q.trim()) && (!s.project || w.project === s.project); });
+    var show = document.getElementById('show');
+    show.hidden = !isRuns;
+    show.innerHTML = Object.keys(groups).map(function (k) {
+      var on = s.show === k;
+      return '<button class="chip" type="button" data-show="' + k + '" aria-pressed="' + on + '">' + groups[k][0] + ' <span class="wf-tabs__count">' + WF.runs.filter(function (r) { return base.indexOf(r) >= 0 && inGroup(r, k); }).length + '</span></button>';
+    }).join('');
+    var key = keys[s.tab][s.sort] || keys[s.tab].start;
+    var rows = (isRuns ? base.filter(function (r) { return inGroup(r, s.show); }) : base.slice()).sort(function (a, b) {
+      var x = key(a), y = key(b), order = typeof x === 'string' ? x.localeCompare(y) : x - y;
+      return s.dir === 'asc' ? order : -order;
+    });
+    var pages = Math.max(1, Math.ceil(rows.length / SIZE));
+    s.page = Math.min(Math.max(1, s.page), pages);
+    var from = (s.page - 1) * SIZE, view = views[s.tab];
+    document.getElementById('table').innerHTML = rows.length ? '<div class="table-wrap"><table class="table wf-table"><caption class="visually-hidden">' + s.tab + '</caption><thead><tr>' + view.head() + '</tr></thead><tbody>' +
+      rows.slice(from, from + SIZE).map(function (r) { return '<tr>' + view.row(r) + '</tr>'; }).join('') + '</tbody></table></div><div class="wf-foot"><span class="wf-bar__count" role="status">' + (from + 1) + '–' + Math.min(from + SIZE, rows.length) + ' of ' + rows.length + '</span>' +
+      (pages > 1 ? '<nav aria-label="Pages"><ul class="pagination">' + Array.from({ length: pages }, function (_, i) { return '<li><button type="button" data-page="' + (i + 1) + '" aria-label="Page ' + (i + 1) + '"' + (i + 1 === s.page ? ' aria-current="page"' : '') + '>' + (i + 1) + '</button></li>'; }).join('') + '</ul></nav>' : '') + '</div>' : UI.noResults();
+    UI.remember({ tab: s.tab === 'runs' ? '' : s.tab, show: s.show === 'all' ? '' : s.show, q: s.q.trim(), project: s.project, sort: s.sort === 'start' ? '' : s.sort, dir: s.dir === 'desc' ? '' : s.dir, page: s.page > 1 ? s.page : '' });
+  }
+  function set(change, selector) { Object.assign(s, { page: 1 }, change); draw(); if (selector) { var el = root.querySelector(selector); if (el) el.focus(); } }
+  root.addEventListener('click', function (e) {
+    var d = function (name) { var el = e.target.closest('[data-' + name + ']'); return el && el.dataset[name]; }, v;
+    if ((v = d('tab'))) set({ tab: v, sort: 'start', dir: 'desc' }, '#tab-' + v);
+    else if ((v = d('show'))) set({ show: v }, '[data-show=' + v + ']');
+    else if ((v = d('sort'))) set({ sort: v, dir: s.sort === v ? (s.dir === 'asc' ? 'desc' : 'asc') : v === 'name' || v === 'status' ? 'asc' : 'desc' }, '[data-sort=' + v + ']');
+    else if ((v = d('page'))) set({ page: +v }, '[data-page="' + v + '"]');
+    else if (e.target.closest('[data-clear]')) { q.value = ''; project.value = ''; set({ q: '', project: '', show: 'all' }, '#q'); }
+  });
+  root.addEventListener('keydown', function (e) {
+    if (!e.target.matches('[role=tab]') || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return;
+    var i = tabs.findIndex(function (t) { return t[0] === s.tab; }), next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length][0];
+    set({ tab: next, sort: 'start', dir: 'desc' }, '#tab-' + next);
+  });
+  q.addEventListener('input', function () { set({ q: q.value }); });
+  project.addEventListener('change', function () { set({ project: project.value }); });
+  draw();
+})();
+</script>
+</body>
+</html>

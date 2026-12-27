@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Needs you first · Workflows page designs</title>
+<meta name="description" content="Sorted by urgency: what waits for you, what runs, what comes next.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../../design-system/tokens/tokens.css">
+<link rel="stylesheet" href="../../design-system/assets/components.css">
+<link rel="stylesheet" href="../../mocks/assets/mock.css">
+<link rel="stylesheet" href="assets/explore.css">
+</head>
+<body>
+<main id="main" class="wf-page " tabindex="-1"><noscript>This prototype needs JavaScript.</noscript></main>
+<script src="assets/data.js"></script>
+<script src="assets/explore.js"></script>
+<script src="../../mocks/assets/mock.js"></script>
+<script>
+(function () {
+  var root = document.getElementById('main');
+  if (UI.pageState(root)) return;
+  var esc = UI.esc, dismissed = {};
+  var DAY = 86400000;
+
+  function section(id, title, count, body, link) {
+    return '<section aria-labelledby="' + id + '"><div class="wf-section__head"><h2 class="wf-section__title" id="' + id + '">' + title + (count === '' ? '' : ' <span class="wf-section__count">' + count + '</span>') + '</h2>' + (link || '') + '</div>' + body + '</section>';
+  }
+  function name(run) { return '<a class="wf-item__name" href="' + UI.href(run) + '">' + esc(run.workflow.name) + '</a>'; }
+
+  function draw() {
+    var needs = WF.workflows.filter(function (w) { return w.needsYou && !dismissed[w.id]; }).map(function (w) { return w.last; })
+      .sort(function (a, b) { return 'PVF'.indexOf(a.code) - 'PVF'.indexOf(b.code) || b.start - a.start; });
+    var running = WF.runs.filter(function (r) { return r.code === 'R'; });
+    var finished = WF.workflows.filter(function (w) { return w.last && w.last.end && WF.NOW - w.last.end < DAY && w.last.code !== 'F'; }).map(function (w) { return w.last; });
+    var next = WF.workflows.filter(function (w) { return w.schedule; }).sort(function (a, b) { return a.schedule.next - b.schedule.next; });
+    var again = WF.workflows.filter(function (w) { return w.pinned; });
+
+    var needsBody = needs.length ? '<ul class="wf-list wf-list--urgent">' + needs.map(function (r) {
+      return '<li class="wf-item wf-item--stack"><div>' + name(r) + '<p class="wf-item__why">' + esc(r.reason) + '</p><div class="wf-item__meta">' + UI.status(r.status) + '<span>' + esc(r.workflow.project) + '</span>' + UI.time(r.end || r.start) + '</div></div><div class="wf-item__actions">' +
+        (r.code === 'F' ? '<button class="btn btn--ghost btn--sm" type="button" data-dismiss-run="' + r.workflow.id + '" aria-label="Dismiss ' + esc(r.workflow.name) + '">Dismiss</button>' : '') +
+        '<a class="btn btn--secondary btn--sm" href="' + UI.href(r) + '" aria-label="' + UI.nextStep(r) + ': ' + esc(r.workflow.name) + '">' + UI.nextStep(r) + '</a></div></li>';
+    }).join('') + '</ul>' : '<p class="wf-calm">Nothing needs you.</p>';
+
+    var runningBody = '<ul class="wf-list">' + running.map(function (r) {
+      return '<li class="wf-item wf-item--stack"><div>' + name(r) + '<div class="wf-item__meta"><span>' + esc(r.workflow.project) + '</span><span>Running for ' + UI.duration(r) + '</span></div></div>' + UI.progress(r) + '</li>';
+    }).join('') + '</ul>';
+
+    var finishedBody = '<ul class="wf-list">' + finished.map(function (r) {
+      return '<li class="wf-item"><div>' + name(r) + '<div class="wf-item__meta"><span>' + esc(r.workflow.project) + '</span>' + UI.time(r.end) + '<span>Took ' + UI.duration(r) + '</span></div></div>' + UI.status(r.status) + '</li>';
+    }).join('') + '</ul>';
+
+    var nextBody = '<ul class="wf-list">' + next.map(function (w) {
+      return '<li class="wf-item"><div><span class="wf-item__name">' + esc(w.name) + '</span><div class="wf-item__meta">' + UI.time(w.schedule.next) + '<span>' + w.schedule.label + '</span></div></div>' + UI.menuButton(w) + '</li>';
+    }).join('') + '</ul>';
+    var againBody = '<ul class="wf-list">' + again.map(function (w) {
+      return '<li class="wf-item"><div><span class="wf-item__name">' + esc(w.name) + '</span><div class="wf-item__meta">' + UI.plural(w.jobs, 'job') + '</div></div>' + UI.startButton(w) + '</li>';
+    }).join('') + '</ul>';
+
+    var week = WF.runs.filter(function (r) { return WF.NOW - r.start < 7 * DAY && !r.open; });
+    var facts = '<dl class="wf-facts"><div><dt class="wf-facts__label">Runs finished</dt><dd class="wf-facts__value">' + week.length + '</dd></div><div><dt class="wf-facts__label">Succeeded</dt><dd class="wf-facts__value">' +
+      Math.round(week.filter(function (r) { return r.code === 'S'; }).length / week.length * 100) + '%</dd></div></dl>';
+
+    root.innerHTML = UI.head() + '<div class="wf-triage"><div class="wf-triage__main">' + section('needs', 'Needs you', needs.length || '', needsBody) + section('running', 'Running now', running.length, runningBody) +
+      section('finished', 'Finished in the last 24 hours', finished.length, finishedBody, '<a href="2-tabs-and-table.html">All ' + WF.runs.length + ' runs</a>') +
+      '</div><div class="wf-triage__side">' + section('again', 'Pinned', '', againBody, '<button class="btn btn--link" type="button" data-open-start>All workflows</button>') + section('next', 'Coming up', '', nextBody) + section('week', 'Last 7 days', '', facts) + '</div></div>';
+  }
+  root.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-dismiss-run]');
+    if (!b) return;
+    dismissed[b.dataset.dismissRun] = true;
+    draw();
+    root.focus();
+    UI.toast('Dismissed. The run is still under All runs.');
+  });
+  draw();
+})();
+</script>
+</body>
+</html>
