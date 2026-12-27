@@ -149,6 +149,65 @@ test('a refusal warns once and allows another try', async ({ page }) => {
   await expect(ui.fullScreen).toHaveAttribute('aria-pressed', 'true');
 });
 
+// L2-305 AC6, L2-306 AC4
+for (const [view, path] of [['Now', ''], ['a dialog', '/jobs/j1'], ['Across the room', '/glance']]) {
+  test(`stacked warnings leave the screen controls reachable in ${view}`, async ({ page }) => {
+    const ui = await new TabletPage(page).setup();
+    if (path === '/jobs/j1') {
+      ui.jobs[0] = {
+        ...ui.jobs[0],
+        title: 'Export the last twelve months of invoices and payments for every account in the workspace and publish a summary of the totals',
+      };
+    }
+    await ui.open('/setup');
+    await ui.option('Right').tap();
+    await ui.option('Largest').tap();
+    await page.setViewportSize({ width: 844, height: 390 });
+    await ui.open(path);
+    if (path === '/jobs/j1') {
+      await ui.button('Cancel job').tap();
+      await expect(ui.dialog).toBeVisible();
+    }
+
+    await page.evaluate(() => {
+      document.documentElement.requestFullscreen = async () => { throw new TypeError('denied'); };
+    });
+    const dismiss = page.getByRole('button', { name: 'Dismiss', exact: true });
+    await ui.fullScreen.tap();
+    await expect(dismiss).toHaveCount(1);
+    // Make two separate attempts on the tablet's fixed clock.
+    await page.clock.setFixedTime(new Date(await page.evaluate(() => Date.now() + 1000)));
+    await ui.fullScreen.tap();
+    await expect(dismiss).toHaveCount(2);
+    const stack = page.locator('tutti-toast-region');
+    const clearance = async () => {
+      const control = (await ui.fullScreen.boundingBox())!;
+      return (await stack.boundingBox())!.y - control.y - control.height;
+    };
+    expect(await clearance()).toBeGreaterThanOrEqual(0);
+    await dismiss.last().tap({ trial: true });
+    await ui.fullScreen.tap({ trial: true });
+    if (path === '/jobs/j1') {
+      await page.setViewportSize({ width: 568, height: 320 });
+      await ui.fullScreen.tap({ trial: true });
+      await expect.poll(clearance, { timeout: 1000 }).toBeGreaterThanOrEqual(0);
+    } else {
+      await ui.desktop.tap({ trial: true });
+    }
+
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.evaluate(() => { delete (document.documentElement as Partial<HTMLElement>).requestFullscreen; });
+    await ui.fullScreen.tap();
+    await expect(ui.fullScreen).toHaveAttribute('aria-pressed', 'true');
+    await ui.fullScreen.tap();
+    await expect(ui.fullScreen).toHaveAttribute('aria-pressed', 'false');
+    await dismiss.first().tap();
+    await expect(dismiss).toHaveCount(1);
+    await dismiss.first().tap();
+    await expect(dismiss).toHaveCount(0);
+  });
+}
+
 // L2-305 AC4
 test('a browser without full screen still has all five places and no toggle', async ({ page }) => {
   const ui = await new TabletPage(page).setup();

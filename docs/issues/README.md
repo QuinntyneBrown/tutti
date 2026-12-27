@@ -426,3 +426,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 339 | [Clean up Tutti with its own workflow](339-clean-up-tutti.md) | Slice | Open |
 | 340 | [Keep Full screen in reach throughout tablet mode](340-tablet-full-screen.md) | Slice | Completed |
 | 341 | [Return to desktop mode from any tablet page](341-tablet-desktop-mode.md) | Slice | Completed |
+| 342 | [Keep tablet screen controls clear of notifications](342-tablet-notifications.md) | Slice | Completed |

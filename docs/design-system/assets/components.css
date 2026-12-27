@@ -1884,7 +1884,6 @@ a.table__name:hover { text-decoration: underline; }
 @media (min-width: 48rem) { .touch-layout__main { padding: var(--space-6); } }
 @media (orientation: portrait), (max-width: 35.999rem) {
   .touch-layout--right .touch-layout__places { flex-direction: row-reverse; }
-  [data-density="tablet"] .toast-region { bottom: calc(var(--control-height-md) + var(--space-6)); }
 }
 @media (orientation: landscape) and (min-width: 36rem) {
   .touch-layout { flex-direction: row; }
@@ -1897,8 +1896,18 @@ a.table__name:hover { text-decoration: underline; }
   .touch-layout__place[aria-current="page"]::before { inset: 0.75rem auto 0.75rem 0; width: 0.25rem; height: auto; }
   .touch-layout--right .touch-layout__place[aria-current="page"]::before { inset: 0.75rem 0 0.75rem auto; }
 }
+/* Notifications stay clear of the controls, including in a dialog or Across the room. */
+[data-density="tablet"] .toast-region { bottom: var(--space-3); max-height: calc(50dvh - var(--space-3)); overflow-y: auto; overscroll-behavior: contain; }
+[data-density="tablet"] .toast-region .toast { flex: none; }
+@media (orientation: portrait), (max-width: 35.999rem) {
+  [data-density="tablet"]:has(.touch-layout__places) .toast-region { bottom: calc(var(--control-height-md) + var(--space-6)); }
+}
 @media (max-width: 35.999rem) {
   [data-density="tablet"]:has(.tablet-actions--bar.tablet-actions--host) .toast-region { bottom: calc(2 * var(--control-height-md) + var(--space-6)); }
+}
+[data-density="tablet"]:has([role="dialog"][aria-modal="true"]) .toast-region { bottom: var(--space-3); }
+@media (max-width: 39.999rem) {
+  [data-density="tablet"]:has([role="dialog"][aria-modal="true"]) .toast-region { max-height: min(50dvh - var(--space-3), 75dvh - var(--control-height-md) - var(--space-10)); }
 }
 .touch-card { display: flex; align-items: center; gap: var(--space-4); width: 100%; min-height: 4.5rem; padding: var(--space-3) var(--space-4); border: 1px solid var(--color-border-default); border-radius: var(--radius-lg); background: var(--color-bg-surface); color: var(--color-fg-default); font: var(--text-body-sm); text-align: start; text-decoration: none; touch-action: manipulation; transition: transform var(--duration-fast) var(--ease-standard); }
 button.touch-card, a.touch-card { cursor: pointer; }

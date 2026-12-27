@@ -60,6 +60,12 @@ The screen stays on with the Wake Lock API. The browser lets go of it when the p
 
 `TabletGlance` places the controls beside the clock in a sticky row. A separate link covers the rest of the view and opens Now. Escape opens Now only outside full screen.
 
+### Notifications while using the controls
+
+A series of notifications can cover the controls on a short tablet with large text ([issue 342](../../../issues/342-tablet-notifications.md), L2-305 AC6). `ToastRegion` limits the stack to half the dynamic viewport height less the edge spacing. Each card keeps its own height. Overflow scrolls within the stack, so the owner can reach every Dismiss button and a swipe there does not move the page.
+
+The stack sits above the bottom bar, including both rows on a narrow host. With a side bar, an open dialog or Across the room it sits at the lower edge, away from the controls at the top. Below 640 px a dialog puts the controls under its heading. The stack leaves the heading up to 25% of the viewport height, plus one row of controls and the spacing around them. A rotation recalculates both the available space and the position through CSS. The [notification timers and actions](../job-toasts/README.md) stay with `ToastService` (L2-265). The desktop stack is unchanged.
+
 ### Return to desktop mode
 
 `TabletMode.canLeave` checks `THIS_DEVICE` for the owner on this computer. `TabletActions` provides a native button with a monitor icon, the label **Desktop** and the accessible name **Desktop mode**. `TabletPlaces` projects it and Full screen as one group, separate from the five navigation links. In portrait the controls go at the preferred end. Below 576 px on the host the actions have their own row above the links. Across the room keeps both controls next to the clock and outside the link to Now.
@@ -116,7 +122,7 @@ The second sequence shows a job that is spoken and started.
 
 ![Speaking and starting a job](diagrams/sequence-new-job.png)
 
-The button follows the browser through navigation and dialogs.
+The button follows the browser through navigation and dialogs. When notifications accumulate, the stack scrolls clear of the controls.
 
 ![Using full screen throughout tablet mode](diagrams/sequence-full-screen.png)
 

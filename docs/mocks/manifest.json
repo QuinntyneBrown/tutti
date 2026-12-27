@@ -969,7 +969,10 @@
       "title": "Full screen toast",
       "opens_from": "factory",
       "states": [
-        "warning"
+        "warning",
+        "tablet",
+        "tablet-dialog",
+        "tablet-glance"
       ],
       "not_applicable": {
         "info": "Entering and leaving full screen is visible by itself.",
@@ -978,6 +981,9 @@
       },
       "requirements": [
         "L2-267",
+        "L2-265",
+        "L2-305",
+        "L2-306",
         "L2-056"
       ]
     },

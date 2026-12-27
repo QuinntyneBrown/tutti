@@ -16,8 +16,20 @@
     inset-block-end: var(--space-6);
   }
 
-  // Tablet mode has its places at the bottom in portrait (L2-297): toasts stay above them.
+  // Keep the screen controls in reach on short tablets, even with large text (L2-305 AC6).
   :host-context([data-density='tablet']) & {
+    inset-block-end: var(--space-3);
+    max-block-size: calc(50dvh - var(--space-3));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+
+    tutti-toast {
+      flex: none;
+    }
+  }
+
+  // Portrait and narrow screens put the places along the bottom, except Across the room.
+  :host-context([data-density='tablet']:has(.touch-layout__places)) & {
     @media (orientation: portrait), (max-width: 35.999rem) {
       inset-block-end: calc(var(--control-height-md) + var(--space-6));
     }
@@ -27,6 +39,16 @@
   :host-context([data-density='tablet']:has(.tablet-actions--bar.tablet-actions--host)) & {
     @media (max-width: 35.999rem) {
       inset-block-end: calc(2 * var(--control-height-md) + var(--space-6));
+    }
+  }
+
+  // A dialog moves Full screen to its header and covers the places.
+  :host-context([data-density='tablet']:has([role='dialog'][aria-modal='true'])) & {
+    inset-block-end: var(--space-3);
+
+    // Below 640px the controls wrap under a heading up to 25dvh tall.
+    @media (max-width: 39.999rem) {
+      max-block-size: min(50dvh - var(--space-3), 75dvh - var(--control-height-md) - var(--space-10));
     }
   }
 

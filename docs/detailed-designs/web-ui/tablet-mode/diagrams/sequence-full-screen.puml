@@ -14,6 +14,7 @@ box "Frontend — Component library" #EEF4FF
   participant FullScreenToggle as Toggle
   participant FullScreenService as Service
   participant ToastService as Toasts
+  participant ToastRegion as Stack
 end box
 box "Browser" #F4FBF7
   participant Document as Doc
@@ -36,6 +37,13 @@ alt supported
   else refused (AC4)
     Doc --> Service: rejection or fullscreenerror
     Service -> Toasts: warn once
+    Toasts -> Stack: append warning
+    opt stack exceeds available height (AC6)
+      Stack -> Stack: scroll notifications below controls or above bottom bar
+      Owner -> Stack: read and dismiss a notification
+      Stack -> Toasts: dismiss(id)
+    end
+    Owner -> Toggle: retry with controls still in reach
   end
 else unavailable (AC4)
   Toggle --> View: no button or gap

@@ -246,3 +246,4 @@ Run on 2026-12-19:
 - 2026-12-24 · Added the full screen toggle, the Install app row and the offline page for the installable app (289), using existing tokens. All three are designed and not yet built.
 - 2026-12-27 · [340](../issues/340-tablet-full-screen.md) gives the full screen toggle a touch variant in tablet navigation, dialogs and Across the room. The existing tablet sizes and surface colours apply.
 - 2026-12-27 · [341](../issues/341-tablet-desktop-mode.md) adds a labelled Desktop button beside Full screen on the host computer, including Across the room. The two actions share a row above the places on narrow screens.
+- 2026-12-27 · [342](../issues/342-tablet-notifications.md) keeps tablet controls reachable above or below a scrollable [notification stack](components/toast.html).
