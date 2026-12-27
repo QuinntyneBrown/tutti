@@ -1,0 +1,77 @@
+<div>
+  <a tutti-button routerLink="/tablet/workflows"><tutti-icon name="arrow-left" />Workflows</a>
+</div>
+<h1 class="tablet-run__title">{{ title() }}</h1>
+@switch (state()) {
+  @case ('not-found') {
+    <p class="tablet-run__text">It was removed, or the link is wrong.</p>
+  }
+  @case ('error') {
+    <p class="tablet-run__text">Check that Tutti runs on this computer.</p>
+    <div>
+      <button tutti-button (click)="load()"><tutti-icon name="refresh-cw" />Try again</button>
+    </div>
+  }
+  @case ('loading') {
+    <div role="status" aria-label="Loading"><tutti-skeleton /></div>
+  }
+}
+@if (run(); as current) {
+  <div class="tablet-run__facts">
+    <span [class]="'tablet-run__status tablet-run__status--' + look().tone" role="status">
+      <tutti-icon [name]="look().icon" />{{ current.status }}
+    </span>
+    @for (fact of facts(); track $index) {
+      <span class="tablet-run__muted">{{ fact }}</span>
+    }
+  </div>
+  @if (stale()) {
+    <tutti-inline-message tone="warning">Tutti on this computer doesn’t answer. This may be out of date.</tutti-inline-message>
+  }
+  <div class="tablet-run__columns">
+    <div class="tablet-run__list">
+      @for (item of pauses(); track item.pause.cardId) {
+        <section class="tablet-run__ask">
+          <h2 class="tablet-run__heading">{{ item.title }}</h2>
+          <app-workflow-pause-action
+            [runId]="current.id"
+            [pause]="item.pause"
+            [instructions]="item.instructions"
+            [decision]="item.decision"
+            [backTitle]="item.backTitle"
+            (changed)="changed()"
+            (settings)="email.set(!email())"
+          />
+        </section>
+      }
+      @if (email()) {
+        <app-workflow-email-settings />
+      }
+      <app-workflow-notices [runId]="current.id" [revision]="current" (changed)="changed()" (review)="review()" />
+      @for (batch of reviews(); track batch.parentId) {
+        <app-workflow-task-list [batch]="batch" [runId]="current.id" (changed)="changed()" />
+      }
+      @if (quiet()) {
+        <p class="tablet-run__text">Nothing needs you here. The run goes on by itself.</p>
+      }
+      @if (canDismiss()) {
+        @if (dismissFailed()) {
+          <tutti-inline-message tone="danger">Couldn’t dismiss it. Try again.</tutti-inline-message>
+        }
+        <div>
+          <button tutti-button [busy]="dismissing()" (click)="dismiss()">Dismiss</button>
+        </div>
+      }
+    </div>
+    <section class="tablet-run__list" aria-labelledby="tablet-steps">
+      <h2 class="tablet-run__heading" id="tablet-steps">Steps</h2>
+      @for (step of steps(); track step.id) {
+        @if (step.href) {
+          <a tutti-touch-card [routerLink]="step.href" [heading]="step.title" [detail]="step.status" [icon]="step.look.icon" [tone]="step.look.tone"></a>
+        } @else {
+          <div tutti-touch-card [heading]="step.title" [detail]="step.status" [icon]="step.look.icon" [tone]="step.look.tone"></div>
+        }
+      }
+    </section>
+  </div>
+}

@@ -1,0 +1,31 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName Arial
+title Opening tablet mode and answering a workflow
+
+actor Owner
+participant TabletShell
+participant TabletMode
+participant TabletWork
+participant TabletRun
+participant Node
+
+Owner -> TabletShell : open /, with the mode remembered
+TabletShell -> TabletMode : enter()
+TabletMode -> TabletMode : data-density, keep the screen on
+TabletShell -> TabletWork : start()
+loop every 4 s
+  TabletWork -> Node : GET /api/workflows, /templates
+end
+TabletWork --> Owner : "2 things need you"
+Owner -> TabletRun : tap Staging release
+TabletRun -> Node : GET /api/workflows/{id}
+TabletRun --> Owner : instructions, Approve, Decline
+Owner -> TabletRun : Approve
+TabletRun -> Node : POST .../pauses/{step}/decide
+TabletRun -> Node : GET /api/workflows/{id}
+TabletRun --> Owner : how the run goes on
+Owner -> TabletMode : Standard view
+TabletMode -> TabletMode : forget, normal size, release the screen
+@enduml

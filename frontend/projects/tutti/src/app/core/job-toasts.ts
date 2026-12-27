@@ -5,6 +5,7 @@ import { JobsStore, type JobStatus, type JobSummary } from './jobs-store';
 import { NodeInfoStore } from './node-info';
 import { computerName, duration, namesOf } from './job-view';
 import { PeersStore } from './peers-store';
+import { TabletMode } from './tablet-mode';
 
 /**
  * Raises a toast when a job on the board starts, succeeds, fails or is cancelled (issue 027,
@@ -18,6 +19,7 @@ export class JobToasts {
   private readonly router = inject(Router);
   private readonly node = inject(NodeInfoStore);
   private readonly peers = inject(PeersStore);
+  private readonly tablet = inject(TabletMode);
   private seen: Map<string, JobStatus> | null = null;
 
   constructor() {
@@ -63,6 +65,6 @@ export class JobToasts {
   }
 
   private open(id: string): void {
-    void this.router.navigate(['/jobs', id]);
+    void this.router.navigate([this.tablet.active() ? '/tablet/jobs' : '/jobs', id]);
   }
 }

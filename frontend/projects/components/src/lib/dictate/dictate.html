@@ -1,0 +1,21 @@
+@if (supported) {
+  <button
+    tutti-button
+    class="dictate__button"
+    size="lg"
+    block
+    [class.dictate__button--on]="listening()"
+    [disabled]="disabled()"
+    [attr.aria-pressed]="listening()"
+    (click)="toggle()"
+  >
+    <tutti-icon [name]="listening() ? 'square' : 'mic'" />{{ listening() ? 'Stop' : 'Speak' }}
+  </button>
+}
+@if (problem()) {
+  <p class="dictate__problem" role="alert">{{ problem() }}</p>
+} @else if (supported) {
+  <p class="dictate__note" role="status">
+    {{ listening() ? 'Listening…' : 'Your browser may send the audio to a speech service.' }}
+  </p>
+}

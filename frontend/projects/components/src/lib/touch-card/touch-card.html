@@ -1,0 +1,12 @@
+@if (icon(); as name) {
+  <tutti-icon [class]="iconClass()" [name]="name" />
+}
+<span class="touch-card__text">
+  <span class="touch-card__title">{{ heading() }}</span>
+  @if (detail()) {
+    <span class="touch-card__detail">{{ detail() }}</span>
+  }
+</span>
+@if (tappable) {
+  <tutti-icon class="touch-card__more" name="chevron-right" />
+}

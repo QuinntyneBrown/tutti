@@ -1,0 +1,80 @@
+<div>
+  <a tutti-button routerLink="/tablet/jobs" [queryParams]="{ show: back() }"><tutti-icon name="arrow-left" />Jobs</a>
+</div>
+<h1 class="tablet-job__title">{{ title() }}</h1>
+@switch (store.state()) {
+  @case ('not-found') {
+    <p class="tablet-job__text">It was removed, or the link is wrong.</p>
+  }
+  @case ('error') {
+    <p class="tablet-job__text">Check that Tutti runs on this computer.</p>
+    <div>
+      <button tutti-button (click)="store.retry()"><tutti-icon name="refresh-cw" />Try again</button>
+    </div>
+  }
+  @default {
+    @if (job(); as current) {
+      <div class="tablet-job__facts">
+        <span [class]="'tablet-job__status tablet-job__status--' + look().tone" role="status">
+          <tutti-icon [name]="look().icon" />{{ current.cancelRequested && active() ? 'Stopping' : current.status }}
+        </span>
+        @if (computer(); as name) {
+          <span class="tablet-job__muted">{{ name }}</span>
+        }
+        @if (time(); as took) {
+          <span class="tablet-job__muted">{{ took }}</span>
+        }
+      </div>
+      <div class="tablet-job__actions">
+        @if (canRetry()) {
+          <button tutti-button variant="primary" [busy]="retrying()" [disabled]="retrying()" (click)="retry()">
+            <tutti-icon name="rotate-ccw" />Try again
+          </button>
+        }
+        @if (active() && !current.cancelRequested) {
+          <button tutti-button (click)="cancelling.set(true)"><tutti-icon name="ban" />Cancel job</button>
+        }
+        @if (voice.supported && happened() && !active()) {
+          <button tutti-button (click)="read()">
+            <tutti-icon [name]="voice.reading() ? 'square' : 'volume-2'" />{{ voice.reading() ? 'Stop reading' : 'Read aloud' }}
+          </button>
+        }
+      </div>
+      @if (retryFailed()) {
+        <tutti-inline-message tone="danger" lead="The job wasn’t tried again."> Tutti on this computer didn’t answer. Try again.</tutti-inline-message>
+      }
+      @if (happened(); as text) {
+        <h2 class="tablet-job__heading">{{ active() ? 'Why it waits' : 'What happened' }}</h2>
+        <p class="tablet-job__box tablet-job__text">{{ text }}</p>
+      }
+      @if (lines().length) {
+        @if (everything()) {
+          <tutti-output-log
+            [headingLevel]="2"
+            [heading]="current.status === 'Running' ? 'Live output' : 'Output'"
+            [lines]="lines()"
+            [streaming]="current.status === 'Running'"
+          />
+        } @else if (current.status === 'Running') {
+          <h2 class="tablet-job__heading">Latest output</h2>
+          <p class="tablet-job__box tablet-job__output">{{ last() }}</p>
+        }
+        <div>
+          <button tutti-button [attr.aria-expanded]="everything()" (click)="everything.set(!everything())">
+            {{ everything() ? 'Show less output' : 'Show all output' }}
+          </button>
+        </div>
+      }
+      <app-cancel-job-dialog
+        [(open)]="cancelling"
+        [jobId]="current.jobId"
+        [jobTitle]="current.draft.title"
+        [runningOn]="current.status === 'Running' ? computer() : null"
+        [waiting]="waiting()"
+        (done)="cancelled()"
+      />
+    } @else {
+      <div role="status" aria-label="Loading"><tutti-skeleton /></div>
+    }
+  }
+}

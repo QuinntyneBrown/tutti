@@ -1,0 +1,25 @@
+@use '../tablet';
+
+:host {
+  @include tablet.page;
+}
+
+.tablet-workflows__title {
+  @include tablet.title;
+}
+
+.tablet-workflows__text {
+  @include tablet.text;
+}
+
+.tablet-workflows__list {
+  @include tablet.list;
+}
+
+.tablet-workflows__problem {
+  @include tablet.box;
+
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+}

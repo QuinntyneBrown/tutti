@@ -17,4 +17,14 @@ export const ACTIONS_ICONS = {
   // File transfers in Workflows, Jobs and Settings.
   upload: [{ path: 'M12 15V3' }, { path: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4' }, { path: 'm7 8 5-5 5 5' }],
   download: [{ path: 'M12 15V3' }, { path: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4' }, { path: 'm7 10 5 5 5-5' }],
+  // Speak and Read aloud (MP Tablet mode).
+  mic: [{ path: 'M12 19v3' }, { path: 'M19 10v2a7 7 0 0 1-14 0v-2' }, { rect: [9, 2, 6, 13, 3] }],
+  'volume-2': [
+    { path: 'M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z' },
+    { path: 'M16 9a5 5 0 0 1 0 6' },
+    { path: 'M19.364 18.364a9 9 0 0 0 0-12.728' },
+  ],
+  // Tablet mode and computers.
+  tablet: [{ rect: [4, 2, 16, 20, 2] }, { path: 'M12 18h.01' }],
+  monitor: [{ rect: [2, 3, 20, 14, 2] }, { path: 'M8 21h8' }, { path: 'M12 17v4' }],
 } satisfies Record<string, readonly IconShape[]>;

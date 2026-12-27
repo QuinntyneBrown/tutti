@@ -1,0 +1,39 @@
+<h1 class="tablet-new-job__title">What should it do?</h1>
+<div class="tablet-new-job__columns">
+  <div class="tablet-new-job__list">
+    <tutti-textarea
+      ariaLabel="What should it do?"
+      placeholder="Say it or type it"
+      [rows]="4"
+      [value]="draft.prompt()"
+      [readonly]="busy()"
+      [invalid]="missing()"
+      (valueChange)="write($event)"
+    />
+    @if (missing()) {
+      <p class="tablet-new-job__error" role="alert"><tutti-icon name="circle-x" />Say or type what the job should do.</p>
+    }
+    @if (failed(); as message) {
+      <tutti-inline-message tone="danger" lead="Couldn’t start the job.">{{ ' ' + message }}</tutti-inline-message>
+    }
+    <div class="tablet-new-job__pair">
+      <tutti-dictate [disabled]="busy()" (started)="listen()" (said)="hear($event)" />
+      <button tutti-button block variant="primary" size="lg" [busy]="busy()" (click)="start()">
+        <tutti-icon name="play" />{{ busy() ? 'Starting…' : 'Start job' }}
+      </button>
+    </div>
+    <h2 class="tablet-new-job__heading">Repository</h2>
+    <tutti-segmented-control tiles ariaLabel="Repository" [options]="repositories()" [value]="chosen()" [disabled]="busy()" (valueChange)="choose($event)" />
+  </div>
+  @if (again().length) {
+    <section class="tablet-new-job__list" aria-labelledby="tablet-again">
+      <h2 class="tablet-new-job__heading" id="tablet-again">Do again</h2>
+      @if (copyFailed()) {
+        <tutti-inline-message tone="danger">Couldn’t read that job. Try again.</tutti-inline-message>
+      }
+      @for (item of again(); track item.job.jobId) {
+        <button tutti-touch-card icon="rotate-ccw" [heading]="item.job.title" [detail]="item.detail" (click)="copy(item.job)"></button>
+      }
+    </section>
+  }
+</div>

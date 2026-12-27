@@ -1,0 +1,25 @@
+@use '../tablet';
+
+:host {
+  @include tablet.page;
+}
+
+.tablet-jobs__title {
+  @include tablet.title;
+}
+
+.tablet-jobs__text {
+  @include tablet.text;
+}
+
+.tablet-jobs__list {
+  @include tablet.list;
+}
+
+.tablet-jobs__problem {
+  @include tablet.box;
+
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+}

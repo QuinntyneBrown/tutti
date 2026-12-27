@@ -1,0 +1,28 @@
+<h1 class="tablet-jobs__title">Jobs</h1>
+@if (work.jobsState() === 'error') {
+  <div class="tablet-jobs__problem" role="alert">
+    <p class="tablet-jobs__text">Couldn’t load your jobs. Check that Tutti runs on this computer.</p>
+    <button tutti-button (click)="work.retry()"><tutti-icon name="refresh-cw" />Try again</button>
+  </div>
+} @else if (work.jobsState() === 'loading') {
+  <div role="status" aria-label="Loading"><tutti-skeleton /></div>
+} @else {
+  <tutti-segmented-control tiles ariaLabel="Show" [options]="options()" [value]="filter()" (valueChange)="choose($event)" />
+  <div class="tablet-jobs__list">
+    @for (card of cards(); track card.job.jobId) {
+      <a
+        tutti-touch-card
+        [routerLink]="['/tablet/jobs', card.job.jobId]"
+        [heading]="card.job.title"
+        [detail]="card.detail"
+        [icon]="card.look.icon"
+        [tone]="card.look.tone"
+      ></a>
+    } @empty {
+      <p class="tablet-jobs__text">{{ empty() }}</p>
+    }
+  </div>
+  @if (hasMore()) {
+    <div><button tutti-button (click)="more()">Show more</button></div>
+  }
+}

@@ -83,6 +83,20 @@
   }
 }
 
+// Tablet mode (L2-297): both buttons are as large as every other target.
+:host-context([data-density='tablet']) {
+  .toast__action {
+    min-block-size: var(--target-min);
+    margin-block: 0 calc(-1 * var(--space-2));
+    padding-inline-end: var(--space-4);
+  }
+  .toast__close {
+    min-inline-size: var(--target-min);
+    min-block-size: var(--target-min);
+    margin: calc(-1 * var(--space-2));
+  }
+}
+
 @keyframes toast-in {
   from {
     opacity: 0;

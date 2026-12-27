@@ -1,0 +1,36 @@
+// MP Tablet mode count: a 2.75rem bold number over its label.
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+  min-inline-size: 0;
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width-hairline) solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface);
+  color: var(--color-fg-default);
+  text-decoration: none;
+  touch-action: manipulation;
+  transition: transform var(--duration-fast) var(--ease-standard);
+
+  &:active {
+    transform: scale(0.97);
+    background: var(--color-bg-subtle);
+  }
+}
+
+.touch-count__value {
+  font: var(--font-weight-bold) 2.75rem / 1 var(--font-family-sans);
+  letter-spacing: var(--letter-spacing-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.touch-count__label {
+  color: var(--color-fg-muted);
+  font: var(--text-label);
+  overflow-wrap: anywhere;
+}
+
+:host(.touch-count--bad) .touch-count__value {
+  color: var(--color-danger-fg);
+}

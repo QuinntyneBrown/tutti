@@ -1,0 +1,20 @@
+// MP Tablet mode Speak: a large button; a Signal border while it listens, and one line under it.
+:host {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.dictate__button--on {
+  border: var(--border-width-thick) solid var(--color-brand);
+  background: var(--color-bg-subtle);
+}
+
+.dictate__note,
+.dictate__problem {
+  color: var(--color-fg-muted);
+  font: var(--text-body-sm);
+}
+
+.dictate__problem {
+  color: var(--color-danger-fg);
+}

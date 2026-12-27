@@ -1,0 +1,31 @@
+@startuml
+!include <C4/C4_Component>
+title C4 Component — Tablet mode
+
+Container_Boundary(app, "Tutti app") {
+  Component(shell, "TabletShell", "Angular", "Mode on and off, links stay in tablet mode")
+  Component(places, "TabletPlaces", "Angular", "Five places beside the page")
+  Component(pages, "Now, Jobs, Job, New job, Workflows, Run, Setup", "Angular", "One task on each page")
+  Component(glance, "TabletGlance", "Angular", "Across the room")
+  Component(mode, "TabletMode", "Angular service", "Remembered choices, size, screen on")
+  Component(work, "TabletWork", "Angular service", "Counts and lists")
+  Component(aloud, "ReadAloud", "Angular service", "Speaks a result")
+  Component(parts, "Pause, notices, tasks, inputs", "Angular", "Workflow parts of the standard view")
+  Component(jobs, "JobsStore", "Angular service", "Jobs, from events")
+}
+Container(node, "Node", ".NET")
+Rel(shell, mode, "Enters and leaves")
+Rel(shell, work, "Starts and stops")
+Rel(shell, places, "Shows")
+Rel(shell, glance, "Shows")
+Rel(places, pages, "Shows")
+Rel(pages, parts, "Reuse")
+Rel(pages, aloud, "Read a result")
+Rel(pages, work, "Read")
+Rel(glance, work, "Reads")
+Rel(work, jobs, "Reads")
+Rel(work, node, "Reads workflows every 4 s")
+Rel(jobs, node, "Reads jobs")
+Rel(parts, node, "Continue, decide, review, resume")
+SHOW_LEGEND()
+@enduml

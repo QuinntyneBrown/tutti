@@ -1,5 +1,7 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import { memberGuard, welcomeGuard } from './core/factory-guards';
+import { TabletMode } from './core/tablet-mode';
 import { FactoryPage } from './factory/factory-page/factory-page';
 
 /**
@@ -7,6 +9,7 @@ import { FactoryPage } from './factory/factory-page/factory-page';
  * redirects there until it is in one. /jobs is the factory page, with /settings the settings
  * drawer (L2-040) over it, loaded lazily (L2-052). /jobs/:id is the job's own page (L2-038) and
  * /settings/clients and /settings/network the Settings page (L2-059, L2-076), pages of their own.
+ * /tablet is tablet mode (L2-297), a second layout of the app for touch.
  */
 const workflows = () =>
   import('./workflows/workflow-page/workflow-page').then((m) => m.WorkflowPage);
@@ -73,11 +76,18 @@ export const routes: Routes = [
     loadComponent: () => import('./jobs/job-detail/job-detail').then((m) => m.JobDetail),
   },
   {
+    // Tablet mode (L2-297): the same jobs and workflows, laid out for touch.
+    path: 'tablet',
+    canActivate: [memberGuard],
+    loadChildren: () => import('./tablet/tablet.routes').then((m) => m.tabletRoutes),
+  },
+  {
     path: '',
     component: FactoryPage,
     canActivate: [memberGuard],
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'jobs' },
+      // L2-297 AC2: Tutti opens the way this device left it.
+      { path: '', pathMatch: 'full', redirectTo: () => (inject(TabletMode).on() ? '/tablet' : '/jobs') },
       { path: 'jobs', title: 'Jobs · Tutti', children: [] },
       {
         path: 'settings',

@@ -56,7 +56,8 @@ export class App {
       this.onSettingsPage() ||
       this.onJobPage() ||
       this.url().startsWith('/workflows') ||
-      this.url().startsWith('/diagnostics'),
+      this.url().startsWith('/diagnostics') ||
+      this.url().startsWith('/tablet'),
   );
   /** The factory's name; this computer's name while membership is not known. */
   protected readonly factoryName = computed(() =>

@@ -1,0 +1,32 @@
+@use '../tablet';
+
+:host {
+  @include tablet.page;
+}
+
+.tablet-setup__title {
+  @include tablet.title;
+}
+
+.tablet-setup__heading {
+  @include tablet.heading;
+}
+
+.tablet-setup__muted {
+  @include tablet.muted;
+}
+
+.tablet-setup__columns {
+  @include tablet.columns;
+}
+
+.tablet-setup__list {
+  @include tablet.list;
+}
+
+.tablet-setup__row {
+  @include tablet.box;
+
+  display: flex;
+  font-weight: var(--font-weight-semibold);
+}

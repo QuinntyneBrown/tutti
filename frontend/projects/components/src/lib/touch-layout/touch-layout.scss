@@ -1,0 +1,156 @@
+// MP Tablet mode: a bar of large places at the side in landscape, at the bottom in portrait. All sizes
+// are in rem and grow with [data-density='tablet'].
+:host {
+  display: flex;
+  flex-direction: column;
+  block-size: 100dvh;
+  background: var(--color-bg-canvas);
+}
+
+.touch-layout__main {
+  // Positioned, so that hidden texts scroll with the page and never stretch the document.
+  position: relative;
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow-y: auto;
+  padding: var(--space-4);
+  overscroll-behavior: contain;
+
+  &:focus {
+    outline: none;
+  }
+
+  @media (min-width: 48rem) {
+    padding: var(--space-6);
+  }
+}
+
+.touch-layout__places {
+  flex: none;
+  order: 1;
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  background: var(--color-bg-surface);
+  border-block-start: var(--border-width-hairline) solid var(--color-border-default);
+}
+
+.touch-layout__place {
+  position: relative;
+  flex: 1 1 0;
+  min-inline-size: 0;
+  min-block-size: var(--control-height-md);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  border-radius: var(--radius-lg);
+  color: var(--color-fg-muted);
+  // On a narrow phone five labels only fit when they follow its width.
+  font: var(--font-weight-semibold) min(var(--font-size-xs), 3.4vw) / 1.2 var(--font-family-sans);
+  text-decoration: none;
+  touch-action: manipulation;
+  transition: transform var(--duration-fast) var(--ease-standard);
+
+  &:active {
+    transform: scale(0.97);
+  }
+
+  &:focus-visible {
+    outline-offset: calc(-1 * var(--focus-ring-width));
+  }
+
+  &[aria-current='page'] {
+    background: var(--color-bg-subtle);
+    color: var(--color-fg-default);
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: auto 30% 0;
+      block-size: var(--space-1);
+      border-radius: var(--radius-full);
+      background: var(--color-brand);
+    }
+  }
+}
+
+.touch-layout__place--primary,
+.touch-layout__place--primary[aria-current='page'] {
+  background: var(--color-accent);
+  color: var(--color-fg-on-accent);
+
+  &::before {
+    background: var(--color-fg-on-accent);
+  }
+}
+
+.touch-layout__icon {
+  position: relative;
+  display: inline-flex;
+}
+
+.touch-layout__glyph {
+  inline-size: var(--space-6);
+  block-size: var(--space-6);
+}
+
+.touch-layout__count {
+  position: absolute;
+  inset-block-start: calc(-1 * var(--space-2));
+  inset-inline-start: var(--space-4);
+  min-inline-size: 1.375rem;
+  padding-inline: 0.3125rem;
+  border-radius: var(--radius-full);
+  background: var(--color-warning-fg);
+  color: var(--color-bg-surface);
+  font: var(--font-weight-bold) 0.875rem / 1.375rem var(--font-family-sans);
+  text-align: center;
+}
+
+@media (orientation: landscape) and (min-width: 36rem) {
+  :host {
+    flex-direction: row;
+  }
+
+  .touch-layout__places {
+    order: 0;
+    flex-direction: column;
+    inline-size: 7.5rem;
+    overflow-y: auto;
+    border: 0;
+    border-inline-end: var(--border-width-hairline) solid var(--color-border-default);
+  }
+
+  .touch-layout__place {
+    flex: 1 0 auto;
+    font-size: var(--font-size-xs);
+
+    &[aria-current='page']::before {
+      inset: var(--space-3) auto var(--space-3) 0;
+      inline-size: var(--space-1);
+      block-size: auto;
+    }
+  }
+
+  :host(.touch-layout--right) {
+    .touch-layout__places {
+      order: 1;
+      border-inline: var(--border-width-hairline) solid var(--color-border-default);
+      border-inline-end: 0;
+    }
+
+    .touch-layout__place[aria-current='page']::before {
+      inset: var(--space-3) 0 var(--space-3) auto;
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  .touch-layout__place[aria-current='page'] {
+    outline: var(--border-width-thick) solid Highlight;
+    outline-offset: calc(-1 * var(--border-width-thick));
+  }
+}

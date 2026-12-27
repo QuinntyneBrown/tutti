@@ -438,6 +438,32 @@
   }
 }
 
+/* ---------- Density: tablet mode (L2-297) -------------------------------- */
+/* Touch at arm's length, on a treadmill or a bike. The root size grows everything that is in rem,
+   small text is raised to at least 20px and every control to at least 64px, so any component works
+   at this scale without a rule of its own. The text size is the owner's choice (L2-302). */
+:root[data-density="tablet"] {
+  font-size: 112.5%;                 /* 18px on a phone */
+  --font-size-2xs: 0.875rem;
+  --font-size-xs: 0.9375rem;         /* 20.6px */
+  --font-size-xs-plus: 0.9375rem;
+  --font-size-sm: 0.9375rem;
+  --font-size-md: 1.0625rem;         /* 23.4px body */
+  --font-size-lg: 1.1875rem;         /* 26px card titles */
+  --target-min: 3rem;                /* 66px */
+  --target-comfortable: 3rem;
+  --control-height-xs: 3rem;
+  --control-height-sm: 3rem;
+  --control-height-md: 3.25rem;      /* 71px */
+  --control-height-lg: 4.25rem;      /* 93px the main action */
+  --focus-ring-width: 4px;
+}
+@media (min-width: 48rem) {
+  :root[data-density="tablet"] { font-size: 137.5%; }                          /* 22px Large */
+  :root[data-density="tablet"][data-text-size="larger"] { font-size: 156.25%; }  /* 25px */
+  :root[data-density="tablet"][data-text-size="largest"] { font-size: 181.25%; } /* 29px */
+}
+
 /* ---------- Preference overrides ------------------------------------------ */
 @media (prefers-reduced-motion: reduce) {
   :root {

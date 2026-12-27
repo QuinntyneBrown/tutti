@@ -1,0 +1,45 @@
+<h1 class="tablet-setup__title">Setup</h1>
+<div class="tablet-setup__columns">
+  <div class="tablet-setup__list">
+    <h2 class="tablet-setup__heading">Text size</h2>
+    <tutti-segmented-control tiles ariaLabel="Text size" [options]="textSizes" [value]="mode.textSize()" (valueChange)="resize($event)" />
+    <h2 class="tablet-setup__heading">Buttons on the</h2>
+    <tutti-segmented-control tiles ariaLabel="Buttons on the" [options]="sides" [value]="mode.side()" (valueChange)="move($event)" />
+    <h2 class="tablet-setup__heading">Theme</h2>
+    <tutti-segmented-control tiles ariaLabel="Theme" [options]="themeOptions" [value]="theme()" (valueChange)="paint($event)" />
+    @if (mode.canKeepAwake) {
+      <div class="tablet-setup__row">
+        <tutti-switch label="Keep the screen on" labelBefore [checked]="mode.keepAwake()" (checkedChange)="mode.change({ keepAwake: $event })">Keep the screen on</tutti-switch>
+      </div>
+    } @else {
+      <p class="tablet-setup__muted">This browser can’t keep the screen on. Your device decides when it turns off.</p>
+    }
+  </div>
+  <div class="tablet-setup__list">
+    <h2 class="tablet-setup__heading">Computers</h2>
+    @for (computer of computers(); track computer.id) {
+      <div tutti-touch-card [heading]="computer.name" [detail]="computer.detail" [icon]="computer.look.icon" [tone]="computer.look.tone"></div>
+    }
+    @if (accepting() !== null) {
+      <p class="tablet-setup__muted">
+        {{ accepting() ? 'This computer takes jobs.' : 'This computer takes no new jobs. Running jobs finish.' }}
+      </p>
+      @if (pauseFailed()) {
+        <tutti-inline-message tone="danger" lead="Couldn’t pause this computer."> Try again.</tutti-inline-message>
+      }
+      @if (accepting()) {
+        <button tutti-button block [busy]="pausing()" (click)="pause()"><tutti-icon name="pause" />Pause this computer</button>
+      } @else {
+        <button tutti-button block (click)="consent.set(true)"><tutti-icon name="play" />Take jobs again</button>
+      }
+    }
+    @if (canFullScreen) {
+      <button tutti-button block (click)="toggleFullScreen()">
+        <tutti-icon [name]="fullScreen() ? 'minimize-2' : 'maximize-2'" />{{ fullScreen() ? 'Leave full screen' : 'Full screen' }}
+      </button>
+    }
+    <a tutti-button block routerLink="/tablet/glance"><tutti-icon name="eye" />Across the room</a>
+    <a tutti-button block routerLink="/jobs" (click)="leave()"><tutti-icon name="monitor" />Standard view</a>
+  </div>
+</div>
+<app-accept-jobs-dialog [(open)]="consent" [factoryName]="factory()?.name ?? null" (accepted)="accepted()" />

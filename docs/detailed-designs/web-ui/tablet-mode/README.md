@@ -1,0 +1,100 @@
+# Tablet mode
+
+## Overview
+
+*Tablet mode* at `/tablet` is a second layout of the app for touch at arm’s length: a screen on a treadmill or a tablet on an exercise bike. It has large text, large buttons and one task on each page. The jobs, workflows and rules are those of the standard view ([epic 324](../../../issues/324-epic-tablet-mode.md)).
+
+Status: implemented (issues 325 to 330). Opening it from another device waits for [331](../../../issues/331-pair-a-tablet.md).
+
+## Description
+
+App parts live in `frontend/projects/tutti/src/app/tablet/`. They load only when the owner opens tablet mode, so the first load of the app hardly grows.
+
+- `tablet-shell/` (`TabletShell`) is around every tablet page. It turns the mode on and off, starts the reading of workflows, and keeps links to jobs and runs in tablet mode.
+- `tablet-places/` puts the five places beside the page. It uses `tutti-touch-layout` from the library.
+- `tablet-now/`, `tablet-jobs/`, `tablet-job/`, `tablet-new-job/`, `tablet-workflows/`, `tablet-run/` and `tablet-setup/` are the pages. `tablet-glance/` is the view for across the room, without the places.
+- `TabletMode` in `core/` remembers the choices of this device, sets the size and keeps the screen on.
+- `TabletWork` counts and lists what goes on. `TabletDraft` keeps the text of a new job. `ReadAloud` speaks a result.
+- `tablet-view.ts` and `run-steps.ts` hold the pure rules: icons, lines under titles, repository tiles, text for the ear and the order of steps. They have unit tests.
+
+The library gains `tutti-touch-layout`, `[tutti-touch-card]`, `a[tutti-touch-count]`, `tutti-dictate` and the `tiles` input of `tutti-segmented-control`.
+
+### Size
+
+One attribute makes everything large. `TabletMode` puts `data-density="tablet"` on `<html>` while a tablet page is open. The tokens then raise the root font size, the small text sizes and every control height. Components are drawn with those tokens in `rem`, so dialogs, toasts, forms and the workflow parts that tablet mode reuses grow without rules of their own. `data-text-size` selects one of three root sizes. On a phone the root size stays at 18 px, so that nothing scrolls sideways.
+
+A few parts need a rule besides size. The answers of a dialog, of a decision and of a pause share the whole row. Toasts have large buttons and stay above the places when those are at the bottom. The links in the dialog for a workflow's inputs are as high as a button.
+
+### What is remembered
+
+`localStorage` holds whether Tutti opens in tablet mode, the text size, the side and whether the screen stays on. Opening a tablet page turns the mode on. **Standard view** turns it off. Only the address `/` follows the choice, so a link to another page still opens that page. When storage is blocked, the choices last until the page is closed.
+
+### Jobs and workflows
+
+Jobs come from `JobsStore`, which follows the job events. Workflows have no events, so `TabletWork` reads the two lists every 4 seconds while tablet mode is open. The rule for what needs the owner is `runRows` of the Workflows page, so both pages count the same.
+
+Failed jobs count for 24 hours. The jobs list has 50 at first. When all of them are from the last 24 hours, `TabletWork` reads the next ones until the number is right.
+
+Each list has its own state. When one can’t be read, the pages say which one and still show the other. Across the room shows dashes instead of numbers then, because nobody stands close enough to read a warning beside an old number.
+
+### Reused parts
+
+A run shows `app-workflow-pause-action`, `app-workflow-notices` and `app-workflow-task-list` from the standard page, and starting asks with `app-workflow-parameter-dialog`. The answers, the review and the resume of a run have one implementation. These parts link to `/jobs/:id` and `/workflows/:id`. `TabletShell` catches a tap on such a link before the router does, and opens the same job or run under `/tablet`.
+
+### New job
+
+The title and kind come from `JobMetadataGenerator`, as in the New job dialog. Where the owner turned that off in Settings, a local rule fills them in, because tablet mode has no fields for them. **Do again** reads the earlier job and copies its text and repository. It leaves out jobs that must stay on one computer, since this form can’t say so.
+
+`tutti-dictate` uses the browser’s speech input. A browser ends a session after each sentence, so the component starts the next one until **Stop**. Some browsers send the audio to a service of their maker. The page says so before the first tap.
+
+A saved workflow starts with an ID that the browser makes. It keeps the ID while the same start is tried again, so a lost answer doesn’t start two runs. A new job has no such ID. The button is off while the job is being sent.
+
+### Screen and full screen
+
+The screen stays on with the Wake Lock API. The browser lets go of it when the page is hidden, so `TabletMode` asks again when the page is back. A refusal is not an error: the device then decides. The Full screen button has its own code, because the library’s `FullScreenService` is for a mouse.
+
+### Limits
+
+- The gateway gives its pages only to the computer it runs on ([L2-076](../../../specs/L2.md)). Tablet mode therefore works on a touch screen that is connected to that computer, or on a tablet used as its second screen. A tablet with a browser of its own needs pairing first ([331](../../../issues/331-pair-a-tablet.md)).
+- Editing workflows, schedules, priorities, dependencies, factories and clients stay in the standard view.
+- The voices that read aloud, and speech input, are those of the browser. Buttons that it can’t offer are not drawn.
+
+**Testing.** `e2e/tablet-mode.spec.ts` covers the mode, Now, Setup and Across the room. It measures every target and text at 768, 1280 and 1920 px, and runs axe from 320 px in both themes. `e2e/tablet-work.spec.ts` covers jobs, new jobs and workflows by touch alone, with a fake microphone and voice. `tablet-mode.spec.ts`, `tablet-view.spec.ts` and `run-steps.spec.ts` cover the rules.
+
+## Requirements
+
+| L2 ID | Refines (L1) | Requirement |
+|-------|--------------|-------------|
+| `L2-297` | `L1-033` | Tablet mode is a second layout of the app with five places, large targets and large text. |
+| `L2-298` | `L1-033` | Now says whether anything needs the owner and leads there in one tap. |
+| `L2-299` | `L1-033` | The owner finds a job, sees how it is doing, and cancels or retries it. |
+| `L2-300` | `L1-033` | The owner says or types what to do and starts the job. |
+| `L2-301` | `L1-033` | The owner answers a workflow, follows a run and starts a saved one. |
+| `L2-302` | `L1-033` | Setup holds the text size, the side, the screen, this computer and the way back. |
+| `L2-303` | `L1-033` | Across the room shows three numbers and one line to read from a distance. |
+
+## Diagrams
+
+The context view shows who uses tablet mode, and where.
+
+![C4 context view of tablet mode](diagrams/c4-context.png)
+
+The container view shows that it uses endpoints that already exist.
+
+![C4 container view of tablet mode](diagrams/c4-container.png)
+
+The component view separates the shell, the pages and what they share.
+
+![C4 component view of tablet mode](diagrams/c4-component.png)
+
+The class view shows the state behind the pages.
+
+![Class structure of tablet mode](diagrams/class.png)
+
+The first sequence shows how the mode starts and how a pause is answered.
+
+![Opening tablet mode and answering a workflow](diagrams/sequence.png)
+
+The second sequence shows a job that is spoken and started.
+
+![Speaking and starting a job](diagrams/sequence-new-job.png)

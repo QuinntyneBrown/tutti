@@ -16,6 +16,13 @@
     inset-block-end: var(--space-6);
   }
 
+  // Tablet mode has its places at the bottom in portrait (L2-297): toasts stay above them.
+  :host-context([data-density='tablet']) & {
+    @media (orientation: portrait), (max-width: 35.999rem) {
+      inset-block-end: calc(var(--control-height-md) + var(--space-6));
+    }
+  }
+
   @media print {
     display: none;
   }

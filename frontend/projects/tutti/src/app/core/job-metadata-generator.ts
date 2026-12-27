@@ -75,6 +75,11 @@ function metadata(prompt: string, fields: string[], response: unknown): Generate
   return result;
 }
 
+/** A title and kind from the text alone, for a form that doesn't ask for them (L2-300 AC1). */
+export function localMetadata(prompt: string): { title: string; kind: Kind } {
+  return { title: shorten(prompt), kind: localKind(prompt) };
+}
+
 /** L2-037 AC5–10. Only preferences are persisted. A session belongs to one generation request. */
 @Injectable({ providedIn: 'root' })
 export class JobMetadataGenerator {

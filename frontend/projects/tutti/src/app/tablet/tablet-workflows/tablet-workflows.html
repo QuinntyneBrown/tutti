@@ -1,0 +1,78 @@
+<h1 class="tablet-workflows__title">Workflows</h1>
+@if (work.workflowsState() === 'error') {
+  <div class="tablet-workflows__problem" role="alert">
+    <p class="tablet-workflows__text">Couldn’t load your workflows. Check that Tutti runs on this computer.</p>
+    <button tutti-button (click)="work.retry()"><tutti-icon name="refresh-cw" />Try again</button>
+  </div>
+} @else if (work.workflowsState() === 'loading') {
+  <div role="status" aria-label="Loading"><tutti-skeleton /></div>
+} @else {
+  <tutti-segmented-control tiles ariaLabel="Show" [options]="options()" [value]="filter()" (valueChange)="choose($event)" />
+  @if (problem(); as message) {
+    <tutti-inline-message tone="danger">{{ message }}</tutti-inline-message>
+  }
+  <div class="tablet-workflows__list">
+    @if (filter() === 'start') {
+      @for (card of saved(); track card.row.id) {
+        <button
+          tutti-touch-card
+          [heading]="card.row.name"
+          [detail]="card.detail"
+          [icon]="card.look.icon"
+          [tone]="card.look.tone"
+          [attr.aria-busy]="opening() === card.row.id"
+          (click)="ask(card.row)"
+        ></button>
+      } @empty {
+        <p class="tablet-workflows__text">{{ empty() }}</p>
+      }
+    } @else {
+      @for (card of cards(); track card.run.id) {
+        <a
+          tutti-touch-card
+          [attention]="card.run.needsYou"
+          [routerLink]="['/tablet/workflows', card.run.id]"
+          [heading]="card.run.name"
+          [detail]="card.detail"
+          [icon]="card.look.icon"
+          [tone]="card.look.tone"
+        ></a>
+      } @empty {
+        <p class="tablet-workflows__text">{{ empty() }}</p>
+      }
+    }
+  </div>
+  @if (hasMore()) {
+    <div><button tutti-button (click)="more()">Show more</button></div>
+  }
+}
+<tutti-dialog
+  size="sm"
+  [heading]="'Start “' + name() + '”?'"
+  [open]="!!chosen() && !groups().length"
+  [busy]="starting()"
+  (openChange)="close()"
+>
+  <tutti-dialog-text>
+    @if (startError(); as message) {
+      <tutti-inline-message tone="danger">{{ message }}</tutti-inline-message>
+    }
+    <p>It runs {{ size() }} on your computers.</p>
+  </tutti-dialog-text>
+  <button tutti-button tuttiDialogFooter data-autofocus [disabled]="starting()" (click)="close()">Not now</button>
+  <button tutti-button tuttiDialogFooter variant="primary" [busy]="starting()" (click)="start()">{{ starting() ? 'Starting…' : 'Start' }}</button>
+</tutti-dialog>
+@if (chosen(); as template) {
+  @if (groups().length) {
+    <app-workflow-parameter-dialog
+      [open]="true"
+      [busy]="starting()"
+      [error]="startError()"
+      [cards]="template.definition.cards"
+      [groups]="groups()"
+      (cancel)="close()"
+      (changed)="startError.set('')"
+      (confirm)="start($event)"
+    />
+  }
+}

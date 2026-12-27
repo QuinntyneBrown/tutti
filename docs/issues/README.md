@@ -408,3 +408,11 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 321 | [Find workflows and runs in tabs and tables](321-workflows-tabs-and-tables.md) | Slice | Completed |
 | 322 | [Say how long a run took, how far it is and why it stopped](322-workflow-run-facts.md) | Slice | Completed |
 | 323 | [Open the Workflows page on what needs you](323-workflows-overview.md) | Slice | Completed |
+| 324 | [Epic: Tablet mode](324-epic-tablet-mode.md) | Epic | Open |
+| 325 | [Open Tutti in tablet mode](325-tablet-mode-now.md) | Slice | Completed |
+| 326 | [Follow, cancel and retry jobs in tablet mode](326-tablet-jobs.md) | Slice | Completed |
+| 327 | [Start a job by voice or touch](327-tablet-new-job.md) | Slice | Completed |
+| 328 | [Answer and start workflows in tablet mode](328-tablet-workflows.md) | Slice | Completed |
+| 329 | [Set up tablet mode for a treadmill or bike](329-tablet-setup.md) | Slice | Completed |
+| 330 | [Read Tutti from across the room](330-tablet-across-the-room.md) | Slice | Completed |
+| 331 | [Open Tutti on a tablet that is not this computer](331-pair-a-tablet.md) | Slice | Open |

@@ -42,3 +42,12 @@
   color: var(--color-danger-fg);
   font: var(--text-label);
 }
+
+// Tablet mode (L2-297): Continue is as wide as the card.
+:host-context([data-density='tablet']) .workflow-pause {
+  margin-bottom: 0;
+
+  > button {
+    flex: 1 1 100%;
+  }
+}

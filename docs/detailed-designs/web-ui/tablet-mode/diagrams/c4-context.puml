@@ -1,0 +1,12 @@
+@startuml
+!include <C4/C4_Context>
+title C4 Context — Tablet mode
+
+Person(owner, "Owner", "On a treadmill or a bike")
+System(tutti, "Tutti", "Web UI and node on this computer")
+System_Ext(speech, "Browser speech", "Hears and speaks, on the device or at the browser's maker")
+Rel(owner, tutti, "Follows and starts work by touch")
+Rel(owner, speech, "Speaks and listens")
+Rel(speech, tutti, "Gives the words")
+SHOW_LEGEND()
+@enduml

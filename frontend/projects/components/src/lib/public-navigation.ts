@@ -27,3 +27,6 @@ export * from './url-policy/url-policy';
 export * from './flexible-layout-view/flexible-layout-view';
 export * from './web-page-view/web-page-view';
 export * from './link-options-inspector-view/link-options-inspector-view';
+export * from './touch-layout/touch-layout';
+export * from './touch-card/touch-card';
+export * from './touch-count/touch-count';

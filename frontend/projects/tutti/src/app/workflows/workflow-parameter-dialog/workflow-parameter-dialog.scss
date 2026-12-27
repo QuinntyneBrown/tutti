@@ -64,3 +64,18 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
+// Tablet mode (L2-297): the links are as high as every other target.
+:host-context([data-density='tablet']) {
+  .workflow-values__open {
+    min-block-size: var(--target-min);
+    padding-inline: var(--space-2);
+  }
+  .workflow-values__field {
+    align-items: center;
+  }
+  .workflow-values summary {
+    padding-block: var(--space-4);
+    min-block-size: var(--target-min);
+  }
+}

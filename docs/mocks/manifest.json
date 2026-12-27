@@ -1091,6 +1091,56 @@
         "L2-289",
         "L2-290"
       ]
+    },
+    {
+      "id": "tablet",
+      "kind": "page",
+      "title": "Tablet mode",
+      "route": "/tablet",
+      "opens_from": "factory",
+      "states": [
+        "default",
+        "empty",
+        "loading",
+        "error",
+        "portrait-right",
+        "jobs",
+        "jobs-empty",
+        "job",
+        "job-cancel",
+        "job-failed",
+        "job-reading",
+        "job-missing",
+        "new-job",
+        "listening",
+        "microphone-blocked",
+        "new-job-invalid",
+        "new-job-error",
+        "workflows",
+        "start",
+        "start-confirm",
+        "run-paused",
+        "run-goes-on",
+        "run-failed",
+        "setup",
+        "setup-largest",
+        "setup-paused",
+        "setup-consent",
+        "glance",
+        "glance-clear",
+        "glance-offline"
+      ],
+      "requirements": [
+        "L2-297",
+        "L2-298",
+        "L2-299",
+        "L2-300",
+        "L2-301",
+        "L2-302",
+        "L2-303",
+        "L2-055",
+        "L2-056"
+      ]
     }
   ]
 }

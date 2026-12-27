@@ -1,0 +1,70 @@
+@use '../tablet';
+
+:host {
+  @include tablet.page;
+}
+
+.tablet-run__title {
+  @include tablet.title;
+}
+
+.tablet-run__heading {
+  @include tablet.heading;
+}
+
+.tablet-run__muted {
+  @include tablet.muted;
+}
+
+.tablet-run__text {
+  @include tablet.text;
+}
+
+.tablet-run__columns {
+  @include tablet.columns(1.4fr);
+}
+
+.tablet-run__list {
+  @include tablet.list;
+}
+
+.tablet-run__ask {
+  @include tablet.list;
+}
+
+.tablet-run__facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.tablet-run__status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font: var(--text-body);
+  font-weight: var(--font-weight-semibold);
+
+  tutti-icon {
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    color: var(--color-fg-muted);
+  }
+
+  &--running tutti-icon {
+    color: var(--color-brand);
+  }
+
+  &--ok tutti-icon {
+    color: var(--color-success-fg);
+  }
+
+  &--warn tutti-icon {
+    color: var(--color-warning-fg);
+  }
+
+  &--bad tutti-icon {
+    color: var(--color-danger-fg);
+  }
+}

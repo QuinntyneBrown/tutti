@@ -1,0 +1,102 @@
+// MP Tablet mode, glance: every size follows the screen, not the text size, so it reads the same from
+// across the room on any tablet.
+.tablet-glance,
+.tablet-glance:hover {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 3vmin;
+  min-block-size: 100dvh;
+  padding: 4vmin 4vw;
+  background: var(--color-bg-canvas);
+  color: var(--color-fg-default);
+  font: var(--font-weight-semibold) max(5vmin, 3vw) / 1.15 var(--font-family-sans);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.tablet-glance__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 3vw;
+}
+
+.tablet-glance__factory {
+  color: var(--color-fg-muted);
+  overflow-wrap: anywhere;
+}
+
+.tablet-glance__clock {
+  font-size: 1.6em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.tablet-glance__numbers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3vw;
+  margin: 0;
+}
+
+.tablet-glance__number {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+
+.tablet-glance__value {
+  margin: 0;
+  font-size: 18vw;
+  font-weight: var(--font-weight-bold);
+  line-height: 0.95;
+  letter-spacing: var(--letter-spacing-display);
+  font-variant-numeric: tabular-nums;
+
+  &--long {
+    font-size: 12vw;
+    line-height: 1.42;
+  }
+
+  &--warn {
+    color: var(--color-warning-fg);
+  }
+
+  &--bad {
+    color: var(--color-danger-fg);
+  }
+}
+
+.tablet-glance__line {
+  display: flex;
+  align-items: center;
+  gap: 1.5vw;
+  margin: 0;
+
+  &--warn .tablet-glance__icon {
+    color: var(--color-warning-fg);
+  }
+
+  &--bad .tablet-glance__icon {
+    color: var(--color-danger-fg);
+  }
+
+  &--running .tablet-glance__icon {
+    color: var(--color-brand);
+  }
+}
+
+.tablet-glance__icon {
+  flex: none;
+  inline-size: 1.3em;
+  block-size: 1.3em;
+}
+
+.tablet-glance__text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}

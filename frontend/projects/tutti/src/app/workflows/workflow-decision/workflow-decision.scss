@@ -91,5 +91,11 @@
     flex-wrap: wrap;
     justify-content: flex-end;
     gap: var(--space-3);
+
+    // Tablet mode (L2-297): the answers share the row, so each is easy to hit.
+    :host-context([data-density='tablet']) & {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+    }
   }
 }

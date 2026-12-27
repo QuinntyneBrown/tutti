@@ -50,6 +50,29 @@
   text-transform: none;
 }
 
+// Tablet mode: each option is a tile of its own; they share the row and wrap.
+:host(.segmented--tiles) {
+  display: flex;
+  gap: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: transparent;
+
+  .segmented__option {
+    flex: 1 1 auto;
+    border: var(--border-width-thick) solid var(--color-border-default);
+    border-radius: var(--radius-lg);
+    background-color: var(--color-bg-surface);
+    font-weight: var(--font-weight-semibold);
+    text-transform: none;
+
+    &[aria-checked='true'] {
+      border-color: var(--color-brand);
+      background-color: var(--color-bg-subtle);
+    }
+  }
+}
+
 @media (forced-colors: active) {
   :host {
     forced-color-adjust: none;

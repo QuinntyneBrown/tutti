@@ -34,6 +34,7 @@ export type SegmentedOption =
     class: 'segmented',
     role: 'radiogroup',
     '[class.segmented--mono]': 'mono()',
+    '[class.segmented--tiles]': 'tiles()',
     '[attr.aria-label]': 'ariaLabel() || null',
     '[attr.aria-labelledby]': 'ariaLabel() ? null : labelledBy',
     '[attr.aria-describedby]': 'describedBy()',
@@ -48,6 +49,8 @@ export class SegmentedControl {
   readonly options = input<readonly SegmentedOption[]>([]);
   readonly value = model<SegmentedValue | null>(null);
   readonly mono = input(false, { transform: booleanAttribute });
+  /** Separate tiles that share the row, for touch (MP Tablet mode). */
+  readonly tiles = input(false, { transform: booleanAttribute });
   readonly ariaLabel = input<string | undefined>(undefined);
   readonly disabled = input(false, { transform: booleanAttribute });
   readonly invalid = input(false, { transform: booleanAttribute });

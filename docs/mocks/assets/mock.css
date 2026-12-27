@@ -248,3 +248,4 @@ a.overview__name:hover {
     display: none;
   }
 }
+[data-density="tablet"] .mock-bar { zoom: 0.55; opacity: 0.6; }

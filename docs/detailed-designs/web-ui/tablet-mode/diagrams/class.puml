@@ -1,0 +1,82 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML class structure — Tablet mode
+
+class TabletMode {
+  +on: Signal<boolean>
+  +active: Signal<boolean>
+  +textSize: Signal<TextSize>
+  +side: Signal<Side>
+  +keepAwake: Signal<boolean>
+  +canKeepAwake
+  +enter()
+  -holdScreen(hold)
+}
+class TabletWork {
+  +jobsState
+  +workflowsState
+  +needsYou: RunRow[]
+  +runningRuns: RunRow[]
+  +recentRuns: RunRow[]
+  +templates: TemplateRow[]
+  +running: JobSummary[]
+  +waiting: JobSummary[]
+  +failedToday: number
+  +start()
+  +stop()
+  +retry()
+}
+class TabletDraft {
+  +prompt
+  +repository: RepositoryTile
+  +reset()
+}
+class ReadAloud {
+  +supported
+  +reading
+  +start(text)
+  +stop()
+}
+class RepositoryTile {
+  key
+  url
+  ref
+  label
+}
+class RunStep {
+  id
+  title
+  status
+  look: Look
+  href
+}
+class Look {
+  icon
+  tone
+}
+class TabletShell
+class TabletNow
+class TabletJobs
+class TabletJob
+class TabletNewJob
+class TabletWorkflows
+class TabletRun
+class TabletSetup
+class TabletGlance
+TabletShell ..> TabletMode
+TabletShell ..> TabletWork
+TabletNow ..> TabletWork
+TabletJobs ..> TabletWork
+TabletWorkflows ..> TabletWork
+TabletGlance ..> TabletWork
+TabletRun ..> RunStep
+TabletJob ..> ReadAloud
+TabletNewJob ..> TabletDraft
+TabletSetup ..> TabletMode
+TabletDraft *-- RepositoryTile
+RunStep *-- Look
+@enduml

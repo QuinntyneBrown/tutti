@@ -1,0 +1,56 @@
+<h1 class="tablet-now__title">{{ title() }}</h1>
+@if (unread()) {
+  <div class="tablet-now__problem" role="alert">
+    <p class="tablet-now__muted">Check that Tutti runs on this computer.</p>
+    <button tutti-button (click)="work.retry()"><tutti-icon name="refresh-cw" />Try again</button>
+  </div>
+}
+@if (work.jobsState() === 'ready') {
+  <div class="tablet-now__counts">
+    <a tutti-touch-count routerLink="/tablet/jobs" [queryParams]="{ show: 'running' }" [value]="work.running().length" label="Running"></a>
+    <a tutti-touch-count routerLink="/tablet/jobs" [queryParams]="{ show: 'waiting' }" [value]="work.waiting().length" label="Waiting"></a>
+    <a tutti-touch-count routerLink="/tablet/jobs" [queryParams]="{ show: 'failed' }" [value]="work.failedToday()" label="Failed today" bad></a>
+  </div>
+}
+@if (loading() && !unread()) {
+  <div role="status" aria-label="Loading"><tutti-skeleton /></div>
+}
+<div class="tablet-now__columns">
+  @if (work.workflowsState() === 'ready' && needs().length) {
+    <section class="tablet-now__list" aria-labelledby="tablet-needs">
+      <h2 class="tablet-now__heading" id="tablet-needs">Needs you</h2>
+      @for (item of needs(); track item.run.id) {
+        <a
+          tutti-touch-card
+          attention
+          [routerLink]="['/tablet/workflows', item.run.id]"
+          [heading]="item.run.name"
+          [detail]="item.detail"
+          [icon]="item.look.icon"
+          [tone]="item.look.tone"
+        ></a>
+      }
+    </section>
+  }
+  @if (work.jobsState() === 'ready') {
+    <section class="tablet-now__list" aria-labelledby="tablet-running">
+      <h2 class="tablet-now__heading" id="tablet-running">Running now</h2>
+      @for (item of running(); track item.job.jobId) {
+        <a
+          tutti-touch-card
+          [routerLink]="['/tablet/jobs', item.job.jobId]"
+          [heading]="item.job.title"
+          [detail]="item.detail"
+          icon="loader"
+          tone="running"
+        ></a>
+      } @empty {
+        <p class="tablet-now__muted">No job is running.</p>
+        <div><a tutti-button routerLink="/tablet/new"><tutti-icon name="plus" />New job</a></div>
+      }
+      @if (more()) {
+        <div><a tutti-button routerLink="/tablet/jobs">{{ more() }} more</a></div>
+      }
+    </section>
+  }
+</div>

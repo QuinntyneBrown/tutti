@@ -78,6 +78,10 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 | [Sync pill](components/sync-pill.html) | Multicast group and how many peers are in sync | in sync, looking, isolated | live pulse |
 | [Status tabs](components/status-tabs.html) | All · Blocked · Queued · Running · Done with counts | with counts, loading | hover, focus, selected |
 | [Sidebar navigation](components/sidebar-navigation.html) | Vertical navigation for docs and tools | grouped, icons | hover, focus, current |
+| [Tablet layout](components/touch-layout.html) | The frame of tablet mode: five large places and one page | side left, side right | press, focus, current, count |
+| [Touch card](components/touch-card.html) | A card that is one large target | link, button, fact; attention | press, focus |
+| [Touch count](components/touch-count.html) | A number to read at a glance and tap | default, bad | press, focus |
+| [Dictate](components/dictate.html) | Speak instead of typing | — | idle, listening, problem, unsupported |
 | [Tabs](components/tabs.html) | Underlined tabs for sections in a panel | underline | hover, focus, selected |
 | [Flexible panes and safe linked views](components/flexible-layouts.html) | Resizable multi-container layouts, sandboxed embeds and link options | FlexibleLayoutView, WebPageView, LinkOptionsInspectorView | selected, resizing, blocked-url, embed-error, valid-link |
 | [Breadcrumb](components/breadcrumb.html) | Where a page sits in a hierarchy | full, collapsed | hover, focus, current |

@@ -1,0 +1,20 @@
+<nav class="touch-layout__places" [attr.aria-label]="label()">
+  @for (place of places(); track place.href) {
+    <a
+      class="touch-layout__place"
+      [class.touch-layout__place--primary]="place.primary"
+      [attr.href]="place.href"
+      [attr.aria-current]="place.current ? 'page' : null"
+      (click)="navigate.emit({ place, event: $event })"
+    >
+      <span class="touch-layout__icon">
+        <tutti-icon class="touch-layout__glyph" [name]="place.icon" />
+        @if (place.count) {
+          <span class="touch-layout__count" aria-hidden="true">{{ place.count > 99 ? '99+' : place.count }}</span>
+        }
+      </span>
+      {{ place.label }}@if (place.count) {<span class="visually-hidden">, {{ place.count }} {{ place.count === 1 ? 'needs' : 'need' }} you</span>}
+    </a>
+  }
+</nav>
+<main id="main" class="touch-layout__main" tabindex="-1"><ng-content /></main>

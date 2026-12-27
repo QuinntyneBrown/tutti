@@ -1,0 +1,15 @@
+@startuml
+!include <C4/C4_Container>
+title C4 Container — Tablet mode
+
+Person(owner, "Owner")
+System_Boundary(tutti, "Tutti") {
+  Container(app, "Tutti app", "Angular", "Tablet mode at /tablet, loaded when it is opened")
+  Container(lib, "Component library", "Angular library", "Tokens for tablet density, touch layout, cards, counts, dictation")
+  Container(node, "Node", ".NET", "Jobs, workflows, settings, peers")
+}
+Rel(owner, app, "Touches")
+Rel(app, lib, "Renders with")
+Rel(app, node, "The endpoints of the standard view", "HTTPS/JSON, events")
+SHOW_LEGEND()
+@enduml

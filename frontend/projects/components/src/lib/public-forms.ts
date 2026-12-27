@@ -29,3 +29,4 @@ export * from './destination-picker/destination-picker';
 export * from './range-slider/range-slider';
 export * from './swatch-picker/swatch-picker';
 export * from './repository-picker/repository-picker';
+export * from './dictate/dictate';

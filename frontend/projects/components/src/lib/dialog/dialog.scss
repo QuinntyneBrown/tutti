@@ -99,6 +99,8 @@
 .dialog__close {
   display: inline-grid;
   place-items: center;
+  min-inline-size: var(--target-min);
+  min-block-size: var(--target-min);
   margin: calc(-1 * var(--space-1));
   padding: var(--space-1);
   border: 0;
@@ -135,6 +137,13 @@
 
   &:empty {
     display: none;
+  }
+
+  // Tablet mode (L2-297): the answers share the row, so each is easy to hit.
+  :host-context([data-density='tablet']) &:not(:empty) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: var(--space-3);
   }
 }
 

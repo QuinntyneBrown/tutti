@@ -1,0 +1,69 @@
+// The parts that the pages of tablet mode share (design system .tablet__*). Every page is a grid of
+// titles, large cards and buttons, in one column that becomes two on a wide screen.
+@mixin page {
+  display: grid;
+  gap: var(--space-5);
+  align-content: start;
+  max-inline-size: 80rem;
+}
+
+@mixin title {
+  margin: 0;
+  font: var(--text-h1);
+  letter-spacing: var(--letter-spacing-tight);
+  overflow-wrap: anywhere;
+}
+
+@mixin heading {
+  margin: 0;
+  font: var(--text-h4);
+}
+
+@mixin muted {
+  margin: 0;
+  color: var(--color-fg-muted);
+  font: var(--text-body-sm);
+}
+
+@mixin text {
+  margin: 0;
+  font: var(--text-body);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@mixin columns($first: 1fr) {
+  display: grid;
+  gap: var(--space-5);
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+
+  @media (min-width: 62rem) {
+    grid-template-columns: minmax(0, $first) minmax(0, 1fr);
+  }
+
+  :host-context([data-text-size='largest']) & {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@mixin list {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  min-inline-size: 0;
+}
+
+@mixin pair {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  align-items: start;
+}
+
+@mixin box {
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface);
+}

@@ -1,0 +1,32 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName Arial
+title Speaking and starting a job
+
+actor Owner
+participant TabletNewJob
+participant "tutti-dictate" as Dictate
+participant "Browser speech" as Speech
+participant JobMetadataGenerator
+participant Node
+
+Owner -> Dictate : Speak
+loop until Stop
+  Dictate -> Speech : start
+  Speech --> Dictate : words so far
+  Dictate --> TabletNewJob : everything said
+  TabletNewJob --> Owner : text
+end
+Owner -> TabletNewJob : Start job
+TabletNewJob -> TabletNewJob : off until answered
+TabletNewJob -> JobMetadataGenerator : generate(text)
+JobMetadataGenerator --> TabletNewJob : title, kind
+TabletNewJob -> Node : POST /api/jobs
+alt accepted
+  Node --> TabletNewJob : job ID
+  TabletNewJob --> Owner : the job's page
+else refused or no answer
+  TabletNewJob --> Owner : why; the text stays
+end
+@enduml
