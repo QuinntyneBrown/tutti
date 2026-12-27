@@ -4,6 +4,7 @@ import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { TouchLayout, type TouchPlace, type TouchPlaceEvent } from '@tutti/components';
 import { filter } from 'rxjs';
 import { TabletMode } from '../../core/tablet-mode';
+import { TabletActions } from '../tablet-actions/tablet-actions';
 import { TabletWork } from '../tablet-work';
 
 const PLACES: readonly TouchPlace[] = [
@@ -18,7 +19,7 @@ const pathOf = (url: string) => url.split(/[?#]/, 1)[0];
 /** The five places of tablet mode beside the page that is open (L2-297 AC5). */
 @Component({
   selector: 'app-tablet-places',
-  imports: [RouterOutlet, TouchLayout],
+  imports: [RouterOutlet, TabletActions, TouchLayout],
   templateUrl: './tablet-places.html',
   styleUrl: './tablet-places.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

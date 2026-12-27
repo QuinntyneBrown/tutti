@@ -4,7 +4,7 @@
   <span class="tablet-glance__top">
     <span class="tablet-glance__factory">{{ factory()?.name }}</span>
     <span class="tablet-glance__clock">{{ time() }}</span>
-    <tutti-full-screen-toggle class="tablet-glance__screen" />
+    <app-tablet-actions class="tablet-glance__actions" />
   </span>
   <dl class="tablet-glance__numbers">
     @for (number of numbers(); track number.label) {

@@ -34,7 +34,7 @@ test('a tablet that isn’t paired asks for the code, and opens tablet mode with
   await page.goto('/');
   await expect(ui.title).toHaveText('Pair this tablet');
   await expect(page).toHaveTitle('Pair this tablet · Tutti');
-  expect(await ui.small()).toEqual([]);
+  await expect.poll(() => ui.small()).toEqual([]);
   expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
 
   await page.getByLabel('Code').fill('482 913');
@@ -53,7 +53,7 @@ test('a tablet that isn’t paired asks for the code, and opens tablet mode with
   await expect(ui.title).toHaveText('2 things need you');
 });
 
-// AC3, L2-305 AC1
+// AC3, L2-305 AC1, L2-306 AC5
 test('a paired tablet has tablet mode and nothing else', async ({ page }) => {
   const ui = await new TabletPage(page).setup();
   await servedAs(page, () => 'paired');
@@ -63,6 +63,8 @@ test('a paired tablet has tablet mode and nothing else', async ({ page }) => {
   }
   await page.goto('/jobs/j1');
   await expect(page).toHaveURL(/\/tablet\/jobs\/j1$/);
+  await expect(ui.fullScreen).toBeVisible();
+  await expect(ui.desktop).toHaveCount(0);
   await ui.fullScreen.tap();
   await expect(ui.fullScreen).toHaveAttribute('aria-pressed', 'true');
   await ui.fullScreen.tap();
@@ -70,7 +72,28 @@ test('a paired tablet has tablet mode and nothing else', async ({ page }) => {
   await ui.open('/setup');
   await expect(page.getByRole('main')).toContainText('Paired with Ada\'s MacBook Pro. Remove this tablet there: Settings, Network.');
   await expect(ui.link('Standard view')).toHaveCount(0);
-  expect(await ui.small()).toEqual([]);
+  await expect(ui.desktop).toHaveCount(0);
+  await expect.poll(() => ui.small()).toEqual([]);
+  await ui.link('Across the room').tap();
+  await expect(page).toHaveURL(/\/tablet\/glance$/);
+  await expect(ui.fullScreen).toBeVisible();
+  await expect(ui.desktop).toHaveCount(0);
+});
+
+// L2-306 AC5, L2-305 AC4
+test('a paired tablet without full screen uses the entire bar for the five places', async ({ page }) => {
+  const ui = await new TabletPage(page).setup();
+  await servedAs(page, () => 'paired');
+  await page.addInitScript(() => Object.defineProperty(document, 'fullscreenEnabled', { value: false }));
+  await page.setViewportSize({ width: 320, height: 640 });
+  await ui.open();
+  await expect(ui.fullScreen).toHaveCount(0);
+  await expect(ui.desktop).toHaveCount(0);
+  const first = (await ui.place('Now').boundingBox())!;
+  const last = (await ui.place('Setup').boundingBox())!;
+  expect(first.x).toBeLessThan(10);
+  expect(last.x + last.width).toBeGreaterThan(310);
+  expect(await ui.sideways()).toBe(false);
 });
 
 // AC5
@@ -86,11 +109,12 @@ test('a tablet that is removed asks for a code again', async ({ page }) => {
 
 // L2-297 AC7
 test('a paired tablet says when the computer is in no factory', async ({ page }) => {
+  const ui = new TabletPage(page);
   await stubApi(page, { factory: null });
   await servedAs(page, () => 'paired');
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tutti isn’t set up yet');
-  expect(await new TabletPage(page).small()).toEqual([]);
+  await expect.poll(() => ui.small()).toEqual([]);
   expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
   await stubApi(page);
   await page.getByRole('button', { name: 'Try again' }).tap();

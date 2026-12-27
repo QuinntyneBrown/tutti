@@ -24,13 +24,13 @@
   inset-block-start: 0;
   display: flex;
   align-items: center;
-  gap: 3vw;
+  gap: 2vw;
   background: var(--color-bg-canvas);
   // The name and clock still belong to the tap area that opens Now.
   pointer-events: none;
 }
 
-.tablet-glance__screen {
+.tablet-glance__actions {
   pointer-events: auto;
 }
 

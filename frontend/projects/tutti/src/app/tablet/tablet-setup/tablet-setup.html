@@ -34,10 +34,10 @@
       }
     }
     <a tutti-button block routerLink="/tablet/glance"><tutti-icon name="eye" />Across the room</a>
-    @if (paired) {
+    @if (!mode.canLeave) {
       <p class="tablet-setup__muted">Paired with {{ node.node()?.name ?? 'the computer' }}. Remove this tablet there: Settings, Network.</p>
     } @else {
-      <a tutti-button block routerLink="/jobs" (click)="leave()"><tutti-icon name="monitor" />Standard view</a>
+      <a tutti-button block routerLink="/jobs" (click)="mode.leave()"><tutti-icon name="monitor" />Standard view</a>
     }
   </div>
 </div>

@@ -4,7 +4,7 @@
 
 *Tablet mode* at `/tablet` is a second layout of the app for touch at arm’s length: a screen on a treadmill or a tablet on an exercise bike. It has large text, large buttons and one task on each page. The jobs, workflows and rules are those of the standard view ([epic 324](../../../issues/324-epic-tablet-mode.md)).
 
-The owner can enter and leave full screen from any tablet page ([issue 340](../../../issues/340-tablet-full-screen.md)). A tablet on the home network is [paired](../../home-network/pair-a-tablet/README.md) first.
+The owner can enter and leave full screen from any tablet page ([issue 340](../../../issues/340-tablet-full-screen.md)). On the host, **Desktop** returns to Jobs in one tap ([issue 341](../../../issues/341-tablet-desktop-mode.md)). A tablet on the home network is [paired](../../home-network/pair-a-tablet/README.md) first.
 
 ## Description
 
@@ -12,6 +12,7 @@ App parts live in `frontend/projects/tutti/src/app/tablet/`. They load only when
 
 - `tablet-shell/` (`TabletShell`) is around every tablet page. It turns the mode on and off, starts the reading of workflows, and keeps links to jobs and runs in tablet mode.
 - `tablet-places/` puts the five places beside the page. It uses `tutti-touch-layout` from the library.
+- `tablet-actions/` (`TabletActions`) shows Full screen and, on the host, Desktop. Both the navigation and Across the room use it.
 - `tablet-now/`, `tablet-jobs/`, `tablet-job/`, `tablet-new-job/`, `tablet-workflows/`, `tablet-run/` and `tablet-setup/` are the pages. `tablet-glance/` is the view for across the room, without the places.
 - `TabletMode` in `core/` remembers the choices of this device, sets the size and keeps the screen on.
 - `TabletWork` counts and lists what goes on. `TabletDraft` keeps the text of a new job. `ReadAloud` speaks a result.
@@ -27,7 +28,7 @@ A few parts need a rule besides size. The answers of a dialog, of a decision and
 
 ### What is remembered
 
-`localStorage` holds whether Tutti opens in tablet mode, the text size, the side and whether the screen stays on. Opening a tablet page turns the mode on. **Standard view** turns it off. Only the address `/` follows the choice, so a link to another page still opens that page. When storage is blocked, the choices last until the page is closed.
+`localStorage` holds whether Tutti opens in tablet mode, the text size, the side and whether the screen stays on. Opening a tablet page turns the mode on. Both **Desktop** and **Standard view** turn it off. Only the address `/` follows the choice, so a link to another page still opens that page. When storage is blocked, the choices last until the page is closed.
 
 ### Jobs and workflows
 
@@ -53,11 +54,19 @@ A saved workflow starts with an ID that the browser makes. It keeps the ID while
 
 The screen stays on with the Wake Lock API. The browser lets go of it when the page is hidden, so `TabletMode` asks again when the page is back. After a refusal the device decides.
 
-`TabletShell` provides `TABLET_FULL_SCREEN` to its descendants. The [shared toggle](../full-screen/README.md) then needs only browser support. The same document stays in full screen across route changes, with the draft and scroll position intact when the owner toggles. Setup uses the common button. **Standard view** calls `FullScreenService.leave()`.
+`TabletShell` provides `TABLET_FULL_SCREEN` to its descendants. The [shared toggle](../full-screen/README.md) then needs only browser support. The same document stays in full screen across route changes, with the draft and scroll position intact when the owner toggles. Setup uses the common button. Both ways back to the desktop use `FullScreenService.leave()`.
 
-`TouchLayout` pins the button above the scrolling links in landscape and at the chosen end of the bottom bar in portrait. While `OpenDialogs.any()` is true, the button appears inside the dialog header and its keyboard focus trap. The initial focus stays on the field or safe answer. On short screens the body and footer scroll together under the header so large text cannot push the actions out of reach.
+`TouchLayout` pins the projected `[tuttiTouchActions]` group above the scrolling links in landscape and at the chosen end of the bottom bar in portrait. While `OpenDialogs.any()` is true, `TabletActions` removes both controls. The dialog shows Full screen inside its header and keyboard focus trap. The initial focus stays on the field or safe answer. On short screens the body and footer scroll together under the header so large text cannot push the actions out of reach.
 
-`TabletGlance` places the button beside the clock in a sticky row. A separate link covers the rest of the view and opens Now. Escape opens Now only outside full screen.
+`TabletGlance` places the controls beside the clock in a sticky row. A separate link covers the rest of the view and opens Now. Escape opens Now only outside full screen.
+
+### Return to desktop mode
+
+`TabletMode.canLeave` checks `THIS_DEVICE` for the owner on this computer. `TabletActions` provides a native button with a monitor icon, the label **Desktop** and the accessible name **Desktop mode**. `TabletPlaces` projects it and Full screen as one group, separate from the five navigation links. In portrait the controls go at the preferred end. Below 576 px on the host the actions have their own row above the links. Across the room keeps both controls next to the clock and outside the link to Now.
+
+The button calls `TabletMode.leave()`, then routes to `/jobs`. The **Standard view** link in Setup calls the same method and follows its router link. The method saves only the change to `on`, keeps the other preferences and asks the browser to leave full screen. Routing proceeds even if full screen has already ended. Destroying `TabletShell` stops polling and turns off the tablet sizes and wake lock. The in-memory `TabletDraft` survives the navigation. No API for starting or changing work is involved.
+
+A paired browser gets neither return control. Its route table, server permissions and pairing cookie stay the same. A browser without full screen support still gets Desktop on the host.
 
 ### Limits
 
@@ -65,7 +74,7 @@ The screen stays on with the Wake Lock API. The browser lets go of it when the p
 - Editing workflows, schedules, priorities, dependencies, factories and clients stay in the standard view.
 - The voices that read aloud, and speech input, are those of the browser. Buttons that it can’t offer are not drawn.
 
-**Testing.** `e2e/tablet-mode.spec.ts` covers the mode, Now, Setup and Across the room. It measures every target and text at 768, 1280 and 1920 px, and runs axe from 320 px in both themes. `e2e/tablet-work.spec.ts` covers jobs, new jobs and workflows by touch alone, with a fake microphone and voice. `tablet-mode.spec.ts`, `tablet-view.spec.ts` and `run-steps.spec.ts` cover the rules.
+**Testing.** `e2e/tablet-desktop.spec.ts` covers the return, saved choices, a draft, wake lock cleanup and keyboard access. `e2e/pair-tablet.spec.ts` checks that the paired route boundary still holds. `e2e/tablet-mode.spec.ts` covers the mode, Now, Setup and Across the room. It measures every target and text at 768, 1280 and 1920 px, and runs axe from 320 px in both themes. `e2e/tablet-work.spec.ts` covers jobs, new jobs and workflows by touch alone, with a fake microphone and voice. `tablet-mode.spec.ts`, `tablet-view.spec.ts` and `run-steps.spec.ts` cover the rules.
 
 ## Requirements
 
@@ -79,6 +88,7 @@ The screen stays on with the Wake Lock API. The browser lets go of it when the p
 | `L2-302` | `L1-033` | Setup holds the text size, the side, the screen, this computer and the way back. |
 | `L2-303` | `L1-033` | Across the room shows three numbers and one line to read from a distance. |
 | `L2-305` | `L1-033` | In tablet mode the owner shall always be able to enter and leave full screen in one tap where the browser allows it. This works on this computer and on a paired tablet (L2-304). |
+| `L2-306` | `L1-033` | On the computer running Tutti the owner shall be able to switch back to the desktop in one tap from any tablet page. Paired tablets retain tablet mode only (L2-304). |
 
 ## Diagrams
 
@@ -109,3 +119,7 @@ The second sequence shows a job that is spoken and started.
 The button follows the browser through navigation and dialogs.
 
 ![Using full screen throughout tablet mode](diagrams/sequence-full-screen.png)
+
+The return to Jobs keeps the other tablet preferences and releases the screen.
+
+![Leaving tablet mode for the desktop](diagrams/sequence-desktop.png)

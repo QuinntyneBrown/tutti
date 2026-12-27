@@ -1,7 +1,5 @@
 <nav class="touch-layout__places" [attr.aria-label]="label()">
-  @if (!dialogOpen()) {
-    <tutti-full-screen-toggle />
-  }
+  <ng-content select="[tuttiTouchActions]" />
   <div class="touch-layout__links">
     @for (place of places(); track place.href) {
       <a

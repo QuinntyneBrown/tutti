@@ -32,7 +32,7 @@ test('the owner switches to tablet mode, which stays on until they leave it', as
   await expect(page).toHaveURL(/\/jobs$/);
 });
 
-// L2-297 AC3, AC8, L2-305 AC1
+// L2-297 AC3, AC8, L2-305 AC1, L2-306 AC1, AC4
 for (const [width, height] of [[1280, 800], [1920, 1080], [768, 1024]]) {
   test(`every target is large and none overlap at ${width} × ${height}`, async ({ page }) => {
     const ui = await new TabletPage(page).setup();
@@ -41,6 +41,7 @@ for (const [width, height] of [[1280, 800], [1920, 1080], [768, 1024]]) {
       await ui.open(path);
       await page.waitForLoadState('networkidle');
       await expect(ui.fullScreen, path).toBeInViewport({ ratio: 1 });
+      await expect(ui.desktop, path).toBeInViewport({ ratio: 1 });
       expect(await ui.small(), path).toEqual([]);
       expect(await ui.sideways(), path).toBe(false);
     }
@@ -157,7 +158,7 @@ test('text size and side apply at once and are kept', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
 
-// L2-302 AC2
+// L2-302 AC2, L2-306 AC2
 test('the screen stays on only in tablet mode, until the owner turns it off', async ({ page }) => {
   const ui = await new TabletPage(page).setup();
   await page.addInitScript(() => {
@@ -180,6 +181,10 @@ test('the screen stays on only in tablet mode, until the owner turns it off', as
   await page.getByRole('switch', { name: 'Keep the screen on' }).tap();
   await expect.poll(held).toBe(1);
   await page.getByRole('link', { name: 'Standard view' }).tap();
+  await expect.poll(held).toBe(0);
+  await page.getByRole('link', { name: 'Tablet mode' }).tap();
+  await expect.poll(held).toBe(1);
+  await ui.desktop.tap();
   await expect.poll(held).toBe(0);
 });
 

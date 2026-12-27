@@ -8,7 +8,7 @@ title Full screen in tablet mode (L2-305)
 actor Owner
 box "Frontend — Tablet mode" #E0F2FE
   participant TabletShell as Shell
-  participant "Layout, dialog\nor glance" as View
+  participant "TabletActions\nor Dialog" as View
 end box
 box "Frontend — Component library" #EEF4FF
   participant FullScreenToggle as Toggle

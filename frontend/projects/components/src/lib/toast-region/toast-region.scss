@@ -23,6 +23,13 @@
     }
   }
 
+  // On a narrow host the two screen controls have their own row above the five places.
+  :host-context([data-density='tablet']:has(.tablet-actions--bar.tablet-actions--host)) & {
+    @media (max-width: 35.999rem) {
+      inset-block-end: calc(2 * var(--control-height-md) + var(--space-6));
+    }
+  }
+
   @media print {
     display: none;
   }

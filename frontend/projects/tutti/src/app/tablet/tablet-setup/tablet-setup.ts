@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Button, FullScreenService, Icon, InlineMessage, SegmentedControl, Switch, ThemeService, TouchCard, type Theme } from '@tutti/components';
+import { Button, Icon, InlineMessage, SegmentedControl, Switch, ThemeService, TouchCard, type Theme } from '@tutti/components';
 import { Clock } from '../../core/clock';
 import { FactoryStore } from '../../core/factory-store';
 import { peerComputerOf, selfComputerOf } from '../../core/job-view';
@@ -9,7 +9,6 @@ import { JobsStore } from '../../core/jobs-store';
 import { NodeInfoStore } from '../../core/node-info';
 import { PeersStore } from '../../core/peers-store';
 import { TabletMode, type Side, type TextSize } from '../../core/tablet-mode';
-import { THIS_DEVICE } from '../../core/this-device';
 import { AcceptJobsDialog } from '../../settings/accept-jobs-dialog/accept-jobs-dialog';
 import type { Look } from '../tablet-view';
 
@@ -33,13 +32,10 @@ const LOOKS: Record<string, Look> = {
 export class TabletSetup {
   private readonly http = inject(HttpClient);
   protected readonly node = inject(NodeInfoStore);
-  /** A paired tablet has tablet mode only (L2-304). */
-  protected readonly paired = inject(THIS_DEVICE) === 'paired';
   private readonly peers = inject(PeersStore);
   private readonly jobs = inject(JobsStore);
   private readonly now = inject(Clock).now;
   private readonly themes = inject(ThemeService);
-  private readonly screen = inject(FullScreenService);
   protected readonly mode = inject(TabletMode);
   protected readonly factory = inject(FactoryStore).factory;
   protected readonly theme = this.themes.theme;
@@ -116,10 +112,5 @@ export class TabletSetup {
 
   protected accepted(): void {
     this.node.load();
-  }
-
-  protected leave(): void {
-    this.mode.change({ on: false });
-    void this.screen.leave();
   }
 }

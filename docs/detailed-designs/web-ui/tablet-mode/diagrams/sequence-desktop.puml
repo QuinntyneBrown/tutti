@@ -1,0 +1,35 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title Return to desktop mode (L2-306)
+actor Owner
+box "Frontend" #E0F2FE
+  participant TabletActions as Actions
+  participant TabletMode as Mode
+  participant FullScreenService as Screen
+  participant Router
+  participant TabletShell as Shell
+end box
+participant Browser
+Actions -> Mode: canLeave
+alt owner on this computer
+  Actions --> Owner: Desktop beside Full screen (AC1, AC4)
+  Owner -> Actions: tap, Enter or Space
+  Actions -> Mode: leave() (AC2)
+  Mode -> Browser: save on = false, keep size, side and wake choice (AC3)
+  Mode -> Screen: leave()
+  opt document is in full screen
+    Screen -> Browser: exitFullscreen()
+  end
+  Actions -> Router: navigateByUrl("/jobs")
+  Router -> Shell: destroy
+  Shell -> Mode: active = false
+  Mode -> Browser: reset tablet sizes, release wake lock
+  Router --> Owner: desktop Jobs
+else paired tablet
+  Actions --> Owner: no desktop return (AC5)
+end
+@enduml

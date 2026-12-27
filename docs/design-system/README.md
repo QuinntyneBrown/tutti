@@ -78,7 +78,7 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 | [Sync pill](components/sync-pill.html) | Multicast group and how many peers are in sync | in sync, looking, isolated | live pulse |
 | [Status tabs](components/status-tabs.html) | All · Blocked · Queued · Running · Done with counts | with counts, loading | hover, focus, selected |
 | [Sidebar navigation](components/sidebar-navigation.html) | Vertical navigation for docs and tools | grouped, icons | hover, focus, current |
-| [Tablet layout](components/touch-layout.html) | Five places and a fixed Full screen button beside the page | side left, side right | press, focus, current, count |
+| [Tablet layout](components/touch-layout.html) | Five places, Full screen and a Desktop button on the host | side left, side right | press, focus, current, count |
 | [Touch card](components/touch-card.html) | A card that is one large target | link, button, fact; attention | press, focus |
 | [Touch count](components/touch-count.html) | A number to read at a glance and tap | default, bad | press, focus |
 | [Dictate](components/dictate.html) | Speak instead of typing | — | idle, listening, problem, unsupported |
@@ -245,3 +245,4 @@ Run on 2026-12-19:
 - 2026-12-24 · Added the `Failed` tab to [Status tabs](components/status-tabs.html) and the `.job-filters__computer` select to [Job filters](components/toolbar.html) using existing tokens.
 - 2026-12-24 · Added the full screen toggle, the Install app row and the offline page for the installable app (289), using existing tokens. All three are designed and not yet built.
 - 2026-12-27 · [340](../issues/340-tablet-full-screen.md) gives the full screen toggle a touch variant in tablet navigation, dialogs and Across the room. The existing tablet sizes and surface colours apply.
+- 2026-12-27 · [341](../issues/341-tablet-desktop-mode.md) adds a labelled Desktop button beside Full screen on the host computer, including Across the room. The two actions share a row above the places on narrow screens.

@@ -1,0 +1,8 @@
+@if (!dialogOpen()) {
+  <tutti-full-screen-toggle />
+  @if (mode.canLeave) {
+    <button class="tablet-actions__desktop" type="button" aria-label="Desktop mode" title="Return to desktop mode" (click)="desktop()">
+      <tutti-icon class="tablet-actions__icon" name="monitor" />Desktop
+    </button>
+  }
+}

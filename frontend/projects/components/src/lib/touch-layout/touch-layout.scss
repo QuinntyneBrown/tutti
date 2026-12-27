@@ -119,6 +119,12 @@
 }
 
 @media (max-width: 35.999rem) {
+  .touch-layout__places {
+    flex-wrap: wrap;
+  }
+}
+
+@media (orientation: portrait), (max-width: 35.999rem) {
   .touch-layout__count {
     inset-block-start: calc(-1 * var(--space-1));
     inset-inline: auto calc(-1 * var(--space-1));
@@ -127,9 +133,7 @@
     font-size: var(--font-size-2xs);
     line-height: var(--space-4);
   }
-}
 
-@media (orientation: portrait), (max-width: 35.999rem) {
   :host(.touch-layout--right) .touch-layout__places {
     flex-direction: row-reverse;
   }
@@ -143,7 +147,8 @@
   .touch-layout__places {
     order: 0;
     flex-direction: column;
-    inline-size: 7.5rem;
+    inline-size: max-content;
+    min-inline-size: 7.5rem;
     border: 0;
     border-inline-end: var(--border-width-hairline) solid var(--color-border-default);
   }

@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { FullScreenService, FullScreenToggle, Icon, type IconName } from '@tutti/components';
+import { FullScreenService, Icon, type IconName } from '@tutti/components';
 import { Clock } from '../../core/clock';
 import { FactoryStore } from '../../core/factory-store';
 import { clockTime, timer } from '../../core/job-view';
+import { TabletActions } from '../tablet-actions/tablet-actions';
 import { TabletWork } from '../tablet-work';
 
 interface Line {
@@ -12,10 +13,10 @@ interface Line {
   readonly text: string;
 }
 
-/** Three numbers and one line to read from about three metres. Taps outside Full screen open Now. */
+/** Three numbers and one line to read from about three metres. Taps outside the controls open Now. */
 @Component({
   selector: 'app-tablet-glance',
-  imports: [FullScreenToggle, Icon, RouterLink],
+  imports: [Icon, RouterLink, TabletActions],
   templateUrl: './tablet-glance.html',
   styleUrl: './tablet-glance.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,4 +1,6 @@
 import { DOCUMENT, Injectable, effect, inject, signal } from '@angular/core';
+import { FullScreenService } from '@tutti/components';
+import { THIS_DEVICE } from './this-device';
 
 export type TextSize = 'large' | 'larger' | 'largest';
 export type Side = 'left' | 'right';
@@ -21,12 +23,15 @@ interface Remembered {
 @Injectable({ providedIn: 'root' })
 export class TabletMode {
   private readonly document = inject(DOCUMENT);
+  private readonly screen = inject(FullScreenService);
   private readonly window = this.document.defaultView;
   private readonly remembered = this.read();
   /** Tutti opens in tablet mode on this device. */
   readonly on = signal(this.remembered.on === true);
   /** A tablet page is open. */
   readonly active = signal(false);
+  /** Only the computer running Tutti has a desktop to return to (L2-304, L2-306). */
+  readonly canLeave = inject(THIS_DEVICE) === 'owner';
   readonly textSize = signal<TextSize>(this.remembered.textSize ?? 'large');
   readonly side = signal<Side>(this.remembered.side ?? 'left');
   readonly keepAwake = signal(this.remembered.keepAwake !== false);
@@ -57,6 +62,13 @@ export class TabletMode {
   enter(): void {
     this.change({ on: true });
     this.active.set(true);
+  }
+
+  /** Both desktop shortcuts keep the tablet preferences. The shell releases the wake lock on exit. */
+  leave(): void {
+    if (!this.canLeave) return;
+    this.change({ on: false });
+    void this.screen.leave();
   }
 
   /** Applies a choice at once and keeps it on this device. */

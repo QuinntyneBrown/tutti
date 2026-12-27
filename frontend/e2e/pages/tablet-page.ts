@@ -167,6 +167,9 @@ export class TabletPage {
   get fullScreen(): Locator {
     return this.page.getByRole('button', { name: 'Full screen', exact: true });
   }
+  get desktop(): Locator {
+    return this.page.getByRole('button', { name: 'Desktop mode', exact: true });
+  }
   sent(what: string): Record<string, unknown>[] {
     return this.writes.filter((w) => w.what === what).map((w) => w.body ?? {});
   }
