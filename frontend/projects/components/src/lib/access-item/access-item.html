@@ -2,7 +2,7 @@
 <div class="access-list__text">
   <p class="access-list__heading">{{ heading() }}</p>
   <p class="access-list__description"><ng-content /></p>
-  @if (!answer()) {
+  @if (!answer() && !action()) {
     <div class="access-list__status" aria-live="polite">
       @if (busy() && progress()) {
         <span class="access-list__progress"><tutti-icon name="loader" aria-hidden="true" />{{ progress() }}</span>
@@ -14,6 +14,8 @@
 </div>
 @if (answer()) {
   <span class="access-list__answer"><tutti-icon name="lock" aria-hidden="true" />{{ answer() }}</span>
+} @else if (action()) {
+  <button tutti-button class="access-list__action" variant="secondary" size="sm" [attr.aria-label]="action() + ' ' + heading()" (click)="actionClick.emit()">{{ action() }}</button>
 } @else {
   <div class="access-list__control" [class.access-list__control--busy]="busy()" [attr.aria-busy]="busy() || null">
     <span class="access-list__state" [class.access-list__state--on]="on()" aria-hidden="true">{{ on() ? 'On' : 'Off' }}</span>

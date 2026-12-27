@@ -23,6 +23,14 @@
   font-size: var(--font-size-md);
 }
 
+.input--code {
+  min-block-size: var(--control-height-lg);
+  font: var(--font-weight-semibold) var(--font-size-3xl) / 1 var(--font-family-mono);
+  letter-spacing: 0.12em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
 // Search: 32px, magnifier inside on the left.
 :host(.search) {
   position: relative;

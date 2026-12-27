@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { Routes } from '@angular/router';
+import { Route, Routes } from '@angular/router';
 import { memberGuard, welcomeGuard } from './core/factory-guards';
 import { TabletMode } from './core/tablet-mode';
 import { FactoryPage } from './factory/factory-page/factory-page';
@@ -13,6 +13,27 @@ import { FactoryPage } from './factory/factory-page/factory-page';
  */
 const workflows = () =>
   import('./workflows/workflow-page/workflow-page').then((m) => m.WorkflowPage);
+
+/** Tablet mode (L2-297): the same jobs and workflows, laid out for touch. */
+const tablet: Route = {
+  path: 'tablet',
+  canActivate: [memberGuard],
+  loadChildren: () => import('./tablet/tablet.routes').then((m) => m.tabletRoutes),
+};
+
+/** What a paired tablet has (L2-304): tablet mode. A link to the page of a job or run opens its page there. */
+export const pairedRoutes: Routes = [
+  tablet,
+  {
+    path: 'welcome',
+    title: 'Tutti',
+    canActivate: [welcomeGuard],
+    loadComponent: () => import('./pairing/no-factory/no-factory').then((m) => m.NoFactory),
+  },
+  { path: 'jobs/:id', redirectTo: 'tablet/jobs/:id' },
+  { path: 'workflows/:id', redirectTo: 'tablet/workflows/:id' },
+  { path: '**', redirectTo: 'tablet' },
+];
 
 export const routes: Routes = [
   {
@@ -75,12 +96,7 @@ export const routes: Routes = [
     canActivate: [memberGuard],
     loadComponent: () => import('./jobs/job-detail/job-detail').then((m) => m.JobDetail),
   },
-  {
-    // Tablet mode (L2-297): the same jobs and workflows, laid out for touch.
-    path: 'tablet',
-    canActivate: [memberGuard],
-    loadChildren: () => import('./tablet/tablet.routes').then((m) => m.tabletRoutes),
-  },
+  tablet,
   {
     path: '',
     component: FactoryPage,

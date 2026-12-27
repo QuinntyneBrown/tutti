@@ -167,6 +167,7 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 | [Address field](components/address-field.html) | The address a client uses, in mono, with Copy | empty | copied |
 | [Access list](components/access-list.html) | Who may reach Tutti: a switch or a fixed answer | switch row, fixed row | off, on, busy, saved |
 | [Page layout](components/page-layout.html) | A page of its own under the factory: the Jobs link back and one column | — | back link hover |
+| [Pairing code](components/pairing-code.html) | A code that works once, to type on another device | — | counting down, no address |
 | [Schema check](components/schema-check.html) | Whether a job's JSON output matched the schema it asked for | — | no schema, not checked yet, matched, didn't match, not checked |
 | [Callback status](components/callback-status.html) | Where a job sends its signed callback, and whether the client heard | — | no callback, not sent yet, sent, failed, failed without sending |
 | [Copy button](components/copy-button.html) | Copies a text and says so for a moment | default, compact | copied |

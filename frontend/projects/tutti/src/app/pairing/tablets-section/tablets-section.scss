@@ -1,0 +1,27 @@
+:host {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+}
+
+.tablets__list,
+.tablets__code {
+  inline-size: 100%;
+}
+
+.tablets__note {
+  margin: 0;
+  font: var(--text-body-sm);
+  color: var(--color-fg-muted);
+}
+
+// It stays in the page, so that what it says next is announced.
+.tablets__note--empty {
+  position: absolute;
+}
+
+.tablets__skeleton {
+  inline-size: 100%;
+  block-size: 3.5rem;
+  border-radius: var(--radius-lg);
+}

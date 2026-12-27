@@ -1,0 +1,16 @@
+<main class="pair-tablet" id="main" tabindex="-1">
+  <form class="pair-tablet__form" novalidate (submit)="pair($event)">
+    <tutti-lockup class="pair-tablet__brand" />
+    <h1 class="pair-tablet__title">Pair this tablet</h1>
+    <p class="pair-tablet__text">
+      On the computer that runs Tutti, open Settings, then Network, and choose Pair a tablet. Type the code it shows.
+    </p>
+    @if (problem() === 'unreachable') {
+      <tutti-inline-message tone="danger" lead="Can’t reach Tutti."> Check that the computer is on and that this tablet is on the same Wi-Fi.</tutti-inline-message>
+    }
+    <tutti-form-field label="Code" [error]="problem() === 'wrong' ? 'That code doesn’t work. Check it, or make a new one on the computer.' : ''">
+      <tutti-text-field code [maxlength]="7" [value]="code()" (valueChange)="type($event)" />
+    </tutti-form-field>
+    <button tutti-button type="submit" variant="primary" size="lg" [busy]="busy()">{{ busy() ? 'Pairing…' : 'Pair' }}</button>
+  </form>
+</main>

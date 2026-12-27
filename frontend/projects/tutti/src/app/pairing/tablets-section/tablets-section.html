@@ -1,0 +1,36 @@
+@switch (store.state()) {
+  @case ('loading') {
+    <tutti-skeleton class="tablets__skeleton" />
+  }
+  @case ('error') {
+    <tutti-inline-message tone="danger" lead="Couldn't read the paired tablets."> Tutti's local service didn't answer.</tutti-inline-message>
+    <button tutti-button variant="secondary" (click)="store.load()"><tutti-icon name="refresh-cw" aria-hidden="true" />Try again</button>
+  }
+  @default {
+    @if (rows().length) {
+      <ul tutti-access-list class="tablets__list" aria-label="Paired tablets">
+        @for (row of rows(); track row.tablet.id) {
+          <li tutti-access-item icon="tablet" [heading]="row.tablet.name" action="Remove" (actionClick)="remove(row.tablet)">{{ row.detail }}</li>
+        }
+      </ul>
+    }
+    @if (!homeNetwork()) {
+      <p class="tablets__note">Turn on Home network first. Then you can pair a tablet.</p>
+    } @else if (!address()) {
+      <p class="tablets__note">This computer isn't on a network, so a tablet can't reach it.</p>
+    } @else if (store.code(); as code) {
+      <tutti-pairing-code
+        class="tablets__code"
+        [code]="code.code"
+        [address]="address()!"
+        [expiresAt]="code.expiresAt"
+        (cancelled)="store.cancelCode()"
+        (expired)="store.expire()"
+      />
+    } @else {
+      <p class="tablets__note" [class.tablets__note--empty]="!news()" role="status">{{ news() }}</p>
+      <button tutti-button variant="secondary" [busy]="asking()" (click)="pair()"><tutti-icon name="tablet" aria-hidden="true" />Pair a tablet</button>
+    }
+  }
+}
+<app-remove-tablet-dialog [tablet]="removing()" [(open)]="confirmOpen" (removed)="removed()" />

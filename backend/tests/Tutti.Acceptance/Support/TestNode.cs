@@ -25,7 +25,7 @@ public sealed class TestNode : WebApplicationFactory<Program>
         DataDirectory = dataDirectory ?? Directory.CreateTempSubdirectory("tutti-data-").FullName;
         WebRoot = Directory.CreateTempSubdirectory("tutti-web-").FullName;
         File.WriteAllText(Path.Combine(WebRoot, "index.html"),
-            "<!doctype html><title>Tutti</title><app-root ngCspNonce=\"__TUTTI_CSP_NONCE__\">shell</app-root>");
+            "<!doctype html><meta name=\"tutti-device\" content=\"__TUTTI_DEVICE__\"><title>Tutti</title><app-root ngCspNonce=\"__TUTTI_CSP_NONCE__\">shell</app-root>");
         // The node only answers its own origin (L2-047), and cookies are handled by Session.
         ClientOptions.BaseAddress = new Uri("http://localhost:7700");
         ClientOptions.HandleCookies = false;

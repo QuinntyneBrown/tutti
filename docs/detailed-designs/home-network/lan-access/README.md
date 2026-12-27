@@ -27,6 +27,8 @@ The owner turns on home network access in the Network section of Settings. A pho
   - `403` outside `/api/`;
   - `401` with `WWW-Authenticate: Bearer realm="tutti"` with no `Authorization: Bearer` and no `access_token`.
 
+  [Pair a tablet](../pair-a-tablet/README.md) (L2-304) adds three exceptions: the page itself, `POST /api/pairing` and requests with a tablet cookie.
+
   Everything else is proxied as the app host's requests are. The gateway drops the request's `Tutti-Network` header and cookies, sets `Tutti-Network: home` and `X-Forwarded-For` to the device's address (AC6), and drops `Set-Cookie` from the answer. A request from this computer has any mark it sent removed.
 - **Node** (`Security/HomeNetworkGuard.cs`) — the first middleware. A request marked `home` has its cookies removed, so `LocalSession` never sees a session, and a `Set-Cookie` is never sent. It gets `403` outside `/api` and `401` without a token. `ClientAuthentication` then allows the client routes only (L2-060). The sign-in limiter counts failures per device, by `X-Forwarded-For`, not per gateway. So one device's bad tokens do not lock out every other device or this computer.
 - **Installer** — `install.sh` copies `home-network.mjs` beside the gateway. The gateway's LaunchAgent sets `TUTTI_NETWORK_STATE` to `~/Library/Application Support/Tutti/home-network.json`, the node's data folder.
@@ -37,7 +39,7 @@ The owner turns on home network access in the Network section of Settings. A pho
 | --- | --- | --- |
 | [`L2-076`](../../../specs/L2.md#l2-076-client-calls-from-the-home-network) | [`L1-023`](../../../specs/L1.md#l1-023-client-access-from-the-home-network) | Off until the owner turns it on; with it on, devices on the home network reach the client routes with a token. The internet and other networks are closed before TLS; there is no session or owner route from the home network; and the Network section has the address, the switch and their states. |
 | [`L2-042`](../../../specs/L2.md#l2-042-local-web-host) | [`L1-013`](../../../specs/L1.md#l1-013-node-runtime-and-hosting) | The node still listens only on loopback. |
-| [`L2-047`](../../../specs/L2.md#l2-047-local-api-protection) | [`L1-014`](../../../specs/L1.md#l1-014-security) | The node trusts the gateway's home network mark, and never accepts a UI session from the home network. |
+| [`L2-047`](../../../specs/L2.md#l2-047-local-api-protection) | [`L1-014`](../../../specs/L1.md#l1-014-security) | The node trusts the gateway's home network mark, and accepts a UI session from the home network only from a paired tablet (L2-304). |
 
 ## Diagrams
 

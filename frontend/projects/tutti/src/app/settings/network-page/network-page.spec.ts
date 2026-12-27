@@ -1,4 +1,4 @@
-// Traces to: L2-076 (AC2, AC7: the Network section), L2-077 (AC1, AC4: Certificate and Trust the certificate), L2-059 (the Settings page's sections)
+// Traces to: L2-304 (Tablets has its place), L2-076 (AC2, AC7: the Network section), L2-077 (AC1, AC4: Certificate and Trust the certificate), L2-059 (the Settings page's sections)
 import { buttonNamed, renderApp, type RenderedApp } from '../../testing/render-app';
 import { text } from '../../testing/dom';
 
@@ -51,9 +51,9 @@ describe('Network settings page', () => {
       "If a device can't find quinns-mac.local, use 192.168.1.24:7443 instead. That number can change when the router restarts.",
     );
     const sections = [...app.el.querySelectorAll('section[tutti-settings-section] h2')].map((h) => text(h));
-    expect(sections).toEqual(['Address', 'Who can connect', 'Certificate', 'Trust the certificate']);
+    expect(sections).toEqual(['Address', 'Who can connect', 'Tablets', 'Certificate', 'Trust the certificate']);
     expect(app.el.querySelector('.settings-layout__description')).toBeNull();
-    expect(app.el.querySelectorAll('section[tutti-settings-section]')[2].querySelector('.settings-section__hint')).toBeNull();
+    expect(app.el.querySelectorAll('section[tutti-settings-section]')[3].querySelector('.settings-section__hint')).toBeNull();
     expect(app.text('.certificate__advice')).toContain('fingerprint');
   });
 
@@ -187,7 +187,7 @@ describe('Network settings page', () => {
       expect(text(app.el.querySelector('section tutti-inline-message'))).toContain("Tutti's certificate authority isn't on this computer. Run the installer again to make one.");
       expect(app.el.querySelector('[role="tablist"]')).toBeNull();
       const sections = [...app.el.querySelectorAll('section[tutti-settings-section] h2')].map((h) => text(h));
-      expect(sections).toEqual(['Address', 'Who can connect', 'Certificate']);
+      expect(sections).toEqual(['Address', 'Who can connect', 'Tablets', 'Certificate']);
     });
 
     // L2-077 AC4: numbered device steps that give the download address.

@@ -1,0 +1,31 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName Arial
+title Sequence — Pairing a tablet
+
+actor Owner
+participant "Settings, Network" as Settings
+participant "Tablet's browser" as Tablet
+participant Gateway
+participant Node
+
+Owner -> Settings : Pair a tablet
+Settings -> Node : POST /api/node/tablets/code
+Node --> Settings : code, expiresAt
+Tablet -> Gateway : GET /
+Gateway -> Node : GET /, from the home network
+Node --> Tablet : the page, device kind new, no cookie
+Owner -> Tablet : Types the code
+Tablet -> Gateway : POST /api/pairing { code, name }
+Gateway -> Node : passed on, Origin checked
+alt right code
+  Node -> Node : keeps the hash, ends the code
+  Node --> Tablet : 204, tablet cookie
+  Node --> Settings : scope tablets
+  Tablet -> Node : GET /tablet
+  Node --> Tablet : the app, device kind paired, session
+else wrong, used or expired
+  Node --> Tablet : 403, no cookie
+end
+@enduml

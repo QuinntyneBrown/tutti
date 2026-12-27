@@ -1,0 +1,6 @@
+.no-factory {
+  display: grid;
+  place-content: safe center;
+  min-block-size: 100dvh;
+  padding: var(--space-5);
+}

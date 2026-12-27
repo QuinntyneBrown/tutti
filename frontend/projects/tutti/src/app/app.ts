@@ -12,6 +12,7 @@ import { FactoryStore } from './core/factory-store';
 import { MeshStore } from './core/mesh-store';
 import { PeersStore } from './core/peers-store';
 import { RealtimeEvents } from './core/realtime-events';
+import { THIS_DEVICE } from './core/this-device';
 import { NewJobDialog } from './jobs/new-job-dialog/new-job-dialog';
 
 /**
@@ -38,6 +39,9 @@ export class App {
   protected readonly mesh = inject(MeshStore);
   private readonly peers = inject(PeersStore);
 
+  /** A paired tablet has tablet mode only (L2-304), so it never shows the bar with its links. */
+  private readonly paired = inject(THIS_DEVICE) === 'paired';
+
   private readonly url = toSignal(
     this.router.events.pipe(
       filter((e): e is NavigationEnd => e instanceof NavigationEnd),
@@ -53,6 +57,7 @@ export class App {
   /** Pages that draw their own app bar instead of the top bar. */
   protected readonly ownBar = computed(
     () =>
+      this.paired ||
       this.onSettingsPage() ||
       this.onJobPage() ||
       this.url().startsWith('/workflows') ||

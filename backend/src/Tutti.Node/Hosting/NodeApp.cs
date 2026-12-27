@@ -64,6 +64,7 @@ public static class NodeApp
         builder.Services.AddHostedService<CyclicPublisher>();
         builder.Services.AddSingleton(sp => new LocalSession(sp.GetRequiredService<ISecretStore>()));
         builder.Services.AddSingleton<Tutti.Node.Clients.ClientTokenStore>(); // L2-059: this computer's client tokens
+        builder.Services.AddSingleton<Tutti.Node.Clients.PairedTablets>(); // L2-304
         builder.Services.AddSingleton<SignInLimiter>(); // L2-060: 10 failed token checks a minute per address
         // L2-016: the job ledger.
         builder.Services.AddSingleton<LedgerClock>();
@@ -221,7 +222,7 @@ public static class NodeApp
         var files = new PhysicalFileProvider(webRoot);
         var shell = new AppShell(files, app.Services.GetRequiredService<LocalSession>());
 
-        // L2-076: what the gateway passes on from the home network never has a session, and needs a token.
+        // L2-076: what the gateway passes on from the home network needs a token, or is a paired tablet (L2-304).
         app.UseMiddleware<HomeNetworkGuard>();
         // L2-047: Host, Origin and CSRF checks plus security headers.
         app.UseMiddleware<LocalApiProtection>();
@@ -239,7 +240,7 @@ public static class NodeApp
             },
         });
 
-        app.MapGroup("/api").MapNodeEndpoints().MapDiagnostics().MapJobEndpoints().MapWorkflowEndpoints().MapEventEndpoints().MapFactoryEndpoints().MapClientTokenEndpoints().MapJobAccessEndpoints().MapClientEndpoints().MapClientWorkflowEndpoints().MapNetworkEndpoints();
+        app.MapGroup("/api").MapNodeEndpoints().MapDiagnostics().MapJobEndpoints().MapWorkflowEndpoints().MapEventEndpoints().MapFactoryEndpoints().MapClientTokenEndpoints().MapJobAccessEndpoints().MapClientEndpoints().MapClientWorkflowEndpoints().MapNetworkEndpoints().MapTabletEndpoints();
         app.MapJobTools(); // L2-290: a running agent's way to the tool servers of its job
         app.MapFallback("/api/{**path}", () => Results.NotFound());
 

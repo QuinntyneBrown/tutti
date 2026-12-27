@@ -5,6 +5,9 @@ import { TabletPage } from './pages/tablet-page';
 
 test.use({ timezoneId: 'America/Toronto', locale: 'en-US', viewport: { width: 1280, height: 800 }, hasTouch: true });
 
+// L2-304 AC4: a paired tablet can do all of this.
+test.afterEach(() => expect([...TabletPage.refused]).toEqual([]));
+
 const PAGES = ['', '/jobs', '/jobs/j1', '/jobs/j5', '/new', '/workflows', '/workflows?show=start', '/workflows/r2', '/workflows/r4', '/setup'];
 
 // L2-297 AC1, AC2

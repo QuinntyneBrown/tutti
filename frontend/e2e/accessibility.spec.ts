@@ -1,7 +1,7 @@
 // Traces to: L2-056 (AC1, AC2, AC4, AC5), L2-063 (AC6, AC7), L2-073 AC8, L2-074 (AC6, AC7), L2-076 (AC7, AC8), L2-077 (AC1, AC4, AC6), L2-078 (AC5). axe-core, the keyboard and reduced motion in the real app in Chromium.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { stubApi } from './stub-api';
+import { TABLET, stubApi } from './stub-api';
 
 interface State {
   name: string;
@@ -31,6 +31,8 @@ const STATES: State[] = [
   // L2-076 AC8: the Network section with home network access off and on, with no network, and when it can't load.
   { name: 'the Network settings page', url: '/settings/network', ready: (p) => p.getByRole('switch', { name: 'Home-network access' }) },
   { name: 'the Network settings page with home network access on', url: '/settings/network', options: { network: { homeNetwork: true } }, ready: (p) => p.getByText('Harbour Labs 5G can send jobs') },
+  { name: 'the Network settings page with a paired tablet and a code', url: '/settings/network', options: { network: { homeNetwork: true }, tablets: { tablets: [{ ...TABLET }], code: { code: '482913', expiresAt: '2099-01-01T00:00:00Z' } } }, ready: (p) => p.getByText('482 913') },
+  { name: "the Network settings page when it can't read the tablets", url: '/settings/network', options: { tablets: 'error' }, ready: (p) => p.getByText("Couldn't read the paired tablets.") },
   { name: 'the Network settings page with no network', url: '/settings/network', options: { network: { address: undefined, wifi: undefined } }, ready: (p) => p.getByText('No address yet') },
   { name: "the Network settings page when it can't load", url: '/settings/network', options: { network: 'error' }, ready: (p) => p.getByRole('button', { name: 'Try again' }) },
   // L2-077 AC4, AC6: the Certificate part and each Trust the certificate tab, and a computer without the authority.

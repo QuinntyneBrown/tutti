@@ -1,4 +1,4 @@
-// Traces to: L2-266 (AC1, AC3: content types and cache headers; AC11: not from the home network)
+// Traces to: L2-266 (AC1, AC3: content types and cache headers; AC11: from the home network)
 using System.Net;
 using Tutti.Acceptance.Support;
 
@@ -37,13 +37,13 @@ public sealed class InstallableAppTests : IAsyncDisposable
     [InlineData("/manifest.webmanifest")]
     [InlineData("/sw.js")]
     [InlineData("/icons/icon-192.png")]
-    public async Task A_device_on_the_home_network_gets_403(string path)
+    public async Task A_device_on_the_home_network_gets_it_as_a_tablet_but_not_with_a_client_token(string path)
     {
-        var request = new HttpRequestMessage(HttpMethod.Get, path);
-        request.Headers.Add("Tutti-Network", "home");
+        var device = _node.CreateClient();
+        device.DefaultRequestHeaders.Add("Tutti-Network", "home");
+        Assert.Equal(HttpStatusCode.OK, (await device.GetAsync(path)).StatusCode);
 
-        var response = await _node.CreateClient().SendAsync(request);
-
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        device.DefaultRequestHeaders.Add("Authorization", "Bearer tutti_x");
+        Assert.Equal(HttpStatusCode.Forbidden, (await device.GetAsync(path)).StatusCode);
     }
 }

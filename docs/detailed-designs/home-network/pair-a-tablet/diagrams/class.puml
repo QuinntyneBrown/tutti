@@ -1,0 +1,47 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML class structure — Pair a tablet
+
+class PairedTablets {
+  +List(): PairedTablet[]
+  +NewCode(): PairingCode
+  +CurrentCode: PairingCode?
+  +EndCode()
+  +Pair(code, name): secret?
+  +Authenticate(secret): tablet, token
+  +Remove(id): bool
+  +EndRequests()
+}
+class PairedTablet {
+  +Id
+  +Name
+  +PairedAt
+  +LastUsedAt
+}
+class PairingCode {
+  +Code
+  +ExpiresAt
+}
+class HomeNetworkGuard {
+  +InvokeAsync(context)
+  +{static} DeviceOf(context): DeviceKind
+}
+class TabletRoutes {
+  +{static} All
+  +{static} Allows(method, path)
+}
+class AppShell {
+  +ServeAsync(context)
+}
+class TabletEndpoints
+HomeNetworkGuard --> PairedTablets : who is it
+HomeNetworkGuard --> TabletRoutes : may it
+AppShell --> HomeNetworkGuard : device kind
+TabletEndpoints --> PairedTablets
+PairedTablets o-- PairedTablet
+PairedTablets o-- PairingCode
+@enduml

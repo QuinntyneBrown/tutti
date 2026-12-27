@@ -1,4 +1,4 @@
-// Traces to: L2-076 (AC1-AC6: the gateway's home network access on port 7443), L2-042 AC1 (the node listens only on loopback), L2-058 (tutti.local answers only this computer)
+// Traces to: L2-304 (AC3, AC6 to AC8: what a tablet reaches), L2-076 (AC1-AC6: the gateway's home network access on port 7443), L2-042 AC1 (the node listens only on loopback), L2-058 (tutti.local answers only this computer)
 import { test, describe, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -154,22 +154,53 @@ describe('home network access through the gateway', posixOnly, () => {
   });
 
   // L2-076 AC3
-  test('without a token a device gets 401, the app 403, and neither reaches the node or gets a cookie', async () => {
+  test('without a token a device gets 401 under /api/, and it does not reach the node', async () => {
     homeNetwork(true);
     const noToken = await call('/api/jobs');
     assert.equal(noToken.status, 401);
     assert.equal(noToken.headers['www-authenticate'], 'Bearer realm="tutti"');
-    const app = await call('/');
-    assert.equal(app.status, 403);
-    const cookie = await call('/api/jobs', { cookie: 'tutti-session=abc' });
-    assert.equal(cookie.status, 401);
-    for (const res of [noToken, app, cookie]) assert.equal(res.headers['set-cookie'], undefined);
+    const session = await call('/api/jobs', { cookie: '__Host-Tutti=owner; __Host-Tutti-CSRF=owner' });
+    assert.equal(session.status, 401);
+    for (const res of [noToken, session]) assert.equal(res.headers['set-cookie'], undefined);
     assert.equal(hits.length, 0);
   });
 
-  test('a cookie a device sends does not reach the node', async () => {
+  // L2-304 AC6: the node decides what the page is; the gateway passes on the page, its files and the code.
+  test('without a token a device reaches the page and pairing, marked as the home network', async () => {
     homeNetwork(true);
-    await call('/api/client', { authorization: `Bearer ${TOKEN}`, cookie: '__Host-tutti-session=stolen' });
+    assert.equal((await call('/')).status, 200);
+    assert.equal((await call('/main.js', {}, 'HEAD')).status, 200);
+    assert.equal((await call('/api/pairing', {}, 'POST')).status, 200);
+    assert.deepEqual(hits.map((h) => h.headers['tutti-network']), ['home', 'home', 'home']);
+    assert.equal((await call('/', {}, 'POST')).status, 403);
+    assert.equal((await call('/api/pairing')).status, 401);
+    assert.equal((await call('/api/pairing/x', {}, 'POST')).status, 401);
+    assert.equal(hits.length, 3);
+  });
+
+  // L2-304 AC3, AC8
+  test('a tablet cookie takes a request to the node with Tutti\u2019s cookies only, and cookies come back', async () => {
+    homeNetwork(true);
+    const res = await call('/api/jobs', { cookie: 'other=1; __Host-Tutti-Device=d; __Host-Tutti=s; __Host-Tutti-CSRF=c' });
+    assert.equal(res.status, 200);
+    assert.equal(hits[0].headers.cookie, '__Host-Tutti-Device=d; __Host-Tutti=s; __Host-Tutti-CSRF=c');
+    assert.equal(hits[0].headers['tutti-network'], 'home');
+    assert.deepEqual(res.headers['set-cookie'], ['tutti-session=abc; Path=/; HttpOnly']);
+    const foreign = await call('/api/jobs', { cookie: '__Host-Tutti-Device=d', origin: 'https://evil.example' }, 'POST');
+    assert.equal(foreign.status, 403);
+    assert.equal(hits.length, 1);
+  });
+
+  // L2-304 AC7
+  test('a tablet cookie opens nothing while home network access is off', async () => {
+    homeNetwork(false);
+    await assert.rejects(call('/api/jobs', { cookie: '__Host-Tutti-Device=d' }));
+    assert.equal(hits.length, 0);
+  });
+
+  test('a cookie a device sends beside a token does not reach the node', async () => {
+    homeNetwork(true);
+    await call('/api/client', { authorization: `Bearer ${TOKEN}`, cookie: '__Host-Tutti-Device=d; __Host-Tutti=stolen' });
     assert.equal(hits[0].headers.cookie, undefined);
   });
 

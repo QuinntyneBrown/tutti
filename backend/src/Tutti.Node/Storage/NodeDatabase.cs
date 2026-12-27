@@ -386,6 +386,16 @@ public sealed class NodeDatabase(IAppDataPaths paths) : IDisposable
         """,
         // L2-295. When the owner put a failure aside. A step that fails after that counts again.
         "ALTER TABLE workflow_runs ADD COLUMN dismissed_at INTEGER;",
+        // L2-304. The tablets the owner paired. Only the hash of a tablet's cookie is kept.
+        """
+        CREATE TABLE paired_tablets (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            hash TEXT NOT NULL UNIQUE,
+            paired_at INTEGER NOT NULL,
+            last_used_at INTEGER
+        );
+        """,
     ];
 
     public SqliteConnection Open()

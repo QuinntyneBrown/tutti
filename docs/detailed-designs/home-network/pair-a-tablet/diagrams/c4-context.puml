@@ -1,0 +1,16 @@
+@startuml
+!include <C4/C4_Context>
+title C4 Context — Pair a tablet
+
+Person(owner, "Owner")
+System_Boundary(mac, "The computer Tutti runs on") {
+  System(gateway, "Gateway", "Port 7443, home network only")
+  System(node, "Node", "Loopback only")
+}
+System_Ext(tablet, "Tablet's browser", "On a bike, on the home Wi-Fi")
+Rel(owner, node, "Makes a code, removes tablets", "https://tutti.local")
+Rel(owner, tablet, "Types the code, then works by touch")
+Rel(tablet, gateway, "Page, code, tablet mode", "HTTPS")
+Rel(gateway, node, "Marks it as from the home network", "HTTP")
+SHOW_LEGEND()
+@enduml

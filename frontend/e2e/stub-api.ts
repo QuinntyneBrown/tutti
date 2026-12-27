@@ -165,14 +165,22 @@ export const NETWORK: {
   certificate: typeof CERTIFICATE | null;
 } = { hostname: 'adas-macbook-pro.local', address: '192.168.1.24', port: 7443, wifi: 'Harbour Labs 5G', homeNetwork: false, certificate: CERTIFICATE };
 
+/** What GET /api/node/tablets says (L2-304). */
+export interface Tablets {
+  tablets: { id: string; name: string; pairedAt: string; lastUsedAt?: string }[];
+  code?: { code: string; expiresAt: string } | null;
+}
+export const TABLET = { id: '0f8c1c1e-0000-4000-8000-00000000000b', name: 'Android tablet', pairedAt: '2026-12-27T14:00:00Z' };
+
 /** The token POST /api/client-tokens hands out, once. */
 export const NEW_TOKEN = 'tutti_4b7e9c21Qm8xV2kR5nL0pZ3aW7yD1sH6jF9tB4cE9xY';
 
 /** Answers the node's API the way a member of Studio with one peer and seven jobs, two from clients, sees it. */
 export async function stubApi(
   page: Page,
-  options: { jobs?: typeof JOBS; factory?: object | null; clientTokens?: object[]; network?: Partial<typeof NETWORK> | 'error' } = {},
+  options: { jobs?: typeof JOBS; factory?: object | null; clientTokens?: object[]; network?: Partial<typeof NETWORK> | 'error'; tablets?: Tablets | 'error' } = {},
 ) {
+  const tablets = options.tablets ?? { tablets: [] };
   const network = options.network === 'error' ? null : { ...NETWORK, ...options.network };
   const jobs: (typeof JOBS[number] & { draft?: object })[] = options.jobs ?? [...JOBS, ...CLIENT_JOBS, SCHEMA_JOB, KEY_JOB, WAITING_JOB, CALLBACK_JOB, RETRYING_CALLBACK_JOB, FAILED_CALLBACK_JOB];
   await page.route('**/api/**', async (route) => {
@@ -203,6 +211,15 @@ export async function stubApi(
         network.homeNetwork = route.request().postDataJSON().homeNetwork === true;
       }
       return json(network);
+    }
+    if (path.startsWith('/api/node/tablets')) {
+      if (tablets === 'error') return route.fulfill({ status: 503, json: { status: 503, title: 'Service unavailable' } });
+      const method = route.request().method();
+      if (method === 'POST') return json((tablets.code = { code: '482913', expiresAt: await page.evaluate(() => new Date(Date.now() + 272_000).toISOString()) }));
+      if (method === 'GET') return json(tablets);
+      if (path.endsWith('/code')) tablets.code = null;
+      else tablets.tablets = tablets.tablets.filter((tablet) => !path.endsWith(tablet.id));
+      return route.fulfill({ status: 204 });
     }
     if (path === '/api/factory/join-code') return json({ joinCode: JOIN_CODE });
     if (path === '/api/peers') return json([peer({ cpu: 86, latencyMs: 3 })]);

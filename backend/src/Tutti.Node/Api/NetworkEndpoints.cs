@@ -30,7 +30,7 @@ public static class NetworkEndpoints
                 : Results.Problem(statusCode: StatusCodes.Status404NotFound, title: "No certificate authority",
                     detail: "Run the installer to make Tutti's local certificate authority."));
 
-        network.MapPut("", async (HttpContext context, HostNetwork host, HomeNetworkStore store, LocalAuthority authority, CancellationToken ct) =>
+        network.MapPut("", async (HttpContext context, HostNetwork host, HomeNetworkStore store, LocalAuthority authority, Clients.PairedTablets tablets, Seams.IRealtimeNotifier notifier, CancellationToken ct) =>
         {
             var (document, error) = await JsonBody.ReadAsync(context);
             if (error is not null) return error;
@@ -47,7 +47,13 @@ public static class NetworkEndpoints
                         errors["homeNetwork"] = ["Must be true or false."];
                 }
                 if (errors.Count > 0) return Results.ValidationProblem(errors, title: "The network settings are not valid");
-                store.Set(root.GetProperty("homeNetwork").GetBoolean());
+                var homeNetwork = root.GetProperty("homeNetwork").GetBoolean();
+                store.Set(homeNetwork);
+                if (!homeNetwork)
+                {
+                    tablets.EndRequests(); // L2-304
+                    notifier.Publish([TabletEndpoints.Scope]);
+                }
                 return Results.Ok(await BodyAsync(host, store, authority, ct));
             }
         });

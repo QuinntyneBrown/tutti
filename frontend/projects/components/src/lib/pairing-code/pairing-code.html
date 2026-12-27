@@ -1,0 +1,6 @@
+<p class="pairing-code__lead">On the tablet, open <code class="pairing-code__address">{{ address() }}</code> and type this code:</p>
+<p class="pairing-code__code"><span aria-hidden="true">{{ grouped() }}</span><span class="visually-hidden">{{ spelled() }}</span></p>
+<p class="pairing-code__note">
+  It works once, for another {{ left() }}. If the tablet warns about the certificate, trust it first: see below.
+</p>
+<button tutti-button variant="secondary" (click)="cancelled.emit()">Cancel</button>

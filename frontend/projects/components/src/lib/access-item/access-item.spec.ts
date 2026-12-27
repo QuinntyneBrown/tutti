@@ -13,6 +13,7 @@ class Host {
   readonly busy = signal(false);
   readonly saved = signal('');
   readonly requests: boolean[] = [];
+  removed = false;
 }
 
 async function render() {
@@ -79,5 +80,17 @@ describe('AccessList and AccessItem', () => {
     expect(internet.querySelector('.access-list__answer')?.textContent?.trim()).toBe('Refused');
     expect(internet.querySelector('[role="switch"]')).toBeNull();
     expect(internet.querySelector('[aria-live]')).toBeNull();
+  });
+
+  // L2-304 AC5
+  it('a row with an action has a button named after the row, and no switch', async () => {
+    const { fixture, list } = await render();
+    const row = list.querySelector('li:last-child')!;
+    const button = row.querySelector('button')!;
+    expect(button.textContent?.trim()).toBe('Remove');
+    expect(button.getAttribute('aria-label')).toBe('Remove Android tablet');
+    expect(row.querySelector('[role="switch"], [aria-live]')).toBeNull();
+    button.click();
+    expect(fixture.componentInstance.removed).toBe(true);
   });
 });

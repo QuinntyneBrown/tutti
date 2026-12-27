@@ -5,6 +5,7 @@
   #input
   class="input"
   [class.input--mono]="mono()"
+  [class.input--code]="code()"
   [class.input--sm]="sizeModifier() === 'sm'"
   [class.input--lg]="sizeModifier() === 'lg'"
   [id]="id()"
@@ -15,7 +16,8 @@
   [required]="required()"
   [attr.name]="name() || null"
   [attr.placeholder]="placeholder() || null"
-  [attr.autocomplete]="autocomplete() || null"
+  [attr.inputmode]="code() ? 'numeric' : null"
+  [attr.autocomplete]="autocomplete() || (code() ? 'one-time-code' : null)"
   [attr.maxlength]="maxlength() ?? null"
   [attr.aria-label]="ariaLabel() || null"
   [attr.aria-invalid]="ariaInvalid()"

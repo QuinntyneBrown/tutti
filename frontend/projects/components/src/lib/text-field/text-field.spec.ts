@@ -48,6 +48,16 @@ describe('TextField', () => {
     expect(input.classList).toContain('input--sm');
   });
 
+  // L2-304: the pairing code on a tablet.
+  it('for a code asks for the number keys and one-time codes', async () => {
+    const fixture = TestBed.createComponent(TextField);
+    fixture.componentRef.setInput('code', true);
+    await fixture.whenStable();
+    const input = fixture.nativeElement.querySelector('input') as HTMLInputElement;
+    expect(input.classList).toContain('input--code');
+    expect([input.inputMode, input.autocomplete]).toEqual(['numeric', 'one-time-code']);
+  });
+
   it('binds its value both ways', async () => {
     const { fixture, host, input } = await render();
     type(input, 'main');

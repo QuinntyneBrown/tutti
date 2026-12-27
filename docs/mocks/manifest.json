@@ -556,6 +556,12 @@
         "error",
         "busy",
         "saved",
+        "tablets-none",
+        "tablets-code",
+        "tablets-expired",
+        "tablets-paired",
+        "tablets-remove",
+        "tablets-error",
         "trust-ios",
         "trust-computers",
         "trust-node",
@@ -566,6 +572,7 @@
         "L2-076",
         "L2-077",
         "L2-059",
+        "L2-304",
         "L2-055",
         "L2-056"
       ]
@@ -1128,7 +1135,13 @@
         "setup-consent",
         "glance",
         "glance-clear",
-        "glance-offline"
+        "glance-offline",
+        "pair",
+        "pair-wrong",
+        "pair-busy",
+        "pair-error",
+        "pair-no-factory",
+        "setup-paired"
       ],
       "requirements": [
         "L2-297",
@@ -1138,6 +1151,7 @@
         "L2-301",
         "L2-302",
         "L2-303",
+        "L2-304",
         "L2-055",
         "L2-056"
       ]

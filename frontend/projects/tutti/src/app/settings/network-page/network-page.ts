@@ -20,12 +20,13 @@ import { FactoryStore } from '../../core/factory-store';
 import { HomeNetworkStore, clientAddress } from '../../core/home-network';
 import { NodeInfoStore } from '../../core/node-info';
 import { SETTINGS_SECTIONS, backToJobs, goToSection } from '../settings-sections';
+import { TabletsSection } from '../../pairing/tablets-section/tablets-section';
 import { TrustGuide } from './trust-guide/trust-guide';
 
 /**
  * The Network section of the Settings page (L2-076, MP Settings Network) at /settings/network: the Address client
  * programs use, with Copy address and the IP fallback, and Who can connect: the Home network switch, off until the
- * owner turns it on, and the Internet, always refused. The switch shows the wanted state at once, "Turning on…"
+ * owner turns it on, and the Internet, always refused. Then Tablets (L2-304). The switch shows the wanted state at once, "Turning on…"
  * while it saves, then "Saved. …"; if saving fails it goes back and a toast says so. Then the Certificate (L2-077): the
  * authority's name, file, expiry and fingerprint with Copy fingerprint and Download certificate, and Trust the
  * certificate, the steps for each device and command-line client. Loading and error states.
@@ -45,6 +46,7 @@ import { TrustGuide } from './trust-guide/trust-guide';
     DescriptionList,
     Fact,
     CopyButton,
+    TabletsSection,
     TrustGuide,
   ],
   templateUrl: './network-page.html',

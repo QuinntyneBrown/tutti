@@ -27,10 +27,11 @@
 //   address; both HTTPS listeners serve it and take a new one without a restart.
 //
 // - Home network access (L2-076): while the switch in TUTTI_NETWORK_STATE (the node's home-network.json) is on,
-//   the network listener also accepts devices on the home network (home-network.mjs). From them it passes on only
-//   /api/ requests that carry a token, marked "Tutti-Network: home" with the device's address in
-//   X-Forwarded-For, replacing whatever the request said; it drops their cookies both ways, answers 401 without a
-//   token and 403 for the app. Every other connection, and every connection while the switch is off, is closed
+//   the network listener also accepts devices on the home network (home-network.mjs). From them it passes on
+//   /api/ requests that carry a token, and what a tablet needs (L2-304), marked "Tutti-Network: home" with the device's address in
+//   X-Forwarded-For, replacing whatever the request said; it drops cookies beside a token, both ways, and
+//   answers 401 without one. A tablet needs the page and its files, POST /api/pairing, and any request with its
+//   __Host-Tutti-Device cookie; of its cookies only Tutti's own are passed on, and the node checks them. Every other connection, and every connection while the switch is off, is closed
 //   before the TLS handshake. tutti.local, on 443, still answers only this computer.
 //
 // - The certificate authority (L2-077): the HTTP listener serves Tutti's local CA, the one public file in
@@ -61,6 +62,17 @@ import { acceptsPeer, normalizePeer, readHomeNetwork } from './home-network.mjs'
 
 export const LOOPBACK = '127.0.0.1';
 export const COOKIE_PREFIX = '__Host-Tutti';
+/** Says which paired tablet a request is from (L2-304). The node sets it and checks it. */
+const TABLET_COOKIE = '__Host-Tutti-Device';
+
+/** Only Tutti's own cookies of a Cookie header. */
+function tuttiCookies(header) {
+  return String(header || '')
+    .split(/;\s*/)
+    .filter((cookie) => cookie.startsWith('__Host-Tutti'))
+    .join('; ');
+}
+
 const HOP_BY_HOP = new Set([
   'connection',
   'keep-alive',
@@ -179,7 +191,8 @@ export function createGateway(options = {}) {
     headers['x-forwarded-for'] = via.peer || req.socket.remoteAddress || LOOPBACK;
     // L2-076 AC6: only the gateway says a request comes from the home network, and it never sends on a device's cookie.
     delete headers['tutti-network'];
-    if (via.home || via.webApp) delete headers.cookie;
+    if ((via.home && !via.tablet) || via.webApp) delete headers.cookie;
+    else if (via.tablet && headers.cookie) headers.cookie = tuttiCookies(headers.cookie);
     if (via.home) headers['tutti-network'] = 'home';
 
     const client = apiUrl.protocol === 'https:' ? https : http;
@@ -198,7 +211,7 @@ export function createGateway(options = {}) {
           if (HOP_BY_HOP.has(k.toLowerCase())) continue;
           const name = k.toLowerCase();
           if (name === 'set-cookie') {
-            if (!via.home) out[k] = origin ? v : [].concat(v).map(toHostCookie);
+            if (!via.home || via.tablet) out[k] = origin ? v : [].concat(v).map(toHostCookie);
           }
           else if (origin && name === 'location') out[k] = String(v).replace(`http://${upstreamHost}`, origin);
           else out[k] = v;
@@ -253,7 +266,8 @@ export function createGateway(options = {}) {
   /**
    * Network listener handler (L2-075): only the Mac's network name and address (421 otherwise), and only an Origin
    * that is the address the request came to (403 otherwise), proxied as the app host is. From another device on
-   * the home network (L2-076) only an /api/ request with a token gets through, marked as from the home network.
+   * the home network, marked as such, what gets through is an /api/ request with a token (L2-076); and without one,
+   * the page and its files, pairing, and a paired tablet's requests, with Tutti's own cookies (L2-304).
    */
   function handleNetworkRequest(req, res) {
     const hostname = requestHostname(req);
@@ -265,16 +279,22 @@ export function createGateway(options = {}) {
     const peer = normalizePeer(peerOf(req.socket));
     const home = !fromThisComputer(peer);
     if (home && !admits(peer)) return req.socket.destroy();
-    if (home) {
-      const url = new URL(req.url || '/', 'https://device');
-      if (!url.pathname.startsWith('/api/')) return refuse(res, 403, "Forbidden: the Tutti app opens only on the computer it runs on.");
-      if (!hasClientToken(req) && !isPreflight(req)) {
+    let tablet = false;
+    if (home && !hasClientToken(req) && !isPreflight(req)) {
+      const { pathname } = new URL(req.url || '/', 'https://device');
+      const inApi = pathname.startsWith('/api/');
+      const page = !inApi && (req.method === 'GET' || req.method === 'HEAD');
+      tablet = page || (req.method === 'POST' && pathname === '/api/pairing') || tuttiCookies(req.headers.cookie).split('; ').some((cookie) => cookie.startsWith(`${TABLET_COOKIE}=`));
+      if (!tablet && !inApi) return refuse(res, 403, 'Forbidden: another device can only read the Tutti page.');
+      if (!tablet) {
         res.writeHead(401, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'WWW-Authenticate': 'Bearer realm="tutti"' });
         res.end('Send a client token: Authorization: Bearer <token>.');
         return;
       }
+    } else if (home && !new URL(req.url || '/', 'https://device').pathname.startsWith('/api/')) {
+      return refuse(res, 403, 'Forbidden: a client token opens only the API.');
     }
-    proxyToApi(req, res, origin, { peer, home, webApp });
+    proxyToApi(req, res, origin, { peer, home, webApp, tablet });
   }
 
   /** A client token in the Authorization header, or in the address of a stream request (L2-060, L2-070). */

@@ -4,7 +4,7 @@
 
 *Tablet mode* at `/tablet` is a second layout of the app for touch at arm’s length: a screen on a treadmill or a tablet on an exercise bike. It has large text, large buttons and one task on each page. The jobs, workflows and rules are those of the standard view ([epic 324](../../../issues/324-epic-tablet-mode.md)).
 
-Status: implemented (issues 325 to 330). Opening it from another device waits for [331](../../../issues/331-pair-a-tablet.md).
+Status: implemented (issues 325 to 331). A tablet that is not this computer is [paired](../../home-network/pair-a-tablet/README.md) first.
 
 ## Description
 
@@ -55,7 +55,7 @@ The screen stays on with the Wake Lock API. The browser lets go of it when the p
 
 ### Limits
 
-- The gateway gives its pages only to the computer it runs on ([L2-076](../../../specs/L2.md)). Tablet mode therefore works on a touch screen that is connected to that computer, or on a tablet used as its second screen. A tablet with a browser of its own needs pairing first ([331](../../../issues/331-pair-a-tablet.md)).
+- On the computer itself, tablet mode works on any touch screen connected to it. Another tablet on the home network needs [pairing](../../home-network/pair-a-tablet/README.md) ([L2-304](../../../specs/L2.md)).
 - Editing workflows, schedules, priorities, dependencies, factories and clients stay in the standard view.
 - The voices that read aloud, and speech input, are those of the browser. Buttons that it can’t offer are not drawn.
 

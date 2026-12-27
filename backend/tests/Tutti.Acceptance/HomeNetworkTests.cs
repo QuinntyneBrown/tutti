@@ -169,7 +169,7 @@ public class HomeNetworkTests
         Assert.False(client.Headers.Contains("Set-Cookie"));
     }
 
-    // L2-076 AC3, AC6, L2-047: no token, no way in; the app and the owner's session never answer the home network.
+    // L2-076 AC3, AC6, L2-047: no token, no way in; the owner's session never answers the home network.
     [Fact]
     public async Task Without_a_token_the_home_network_gets_401_and_never_a_session()
     {
@@ -179,8 +179,9 @@ public class HomeNetworkTests
         Assert.Equal(HttpStatusCode.Unauthorized, noToken.StatusCode);
         Assert.Contains(noToken.Headers.WwwAuthenticate, h => h.Scheme == "Bearer");
 
+        // Only the page that asks for a pairing code (L2-304).
         var app = await Device(node).GetAsync("/");
-        Assert.Equal(HttpStatusCode.Forbidden, app.StatusCode);
+        Assert.Contains("content=\"new\"", await app.Content.ReadAsStringAsync());
         var session = await Device(node).GetAsync("/api/session");
         Assert.Equal(HttpStatusCode.Unauthorized, session.StatusCode);
 

@@ -4,6 +4,9 @@ import { TabletPage } from './pages/tablet-page';
 
 test.use({ timezoneId: 'America/Toronto', locale: 'en-US', viewport: { width: 1280, height: 800 }, hasTouch: true });
 
+// L2-304 AC4: a paired tablet can do all of this.
+test.afterEach(() => expect([...TabletPage.refused]).toEqual([]));
+
 // L2-299 AC1
 test('jobs are found by what they are doing', async ({ page }) => {
   const ui = await new TabletPage(page).setup();
@@ -69,7 +72,7 @@ test('a failed job is read aloud and tried again', async ({ page }) => {
 // L2-299 AC6
 test('a job that is gone or unreadable says so', async ({ page }) => {
   const ui = await new TabletPage(page).setup();
-  await ui.open('/jobs/nothere');
+  await ui.open('/jobs/z404');
   await expect(ui.title).toHaveText('Job not found');
   ui.broken.add('/jobs/j1');
   await ui.open('/jobs/j1');
@@ -219,7 +222,7 @@ test('workflows that cannot be read say so', async ({ page }) => {
   await expect(page.getByRole('main')).toContainText('Couldn’t load your workflows');
   await ui.open('/workflows/r2');
   await expect(ui.title).toHaveText('Couldn’t load the workflow');
-  await ui.open('/workflows/zz');
+  await ui.open('/workflows/z404');
   await expect(ui.title).toHaveText('Workflow not found');
 });
 

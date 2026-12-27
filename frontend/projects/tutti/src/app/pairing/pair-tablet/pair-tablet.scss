@@ -1,0 +1,28 @@
+.pair-tablet {
+  display: grid;
+  place-content: safe center;
+  min-block-size: 100dvh;
+  padding: var(--space-5);
+
+  &__form {
+    display: grid;
+    gap: var(--space-4);
+    inline-size: min(100vw - 2 * var(--space-5), 28rem);
+  }
+
+  &__brand {
+    justify-self: start;
+  }
+
+  &__title {
+    margin: 0;
+    font: var(--text-h1);
+    letter-spacing: var(--letter-spacing-tight);
+  }
+
+  &__text {
+    margin: 0;
+    font: var(--text-body);
+    color: var(--color-fg-muted);
+  }
+}

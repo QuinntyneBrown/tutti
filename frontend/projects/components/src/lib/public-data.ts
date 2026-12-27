@@ -6,6 +6,7 @@ export * from './status-label/status-label';
 export * from './run-status/run-status';
 export * from './status-track/status-track';
 export * from './meter/meter';
+export * from './pairing-code/pairing-code';
 export * from './slots/slots';
 export * from './latency/latency';
 export * from './sync-pill/sync-pill';

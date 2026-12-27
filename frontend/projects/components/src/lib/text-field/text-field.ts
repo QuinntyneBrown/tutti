@@ -20,7 +20,7 @@ export type TextFieldType = 'text' | 'email' | 'url' | 'password' | 'tel' | 'sea
 /**
  * Magic Patterns input: a native <input class="input">, 36px on the canvas
  * ground. Machine values use `mono`; `search` is the 32px job search with a
- * magnifier inside. Inside a `tutti-form-field` it takes the field's label,
+ * magnifier inside; `code` is a pairing code. Inside a `tutti-form-field` it takes the field's label,
  * help and error. Works with `[(value)]` and Angular signal forms (`[formField]`).
  */
 @Component({
@@ -41,6 +41,8 @@ export class TextField {
   readonly size = input<TextFieldSize>('md');
   readonly mono = input(false, { transform: booleanAttribute });
   readonly search = input(false, { transform: booleanAttribute });
+  /** A short code of digits to type from another screen: large, centred, with the number keys of a touch screen. */
+  readonly code = input(false, { transform: booleanAttribute });
   readonly placeholder = input('');
   readonly autocomplete = input('');
   readonly maxlength = input<number | undefined>(undefined);

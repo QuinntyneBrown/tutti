@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { PEER_ID, SELF_ID, job } from '../../projects/tutti/src/app/testing/fixtures';
 import { stubApi } from '../stub-api';
@@ -12,6 +14,12 @@ const card = (id: number, title: string, after: number[], more = {}) => ({
   id, title, after, x: 0, y: 0, kind: 'implement', prompt: 'Do step ' + id, ...more,
 });
 const definition = (title: string, cards: object[], more = {}) => ({ title, cards, ...more });
+
+/** The routes a paired tablet reaches (L2-304), read from the node's own list. */
+const ALLOWED = [...readFileSync(resolve(__dirname, '../../../backend/src/Tutti.Node/Clients/TabletRoutes.cs'), 'utf8').matchAll(/"(GET|POST|PUT) (\/api\/[^"]+)"/g)].map(
+  // The jobs and workflows of these tests have ids such as j1. A word such as "email" is a route, not an id.
+  ([, method, path]) => new RegExp(`^${method} ${path.replaceAll('{id}', '(?:[a-z]?\\d+|[0-9a-f-]{36})').replaceAll('{card}', '\\d+')}$`),
+);
 
 /** Tutti in tablet mode, in a factory with invented jobs and workflows. */
 export class TabletPage {
@@ -30,11 +38,20 @@ export class TabletPage {
   /** Every write as "METHOD path", with its body. */
   readonly writes: { what: string; body: Record<string, unknown> | null }[] = [];
   accepting = true;
+  /** What the pages of tablet mode called that a paired tablet may not, in this test. */
+  static readonly refused = new Set<string>();
 
   constructor(readonly page: Page) {}
 
   async setup(): Promise<this> {
     const { page } = this;
+    TabletPage.refused.clear();
+    page.on('request', (request) => {
+      // The owner's own pages, before and after tablet mode, call more.
+      if (!new URL(page.url(), 'http://x').pathname.startsWith('/tablet')) return;
+      const call = `${request.method()} ${new URL(request.url()).pathname}`;
+      if (call.includes(' /api/') && !ALLOWED.some((allowed) => allowed.test(call))) TabletPage.refused.add(call);
+    });
     await stubApi(page, { jobs: this.jobs });
     await page.clock.setFixedTime(new Date(NOW));
     await page.route(/\/api\/(jobs|workflows|node)(\/|\?|$)/, (route) => {

@@ -14,7 +14,7 @@ export const EVENT_SOURCE = new InjectionToken<(url: string) => EventSourceLike>
 });
 
 /** Every top-level scope: emitted once after a reconnect so all stores reload. */
-export const ALL_SCOPES: readonly string[] = ['jobs', 'node', 'peers', 'factory', 'client-tokens'];
+export const ALL_SCOPES: readonly string[] = ['jobs', 'node', 'peers', 'factory', 'client-tokens', 'tablets'];
 
 const URL = '/api/events';
 const BATCH_MS = 50;
@@ -40,6 +40,9 @@ export class RealtimeEvents {
   private lostConnection = false;
 
   readonly changes: Observable<ReadonlySet<string>> = this.subject.asObservable();
+
+  /** Each time the stream ends or can't be opened. */
+  readonly lost = new Subject<void>();
 
   constructor() {
     const online = () => {
@@ -96,6 +99,7 @@ export class RealtimeEvents {
     if (this.retryTimer !== null) clearTimeout(this.retryTimer);
     const delay = Math.min(MAX_RETRY_MS, FIRST_RETRY_MS * 2 ** this.attempt);
     this.attempt++;
+    this.lost.next();
     this.retryTimer = setTimeout(() => {
       this.retryTimer = null;
       this.open();

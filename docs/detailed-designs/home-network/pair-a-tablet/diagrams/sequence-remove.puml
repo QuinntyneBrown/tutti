@@ -1,0 +1,21 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName Arial
+title Sequence — Removing a tablet
+
+actor Owner
+participant "Settings, Network" as Settings
+participant Node
+participant "Tablet" as Tablet
+
+Tablet -> Node : GET /api/events (open)
+Owner -> Settings : Remove, then Remove tablet
+Settings -> Node : DELETE /api/node/tablets/{id}
+Node -> Node : deletes it, cancels its token
+Node --> Tablet : the stream ends
+Tablet -> Node : GET /api/session
+Node --> Tablet : 401
+Tablet -> Node : loads the page again
+Node --> Tablet : the page for the code
+@enduml

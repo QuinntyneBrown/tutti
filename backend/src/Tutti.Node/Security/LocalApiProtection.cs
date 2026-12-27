@@ -5,7 +5,7 @@ namespace Tutti.Node.Security;
 /// <summary>
 /// Guards the local API (L2-047): only loopback Host headers on the configured port
 /// (DNS-rebinding protection), only the node's own Origin and a valid CSRF token on mutating
-/// /api requests that carry no client token, and security headers on every response.
+/// /api requests that carry no client token (a device that sends a pairing code has none yet, L2-304), and security headers on every response.
 /// </summary>
 public sealed class LocalApiProtection(RequestDelegate next, WebHostOptions web, LocalSession session, ILogger<LocalApiProtection> logger)
 {
@@ -37,7 +37,7 @@ public sealed class LocalApiProtection(RequestDelegate next, WebHostOptions web,
                 await Refuse(context, StatusCodes.Status403Forbidden, "Foreign origin", "Requests from other sites are not allowed.");
                 return;
             }
-            if (!session.HasValidCsrfToken(request))
+            if (!HomeNetworkGuard.IsPairing(context) && !session.HasValidCsrfToken(request))
             {
                 await Refuse(context, StatusCodes.Status403Forbidden, "Missing or invalid CSRF token", $"Reload the page and try again.");
                 return;

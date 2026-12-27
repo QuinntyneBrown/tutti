@@ -1,0 +1,11 @@
+<tutti-dialog size="sm" [heading]="'Remove “' + (tablet()?.name ?? '') + '”?'" [busy]="busy()" [(open)]="open">
+  <tutti-dialog-text>
+    @if (failed()) {
+      <tutti-inline-message tone="danger" lead="The tablet wasn't removed."> Tutti's local service didn't answer. Try again.</tutti-inline-message>
+    }
+    <p>It stops working at once. Jobs it started keep running. To use it again, pair it with a new code.</p>
+  </tutti-dialog-text>
+
+  <button tutti-button tuttiDialogFooter variant="ghost" data-autofocus [disabled]="busy()" (click)="open.set(false)">Keep tablet</button>
+  <button tutti-button tuttiDialogFooter variant="danger" [busy]="busy()" (click)="confirm()">{{ busy() ? 'Removing…' : 'Remove tablet' }}</button>
+</tutti-dialog>

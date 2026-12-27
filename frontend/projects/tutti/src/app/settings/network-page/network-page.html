@@ -44,7 +44,7 @@
           </p>
         }
       </section>
-      <section tutti-settings-section heading="Who can connect" hint="Every request also needs a client token.">
+      <section tutti-settings-section heading="Who can connect" hint="A program also needs a client token, and a tablet a code.">
         <ul tutti-access-list>
           <li
             tutti-access-item
@@ -63,6 +63,13 @@
             Always refused. Requests from outside your home network never reach Tutti, and there's no setting to change that.
           </li>
         </ul>
+      </section>
+      <section
+        tutti-settings-section
+        heading="Tablets"
+        hint="A paired tablet opens tablet mode in its own browser. It can start and answer work, but not change these settings."
+      >
+        <app-tablets-section [homeNetwork]="store.network()?.homeNetwork === true" [address]="address()" />
       </section>
       @let ca = certificate();
       <section tutti-settings-section heading="Certificate" [last]="!ca">

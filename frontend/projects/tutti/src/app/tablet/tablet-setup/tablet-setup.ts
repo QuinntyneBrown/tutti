@@ -9,6 +9,7 @@ import { JobsStore } from '../../core/jobs-store';
 import { NodeInfoStore } from '../../core/node-info';
 import { PeersStore } from '../../core/peers-store';
 import { TabletMode, type Side, type TextSize } from '../../core/tablet-mode';
+import { THIS_DEVICE } from '../../core/this-device';
 import { AcceptJobsDialog } from '../../settings/accept-jobs-dialog/accept-jobs-dialog';
 import type { Look } from '../tablet-view';
 
@@ -32,7 +33,9 @@ const LOOKS: Record<string, Look> = {
 })
 export class TabletSetup {
   private readonly http = inject(HttpClient);
-  private readonly node = inject(NodeInfoStore);
+  protected readonly node = inject(NodeInfoStore);
+  /** A paired tablet has tablet mode only (L2-304). */
+  protected readonly paired = inject(THIS_DEVICE) === 'paired';
   private readonly peers = inject(PeersStore);
   private readonly jobs = inject(JobsStore);
   private readonly now = inject(Clock).now;
