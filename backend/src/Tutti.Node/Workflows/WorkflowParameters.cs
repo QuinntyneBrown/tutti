@@ -46,26 +46,57 @@ internal static partial class WorkflowParameters
         return name.StartsWith("job.", StringComparison.Ordinal) ? new(cardId, name[4..]) : new(null, name);
     }
 
+    private static void AddDefaults(Dictionary<Key, string?> defaults, int? id, WorkflowParameter[]? fields)
+    {
+        foreach (var field in fields ?? [])
+        {
+            if (field?.Name is null || !NamePattern().IsMatch(field.Name))
+                throw new WorkflowException("Check the parameter name. Start with a letter or underscore.");
+            if (field.DefaultValue?.Length > JobDraftParser.MaxPrompt)
+                throw new WorkflowException($"The default for {field.Name} is too long.");
+            field.Wizard?.Validate(field.Name);
+            if (!defaults.TryAdd(new(id, field.Name), field.DefaultValue))
+                throw new WorkflowException($"Parameter “{field.Name}” is already defined in this scope.");
+        }
+    }
+
     private static Dictionary<Key, string?> Defaults(WorkflowDefinition definition)
     {
         var defaults = new Dictionary<Key, string?>();
-        Add(null, definition.Parameters);
-        foreach (var card in definition.Cards) Add(card.Id, card.Parameters);
+        AddDefaults(defaults, null, definition.Parameters);
+        foreach (var card in definition.Cards) AddDefaults(defaults, card.Id, card.Parameters);
         return defaults;
+    }
 
-        void Add(int? id, WorkflowParameter[]? fields)
+    /// <summary>Validates standalone job template parameters and references using the same rules as workflows.</summary>
+    public static void ValidateJob(string prompt, WorkflowParameter[]? parameters)
+    {
+        var defaults = new Dictionary<Key, string?>();
+        AddDefaults(defaults, null, parameters);
+        if (defaults.Count > 0) ExpandText(null, "Job", prompt, defaults, checkOnly: true);
+    }
+
+    /// <summary>Resolves standalone job template parameters in a single pass using the same rules as workflows.</summary>
+    public static string ResolveJob(string prompt, WorkflowParameter[]? parameters, WorkflowParameterValue[]? values)
+    {
+        var bound = new Dictionary<Key, string?>();
+        AddDefaults(bound, null, parameters);
+        var supplied = new HashSet<Key>();
+        foreach (var input in values ?? [])
         {
-            foreach (var field in fields ?? [])
-            {
-                if (field?.Name is null || !NamePattern().IsMatch(field.Name))
-                    throw new WorkflowException("Check the parameter name. Start with a letter or underscore.");
-                if (field.DefaultValue?.Length > JobDraftParser.MaxPrompt)
-                    throw new WorkflowException($"The default for {field.Name} is too long.");
-                field.Wizard?.Validate(field.Name);
-                if (!defaults.TryAdd(new(id, field.Name), field.DefaultValue))
-                    throw new WorkflowException($"Parameter “{field.Name}” is already defined in this scope.");
-            }
+            if (input?.Name is null || input.CardId is not null || !bound.ContainsKey(new(null, input.Name)))
+                throw new WorkflowException("A parameter does not belong to this job template.");
+            var key = new Key(null, input.Name);
+            if (!supplied.Add(key)) throw new WorkflowException($"Supply {key.Name} only once per scope.");
+            if (string.IsNullOrWhiteSpace(input.Value) || input.Value.Length > JobDraftParser.MaxPrompt)
+                throw new WorkflowException($"Check the value of {key.Name}.");
+            bound[key] = input.Value;
         }
+        foreach (var (key, value) in bound)
+            if (string.IsNullOrWhiteSpace(value))
+                throw new WorkflowException($"Enter a value for {key.Name}.");
+        if (bound.Count == 0) return prompt;
+        return ExpandText(null, "Job", prompt, bound);
     }
 
     // Call after the ordinary graph checks so names, prompt lengths and IDs are available.
@@ -154,12 +185,19 @@ internal static partial class WorkflowParameters
     // cannot produce an unbounded intermediate string, even with a very large supplied value.
     private static string ExpandText(WorkflowCard card, string text, Dictionary<Key, string?> values, bool checkOnly = false)
     {
+        var name = card.Kind == "pause" ? $"Pause {card.Id}" : card.Kind == "workflow" ? $"Workflow {card.Id}" : $"Job {card.Id}";
+        return ExpandText(card.Id, name, text, values, checkOnly);
+    }
+
+    private static string ExpandText(int? cardId, string label, string text, Dictionary<Key, string?> values, bool checkOnly = false)
+    {
         var result = new StringBuilder();
         var cursor = 0;
         foreach (Match token in Reference().Matches(text))
         {
-            if (!values.TryGetValue(Scope(card.Id, token), out var value))
-                throw new WorkflowException($"{Name()} has an unknown parameter.");
+            var key = cardId is int id ? Scope(id, token) : ScopeJob(token);
+            if (!values.TryGetValue(key, out var value))
+                throw new WorkflowException($"{label} has an unknown parameter.");
             if (checkOnly) continue;
             if (result.Length + token.Index - cursor + value!.Length > JobDraftParser.MaxPrompt)
                 throw TooLong();
@@ -170,7 +208,12 @@ internal static partial class WorkflowParameters
         if (result.Length + text.Length - cursor > JobDraftParser.MaxPrompt) throw TooLong();
         return result.Append(text, cursor, text.Length - cursor).ToString();
 
-        string Name() => card.Kind == "pause" ? $"Pause {card.Id}" : card.Kind == "workflow" ? $"Workflow {card.Id}" : $"Job {card.Id}";
-        WorkflowException TooLong() => new($"{Name()} exceeds 65,536 characters after inserting parameters.");
+        WorkflowException TooLong() => new($"{label} exceeds 65,536 characters after inserting parameters.");
+    }
+
+    private static Key ScopeJob(Match token)
+    {
+        var name = token.Groups[1].Value.Trim(' ', '\t');
+        return name.StartsWith("job.", StringComparison.Ordinal) ? new(-1, name[4..]) : new(null, name);
     }
 }

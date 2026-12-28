@@ -450,3 +450,10 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 363 | [Select model tier in tablet New job](363-tablet-new-job-model-tier.md) | Slice | Completed |
 | 364 | [Select model tier when starting a workflow in tablet mode](364-tablet-workflow-start-model-tier.md) | Slice | Completed |
 | 365 | [Use valid CLI model slugs for Antigravity model tier defaults](365-agy-model-tier-cli-defaults.md) | Slice | Completed |
+| 366 | [Epic: Create, run and schedule templated jobs](366-epic-templated-jobs.md) | Epic | Open |
+| 367 | [Save, edit, delete, run and exchange job templates via the owner API](367-job-templates-api.md) | Slice | Completed |
+| 368 | [Schedule templated jobs through the owner API](368-schedule-templated-jobs-api.md) | Slice | Open |
+| 369 | [Author, run, schedule and wizard-configure templated jobs in New job](369-new-job-template-controls.md) | Slice | Open |
+| 370 | [Browse, open, upload, download and delete job templates from Jobs](370-job-templates-dialog.md) | Slice | Open |
+| 371 | [Start saved job templates from Client API, Settings and tutti CLI](371-client-and-cli-job-templates.md) | Slice | Open |
+| 372 | [Start saved job templates in tablet mode](372-tablet-job-templates.md) | Slice | Open |

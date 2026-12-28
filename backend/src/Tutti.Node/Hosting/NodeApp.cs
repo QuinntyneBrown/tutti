@@ -75,6 +75,7 @@ public static class NodeApp
         builder.Services.AddSingleton<LocalLedger>();
         builder.Services.AddSingleton<JobQueries>();
         builder.Services.AddSingleton<JobSubmission>();
+        builder.Services.AddSingleton<JobTemplates>();
         builder.Services.AddSingleton<Workflows.WorkSchedules>();
         builder.Services.AddSingleton<Workflows.WorkflowSchedules>();
         builder.Services.AddSingleton<Workflows.WorkflowStore>();
@@ -241,7 +242,7 @@ public static class NodeApp
             },
         });
 
-        app.MapGroup("/api").MapNodeEndpoints().MapDiagnostics().MapJobEndpoints().MapWorkflowEndpoints().MapEventEndpoints().MapFactoryEndpoints().MapClientTokenEndpoints().MapJobAccessEndpoints().MapClientEndpoints().MapClientWorkflowEndpoints().MapNetworkEndpoints().MapTabletEndpoints();
+        app.MapGroup("/api").MapNodeEndpoints().MapDiagnostics().MapJobEndpoints().MapJobTemplateEndpoints().MapWorkflowEndpoints().MapEventEndpoints().MapFactoryEndpoints().MapClientTokenEndpoints().MapJobAccessEndpoints().MapClientEndpoints().MapClientWorkflowEndpoints().MapNetworkEndpoints().MapTabletEndpoints();
         app.MapJobTools(); // L2-290: a running agent's way to the tool servers of its job
         app.MapFallback("/api/{**path}", () => Results.NotFound());
 

@@ -13,7 +13,7 @@ internal static class WorkflowFileEndpoints
     private sealed record WorkflowFile(string Format, int Version, WorkflowDefinition Definition);
     private const string Format = "tutti.workflow";
     private const int Version = 1;
-    private static readonly JsonSerializerOptions FileJson = new(WorkflowDefinition.Json)
+    internal static readonly JsonSerializerOptions FileJson = new(WorkflowDefinition.Json)
     {
         AllowDuplicateProperties = false,
         PropertyNameCaseInsensitive = false,
@@ -24,7 +24,7 @@ internal static class WorkflowFileEndpoints
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
         WriteIndented = true,
     };
-    private static readonly JsonSerializerOptions CompactJson = new(FileJson) { WriteIndented = false };
+    internal static readonly JsonSerializerOptions CompactJson = new(FileJson) { WriteIndented = false };
 
     internal static void MapWorkflowFiles(this RouteGroupBuilder workflows)
     {
@@ -92,16 +92,20 @@ internal static class WorkflowFileEndpoints
     {
         Validate(definition);
         definition = WorkflowSignIns.Mark(definition, null);
-        var file = new WorkflowFile(Format, Version, definition);
+        return Attachment(new WorkflowFile(Format, Version, definition), definition.Title, "workflow");
+    }
+
+    internal static IResult Attachment<T>(T file, string title, string suffix)
+    {
         var bytes = JsonSerializer.SerializeToUtf8Bytes(file, FileJson);
         if (bytes.Length > WorkflowEndpoints.BodyLimit)
         {
             bytes = JsonSerializer.SerializeToUtf8Bytes(file, CompactJson);
             if (bytes.Length > WorkflowEndpoints.BodyLimit)
-                return Results.Problem(statusCode: 413, title: "Keep the workflow file within 1 MiB.");
+                return Results.Problem(statusCode: 413, title: $"Keep the {suffix} file within 1 MiB.");
         }
-        var stem = Regex.Replace(definition.Title.ToLowerInvariant(), "[^a-z0-9]+", "-").Trim('-');
-        var name = stem + ".workflow.json";
-        return Results.File(bytes, "application/json", ArtifactInfo.IsSafeName(name) ? name : "tutti.workflow.json");
+        var stem = Regex.Replace(title.ToLowerInvariant(), "[^a-z0-9]+", "-").Trim('-');
+        var name = $"{stem}.{suffix}.json";
+        return Results.File(bytes, "application/json", ArtifactInfo.IsSafeName(name) ? name : $"tutti.{suffix}.json");
     }
 }

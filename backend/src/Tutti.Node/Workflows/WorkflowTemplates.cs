@@ -51,63 +51,20 @@ public sealed class WorkflowTemplates(NodeDatabase database, CurrentFactory fact
     public WorkflowTemplate? Get(Guid id)
     {
         using var connection = database.Open();
-        return Read(connection, id);
-    }
-
-    private static WorkflowTemplate? Read(SqliteConnection connection, Guid id, SqliteTransaction? tx = null)
-    {
-        using var cmd = connection.CreateCommand();
-        cmd.Transaction = tx;
-        cmd.CommandText = "SELECT definition, revision FROM workflow_templates WHERE id = $id;";
-        cmd.Parameters.AddWithValue("$id", id.ToString());
-        using var reader = cmd.ExecuteReader();
-        return reader.Read()
-            ? new(id, JsonSerializer.Deserialize<WorkflowDefinition>(reader.GetString(0), WorkflowDefinition.Json)!, reader.GetInt32(1))
-            : null;
+        return TemplateTable.Read<WorkflowDefinition>(connection, "workflow_templates", id, WorkflowDefinition.Json) is { } found
+            ? new(id, found.Definition, found.Revision) : null;
     }
 
     public WorkflowTemplate Save(WorkflowTemplate template)
     {
-        var member = factory.Membership ?? throw new WorkflowException("Join a factory first.", conflict: true);
         if (template.Id == Guid.Empty || template.Definition is null || template.Revision < 0)
             throw new WorkflowException("Check the template ID, definition and revision.");
         template = template with { Definition = WorkflowSignIns.Mark(template.Definition, null) };
         template.Definition.Plan();
         WorkflowParameters.Validate(template.Definition);
-        var json = JsonSerializer.Serialize(template.Definition, WorkflowDefinition.Json);
-        using var connection = database.Open();
-        using var tx = connection.BeginTransaction();
-        if (factory.Membership != member) throw new WorkflowException("Factory membership changed.", conflict: true);
-
-        var existing = Read(connection, template.Id, tx);
-        if (existing is not null && JsonSerializer.Serialize(existing.Definition, WorkflowDefinition.Json) == json)
-            return existing; // Same save retried after a lost response.
-        if ((existing?.Revision ?? 0) != template.Revision)
-            throw new WorkflowException("This template changed. Reopen it or save a new copy.", conflict: true);
-
-        var saved = template with { Revision = template.Revision + 1 };
-        using var cmd = connection.CreateCommand();
-        cmd.Transaction = tx;
-        cmd.CommandText = """
-            INSERT INTO workflow_templates (id, definition, revision) VALUES ($id, $definition, $revision)
-            ON CONFLICT(id) DO UPDATE SET definition = excluded.definition, revision = excluded.revision;
-            """;
-        cmd.Parameters.AddWithValue("$id", template.Id.ToString());
-        cmd.Parameters.AddWithValue("$definition", json);
-        cmd.Parameters.AddWithValue("$revision", saved.Revision);
-        cmd.ExecuteNonQuery();
-        tx.Commit();
-        return saved;
+        var revision = TemplateTable.Save(database, factory, "workflow_templates", template.Id, template.Definition, template.Revision, WorkflowDefinition.Json);
+        return template with { Revision = revision };
     }
 
-    public void Delete(Guid id, int revision)
-    {
-        using var connection = database.Open();
-        using var cmd = connection.CreateCommand();
-        cmd.CommandText = "DELETE FROM workflow_templates WHERE id = $id AND revision = $revision;";
-        cmd.Parameters.AddWithValue("$id", id.ToString());
-        cmd.Parameters.AddWithValue("$revision", revision);
-        if (cmd.ExecuteNonQuery() != 1)
-            throw new WorkflowException("This template changed. Reload the list.", conflict: true);
-    }
+    public void Delete(Guid id, int revision) => TemplateTable.Delete(database, "workflow_templates", id, revision);
 }

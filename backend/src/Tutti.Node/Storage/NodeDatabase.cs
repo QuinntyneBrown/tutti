@@ -409,6 +409,14 @@ public sealed class NodeDatabase(IAppDataPaths paths) : IDisposable
         CREATE INDEX ix_erased_job ON ledger_covered(erased_job) WHERE erased_job IS NOT NULL;
         CREATE INDEX ix_history_cutoff ON ledger_events(hlc) WHERE type = 'HistoryCleared';
         """,
+        // L2-314: reusable job templates stored locally on this node.
+        """
+        CREATE TABLE job_templates (
+            id          TEXT PRIMARY KEY,
+            definition  TEXT NOT NULL,
+            revision    INTEGER NOT NULL
+        );
+        """,
     ];
 
     public SqliteConnection Open()
