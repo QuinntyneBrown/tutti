@@ -1,0 +1,19 @@
+@startuml
+actor Owner
+box "Frontend · Angular" #E2F3FF
+participant SettingsDrawer
+end box
+box "Backend · Tutti" #E2FFE6
+participant NodeEndpoints
+participant LedgerStore
+participant Peer
+end box
+Owner -> SettingsDrawer: Confirm (L2-310)
+SettingsDrawer -> NodeEndpoints: DELETE /api/node/job-history
+NodeEndpoints -> LedgerStore: Record HistoryCleared
+LedgerStore -> LedgerStore: Delete eligible records and commit
+NodeEndpoints --> SettingsDrawer: 204
+SettingsDrawer -> SettingsDrawer: Reload Jobs
+LedgerStore -> Peer: Multicast or catch-up (L2-310)
+Peer -> Peer: Apply cutoff locally
+@enduml

@@ -431,3 +431,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 344 | [Show the target repository on the job page](344-job-target-repository.md) | Slice | Completed |
 | 345 | [Remove job kinds and show target repositories on Jobs](345-job-repositories.md) | Slice | Completed |
 | 346 | [Switch and advertise the default provider](346-switch-provider.md) | Slice | Completed |
+| 347 | [Clear job history from Settings](347-clear-job-history.md) | Slice | Completed |

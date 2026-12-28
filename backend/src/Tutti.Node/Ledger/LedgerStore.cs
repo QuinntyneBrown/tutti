@@ -10,7 +10,7 @@ namespace Tutti.Node.Ledger;
 /// and a <c>jobs</c> read model that is recomputed from a job's events whenever one of them is added.
 /// An event is committed (synchronous = FULL) before <see cref="Append"/> returns.
 /// </summary>
-public sealed class LedgerStore(NodeDatabase database)
+public sealed partial class LedgerStore(NodeDatabase database)
 {
     private readonly Lock _write = new();
 
@@ -33,6 +33,7 @@ public sealed class LedgerStore(NodeDatabase database)
             tx.Commit();
             if (added > 0) Interlocked.Increment(ref _version);
         }
+        if (events.Any(e => e is HistoryCleared or ErasedSequence)) HistoryChanged?.Invoke();
         foreach (var job in changed) JobChanged?.Invoke(job);
         return added;
     }
@@ -58,6 +59,7 @@ public sealed class LedgerStore(NodeDatabase database)
             // L2-260: resolve scope under the writer lock. A batch is a single launch or completion.
             bool Private(LedgerEvent e)
             {
+                if (e is HistoryCleared) return false;
                 if (e is JobCreated created) return created.Draft.LocalOnly;
                 // L2-282: a job can be created on hold.
                 if (e is JobRequeued { Hold: true } && pending?.OfType<JobCreated>().FirstOrDefault(c => c.JobId == e.JobId) is { } same) return same.Draft.LocalOnly;
@@ -91,6 +93,7 @@ public sealed class LedgerStore(NodeDatabase database)
             tx.Commit();
             Interlocked.Increment(ref _version);
         }
+        if (events.Any(e => e is HistoryCleared or ErasedSequence)) HistoryChanged?.Invoke();
         foreach (var job in changed) JobChanged?.Invoke(job);
         return events;
     }
@@ -422,7 +425,8 @@ public sealed class LedgerStore(NodeDatabase database)
             """,
             ("$o", origin.ToString()), ("$f", from), ("$t", to), ("$l", limit));
         using var reader = cmd.ExecuteReader();
-        var dropped = Dropped(connection, origin, from, to).Take(limit).ToList(); // L2-283
+        var dropped = Dropped(connection, origin, from, to).Take(limit)
+            .Concat(Erased(connection, origin, from, to).Take(limit)).ToList(); // L2-283
         if (dropped.Count == 0)
         {
             while (reader.Read()) events.Add(JsonSerializer.Deserialize<LedgerEvent>(reader.GetString(1), LedgerJson.Options)!);
@@ -482,6 +486,11 @@ public sealed class LedgerStore(NodeDatabase database)
         var beats = new HashSet<(Guid Job, Guid Origin)>();
         foreach (var e in events)
         {
+            if (e is ErasedSequence || e is not HistoryCleared && IsErased(connection, tx, e.JobId))
+            {
+                if (RememberErased(connection, tx, e)) added++;
+                continue;
+            }
             if (e is JobSnapshot snapshot)
             {
                 if (ApplySnapshot(connection, tx, snapshot)) { added++; touched.Add(e.JobId); }
@@ -495,7 +504,7 @@ public sealed class LedgerStore(NodeDatabase database)
             if (insert.ExecuteNonQuery() == 1)
             {
                 added++;
-                touched.Add(e.JobId);
+                if (e is not HistoryCleared) touched.Add(e.JobId);
                 if (e is JobHeartbeat) beats.Add((e.JobId, e.Origin));
             }
         }
@@ -528,6 +537,9 @@ public sealed class LedgerStore(NodeDatabase database)
             }
         // L2-032: then every job that waits on a changed job, down the chain.
         foreach (var state in ProjectAll(connection, tx, Dependents(connection, tx, changed.Keys))) changed[state.JobId] = state;
+        var clearing = events.Any(e => e is HistoryCleared or ErasedSequence);
+        if (added > 0 && (clearing || changed.Values.Any(j => j.Status.IsTerminal())))
+            ClearHistory(connection, tx, changed, clearing);
         return (added, changed.Values.ToList());
     }
 

@@ -1,4 +1,4 @@
-// Traces to: L2-062, L2-020, L2-021
+// Traces to: L2-062, L2-020, L2-021, L2-310
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -268,6 +268,9 @@ public sealed class ClientJobsTests : IAsyncDisposable
         var id = await SubmitAsync(invoice, draft);
         await TestNode.Eventually(() => Job(id)?.Status == JobStatus.Failed);
 
+        // L2-310 AC2: a client cannot erase even its own failed job.
+        Assert.Equal(HttpStatusCode.Forbidden, (await invoice.DeleteAsync("/api/node/job-history")).StatusCode);
+        Assert.Equal(JobStatus.Failed, Job(id)!.Status);
         var response = await invoice.PostAsync($"/api/jobs/{id}/retry", null);
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);

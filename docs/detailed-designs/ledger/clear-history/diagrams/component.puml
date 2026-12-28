@@ -1,0 +1,8 @@
+@startuml
+!include <C4/C4_Component>
+Component(api,"NodeEndpoints","Owner route")
+Component(gate,"RemoteEventGate","Mesh")
+Component(store,"LedgerStore","SQLite writer")
+Rel(api,store,"Records through LocalLedger")
+Rel(gate,store,"Admits events")
+@enduml

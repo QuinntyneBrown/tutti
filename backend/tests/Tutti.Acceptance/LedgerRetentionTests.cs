@@ -1,4 +1,4 @@
-// Traces to: L2-019 AC1
+// Traces to: L2-019 AC1, L2-310
 using System.Net;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
@@ -193,5 +193,92 @@ public sealed class LedgerRetentionTests : IAsyncDisposable
         var database = new Tutti.Node.Storage.NodeDatabase(new Tutti.Node.Storage.AppDataPaths(Directory.CreateTempSubdirectory("tutti-retention-").FullName));
         database.Initialize();
         return database;
+    }
+
+    // L2-310 AC2
+    [Fact]
+    public async Task Clear_preserves_running_jobs_and_inputs_of_queued_jobs()
+    {
+        var node = Node("solo");
+        var client = await node.CreateSessionClientAsync();
+        var ledger = Ledger(node);
+        var store = Store(node);
+        Guid Start(string title)
+        {
+            var id = Create(node, title);
+            ledger.Record(new JobClaimed { JobId = id, Node = ledger.NodeId });
+            return id;
+        }
+        var running = Start("running");
+        var input = Start("input");
+        ledger.Record(new JobCompleted { JobId = input, Node = ledger.NodeId, Outcome = JobOutcome.Succeeded });
+        var child = ledger.Record(new JobCreated { JobId = Guid.NewGuid(),
+            Draft = new JobDraft { Title = "child", Prompt = "use input", DependsOn = [input] } }).JobId;
+        foreach (var outcome in new[] { JobOutcome.Succeeded, JobOutcome.Failed })
+        {
+            var id = Start(outcome.ToString());
+            ledger.Record(new JobCompleted { JobId = id, Node = ledger.NodeId, Outcome = outcome });
+            Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync("/api/node/job-history")).StatusCode);
+            Assert.Null(store.GetJob(id));
+            Assert.Empty(store.EventsFor(id));
+        }
+        store.RebuildReadModel();
+        Assert.Equal(JobStatus.Running, store.GetJob(running)?.Status);
+        Assert.Equal(JobStatus.Succeeded, store.GetJob(input)?.Status);
+        Assert.Equal(JobStatus.Queued, store.GetJob(child)?.Status);
+    }
+
+    // L2-310 AC2, AC3. Reconcile a peer that missed the multicast and a fresh database.
+    [Fact]
+    public async Task Clear_history_survives_replay_and_catches_up_offline_peers()
+    {
+        var owner = Node("owner");
+        var client = await owner.CreateSessionClientAsync();
+        var old = Create(owner, "old");
+        Ledger(owner).Record(new JobCancelled { JobId = old });
+        var store = Store(owner);
+        var original = store.EventsFor(old);
+        Assert.True(store.Compact(old));
+        var snapshot = store.EventsFor(old);
+        var active = Create(owner, "keep");
+        var origin = Ledger(owner).NodeId;
+        var peer = Node("offline");
+        var other = Store(peer);
+        other.AppendAll(original);
+        var privateId = Ledger(peer).Record(new JobCreated { JobId = Guid.NewGuid(),
+            Draft = new JobDraft { Title = "private", Prompt = "private", LocalOnly = true } }).JobId;
+        Ledger(peer).Record(new JobCancelled { JobId = privateId });
+        _time.Advance(TimeSpan.FromSeconds(1));
+
+        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync("/api/node/job-history")).StatusCode);
+        Assert.Null(store.GetJob(old));
+        Assert.Empty(store.EventsFor(old));
+        Assert.NotNull(store.GetJob(active));
+        var later = Create(owner, "later");
+        Ledger(owner).Record(new JobCancelled { JobId = later });
+        var batch = LedgerBatch.Parse(LedgerBatch.ToBytes(store.Range(origin, 1, 100, 100)))!;
+        Assert.DoesNotContain(batch, e => e is JobSnapshot);
+        peer.Services.GetRequiredService<RemoteEventGate>().Admit(batch);
+        Assert.Null(other.GetJob(privateId));
+        Assert.Null(other.GetJob(old));
+        Assert.NotNull(other.GetJob(later));
+        Assert.Equal(store.Digest(), other.Digest());
+
+        var partial = Store(Node("partial"));
+        partial.Append(original[0]); // disconnected after creation, before cancellation
+        partial.AppendAll(batch.Where(e => e.Sequence > 1).ToArray());
+        Assert.Null(partial.GetJob(old));
+        Assert.Empty(partial.EventsFor(old));
+
+        var fresh = Store(Node("fresh"));
+        fresh.AppendAll(batch);
+        fresh.AppendAll(original);
+        fresh.AppendAll(snapshot);
+        fresh.RebuildReadModel();
+        Assert.Null(fresh.GetJob(old));
+        Assert.Empty(fresh.EventsFor(old));
+        Assert.NotNull(fresh.GetJob(active));
+        Assert.Equal(store.Digest(), fresh.Digest());
+        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync("/api/node/job-history")).StatusCode);
     }
 }

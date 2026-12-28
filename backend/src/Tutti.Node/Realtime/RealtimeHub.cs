@@ -69,16 +69,19 @@ public sealed class RealtimeNotifier(RealtimeHub hub) : IRealtimeNotifier
 /// <summary>Turns ledger changes into scope notifications: <c>jobs</c> and <c>job:&lt;id&gt;</c>.</summary>
 public sealed class LedgerChangeFeed(LedgerStore store, IRealtimeNotifier notifier) : IHostedService
 {
+    private void OnHistoryChanged() => notifier.Publish(["jobs", "workflows"]);
     private void OnChanged(JobState job) => notifier.Publish(["jobs", $"job:{job.JobId}"]);
 
     public Task StartAsync(CancellationToken cancellationToken)
     {
+        store.HistoryChanged += OnHistoryChanged;
         store.JobChanged += OnChanged;
         return Task.CompletedTask;
     }
 
     public Task StopAsync(CancellationToken cancellationToken)
     {
+        store.HistoryChanged -= OnHistoryChanged;
         store.JobChanged -= OnChanged;
         return Task.CompletedTask;
     }

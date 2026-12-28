@@ -11,6 +11,8 @@ namespace Tutti.Node.Ledger;
 /// timestamp (<see cref="HybridTimestamp"/>). (Origin, Sequence) identifies an event factory-wide.
 /// </summary>
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
+[JsonDerivedType(typeof(HistoryCleared), nameof(HistoryCleared))]
+[JsonDerivedType(typeof(ErasedSequence), nameof(ErasedSequence))]
 [JsonDerivedType(typeof(JobCreated), nameof(JobCreated))]
 [JsonDerivedType(typeof(JobClaimIntent), nameof(JobClaimIntent))]
 [JsonDerivedType(typeof(JobClaimed), nameof(JobClaimed))]
@@ -36,6 +38,10 @@ public abstract record LedgerEvent
     /// <summary>The wall-clock part of <see cref="Timestamp"/>, for people reading the history (L2-053).</summary>
     public DateTimeOffset At => HybridTimestamp.ToDateTime(Timestamp);
 }
+
+// L2-310: a durable cutoff and the payload-free positions served during gap repair.
+public sealed record HistoryCleared : LedgerEvent;
+public sealed record ErasedSequence : LedgerEvent;
 
 /// <summary>A job was submitted. It starts <c>Blocked</c> when it has dependencies, otherwise <c>Queued</c>.</summary>
 public sealed record JobCreated : LedgerEvent

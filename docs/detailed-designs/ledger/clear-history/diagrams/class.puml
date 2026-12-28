@@ -1,0 +1,13 @@
+@startuml
+abstract class LedgerEvent {
+ +Timestamp: long
+ +Sequence: long
+}
+LedgerEvent <|-- HistoryCleared
+LedgerEvent <|-- ErasedSequence
+class LedgerStore {
+ +AppendAll(events): int
+ +HistoryChanged: Action
+}
+LedgerStore ..> LedgerEvent
+@enduml

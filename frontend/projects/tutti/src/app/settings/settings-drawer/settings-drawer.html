@@ -164,6 +164,17 @@
       }
     </tutti-drawer-section>
 
+    <tutti-drawer-section heading="Job history" ruled>
+      <p class="settings__note">Delete finished jobs across the factory.</p>
+      <div>
+        <button tutti-button type="button" variant="danger-quiet" [disabled]="busy()"
+          (click)="historyState.set('idle'); historyOpen.set(true)">Clear job history</button>
+      </div>
+      @if (historyState() === 'success') {
+        <p class="settings__note" role="status">History cleared here. Paired computers will clear theirs when they sync.</p>
+      }
+    </tutti-drawer-section>
+
     <tutti-drawer-section heading="About" ruled>
       <dl tutti-description-list narrow>
         <div tutti-fact term="Version"><span class="settings__version">{{ node.node()?.version ?? '—' }}</span></div>
@@ -201,4 +212,21 @@
 }
 @if (leaving() && factory(); as f) {
   <app-leave-factory-dialog [factoryName]="f.name" [running]="running()" [(open)]="leaving" />
+}
+
+@if (historyOpen()) {
+  @let clearing = historyState() === 'busy';
+  <tutti-dialog size="sm" heading="Clear job history?" [busy]="clearing" [(open)]="historyOpen">
+    <tutti-dialog-text>
+      @if (historyState() === 'failed') {
+        <tutti-inline-message tone="danger" lead="Couldn't clear job history."> Try again.</tutti-inline-message>
+      }
+      <p>Permanently delete finished jobs on all paired computers, including private jobs. Offline computers clear their history when they reconnect.</p>
+      <p>Queued and running jobs and the inputs they need stay. This cannot be undone.</p>
+    </tutti-dialog-text>
+    <button tutti-button tuttiDialogFooter variant="ghost" data-autofocus [disabled]="clearing" (click)="historyOpen.set(false)">Cancel</button>
+    <button tutti-button tuttiDialogFooter variant="danger" [busy]="clearing" (click)="clearHistory()">
+      {{ clearing ? 'Clearing…' : 'Clear history' }}
+    </button>
+  </tutti-dialog>
 }

@@ -494,6 +494,25 @@
       ]
     },
     {
+      "id": "clear-history",
+      "kind": "dialog",
+      "title": "Clear job history",
+      "opens_from": "node-settings",
+      "states": [
+        "default",
+        "confirm",
+        "success",
+        "busy",
+        "failed"
+      ],
+      "not_applicable": {
+        "invalid": "Confirmation only; there are no inputs."
+      },
+      "requirements": [
+        "L2-310"
+      ]
+    },
+    {
       "id": "leave-factory",
       "kind": "dialog",
       "title": "Leave factory",

@@ -71,6 +71,14 @@ public static class NodeEndpoints
             }
         });
 
+        // L2-310: only the owner may initiate a factory-wide clear.
+        api.MapGroup("/node/job-history").RequireOwner().MapDelete("", (CurrentNode current, Ledger.LocalLedger ledger) =>
+        {
+            if (current.Identity is null) return StorageUnavailable();
+            ledger.Record(new Ledger.HistoryCleared { JobId = Guid.NewGuid() });
+            return Results.NoContent();
+        });
+
         // L2-279: "Update now" stops the wait for running jobs; they are requeued as on any stop.
         api.MapPost("/node/update/now", (Updates.UpdateWatch update) => update.InstallNow() ? Results.Accepted() : Results.NoContent());
 

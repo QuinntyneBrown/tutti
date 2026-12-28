@@ -403,6 +403,12 @@ public sealed class NodeDatabase(IAppDataPaths paths) : IDisposable
         UPDATE work_schedules SET request = json_remove(request, '$.job.kind')
         WHERE json_type(request, '$.job.kind') IS NOT NULL;
         """,
+        // L2-310: retain sequence coverage without the job payload.
+        """
+        ALTER TABLE ledger_covered ADD COLUMN erased_job TEXT;
+        CREATE INDEX ix_erased_job ON ledger_covered(erased_job) WHERE erased_job IS NOT NULL;
+        CREATE INDEX ix_history_cutoff ON ledger_events(hlc) WHERE type = 'HistoryCleared';
+        """,
     ];
 
     public SqliteConnection Open()

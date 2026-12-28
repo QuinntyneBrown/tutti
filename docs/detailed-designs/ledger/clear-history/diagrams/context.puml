@@ -1,0 +1,8 @@
+@startuml
+!include <C4/C4_Context>
+Person(owner,"Owner")
+System(t,"Tutti")
+System_Ext(peer,"Paired Tutti")
+Rel(owner,t,"Confirms deletion")
+Rel(t,peer,"Replicates cutoff")
+@enduml

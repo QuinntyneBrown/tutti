@@ -1,0 +1,8 @@
+@startuml
+!include <C4/C4_Container>
+Container(ui,"Settings","Angular")
+Container(api,"Node",".NET")
+ContainerDb(db,"Ledger","SQLite")
+Rel(ui,api,"DELETE","HTTPS")
+Rel(api,db,"Clears in one transaction")
+@enduml

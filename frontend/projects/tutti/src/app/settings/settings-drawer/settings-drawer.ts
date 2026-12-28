@@ -19,6 +19,9 @@ import {
   AgentCheck,
   Button,
   DescriptionList,
+  Dialog,
+  DialogFooter,
+  DialogText,
   Drawer,
   DrawerFooter,
   DrawerSection,
@@ -91,6 +94,9 @@ const NOT_INSTALLED: Record<string, string> = {
 @Component({
   selector: 'app-settings-drawer',
   imports: [
+    Dialog,
+    DialogFooter,
+    DialogText,
     Drawer,
     DrawerFooter,
     DrawerSection,
@@ -409,6 +415,22 @@ export class SettingsDrawer {
   protected readonly time = clockTime;
   protected readonly jobCount = (n: number): string => (n === 1 ? '1 job' : `${n} jobs`);
   protected readonly updating = signal(false);
+
+  protected readonly historyOpen = signal(false);
+  protected readonly historyState = signal<'idle' | 'busy' | 'failed' | 'success'>('idle');
+
+  protected clearHistory(): void {
+    if (!this.historyOpen() || this.historyState() === 'busy') return;
+    this.historyState.set('busy');
+    this.http.delete('/api/node/job-history').subscribe({
+      next: () => {
+        this.historyOpen.set(false);
+        this.historyState.set('success');
+        this.jobs.load();
+      },
+      error: () => this.historyState.set('failed'),
+    });
+  }
 
   /** Stops the wait for running jobs; they start again after the update (L2-279). */
   protected updateNow(): void {

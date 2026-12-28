@@ -1,4 +1,4 @@
-// Traces to: L2-304 (AC1 to AC8: pairing a tablet, what it may do, and removing it), L2-076 AC3, L2-047
+// Traces to: L2-304 (AC1 to AC8: pairing a tablet, what it may do, and removing it), L2-076 AC3, L2-047, L2-310
 using System.Net;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
@@ -205,6 +205,7 @@ public class PairTabletTests
     [InlineData("GET", "/api/workflows/email")]
     [InlineData("GET", "/api/workflows/loops")]
     [InlineData("GET", "/api/no-such-route")]
+    [InlineData("DELETE", "/api/node/job-history")] // L2-310
     [InlineData("DELETE", "/api/jobs")]
     [InlineData("POST", "/")]
     public async Task A_paired_tablet_reaches_nothing_else(string method, string path, string? body = null)
