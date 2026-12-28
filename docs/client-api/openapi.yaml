@@ -684,6 +684,7 @@ components:
         pushBranch: { type: boolean, default: false }
         timeLimitSeconds: { type: integer, minimum: 60, maximum: 14400 }
         output: { $ref: '#/components/schemas/OutputSpec' }
+        modelTier: { $ref: '#/components/schemas/ModelTier' }
         callback: { $ref: '#/components/schemas/CallbackRequest' }
     JobDraft:
       description: The draft as Tutti keeps it, with its defaults filled in. The callback's secret is never shown.
@@ -703,6 +704,11 @@ components:
         pushBranch: { type: boolean }
         timeLimitSeconds: { type: integer }
         output: { $ref: '#/components/schemas/OutputSpec' }
+        modelTier: { $ref: '#/components/schemas/ModelTier' }
+    ModelTier:
+      type: string
+      enum: [frontier, deep-work, balanced, fast]
+      description: Model tier resolved per provider on the worker computer (Frontier, Deep Work, Balanced, or Fast).
     Waiting:
       description: Why no computer has taken a queued job yet, in plain words.
       type: object
@@ -837,6 +843,7 @@ components:
       required: [agent]
       properties:
         agent: { type: string }
+        model: { type: string, description: The concrete model name resolved for this run }
         structured: { type: boolean, description: 'Whether it reports events, not only text' }
         session: { type: string, description: The agent's own session ID }
         activeAt: { type: string, format: date-time }

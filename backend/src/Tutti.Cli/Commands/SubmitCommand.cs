@@ -12,7 +12,7 @@ public static class SubmitCommand
     public const int MaxTitle = 200;
 
     private static readonly HashSet<string> Options =
-        ["--title", "--format", "--schema", "--time-limit", "--key", "--callback", "--repo", "--timeout", .. Connection.Global];
+        ["--title", "--tier", "--format", "--schema", "--time-limit", "--key", "--callback", "--repo", "--timeout", .. Connection.Global];
 
     private static readonly HashSet<string> Flags = ["--local-only", "--wait", "--follow", .. WaitCommand.Flags];
 
@@ -59,6 +59,8 @@ public static class SubmitCommand
 
         if (a.Has("--local-only")) draft["localOnly"] = true;
 
+        if (Tier(a) is { } tier) draft["modelTier"] = tier;
+
         var format = a["--format"]?.ToLowerInvariant();
         if (format is not (null or "text" or "json")) throw CliFailure.Usage("--format is text or json.");
         if (a["--schema"] is { } schemaFile)
@@ -79,6 +81,16 @@ public static class SubmitCommand
 
         if (Callback(a, context) is { } callback) draft["callback"] = callback;
         return draft;
+    }
+
+    /// <summary><c>--tier frontier|deep-work|balanced|fast</c>; null without the option (L2-312).</summary>
+    internal static string? Tier(Arguments a)
+    {
+        if (a["--tier"] is not { } raw) return null;
+        var tier = raw.Trim().ToLowerInvariant();
+        if (tier is not ("frontier" or "deep-work" or "balanced" or "fast"))
+            throw CliFailure.Usage("--tier is frontier, deep-work, balanced or fast.");
+        return tier;
     }
 
     /// <summary><c>--callback &lt;url&gt;</c> with its secret from the environment; null without the option.</summary>

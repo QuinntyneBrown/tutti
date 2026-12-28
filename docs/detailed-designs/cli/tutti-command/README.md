@@ -36,6 +36,7 @@
   - The prompt is the words given, or standard input with `-`. The prompt's first non-empty line, cut at 200 characters, is the default; `--title` overrides it.
   - `--format` and `--schema` become `output`. A schema file is read from the working folder and parsed before anything is sent; JSON errors name the file, line and column. A schema without `--format` means `json`.
   - `--time-limit` takes seconds or a duration (`90s`, `10m`, `2h`, `1h30m`) and sends `timeLimitSeconds`. The node checks the range (L2-064).
+  - `--tier frontier|deep-work|balanced|fast` sends `modelTier` (L2-312 AC4); any other value is wrong usage (exit 2).
   - `--repo <url>[@ref]`: the ref follows the last `@` in the URL's path, so the `git@` of `git@github.com:studio/app.git@release/1.2` stays part of the URL.
   - `--callback <url>` sends `callback.url`, with `callback.secret` from `TUTTI_CALLBACK_SECRET`; without the variable it is wrong usage.
   - It sends `Idempotency-Key`, from `--key` or a random `tutti-<32 hex>`. It prints only the job ID on standard output, and any `waiting.message` (L2-069) on standard error.

@@ -280,6 +280,7 @@ The same run as an [event stream](#event-streams): `status` at once and after ea
 | `title` | Yes | 1 to 200 characters, shown in Tutti's job list |
 | `prompt` | Yes | What the agent should do, up to 65,536 characters |
 | `output` | No | `{ "format": "text" }` (the default) or `{ "format": "json", "schema": { … } }`; see [Output](#output) |
+| `modelTier` | No | `frontier`, `deep-work`, `balanced` or `fast`: resolved to the worker provider's configured model for that tier (omit to use the provider's default model) |
 | `timeLimitSeconds` | No | 60 to 14,400. The agent is stopped after running this long and the job Fails with "Timed out after N s". Time in the queue does not count. |
 | `repository` | No | `{ "url": "https://…", "ref": "main" }`: an `https://`, `ssh://` or `git@` address to work in |
 | `callback` | No | `{ "url": "…", "secret": "…" }`; see [Callbacks](#callbacks) |

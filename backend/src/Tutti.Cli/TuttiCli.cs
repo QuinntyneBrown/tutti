@@ -16,6 +16,7 @@ public static class TuttiCli
           tutti submit <prompt>             Send a job; prints its ID.
           tutti submit -                    Read the prompt from standard input.
               --title <title>               Default: the prompt's first line, up to 200 characters
+              --tier <tier>                 Model tier: frontier|deep-work|balanced|fast
               --format text|json            The output the agent writes
               --schema <file>               A JSON Schema the json output must match
               --time-limit <time>           Seconds, or a duration such as 10m or 2h
