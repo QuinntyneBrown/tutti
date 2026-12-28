@@ -4,7 +4,8 @@ using Tutti.Node.Jobs;
 namespace Tutti.Node.Workflows;
 
 public sealed record ScheduleRequest(string StartAt, int? EverySeconds = null, string? WeeklyZone = null,
-    JsonElement? Job = null, WorkflowDefinition? Definition = null, WorkflowParameterValue[]? Values = null, Guid? TemplateId = null)
+    JsonElement? Job = null, WorkflowDefinition? Definition = null, WorkflowParameterValue[]? Values = null, Guid? TemplateId = null,
+    JobTemplateDefinition? JobTemplate = null)
 {
     public DateTimeOffset Start()
     {
@@ -27,6 +28,8 @@ public sealed record ScheduleRequest(string StartAt, int? EverySeconds = null, s
         return draft;
     }
 
+    public JobDraft ResolveJob() => JobTemplate!.Resolve(Values);
+
     public WorkflowDefinition Resolve()
     {
         Definition!.Plan();
@@ -41,9 +44,11 @@ public sealed record ScheduleRequest(string StartAt, int? EverySeconds = null, s
             throw new WorkflowException("Choose a weekly repeat or an interval from 60 to 31536000 seconds.");
         if (WeeklyZone != null && !TimeZoneInfo.TryFindSystemTimeZoneById(WeeklyZone, out _))
             throw new WorkflowException("Choose a known time zone.");
-        if ((Job is null) == (Definition is null) || Job != null && Values != null)
-            throw new WorkflowException("Supply either a job or a workflow with optional inputs.");
+        var payloads = (Job is not null ? 1 : 0) + (Definition is not null ? 1 : 0) + (JobTemplate is not null ? 1 : 0);
+        if (payloads != 1 || Job != null && Values != null)
+            throw new WorkflowException("Supply either a job, a job template or a workflow with optional inputs.");
         if (Job != null) return Draft().Title;
+        if (JobTemplate != null) return ResolveJob().Title;
         var resolved = Resolve();
         if (!ReferenceEquals(resolved, Definition)) resolved.Plan();
         return resolved.Title;

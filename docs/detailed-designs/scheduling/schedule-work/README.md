@@ -15,7 +15,7 @@ The owner posts JSON to `/api/schedules` using the same session and CSRF protect
 }
 ```
 
-Add `"everySeconds":3600` for hourly work. For Mondays at nine, choose `"startAt":"2027-01-04T09:00:00-05:00"` and `"weeklyZone":"America/Toronto"`. The first instant determines the weekday and time in that zone. Weekly repeats skip missing local times and choose the earlier instant during a clock rollback. A workflow uses `definition` and optional `values` from a workflow launch in place of `job`. Omit embedded loops. The node assigns each occurrence its own identity.
+Add `"everySeconds":3600` for hourly work. For Mondays at nine, choose `"startAt":"2027-01-04T09:00:00-05:00"` and `"weeklyZone":"America/Toronto"`. The first instant determines the weekday and time in that zone. Weekly repeats skip missing local times and choose the earlier instant during a clock rollback. A workflow uses `definition` and optional `values` from a workflow launch in place of `job`. A templated job uses `jobTemplate` (a `JobTemplateDefinition`) and optional `values` and `templateId` in place of `job`, resolving parameters via `WorkflowParameters.ResolveJob` at validation and launch time and storing `kind: "job"`. Omit embedded loops. The node assigns each occurrence its own identity.
 
 GET on the same path lists pending entries in deadline order. DELETE on `/api/schedules/{id}` removes a schedule. A stop that races a launch takes effect in SQLite commit order. A missing row aborts the launch transaction. Factory reset clears the table.
 
@@ -26,6 +26,7 @@ WorkSchedules stores a validated snapshot and indexes the next UTC deadline. Wor
 | L2 ID | Refines (L1) | Requirement |
 |---|---|---|
 | L2-099 | L1-028 | The owner API shall schedule a standalone job or complete workflow for a future instant with optional recurrence. |
+| L2-315 | L1-028 | The owner API shall schedule standalone templated jobs through `/api/schedules` using the same pipeline. |
 
 ## Diagrams
 

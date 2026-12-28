@@ -452,7 +452,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 365 | [Use valid CLI model slugs for Antigravity model tier defaults](365-agy-model-tier-cli-defaults.md) | Slice | Completed |
 | 366 | [Epic: Create, run and schedule templated jobs](366-epic-templated-jobs.md) | Epic | Open |
 | 367 | [Save, edit, delete, run and exchange job templates via the owner API](367-job-templates-api.md) | Slice | Completed |
-| 368 | [Schedule templated jobs through the owner API](368-schedule-templated-jobs-api.md) | Slice | Open |
+| 368 | [Schedule templated jobs through the owner API](368-schedule-templated-jobs-api.md) | Slice | Completed |
 | 369 | [Author, run, schedule and wizard-configure templated jobs in New job](369-new-job-template-controls.md) | Slice | Open |
 | 370 | [Browse, open, upload, download and delete job templates from Jobs](370-job-templates-dialog.md) | Slice | Open |
 | 371 | [Start saved job templates from Client API, Settings and tutti CLI](371-client-and-cli-job-templates.md) | Slice | Open |

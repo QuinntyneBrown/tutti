@@ -37,7 +37,7 @@ public sealed class WorkSchedules(NodeDatabase database, CurrentFactory factory,
         var start = request.Start();
         var title = request.Validate();
         if (request.Definition is { } steps) request = request with { Definition = templates.Mark(steps) }; // L2-289
-        var kind = request.Job is null ? "workflow" : "job";
+        var kind = request.Definition is not null ? "workflow" : "job";
         var id = Guid.NewGuid();
         using var connection = database.Open();
         using var tx = connection.BeginTransaction();

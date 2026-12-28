@@ -363,7 +363,8 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
     private void Launch(FactoryMembership member, PendingWork pending, DateTimeOffset now)
     {
         var request = pending.Request;
-        if (pending.LastId is Guid last && (request.Job != null
+        var isJob = request.Job is not null || request.JobTemplate is not null;
+        if (pending.LastId is Guid last && (isJob
             ? jobsStore.GetJob(last)?.Status.IsActive() == true
             : store.Get(last)?.HasPendingWork == true))
         {
@@ -372,9 +373,9 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
         }
 
         var id = Guid.NewGuid();
-        if (request.Job != null)
+        if (isJob)
         {
-            var draft = request.Draft() with { DedupKey = $"scheduled:{id:N}" };
+            var draft = (request.JobTemplate is not null ? request.ResolveJob() : request.Draft()) with { DedupKey = $"scheduled:{id:N}" };
             ledger.RecordBatch([new JobCreated { JobId = id, Draft = draft }], (connection, tx) =>
             {
                 if (factory.Membership != member) throw new WorkflowException("Factory membership changed.", true);
