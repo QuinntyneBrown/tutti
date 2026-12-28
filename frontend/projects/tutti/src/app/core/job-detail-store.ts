@@ -83,6 +83,8 @@ export interface JobDetail {
 /** What an agent reports about its run (L2-272). A missing field is one it doesn't report. */
 export interface AgentRun {
   agent: string;
+  /** The concrete model resolved for this run (L2-312). */
+  model?: string;
   /** It reports events, not only text. */
   structured?: boolean;
   session?: string;

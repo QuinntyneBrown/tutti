@@ -40,6 +40,7 @@ import {
 import { type AgentRun, JobDetailStore, type JobDetail as JobDetailModel, type JobEvent } from '../../core/job-detail-store';
 import { FactoryStore } from '../../core/factory-store';
 import { JobsStore } from '../../core/jobs-store';
+import { modelTierLabel } from '../../core/model-tiers';
 import { NodeInfoStore } from '../../core/node-info';
 import { PeersStore } from '../../core/peers-store';
 
@@ -124,6 +125,7 @@ export class JobDetail implements OnDestroy {
     const p = this.job()?.draft.priority;
     return p === 'high' || p === 'low' ? p : 'normal';
   });
+  protected readonly modelTier = computed(() => modelTierLabel(this.job()?.draft.modelTier));
   protected readonly running = computed(() => this.job()?.status === 'Running');
   /** L2-027: a job that has not finished can be cancelled, once. */
   protected readonly canCancel = computed(() => {

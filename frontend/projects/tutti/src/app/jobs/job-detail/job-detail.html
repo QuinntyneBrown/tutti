@@ -138,6 +138,9 @@
                 } @else {
                   <div tutti-fact term="Attempt">{{ attempt() }}</div>
                 }
+                @if (modelTier(); as tier) {
+                  <div tutti-fact term="Model tier">{{ tier }}</div>
+                }
                 @if (slept(); as span) {
                   <div tutti-fact term="Computer slept">{{ span }}</div>
                 }
@@ -209,6 +212,9 @@
                   </div>
                 }
                 @if (j.run; as run) {
+                  @if (run.model) {
+                    <div tutti-fact term="Model" mono>{{ run.agent ? run.agent + ' · ' + run.model : run.model }}</div>
+                  }
                   <div tutti-fact term="Session" [mono]="!!run.session">{{ run.session ?? 'Unavailable' }}</div>
                   <div tutti-fact term="Turns">{{ run.turns ?? 'Unavailable' }}</div>
                   <div tutti-fact term="Usage">{{ usage() }}</div>

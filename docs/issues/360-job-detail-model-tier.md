@@ -1,6 +1,6 @@
 # 360 — Show model tier and resolved model on the Job detail page
 
-**Status:** Open · **Type:** Slice · **Journey:** J10 · **Effort:** 0.5 days
+**Status:** Completed · **Type:** Slice · **Journey:** J10 · **Effort:** 0.5 days
 
 ## Goal
 
@@ -10,7 +10,7 @@ Show the requested model tier (e.g., **Deep Work**) and the concrete provider an
 
 - [L2-038](../specs/L2.md#l2-038-job-detail-drawer) — Job detail drawer
 - [L2-272](../specs/L2.md#l2-272-what-the-agent-reports-while-it-works) — What the agent reports while it works
-- To be added (L2-312) — Select a model tier on a job
+- [L2-312](../specs/L2.md#l2-312-select-a-model-tier-on-a-job) — Select a model tier on a job
 
 ## Design
 
@@ -23,14 +23,14 @@ Show the requested model tier (e.g., **Deep Work**) and the concrete provider an
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI)
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI — reuses confirmed Job Detail `tutti-description-list` and `tutti-fact` primitives)
+- [x] 4. HTML mocks match the design (UI)
+- [x] 5. Design system updated (UI — N/A: no new tokens or primitives required; reuses `tutti-fact`)
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 

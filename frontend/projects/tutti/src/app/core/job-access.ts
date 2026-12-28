@@ -1,3 +1,5 @@
+import { modelTierLabel } from './model-tiers';
+
 /** What jobs on this computer may use (L2-288). Only the owner's Settings get a path. */
 export interface JobFolder {
   readonly name: string;
@@ -61,9 +63,18 @@ export interface OfferedAccess {
 export const JOB_ACCESS_URL = '/api/node/access';
 export const OFFERED_ACCESS_URL = '/api/workflows/access';
 
-/** A capability in words: what `folder:`, `sign-in:` and `tools:` ones ask for. */
+/** A capability in words: what `folder:`, `sign-in:`, `tools:` and tier ones ask for. */
 export function capabilityName(capability: string): string {
-  const [kind, name, workflow] = capability.split(':');
+  const parts = capability.split(':');
+  const [kind, name, workflow] = parts;
+  if (kind === 'tier' && parts.length === 2) {
+    const label = modelTierLabel(name);
+    return label ? `the ${label} model tier` : capability;
+  }
+  if (kind === 'agent' && parts.length === 4 && parts[2] === 'tier') {
+    const label = modelTierLabel(parts[3]);
+    return label ? `${name} with the ${label} model tier` : capability;
+  }
   if (kind === 'folder') return `the folder ${name}`;
   if (kind === 'tools') return `the tool server ${name}`;
   if (kind !== 'sign-in') return capability;
