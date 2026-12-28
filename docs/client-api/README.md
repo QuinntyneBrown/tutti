@@ -256,7 +256,7 @@ tc "$TUTTI_URL/api/client/workflows/5a0c7d14-2b9e-4c33-8f61-0d7be2a94c58/runs" \
 { "runId": "b7e2f9a0-61c4-4d0b-a8f5-3c9d1e57ab26", "workflowId": "5a0c7d14-2b9e-4c33-8f61-0d7be2a94c58", "status": "Running", "deduplicated": false }
 ```
 
-The same `Idempotency-Key` and body give the same run for as long as Tutti keeps that run. Another workflow or body with that key is `422`. Add `callback` to be [called when the run ends](#callbacks).
+The same `Idempotency-Key` and body give the same run for as long as Tutti keeps that run. Another workflow or body with that key is `422`. Pass `"modelTier": "frontier"|"deep-work"|"balanced"|"fast"` to override the template's workflow-level default tier for this run. Add `callback` to be [called when the run ends](#callbacks).
 
 ### `GET /api/client/runs/{id}`
 

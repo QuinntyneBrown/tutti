@@ -51,7 +51,7 @@ Only the owner could start a workflow ([L2-285](../../../specs/L2.md#l2-285-clie
 - Clients get routes of their own under `/api/client`. The owner's `/api/workflows` still refuses tokens, so nothing there needs a second check.
 - An answer to a client is built from a few named fields. A field added to a run later is not shown to clients by accident.
 - A workflow that isn't on the list and one that doesn't exist give the same answer.
-- `workflow_run_clients` has one row per run: the client, its name then, the idempotency key and the callback. The row is saved in the transaction that creates the run, so a key can't point to a run that doesn't exist. `(client_id, key)` is unique.
+- `workflow_run_clients` has one row per run: the client, its name then, the idempotency key and the callback. The row is saved in the transaction that creates the run, so a key can't point to a run that doesn't exist. `(client_id, key)` is unique. An optional `modelTier` on `POST /api/client/workflows/{id}/runs` overrides the template's workflow-level `modelTier` for that run while preserving per-card overrides and participating in the idempotency body hash (L2-313 AC3).
 - The callback's secret stays in this computer's database, as for jobs.
 - `RunCallbacks` looks every 2 seconds for runs that are over. `CallbackSender` checks the address, signs and posts for jobs and runs alike.
 - Repeats of a loop belong to the client of the first run. Only the first run calls back.

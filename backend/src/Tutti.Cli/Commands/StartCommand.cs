@@ -37,7 +37,7 @@ public static class WorkflowsCommand
 /// </summary>
 public static class StartCommand
 {
-    private static readonly HashSet<string> Options = ["--param", "--key", "--callback", "--timeout", .. Connection.Global];
+    private static readonly HashSet<string> Options = ["--param", "--tier", "--key", "--callback", "--timeout", .. Connection.Global];
     private static readonly HashSet<string> Flags = ["--wait", "--follow", .. WaitCommand.Flags];
 
     public static async Task<int> RunAsync(IEnumerable<string> args, CliContext context)
@@ -57,6 +57,7 @@ public static class StartCommand
             if (!parameters.TryAdd(name, value)) throw CliFailure.Usage($"--param {name} is given twice.");
         }
         var body = new JsonObject { ["parameters"] = parameters };
+        if (SubmitCommand.Tier(a) is { } tier) body["modelTier"] = tier;
         if (SubmitCommand.Callback(a, context) is { } callback) body["callback"] = callback;
 
         var key = a["--key"] ?? $"tutti-{Guid.NewGuid():N}";

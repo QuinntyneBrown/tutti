@@ -1,6 +1,6 @@
 # 357 — Override model tier when starting a workflow via Client API and tutti start
 
-**Status:** Open · **Type:** Slice · **Journey:** J22 · **Effort:** 0.5 days
+**Status:** Completed · **Type:** Slice · **Journey:** J22 · **Effort:** 0.5 days
 
 ## Goal
 
@@ -10,7 +10,7 @@ Allow client programs calling `POST /api/client/workflows/{id}/runs` and termina
 
 - [L2-285](../specs/L2.md#l2-285-clients-start-saved-workflows) — Clients start saved workflows
 - [L2-084](../specs/L2.md#l2-084-client-api-reference) — Client API reference
-- To be added (L2-313) — Select a model tier on a workflow and its steps
+- [L2-313](../specs/L2.md#l2-313-select-a-model-tier-on-a-workflow-and-its-steps) — Select a model tier on a workflow and its steps
 
 ## Design
 
@@ -21,14 +21,14 @@ Allow client programs calling `POST /api/client/workflows/{id}/runs` and termina
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed — N/A, Client API endpoint, CLI option, and API documentation only
-- [ ] 4. HTML mocks match the design — N/A, no UI changes
-- [ ] 5. Design system updated — N/A, no UI changes
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed — N/A, Client API endpoint, CLI option, and API documentation only
+- [x] 4. HTML mocks match the design — N/A, no UI changes
+- [x] 5. Design system updated — N/A, no UI changes
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 

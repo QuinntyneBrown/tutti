@@ -10,7 +10,7 @@ namespace Tutti.Node.Workflows;
 public sealed record WorkflowRunClient(Guid Id, string Name);
 
 /// <summary>What a client sends to start a workflow, already checked for shape.</summary>
-public sealed record ClientStart(IReadOnlyDictionary<string, string> Parameters, string BodyHash, string? Key = null, string? CallbackUrl = null, string? CallbackSecret = null);
+public sealed record ClientStart(IReadOnlyDictionary<string, string> Parameters, string BodyHash, string? Key = null, string? CallbackUrl = null, string? CallbackSecret = null, string? ModelTier = null);
 
 public sealed record ClientStarted(WorkflowRun Run, bool Replayed);
 
@@ -68,7 +68,8 @@ public sealed class ClientRuns(NodeDatabase database, WorkflowStore store, Workf
         WorkflowRun? replayed = null;
         try
         {
-            var run = service.Start(new WorkflowRequest(Guid.NewGuid(), template.Definition, [.. start.Parameters.Select(Value)], workflowId), new WorkflowOrigin(
+            var definition = start.ModelTier is null ? template.Definition : template.Definition with { ModelTier = start.ModelTier };
+            var run = service.Start(new WorkflowRequest(Guid.NewGuid(), definition, [.. start.Parameters.Select(Value)], workflowId), new WorkflowOrigin(
                 () =>
                 {
                     // The owner may have taken the workflow away since the request signed in (AC7).

@@ -107,7 +107,7 @@ public static class ClientWorkflowEndpoints
         string? code = null;
         if (body.ValueKind != JsonValueKind.Object) return (null, new() { [""] = ["The body must be a JSON object."] }, null);
         foreach (var p in body.EnumerateObject())
-            if (p.Name is not ("parameters" or "callback")) Error(p.Name, "Unknown property.");
+            if (p.Name is not ("parameters" or "callback" or "modelTier")) Error(p.Name, "Unknown property.");
         var parameters = new Dictionary<string, string>();
         if (body.TryGetProperty("parameters", out var given) && given.ValueKind != JsonValueKind.Null)
         {
@@ -117,10 +117,17 @@ public static class ClientWorkflowEndpoints
                     if (p.Value.ValueKind != JsonValueKind.String) Error($"parameters.{p.Name}", "Must be text.");
                     else if (!parameters.TryAdd(p.Name, p.Value.GetString()!)) Error($"parameters.{p.Name}", "Give it once.");
         }
+        string? modelTier = null;
+        if (body.TryGetProperty("modelTier", out var tierEl) && tierEl.ValueKind != JsonValueKind.Null)
+        {
+            if (tierEl.ValueKind == JsonValueKind.String && Agents.ModelTiers.TryParse(tierEl.GetString(), out _))
+                modelTier = tierEl.GetString();
+            else Error("modelTier", $"Must be one of {string.Join(", ", Agents.ModelTiers.Slugs)}.");
+        }
         var callback = JobDraftParser.ParseCallback(body, Error, ref code);
         if (errors.Count > 0) return (null, errors, code);
         var hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes($"{workflow}\n{body.GetRawText()}")));
-        return (new(parameters, hash, key, callback?.Url, callback?.Secret), errors, null);
+        return (new(parameters, hash, key, callback?.Url, callback?.Secret, modelTier), errors, null);
     }
 
     private static IResult Invalid(Dictionary<string, string[]> errors, string? code) =>

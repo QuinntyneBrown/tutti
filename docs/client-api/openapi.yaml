@@ -575,6 +575,7 @@ components:
           type: object
           description: A text for each parameter. Required ones must be given.
           additionalProperties: { type: string }
+        modelTier: { $ref: '#/components/schemas/ModelTier' }
         callback:
           type: object
           additionalProperties: false

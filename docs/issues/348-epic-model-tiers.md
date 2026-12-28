@@ -36,7 +36,7 @@ Every slice is scoped to **0.5 days** for one intermediate developer following t
 
 ### Client API & `tutti` CLI
 - [x] [356 — Pass --tier on tutti submit and document job modelTier](356-cli-submit-model-tier.md) — 0.5 days (depends on 351)
-- [ ] [357 — Override model tier when starting a workflow via Client API and tutti start](357-client-and-cli-start-workflow-tier.md) — 0.5 days (depends on 354)
+- [x] [357 — Override model tier when starting a workflow via Client API and tutti start](357-client-and-cli-start-workflow-tier.md) — 0.5 days (depends on 354)
 
 ### Web UI (desktop & tablet)
 - [ ] [358 — Configure each provider's model tiers in Settings](358-settings-configure-provider-tiers.md) — 0.5 days (depends on 350)

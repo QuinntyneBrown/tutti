@@ -38,6 +38,7 @@ public static class TuttiCli
           tutti workflows                   The saved workflows this token may start, with their parameters
           tutti start <workflow>            Start one, by its ID or title; prints the run's ID
               --param <name>=<value>        A parameter's value; repeat it for each one
+              --tier <tier>                 Override the workflow's default model tier: frontier|deep-work|balanced|fast
               --key, --callback             As for tutti submit
               --wait, --follow              Then wait for the run, or print each step's status too
           tutti wait --run <run ID>         Wait until a run ends, then print it as JSON; so does tutti follow --run
