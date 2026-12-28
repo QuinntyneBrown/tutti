@@ -25,6 +25,24 @@ A node runs jobs by invoking a local agent CLI such as `claude` or `codex`. Befo
 - **`IProcessRunner` / `ProcessRunner`** (`backend/src/Tutti.Node/Adapters/ProcessRunner.cs`) — starts a process with an argument list, streams stdout and stderr lines, and on timeout or cancellation sends SIGTERM (Unix), waits 5 s, then kills the process tree. `IProcessEnvironment` reads environment variables. Tests use `FakeProcessRunner` and `FakeEnvironment`; real-process checks are in the opt-in `Tutti.Integration` project.
 - **`GET /api/node`** — now includes `agents`, the probe result of each profile.
 
+### Switch the local default (L2-028 AC17)
+
+Run `node scripts/switch-provider.mjs [provider]` on the host. The command defaults to Codex. It uses the local owner session on port 7700 and keeps cookies in memory. The node saves priority and labels together. LocalAnnouncement includes NodeCapabilities.All on the next heartbeat. The label records preference even during a usage limit. Only the live agent capability indicates availability. Use the command for subsequent changes because manual priority edits leave the label unchanged.
+
+```mermaid
+sequenceDiagram
+    participant CLI as switch-provider
+    participant Node as Local Tutti
+    participant Peers
+    CLI->>Node: Get session and probe profiles
+    CLI->>Node: Read settings and check availability
+    opt Order or default-provider label changed
+        CLI->>Node: PUT settings with priority and labels only
+    end
+    CLI->>Node: Read back priority and node capabilities
+    Node-->>Peers: Announce capability list on heartbeat
+```
+
 ### Git publication
 
 An owner who starts a workflow with `@github-checkpoints` authorizes publication on the computers accepting the work. The planner requires `git:publish` and `tool:git`. Generated jobs inherit both requirements. An owner can also request `git:publish` on a repository job. A client token, prompt text alone or dependency output cannot enable full access.

@@ -302,6 +302,18 @@ An explicit requirement such as `agent:claude` always takes precedence.
 If a CLI is missing from the node's PATH, set its override to the executable
 path and restart the node. On Windows use a native `.exe`.
 
+To switch this computer to Codex, run `node scripts/switch-provider.mjs` from
+the repository while Tutti is running. To switch again, pass an available
+profile name, for example `node scripts/switch-provider.mjs claude`. Set
+`TUTTI_NODE_PORT` if the local node uses a port other than 7700.
+
+The command checks availability, saves priority and verifies the capabilities
+the node announces to peers. For Codex, `agent:codex` means available and
+`label:default-provider-codex` means preferred. The command manages labels
+starting with `default-provider-` and keeps the other agents in order.
+Use the command for future switches so the label stays current. Changing
+priority in Settings alone leaves the label unchanged.
+
 Set each agent's model and timeout independently in **Settings**. A blank
 model uses the profile default, which defers to the CLI for Codex, Antigravity
 and Copilot unless configured otherwise. For Git publication, use an owner
