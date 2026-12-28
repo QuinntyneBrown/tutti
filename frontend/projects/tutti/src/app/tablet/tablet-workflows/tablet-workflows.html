@@ -58,6 +58,15 @@
       <tutti-inline-message tone="danger">{{ message }}</tutti-inline-message>
     }
     <p>It runs {{ size() }} on your computers.</p>
+    <p class="tablet-workflows__heading">Model tier</p>
+    <tutti-segmented-control
+      tiles
+      ariaLabel="Model tier"
+      [options]="tiers"
+      [value]="selectedTier()"
+      [disabled]="starting()"
+      (valueChange)="chooseTier($event)"
+    />
   </tutti-dialog-text>
   <button tutti-button tuttiDialogFooter data-autofocus [disabled]="starting()" (click)="close()">Not now</button>
   <button tutti-button tuttiDialogFooter variant="primary" [busy]="starting()" (click)="start()">{{ starting() ? 'Starting…' : 'Start' }}</button>
@@ -73,6 +82,18 @@
       (cancel)="close()"
       (changed)="startError.set('')"
       (confirm)="start($event)"
-    />
+    >
+      <div class="tablet-workflows__tier">
+        <p class="tablet-workflows__heading">Model tier</p>
+        <tutti-segmented-control
+          tiles
+          ariaLabel="Model tier"
+          [options]="tiers"
+          [value]="selectedTier()"
+          [disabled]="starting()"
+          (valueChange)="chooseTier($event)"
+        />
+      </div>
+    </app-workflow-parameter-dialog>
   }
 }

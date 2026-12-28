@@ -1,6 +1,6 @@
 # 364 — Select model tier when starting a workflow in tablet mode
 
-**Status:** Open · **Type:** Slice · **Journey:** J28 · **Effort:** 0.5 days
+**Status:** Completed · **Type:** Slice · **Journey:** J28 · **Effort:** 0.5 days
 
 ## Goal
 
@@ -9,7 +9,7 @@ Let the owner select or override a saved workflow's model tier with large touch 
 ## Requirements
 
 - [L2-301](../specs/L2.md#l2-301-workflows-in-tablet-mode) — Workflows in tablet mode
-- To be added (L2-313) — Select a model tier on a workflow and its steps
+- [L2-313](../specs/L2.md#l2-313-select-a-model-tier-on-a-workflow-and-its-steps) — Select a model tier on a workflow and its steps
 
 ## Design
 
@@ -21,14 +21,14 @@ Let the owner select or override a saved workflow's model tier with large touch 
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI)
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI — reuses confirmed Tablet mode `tutti-segmented-control` `tiles` inside confirmation and parameter dialogs)
+- [x] 4. HTML mocks match the design (UI)
+- [x] 5. Design system updated (UI — N/A: no new tokens or primitives required; reuses `segmented--tiles`)
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 

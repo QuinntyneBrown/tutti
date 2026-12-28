@@ -49,7 +49,7 @@ The title comes from `JobMetadataGenerator`, as in the New job dialog. Where the
 
 `tutti-dictate` uses the browser’s speech input. A browser ends a session after each sentence, so the component starts the next one until **Stop**. Some browsers send the audio to a service of their maker. The page says so before the first tap.
 
-A saved workflow starts with an ID that the browser makes. It keeps the ID while the same start is tried again, so a lost answer doesn’t start two runs. A new job has no such ID. The button is off while the job is being sent.
+A saved workflow starts with an ID that the browser makes. It keeps the ID while the same start is tried again, so a lost answer doesn’t start two runs. Both the Start confirmation dialog and the parameter dialog show a touch-friendly **Model tier** tile group (`Default`, `Frontier`, `Deep Work`, `Balanced`, `Fast`, L2-313 AC6) initialized from `template.definition.modelTier` so the owner can override the workflow's default tier for that run without mutating the saved template. A new job has no such ID. The button is off while the job is being sent.
 
 ### Screen and full screen
 
@@ -117,6 +117,7 @@ The scripts are in the `terminal` folder of the node's data and are written only
 | `L2-306` | `L1-033` | On the computer running Tutti the owner shall be able to switch back to the desktop in one tap from any tablet page. Paired tablets retain tablet mode only (L2-304). |
 | `L2-307` | `L1-033`, `L1-023` | On the computer running Tutti the owner shall be able to open a terminal in one tap from any tablet page, with the command that starts Claude already typed. |
 | `L2-312` | `L1-006` | AC7. Tablet New job offers large touch tiles for **Model tier** (`Default`, `Frontier`, `Deep Work`, `Balanced`, `Fast`), sends `modelTier` when chosen, and copies `draft.modelTier` in **Do again**. |
+| `L2-313` | `L1-026` | AC6. Starting a saved workflow in tablet mode offers large touch tiles for **Model tier** in both the Start confirmation and parameter dialogs, overriding `definition.modelTier` for that run without modifying the template. |
 
 ## Diagrams
 

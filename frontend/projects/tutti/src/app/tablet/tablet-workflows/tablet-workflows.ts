@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { Button, Dialog, DialogFooter, DialogText, Icon, InlineMessage, SegmentedControl, Skeleton, TouchCard, type SegmentedValue } from '@tutti/components';
 import { firstValueFrom } from 'rxjs';
 import { Clock } from '../../core/clock';
+import { MODEL_TIER_OPTIONS, isModelTier, type ModelTier } from '../../core/model-tiers';
 import { parameterGroups, type ParameterLaunch } from '../../workflows/parameters';
 import { hasLoop, templatesUrl, type WorkflowRun, type WorkflowTemplate } from '../../workflows/workflow';
 import { named, relativeDay, type TemplateRow } from '../../workflows/workflow-list';
@@ -81,6 +82,8 @@ export class TabletWorkflows {
 
   /** The saved workflow that the owner is about to start. */
   protected readonly chosen = signal<WorkflowTemplate | null>(null);
+  protected readonly tiers = MODEL_TIER_OPTIONS;
+  protected readonly selectedTier = signal<ModelTier | ''>('');
   protected readonly opening = signal('');
   protected readonly starting = signal(false);
   protected readonly problem = signal('');
@@ -114,6 +117,7 @@ export class TabletWorkflows {
       else if (!template.definition.cards.length) this.problem.set(`“${row.name}” has no steps yet. Finish it in the standard view.`);
       else {
         this.startError.set('');
+        this.selectedTier.set(isModelTier(template.definition.modelTier) ? template.definition.modelTier : '');
         this.chosen.set(template);
       }
     } catch {
@@ -121,6 +125,11 @@ export class TabletWorkflows {
     } finally {
       this.opening.set('');
     }
+  }
+
+  protected chooseTier(value: SegmentedValue | null): void {
+    const raw = value == null ? '' : String(value);
+    this.selectedTier.set(isModelTier(raw) ? raw : '');
   }
 
   protected close(): void {
@@ -132,13 +141,15 @@ export class TabletWorkflows {
     if (!template || this.starting()) return;
     this.starting.set(true);
     this.startError.set('');
-    const key = JSON.stringify([template.id, template.revision, launch?.values]);
+    const tier = this.selectedTier();
+    const key = JSON.stringify([template.id, template.revision, tier, launch?.values]);
     if (this.request?.key !== key) this.request = { key, id: crypto.randomUUID() };
+    const definition = { ...template.definition, modelTier: tier || undefined };
     try {
       const run = await firstValueFrom(
         this.http.post<WorkflowRun>('/api/workflows', {
           id: this.request.id,
-          definition: template.definition,
+          definition,
           templateId: template.id,
           ...(launch && { values: launch.values }),
         }),

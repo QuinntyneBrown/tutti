@@ -1,6 +1,6 @@
 # 348 — Epic: Model tiers for jobs and workflows
 
-**Status:** Open · **Type:** Epic · **Journey:** J07 · **Effort:** 8 days
+**Status:** Completed · **Type:** Epic · **Journey:** J07 · **Effort:** 8 days
 
 ## Goal
 
@@ -45,7 +45,7 @@ Every slice is scoped to **0.5 days** for one intermediate developer following t
 - [x] [361 — Select a workflow's default model tier in the Workflow editor](361-workflow-editor-default-tier.md) — 0.5 days (depends on 354)
 - [x] [362 — Override model tier per job card in the Workflow editor](362-workflow-card-tier-override.md) — 0.5 days (depends on 361)
 - [x] [363 — Select model tier in tablet New job](363-tablet-new-job-model-tier.md) — 0.5 days (depends on 351, 352)
-- [ ] [364 — Select model tier when starting a workflow in tablet mode](364-tablet-workflow-start-model-tier.md) — 0.5 days (depends on 354)
+- [x] [364 — Select model tier when starting a workflow in tablet mode](364-tablet-workflow-start-model-tier.md) — 0.5 days (depends on 354)
 
 ## Parallelization guide
 

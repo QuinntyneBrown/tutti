@@ -51,6 +51,7 @@
             }
           </section>
         }
+        <ng-content />
         <details class="workflow-values__preview">
           <summary>Preview prompts</summary>
           @for (prompt of preview().prompts; track $index) {

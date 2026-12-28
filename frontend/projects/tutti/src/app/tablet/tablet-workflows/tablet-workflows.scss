@@ -23,3 +23,12 @@
   gap: var(--space-4);
   justify-items: start;
 }
+
+.tablet-workflows__heading {
+  @include tablet.heading;
+}
+
+.tablet-workflows__tier {
+  display: grid;
+  gap: var(--space-2);
+}

@@ -432,7 +432,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 345 | [Remove job kinds and show target repositories on Jobs](345-job-repositories.md) | Slice | Completed |
 | 346 | [Switch and advertise the default provider](346-switch-provider.md) | Slice | Completed |
 | 347 | [Clear job history from Settings](347-clear-job-history.md) | Slice | Completed |
-| 348 | [Epic: Model tiers for jobs and workflows](348-epic-model-tiers.md) | Epic | Open |
+| 348 | [Epic: Model tiers for jobs and workflows](348-epic-model-tiers.md) | Epic | Completed |
 | 349 | [Define model tiers and built-in provider defaults](349-model-tier-provider-defaults.md) | Slice | Completed |
 | 350 | [Persist per-provider model tiers in Node Settings API](350-node-settings-model-tiers-api.md) | Slice | Completed |
 | 351 | [Accept and store model tier on job drafts](351-job-draft-model-tier.md) | Slice | Completed |
@@ -448,4 +448,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 361 | [Select a workflow's default model tier in the Workflow editor](361-workflow-editor-default-tier.md) | Slice | Completed |
 | 362 | [Override model tier per job card in the Workflow editor](362-workflow-card-tier-override.md) | Slice | Completed |
 | 363 | [Select model tier in tablet New job](363-tablet-new-job-model-tier.md) | Slice | Completed |
-| 364 | [Select model tier when starting a workflow in tablet mode](364-tablet-workflow-start-model-tier.md) | Slice | Open |
+| 364 | [Select model tier when starting a workflow in tablet mode](364-tablet-workflow-start-model-tier.md) | Slice | Completed |
