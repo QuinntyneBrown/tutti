@@ -39,10 +39,11 @@ public sealed class NodeSettingsModelTiersTests
         Assert.Equal("Luna", codex.GetProperty("tiers").GetProperty("fast").GetString());
 
         var agy = Agent(settings, "agy");
-        Assert.Equal("Carbon", agy.GetProperty("tiers").GetProperty("frontier").GetString());
-        Assert.Equal("Neon", agy.GetProperty("tiers").GetProperty("deep-work").GetString());
-        Assert.Equal("Helium", agy.GetProperty("tiers").GetProperty("balanced").GetString());
-        Assert.Equal("Flash-Lite", agy.GetProperty("tiers").GetProperty("fast").GetString());
+        Assert.Equal("gemini-4-carbon", agy.GetProperty("tiers").GetProperty("frontier").GetString());
+        Assert.Equal("gemini-4-neon", agy.GetProperty("tiers").GetProperty("deep-work").GetString());
+        Assert.Equal("gemini-helium", agy.GetProperty("tiers").GetProperty("balanced").GetString());
+        Assert.Equal("gemini-4-hydrogen", agy.GetProperty("tiers").GetProperty("fast").GetString());
+        Assert.Equal("gemini-4-hydrogen", agy.GetProperty("defaultTiers").GetProperty("fast").GetString());
 
         var copilot = Agent(settings, "copilot");
         Assert.Equal(JsonValueKind.Null, copilot.GetProperty("tiers").GetProperty("frontier").ValueKind);

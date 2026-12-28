@@ -69,7 +69,7 @@ public sealed record AgentProfile(string Name, IReadOnlyList<string> ArgumentTem
         null)
     {
         OptionalModel = true,
-        ModelTiers = Agents.ModelTiers.Map("Carbon", "Neon", "Helium", "Flash-Lite"),
+        ModelTiers = Agents.ModelTiers.Map("gemini-4-carbon", "gemini-4-neon", "gemini-helium", "gemini-4-hydrogen"),
     };
 
     public static AgentProfile Copilot { get; } = new(

@@ -131,7 +131,7 @@ public sealed class WorkerModelTierTests
         Assert.Contains("--yolo", codexRun.Arguments);
 
         var agyRun = runner.Runs.Single(r => Path.GetFileNameWithoutExtension(r.Executable).Equals("agy", StringComparison.OrdinalIgnoreCase));
-        Assert.Contains("--model=Flash-Lite", agyRun.Arguments);
+        Assert.Contains("--model=gemini-4-hydrogen", agyRun.Arguments);
         Assert.Contains("--dangerously-skip-permissions", agyRun.Arguments);
     }
 

@@ -6,7 +6,7 @@
 | J02 | Create a factory | Start a new factory on this computer and get a join code | 6.5 | 100% |
 | J03 | Join a factory | Enter a join code; computer finds peers over encrypted multicast and regains readiness after clock correction | 23 | 100% |
 | J04 | Leave a factory or rotate its secret | Remove this computer, or issue a new secret to members | 6.5 | 100% |
-| J05 | Configure this computer | Set name, slots, labels, agent priority, per-provider model tiers and optional agent run timeouts. Switch and advertise the preferred provider by command | 18.5 | 100% |
+| J05 | Configure this computer | Set name, slots, labels, agent priority, per-provider model tiers and optional agent run timeouts. Switch and advertise the preferred provider by command | 19 | 100% |
 | J06 | Consent to accept jobs | Owner allows or pauses agent work on their computer | 2.5 | 100% |
 | J07 | Submit a job | Choose a repository by name, select an optional model tier, set or generate the title, and queue work on this computer only or across the factory. Reuse active duplicates within that scope | 29.5 | 100% |
 | J08 | Run a job on a free computer | A capable peer checks sign-in before claiming work, matches requested model tiers, runs Claude Code, Codex, Antigravity or Copilot with full permissions (no sandboxing) and the tier's resolved model in an isolated workspace, delivers large Codex inputs, handles Windows tool crashes unattended, checks publication access with the user’s Git settings, publishes Git commits from any built-in agent, reports missing Git sign-in, fails explicitly blocked answers and verifies implementation commits. An agent reaches its usage limit overnight: work moves to the next agent or waits for the reset. | 32 | 100% |

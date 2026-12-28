@@ -449,3 +449,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 362 | [Override model tier per job card in the Workflow editor](362-workflow-card-tier-override.md) | Slice | Completed |
 | 363 | [Select model tier in tablet New job](363-tablet-new-job-model-tier.md) | Slice | Completed |
 | 364 | [Select model tier when starting a workflow in tablet mode](364-tablet-workflow-start-model-tier.md) | Slice | Completed |
+| 365 | [Use valid CLI model slugs for Antigravity model tier defaults](365-agy-model-tier-cli-defaults.md) | Slice | Completed |

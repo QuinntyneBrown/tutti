@@ -27,10 +27,10 @@ public class ModelTierDefaultsTests
         Assert.Equal("Terra", AgentProfile.Codex.ResolveModel(ModelTier.Balanced));
         Assert.Equal("Luna", AgentProfile.Codex.ResolveModel(ModelTier.Fast));
 
-        Assert.Equal("Carbon", AgentProfile.Antigravity.ResolveModel(ModelTier.Frontier));
-        Assert.Equal("Neon", AgentProfile.Antigravity.ResolveModel(ModelTier.DeepWork));
-        Assert.Equal("Helium", AgentProfile.Antigravity.ResolveModel(ModelTier.Balanced));
-        Assert.Equal("Flash-Lite", AgentProfile.Antigravity.ResolveModel(ModelTier.Fast));
+        Assert.Equal("gemini-4-carbon", AgentProfile.Antigravity.ResolveModel(ModelTier.Frontier));
+        Assert.Equal("gemini-4-neon", AgentProfile.Antigravity.ResolveModel(ModelTier.DeepWork));
+        Assert.Equal("gemini-helium", AgentProfile.Antigravity.ResolveModel(ModelTier.Balanced));
+        Assert.Equal("gemini-4-hydrogen", AgentProfile.Antigravity.ResolveModel(ModelTier.Fast));
 
         foreach (var tier in ModelTiers.All)
             Assert.Null(AgentProfile.Copilot.ResolveModel(tier));
