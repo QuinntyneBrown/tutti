@@ -1204,6 +1204,23 @@
         "L2-312",
         "L2-313"
       ]
+    },
+    {
+      "id": "job-templates",
+      "kind": "dialog",
+      "title": "Job templates",
+      "opens_from": "factory",
+      "states": [
+        "default",
+        "loading",
+        "empty",
+        "error",
+        "confirm-delete",
+        "upload-error"
+      ],
+      "requirements": [
+        "L2-316"
+      ]
     }
   ]
 }

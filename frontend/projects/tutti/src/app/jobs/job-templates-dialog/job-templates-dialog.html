@@ -1,0 +1,129 @@
+<button tutti-button (click)="load()"><tutti-icon name="file-text" />Templates</button>
+<div [hidden]="!!running()">
+<tutti-dialog heading="Templates" size="lg" [(open)]="open" [busy]="deleting() || submittingRun()">
+  @if (loading()) {
+    <p role="status">Loading templates…</p>
+  } @else if (failed()) {
+    <p class="job-template-item__error" role="alert">Couldn’t load job templates.</p>
+  } @else {
+    @if (files.error() || actionError(); as msg) {
+      <p class="job-template-item__error" role="alert">{{ msg }}</p>
+    }
+    @if (deleted()) {
+      <p role="status">Template deleted</p>
+    }
+    @if (entries().length) {
+      <tutti-text-field
+        search
+        ariaLabel="Search templates"
+        placeholder="Search templates"
+        [(value)]="search"
+      />
+    }
+    @for (item of filtered(); track item.id) {
+      <article class="job-template-item">
+        <div class="job-template-item__head">
+          <strong>{{ item.title }}</strong>
+          <div class="job-template-item__actions">
+            <button
+              tutti-button
+              size="sm"
+              variant="primary"
+              [busy]="workingId() === item.id || submittingRun()"
+              [disabled]="!!workingId() || deleting() || submittingRun()"
+              (click)="quickRun(item)"
+            >
+              Run
+            </button>
+            <button
+              tutti-button
+              size="sm"
+              [disabled]="!!workingId() || deleting()"
+              (click)="openDraft(item)"
+            >
+              Open
+            </button>
+            <button
+              tutti-button
+              size="sm"
+              [disabled]="!!files.active() || deleting()"
+              (click)="files.download(item.id)"
+            >
+              Download
+            </button>
+            <button
+              tutti-button
+              size="sm"
+              [attr.data-delete]="item.id"
+              [disabled]="deleting() || confirming() === item.id"
+              (click)="confirm(item.id)"
+            >
+              Delete
+            </button>
+          </div>
+        </div>
+        <p class="job-template-item__meta">{{ meta(item) }}</p>
+        @if (confirming() === item.id) {
+          <p role="status">Delete “{{ item.title }}”? Existing jobs stay.</p>
+          @if (deleteError()) {
+            <p class="job-template-item__error" role="alert">{{ deleteError() }}</p>
+          }
+          <div class="job-template-item__actions">
+            <button tutti-button data-keep [disabled]="deleting()" (click)="confirm('')">
+              Keep template
+            </button>
+            <button tutti-button variant="danger" [busy]="deleting()" (click)="remove(item)">
+              {{ deleting() ? 'Deleting…' : 'Delete template' }}
+            </button>
+          </div>
+        }
+      </article>
+    } @empty {
+      @if (entries().length) {
+        <p role="status">No templates match “{{ search() }}”.</p>
+      } @else {
+        <p>No job templates yet. Save one from New job or upload a .job.json file.</p>
+      }
+    }
+  }
+  <input
+    #fileInput
+    type="file"
+    accept=".json,application/json"
+    aria-label="Upload job template JSON file"
+    tabindex="-1"
+    class="visually-hidden"
+    (change)="upload(fileInput)"
+  />
+  <button
+    tutti-button
+    tuttiDialogFooter
+    [disabled]="loading() || deleting() || !!files.active()"
+    (click)="fileInput.click()"
+  >
+    <tutti-icon name="upload" />Upload .job.json
+  </button>
+  <button
+    tutti-button
+    data-refresh
+    tuttiDialogFooter
+    [disabled]="loading() || deleting()"
+    (click)="load()"
+  >
+    <tutti-icon name="refresh-cw" />{{ failed() ? 'Try again' : 'Refresh' }}
+  </button>
+</tutti-dialog>
+</div>
+@if (running(); as template) {
+  <app-workflow-parameter-dialog
+    kind="job"
+    [open]="true"
+    [busy]="submittingRun()"
+    [error]="runError()"
+    [cards]="virtualCard()"
+    [groups]="groups()"
+    (cancel)="running.set(null)"
+    (changed)="runError.set('')"
+    (confirm)="submitRun(template, $event)"
+  />
+}

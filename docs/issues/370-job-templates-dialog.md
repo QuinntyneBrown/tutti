@@ -1,6 +1,6 @@
 # 370 — Browse, open, upload, download and delete job templates from Jobs
 
-**Status:** Open · **Type:** Slice · **Journey:** J07 · **Effort:** 1.5 days
+**Status:** Completed · **Type:** Slice · **Journey:** J07 · **Effort:** 1.5 days
 
 Epic [366 — Create, run and schedule templated jobs](366-epic-templated-jobs.md)
 
@@ -14,22 +14,22 @@ From the Jobs panel beside Schedules, the owner can open a Templates dialog to s
 
 ## Design
 
-- Magic Patterns — to be confirmed
-- HTML mocks — to be added under `docs/mocks/dialogs/job-templates/`
+- [Magic Patterns · Templated jobs](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=aA7KCcCaJvM79r98GbT9Js)
+- HTML mocks — [default](../mocks/dialogs/job-templates/default.html), [loading](../mocks/dialogs/job-templates/loading.html), [empty](../mocks/dialogs/job-templates/empty.html), [error](../mocks/dialogs/job-templates/error.html), [confirm-delete](../mocks/dialogs/job-templates/confirm-delete.html), [upload-error](../mocks/dialogs/job-templates/upload-error.html)
 - Detailed design — [Job templates](../detailed-designs/jobs/job-templates/README.md)
 
 ## Definition of done
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI)
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI)
+- [x] 4. HTML mocks match the design (UI)
+- [x] 5. Design system updated (UI) — N/A, reused existing design tokens and library dialog/form components
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 

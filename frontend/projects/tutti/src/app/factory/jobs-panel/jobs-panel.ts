@@ -1,3 +1,4 @@
+import { JobTemplatesDialog } from '../../jobs/job-templates-dialog/job-templates-dialog';
 import { SchedulesDialog } from '../../scheduling/schedules-dialog/schedules-dialog';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -70,7 +71,7 @@ function byBoard(a: JobSummary, b: JobSummary): number {
  */
 @Component({
   selector: 'app-jobs-panel',
-  imports: [SchedulesDialog, Panel, StatusTabs, TextField, Select, JobList, EmptyState, Skeleton, Button, Icon],
+  imports: [JobTemplatesDialog, SchedulesDialog, Panel, StatusTabs, TextField, Select, JobList, EmptyState, Skeleton, Button, Icon],
   templateUrl: './jobs-panel.html',
   styleUrl: './jobs-panel.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

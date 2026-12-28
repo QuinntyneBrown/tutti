@@ -18,6 +18,7 @@
         <tutti-select size="sm" [options]="senderOptions()" [(value)]="sender" />
       </label>
     }
+    <app-job-templates-dialog />
     <app-schedules-dialog />
     <span class="job-filters__count" role="status">
       @if (jobs.state() === 'ready') {

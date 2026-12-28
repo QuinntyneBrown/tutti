@@ -1,0 +1,32 @@
+.job-template-item {
+  border-top: 1px solid var(--color-border-subtle);
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+}
+
+.job-template-item__head {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: space-between;
+}
+
+.job-template-item__meta {
+  color: var(--color-fg-muted);
+  font: var(--text-caption);
+  margin: 0;
+}
+
+.job-template-item__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.job-template-item__error {
+  color: var(--color-danger-fg);
+  font: var(--text-body-sm);
+  margin: 0;
+}
