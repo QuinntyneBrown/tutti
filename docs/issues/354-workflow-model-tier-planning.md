@@ -1,6 +1,6 @@
 # 354 — Support model tier on workflows, step cards and nested workflows
 
-**Status:** Open · **Type:** Slice · **Journey:** J24 · **Effort:** 0.5 days
+**Status:** Completed · **Type:** Slice · **Journey:** J24 · **Effort:** 0.5 days
 
 ## Goal
 
@@ -11,7 +11,7 @@ Allow a workflow definition to specify a default `modelTier` and allow individua
 - [L2-090](../specs/L2.md#l2-090-visual-workflows) — Visual workflows
 - [L2-108](../specs/L2.md#l2-108-check-workflow-readiness-before-dispatch) — Check workflow readiness before dispatch
 - [L2-261](../specs/L2.md#l2-261-nested-workflows) — Nested workflows
-- To be added (L2-313) — Select a model tier on a workflow and its steps
+- [L2-313](../specs/L2.md#l2-313-select-a-model-tier-on-a-workflow-and-its-steps) — Select a model tier on a workflow and its steps
 
 ## Design
 
@@ -22,14 +22,14 @@ Allow a workflow definition to specify a default `modelTier` and allow individua
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed — N/A, backend workflow model, planning, and readiness preview only
-- [ ] 4. HTML mocks match the design — N/A, no UI changes
-- [ ] 5. Design system updated — N/A, no UI changes
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed — N/A, backend workflow model, planning, and readiness preview only
+- [x] 4. HTML mocks match the design — N/A, no UI changes
+- [x] 5. Design system updated — N/A, no UI changes
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 

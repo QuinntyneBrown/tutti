@@ -31,7 +31,7 @@ Every slice is scoped to **0.5 days** for one intermediate developer following t
 - [x] [353 — Launch and resume agents with the tier's resolved model](353-worker-resolve-model-tier.md) — 0.5 days (depends on 350, 351, 352)
 
 ### Workflows backend
-- [ ] [354 — Support model tier on workflows, step cards and nested workflows](354-workflow-model-tier-planning.md) — 0.5 days (depends on 351, 352)
+- [x] [354 — Support model tier on workflows, step cards and nested workflows](354-workflow-model-tier-planning.md) — 0.5 days (depends on 351, 352)
 - [ ] [355 — Preserve model tier across templates, files, schedules, tasks and recovery](355-workflow-model-tier-persistence.md) — 0.5 days (depends on 354)
 
 ### Client API & `tutti` CLI

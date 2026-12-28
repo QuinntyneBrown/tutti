@@ -438,7 +438,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 351 | [Accept and store model tier on job drafts](351-job-draft-model-tier.md) | Slice | Completed |
 | 352 | [Advertise supported model tiers and match eligible computers](352-model-tier-capabilities-and-eligibility.md) | Slice | Completed |
 | 353 | [Launch and resume agents with the tier's resolved model](353-worker-resolve-model-tier.md) | Slice | Completed |
-| 354 | [Support model tier on workflows, step cards and nested workflows](354-workflow-model-tier-planning.md) | Slice | Open |
+| 354 | [Support model tier on workflows, step cards and nested workflows](354-workflow-model-tier-planning.md) | Slice | Completed |
 | 355 | [Preserve model tier across templates, files, schedules, tasks and recovery](355-workflow-model-tier-persistence.md) | Slice | Open |
 | 356 | [Pass --tier on tutti submit and document job modelTier](356-cli-submit-model-tier.md) | Slice | Open |
 | 357 | [Override model tier when starting a workflow via Client API and tutti start](357-client-and-cli-start-workflow-tier.md) | Slice | Open |

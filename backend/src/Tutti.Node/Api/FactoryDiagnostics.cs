@@ -119,16 +119,16 @@ public sealed class FactoryDiagnostics(CurrentFactory factory, CurrentNode node,
         var localMachines = Computers([]);
         var collected = new List<(int Id, string Title, int[] After, JobDraft Draft, bool LocalOnly)>();
 
-        void Flatten(Workflows.WorkflowDefinition current, bool parentLocal, string? parentAgent, string prefix, int[] inheritedAfter)
+        void Flatten(Workflows.WorkflowDefinition current, bool parentLocal, string? parentAgent, string? parentTier, string prefix, int[] inheritedAfter)
         {
-            var effective = current.Effective(parentLocal, parentAgent);
+            var effective = current.Effective(parentLocal, parentAgent, parentModelTier: parentTier);
             foreach (var step in effective.Plan())
             {
                 var after = step.Card.After.Length > 0 ? step.Card.After : inheritedAfter;
                 var label = string.IsNullOrEmpty(prefix) ? step.Card.Title : $"{prefix} · {step.Card.Title}";
                 if (step.Card.Kind == "workflow")
                 {
-                    Flatten(step.Card.Workflow!, effective.LocalOnly, effective.RequiredAgent, label, after);
+                    Flatten(step.Card.Workflow!, effective.LocalOnly, effective.RequiredAgent, effective.ModelTier, label, after);
                     continue;
                 }
                 if (step.Draft is null) continue;
@@ -136,7 +136,7 @@ public sealed class FactoryDiagnostics(CurrentFactory factory, CurrentNode node,
             }
         }
 
-        Flatten(definition, definition.LocalOnly, definition.RequiredAgent, "", []);
+        Flatten(definition, definition.LocalOnly, definition.RequiredAgent, definition.ModelTier, "", []);
 
         var cards = collected.Select(item =>
         {
