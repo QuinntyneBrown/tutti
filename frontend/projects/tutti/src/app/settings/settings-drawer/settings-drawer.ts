@@ -35,13 +35,12 @@ import {
   TagInput,
   TextField,
   ToastService,
-  ToggleTags,
   type SegmentedValue,
 } from '@tutti/components';
 import { FactoryStore } from '../../core/factory-store';
 import { InstallStore } from '../../core/install-app';
 import { JobMetadataGenerator } from '../../core/job-metadata-generator';
-import { JOB_KINDS, clockTime, resumeTime } from '../../core/job-view';
+import { clockTime, resumeTime } from '../../core/job-view';
 import { JobsStore } from '../../core/jobs-store';
 import { NodeInfoStore, type AgentStatus } from '../../core/node-info';
 import { settingsFieldOf, type NodeSettings, type SettingsField } from '../../core/node-settings';
@@ -85,7 +84,7 @@ const NOT_INSTALLED: Record<string, string> = {
 
 /**
  * This computer's settings (L2-040, MP SettingsDrawer) at /settings over the factory page:
- * name, accepting (with consent, L2-049), slots, kinds, labels and agent profiles, saved with
+ * name, accepting (with consent, L2-049), slots, labels and agent profiles, saved with
  * PUT /api/node/settings; the factory's name, members, join code, Rotate secret and Leave.
  * Accepting applies at once; everything else waits for Save. A failed save keeps the edits.
  */
@@ -99,7 +98,6 @@ const NOT_INSTALLED: Record<string, string> = {
     TextField,
     SettingRow,
     SegmentedControl,
-    ToggleTags,
     TagInput,
     AgentCheck,
     CdkDrag,
@@ -135,18 +133,15 @@ export class SettingsDrawer {
   protected readonly store = inject(FactoryStore);
   protected readonly install = inject(InstallStore);
 
-  protected readonly kindOptions = [...JOB_KINDS];
   protected readonly slotOptions = [1, 2, 3, 4, 5, 6, 7, 8];
 
   private readonly metadata = inject(JobMetadataGenerator);
   protected readonly githubOwner = signal(this.repositories.owner());
   protected readonly manualTitle = signal(this.metadata.manualTitle());
-  protected readonly manualKind = signal(this.metadata.manualKind());
 
   protected readonly name = signal('');
   protected readonly accepting = signal(false);
   protected readonly slots = signal(1);
-  protected readonly kinds = signal<readonly string[]>([...JOB_KINDS]);
   protected readonly labels = signal<readonly string[]>([]);
   protected readonly agents = signal<AgentForm[]>([]);
 
@@ -350,7 +345,6 @@ export class SettingsDrawer {
     const body = {
       name,
       slots: this.slots(),
-      kinds: [...this.kinds()],
       labels: [...this.labels()],
       agents,
       agentPriority: agents.map((a) => a.name),
@@ -362,7 +356,6 @@ export class SettingsDrawer {
         this.busy.set(false);
         this.repositories.save(owner);
         if (this.manualTitle() !== this.metadata.manualTitle()) this.metadata.setManual('title', this.manualTitle());
-        if (this.manualKind() !== this.metadata.manualKind()) this.metadata.setManual('kind', this.manualKind());
         this.toasts.show({ tone: 'success', title: 'Settings saved' });
         this.node.load();
         void this.router.navigate(['/jobs']);
@@ -446,7 +439,6 @@ export class SettingsDrawer {
     this.name.set(settings.name || this.node.node()?.name || '');
     this.accepting.set(settings.accepting);
     this.slots.set(settings.slots);
-    this.kinds.set(this.kindOptions.filter((k) => settings.kinds.includes(k)));
     this.labels.set([...settings.labels]);
     this.power = { stayAwake: settings.stayAwake ?? true, stayAwakeAbove: settings.stayAwakeAbove ?? 30 };
     this.stayAwake.set(this.power.stayAwake);

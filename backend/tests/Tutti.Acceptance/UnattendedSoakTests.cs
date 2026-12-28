@@ -132,11 +132,11 @@ public sealed class UnattendedSoakTests(ITestOutputHelper log) : IAsyncDisposabl
         {
             if (!include(n)) continue;
             var after = n > Lanes && include(n - Lanes) ? new JsonArray(n - Lanes) : [];
-            cards.Add(Card(n, "review", $"Step {n}.", after));
+            cards.Add(Card(n, $"Step {n}.", after));
         }
         if (planner)
         {
-            var card = Card(Lanes * Length + 1, "design",
+            var card = Card(Lanes * Length + 1,
                 "@issue-graph\n@quality-gate\nRead issues.\n@review-issue\nCheck behavior.\n@verify-integration\nRun clean tests.\n@each-issue\nShip one change.", []);
             card["generation"] = "auto";
             card["repository"] = new JsonObject { ["url"] = Repository, ["ref"] = "main" };
@@ -145,9 +145,9 @@ public sealed class UnattendedSoakTests(ITestOutputHelper log) : IAsyncDisposabl
         return new JsonObject { ["title"] = "Night", ["requiredAgent"] = "codex", ["cards"] = cards };
     }
 
-    private static JsonObject Card(int id, string kind, string prompt, JsonArray after) => new()
+    private static JsonObject Card(int id, string prompt, JsonArray after) => new()
     {
-        ["id"] = id, ["title"] = $"Job {id}", ["kind"] = kind, ["prompt"] = prompt, ["x"] = id * 20, ["y"] = 44, ["after"] = after,
+        ["id"] = id, ["title"] = $"Job {id}", ["prompt"] = prompt, ["x"] = id * 20, ["y"] = 44, ["after"] = after,
     };
 
     private async Task<Guid> RunAsync(JsonObject definition)
@@ -354,7 +354,7 @@ public sealed class UnattendedSoakTests(ITestOutputHelper log) : IAsyncDisposabl
             {
                 tasks = Enumerable.Range(1, Issues).Select(i => new
                 {
-                    id = i, after = i > 4 ? new[] { i - 4 } : [], title = $"Issue {i}", kind = "implement", prompt = $"Build {i}.",
+                    id = i, after = i > 4 ? new[] { i - 4 } : [], title = $"Issue {i}", prompt = $"Build {i}.",
                 }),
             },
             "work" => new { commit = head, summary = "Did what the issue says.", checks = "npm test passed 12 cases", change = Publish() },

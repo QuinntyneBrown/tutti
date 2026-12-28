@@ -14,7 +14,7 @@ class WorkflowCard {
  +X: int
  +Y: int
  +Title: string
- +Kind: string
+ +Kind?: pause | workflow
  +Prompt: string
  +After: int[]
  +PushBranch: bool

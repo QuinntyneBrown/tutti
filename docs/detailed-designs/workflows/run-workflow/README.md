@@ -8,9 +8,9 @@ A workflow describes work as a set of job cards. An arrow from one card to anoth
 
 **Editor.** The factory bar opens the member route `/workflows`. The owner starts at `/workflows/new` with one job. WorkflowPage holds draft signals and the selected card. WorkflowCanvas draws cards and directed SVG paths on a scrollable grid. Pointer capture keeps movement continuous. A port starts a link, and choosing a target completes it. The Runs after checkboxes edit the same graph. Arrows move a focused card. Arrange groups jobs by dependency depth. Selection and positions never change execution order. The inspector stacks below the canvas on narrow screens.
 
-**Automatic fields.** JobMetadataGenerator reads the existing manual preferences. On Run workflow the page validates the visible fields and locks edits. A single local Prompt API request summarizes the set of prompts and returns only requested metadata. The schema constrains the kinds. An unavailable model, failure, timeout or invalid field falls back to an excerpt or local classification. The page identifies the source. The job prompts themselves remain unchanged.
+**Automatic fields.** JobMetadataGenerator reads the existing manual preferences. On Run workflow the page validates the visible fields and locks edits. A single local Prompt API request summarizes the set of prompts and returns only requested metadata. An unavailable model, failure, timeout or invalid field falls back to an excerpt or local classification. The page identifies the source. The job prompts themselves remain unchanged.
 
-**Submission.** The owner posts a request ID and definition to `/api/workflows`. WorkflowEndpoints uses RequireOwner, the existing CSRF check and a 1 MiB limit. WorkflowService validates the complete graph before dispatch. IDs are positive and unique. Every predecessor exists. A topological sort rejects cycles. The job draft parser checks each title, kind, prompt and optional repository. Errors leave the draft in place. An identical request ID recovers the run. Reusing it for a different graph returns a conflict.
+**Submission.** The owner posts a request ID and definition to `/api/workflows`. WorkflowEndpoints uses RequireOwner, the existing CSRF check and a 1 MiB limit. WorkflowService validates the complete graph before dispatch. IDs are positive and unique. Every predecessor exists. A topological sort rejects cycles. The job draft parser checks each title, prompt and optional repository. Errors leave the draft in place. An identical request ID recovers the run. Reusing it for a different graph returns a conflict.
 
 **Durability.** WorkflowService allocates distinct job IDs and maps each predecessor to its job ID. Each job has its own deduplication key. LocalLedger issues consecutive sequence numbers and LedgerStore saves the workflow record, job events and projections in the same SQLite transaction. Only committed jobs reach workers and peers. The normal dependency reducer handles blocking, success and cancellation. The originating node retains the graph. Leaving the factory clears it with the ledger.
 
@@ -167,7 +167,7 @@ The test found five faults that the separate tests had missed:
 | --- | --- |
 | `id`, `workflowId`, `title`, `createdAt` | The run and the workflow it came from |
 | `status`, `finished` | The run's status, and whether it is over. A failed branch shows as `Failed` while other steps still run |
-| `steps` | Each step's number, title, kind and status |
+| `steps` | Each step's number, title and status |
 | `callback` | Its address and whether it was sent |
 
 ## Diagrams

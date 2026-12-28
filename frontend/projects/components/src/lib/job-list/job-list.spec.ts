@@ -4,16 +4,16 @@ import { JobList, JobRow } from './job-list';
 
 const JOBS: JobRow[] = [
   {
-    id: 'a1', kind: 'test', title: 'Acceptance tests for CSV invoice export', priority: 'normal', source: 'ledger-api@main',
+    id: 'a1', title: 'Acceptance tests for CSV invoice export', priority: 'normal', source: 'harbourlabs/ledger-api@main',
     note: 'Waits for: Implement CSV invoice export endpoint', computer: null, status: 'Blocked', hasDependencies: true,
     time: 'blocked', timeTone: 'quiet',
   },
   {
-    id: 'b2', kind: 'implement', title: 'Add rate limiting to /api/payments', priority: 'high', source: 'ledger-api@main',
+    id: 'b2', title: 'Add rate limiting to /api/payments', priority: 'high', source: 'harbourlabs/ledger-api@main',
     computer: "Ada's MacBook Pro", status: 'Running', time: '4:12',
   },
   {
-    id: 'c3', kind: 'test', title: 'Fix flaky test', priority: 'low', source: 'ledger-api@main', note: 'exit code 1',
+    id: 'c3', title: 'Fix flaky test', priority: 'low', source: 'harbourlabs/ledger-api@main', note: 'exit code 1',
     noteTone: 'failed', computer: "Kofi's ThinkPad", status: 'Failed', time: '13:58', timeTone: 'failed',
   },
 ];
@@ -41,7 +41,7 @@ describe('JobList', () => {
     await fixture.whenStable();
     const [cli, web, ui] = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.job-list__sub')] as HTMLElement[];
 
-    expect(cli.textContent?.replace(/\s+/g, ' ').trim()).toBe('From Invoice bot · ledger-api@main');
+    expect(cli.textContent?.replace(/\s+/g, ' ').trim()).toBe('From Invoice bot · harbourlabs/ledger-api@main');
     expect(cli.querySelector('.job-list__sender-icon svg')).toBeTruthy();
     expect(cli.querySelector('.job-list__sender-icon')?.getAttribute('data-icon')).toBe('terminal');
     expect(cli.querySelector('.job-list__sender .visually-hidden')?.textContent).toBe('From ');
@@ -101,27 +101,26 @@ describe('JobList', () => {
     const { root, items } = await render();
     const heads = root.querySelector('.job-list__columns')!;
     expect(heads.getAttribute('aria-hidden')).toBe('true');
-    expect([...heads.children].map((c) => c.textContent?.trim())).toEqual(['Kind', 'Job', 'Computer', 'Status', 'Time']);
-    expect(heads.children[3].getAttribute('title')).toBe('Blocked · Queued · Running · Done');
+    expect([...heads.children].map((c) => c.textContent?.trim())).toEqual(['Job', 'Computer', 'Status', 'Time']);
+    expect(heads.children[2].getAttribute('title')).toBe('Blocked · Queued · Running · Done');
     expect(root.querySelector('ul.job-list')?.getAttribute('aria-label')).toBe('Jobs');
     expect(items.length).toBe(3);
   });
 
-  it('shows kind, title, priority, source and note, computer, status track and time in one row button', async () => {
+  it('shows title, priority, source and note, computer, status track and time in one row button', async () => {
     const { items } = await render();
     const [blocked, running, failed] = items;
     const row = running.querySelector('button.job-list__row') as HTMLButtonElement;
     expect(row.type).toBe('button');
-    expect(row.querySelector('tutti-kind-tag')?.textContent?.trim()).toBe('implement');
     expect(row.querySelector('.job-list__title')?.textContent?.trim()).toBe('Add rate limiting to /api/payments');
     expect(row.querySelector('tutti-priority-tag')?.classList).toContain('priority-tag--high');
-    expect(row.querySelector('.job-list__sub')?.textContent?.trim()).toBe('ledger-api@main');
+    expect(row.querySelector('.job-list__sub')?.textContent?.trim()).toBe('harbourlabs/ledger-api@main');
     expect(row.querySelector('.job-list__computer bdi')?.textContent).toBe("Ada's MacBook Pro");
     expect(row.querySelector('.job-list__track tutti-status-track')?.getAttribute('aria-label')).toBe('Status: Running');
     expect(row.querySelector('.job-list__time')?.textContent?.trim()).toBe('4:12');
 
     expect(blocked.querySelector('.job-list__sub')?.textContent?.trim()).toBe(
-      'ledger-api@main · Waits for: Implement CSV invoice export endpoint',
+      'harbourlabs/ledger-api@main · Waits for: Implement CSV invoice export endpoint',
     );
     const none = blocked.querySelector('.job-list__computer')!;
     expect(none.classList).toContain('job-list__computer--none');

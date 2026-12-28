@@ -22,7 +22,7 @@ public sealed partial class WorkflowTests
 
     private static JsonObject Card(int id, params int[] after) => new()
     {
-        ["id"] = id, ["title"] = $"Job {id}", ["kind"] = "review", ["prompt"] = "Review the changes",
+        ["id"] = id, ["title"] = $"Job {id}", ["prompt"] = "Review the changes",
         ["x"] = id * 20, ["y"] = 44, ["after"] = new JsonArray(after.Select(i => (JsonNode)i).ToArray()),
     };
 

@@ -24,7 +24,6 @@ public sealed record NodeSettings(
     string Name,
     bool Accepting,
     int Slots,
-    IReadOnlyList<JobKind> Kinds,
     IReadOnlyList<string> Labels,
     IReadOnlyList<AgentSettings> Agents,
     DateTimeOffset? ConsentedAt = null,
@@ -47,7 +46,6 @@ public sealed record NodeSettings(
     public const int MaxLabels = 16;
     public const int MaxModel = 128;
 
-    public bool AcceptsKind(JobKind kind) => Kinds.Contains(kind);
 
     public AgentSettings? AgentOf(string name) => Agents.FirstOrDefault(a => a.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
 }
@@ -70,7 +68,7 @@ public static partial class NodeSettingsParser
     [GeneratedRegex("^[a-z0-9][a-z0-9._-]{0,57}$")]
     public static partial Regex LabelPattern();
 
-    private static readonly HashSet<string> Known = ["name", "accepting", "slots", "kinds", "labels", "agents", "agentPriority", "retentionDays", "stayAwake", "stayAwakeAbove"];
+    private static readonly HashSet<string> Known = ["name", "accepting", "slots", "labels", "agents", "agentPriority", "retentionDays", "stayAwake", "stayAwakeAbove"];
 
     public static (NodeSettings? Settings, Dictionary<string, string[]> Errors) Parse(JsonElement root, NodeSettings current, IReadOnlyList<string> agentNames)
     {
@@ -125,18 +123,6 @@ public static partial class NodeSettingsParser
                 Error("stayAwakeAbove", $"Must be a whole number from {NodeSettings.MinStayAwakeAbove} to {NodeSettings.MaxStayAwakeAbove}.");
         }
 
-        var kinds = current.Kinds;
-        if (Present(root, "kinds", out var k))
-        {
-            var parsed = Items(k, "kinds", Enum.GetValues<JobKind>().Length, Error, (e, field) =>
-            {
-                if (e.ValueKind == JsonValueKind.String && Enum.TryParse<JobKind>(e.GetString(), ignoreCase: true, out var kind)
-                    && !int.TryParse(e.GetString(), out _)) return (JobKind?)kind;
-                Error(field, "Unknown job kind.");
-                return null;
-            });
-            if (parsed is not null) kinds = Enum.GetValues<JobKind>().Where(v => parsed.Contains(v)).ToList();
-        }
 
         var labels = current.Labels;
         if (Present(root, "labels", out var l))
@@ -171,7 +157,7 @@ public static partial class NodeSettingsParser
         }
 
         if (errors.Count > 0) return (null, errors);
-        return (new NodeSettings(name, accepting, slots, kinds, labels, priority.Select(n => agents[n]).ToList(), current.ConsentedAt, retention)
+        return (new NodeSettings(name, accepting, slots, labels, priority.Select(n => agents[n]).ToList(), current.ConsentedAt, retention)
         {
             StayAwake = stayAwake, StayAwakeAbove = stayAwakeAbove,
         }, errors);
@@ -243,7 +229,7 @@ public static partial class NodeSettingsParser
 
 /// <summary>
 /// This node's settings (L2-024, L2-040), kept in the node database; the name is the node identity's name.
-/// A node starts with <c>Tutti:Worker:Slots</c> slots (default 1), every kind, no labels and no agent overrides.
+/// A node starts with <c>Tutti:Worker:Slots</c> slots (default 1), no labels and no agent overrides.
 /// Until the owner chooses, accepting is on only while the node is on its own, running its own jobs (L2-010 AC3):
 /// a member of a factory takes no work until the owner turns accepting on (L2-049 AC1). The first time they
 /// do, the time of their consent is recorded.
@@ -273,7 +259,7 @@ public sealed class NodeSettingsStore(
             // Ignore removed profiles and append new ones in default order.
             var priority = stored.AgentPriority?.Intersect(names).Union(names) ?? names;
             return new NodeSettings(current.Identity?.Name ?? Environment.MachineName, stored.Accepting ?? factory.Membership is null,
-                stored.Slots, stored.Kinds, stored.Labels,
+                stored.Slots, stored.Labels,
                 priority.Select(name => EffectiveAgent(name, stored.Agents.FirstOrDefault(a => a.Name == name))).ToList(),
                 stored.ConsentedAt, stored.RetentionDays ?? NodeSettings.DefaultRetentionDays)
             {
@@ -328,7 +314,7 @@ public sealed class NodeSettingsStore(
                 })
                 .Where(a => a.DefaultModel is not null || a.TimeoutSeconds is not null || a.TimeoutOff || a.StallMinutes is not null || a.ToolStallMinutes is not null)
                 .ToList();
-            var stored = new Stored(accepting, settings.Slots, settings.Kinds, settings.Labels,
+            var stored = new Stored(accepting, settings.Slots, settings.Labels,
                 storedAgents, consentedAt,
                 settings.RetentionDays == NodeSettings.DefaultRetentionDays ? null : settings.RetentionDays,
                 settings.Agents.Select(a => a.Name).ToList(), settings.StayAwake ? null : false,
@@ -366,7 +352,7 @@ public sealed class NodeSettingsStore(
         {
             if (_stored is not null) return _stored;
             var defaults = new Stored(null, Math.Clamp(configuration.GetSection(WorkerOptions.Section).Get<WorkerOptions>()?.Slots ?? 1, NodeSettings.MinSlots, NodeSettings.MaxSlots),
-                Enum.GetValues<JobKind>(), [], [], null);
+                [], [], null);
             if (current.Identity is null) return defaults; // storage is not ready (or unavailable): defaults, not cached
             using var connection = database.Open();
             var body = NodeDatabase.Scalar(connection, "SELECT body FROM node_settings WHERE singleton = 1;") as string;
@@ -379,7 +365,7 @@ public sealed class NodeSettingsStore(
         int? StallMinutes = null, int? ToolStallMinutes = null);
 
     /// <summary>What is saved. <see cref="Accepting"/> is null until the owner chooses.</summary>
-    private sealed record Stored(bool? Accepting, int Slots, IReadOnlyList<JobKind> Kinds, IReadOnlyList<string> Labels,
+    private sealed record Stored(bool? Accepting, int Slots, IReadOnlyList<string> Labels,
         IReadOnlyList<StoredAgent> Agents, DateTimeOffset? ConsentedAt = null, int? RetentionDays = null,
         IReadOnlyList<string>? AgentPriority = null, bool? StayAwake = null, int? StayAwakeAbove = null);
 }

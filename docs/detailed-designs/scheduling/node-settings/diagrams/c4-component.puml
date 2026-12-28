@@ -9,7 +9,7 @@ Container_Boundary(node, "Tutti.Node") {
   Component(parser, "NodeSettingsParser", "Static", "Strict validation, partial update")
   Component(store, "NodeSettingsStore", "Service", "Current settings, Save, Changed")
   Component(caps, "NodeCapabilities", "Service", "os, agent, tool, label")
-  Component(worker, "JobWorker", "BackgroundService", "Accepting, slots, kinds")
+  Component(worker, "JobWorker", "BackgroundService", "Accepting, slots")
   Component(announce, "LocalAnnouncement", "Service", "Builds Announce")
   Component(reg, "AgentRegistry", "Service", "Installed agents")
 }

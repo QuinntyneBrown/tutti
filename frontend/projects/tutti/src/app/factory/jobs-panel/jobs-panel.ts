@@ -19,7 +19,6 @@ import { ClientTokensStore } from '../../core/client-tokens';
 import { Clock } from '../../core/clock';
 import {
   FAILED_WINDOWS,
-  JOB_KINDS,
   computerName,
   countsOf,
   jobRowOf,
@@ -61,10 +60,10 @@ function byBoard(a: JobSummary, b: JobSummary): number {
 
 /**
  * The Jobs panel (L2-036, L2-262, MP jobs list): status tabs with counts (including Failed),
- * search, kind filter, Computer filter (one, or a group: L2-264), on the Failed tab a Failed within
+ * search, Computer filter (one, or a group: L2-264), on the Failed tab a Failed within
  * window (L2-264) and, once a listed job came from a client, the Sent by
  * filter (L2-063 AC4, AC5) over the library job list, kept in the URL
- * (`?status=&kind=&node=&within=&sender=&q=`) so a reload or a link keeps them; loading, empty,
+ * (`?status=&node=&within=&sender=&q=`) so a reload or a link keeps them; loading, empty,
  * no-results and error states. Every active job is loaded; done and failed jobs come 50 at a
  * time with Show more, and the Done and Failed tabs count their server totals (AC3, L2-262 AC1).
  * Long lists are virtualized by the library job list (L2-052). A row opens /jobs/:id (L2-038).
@@ -87,7 +86,6 @@ export class JobsPanel {
   private readonly clientTokens = inject(ClientTokensStore);
 
   protected readonly status = signal<string>(asStatus(this.params.get('status')));
-  protected readonly kind = signal(this.params.get('kind') ?? 'all');
   /** `all`, a computer's node id (L2-262 AC2), or `others` or `local-only` (L2-264 AC2). */
   protected readonly computer = signal(asFilter(this.params.get('node')));
   /** `any`, or how many minutes ago a job may have failed (L2-264 AC1). */
@@ -96,10 +94,6 @@ export class JobsPanel {
   /** `all`, `app` or a client's id. */
   protected readonly sender = signal(this.params.get('sender') ?? 'all');
 
-  protected readonly kinds: SelectOption[] = [
-    { value: 'all', label: 'all kinds' },
-    ...JOB_KINDS.map((k) => ({ value: k })),
-  ];
   protected readonly windows: SelectOption[] = [
     { value: 'any', label: 'any time' },
     ...FAILED_WINDOWS.map((w) => ({ value: String(w.minutes), label: `last ${w.label}` })),
@@ -180,10 +174,9 @@ export class JobsPanel {
     { value: 'app', label: 'Tutti app' },
     ...this.clients().map((c) => ({ value: c.id, label: c.name })),
   ]);
-  /** MP: "Nothing failed of kind test on Kofi's ThinkPad from Invoice bot matches “x”." Each filter in force adds its words. */
+  /** MP: "Nothing failed on Kofi's ThinkPad from Invoice bot matches “x”." Each filter in force adds its words. */
   protected readonly noResults = computed(() => {
     const status = STATUS_WORD[this.status() as StatusFilter] ?? '';
-    const kind = this.kind() === 'all' ? '' : `of kind ${this.kind()}`;
     const nodeId = this.computer();
     const on =
       nodeId === 'all'
@@ -203,7 +196,7 @@ export class JobsPanel {
     const query = this.query().trim();
     const window = this.windowInForce();
     const recent = window ? `in the last ${window.label}` : '';
-    return ['Nothing', status, kind, on, from, recent, query ? `matches “${query}”` : recent ? '' : 'right now'].filter(Boolean).join(' ') + '.';
+    return ['Nothing', status, on, from, recent, query ? `matches “${query}”` : recent ? '' : 'right now'].filter(Boolean).join(' ') + '.';
   });
 
   protected readonly tabs = computed<StatusTab[]>(() => {
@@ -244,7 +237,6 @@ export class JobsPanel {
     const window = this.windowInForce();
     const filter = {
       status: this.status() as StatusFilter,
-      kind: this.kind(),
       node: this.computer(),
       self: node?.nodeId,
       since: window ? now - window.minutes * 60_000 : null,
@@ -309,7 +301,6 @@ export class JobsPanel {
     effect(() => {
       const wanted: Record<string, string | null> = {
         status: this.status() === 'all' ? null : this.status(),
-        kind: this.kind() === 'all' ? null : this.kind(),
         node: this.computer() === 'all' ? null : this.computer(),
         within: this.windowInForce() ? this.within() : null,
         sender: this.sender() === 'all' ? null : this.sender(),
@@ -339,7 +330,6 @@ export class JobsPanel {
 
   protected clearFilters(): void {
     this.status.set('all');
-    this.kind.set('all');
     this.computer.set('all');
     this.within.set('any');
     this.sender.set('all');

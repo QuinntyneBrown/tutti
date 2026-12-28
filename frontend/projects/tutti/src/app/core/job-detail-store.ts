@@ -7,7 +7,6 @@ import type { JobClient, JobStatus, JobWaiting } from './jobs-store';
 /** What the user asked for (L2-020), as GET /api/jobs/{id} returns it. */
 export interface JobDraftDetail {
   localOnly?: boolean;
-  kind: string;
   title: string;
   prompt: string;
   repository?: { url: string; ref?: string | null } | null;

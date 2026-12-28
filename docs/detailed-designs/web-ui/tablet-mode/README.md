@@ -45,7 +45,7 @@ A run shows `app-workflow-pause-action`, `app-workflow-notices` and `app-workflo
 
 ### New job
 
-The title and kind come from `JobMetadataGenerator`, as in the New job dialog. Where the owner turned that off in Settings, a local rule fills them in, because tablet mode has no fields for them. **Do again** reads the earlier job and copies its text and repository. It leaves out jobs that must stay on one computer, since this form can’t say so.
+The title comes from `JobMetadataGenerator`, as in the New job dialog. Where the owner turned that off in Settings, a local rule supplies it, because tablet mode has no fields for them. **Do again** reads the earlier job and copies its text and repository. It leaves out jobs that must stay on one computer, since this form can’t say so.
 
 `tutti-dictate` uses the browser’s speech input. A browser ends a session after each sentence, so the component starts the next one until **Stop**. Some browsers send the audio to a service of their maker. The page says so before the first tap.
 

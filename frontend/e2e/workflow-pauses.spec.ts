@@ -8,7 +8,7 @@ const instructions = 'Fix the staging configuration, then verify the build.';
 const definition: WorkflowDefinition = {
   title: 'Staging release',
   cards: [
-    { id: 1, kind: 'implement', prompt: 'Build', title: 'Build', after: [], x: 40, y: 60 },
+    { id: 1, prompt: 'Build', title: 'Build', after: [], x: 40, y: 60 },
     {
       id: 2,
       kind: 'pause',
@@ -19,7 +19,7 @@ const definition: WorkflowDefinition = {
       y: 60,
       emailWhenPaused: true,
     },
-    { id: 3, kind: 'test', prompt: 'Verify', title: 'Verify', after: [2], x: 656, y: 60 },
+    { id: 3, prompt: 'Verify', title: 'Verify', after: [2], x: 656, y: 60 },
   ],
 };
 
@@ -66,7 +66,6 @@ async function setup(page: Page, manual = false) {
   await stubApi(page);
   await page.addInitScript((manual) => {
     localStorage.setItem('tutti.manualJobTitle', String(manual));
-    localStorage.setItem('tutti.manualJobKind', String(manual));
     Object.defineProperty(window, 'LanguageModel', { value: undefined });
   }, manual);
   const run: WorkflowRun = {
@@ -183,7 +182,6 @@ test('connect a pause between jobs, configure email separately, then continue th
   await ui.button('Add pause').press('Enter');
   await expect(page.getByRole('heading', { name: 'Pause 2' })).toBeVisible();
   await expect(ui.email()).not.toBeChecked();
-  await expect(page.getByRole('combobox', { name: 'Kind' })).toHaveCount(0);
   await expect(page.getByText('Repository', { exact: true })).toHaveCount(0);
   await expect(page.getByText('Create jobs from tasks')).toHaveCount(0);
   await ui.button('Run workflow').click();

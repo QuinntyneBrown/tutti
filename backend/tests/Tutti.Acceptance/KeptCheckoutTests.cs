@@ -53,7 +53,7 @@ public sealed class KeptCheckoutTests
 
     private static async Task<Guid> SubmitAsync(WorkingNode node, int maxAttempts = 3)
     {
-        var response = await node.Client.PostAsJsonAsync("/api/jobs", new { kind = "review", title = "Check", prompt = "Check the export.", maxAttempts });
+        var response = await node.Client.PostAsJsonAsync("/api/jobs", new { title = "Check", prompt = "Check the export.", maxAttempts });
         Assert.True(response.IsSuccessStatusCode);
         return JsonNode.Parse(await response.Content.ReadAsStringAsync())!["jobId"]!.GetValue<Guid>();
     }
@@ -240,7 +240,7 @@ public sealed class PreferPreviousComputerTests
         // Several jobs, so that the usual order can't give the right answer by chance.
         for (var i = 0; i < 4; i++)
         {
-            var response = await clients[a].PostAsJsonAsync("/api/jobs", new { kind = "test", title = "Again", prompt = $"{Guid.NewGuid()}", maxAttempts = 2 });
+            var response = await clients[a].PostAsJsonAsync("/api/jobs", new { title = "Again", prompt = $"{Guid.NewGuid()}", maxAttempts = 2 });
             var id = JsonNode.Parse(await response.Content.ReadAsStringAsync())!["jobId"]!.GetValue<Guid>();
             var store = a.Services.GetRequiredService<LedgerStore>();
             await Drive(() => store.GetJob(id)?.PreviousRun is not null);

@@ -6,7 +6,7 @@ A computer can see the factory yet be unable to run a particular job. These chec
 
 ## Description
 
-**FactoryDiagnostics**. Read the local identity and peer snapshots at one clock instant. Report stale remote facts as unknown. Explain eligibility in order of presence, consent, kind, capacity, required capabilities and dependencies. Reading a report has no side effects.
+**FactoryDiagnostics**. Read the local identity and peer snapshots at one clock instant. Report stale remote facts as unknown. Explain eligibility in order of presence, consent, capacity, required capabilities and dependencies. Reading a report has no side effects.
 
 **PresenceService**. Record only authenticated group and directed announcement times. A matching receipt prefix indicates a return path hint, never identity. Expire hints independently. Old peers may lack receipts.
 

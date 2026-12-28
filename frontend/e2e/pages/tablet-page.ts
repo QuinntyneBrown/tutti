@@ -11,7 +11,7 @@ const PANTRY = { url: 'https://github.com/harbourlabs/pantry.git', ref: 'main' }
 const SAID = 'The review stopped because two of 128 tests failed. Fix the webhook retries first.';
 
 const card = (id: number, title: string, after: number[], more = {}) => ({
-  id, title, after, x: 0, y: 0, kind: 'implement', prompt: 'Do step ' + id, ...more,
+  id, title, after, x: 0, y: 0, prompt: 'Do step ' + id, ...more,
 });
 const definition = (title: string, cards: object[], more = {}) => ({ title, cards, ...more });
 
@@ -69,7 +69,7 @@ export class TabletPage {
         this.writes.push({ what: request.method() + ' ' + path, body });
         return this.write(path, body, (json, status = 200) => route.fulfill({ status, json }));
       }
-      if (path === '/node/settings') return route.fulfill({ json: { name: 'Ada', accepting: this.accepting, slots: 2, kinds: [], labels: [], agents: [] } });
+      if (path === '/node/settings') return route.fulfill({ json: { name: 'Ada', accepting: this.accepting, slots: 2, labels: [], agents: [] } });
       if (path === '/node') return route.fulfill({ json: { nodeId: SELF_ID, name: "Ada's MacBook Pro", agents: [], slots: 2, accepting: this.accepting } });
       const found = this.read(path);
       return found === undefined ? route.fallback() : found === null ? route.fulfill({ status: 404 }) : route.fulfill({ json: found });
@@ -90,7 +90,7 @@ export class TabletPage {
     if (!found) return undefined;
     return {
       ...found, createdBy: SELF_ID,
-      draft: { kind: found.kind, title: found.title, prompt: 'Do this: ' + found.title, repository: found.repository, requiredCapabilities: [], priority: 'normal', dependsOn: found.dependsOn, maxAttempts: 3, pushBranch: true },
+      draft: { title: found.title, prompt: 'Do this: ' + found.title, repository: found.repository, requiredCapabilities: [], priority: 'normal', dependsOn: found.dependsOn, maxAttempts: 3, pushBranch: true },
       ...(found.jobId === 'j5' && { result: { summary: SAID, exitCode: 1 } }),
     };
   }

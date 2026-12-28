@@ -8,7 +8,7 @@ The owner downloads a template, a draft or the workflow behind a run. Opening a 
 
 ## Description
 
-Version 1 uses a UTF-8 JSON object with three fields. The `format` string is `tutti.workflow`, `version` is the number 1 and `definition` holds a `WorkflowDefinition`. Card IDs are local to the graph. Coordinates, predecessor IDs, prompts, kinds, repository options, loop settings, task generation and both scopes of parameters travel with the cards. The [shared examples](../../../workflows/README.md) use this format.
+Version 1 uses a UTF-8 JSON object with three fields. The `format` string is `tutti.workflow`, `version` is the number 1 and `definition` holds a `WorkflowDefinition`. Card IDs are local to the graph. Coordinates, predecessor IDs, prompts, repository options, loop settings, task generation and both scopes of parameters travel with the cards. The [shared examples](../../../workflows/README.md) use this format.
 
 `WorkflowFileEndpoints` sits inside the owner-only workflow route group. The node checks the session, storage and factory membership. The existing request protection applies to both POST routes. The transfer uses the current node. It creates no database rows, ledger entries or working files.
 
@@ -27,7 +27,7 @@ The node limits incoming bodies to 1 MiB. The file reader rejects unknown or dup
 
 The writer formats the file for reading, omits nulls and falls back to compact JSON near the size limit. It uses a bounded filename derived from the title with a fixed `.workflow.json` suffix. The response disables caching and content sniffing. The definition includes literal text and defaults. Owners should review titles, prompts, repository addresses and defaults before sharing.
 
-The Angular `WorkflowPage` accepts a single JSON file through the native chooser. It sends the original bytes so duplicate properties remain detectable. The router passes the validated definition in memory to the new editor. The URL, browser history state and local storage carry no file contents. The editor shows the supplied titles and kinds regardless of automatic naming preferences.
+The Angular `WorkflowPage` accepts a single JSON file through the native chooser. It sends the original bytes so duplicate properties remain detectable. The router passes the validated definition in memory to the new editor. The URL, browser history state and local storage carry no file contents. The editor shows the supplied titles regardless of automatic naming preferences.
 
 The owner can edit the draft, use Save as template to create an independent copy or use Run workflow to supply values and launch jobs. Leaving the editor discards the unsaved draft. The file has no template ID or revision. A matching title grants no update rights.
 

@@ -32,12 +32,12 @@ internal static class WorkflowSignIns
     /// <summary>Whether a run does what the saved workflow does.</summary>
     public static bool Same(WorkflowDefinition a, WorkflowDefinition b) => Text(a) == Text(b);
 
-    // Where a step is on the canvas doesn't change what it does. Tutti can make up titles and kinds again for each run.
+    // Where a step is on the canvas doesn't change what it does. Tutti can make up titles again for each run.
     private static string Text(WorkflowDefinition definition) => JsonSerializer.Serialize(Flat(Mark(definition, null)), WorkflowDefinition.Json);
 
     private static WorkflowDefinition Flat(WorkflowDefinition definition) => definition with
     {
         Title = "",
-        Cards = [.. definition.Cards.Select(c => c with { X = 0, Y = 0, Title = "", Kind = c.Kind is "pause" or "workflow" ? c.Kind : "", Workflow = c.Workflow is { } inner ? Flat(inner) : null })],
+        Cards = [.. definition.Cards.Select(c => c with { X = 0, Y = 0, Title = "", Workflow = c.Workflow is { } inner ? Flat(inner) : null })],
     };
 }

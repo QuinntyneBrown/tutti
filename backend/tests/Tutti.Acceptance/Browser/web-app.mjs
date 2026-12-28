@@ -36,7 +36,7 @@ const calls = async ({ node, token }) => {
     const sent = await fetch(`${node}/api/jobs`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ kind: 'implement', title: 'From the web app', prompt: 'Export the invoices from the web app' }),
+      body: JSON.stringify({ title: 'From the web app', prompt: 'Export the invoices from the web app' }),
     });
     const body = await sent.json();
     out.send = { status: sent.status, jobId: body.jobId, location: sent.headers.get('Location') };

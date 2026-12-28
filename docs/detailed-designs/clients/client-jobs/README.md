@@ -15,7 +15,7 @@ A client program sends jobs to the same `POST /api/jobs` the Tutti app uses, wit
 - **Storage**: a migration adds `jobs.client_id` with the index `ix_jobs_client (client_id, created_hlc)`. The projection writes it from `JobState.Client`. Jobs from before the migration have none, which is right: only clients made after it can have sent jobs.
 - **`JobEndpoints`**:
   - `POST /api/jobs` builds the `JobClient` from the signed-in client and passes it to `JobSubmission.Submit`.
-  - `GET /api/jobs` adds the client to the `JobQuery`, so a client gets only its jobs, with the same `status`, `kind`, `node`, `q`, `limit` and `cursor`, and a `total` that counts only its jobs. The scope never comes from the query string.
+  - `GET /api/jobs` adds the client to the `JobQuery`, so a client gets only its jobs, with the same `status`, `node`, `q`, `limit` and `cursor`, and a `total` that counts only its jobs. The scope never comes from the query string.
   - `GET /api/jobs/{id}` and `GET /api/jobs/{id}/events` answer `404` "There is no job <id>." for a job the client did not send, the same answer as for a job that doesn't exist. `Visible(context, job)` decides: the UI sees every job, a client only its own.
 - **`JobSubmission.Submit(draft, retryOf, client)`**:
   - Each `dependsOn` must name a job that exists and, for a client, one it sent. Otherwise the answer is `400` `unknown-dependency` "There is no job <id>.", so a client cannot learn that other jobs exist.

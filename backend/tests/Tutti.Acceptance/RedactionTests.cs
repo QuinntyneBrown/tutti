@@ -27,7 +27,7 @@ public class RedactionTests
         node.Services.GetRequiredService<FakeAgentRunner>().Script = script;
 
         var client = await node.CreateSessionClientAsync();
-        var response = await client.PostAsJsonAsync("/api/jobs", new JsonObject { ["kind"] = "test", ["title"] = "t", ["prompt"] = $"p {Guid.NewGuid()}" });
+        var response = await client.PostAsJsonAsync("/api/jobs", new JsonObject { ["title"] = "t", ["prompt"] = $"p {Guid.NewGuid()}" });
         var id = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid();
         var store = node.Services.GetRequiredService<LedgerStore>();
         await TestNode.Eventually(() => store.GetJob(id)!.Status.IsTerminal());

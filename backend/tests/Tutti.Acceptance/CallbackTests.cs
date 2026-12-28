@@ -44,7 +44,6 @@ public sealed class CallbackTests : IAsyncDisposable
 
     internal static JsonObject Draft(string url, string secret = Secret, int maxAttempts = 3) => new()
     {
-        ["kind"] = "implement",
         ["title"] = "Export invoices",
         ["prompt"] = $"Export the invoices {Guid.NewGuid()}",
         ["maxAttempts"] = maxAttempts,

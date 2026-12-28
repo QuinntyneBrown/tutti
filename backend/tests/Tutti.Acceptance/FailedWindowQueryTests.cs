@@ -34,7 +34,7 @@ public class FailedWindowQueryTests
         store.Append(new JobCreated
         {
             JobId = id, Origin = self, Sequence = 1000 + ++_sequence, Timestamp = At(minutesAgo + 600),
-            Draft = new JobDraft { Kind = JobKind.Test, Title = $"Failed {minutesAgo} min ago", Prompt = "p", LocalOnly = localOnly },
+            Draft = new JobDraft { Title = $"Failed {minutesAgo} min ago", Prompt = "p", LocalOnly = localOnly },
         });
         if (on is { } claimed)
             store.Append(new JobClaimed { JobId = id, Origin = claimed, Sequence = 1000 + ++_sequence, Timestamp = At(minutesAgo + 1), Node = claimed });

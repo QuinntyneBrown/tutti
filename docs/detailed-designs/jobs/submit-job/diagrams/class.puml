@@ -12,7 +12,6 @@ skinparam class {
 title Class structure — Submit a job
 
 class JobDraft {
-  +Kind: JobKind
   +Title: string
   +Prompt: string
   +Repository: JobRepository?

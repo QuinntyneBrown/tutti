@@ -16,7 +16,7 @@
   flex: 1 1 12rem;
 }
 
-.job-filters__kind,
+.job-filters__field,
 .job-filters__computer {
   display: flex;
   align-items: center;
@@ -42,7 +42,7 @@
   white-space: nowrap;
 }
 
-.job-filters__kind-label {
+.job-filters__field-label {
   position: absolute;
   inline-size: 1px;
   block-size: 1px;
@@ -80,7 +80,7 @@
   border-block-end: var(--border-width-hairline) solid var(--color-border-default);
 }
 
-// 24px side padding and a visible Kind label from 640 px (--layout-breakpoint-sm).
+// 24px side padding and a visible filter label from 640 px (--layout-breakpoint-sm).
 @media (min-width: 40rem) {
   .job-filters,
   .jobs-panel__more,
@@ -88,7 +88,7 @@
     padding-inline: var(--space-6);
   }
 
-  .job-filters__kind-label {
+  .job-filters__field-label {
     position: static;
     inline-size: auto;
     block-size: auto;

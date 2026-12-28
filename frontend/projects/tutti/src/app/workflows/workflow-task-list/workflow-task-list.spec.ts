@@ -17,8 +17,8 @@ describe('Tasks that need the owner', () => {
       parentId: 'p',
       cardId: 1,
       state: 'Queued',
-      tasks: [{ title: 'Issue 5', kind: 'implement', prompt: '', jobId: 'j', status: 'Running' }],
-      held: [{ title: 'Retry 3 · Issue 4', kind: 'implement', prompt: 'Handle the boundary.' }],
+      tasks: [{ title: 'Issue 5', prompt: '', jobId: 'j', status: 'Running' }],
+      held: [{ title: 'Retry 3 · Issue 4', prompt: 'Handle the boundary.' }],
       releases: [
         { what: 'first', by: 'policy', at: '2026-12-24T22:00:00Z' },
         { what: 'round', by: 'policy', at: '2026-12-24T23:00:00Z', task: 'Issue 5' },

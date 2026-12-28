@@ -13,7 +13,6 @@ title Class structure — Query jobs and job history
 
 class JobQuery {
   +Status: string?
-  +Kind: JobKind?
   +Node: Guid?
   +Text: string?
   +Limit: int
@@ -26,7 +25,6 @@ class JobPage {
 }
 class JobSummary {
   +JobId
-  +Kind
   +Title
   +Priority
   +Status
@@ -36,6 +34,7 @@ class JobSummary {
   +CreatedAt
   +CompletedAt
   +Repository
+  +TargetRepository: string?
 }
 class JobQueries {
   +List(query): JobPage

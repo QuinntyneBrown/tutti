@@ -13,7 +13,7 @@ const NOW = new Date('2026-12-19T14:20:00Z').getTime();
 
 function job(over: Partial<JobSummary>): JobSummary {
   return {
-    jobId: crypto.randomUUID(), kind: 'implement', title: 'A job', priority: 'normal', status: 'Queued', node: null,
+    jobId: crypto.randomUUID(), title: 'A job', priority: 'normal', status: 'Queued', node: null,
     attemptCount: 0, maxAttempts: 3, cancelRequested: false, reason: null, createdAt: new Date(NOW - 60_000).toISOString(),
     startedAt: null, completedAt: null, dependsOn: [], ...over,
   };
@@ -123,19 +123,24 @@ describe('JobsPanel', () => {
     expect(rows(el).map((r) => text(r.querySelector('.job-list__time')))).toEqual(['1:06', '1:07', '1:08']);
   });
 
-  // L2-036 AC2: a kind filter hides new jobs of other kinds, and the count stays.
-  it('keeps a kind filter when new jobs of another kind arrive', async () => {
-    items.set([job({ kind: 'review', title: 'Review A' }), job({ kind: 'test', title: 'Test B' })]);
-    const { fixture, el } = await render();
-    const select = el.querySelector<HTMLSelectElement>('.job-filters__kind select')!;
-    select.value = 'review';
-    select.dispatchEvent(new Event('change'));
+  // L2-309 AC2
+  it('shows a resolved GitHub target on the row without a category column', async () => {
+    items.set([job({ targetRepository: 'acme/ledger' })]);
+    const { el } = await render();
+    expect(el.querySelector('.job-list__row')?.textContent).toContain('acme/ledger');
+    expect(el.textContent).not.toContain('Kind');
+  });
+
+  // L2-036 AC2: a search hides nonmatching new jobs, and the count stays.
+  it('keeps a search when new jobs arrive', async () => {
+    items.set([job({ title: 'Review A' }), job({ title: 'Test B' })]);
+    const { fixture, el } = await render('/jobs?q=Review');
     await fixture.whenStable();
     expect(titles(el)).toEqual(['Review A']);
     expect(text(el.querySelector('.job-filters__count'))).toBe('1 job');
-    expect(TestBed.inject(Router).url).toBe('/jobs?kind=review');
+    expect(TestBed.inject(Router).url).toBe('/jobs?q=Review');
 
-    items.set([job({ kind: 'implement', title: 'New implement' }), ...items()]);
+    items.set([job({ title: 'New implement' }), ...items()]);
     await fixture.whenStable();
     expect(titles(el)).toEqual(['Review A']);
     expect(text(el.querySelector('.job-filters__count'))).toBe('1 job');
@@ -186,11 +191,11 @@ describe('JobsPanel', () => {
   });
 
   it('opens a job at /jobs/:id and keeps the filters', async () => {
-    items.set([job({ jobId: 'j-7', title: 'Open me', kind: 'review' })]);
-    const { fixture, el } = await render('/jobs?kind=review');
+    items.set([job({ jobId: 'j-7', title: 'Review me' })]);
+    const { fixture, el } = await render('/jobs?q=Review');
     el.querySelector<HTMLButtonElement>('.job-list__row')!.click();
     await fixture.whenStable();
-    expect(TestBed.inject(Router).url).toBe('/jobs/j-7?kind=review');
+    expect(TestBed.inject(Router).url).toBe('/jobs/j-7?q=Review');
   });
 
   it('shows loading and error states', async () => {
@@ -265,7 +270,7 @@ describe('JobsPanel', () => {
       tokens.set([token({ id: INVOICE.id, name: 'Invoice bot' }), token({ id: 'c-old', name: 'Old CLI', revokedAt: new Date(NOW).toISOString() })]);
       const { fixture, el } = await render();
       expect(loadTokens).toHaveBeenCalledWith(true);
-      expect(text(el.querySelector('.job-filters__sender .job-filters__kind-label'))).toBe('Sent by');
+      expect(text(el.querySelector('.job-filters__sender .job-filters__field-label'))).toBe('Sent by');
       expect([...select(el)!.options].map((o) => o.textContent?.trim())).toEqual(['all senders', 'Tutti app', 'Invoice bot', 'Phone app']);
 
       await choose(fixture, el, INVOICE.id);
@@ -300,13 +305,13 @@ describe('JobsPanel', () => {
 
     it('words the other filters the same way', async () => {
       items.set([job({ title: 'Export invoices', client: INVOICE })]);
-      const { fixture, el } = await render('/jobs?kind=test');
-      expect(text(el.querySelector('.empty__text'))).toBe('Nothing of kind test right now.');
+      const { fixture, el } = await render('/jobs?q=test');
+      expect(text(el.querySelector('.empty__text'))).toBe('Nothing matches “test”.');
       const search = el.querySelector<HTMLInputElement>('input[type="search"]')!;
       search.value = 'terraform';
       search.dispatchEvent(new Event('input'));
       await fixture.whenStable();
-      expect(text(el.querySelector('.empty__text'))).toBe('Nothing of kind test matches “terraform”.');
+      expect(text(el.querySelector('.empty__text'))).toBe('Nothing matches “terraform”.');
     });
 
     // L2-063 AC5: no listed job came from a client, so there is no Sent by filter, whatever the URL says.

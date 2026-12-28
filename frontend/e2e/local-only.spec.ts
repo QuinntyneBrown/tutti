@@ -44,7 +44,7 @@ test('a local job keeps its follow-up on this computer', async ({ page }) => {
         status: 'Queued',
         attemptCount: 0,
         draft: {
-          kind: 'review',
+
           title: 'Private review',
           prompt: 'Review',
           priority: 'normal',

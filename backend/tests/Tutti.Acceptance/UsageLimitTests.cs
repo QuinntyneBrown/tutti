@@ -139,8 +139,8 @@ public sealed class UsageLimitTests
     [Fact]
     public void A_job_that_waits_for_a_peers_agent_says_so()
     {
-        var draft = new Tutti.Node.Jobs.JobDraft { Kind = Tutti.Node.Jobs.JobKind.Test, Title = "t", Prompt = "p", RequiredCapabilities = ["agent:claude"] };
-        Candidate Computer(params string[] capabilities) => new(true, null, 1, capabilities);
+        var draft = new Tutti.Node.Jobs.JobDraft { Title = "t", Prompt = "p", RequiredCapabilities = ["agent:claude"] };
+        Candidate Computer(params string[] capabilities) => new(true, 1, capabilities);
         var limited = Computer("os:linux", "agent:codex", "tutti:0.1.1", "tutti:suspended:claude:usage-limit:1769700000");
         var waiting = Waiting.For(draft, [Computer("agent:codex"), limited], null)!;
         Assert.Equal((JobWaiting.AgentLimit, "claude", DateTimeOffset.FromUnixTimeSeconds(1769700000)), (waiting.Reason, waiting.Agent, waiting.Until!.Value));

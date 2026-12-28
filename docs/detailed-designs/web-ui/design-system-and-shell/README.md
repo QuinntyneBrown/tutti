@@ -56,7 +56,7 @@ Every component defined in `docs/design-system/components/` has an Angular compo
 | Forms (`public-forms.ts`) | form, form-row, form-actions, form-field, text-field, textarea, select, checkbox, radio-group, switch, segmented-control, tag-input, toggle-tags, consent-list, setting-row, agent-check, join-code |
 | Feedback (`public-feedback.ts`) | dialog, dialog-text, drawer, drawer-section, toast, toast-region and `ToastService`, banner, alert, inline-message, menu, empty-state, error-page, code-block, inline-code, output-log |
 | Navigation (`public-navigation.ts`) | app-frame, layout (`FactoryLayout`), panel, top-bar, skip-link, sidebar-navigation, breadcrumb, pagination, tabs, status-tabs, toolbar, card, choice-cards, nearby-factories |
-| Data (`public-data.ts`) | kind-tag, priority-tag, status-dot, status-label, status-track, meter, slots, latency, sync-pill, table, list, list-item, description-list, fact, network-ring, computers-table, job-list, activity-feed |
+| Data (`public-data.ts`) | priority-tag, status-dot, status-label, status-track, meter, slots, latency, sync-pill, table, list, list-item, description-list, fact, network-ring, computers-table, job-list, activity-feed |
 
 Icons come from a typed registry (`lib/icon/icons/`), one file per group. Domain components (job list, computers table, network ring, activity feed) take plain input models declared next to them and emit outputs; they never read stores or call the API. The app composes pages from them and owns data, routing and timers. Form controls expose `value`/`checked` models and work with `[(value)]` and signal forms; they do not implement `ControlValueAccessor`.
 

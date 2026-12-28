@@ -103,7 +103,7 @@ public class FactoryRecoveryTests
     {
         await using var node = Studio();
         var client = await node.CreateSessionClientAsync();
-        var definition = new { title = "Check", requiredAgent = "codex", cards = new[] { new { id = 1, x = 0, y = 0, title = "Review", prompt = "Read", kind = "review", after = Array.Empty<int>() } } };
+        var definition = new { title = "Check", requiredAgent = "codex", cards = new[] { new { id = 1, x = 0, y = 0, title = "Review", prompt = "Read", after = Array.Empty<int>() } } };
         var response = await client.PostAsJsonAsync("/api/workflows", new { id = Guid.NewGuid(), definition });
         response.EnsureSuccessStatusCode();
         var run = await response.Content.ReadFromJsonAsync<JsonObject>();
@@ -126,7 +126,7 @@ public class VerificationTests
         {
             title = "Task",
             requiredAgent = "codex",
-            cards = new[] { new { id = 1, title = "Test", kind = "test", prompt = "Check", x = 0, y = 0, after = Array.Empty<int>() } }
+            cards = new[] { new { id = 1, title = "Test", prompt = "Check", x = 0, y = 0, after = Array.Empty<int>() } }
         });
         preview.EnsureSuccessStatusCode();
         Assert.Contains("paused", await preview.Content.ReadAsStringAsync());
@@ -146,7 +146,7 @@ public class VerificationTests
         var before = store.CountEvents();
         var cards = Enumerable.Range(1, 6).Select(id => new
         {
-            id, title = "Step " + id, prompt = "Review", kind = "review", x = 0, y = 0,
+            id, title = "Step " + id, prompt = "Review", x = 0, y = 0,
             repository = id == 1 ? new { url = "https://example.com/team/repo.git" } : null,
             after = id == 1 ? Array.Empty<int>() : id == 6 ? [2, 3, 4, 5] : [1]
         });

@@ -41,7 +41,7 @@ describe('Target repository on the job page', () => {
       jobId: ID, status: 'Queued', createdBy: 'here', attemptCount: 0, cancelRequested: false,
       createdAt: new Date().toISOString(), targetRepository,
       draft: {
-        kind: 'design', title: 'Refresh the README', prompt: 'Work in C:\\projects\\tutti-bot', priority: 'normal',
+        title: 'Refresh the README', prompt: 'Work in C:\\projects\\tutti-bot', priority: 'normal',
         repository, requiredCapabilities: [], dependsOn: [], maxAttempts: 3, pushBranch: false,
       },
     });

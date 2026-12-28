@@ -25,8 +25,6 @@ export type StatusFilter = 'all' | BoardGroup | 'failed';
 
 export interface JobFilter {
   readonly status: StatusFilter;
-  /** A job kind, or `all`. */
-  readonly kind: string;
   readonly query: string;
   /** Which computer claimed it (L2-262): `all`, a node id, or a group (L2-264): `others` or `local-only`. */
   readonly node?: string;
@@ -48,7 +46,6 @@ export const FAILED_WINDOWS = [
   { minutes: 10_080, label: '7 days' },
 ] as const;
 
-export const JOB_KINDS = ['spec', 'design', 'implement', 'test', 'review', 'custom'] as const;
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -160,7 +157,6 @@ export function matches(job: JobSummary, filter: JobFilter): boolean {
   } else if (filter.status !== 'all' && statusFilterOf(job.status) !== filter.status) {
     return false;
   }
-  if (filter.kind !== 'all' && job.kind !== filter.kind) return false;
   const node = filter.node ?? 'all';
   if (node === 'others') {
     if (!job.node || job.node === filter.self) return false;
@@ -214,12 +210,13 @@ export function refLabelOf(ref: string | null | undefined): string {
 }
 
 /**
- * Where a job runs, as the board shows it (L2-036 AC7, MP JobRow): the repository's last path
+ * Where a job runs, as the board shows it (L2-036 AC7, MP JobRow): the resolved GitHub target or the last path
  * segment without `.git`, then `@ref` when a ref is set. Empty when the job has no repository.
  */
-export function sourceOf(repository: JobSummary['repository']): string {
+export function sourceOf(repository: JobSummary['repository'], target?: string): string {
+  if (target) return repository?.ref ? target + '@' + repository.ref : target;
   if (!repository?.url) return '';
-  const name = withoutCredentials(repository.url).replace(/\/+$/, '').replace(/\.git$/, '').split(/[/:]/).pop() ?? '';
+  const name = withoutCredentials(repository.url).split(/[?#]/, 1)[0].replace(/\/+$/, '').replace(/\.git$/, '').split(/[/:]/).pop() ?? '';
   return repository.ref ? `${name}@${repository.ref}` : name;
 }
 
@@ -228,7 +225,7 @@ export function sourceOf(repository: JobSummary['repository']): string {
  * `owner/repo @ ref` (or `owner/repo @ default branch` when ref is omitted).
  */
 export function repositoryLabelOf(repository: { readonly url: string; readonly ref?: string | null }): string {
-  const cleaned = withoutCredentials(repository.url).replace(/\/+$/, '').replace(/\.git$/, '');
+  const cleaned = withoutCredentials(repository.url).split(/[?#]/, 1)[0].replace(/\/+$/, '').replace(/\.git$/, '');
   const ref = refLabelOf(repository.ref);
   const ssh = /^[^@\s]+@[^:\s]+:(.+)$/.exec(cleaned);
   let path = ssh ? ssh[1] : cleaned;
@@ -267,10 +264,9 @@ export function outputLineTone(text: string): OutputLineTone {
 export function jobRowOf(job: JobSummary, ctx: RowContext): JobRow {
   const base = {
     id: job.jobId,
-    kind: job.kind,
     title: job.title,
     priority: priorityOf(job.priority),
-    source: sourceOf(job.repository),
+    source: sourceOf(job.repository, job.targetRepository),
     sender: job.client ? { name: job.client.name, kind: job.client.kind } : null,
     computer: computerName(job.node, ctx.names),
     status: job.status,

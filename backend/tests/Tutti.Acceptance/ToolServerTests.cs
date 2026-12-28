@@ -273,7 +273,7 @@ public sealed class ToolServerTests
         var made = (await (await node.Client.PostAsJsonAsync("/api/client-tokens", new { name = "Studio site" })).Content.ReadFromJsonAsync<JsonObject>())!;
         using var client = node.Node.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", (string)made["token"]!);
-        var job = new { title = "Upload", kind = "review", prompt = "Upload.", requiredCapabilities = new[] { "tools:studio" } };
+        var job = new { title = "Upload", prompt = "Upload.", requiredCapabilities = new[] { "tools:studio" } };
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/jobs", job)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/node/access")).StatusCode);
 

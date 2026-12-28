@@ -102,7 +102,6 @@ public sealed class RemoteOutputTests : IAsyncDisposable
         Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync("/api/node/settings", new JsonObject { ["accepting"] = true })).StatusCode);
         var response = await client.PostAsJsonAsync("/api/jobs", new JsonObject
         {
-            ["kind"] = "implement",
             ["title"] = "Stream output from a peer",
             ["prompt"] = $"Print things {Guid.NewGuid()}",
         });
@@ -155,7 +154,6 @@ public sealed class RemoteOutputTests : IAsyncDisposable
         var client = JobEventStreamTests.Bearer(a, token);
         var sent = await client.PostAsJsonAsync("/api/jobs", new JsonObject
         {
-            ["kind"] = "implement",
             ["title"] = "Follow a job on a peer",
             ["prompt"] = $"Print things {Guid.NewGuid()}",
         });

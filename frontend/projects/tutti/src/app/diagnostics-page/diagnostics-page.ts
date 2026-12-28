@@ -194,7 +194,6 @@ export class DiagnosticsPage {
       return 'Check codex login status as the Tutti user. On Windows set TUTTI_AGENT_CODEX_BIN to the native codex.exe and restart Tutti when idle.';
     if (c.reason === 'busy') return 'Wait for a free slot.';
     if (c.reason === 'clock-skew') return 'Check automatic time settings on both computers.';
-    if (c.reason === 'kind') return 'Review accepted job kinds in local Settings.';
     if (c.reason === 'unreachable') return 'Check UDP replies and local firewall permissions.';
     return c.missing.length ? 'Missing ' + c.missing.join(', ') : '';
   }

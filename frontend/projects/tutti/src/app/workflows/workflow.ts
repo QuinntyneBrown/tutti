@@ -137,7 +137,7 @@ export interface WorkflowCard {
   y: number;
   title: string;
   prompt: string;
-  kind: string;
+  kind?: 'pause' | 'workflow';
   after: number[];
   /** The steps in `after` whose published files this one gets (L2-287). */
   filesFrom?: number[];
@@ -212,7 +212,6 @@ export interface WorkflowTaskBatch {
   state: 'Waiting' | 'Review' | 'Queued' | 'Empty' | 'Dismissed' | 'Failed' | 'Cancelled';
   tasks: {
     title: string;
-    kind: string;
     prompt: string;
     jobId?: string;
     status?: JobStatus;
@@ -318,7 +317,7 @@ export function totalNestedCards(cards: WorkflowCard[]): number {
 }
 
 export function newCard(id: number, x = 40, y = 60): WorkflowCard {
-  return { id, x, y, prompt: '', title: '', kind: 'implement', after: [] };
+  return { id, x, y, prompt: '', title: '', after: [] };
 }
 
 /** The graph points to predecessors. Adding from → to must not make from its own ancestor. */

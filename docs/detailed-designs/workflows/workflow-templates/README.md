@@ -6,7 +6,7 @@ A workflow template stores the prompts, job settings, positions and links that m
 
 ## Description
 
-**Save.** WorkflowPage locks the editor and checks visible fields. The page asks JobMetadataGenerator for automatic titles and kinds using the same settings and fallback as a new run. A new template has a browser-generated ID and revision zero. The editor keeps the resolved definition and ID across transport errors and displays the metadata source on success.
+**Save.** WorkflowPage locks the editor and checks visible fields. The page asks JobMetadataGenerator for automatic titles using the same settings and fallback as a new run. A new template has a browser-generated ID and revision zero. The editor keeps the resolved definition and ID across transport errors and displays the metadata source on success.
 
 **Storage.** WorkflowEndpoints protects all routes below `/api/workflows/templates` with the owner, membership, health and mutation checks shared with runs. A POST carries the ID, expected revision and definition. The same 1 MiB limit and WorkflowDefinition.Plan validation apply. WorkflowTemplates opens a SQLite write transaction, checks membership and compares the current revision. An identical replay returns the existing template. A changed definition requires the current revision. Each successful write advances the revision. New records must start at zero. A stale request returns a conflict and leaves the editor intact. LedgerStore.ClearAll deletes the local templates on leaving the factory.
 

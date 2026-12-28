@@ -32,7 +32,7 @@ async function retrying(call) {
 }
 
 await run(async () => {
-  const draft = { kind: 'custom', title: prompt.split('\n')[0].slice(0, 200), prompt, timeLimitSeconds: 600 };
+  const draft = { title: prompt.split('\n')[0].slice(0, 200), prompt, timeLimitSeconds: 600 };
   if (values.schema) draft.output = { format: 'json', schema: JSON.parse(await readFile(values.schema, 'utf8')) };
   if (values.callback) {
     const secret = process.env.TUTTI_CALLBACK_SECRET;

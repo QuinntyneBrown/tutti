@@ -58,7 +58,7 @@ export function plan(files, selection) {
     const after = item.after.filter(n => rows.get(n).open);
     if (after.length > 31 || tasks.length >= 256) fail('Graph exceeds Tutti limits');
     const prompt = 'Issue file ' + item.path + '\nOpen prerequisites: ' + (after.join(', ') || 'none') + '.';
-    tasks.push({ id, after, title: item.title.slice(0, 200), kind: 'implement', prompt });
+    tasks.push({ id, after, title: item.title.slice(0, 200), prompt });
     visiting.delete(id);
     done.add(id);
   }
@@ -105,7 +105,7 @@ export function makeWorkflow() {
       title: 'Parallel Epics',
       cards: [{
         id: 1, x: 60, y: 60, title: 'Inspect issues and plan dependencies', prompt,
-        kind: 'review', after: [],
+        after: [],
         repository: { url: 'https://github.com/QuinntyneBrown/RIMLIGHT.git', ref: 'main' },
         pushBranch: false, generation: 'review',
       }],

@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 
 /**
- * Toggle tags (Magic Patterns, the job kinds a computer takes): a labelled group
+ * Toggle tags (Magic Patterns, multiple options): a labelled group
  * of 28px mono `aria-pressed` buttons; pressed is raised with a strong line.
  * `value` holds the pressed options, in the options' order.
  */

@@ -9,9 +9,9 @@ The job board and job detail views read the factory's jobs from the local node. 
 
 ## Description
 
-- **`GET /api/jobs`** (`backend/src/Tutti.Node/Api/JobEndpoints.cs`) — query parameters `status` (a status name or group), `kind`, `node`, `q` (case-insensitive text in the title), `limit` (1-200, default 50) and `cursor`. It answers `{ items, total, nextCursor }`; `total` counts every match ignoring the cursor, so the board can show a result count. Unknown values answer `400` with problem details.
+- **`GET /api/jobs`** (`backend/src/Tutti.Node/Api/JobEndpoints.cs`) — query parameters `status` (a status name or group), `node`, `q` (case-insensitive text in the title), `limit` (1-200, default 50) and `cursor`. It answers `{ items, total, nextCursor }`; `total` counts every match ignoring the cursor, so the board can show a result count. Unknown values answer `400` with problem details.
 - **`JobQueries`** (`backend/src/Tutti.Node/Ledger/JobQueries.cs`) — SQL over the `jobs` read model with keyset paging: `ORDER BY key DESC, job_id DESC` and, after a cursor, `key < k OR (key = k AND job_id < id)`. The key is `updated_hlc` (when the job ended) for terminal statuses and `created_hlc` otherwise, so pages stay stable while new jobs arrive. The `LIKE` pattern escapes `%`, `_` and `\`.
-- **`JobSummary`** — the card fields: ID, kind, title, priority, status, node, attempts used and allowed, cancel flag, reason, created/started/completed times, dependencies and the repository (URL and ref, for the row's `repo@ref`, L2-036 AC7). The prompt is left out of lists.
+- **`JobSummary`** — the card fields: ID, title, optional resolved GitHub owner/name (owner API only, L2-309), priority, status, node, attempts used and allowed, cancel flag, reason, created/started/completed times, dependencies and the repository (URL and ref, for the row's `repo@ref`, L2-036 AC7). The prompt is left out of lists.
 - **`GET /api/jobs/{id}`** — the full `JobState`, including the draft and result; `404` with problem details for an unknown ID.
 - **`GET /api/jobs/{id}/events`** — every stored event for the job, sorted by `EventOrder` (HLC timestamp, origin, sequence), each with its `type`, `origin`, `sequence`, `timestamp` and wall-clock `at` (L2-053 AC2); `404` when the job has no events.
 
@@ -19,7 +19,7 @@ The job board and job detail views read the factory's jobs from the local node. 
 
 | L2 ID | Refines (L1) | Requirement |
 | --- | --- | --- |
-| [`L2-036`](../../../../docs/specs/L2.md#l2-036-job-board) | [`L1-012`](../../../../docs/specs/L1.md#l1-012-web-user-interface) | `/jobs` shows all jobs in columns `Blocked`, `Queued`, `Running` and `Done` (Succeeded, Failed and Cancelled), with filters for kind, status, node and text search, and a **New job** button. Each card shows title, kind, priority, node (when claimed), attempt count, and elapsed or total time. The board refreshes in real time (L2-034). |
+| [`L2-036`](../../../../docs/specs/L2.md#l2-036-job-board) | [`L1-012`](../../../../docs/specs/L1.md#l1-012-web-user-interface) | `/jobs` shows all jobs in columns `Blocked`, `Queued`, `Running` and `Done` (Succeeded, Failed and Cancelled), with filters for status, node and text search, and a **New job** button. Each card shows title, priority, node (when claimed), attempt count, and elapsed or total time. The board refreshes in real time (L2-034). |
 | [`L2-053`](../../../../docs/specs/L2.md#l2-053-structured-logs-and-job-audit) | [`L1-017`](../../../../docs/specs/L1.md#l1-017-observability) | The node writes structured JSON logs (rolling daily, kept 14 days) with timestamp, level, category, node ID and, where relevant, job ID and peer ID. The job detail API returns the job's full event history, with the origin node and time of each event. |
 
 ## Diagrams

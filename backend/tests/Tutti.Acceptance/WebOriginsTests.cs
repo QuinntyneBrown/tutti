@@ -108,7 +108,7 @@ public class WebOriginsTests
 
         var sent = await http.SendAsync(Call(HttpMethod.Post, "/api/jobs", WebApp, token, JsonContent.Create(new JsonObject
         {
-            ["kind"] = "implement", ["title"] = "From the phone", ["prompt"] = "Export the invoices from the phone",
+            ["title"] = "From the phone", ["prompt"] = "Export the invoices from the phone",
         })));
         Assert.Equal(HttpStatusCode.Accepted, sent.StatusCode);
         Assert.Equal(WebApp, Header(sent, "Access-Control-Allow-Origin"));

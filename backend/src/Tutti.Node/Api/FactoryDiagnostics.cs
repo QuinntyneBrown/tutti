@@ -78,7 +78,7 @@ public sealed class RecoveryHistory
 }
 
 public sealed record WorkerView(Guid Id, string Name, bool Local, string Status, bool Accepting, int Free,
-    IReadOnlyList<string> Capabilities, IReadOnlyList<JobKind>? Kinds, DateTimeOffset Seen, object? Path, bool Unreachable, bool ClockSkew, string? Endpoint = null)
+    IReadOnlyList<string> Capabilities, DateTimeOffset Seen, object? Path, bool Unreachable, bool ClockSkew, string? Endpoint = null)
 {
     public string? Version => Local ? HealthReport.Version :
         Capabilities.FirstOrDefault(x => x.StartsWith("tutti:", StringComparison.Ordinal))?[6..];
@@ -90,7 +90,6 @@ public sealed record WorkerView(Guid Id, string Name, bool Local, string Status,
         if (ClockSkew) return "clock-skew";
         if (Unreachable) return "unreachable";
         if (!Accepting) return "paused";
-        if (draft != null && Kinds != null && !Kinds.Contains(draft.Kind)) return "kind";
         if (draft != null && Eligibility.Missing(draft, Capabilities).Count > 0) return "missing-capability";
         if (!Capabilities.Any(c => c.StartsWith("agent:", StringComparison.Ordinal))) return "no-agent";
         return Free > 0 ? "ready" : "busy";
@@ -108,9 +107,9 @@ public sealed class FactoryDiagnostics(CurrentFactory factory, CurrentNode node,
         var pref = settings.Current;
         return [
             new(node.Identity?.NodeId ?? Guid.Empty, pref.Name, true, "online", pref.Accepting,
-                Math.Max(0,worker.Slots-worker.RunningJobIds.Count), capabilities.All, pref.Kinds, time.GetUtcNow(), null,false,false),
+                Math.Max(0,worker.Slots-worker.RunningJobIds.Count), capabilities.All, time.GetUtcNow(), null,false,false),
             ..snapshot.Select(p => new WorkerView(p.NodeId, p.Name, false, p.Status.ToString().ToLowerInvariant(),
-                p.Accepting, p.FreeSlots, p.Capabilities, p.Kinds, p.LastSeen, peers.PathEvidence(p.NodeId),p.Unreachable,p.ClockSkew, $"{p.Address}:{p.Port}"))
+                p.Accepting, p.FreeSlots, p.Capabilities, p.LastSeen, peers.PathEvidence(p.NodeId),p.Unreachable,p.ClockSkew, $"{p.Address}:{p.Port}"))
         ];
     }
 
@@ -203,7 +202,6 @@ public sealed class FactoryDiagnostics(CurrentFactory factory, CurrentNode node,
             Draft = new JobDraft
             {
                 Title = "Verify computer " + c.node.ToString("N")[..8],
-                Kind = JobKind.Test,
                 MaxAttempts = 1,
                 TimeLimitSeconds = 120,
                 DedupKey = $"verify:{c.jobId:N}",

@@ -26,7 +26,7 @@ public sealed partial class WorkflowTests
     private static JsonElement Graph(params (int Id, int[] After)[] tasks) =>
         JsonSerializer.SerializeToElement(new { tasks = tasks.Select(t => new
         {
-            id = t.Id, after = t.After, title = $"Issue {t.Id}", kind = "implement", prompt = $"Build {t.Id}."
+            id = t.Id, after = t.After, title = $"Issue {t.Id}", prompt = $"Build {t.Id}."
         }) });
 
     [Theory]
@@ -87,7 +87,7 @@ public sealed partial class WorkflowTests
             Graph((1,[1])), Graph((1,[2])), Graph((1,[]),(1,[])), Graph((1,[]),(2,[1,1])),
             Graph((1,[2]),(2,[3]),(3,[1])), Graph((0,[])), Graph((1,[]),(2,[.. Enumerable.Range(5,32)])),
             Graph(Enumerable.Range(1,257).Select(i => (i, Array.Empty<int>())).ToArray()),
-            JsonSerializer.Deserialize<JsonElement>("""{"tasks":[{"id":1,"after":[],"kind":"implement","title":"Test","prompt":"go","pushBranch":true}]}"""),
+            JsonSerializer.Deserialize<JsonElement>("""{"tasks":[{"id":1,"after":[],"title":"Test","prompt":"go","pushBranch":true}]}"""),
             Tasks(2)
         })
         {

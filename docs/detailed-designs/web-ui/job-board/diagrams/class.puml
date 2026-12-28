@@ -13,7 +13,6 @@ title Classes — Job board
 
 class JobsPanel {
   #status: Signal<StatusFilter>
-  #kind: Signal<string>
   #computer: Signal<string>
   #within: Signal<string>
   #windowInForce: Signal<FailedWindow | null>
@@ -46,7 +45,6 @@ class JobsStore {
 }
 class JobFilter {
   +status: StatusFilter
-  +kind: string
   +node?: nodeId | 'others' | 'local-only'
   +self?: string | null
   +since?: number | null
@@ -67,6 +65,7 @@ class JobSender {
 }
 class JobSummary {
   +jobId
+  +targetRepository?: string
   +node?: string | null
   +status: JobStatus
   +completedAt?: string | null

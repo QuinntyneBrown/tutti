@@ -113,7 +113,7 @@ public sealed partial class PythonExamplesTests : IAsyncDisposable
             return new AgentRunResult(0, false);
         };
         using var bot = Docs.Client(env["TUTTI_TOKEN"]);
-        var draft = new JsonObject { ["kind"] = "custom", ["title"] = "Print three lines", ["prompt"] = "Print three lines." };
+        var draft = new JsonObject { ["title"] = "Print three lines", ["prompt"] = "Print three lines." };
         using var submitted = await bot.PostAsync("/api/jobs", new StringContent(draft.ToJsonString(), Encoding.UTF8, "application/json"));
         var id = (await submitted.Content.ReadFromJsonAsync<JsonObject>())!["jobId"]!.GetValue<Guid>();
 
@@ -152,7 +152,7 @@ public sealed partial class PythonExamplesTests : IAsyncDisposable
         using var bot = Docs.Client(env["TUTTI_TOKEN"]);
         var draft = new JsonObject
         {
-            ["kind"] = "custom", ["title"] = "Call me back", ["prompt"] = "Say done.",
+            ["title"] = "Call me back", ["prompt"] = "Say done.",
             ["callback"] = new JsonObject { ["url"] = receiver.Url(), ["secret"] = Secret },
         };
         using var answer = await bot.PostAsync("/api/jobs", new StringContent(draft.ToJsonString(), Encoding.UTF8, "application/json"));

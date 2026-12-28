@@ -6,7 +6,7 @@ import { stubApi } from './stub-api';
 
 const card = (id: number, title: string, after: number[]) => ({
   id,
-  kind: 'implement' as const,
+
   prompt: title,
   title,
   after,
@@ -28,7 +28,6 @@ test('chooses per link whether files are passed, and drops the choice with its l
   await stubApi(page);
   await page.addInitScript(() => {
     localStorage.setItem('tutti.manualJobTitle', 'true');
-    localStorage.setItem('tutti.manualJobKind', 'true');
   });
   const sent: WorkflowDefinition[] = [];
   await page.route('**/api/workflows**', (route) => {

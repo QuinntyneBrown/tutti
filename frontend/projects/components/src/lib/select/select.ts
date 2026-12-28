@@ -22,8 +22,8 @@ export interface SelectOption {
 export type SelectSize = 'sm' | 'md';
 
 /**
- * A native <select class="select"> with a small chevron. The job list's kind
- * filter is the 32px mono variant: `<tutti-select size="sm" mono [options]="kinds" />`.
+ * A native <select class="select"> with a small chevron. The job list's computer
+ * filter is the 32px mono variant: `<tutti-select size="sm" mono [options]="computers" />`.
  * Works with `[(value)]` and Angular signal forms.
  */
 @Component({

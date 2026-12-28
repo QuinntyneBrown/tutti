@@ -10,7 +10,7 @@ class WorkflowDefinition {
 }
 class WorkflowCard {
   +int Id
-  +string Kind
+  +Kind?: pause | workflow
   +string Title
   +string Prompt
   +int[] After

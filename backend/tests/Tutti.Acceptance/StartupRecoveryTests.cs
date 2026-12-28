@@ -25,7 +25,7 @@ public sealed class StartupRecoveryTests
         await node.InstallFakeAgentAsync();
         var response = await (await node.CreateSessionClientAsync()).PostAsJsonAsync("/api/jobs", new JsonObject
         {
-            ["kind"] = "implement", ["title"] = "Interrupted", ["prompt"] = $"Run {Guid.NewGuid()}", ["maxAttempts"] = maxAttempts,
+            ["title"] = "Interrupted", ["prompt"] = $"Run {Guid.NewGuid()}", ["maxAttempts"] = maxAttempts,
         });
         var id = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid();
         var store = node.Services.GetRequiredService<LedgerStore>();

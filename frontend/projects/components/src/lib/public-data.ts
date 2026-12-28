@@ -1,5 +1,4 @@
 // Public API of the data components. Each group agent owns its file.
-export * from './kind-tag/kind-tag';
 export * from './priority-tag/priority-tag';
 export * from './status-dot/status-dot';
 export * from './status-label/status-label';

@@ -27,7 +27,7 @@ public sealed class TargetRepositoryTests(TestNode node) : IClassFixture<TestNod
 
     private static JsonObject Draft(string prompt, string? repository = null)
     {
-        var draft = new JsonObject { ["kind"] = "design", ["title"] = "Refresh the README", ["prompt"] = $"{prompt}\n{Guid.NewGuid()}" };
+        var draft = new JsonObject { ["title"] = "Refresh the README", ["prompt"] = $"{prompt}\n{Guid.NewGuid()}" };
         if (repository is not null) draft["repository"] = new JsonObject { ["url"] = repository };
         return draft;
     }
@@ -42,6 +42,20 @@ public sealed class TargetRepositoryTests(TestNode node) : IClassFixture<TestNod
     {
         var job = await ReadAsync(await node.CreateSessionClientAsync(), Draft(prompt, repository));
         return job.TryGetProperty("targetRepository", out var target) ? target.GetString() : null;
+    }
+
+    // L2-309 AC1–2
+    [Fact]
+    public async Task Board_shows_the_target_without_classifying_jobs()
+    {
+        var http = await node.CreateSessionClientAsync();
+        var draft = new { title = Guid.NewGuid().ToString(), prompt = "Read https://github.com/acme/ledger" };
+        var response = await http.PostAsJsonAsync("/api/jobs", draft);
+        Assert.Equal(System.Net.HttpStatusCode.Accepted, response.StatusCode);
+        var page = await http.GetFromJsonAsync<JsonElement>($"/api/jobs?q={draft.title}");
+        var row = Assert.Single(page.GetProperty("items").EnumerateArray());
+        Assert.False(row.TryGetProperty("kind", out _));
+        Assert.Equal("acme/ledger", row.GetProperty("targetRepository").GetString());
     }
 
     // AC1
@@ -179,5 +193,9 @@ public sealed class TargetRepositoryTests(TestNode node) : IClassFixture<TestNod
 
         var job = await ReadAsync(client, Draft("Fix it", "https://github.com/acme/ledger.git"));
         Assert.False(job.TryGetProperty("targetRepository", out _));
+        // L2-309 AC3. The owner can resolve this target, but the client cannot.
+        var page = await client.GetFromJsonAsync<JsonElement>("/api/jobs");
+        var row = Assert.Single(page.GetProperty("items").EnumerateArray());
+        Assert.False(row.TryGetProperty("targetRepository", out _));
     }
 }

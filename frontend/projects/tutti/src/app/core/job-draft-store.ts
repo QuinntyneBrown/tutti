@@ -1,7 +1,6 @@
 import { Injectable, computed, signal } from '@angular/core';
 
 export interface JobDraftValue {
-  kind: string;
   title: string;
   prompt: string;
   repositoryUrl: string;
@@ -15,7 +14,7 @@ export interface JobDraftValue {
   localOnly: boolean;
 }
 
-const EMPTY: JobDraftValue = { kind: 'implement', title: '', prompt: '', repositoryUrl: '', repositoryRef: 'main', priority: 'normal', capabilities: [], dependsOn: [], maxAttempts: 3, pushBranch: true, localOnly: false };
+const EMPTY: JobDraftValue = { title: '', prompt: '', repositoryUrl: '', repositoryRef: 'main', priority: 'normal', capabilities: [], dependsOn: [], maxAttempts: 3, pushBranch: true, localOnly: false };
 
 /**
  * The New job dialog's unsaved draft. It is owned by the person typing: no realtime scope

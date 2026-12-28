@@ -9,7 +9,7 @@ prompt="${2:?Give the prompt after the schema file.}"
 key="${3:-$(date +%Y%m%d%H%M%S)-$$}"
 
 jq -n --arg prompt "$prompt" --slurpfile schema "$schema" '{
-    kind: "custom",
+
     title: ($prompt | split("\n")[0] | .[0:200]),
     prompt: $prompt,
     timeLimitSeconds: 600,

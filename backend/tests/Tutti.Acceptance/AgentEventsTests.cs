@@ -46,7 +46,7 @@ public sealed class AgentEventsTests
 
     private static async Task<JobState> JobAsync(WorkingNode node, object? extra = null)
     {
-        var body = new JsonObject { ["title"] = "Fix the export", ["prompt"] = "Fix it.", ["kind"] = "review" };
+        var body = new JsonObject { ["title"] = "Fix the export", ["prompt"] = "Fix it." };
         if (extra is not null) foreach (var (key, value) in System.Text.Json.JsonSerializer.SerializeToNode(extra)!.AsObject()) body[key] = value?.DeepClone();
         var response = await node.Client.PostAsync("/api/jobs", new StringContent(body.ToJsonString(), System.Text.Encoding.UTF8, "application/json"));
         Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());

@@ -9,7 +9,6 @@ import {
   Fact,
   Icon,
   InlineMessage,
-  KindTag,
   OutputLog,
   PageLayout,
   PriorityTag,
@@ -64,7 +63,7 @@ function reportedUsage(run: AgentRun | null | undefined): string {
 
 /**
  * The job's own page at /jobs/:id (L2-038, MP Job Detail): under the app bar's **Jobs** link, which returns to the
- * list with its filters, the kind, status, priority, short id and title with the actions, the status track, then the
+ * list with its filters, the status, priority, short id and title with the actions, the status track, then the
  * facts (who sent it (L2-063 AC2), computer, timing, attempt, repository, needs, what it runs after and what waits on
  * it, the result), the prompt and the history (L2-053) beside the output. An unknown id reads "Job not found" (AC4).
  * The output is streamed (AC1, AC2; issue 062). **Cancel job** (AC5, issue 054) shows while the job is
@@ -80,7 +79,6 @@ function reportedUsage(run: AgentRun | null | undefined): string {
     ErrorPage,
     DescriptionList,
     Fact,
-    KindTag,
     StatusLabel,
     PriorityTag,
     StatusTrack,

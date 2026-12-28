@@ -26,7 +26,7 @@ public class JobBoardContractTests(TestNode node) : IClassFixture<TestNode>
         Assert.True(page.GetProperty("total").GetInt32() >= 1);
         var job = page.GetProperty("items").EnumerateArray().Single(j => j.GetProperty("jobId").GetString() == jobId);
 
-        Assert.Equal("implement", job.GetProperty("kind").GetString());
+        Assert.False(job.TryGetProperty("kind", out _));
         Assert.Equal("high", job.GetProperty("priority").GetString());
         Assert.Equal("Queued", job.GetProperty("status").GetString());
         Assert.Equal("Add login page", job.GetProperty("title").GetString());

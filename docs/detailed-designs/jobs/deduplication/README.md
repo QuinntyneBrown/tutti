@@ -4,7 +4,7 @@
 
 Users and scripts often submit the same work twice: a double click, a retried request, a nightly trigger that fires while yesterday's run is still going. Each duplicate would start a second agent run with the same prompt. Before creating a job, the node looks for an active job with the same deduplication identity and returns it instead, so the caller gets an answer that points at the work already in progress.
 
-- **deduplication identity** — (kind, dedupKey) when `dedupKey` is set; otherwise (kind, repository URL, repository ref, SHA-256 of the prompt). Stored as a SHA-256 hex digest of the length-prefixed parts
+- **deduplication identity** — (dedupKey) when `dedupKey` is set; otherwise (repository URL, repository ref, SHA-256 of the prompt). Stored as a SHA-256 hex digest of the length-prefixed parts
 - **active job** — a job whose status is `Blocked`, `Queued` or `Running`
 
 ## Description
@@ -27,7 +27,7 @@ Users and scripts often submit the same work twice: a double click, a retried re
 
 | L2 ID | Refines (L1) | Requirement |
 | --- | --- | --- |
-| [`L2-021`](../../../../docs/specs/L2.md#l2-021-deduplicate-active-jobs) | [`L1-006`](../../../../docs/specs/L1.md#l1-006-job-submission-from-the-ui) | Before a job is created, the node looks for a job in `Blocked`, `Queued` or `Running` status with the same deduplication identity. The identity is (`kind`, `dedupKey`) when `dedupKey` is set, and otherwise (`kind`, repository URL, repository ref, SHA-256 of `prompt`). If such a job exists, its ID is returned instead. |
+| [`L2-021`](../../../../docs/specs/L2.md#l2-021-deduplicate-active-jobs) | [`L1-006`](../../../../docs/specs/L1.md#l1-006-job-submission-from-the-ui) | Before a job is created, the node looks for a job in `Blocked`, `Queued` or `Running` status with the same deduplication identity. The identity is (`dedupKey`) when `dedupKey` is set, and otherwise (repository URL, repository ref, SHA-256 of `prompt`). If such a job exists, its ID is returned instead. |
 
 ## Diagrams
 

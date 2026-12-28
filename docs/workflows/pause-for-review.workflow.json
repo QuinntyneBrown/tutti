@@ -10,7 +10,6 @@
         "y": 60,
         "title": "Prepare a checklist",
         "prompt": "Issue reported by the owner: {{Issue}}\nPrepare a short troubleshooting checklist. Identify what to inspect, a possible fix and what evidence would show it worked. Use only the supplied description. Do not change files, run commands or contact external services.",
-        "kind": "review",
         "after": [],
         "pushBranch": false
       },
@@ -30,7 +29,6 @@
         "y": 60,
         "title": "Plan verification",
         "prompt": "Use the earlier checklist for this issue: {{Issue}}\nGive the owner three verification steps with expected results, including a regression check. The owner has continued the workflow. The outcome of the fix is unknown. Do not run commands, change files or claim the fix has passed.",
-        "kind": "review",
         "after": [2],
         "pushBranch": false
       }

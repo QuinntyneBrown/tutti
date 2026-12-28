@@ -60,12 +60,12 @@ public sealed class NodeSettingsTests : IAsyncDisposable
     private static async Task<JsonElement> Settings(TestNode node) =>
         await (await node.CreateSessionClientAsync()).GetFromJsonAsync<JsonElement>("/api/node/settings");
 
-    private static async Task<Guid> Submit(TestNode node, string kind = "implement")
+    private static async Task<Guid> Submit(TestNode node, string label = "task")
     {
         var client = await node.CreateSessionClientAsync();
         var response = await client.PostAsJsonAsync("/api/jobs", new JsonObject
         {
-            ["kind"] = kind, ["title"] = $"A {kind} job", ["prompt"] = $"Do it {Guid.NewGuid()}",
+            ["title"] = $"A {label} job", ["prompt"] = $"Do it {Guid.NewGuid()}",
         });
         return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid();
     }
@@ -80,7 +80,7 @@ public sealed class NodeSettingsTests : IAsyncDisposable
         };
 
     [Fact]
-    public async Task Defaults_are_the_computer_name_one_slot_every_kind_and_each_agent()
+    public async Task Defaults_are_the_computer_name_one_slot_and_each_agent()
     {
         var node = Node();
         var settings = await Settings(node);
@@ -88,8 +88,6 @@ public sealed class NodeSettingsTests : IAsyncDisposable
         Assert.Equal(Environment.MachineName, settings.GetProperty("name").GetString());
         Assert.Equal(1, settings.GetProperty("slots").GetInt32());
         Assert.True(settings.GetProperty("accepting").GetBoolean());
-        Assert.Equal(["spec", "design", "implement", "test", "review", "custom"],
-            settings.GetProperty("kinds").EnumerateArray().Select(k => k.GetString()));
         Assert.Empty(settings.GetProperty("labels").EnumerateArray());
         Assert.Contains(settings.GetProperty("agents").EnumerateArray(), a => a.GetProperty("name").GetString() == "claude");
     }
@@ -101,7 +99,7 @@ public sealed class NodeSettingsTests : IAsyncDisposable
     [InlineData("""{ "slots": "two" }""", "slots")]
     [InlineData("""{ "name": "" }""", "name")]
     [InlineData("""{ "name": "   " }""", "name")]
-    [InlineData("""{ "kinds": ["deploy"] }""", "kinds[0]")]
+    [InlineData("""{ "kinds": ["deploy"] }""", "kinds")]
     [InlineData("""{ "labels": ["Bad Label"] }""", "labels[0]")]
     [InlineData("""{ "agents": [{ "name": "claude", "timeoutSeconds": 30 }] }""", "agents[0].timeoutSeconds")]
     [InlineData("""{ "agents": [{ "name": "nope" }] }""", "agents[0].name")]
@@ -133,7 +131,7 @@ public sealed class NodeSettingsTests : IAsyncDisposable
         })).EnsureSuccessStatusCode();
         var response = await Put(node, new JsonObject
         {
-            ["name"] = "  Ada's Mac mini  ", ["slots"] = 3, ["kinds"] = new JsonArray("review", "test"), ["labels"] = new JsonArray("gpu", "fast-disk"),
+            ["name"] = "  Ada's Mac mini  ", ["slots"] = 3, ["labels"] = new JsonArray("gpu", "fast-disk"),
             ["agents"] = new JsonArray(new JsonObject { ["name"] = "claude", ["defaultModel"] = "opus", ["timeoutSeconds"] = 600 }),
         });
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -146,7 +144,6 @@ public sealed class NodeSettingsTests : IAsyncDisposable
         var settings = await Settings(restarted);
         Assert.Equal("Ada's Mac mini", settings.GetProperty("name").GetString());
         Assert.Equal(3, settings.GetProperty("slots").GetInt32());
-        Assert.Equal(["test", "review"], settings.GetProperty("kinds").EnumerateArray().Select(k => k.GetString()));
         Assert.Equal(["gpu", "fast-disk"], settings.GetProperty("labels").EnumerateArray().Select(k => k.GetString()));
         Assert.Equal(["copilot", "agy", "claude", "codex"], settings.GetProperty("agentPriority").EnumerateArray().Select(a => a.GetString()));
         Assert.Equal("copilot", settings.GetProperty("agents")[0].GetProperty("name").GetString());
@@ -201,19 +198,18 @@ public sealed class NodeSettingsTests : IAsyncDisposable
         await TestNode.Eventually(() => jobs.All(j => Job(node, j).Status == JobStatus.Succeeded));
     }
 
-    // L2-024 AC3 (on this node; across the mesh in slice 050): a node that accepts only review does not claim implement.
+    // L2-024 AC3 (on this node; across the mesh in slice 050): eligible jobs are claimed.
     [Fact]
-    public async Task Only_accepted_kinds_are_claimed()
+    public async Task Eligible_jobs_are_claimed()
     {
         var node = Node();
         await node.InstallFakeAgentAsync();
-        await Put(node, new JsonObject { ["kinds"] = new JsonArray("review") });
 
         var implement = await Submit(node, "implement");
         var review = await Submit(node, "review");
 
         await TestNode.Eventually(() => Job(node, review).Status == JobStatus.Succeeded);
-        Assert.Equal(JobStatus.Queued, Job(node, implement).Status);
+        await TestNode.Eventually(() => Job(node, implement).Status == JobStatus.Succeeded);
     }
 
     // L2-022 AC3: a label the owner adds is in the next Announce as label:<name>, with the generated capabilities.

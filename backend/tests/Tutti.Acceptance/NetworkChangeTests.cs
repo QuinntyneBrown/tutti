@@ -162,7 +162,7 @@ public sealed class NetworkChangeTests : IAsyncDisposable
         (await client.PutAsJsonAsync("/api/node/settings", new JsonObject { ["accepting"] = true })).EnsureSuccessStatusCode();
         var response = await (await a.CreateSessionClientAsync()).PostAsJsonAsync("/api/jobs", new JsonObject
         {
-            ["kind"] = "implement", ["title"] = "Overnight", ["prompt"] = "Run while the laptop sleeps",
+            ["title"] = "Overnight", ["prompt"] = "Run while the laptop sleeps",
         });
         var id = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid();
         var ledger = a.Services.GetRequiredService<LedgerStore>();

@@ -46,7 +46,6 @@ public sealed class ClientJobDisplayTests : IAsyncDisposable
 
     internal static JsonObject Draft() => new()
     {
-        ["kind"] = "implement",
         ["title"] = "Export invoices",
         ["prompt"] = $"Export the invoices {Guid.NewGuid()}",
     };

@@ -8,7 +8,7 @@ class WorkflowRun {
 }
 class WorkflowCard {
   +int Id
-  +string Kind
+  +Kind?: pause | workflow
   +string Prompt
   +bool? EmailWhenPaused
   +int[] After

@@ -38,7 +38,7 @@ public static partial class JobDraftParser
     private static partial Regex ScpLikeUrl();
 
     private static readonly HashSet<string> Known =
-        ["kind", "title", "prompt", "repository", "requiredCapabilities", "priority", "dependsOn", "dependencyTrigger", "dedupKey", "maxAttempts", "pushBranch", "timeLimitSeconds", "output", "callback", "localOnly"];
+        ["title", "prompt", "repository", "requiredCapabilities", "priority", "dependsOn", "dependencyTrigger", "dedupKey", "maxAttempts", "pushBranch", "timeLimitSeconds", "output", "callback", "localOnly"];
 
     public static DraftValidation Parse(JsonElement root)
     {
@@ -52,7 +52,6 @@ public static partial class JobDraftParser
         foreach (var p in root.EnumerateObject())
             if (!Known.Contains(p.Name)) Error(p.Name, "Unknown property.");
 
-        var kind = ParseEnum<JobKind>(root, "kind", required: true, Error);
         var title = ParseText(root, "title", MaxTitle, required: true, Error);
         var prompt = ParseText(root, "prompt", MaxPrompt, required: true, Error);
         var priority = ParseEnum<JobPriority>(root, "priority", required: false, Error) ?? JobPriority.Normal;
@@ -169,7 +168,6 @@ public static partial class JobDraftParser
         if (errors.Count > 0) return new DraftValidation(null, errors, code);
         return new DraftValidation(new JobDraft
         {
-            Kind = kind!.Value,
             Title = title!,
             Prompt = prompt!,
             Repository = repository,

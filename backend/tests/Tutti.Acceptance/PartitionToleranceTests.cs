@@ -60,7 +60,7 @@ public sealed class PartitionToleranceTests : IAsyncDisposable
     private static async Task<HttpResponseMessage> PostAsync(TestNode node, string title) =>
         await (await node.CreateSessionClientAsync()).PostAsJsonAsync("/api/jobs", new JsonObject
         {
-            ["kind"] = "implement", ["title"] = title, ["prompt"] = $"Work on {title} ({Guid.NewGuid()})",
+            ["title"] = title, ["prompt"] = $"Work on {title} ({Guid.NewGuid()})",
         });
 
     private static async Task<Guid> SubmitAsync(TestNode node, string title)

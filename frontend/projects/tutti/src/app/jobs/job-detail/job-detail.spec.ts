@@ -31,7 +31,7 @@ function job(over: Record<string, unknown> = {}) {
     jobId: ID, status: 'Running', createdBy: HERE, node: PEER, attemptCount: 0, cancelRequested: false,
     createdAt: at(5), startedAt: at(4),
     draft: {
-      kind: 'implement', title: 'Implement CSV export', prompt: 'Add GET /api/invoices/export.csv.', priority: 'high',
+      title: 'Implement CSV export', prompt: 'Add GET /api/invoices/export.csv.', priority: 'high',
       repository: { url: 'https://github.com/acme/ledger.git', ref: 'main' }, requiredCapabilities: ['tool:node'],
       dependsOn: [DEP], maxAttempts: 3, pushBranch: true,
     },
@@ -114,7 +114,6 @@ describe('JobDetail page', () => {
     const page = el.querySelector('tutti-page-layout')!;
     expect(text(page.querySelector('.page-layout__title'))).toBe('Studio');
     expect(text(page.querySelector('main h1'))).toBe('Implement CSV export');
-    expect(text(page.querySelector('.job-detail__eyebrow tutti-kind-tag'))).toBe('implement');
     expect(text(page.querySelector('.job-detail__eyebrow tutti-status-label'))).toBe('Running');
     expect(page.querySelector('.job-detail__eyebrow tutti-priority-tag')?.classList).toContain('priority-tag--high');
     expect(text(page.querySelector('.job-detail__id'))).toBe('job aaaaaaaa');
@@ -665,14 +664,14 @@ describe('JobDetail page', () => {
   // L2-038, L2-063 AC7: the Jobs link returns to the list and keeps its filters.
   it('links back to Jobs, keeping the list\'s filters', async () => {
     const router = TestBed.inject(Router);
-    await router.navigateByUrl('/?status=running&kind=test');
+    await router.navigateByUrl('/?status=runningtest');
     const { el } = await load();
     const back = el.querySelector<HTMLAnchorElement>('a.page-layout__back')!;
     expect(text(back)).toBe('Jobs');
-    expect(back.getAttribute('href')).toBe('/jobs?status=running&kind=test');
+    expect(back.getAttribute('href')).toBe('/jobs?status=runningtest');
     const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
     back.click();
-    expect(navigate).toHaveBeenCalledWith('/jobs?status=running&kind=test');
+    expect(navigate).toHaveBeenCalledWith('/jobs?status=runningtest');
   });
 
   it('has no Close button: it is a page, not a drawer', async () => {

@@ -201,7 +201,7 @@ public sealed class JobFolderTests : IDisposable
         var token = (await (await node.Client.PostAsJsonAsync("/api/client-tokens", new { name = "Studio" })).Content.ReadFromJsonAsync<JsonObject>())!["token"]!.GetValue<string>();
         using var client = node.Node.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        var asked = await client.PostAsJsonAsync("/api/jobs", new { kind = "review", title = "x", prompt = "x", requiredCapabilities = new[] { "folder:library" } });
+        var asked = await client.PostAsJsonAsync("/api/jobs", new { title = "x", prompt = "x", requiredCapabilities = new[] { "folder:library" } });
         Assert.Equal(HttpStatusCode.BadRequest, asked.StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/node/access")).StatusCode);
 

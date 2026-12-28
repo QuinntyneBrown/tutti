@@ -62,7 +62,7 @@ public sealed partial class WorkflowTests
         var owner = await node.CreateSessionClientAsync();
         var time = node.Services.GetRequiredService<FakeTimeProvider>();
         var startAt = time.GetUtcNow().AddMinutes(1);
-        var job = new { title = "Local", kind = "review", prompt = "Report", localOnly = true };
+        var job = new { title = "Local", prompt = "Report", localOnly = true };
         var request = Request(Loop(1));
         request["definition"]!["localOnly"] = true;
         var run = await Start(owner, request);

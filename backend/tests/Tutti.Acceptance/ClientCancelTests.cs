@@ -39,7 +39,7 @@ public sealed class ClientCancelTests : IAsyncDisposable
     {
         var response = await http.PostAsJsonAsync("/api/jobs", new JsonObject
         {
-            ["kind"] = "implement", ["title"] = "Export invoices", ["prompt"] = $"Export the invoices {Guid.NewGuid()}",
+            ["title"] = "Export invoices", ["prompt"] = $"Export the invoices {Guid.NewGuid()}",
         });
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid();
@@ -74,7 +74,7 @@ public sealed class ClientCancelTests : IAsyncDisposable
         var session = await _node.CreateSessionClientAsync();
         var fromApp = (await (await session.PostAsJsonAsync("/api/jobs", new JsonObject
         {
-            ["kind"] = "implement", ["title"] = "From the app", ["prompt"] = $"App job {Guid.NewGuid()}",
+            ["title"] = "From the app", ["prompt"] = $"App job {Guid.NewGuid()}",
         })).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid();
 
         foreach (var id in new[] { theirs, fromApp, Guid.NewGuid() })

@@ -125,7 +125,7 @@ public sealed partial class WorkflowTests
     // L2-113 AC2
     [Theory]
     [InlineData("pushed", "Succeeded")]
-    [InlineData("unchanged", "Succeeded")]
+    [InlineData("unchanged", "Failed")]
     [InlineData("text", "Failed")]
     [InlineData("short", "Failed")]
     [InlineData("empty", "Failed")]
@@ -165,7 +165,7 @@ public sealed partial class WorkflowTests
     [Theory]
     [InlineData("unchanged", false)]
     [InlineData("pushed", true)]
-    public async Task Implementation_rejects_unchanged_or_unreachable_receipts(string action, bool fetchFails)
+    public async Task Publication_rejects_unchanged_or_unreachable_receipts(string action, bool fetchFails)
     {
         await using var node = new TestNode().JoinFactory(Factory);
         await node.InstallFakeAgentAsync();
@@ -176,7 +176,6 @@ public sealed partial class WorkflowTests
         node.Services.GetRequiredService<FakeAgentRunner>().Script =
             JobOutputTests.Writes(Published(Receipt.Replace("pushed", action)), "Completed");
         var card = Card(1);
-        card["kind"] = "implement";
         card["prompt"] = Policy + "Build the export.";
         var id = JobId(await Start(owner, Request(card)), 1);
         var store = node.Services.GetRequiredService<LedgerStore>();

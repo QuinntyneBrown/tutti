@@ -1,4 +1,4 @@
-// Traces to: L2-040 (kinds of job this computer takes), the design system's Settings parts page
+// Traces to: L2-040 (labels), the design system's Settings parts page
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ToggleTags } from './toggle-tags';
@@ -8,8 +8,8 @@ import { ToggleTags } from './toggle-tags';
   templateUrl: './toggle-tags.spec.host.html',
 })
 class Host {
-  readonly kinds = ['spec', 'design', 'implement', 'custom'];
-  readonly taken = signal<readonly string[]>(['spec', 'design', 'implement']);
+  readonly computers = ['studio', 'laptop', 'desktop', 'mini'];
+  readonly taken = signal<readonly string[]>(['studio', 'laptop', 'desktop']);
 }
 
 async function render() {
@@ -25,7 +25,7 @@ describe('ToggleTags', () => {
     const { group, tags } = await render();
     expect(group.classList).toContain('toggle-tags');
     expect(group.getAttribute('role')).toBe('group');
-    expect(group.getAttribute('aria-label')).toBe('Kinds of job this computer takes');
+    expect(group.getAttribute('aria-label')).toBe('Labels');
     expect(tags.map((t) => t.className)).toEqual(Array(4).fill('toggle-tag'));
     expect(tags.map((t) => t.getAttribute('aria-pressed'))).toEqual([
       'true',
@@ -35,14 +35,14 @@ describe('ToggleTags', () => {
     ]);
   });
 
-  it('toggles a kind on and off, keeping the options order', async () => {
+  it('toggles a label on and off, keeping the options order', async () => {
     const { fixture, host, tags } = await render();
     tags[3].click();
     await fixture.whenStable();
-    expect(host.taken()).toEqual(['spec', 'design', 'implement', 'custom']);
+    expect(host.taken()).toEqual(['studio', 'laptop', 'desktop', 'mini']);
     tags[0].click();
     await fixture.whenStable();
-    expect(host.taken()).toEqual(['design', 'implement', 'custom']);
+    expect(host.taken()).toEqual(['laptop', 'desktop', 'mini']);
     expect(tags[0].getAttribute('aria-pressed')).toBe('false');
   });
 });

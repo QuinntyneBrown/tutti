@@ -228,7 +228,7 @@ public sealed class CallbackRetryTests : IAsyncDisposable
     {
         await _node.InstallFakeAgentAsync();
         var session = await _node.CreateSessionClientAsync();
-        var response = await session.PostAsJsonAsync("/api/jobs", new { kind = "implement", title = "No callback", prompt = $"p {Guid.NewGuid()}" });
+        var response = await session.PostAsJsonAsync("/api/jobs", new { title = "No callback", prompt = $"p {Guid.NewGuid()}" });
         var id = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid();
 
         Assert.Equal(HttpStatusCode.Conflict, (await session.PostAsync($"/api/jobs/{id}/callback/retry", null)).StatusCode);

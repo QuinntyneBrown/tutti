@@ -54,7 +54,7 @@ public sealed class ClaimStaggerTests : IAsyncDisposable
         var ids = new List<Guid>();
         for (var i = 0; i < 5; i++)
         {
-            var response = await client.PostAsJsonAsync("/api/jobs", new JsonObject { ["kind"] = "test", ["title"] = $"One {i}", ["prompt"] = $"One intent {i} {Guid.NewGuid()}" });
+            var response = await client.PostAsJsonAsync("/api/jobs", new JsonObject { ["title"] = $"One {i}", ["prompt"] = $"One intent {i} {Guid.NewGuid()}" });
             ids.Add((await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid());
             await Drive(() => _nodes[0].Services.GetRequiredService<LedgerStore>().GetJob(ids[^1])?.Status.IsTerminal() == true);
         }

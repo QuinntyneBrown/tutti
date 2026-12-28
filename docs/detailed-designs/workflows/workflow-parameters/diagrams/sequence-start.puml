@@ -22,7 +22,7 @@ end box
 
 Owner -> page: Start run
 page -> model: Resolve automatic metadata from filled prompts
-model --> page: Titles, kinds and source
+model --> page: Titles and source
 page -> api: Run ID, source graph and scoped values
 api -> service: Check owner and start
 service -> params: Resolve and validate (L2-094 AC4-5)

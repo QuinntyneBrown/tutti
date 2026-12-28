@@ -69,11 +69,10 @@ test('a step asks for a folder by name, and says when nobody has it', async ({ p
   await stubApi(page);
   await page.addInitScript(() => {
     localStorage.setItem('tutti.manualJobTitle', 'true');
-    localStorage.setItem('tutti.manualJobKind', 'true');
   });
   const definition = {
     title: 'Upload photos',
-    cards: [{ id: 1, kind: 'custom', title: 'Upload', prompt: 'Upload the photos', after: [], x: 40, y: 60, access: { folders: ['Contracts'] } }],
+    cards: [{ id: 1, title: 'Upload', prompt: 'Upload the photos', after: [], x: 40, y: 60, access: { folders: ['Contracts'] } }],
   };
   const sent: (typeof definition)[] = [];
   await page.route('**/api/workflows**', (route) => {
@@ -172,16 +171,15 @@ test('running a saved workflow sends exactly the steps that were saved', async (
   await stubApi(page);
   await page.addInitScript(() => {
     localStorage.setItem('tutti.manualJobTitle', 'true');
-    localStorage.setItem('tutti.manualJobKind', 'true');
   });
   type Definition = { cards: { x: number; y: number }[] };
   let definition: Definition = {
     title: 'Upload photos',
     parameters: [{ name: 'album', defaultValue: 'Harbour' }],
     cards: [
-      { id: 1, kind: 'custom', title: 'Upload', prompt: 'Upload {{album}}', after: [], x: 40, y: 60, access: { signIns: ['studio'] } },
+      { id: 1, title: 'Upload', prompt: 'Upload {{album}}', after: [], x: 40, y: 60, access: { signIns: ['studio'] } },
       { id: 2, kind: 'pause', title: 'Check', prompt: 'Look at it', after: [1], x: 40, y: 200, decision: { kind: 'approve' } },
-      { id: 3, kind: 'implement', title: 'Publish', prompt: 'Publish it', after: [2], x: 40, y: 340, repository: { url: 'git@github.com:studio/site.git', ref: 'main' }, onFailure: 'repair' },
+      { id: 3, title: 'Publish', prompt: 'Publish it', after: [2], x: 40, y: 340, repository: { url: 'git@github.com:studio/site.git', ref: 'main' }, onFailure: 'repair' },
     ],
   } as unknown as Definition;
   let ran: Definition | undefined;
@@ -274,7 +272,7 @@ test('a job’s page lists the tools that its agent called', async ({ page }) =>
   await stubApi(page, {
     jobs: [
       {
-        jobId: 't1', kind: 'custom', title: 'Upload the edited photos', status: 'Succeeded', node: null, startedAt: at(0), completedAt: at(50),
+        jobId: 't1', title: 'Upload the edited photos', status: 'Succeeded', node: null, startedAt: at(0), completedAt: at(50),
         run: {
           agent: 'claude',
           tools: [

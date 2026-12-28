@@ -33,7 +33,7 @@
     | 130 | Ctrl+C; the job goes on |
 
 - **`tutti submit <prompt>`** (`Commands/SubmitCommand.cs`)
-  - The prompt is the words given, or standard input with `-`. Kind `custom` and the prompt's first non-empty line, cut at 200 characters, are the defaults; `--kind` and `--title` override them.
+  - The prompt is the words given, or standard input with `-`. The prompt's first non-empty line, cut at 200 characters, is the default; `--title` overrides it.
   - `--format` and `--schema` become `output`. A schema file is read from the working folder and parsed before anything is sent; JSON errors name the file, line and column. A schema without `--format` means `json`.
   - `--time-limit` takes seconds or a duration (`90s`, `10m`, `2h`, `1h30m`) and sends `timeLimitSeconds`. The node checks the range (L2-064).
   - `--repo <url>[@ref]`: the ref follows the last `@` in the URL's path, so the `git@` of `git@github.com:studio/app.git@release/1.2` stays part of the URL.

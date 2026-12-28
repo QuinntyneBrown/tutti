@@ -9,7 +9,7 @@ const definition: WorkflowDefinition = {
   cards: [
     {
       id: 1,
-      kind: 'implement',
+
       prompt: 'Pick the photos',
       title: 'Pick the photos',
       after: [],
@@ -47,7 +47,7 @@ const definition: WorkflowDefinition = {
         ],
       },
     },
-    { id: 3, kind: 'implement', prompt: 'Publish', title: 'Publish', after: [2], x: 656, y: 60 },
+    { id: 3, prompt: 'Publish', title: 'Publish', after: [2], x: 656, y: 60 },
   ],
 };
 const picture = Buffer.from(
@@ -212,7 +212,6 @@ test('sets what a pause asks', async ({ page }) => {
   const api = await setup(page);
   await page.addInitScript(() => {
     localStorage.setItem('tutti.manualJobTitle', 'true');
-    localStorage.setItem('tutti.manualJobKind', 'true');
   });
   const plain = structuredClone(definition);
   delete plain.cards[1].decision;

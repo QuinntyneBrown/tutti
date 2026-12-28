@@ -129,7 +129,7 @@ public sealed class WorkflowEventEmailTests
         await using (var node = await StartAsync(data))
         {
             await ConfigureAsync(node);
-            node.Agent.Script = Answers("""{"tasks":[{"title":"Secret plan","kind":"review","prompt":"Task A."}]}""");
+            node.Agent.Script = Answers("""{"tasks":[{"title":"Secret plan","prompt":"Task A."}]}""");
             var list = Card(1);
             list["generation"] = "review";
             run = await node.RunDefinitionAsync(With(new() { ["review"] = true, ["stalled"] = 30 }, list));

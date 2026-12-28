@@ -10,7 +10,7 @@ A job that failed, or that someone cancelled, can be run again from its drawer. 
 ## Description
 
 - **`POST /api/jobs/{id}/retry`** (`JobEndpoints`) — `404` for an unknown job; `409` "Only a failed or cancelled job can be retried" for any other status; `503` while storage is unhealthy. Otherwise `JobSubmission.Submit(original.Draft, retryOf: id)` records `JobCreated { retryOf }` and the endpoint answers `202` with `Location: /api/jobs/{newId}` and `{ jobId, status, deduplicated, retryOf }` (L2-027 AC3).
-- **Same draft** — kind, title, prompt, repository, capabilities, priority, dependencies, deduplication key and attempt limit are copied unchanged. A job with dependencies starts `Blocked`, otherwise `Queued`.
+- **Same draft** — title, prompt, repository, capabilities, priority, dependencies, deduplication key and attempt limit are copied unchanged. A job with dependencies starts `Blocked`, otherwise `Queued`.
 - **Deduplication** — the retry passes the same L2-021 check as any submission. If an active retry of the same draft already exists, its ID is returned with `deduplicated: true`, so pressing Retry twice runs the job once.
 - **Running it** — the new job replicates like any other ([Replicate ledger events](../../ledger/replication/README.md)) and is claimed through the [claim protocol](../../scheduling/claim-protocol/README.md), with `attemptCount` 0.
 - **Drawer** (`JobDetail`, MP JobDetailDrawer) — **Retry** (secondary, `rotate-ccw` icon) shows in the footer only for `Failed` and `Cancelled` jobs, so never beside **Cancel job** and never for `Succeeded` (L2-038 AC3). While the request is open it is busy and reads "Retrying…". A failed job's message ends "Retry queues it again from attempt 1." (MP copy).

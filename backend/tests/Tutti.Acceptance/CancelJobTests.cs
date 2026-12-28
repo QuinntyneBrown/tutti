@@ -64,7 +64,7 @@ public sealed class CancelJobTests : IAsyncDisposable
     private static async Task<Guid> SubmitAsync(TestNode node, string title = "Cancel me")
     {
         var response = await (await node.CreateSessionClientAsync()).PostAsJsonAsync("/api/jobs",
-            new JsonObject { ["kind"] = "implement", ["title"] = title, ["prompt"] = $"{title} {Guid.NewGuid()}" });
+            new JsonObject { ["title"] = title, ["prompt"] = $"{title} {Guid.NewGuid()}" });
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid();
     }

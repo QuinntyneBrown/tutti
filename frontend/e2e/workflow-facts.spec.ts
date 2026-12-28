@@ -57,7 +57,7 @@ test('a run from a template, or from a copy of its run, says which template it w
   const ui = await new WorkflowsPage(page).setup();
   const definition = {
     title: 'Invoice export',
-    cards: [{ id: 1, title: 'Totals', kind: 'review', prompt: 'Check the totals.', x: 24, y: 44, after: [] }],
+    cards: [{ id: 1, title: 'Totals', prompt: 'Check the totals.', x: 24, y: 44, after: [] }],
   };
   const sent: Record<string, unknown>[] = [];
   await page.route('**/api/workflows/templates/t1', (route) => route.fulfill({ json: { id: 't1', revision: 4, definition } }));

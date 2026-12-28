@@ -13,7 +13,7 @@ The factory page, job details, drawers and dialogs work from 320 px to 2560 px w
 - **`FactoryLayout`** (`tutti-factory-layout`) — one column: Computers, Jobs, Activity. From 992 px, Computers and Jobs side by side at 5:7, with Activity as a 14rem row under Jobs (AC1-AC3).
 - **`TopBar`** — the lockup, Settings and New job stay; under 576 px New job collapses to an icon button with the accessible name "New job" (AC1).
 - **`StatusTabs`** — under 576 px one line that scrolls sideways inside its bar; Magic Patterns wraps, the spec wins (AC1).
-- **`JobList`** — under 576 px each row shows kind, title and time, with the status track on a second line and the computer hidden; from 576 px every column (AC1, AC2).
+- **`JobList`** — under 576 px each row shows title and time, with the status track on a second line and the computer hidden; from 576 px every column (AC1, AC2).
 - **`ComputersTable`** — the CPU column from 768 px; name, status, slots and latency always (AC5).
 - **`Dialog`** — fills the screen under 640 px; the large size (New job) also under 768 px (AC2).
 - **`Drawer`** — full width under 768 px, at most 36rem (64rem wide) above; its body is the scroll container (AC6).

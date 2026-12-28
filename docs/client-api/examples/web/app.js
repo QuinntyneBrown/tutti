@@ -214,7 +214,7 @@ ui.sendForm.addEventListener('submit', (event) => {
   event.preventDefault();
   busy(ui.sendForm, async () => {
     const prompt = ui.prompt.value.trim();
-    const draft = { kind: 'custom', title: prompt.split('\n')[0].slice(0, 200), prompt };
+    const draft = { title: prompt.split('\n')[0].slice(0, 200), prompt };
     // One key per job: if the answer is lost and the person sends again, Tutti gives back the same job.
     const key = ui.sendForm.dataset.key || (ui.sendForm.dataset.key = newKey());
     const { jobId } = await call('/api/jobs', { method: 'POST', body: draft, headers: { 'Idempotency-Key': key } });

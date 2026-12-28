@@ -40,7 +40,7 @@ public sealed class IdempotencyKeyTests : IAsyncDisposable
     }
 
     internal static string Draft(string prompt = "Export the March invoices") =>
-        new JsonObject { ["kind"] = "implement", ["title"] = "Export invoices", ["prompt"] = prompt }.ToJsonString();
+        new JsonObject { ["title"] = "Export invoices", ["prompt"] = prompt }.ToJsonString();
 
     internal static Task<HttpResponseMessage> PostAsync(HttpClient http, string body, string? key)
     {

@@ -1,5 +1,4 @@
 <div class="job-list__columns" aria-hidden="true">
-  <span>Kind</span>
   <span>Job</span>
   <span class="job-list__column--wide">Computer</span>
   <span class="job-list__column--wide" title="Blocked · Queued · Running · Done">Status</span>
@@ -25,7 +24,6 @@
 
 <ng-template #row let-job>
   <button type="button" class="job-list__row" (click)="jobSelect.emit(job)">
-    <span><tutti-kind-tag [kind]="job.kind" /></span>
     <span class="job-list__main">
       <span class="job-list__title-line">
         <span class="job-list__title">{{ job.title }}</span>
@@ -36,7 +34,7 @@
           >
         }
       </span>
-      <span class="job-list__sub"
+      <span class="job-list__sub" [attr.title]="job.source || null"
         >@if (job.sender; as sender) {<span class="job-list__sender"
             ><tutti-icon
               class="job-list__sender-icon"

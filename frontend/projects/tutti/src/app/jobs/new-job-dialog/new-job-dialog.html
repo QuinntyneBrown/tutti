@@ -35,11 +35,6 @@
         <p class="new-job__error" role="alert">{{ error }}</p>
       }
     }
-    @if (metadata.manualKind()) {
-      <tutti-form-field label="Kind" [error]="errors().kind ?? ''">
-        <tutti-segmented-control [options]="kinds" [disabled]="busy()" [value]="v().kind" (valueChange)="setChoice('kind', $event)" />
-      </tutti-form-field>
-    }
 
     @if (metadata.manualTitle()) {
       <tutti-form-field label="Title" [error]="errors().title ?? ''">

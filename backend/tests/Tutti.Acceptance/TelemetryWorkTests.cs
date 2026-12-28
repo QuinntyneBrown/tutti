@@ -29,7 +29,6 @@ public class TelemetryWorkTests
         {
             Title = "Build release",
             Prompt = "Compile and verify",
-            Kind = JobKind.Implement,
             Repository = new JobRepository("https://github.com/org/repo.git", "main"),
         };
         ledger.Record(new JobCreated { JobId = jobId, Draft = draft });

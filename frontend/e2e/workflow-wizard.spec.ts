@@ -16,7 +16,7 @@ const workflow: WorkflowDefinition = {
     {
       id: 1,
       title: 'Build',
-      kind: 'implement',
+
       after: [],
       x: 40,
       y: 60,
@@ -61,7 +61,6 @@ class WizardPage {
     await stubApi(this.page);
     await this.page.addInitScript(() => {
       localStorage.setItem('tutti.manualJobTitle', 'true');
-      localStorage.setItem('tutti.manualJobKind', 'true');
     });
     await this.page.route('**/api/workflows**', async (route) => {
       const request = route.request();

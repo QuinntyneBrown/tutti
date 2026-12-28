@@ -7,7 +7,7 @@ import { FACTORY, JOIN_CODE } from './testing/fixtures';
 import { control, dialogTitled, field, text, type } from './testing/dom';
 
 const SETTINGS = {
-  name: 'Studio Mac', accepting: true, slots: 1, kinds: ['spec'], labels: [], agents: [], stayAwake: true, stayAwakeAbove: 30,
+  name: 'Studio Mac', accepting: true, slots: 1, labels: [], agents: [], stayAwake: true, stayAwakeAbove: 30,
 };
 const NODE = { nodeId: '11111111-1111-4111-8111-111111111111', name: 'Studio Mac', agents: [], capabilities: [] };
 

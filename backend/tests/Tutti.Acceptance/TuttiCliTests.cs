@@ -111,12 +111,12 @@ public sealed class TuttiCliTests : IAsyncDisposable
         Assert.Equal(ClientKind.Cli, job.Client.Kind);
         Assert.Equal("Summarise the README", job.Draft.Title);
         Assert.Equal("Summarise the README", job.Draft.Prompt);
-        Assert.Equal(JobKind.Custom, job.Draft.Kind);
+
         Assert.NotNull(job.IdempotencyKey); // made up by tutti, so a retry finds the same job
     }
 
     [Fact]
-    public async Task The_title_is_the_prompts_first_line_cut_at_200_characters_unless_kind_and_title_are_given()
+    public async Task The_title_is_the_prompts_first_line_cut_at_200_characters_unless_a_title_is_given()
     {
         var url = _node.OnRealPort();
         await _node.InstallFakeAgentAsync();
@@ -126,9 +126,9 @@ public sealed class TuttiCliTests : IAsyncDisposable
         var first = Job(OneId(await TuttiAsync(token, url, "submit", $"{long1}\nsecond line")));
         Assert.Equal(new string('a', 200), first.Draft.Title);
 
-        var second = Job(OneId(await TuttiAsync(token, url, "--url", url, "submit", "--kind", "review", "--title", "Review the parser",
+        var second = Job(OneId(await TuttiAsync(token, url, "--url", url, "submit", "--title", "Review the parser",
             "Look at the parser for off-by-one errors")));
-        Assert.Equal(JobKind.Review, second.Draft.Kind);
+
         Assert.Equal("Review the parser", second.Draft.Title);
     }
 

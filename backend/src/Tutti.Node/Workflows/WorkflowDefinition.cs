@@ -6,7 +6,7 @@ namespace Tutti.Node.Workflows;
 
 // Deliberately narrower than a job draft. The node owns IDs, dependencies and deduplication keys.
 public sealed record WorkflowRequest(Guid Id, WorkflowDefinition Definition, WorkflowParameterValue[]? Values = null, Guid? TemplateId = null);
-public sealed record WorkflowCard(int Id, int X, int Y, string Title, string Prompt, string Kind, int[] After,
+public sealed record WorkflowCard(int Id, int X, int Y, string Title, string Prompt, int[] After, string? Kind = null,
     JobRepository? Repository = null, bool PushBranch = false, WorkflowLoop? Loop = null, string? Generation = null,
     WorkflowParameter[]? Parameters = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? EmailWhenPaused = null,
@@ -18,6 +18,10 @@ public sealed record WorkflowCard(int Id, int X, int Y, string Title, string Pro
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int[]? FilesFrom = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkflowAccess? Access = null)
 {
+    // Only structural cards need a discriminator. Normalize old files on read.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Kind { get; init; } = Kind is "pause" or "workflow" ? Kind : null;
+
     // What follows a step that failed (L2-276). Without a choice, or with "stop", its branch ends.
     [JsonIgnore] public bool Continues => OnFailure == "continue";
     [JsonIgnore] public bool Repairs => OnFailure == "repair";
@@ -172,7 +176,6 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, Work
                 throw new WorkflowException("Only a pause can request an email.");
             var parsed = JobDraftParser.Parse(JsonSerializer.SerializeToElement(new
             {
-                card.Kind,
                 card.Prompt,
                 card.Title,
                 card.Repository,

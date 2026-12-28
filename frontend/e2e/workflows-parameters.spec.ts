@@ -160,7 +160,7 @@ const example: WorkflowDefinition = {
       x: 40,
       y: 60,
       title: 'Build',
-      kind: 'implement',
+
       prompt: 'Build {{project}} as {{job.format}}',
       parameters: [{ name: 'format', defaultValue: 'PDF' }],
       after: [],
@@ -170,7 +170,7 @@ const example: WorkflowDefinition = {
       x: 348,
       y: 60,
       title: 'Test',
-      kind: 'test',
+
       prompt: 'Test {{project}} as {{job.format}}',
       parameters: [{ name: 'format' }],
       after: [1],
@@ -241,8 +241,8 @@ test('parameterized launch uses resolved prompts for automatic metadata and safe
             return JSON.stringify({
               title: 'Tickets',
               jobs: [
-                { title: 'Build exports', kind: 'implement' },
-                { title: 'Check exports', kind: 'review' },
+                { title: 'Build exports' },
+                { title: 'Check exports' },
               ],
             });
           },
@@ -292,7 +292,7 @@ test('parameterized launch uses resolved prompts for automatic metadata and safe
     parameters: example.parameters,
     cards: [
       { prompt: example.cards[0].prompt, title: 'Build exports' },
-      { kind: 'review', after: [1], prompt: example.cards[1].prompt },
+      { after: [1], prompt: example.cards[1].prompt },
     ],
   });
   expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('calls') ?? '[]'))).toEqual([
@@ -313,7 +313,6 @@ test('parameters local to a loop work alone with manual metadata and a task gene
   const api = await setup(page, { title: 'Plan', cards: [card] });
   await page.addInitScript(() => {
     localStorage.setItem('tutti.manualJobTitle', 'true');
-    localStorage.setItem('tutti.manualJobKind', 'true');
   });
   await page.goto(open);
   await button(page, 'Run workflow').click();
@@ -638,7 +637,7 @@ test('template steps skip local inputs and reconnect retained jobs only for this
       id,
       x: id * 250,
       y: 60,
-      kind: 'custom',
+
       title: 'Stage ' + id,
       prompt: 'Do stage ' + id,
       after: id === 4 ? [1, 3] : id === 1 ? [] : [id - 1],

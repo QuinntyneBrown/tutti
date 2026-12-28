@@ -15,7 +15,6 @@ public static class TuttiCli
         Usage:
           tutti submit <prompt>             Send a job; prints its ID.
           tutti submit -                    Read the prompt from standard input.
-              --kind <kind>                 spec, design, implement, test, review or custom (default custom)
               --title <title>               Default: the prompt's first line, up to 200 characters
               --format text|json            The output the agent writes
               --schema <file>               A JSON Schema the json output must match

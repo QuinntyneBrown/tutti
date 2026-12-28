@@ -149,7 +149,7 @@ public sealed partial class CurlExamplesTests : IAsyncDisposable
         using var bot = Docs.Client(env["TUTTI_TOKEN"]);
         var draft = new JsonObject
         {
-            ["kind"] = "custom", ["title"] = "Call me back", ["prompt"] = "Say done.",
+            ["title"] = "Call me back", ["prompt"] = "Say done.",
             ["callback"] = new JsonObject { ["url"] = receiver.Url(), ["secret"] = secret },
         };
         using var answer = await bot.PostAsync("/api/jobs", new StringContent(draft.ToJsonString(), Encoding.UTF8, "application/json"));

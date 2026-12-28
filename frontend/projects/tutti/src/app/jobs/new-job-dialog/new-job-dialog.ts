@@ -40,13 +40,13 @@ import {
 } from '@tutti/components';
 import { JobMetadataGenerator, type GeneratedMetadata } from '../../core/job-metadata-generator';
 import { JobDraftStore, type JobDraftValue } from '../../core/job-draft-store';
-import { JOB_KINDS, unavailableCapabilities } from '../../core/job-view';
+import { unavailableCapabilities } from '../../core/job-view';
 import { NodeInfoStore } from '../../core/node-info';
 import { PeersStore } from '../../core/peers-store';
 import type { JobDetail } from '../../core/job-detail-store';
 import { JobsStore } from '../../core/jobs-store';
 
-export type Field = 'title' | 'prompt' | 'repo' | 'ref' | 'caps' | 'deps' | 'kind' | 'priority' | 'attempts' | 'push';
+export type Field = 'title' | 'prompt' | 'repo' | 'ref' | 'caps' | 'deps' | 'priority' | 'attempts' | 'push';
 
 interface Submitted {
   jobId: string;
@@ -56,7 +56,7 @@ interface Submitted {
 
 /** Maps an API error key (L2-020) to the field it belongs to. */
 export function fieldOf(key: string): Field | null {
-  if (key === 'title' || key === 'prompt' || key === 'kind' || key === 'priority') return key;
+  if (key === 'title' || key === 'prompt' || key === 'priority') return key;
   if (key === 'repository' || key === 'repository.url') return 'repo';
   if (key === 'repository.ref') return 'ref';
   if (key.startsWith('requiredCapabilities')) return 'caps';
@@ -149,7 +149,6 @@ export class NewJobDialog {
 
   protected readonly expanded = signal(false);
 
-  protected readonly kinds = [...JOB_KINDS];
   protected readonly priorities = ['low', 'normal', 'high'];
   protected readonly attempts = [1, 2, 3, 4, 5];
   protected readonly v = this.draft.value;
@@ -186,7 +185,7 @@ export class NewJobDialog {
     this.draft.update({ [key]: value } as Partial<JobDraftValue>);
   }
 
-  protected setChoice(key: 'kind' | 'priority', value: SegmentedValue | null): void {
+  protected setChoice(key: 'priority', value: SegmentedValue | null): void {
     if (value !== null) this.set(key, String(value));
   }
 
@@ -230,7 +229,7 @@ export class NewJobDialog {
       return;
     }
     const title = generated?.title ?? value.title.trim();
-    const job = this.body({ ...value, title, kind: generated?.kind ?? value.kind });
+    const job = this.body({ ...value, title });
     if (timing) {
       this.http.post(schedulesUrl, { ...timing, job }).subscribe({
         next: () => {
@@ -254,7 +253,7 @@ export class NewJobDialog {
           title: result.deduplicated ? 'Already queued - showing existing job'
             : result.status === 'Cancelled' ? 'Follow-up skipped'
             : sourceId && result.status === 'Blocked' ? 'Waiting for the source job' : 'Job queued',
-          text: [`“${title}”`, generated?.kind, generated?.source].filter(Boolean).join(' · '),
+          text: [`“${title}”`, generated?.source].filter(Boolean).join(' · '),
           action: 'View job',
           onAction: () => void this.router.navigate(['/jobs', result.jobId]),
         });
@@ -265,16 +264,12 @@ export class NewJobDialog {
       error: (error: HttpErrorResponse) => {
         this.busy.set(false);
         const fieldErrors = error.status === 400 ? serverErrors(error.error?.errors) : {};
-        if (generated?.kind && fieldErrors.kind) {
-          fieldErrors.prompt ??= 'Could not use the inferred kind. Edit the prompt or enable manual kinds in Settings.';
-          delete fieldErrors.kind;
-        }
         if (generated?.title && fieldErrors.title) {
           fieldErrors.prompt = 'Could not use the generated title. Edit the prompt or enable manual titles in Settings.';
           delete fieldErrors.title;
         }
         if (Object.keys(fieldErrors).length) {
-          if (Object.keys(fieldErrors).some(key => !['kind', 'prompt', 'title'].includes(key))) {
+          if (Object.keys(fieldErrors).some(key => !['prompt', 'title'].includes(key))) {
             this.expanded.set(true);
           }
           this.errors.set(fieldErrors);
@@ -295,7 +290,6 @@ export class NewJobDialog {
 
   private body(value: JobDraftValue) {
     const body: Record<string, unknown> = {
-      kind: value.kind,
       title: value.title.trim(),
       prompt: value.prompt,
       priority: value.priority,

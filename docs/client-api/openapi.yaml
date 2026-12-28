@@ -63,13 +63,11 @@ paths:
               text:
                 summary: A prompt, with text output
                 value:
-                  kind: custom
                   title: Summarise the README
                   prompt: Summarise README.md in five lines.
               json:
                 summary: JSON output that must match a schema, with a time limit
                 value:
-                  kind: custom
                   title: Count the invoices
                   prompt: Count the invoices in invoices/ and give the total as JSON.
                   timeLimitSeconds: 600
@@ -83,14 +81,12 @@ paths:
               repository:
                 summary: Work in a repository
                 value:
-                  kind: test
                   title: Run the tests
                   prompt: Run the unit tests and report any that fail.
                   repository: { url: 'https://github.com/example/shop.git', ref: main }
               callback:
                 summary: Ask for a signed callback when the job ends
                 value:
-                  kind: custom
                   title: Tag the photos
                   prompt: Tag every photo in photos/ with what it shows.
                   callback: { url: 'http://127.0.0.1:8787/tutti', secret: 2f6d0c41a9b84e7f93c5d18e6a0b7c24 }
@@ -141,9 +137,6 @@ paths:
           description: A status, or `active` (Blocked, Queued, Running) or `done` (Succeeded, Failed, Cancelled).
           schema: { type: string, enum: [active, done, blocked, queued, running, succeeded, failed, cancelled] }
           example: active
-        - name: kind
-          in: query
-          schema: { $ref: '#/components/schemas/JobKind' }
         - name: q
           in: query
           description: Words to find in the title.
@@ -617,11 +610,11 @@ components:
           items:
             type: object
             additionalProperties: false
-            required: [step, title, kind, status]
+            required: [step, title, status]
             properties:
               step: { type: integer }
               title: { type: string }
-              kind: { type: string }
+              kind: { type: string, enum: [pause, workflow] }
               status: { type: string }
         callback:
           type: object
@@ -639,9 +632,6 @@ components:
         id: { type: string, format: uuid }
         name: { type: string }
         kind: { type: string, enum: [cli, web], description: '`web` when the token allows at least one web origin' }
-    JobKind:
-      type: string
-      enum: [spec, design, implement, test, review, custom]
     JobStatus:
       type: string
       enum: [Blocked, Queued, Running, Succeeded, Failed, Cancelled]
@@ -673,9 +663,8 @@ components:
     JobDraftRequest:
       type: object
       additionalProperties: false
-      required: [kind, title, prompt]
+      required: [title, prompt]
       properties:
-        kind: { $ref: '#/components/schemas/JobKind' }
         title: { type: string, minLength: 1, maxLength: 200 }
         prompt: { type: string, minLength: 1, maxLength: 65536 }
         repository: { $ref: '#/components/schemas/Repository' }
@@ -700,9 +689,8 @@ components:
       description: The draft as Tutti keeps it, with its defaults filled in. The callback's secret is never shown.
       type: object
       additionalProperties: false
-      required: [kind, title, prompt, requiredCapabilities, priority, dependsOn, maxAttempts, pushBranch]
+      required: [title, prompt, requiredCapabilities, priority, dependsOn, maxAttempts, pushBranch]
       properties:
-        kind: { $ref: '#/components/schemas/JobKind' }
         title: { type: string }
         prompt: { type: string }
         repository: { $ref: '#/components/schemas/Repository' }
@@ -721,7 +709,7 @@ components:
       additionalProperties: false
       required: [reason, message]
       properties:
-        reason: { type: string, enum: [no-computer-accepting, kind-not-accepted, missing-capabilities, no-agent, all-busy, agent-limit, agent-signed-out, run-limit] }
+        reason: { type: string, enum: [no-computer-accepting, missing-capabilities, no-agent, all-busy, agent-limit, agent-signed-out, run-limit] }
         message: { type: string }
         capabilities: { type: array, items: { type: string }, description: 'For missing-capabilities' }
         agent: { type: string, description: 'For agent-limit and agent-signed-out' }
@@ -873,10 +861,9 @@ components:
     JobSummary:
       type: object
       additionalProperties: false
-      required: [jobId, kind, title, priority, status, attemptCount, maxAttempts, cancelRequested, createdAt, dependsOn]
+      required: [jobId, title, priority, status, attemptCount, maxAttempts, cancelRequested, createdAt, dependsOn]
       properties:
         jobId: { type: string, format: uuid }
-        kind: { $ref: '#/components/schemas/JobKind' }
         title: { type: string }
         priority: { $ref: '#/components/schemas/Priority' }
         status: { $ref: '#/components/schemas/JobStatus' }

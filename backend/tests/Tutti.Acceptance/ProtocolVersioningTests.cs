@@ -152,12 +152,12 @@ public sealed class ProtocolVersioningTests : IAsyncDisposable
         Assert.Equal(announce, opened.Message);
     }
 
-    // L2-013 with L2-069: a newer build's fields after the accepted kinds are ignored, and the kinds still read.
+    // L2-013 with L2-069: a newer build's fields after the digest are ignored.
     [Fact]
-    public void Fields_after_the_kinds_are_ignored()
+    public void Fields_after_the_digest_are_ignored()
     {
         var codec = new EnvelopeCodec(MeshKey.Derive(_studio.Secret));
-        var announce = SomeAnnounce("Newer build") with { Kinds = ["review"] };
+        var announce = SomeAnnounce("Newer build");
         byte[] body = [.. MessageBodies.Write(announce), 0xAB, 0xCD, 0xEF];
 
         var opened = codec.Open(codec.SealBody(Header(Guid.NewGuid(), 1), MeshMessageType.Announce, body));

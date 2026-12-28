@@ -92,7 +92,7 @@ public sealed class LeaveFactoryTests : IAsyncDisposable
         };
         var client = await b.CreateSessionClientAsync();
         (await client.PutAsJsonAsync("/api/node/settings", new JsonObject { ["accepting"] = true })).EnsureSuccessStatusCode();
-        var response = await client.PostAsJsonAsync("/api/jobs", new JsonObject { ["kind"] = "implement", ["title"] = "Long run", ["prompt"] = "Work until stopped" });
+        var response = await client.PostAsJsonAsync("/api/jobs", new JsonObject { ["title"] = "Long run", ["prompt"] = "Work until stopped" });
         response.EnsureSuccessStatusCode();
         var id = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid();
         await Drive(() => JobOn(a, id)?.Status == JobStatus.Running);
@@ -163,7 +163,7 @@ public sealed class LeaveFactoryTests : IAsyncDisposable
         await Drive(LeaveAsync(b, null));
 
         var client = await a.CreateSessionClientAsync();
-        (await client.PostAsJsonAsync("/api/jobs", new JsonObject { ["kind"] = "implement", ["title"] = "After", ["prompt"] = "Not for b" })).EnsureSuccessStatusCode();
+        (await client.PostAsJsonAsync("/api/jobs", new JsonObject { ["title"] = "After", ["prompt"] = "Not for b" })).EnsureSuccessStatusCode();
         for (var i = 0; i < 100; i++) _time.Advance(TimeSpan.FromMilliseconds(50)); // 5 s of announcements and events
         await Task.Delay(100);
 
@@ -178,14 +178,14 @@ public sealed class LeaveFactoryTests : IAsyncDisposable
     {
         var (a, b) = await TwoMembersAsync();
         var cb = await b.CreateSessionClientAsync();
-        (await cb.PostAsJsonAsync("/api/jobs", new JsonObject { ["kind"] = "implement", ["title"] = "Before", ["prompt"] = "One" })).EnsureSuccessStatusCode();
+        (await cb.PostAsJsonAsync("/api/jobs", new JsonObject { ["title"] = "Before", ["prompt"] = "One" })).EnsureSuccessStatusCode();
         var before = b.Services.GetRequiredService<LedgerStore>().MaxSequence(IdOf(b));
         Assert.True(before >= 1);
 
         await Drive(LeaveAsync(b, null));
         var code = (await (await a.CreateSessionClientAsync()).GetFromJsonAsync<JsonElement>("/api/factory/join-code")).GetProperty("joinCode").GetString();
         Assert.Equal(HttpStatusCode.OK, (await cb.PostAsJsonAsync("/api/factory/join", new { joinCode = code })).StatusCode);
-        var response = await cb.PostAsJsonAsync("/api/jobs", new JsonObject { ["kind"] = "implement", ["title"] = "After", ["prompt"] = "Two" });
+        var response = await cb.PostAsJsonAsync("/api/jobs", new JsonObject { ["title"] = "After", ["prompt"] = "Two" });
         var id = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid();
 
         Assert.True(b.Services.GetRequiredService<LedgerStore>().EventsFor(id).Single().Sequence > before);

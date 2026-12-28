@@ -546,7 +546,6 @@
           } @else if (run()) {
             <div>
               <strong>{{ c.title }}</strong>
-              <p class="workflow__muted">{{ c.kind }}</p>
             </div>
           } @else {
             @if (manualTitle()) {
@@ -560,16 +559,6 @@
                   (valueChange)="edit({ title: $event })"
                   [readonly]="busy()"
                   [maxlength]="200"
-                />
-              </tutti-form-field>
-            }
-            @if (manualKind()) {
-              <tutti-form-field label="Kind">
-                <tutti-select
-                  [options]="kinds"
-                  [value]="c.kind"
-                  (valueChange)="edit({ kind: $event })"
-                  [disabled]="busy()"
                 />
               </tutti-form-field>
             }

@@ -64,18 +64,12 @@ public static class JobEndpoints
 
         // L2-036 AC3: list jobs with filters and cursor paging.
         // L2-062 AC2: a client lists only the jobs it sent, with the same filters, order and paging.
-        api.MapGet("/jobs", (HttpContext context, string? status, string? kind, Guid? node, string? q, int? limit, string? cursor, int? within, string? place, JobQueries queries,
+        api.MapGet("/jobs", (HttpContext context, string? status, Guid? node, string? q, int? limit, string? cursor, int? within, string? place, JobQueries queries,
             Scheduling.UnrunnableJobs warnings) =>
         {
             var errors = new Dictionary<string, string[]>();
             if (status is not null && !JobQueries.StatusGroups.ContainsKey(status))
                 errors["status"] = [$"Must be one of {string.Join(", ", JobQueries.StatusGroups.Keys)}."];
-            JobKind? parsedKind = null;
-            if (kind is not null)
-            {
-                if (Enum.TryParse<JobKind>(kind, ignoreCase: true, out var k)) parsedKind = k;
-                else errors["kind"] = ["Unknown job kind."];
-            }
             if (limit is < 1 or > JobQueries.MaxLimit) errors["limit"] = [$"Must be from 1 to {JobQueries.MaxLimit}."];
             if (cursor is not null && !JobQueries.IsValidCursor(cursor)) errors["cursor"] = ["Unknown cursor."];
             // L2-264: a recent window, and jobs on other computers or marked This computer only.
@@ -83,7 +77,7 @@ public static class JobEndpoints
             if (place is not null && !JobQueries.Places.Contains(place)) errors["place"] = [$"Must be one of {string.Join(", ", JobQueries.Places)}."];
             if (errors.Count > 0) return Results.ValidationProblem(errors, title: "The query is not valid");
 
-            var page = queries.List(new JobQuery(status, parsedKind, node, q, limit ?? 50, cursor, context.Client()?.Id, within, place));
+            var page = queries.List(new JobQuery(status, node, q, limit ?? 50, cursor, context.Client()?.Id, within, place), resolveTargets: true);
             return Results.Ok(page with { Items = page.Items.Select(warnings.Annotate).ToList() });
         });
 

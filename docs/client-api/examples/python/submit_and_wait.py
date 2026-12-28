@@ -35,7 +35,7 @@ def retrying(call):
 
 
 def main():
-    draft = {"kind": "custom", "title": prompt.splitlines()[0][:200], "prompt": prompt, "timeLimitSeconds": 600}
+    draft = {"title": prompt.splitlines()[0][:200], "prompt": prompt, "timeLimitSeconds": 600}
     if args.schema:
         with open(args.schema, encoding="utf-8") as file:
             draft["output"] = {"format": "json", "schema": json.load(file)}

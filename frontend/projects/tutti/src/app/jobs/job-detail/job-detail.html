@@ -26,7 +26,6 @@
       @if (job(); as j) {
         <div class="job-detail__eyebrow">
           <a routerLink="/diagnostics" [queryParams]="{jobId:j.jobId}">Troubleshoot</a>
-          <tutti-kind-tag [kind]="j.draft.kind" />
           @if (j.draft.localOnly) {
             <strong>This computer only</strong>
           }

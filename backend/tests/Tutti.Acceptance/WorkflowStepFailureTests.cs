@@ -111,7 +111,7 @@ public sealed class WorkflowStepFailureTests
         await using var node = await StartAsync();
         node.Agent.Script = (request, ct) => Answers(request.Arguments[1].EndsWith("Task A.", StringComparison.Ordinal) ? "TUTTI_OK\ndone"
             : request.Arguments[1].Contains("An earlier job", StringComparison.Ordinal)
-                ? """{"tasks":[{"title":"A","kind":"review","prompt":"Task A."}]}""" : """{"failure":"No access."}""")(request, ct);
+                ? """{"tasks":[{"title":"A","prompt":"Task A."}]}""" : """{"failure":"No access."}""")(request, ct);
         var generator = With(Card(1), "repair");
         generator["generation"] = "auto";
         var run = await node.RunAsync(generator, Card(2));

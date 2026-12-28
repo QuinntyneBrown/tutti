@@ -130,9 +130,9 @@ public sealed class SignInTests
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
         Assert.Contains("Save this workflow first", await refused.Content.ReadAsStringAsync());
 
-        // Titles, kinds and places can differ: Tutti makes up the first two again for each run.
+        // Titles and positions can differ between runs.
         gallery["title"] = "Gallery for Harbour";
-        (gallery["cards"]![0]!["title"], gallery["cards"]![0]!["kind"], gallery["cards"]![0]!["x"]) = ("Other", "spec", 400);
+        (gallery["cards"]![0]!["title"], gallery["cards"]![0]!["x"]) = ("Other", 400);
 
         // Readiness names what is missing before the start, and the waiting job does after it.
         var preview = await node.Client.PostAsJsonAsync($"/api/diagnostics/preview?workflow={id}", gallery);
@@ -157,7 +157,7 @@ public sealed class SignInTests
         node.Ledger.Append(new JobCreated
         {
             Origin = Guid.NewGuid(), Sequence = 1, Timestamp = 1, JobId = Guid.NewGuid(),
-            Draft = new() { Kind = Tutti.Node.Jobs.JobKind.Review, Title = "Upload the photos", Prompt = "x", RequiredCapabilities = ["sign-in:studio:0a1b2c3d"] },
+            Draft = new() { Title = "Upload the photos", Prompt = "x", RequiredCapabilities = ["sign-in:studio:0a1b2c3d"] },
         });
         var asked = (await node.GetAsync("/api/node/access"))["workflows"]!.AsArray().Single()!;
         Assert.Equal("0a1b2c3d", asked["key"]!.GetValue<string>());
@@ -249,7 +249,7 @@ public sealed class SignInTests
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/node/access")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await client.PutAsJsonAsync($"{Url}/Other", Studio())).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/workflows/access")).StatusCode);
-        var job = new { kind = "review", title = "x", prompt = "x", requiredCapabilities = new[] { $"sign-in:studio:{key}" } };
+        var job = new { title = "x", prompt = "x", requiredCapabilities = new[] { $"sign-in:studio:{key}" } };
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/jobs", job)).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await node.Client.PostAsJsonAsync("/api/jobs", job)).StatusCode);
 

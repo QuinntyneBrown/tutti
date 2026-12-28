@@ -126,7 +126,7 @@ test('a job is spoken and started', async ({ page }) => {
   const sent = ui.sent('POST /jobs');
   expect(sent).toHaveLength(1);
   expect(sent[0]).toMatchObject({
-    prompt: 'Fix the export. Then test it on a phone', title: 'Fix the export. Then test it on a phone', kind: 'implement',
+    prompt: 'Fix the export. Then test it on a phone', title: 'Fix the export. Then test it on a phone',
     repository: { url: 'git@github.com:harbourlabs/ledger-api.git', ref: 'main' },
   });
   await ui.place('New job').tap();

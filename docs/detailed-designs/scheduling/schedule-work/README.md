@@ -11,7 +11,7 @@ The owner posts JSON to `/api/schedules` using the same session and CSRF protect
 ```json
 {
   "startAt": "2027-12-25T09:00:00-05:00",
-  "job": {"kind":"review","title":"Holiday report","prompt":"Review open items"}
+  "job": {"title":"Holiday report","prompt":"Review open items"}
 }
 ```
 

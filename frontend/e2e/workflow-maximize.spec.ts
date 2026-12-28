@@ -6,8 +6,8 @@ import { stubApi } from './stub-api';
 const definition = {
   title: 'Invoice export',
   cards: [
-    { id: 1, title: 'Export invoices', prompt: 'Build it', kind: 'implement', after: [], x: 56, y: 160 },
-    { id: 2, title: 'Test the download', prompt: 'Test it', kind: 'test', after: [1], x: 1600, y: 1500 },
+    { id: 1, title: 'Export invoices', prompt: 'Build it', after: [], x: 56, y: 160 },
+    { id: 2, title: 'Test the download', prompt: 'Test it', after: [1], x: 1600, y: 1500 },
   ],
 };
 

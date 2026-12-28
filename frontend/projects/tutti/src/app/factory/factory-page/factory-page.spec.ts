@@ -140,14 +140,12 @@ describe('Factory page', () => {
   });
 
   describe('Jobs panel', () => {
-    // L2-036, L2-262: status tabs with counts (including Failed), search, kind and computer filter.
-    it('shows the status tabs with counts, the search and the kind filter', async () => {
+    // L2-036, L2-262: status tabs with counts (including Failed), search, computer filter.
+    it('shows the status tabs with counts, the search and the search filter', async () => {
       const app = await ready();
       const tabs = [...app.el.querySelectorAll('[role="tab"]')].map((t) => t.getAttribute('aria-label'));
       expect(tabs).toEqual(['All', 'Blocked 1', 'Queued 1', 'Running 1', 'Done 2', 'Failed 1']);
       expect(app.el.querySelector('input[type="search"]')?.getAttribute('aria-label')).toBe('Search jobs');
-      const kinds = [...app.el.querySelectorAll('.job-filters__kind select option')].map((o) => o.textContent?.trim());
-      expect(kinds).toEqual(['all kinds', 'spec', 'design', 'implement', 'test', 'review', 'custom']);
       const computers = [...app.el.querySelectorAll('.job-filters__computer select option')].map((o) => o.textContent?.trim());
       expect(computers).toEqual(['all computers', 'this computer', 'this computer only jobs', 'other computers', 'node 22222222']);
     });
@@ -167,19 +165,19 @@ describe('Factory page', () => {
       expect(running.querySelector('.job-list__time')?.textContent?.trim()).toBe('12:48');
     });
 
-    it('filters by status tab, kind and search', async () => {
+    it('filters by status tab and search', async () => {
       const app = await ready();
       buttonNamed(app.el, 'Done 2').click();
       await app.stable();
       expect(app.all('.job-list__title')).toEqual(['Design CSV invoice export', 'Review PR #209: webhook retries']);
 
       buttonNamed(app.el, 'All').click();
-      const select = app.el.querySelector<HTMLSelectElement>('.job-filters__kind select')!;
+      const select = app.el.querySelector<HTMLInputElement>('input[type="search"]')!;
       select.value = 'test';
-      select.dispatchEvent(new Event('change'));
+      select.dispatchEvent(new Event('input'));
       await app.stable();
       expect(app.all('.job-list__title')).toEqual(['Acceptance tests for CSV invoice export', 'Fix flaky test LedgerSyncTests.Retry']);
-      expect(app.router.url).toBe('/jobs?kind=test');
+      expect(app.router.url).toBe('/jobs?q=test');
 
       const search = app.el.querySelector<HTMLInputElement>('input[type="search"]')!;
       search.value = 'flaky';
@@ -233,17 +231,17 @@ describe('Factory page', () => {
 
 
     // L2-034, L2-036 AC2: the board refreshes from the event stream and keeps its filter.
-    it('reloads on a jobs change and keeps the kind filter', async () => {
+    it('reloads on a jobs change and keeps the search filter', async () => {
       const app = await ready();
-      const select = app.el.querySelector<HTMLSelectElement>('.job-filters__kind select')!;
+      const select = app.el.querySelector<HTMLInputElement>('input[type="search"]')!;
       select.value = 'review';
-      select.dispatchEvent(new Event('change'));
+      select.dispatchEvent(new Event('input'));
       await app.stable();
       expect(app.all('.job-list__title')).toEqual(['Review PR #209: webhook retries']);
 
       FakeEventSource.last.changed('jobs', 'job:z9');
       await batch();
-      await app.jobs([job({ jobId: 'z9', kind: 'implement', title: 'New from a peer' }), ...JOBS]);
+      await app.jobs([job({ jobId: 'z9', title: 'New from a peer' }), ...JOBS]);
       expect(app.all('.job-list__title')).toEqual(['Review PR #209: webhook retries']);
     });
   });

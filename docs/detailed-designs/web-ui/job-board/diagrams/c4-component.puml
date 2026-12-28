@@ -3,7 +3,7 @@
 LAYOUT_WITH_LEGEND()
 title Components — Job board
 
-Component(panel, "JobsPanel", "Component", "tabs (incl. Failed), search, kind, Computer, Sent by, URL")
+Component(panel, "JobsPanel", "Component", "tabs (incl. Failed), search, Computer, Sent by, URL")
 Component(list, "tutti-job-list", "Library component", "rows, sender, status track, virtual scroll")
 Component(view, "job-view", "Functions", "countsOf(), matches(), jobRowOf()")
 Component(store, "JobsStore", "Service", "active, done, failed, node-scoped paging")

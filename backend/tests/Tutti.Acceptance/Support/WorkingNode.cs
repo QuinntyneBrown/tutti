@@ -64,7 +64,7 @@ public sealed class WorkingNode : IAsyncDisposable
 
     public static JsonObject Card(int id, params int[] after) => new()
     {
-        ["id"] = id, ["title"] = $"Job {id}", ["kind"] = "review", ["prompt"] = $"Step {id}.",
+        ["id"] = id, ["title"] = $"Job {id}", ["prompt"] = $"Step {id}.",
         ["x"] = id * 20, ["y"] = 44, ["after"] = new JsonArray(after.Select(i => (JsonNode)i).ToArray()),
     };
 

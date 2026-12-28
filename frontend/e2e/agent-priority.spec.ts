@@ -5,7 +5,7 @@ import { stubApi } from './stub-api';
 test('agent priority supports dragging and keyboard moves before Save', async ({ page }) => {
   await stubApi(page);
   await page.route('**/api/node/settings', route => route.fulfill({ json: {
-    name: 'Studio', slots: 1, accepting: true, kinds: ['implement'], labels: [],
+    name: 'Studio', slots: 1, accepting: true, labels: [],
     agents: ['codex', 'claude', 'agy', 'copilot'].map(name => ({ name })),
   } }));
   await page.goto('/settings');

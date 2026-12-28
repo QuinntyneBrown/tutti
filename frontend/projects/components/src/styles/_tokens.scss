@@ -87,10 +87,10 @@
 
   /* ---------- Primitives: typography ----------------------------------- */
   --font-family-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  /* Mono carries machine facts: computer names, repo@ref, times, counts, kind tags, codes, output. */
+  /* Mono carries machine facts: computer names, repo@ref, times, counts, codes, output. */
   --font-family-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
 
-  --font-size-2xs: 0.6875rem; /* 11px  kind and priority tags, counters */
+  --font-size-2xs: 0.6875rem; /* 11px  priority tags, counters */
   --font-size-xs: 0.75rem;    /* 12px  captions, table heads, mono facts */
   --font-size-xs-plus: 0.8125rem; /* 13px  mono computer names, output */
   --font-size-sm: 0.875rem;   /* 14px  secondary text, table cells */

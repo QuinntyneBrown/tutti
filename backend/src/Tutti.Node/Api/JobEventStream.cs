@@ -39,8 +39,9 @@ public sealed class JobEventStream(LedgerStore store, RealtimeHub hub, TimeProvi
     /// <summary>How long the final status waits for the last lines of a run to arrive (real time; a bound, not a protocol timer).</summary>
     public static readonly TimeSpan DrainTimeout = TimeSpan.FromSeconds(3);
 
+    // Keep position 2 reserved so existing SSE cursors retain their meaning.
     private static readonly string[] Reasons =
-        ["", JobWaiting.NoComputerAccepting, JobWaiting.KindNotAccepted, JobWaiting.MissingCapabilities, JobWaiting.NoAgent, JobWaiting.AllBusy,
+        ["", JobWaiting.NoComputerAccepting, "", JobWaiting.MissingCapabilities, JobWaiting.NoAgent, JobWaiting.AllBusy,
          JobWaiting.AgentLimit, JobWaiting.AgentSignedOut];
 
     /// <summary>How long a client waits before it reconnects (L2-072): sent as <c>retry</c> when the stream opens.</summary>
@@ -61,7 +62,7 @@ public sealed class JobEventStream(LedgerStore store, RealtimeHub hub, TimeProvi
         var culture = System.Globalization.CultureInfo.InvariantCulture;
         if (!long.TryParse(parts[0], digits, culture, out var at) || !int.TryParse(parts[1], digits, culture, out var lines)
             || !int.TryParse(parts[2], digits, culture, out var reason) || reason >= Reasons.Length) return null;
-        return new Place(at, lines, reason == 0 ? null : Reasons[reason]);
+        return new Place(at, lines, Reasons[reason].Length == 0 ? null : Reasons[reason]);
     }
 
     /// <summary>The place the client asks to resume from: <c>Last-Event-ID</c>, else <c>?lastEventId=</c>; null for a new stream.</summary>

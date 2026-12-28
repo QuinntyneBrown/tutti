@@ -29,7 +29,7 @@ page -> page: Check visible fields
 opt Automatic fields (L2-090 AC3)
  page -> model: Prompts and requested fields
  model -> model: Prompt API or bounded local fallback
- model --> page: Valid titles, kinds and source
+ model --> page: Valid titles and source
 end
 page -> api: POST /api/workflows
 @enduml

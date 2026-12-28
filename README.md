@@ -22,7 +22,7 @@ Tutti turns the computers on one local network into a single software factory.
 Each computer runs a Tutti **node**: a .NET background service with a local API,
 an encrypted peer-to-peer mesh over UDP multicast, a job worker that drives a
 local agent CLI (`claude`, `codex`, `agy` or `copilot`), and an Angular web UI. Nodes pool their
-capacity to run coding-agent jobs (specify, design, implement, test, review).
+capacity to run coding-agent jobs.
 There is no central server and no shared database: the nodes together hold the
 factory's state in a replicated job ledger.
 
@@ -73,21 +73,21 @@ The node sends [telemetry](docs/telemetry.md) to UDP `127.0.0.1:47702` every 50 
 
 To override routing, set `Tutti__Telemetry__Destination` and `Tutti__Telemetry__Listen` in the node's environment and restart. Setting either endpoint replaces the default pair. An omitted direction stays disabled in a custom configuration. Set both to `off` to disable UDP telemetry and commands. Keep external routes on a protected network because telemetry is unencrypted.
 
-### Generate job titles and kinds
+### Generate job titles
 
 **New job** starts with just **Prompt**. Under **Settings → New jobs**, turn on
-**Enter my own title** or **Choose my own kind** independently and select **Save**.
-Both are off by default and apply to all new jobs in this browser.
+**Enter my own title** and select **Save**.
+This is off by default and applies to all new jobs in this browser.
 
-Tutti requests automatic fields together using the on-device
+Tutti generates titles using the on-device
 [Prompt API](https://developer.chrome.com/docs/ai/prompt-api) (Gemini Nano in
 Chrome). If offered, choose **Set up Prompt API** to download the model.
 You can keep queuing jobs during setup.
 
 If the model is unavailable, fails or takes over five seconds, Tutti uses a
-short prompt excerpt for the title and keywords for the kind, defaulting to
-`implement` when unclear. The confirmation shows the inferred kind and which
-sources were used.
+short prompt excerpt for the title. The confirmation shows the title and its source.
+
+On Jobs, look below the title for the GitHub owner and repository. Tutti uses the selected repository first, then checks the prompt for an unambiguous GitHub URL or local checkout when no repository was selected.
 
 Expand **More options** to change priority, repository, branch or tag, required
 capabilities, dependencies, attempts or branch publishing. Collapsing the
@@ -102,7 +102,7 @@ or edit **Runs after** on the target. A job waits for all its predecessors.
 Independent jobs can run in parallel.
 
 Drag cards or use the arrow keys to move them. **Arrange** lays them out in
-dependency order. The title and kind preferences under **Settings → New jobs**
+dependency order. The title preferences under **Settings → New jobs**
 also apply here. With automatic titles, Tutti names the workflow from its prompts.
 
 Select **Run workflow** to queue the graph. Select a card and **View job**
@@ -219,16 +219,16 @@ gives the agent a JSON schema for the task list in `TUTTI_OUTPUT_FILE`.
 Any project file you request is separate from that list.
 
 **Automatically** queues up to 20 jobs when the generator succeeds. Select
-**After review** to inspect the titles, kinds and prompts first. In the run,
+**After review** to inspect the titles and prompts first. In the run,
 choose **Review tasks** to queue the list or dismiss it. An invalid list
-creates no jobs. Each task needs a title (up to 200 characters), a kind and
+creates no jobs. Each task needs a title (up to 200 characters) and
 a self-contained prompt (up to 8,192 characters). An example output file
 contains one task.
 
 ```json
 {
   "tasks": [
-    { "title": "Check rounding", "kind": "test", "prompt": "Test invoice totals with per-line rounding." }
+    { "title": "Check rounding", "prompt": "Test invoice totals with per-line rounding." }
   ]
 }
 ```

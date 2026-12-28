@@ -11,7 +11,7 @@ import { repositoryTile, repositoryTiles } from '../tablet-view';
 
 const MOST_AGAIN = 4;
 
-/** Say or type what to do, choose where, and start it. The title and kind come from the text (L2-300). */
+/** Say or type what to do, choose where, and start it. The title comes from the text (L2-300). */
 @Component({
   selector: 'app-tablet-new-job',
   imports: [Button, Dictate, Icon, InlineMessage, SegmentedControl, Textarea, TouchCard],
@@ -110,10 +110,9 @@ export class TabletNewJob {
     this.busy.set(true);
     const repository = this.draft.repository();
     try {
-      const { title, kind } = { ...localMetadata(prompt), ...(await this.metadata.generate(prompt)) };
+      const { title } = { ...localMetadata(prompt), ...(await this.metadata.generate(prompt)) };
       const { jobId } = await firstValueFrom(
         this.http.post<{ jobId: string }>('/api/jobs', {
-          kind,
           title,
           prompt,
           priority: 'normal',

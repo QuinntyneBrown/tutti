@@ -36,12 +36,10 @@ describe('NewJobDialog', () => {
   afterEach(() => {
     document.body.replaceChildren();
     localStorage.removeItem('tutti.manualJobTitle');
-    localStorage.removeItem('tutti.manualJobKind');
     vi.unstubAllGlobals();
   });
 
-  async function render(manual = false, expanded = false, manualKind = manual) {
-    if (manualKind) localStorage.setItem('tutti.manualJobKind', 'true');
+  async function render(manual = false, expanded = false) {
     if (manual) localStorage.setItem('tutti.manualJobTitle', 'true');
     const fixture = TestBed.createComponent(NewJobDialog);
     document.body.appendChild(fixture.nativeElement);
@@ -120,18 +118,16 @@ describe('NewJobDialog', () => {
 
   // L2-037 AC9–10
   it.each([
-    { manualTitle: true, manualKind: false, requested: ['kind'] },
-    { manualTitle: false, manualKind: true, requested: ['title'] },
-    { manualTitle: true, manualKind: true, requested: [] },
-  ])('respects independent overrides $manualTitle / $manualKind', async ({ manualTitle, manualKind, requested }) => {
-    const session = { prompt: vi.fn().mockResolvedValue('{"title":"Generated","kind":"review"}'), destroy: vi.fn() };
+    { manualTitle: false, requested: ['title'] },
+    { manualTitle: true, requested: [] },
+  ])('respects manual title preference $manualTitle', async ({ manualTitle, requested }) => {
+    const session = { prompt: vi.fn().mockResolvedValue('{"title":"Generated"}'), destroy: vi.fn() };
     const api = { availability: vi.fn().mockResolvedValue('available'), create: vi.fn().mockResolvedValue(session) };
     vi.stubGlobal('LanguageModel', api);
-    const { el, fixture } = await render(manualTitle, false, manualKind);
+    const { el, fixture } = await render(manualTitle, false);
     if (manualTitle) type(control(el, 'Title'), 'Mine');
     else expect(field(el, 'Title')).toBeUndefined();
-    if (manualKind) control(el, 'Kind').querySelectorAll<HTMLButtonElement>('[role="radio"]')[1].click();
-    else expect(field(el, 'Kind')).toBeUndefined();
+    expect(field(el, 'Kind')).toBeUndefined();
     type(control(el, 'Prompt'), 'Look into invoice validation');
     button(el, 'Queue job').click();
     await fixture.whenStable();
@@ -144,12 +140,12 @@ describe('NewJobDialog', () => {
       expect(text(el)).not.toContain('Prompt API');
     }
     const req = http.expectOne('/api/jobs');
-    expect(req.request.body).toMatchObject({ title: manualTitle ? 'Mine' : 'Generated', kind: manualKind ? 'design' : 'review' });
+    expect(req.request.body).toMatchObject({ title: manualTitle ? 'Mine' : 'Generated' });
     req.flush({ jobId: 'independent', deduplicated: false });
   });
 
   it('uses the ready Prompt API once and identifies it after submission', async () => {
-    const session = { prompt: vi.fn().mockResolvedValue('{"title":"Export invoices","kind":"test"}'), destroy: vi.fn() };
+    const session = { prompt: vi.fn().mockResolvedValue('{"title":"Export invoices"}'), destroy: vi.fn() };
     const api = { availability: vi.fn().mockResolvedValue('available'), create: vi.fn().mockResolvedValue(session) };
     vi.stubGlobal('LanguageModel', api);
     const { el, fixture } = await render();
@@ -166,9 +162,9 @@ describe('NewJobDialog', () => {
     expect(session.prompt).toHaveBeenCalledOnce();
     expect(session.prompt.mock.calls[0][0]).toContain(prompt);
     const req = http.expectOne('/api/jobs');
-    expect(req.request.body).toMatchObject({ title: 'Export invoices', kind: 'test', prompt });
+    expect(req.request.body).toMatchObject({ title: 'Export invoices', prompt });
     req.flush({ jobId: 'one', deduplicated: false });
-    expect(TestBed.inject(ToastService).toasts()[0].text).toBe('“Export invoices” · test · Prompt API');
+    expect(TestBed.inject(ToastService).toasts()[0].text).toBe('“Export invoices” · Prompt API');
   });
 
   it.each(['unsupported', 'failed', 'empty'])('uses a local excerpt when the API is %s', async (reason) => {
@@ -182,7 +178,7 @@ describe('NewJobDialog', () => {
     button(el, 'Queue job').click();
     await vi.waitFor(() => expect(text(el)).toContain('Queuing…'));
     const req = http.expectOne('/api/jobs');
-    expect(req.request.body).toMatchObject({ title: 'Fix the login form', kind: 'implement' });
+    expect(req.request.body).toMatchObject({ title: 'Fix the login form' });
     req.flush({ jobId: 'two', deduplicated: false });
     expect(TestBed.inject(ToastService).toasts()[0].text).toContain('Prompt excerpt');
   });
@@ -281,7 +277,7 @@ describe('NewJobDialog', () => {
     const req = http.expectOne('/api/jobs');
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({
-      kind: 'implement', title: 'Add CSV export', prompt: 'Add an Export CSV button.', priority: 'high',
+      title: 'Add CSV export', prompt: 'Add an Export CSV button.', priority: 'high',
       repository: { url: 'https://github.com/acme/web.git', ref: 'main' },
       requiredCapabilities: ['tool:node'], maxAttempts: 3, pushBranch: true,
     });

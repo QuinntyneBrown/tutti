@@ -21,7 +21,6 @@ public class OutputStreamTests
         var client = await node.CreateSessionClientAsync();
         var response = await client.PostAsJsonAsync("/api/jobs", new JsonObject
         {
-            ["kind"] = "implement",
             ["title"] = "Stream output",
             ["prompt"] = $"Print things {Guid.NewGuid()}",
         });

@@ -66,7 +66,7 @@ public sealed class LatencyBenchmarks(ITestOutputHelper output)
             {
                 var response = await clients[random.Next(clients.Count)].PostAsJsonAsync("/api/jobs", new JsonObject
                 {
-                    ["kind"] = "test", ["title"] = $"Bench {i}", ["prompt"] = $"Bench job {i} {Guid.NewGuid()}",
+                    ["title"] = $"Bench {i}", ["prompt"] = $"Bench job {i} {Guid.NewGuid()}",
                 });
                 Assert.Equal(System.Net.HttpStatusCode.Accepted, response.StatusCode);
                 accepted[(await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid()] = time.GetUtcNow();
@@ -120,7 +120,7 @@ public sealed class LatencyBenchmarks(ITestOutputHelper output)
         var ledger = node.Services.GetRequiredService<LocalLedger>();
         var seeding = Stopwatch.StartNew();
         for (var i = 0; i < 10_000; i++)
-            ledger.Record(new JobCreated { JobId = Guid.NewGuid(), Draft = new JobDraft { Kind = JobKind.Implement, Title = $"Job {i}", Prompt = $"Prompt {i}" } });
+            ledger.Record(new JobCreated { JobId = Guid.NewGuid(), Draft = new JobDraft { Title = $"Job {i}", Prompt = $"Prompt {i}" } });
         seeding.Stop();
         var client = await node.CreateSessionClientAsync();
         for (var i = 0; i < 5; i++) (await client.GetAsync("/api/jobs?limit=50")).EnsureSuccessStatusCode(); // warm up

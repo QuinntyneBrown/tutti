@@ -23,10 +23,9 @@ public sealed class WorkflowTasks(WorkflowTaskStore store, WorkflowStore runs, L
                 "tasks": {
                   "type": "array", "maxItems": 20,
                   "items": {
-                    "type": "object", "required": ["title", "kind", "prompt"], "additionalProperties": false,
+                    "type": "object", "required": ["title", "prompt"], "additionalProperties": false,
                     "properties": {
                       "title": { "type": "string", "maxLength": 200, "pattern": "\\S" },
-                      "kind": { "enum": ["spec", "design", "implement", "test", "review", "custom"] },
                       "prompt": { "type": "string", "maxLength": 8192, "pattern": "\\S" }
                     }
                   }
@@ -46,7 +45,7 @@ public sealed class WorkflowTasks(WorkflowTaskStore store, WorkflowStore runs, L
         prompt.StartsWith("@issue-graph\r\n", StringComparison.Ordinal) ? IssueGraph :
         GitHubCheckpoints.Prefix(prompt) is not null ? Publishing : Output;
 
-    // Reuse the ordinary generator's kind, title and prompt rules. Only the owner can opt into graph output.
+    // Reuse the ordinary generator's title and prompt rules. Only the owner can opt into graph output.
     private static JobOutputSpec GraphSchema()
     {
         var schema = JsonNode.Parse(Output.Schema!.Value.GetRawText())!;
@@ -87,8 +86,8 @@ public sealed class WorkflowTasks(WorkflowTaskStore store, WorkflowStore runs, L
             list.ValueKind != JsonValueKind.Array || list.GetArrayLength() > (graph ? MaxIssues : 20)) return null;
         foreach (var item in list.EnumerateArray())
         {
-            if (item.ValueKind != JsonValueKind.Object || item.EnumerateObject().Count() != (graph ? 5 : 3) ||
-                item.EnumerateObject().Select(p => p.Name).Distinct().Count() != (graph ? 5 : 3)) return null;
+            if (item.ValueKind != JsonValueKind.Object || item.EnumerateObject().Count() != (graph ? 4 : 2) ||
+                item.EnumerateObject().Select(p => p.Name).Distinct().Count() != (graph ? 4 : 2)) return null;
         }
         if (OutputSchemas.Check(root, spec.Schema!.Value).Count != 0) return null;
         var common = graph ? SharedInstructions(prompt) : "";
@@ -116,12 +115,12 @@ public sealed class WorkflowTasks(WorkflowTaskStore store, WorkflowStore runs, L
             if (text.Length > 8192) return null;
             var draft = JobDraftParser.Parse(JsonSerializer.SerializeToElement(new
             {
-                title = item.GetProperty("title"), kind = item.GetProperty("kind"), prompt = text
+                title = item.GetProperty("title"), prompt = text
             })).Draft;
             if (draft is null) return null;
             bytes += Encoding.UTF8.GetByteCount(draft.Title) + Encoding.UTF8.GetByteCount(draft.Prompt);
             if (bytes > JobOutputReader.MaxBytes) return null;
-            tasks.Add(new(draft.Title, draft.Kind.ToString().ToLowerInvariant(), draft.Prompt, Id: issue, After: after,
+            tasks.Add(new(draft.Title, draft.Prompt, Id: issue, After: after,
                 Check: quality ? new WorkflowCheck("work") : null));
         }
         return graph ? Order(tasks) : tasks.ToArray();
@@ -241,7 +240,6 @@ public sealed class WorkflowTasks(WorkflowTaskStore store, WorkflowStore runs, L
             Draft = new JobDraft
             {
                 Title = t.Title,
-                Kind = Enum.Parse<JobKind>(t.Kind, ignoreCase: true),
                 Prompt = t.Prompt,
                 Output = output,
                 LocalOnly = parent.Draft.LocalOnly,

@@ -67,7 +67,7 @@ public sealed class AntiEntropyTests : IAsyncDisposable
         node.Services.GetRequiredService<LocalLedger>().Record(new JobCreated
         {
             JobId = Guid.NewGuid(),
-            Draft = new JobDraft { Kind = JobKind.Implement, Title = title, Prompt = "Reconcile me" },
+            Draft = new JobDraft { Title = title, Prompt = "Reconcile me" },
         }).JobId;
 
     // L2-017 AC1: a node offline while 500 events were created matches every other node within 10 s of coming back.
@@ -124,7 +124,7 @@ public sealed class AntiEntropyTests : IAsyncDisposable
             Sequence = i,
             Timestamp = start + i,
             JobId = Guid.NewGuid(),
-            Draft = new JobDraft { Kind = JobKind.Test, Title = $"Job {i}", Prompt = "Check" }
+            Draft = new JobDraft { Title = $"Job {i}", Prompt = "Check" }
         }).ToArray();
 
         // Seed stores directly so multicast retries cannot fill the gap.
@@ -177,7 +177,7 @@ public sealed class AntiEntropyTests : IAsyncDisposable
             Origin = Guid.Empty,
             Sequence = seq,
             Timestamp = seq,
-            Draft = new JobDraft { Kind = JobKind.Test, Title = "t", Prompt = new string('p', promptChars) },
+            Draft = new JobDraft { Title = "t", Prompt = new string('p', promptChars) },
         };
 
         var small = Enumerable.Range(1, 2500).Select(i => Event(i, 10)).ToList();
@@ -216,7 +216,7 @@ public sealed class AntiEntropyTests : IAsyncDisposable
             Sequence = i,
             Timestamp = start + i,
             JobId = Guid.NewGuid(),
-            Draft = new JobDraft { Kind = JobKind.Test, Title = "Recover", Prompt = "Check" }
+            Draft = new JobDraft { Title = "Recover", Prompt = "Check" }
         }).ToArray();
         _network.DropWhen = (from, to) => from == "b" && to == "a";
         Assert.Equal(events.Length, Store(a).AppendAll(events));

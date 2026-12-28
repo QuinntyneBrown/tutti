@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { NgTemplateOutlet } from '@angular/common';
 import { ScrollingModule } from '@angular/cdk/scrolling';
 import { Icon } from '../icon/icon';
-import { KindTag } from '../kind-tag/kind-tag';
 import { PriorityTag, type Priority } from '../priority-tag/priority-tag';
 import { StatusTrack } from '../status-track/status-track';
 import type { JobStatus } from '../status-label/status-label';
@@ -16,11 +15,9 @@ export interface JobSender {
 
 export interface JobRow {
   readonly id: string;
-  /** spec, design, implement, test, review or custom. */
-  readonly kind: string;
   readonly title: string;
   readonly priority: Priority;
-  /** Where it runs, as "ledger-api@main"; empty when not known. */
+  /** Where it runs, as "harbourlabs/ledger-api@main"; empty when not known. */
   readonly source: string;
   /** The client that sent it, shown before the source with its icon; none for a job queued in the Tutti app. */
   readonly sender?: JobSender | null;
@@ -45,7 +42,7 @@ export interface JobRow {
 }
 
 /**
- * The jobs board (Magic Patterns JobRow list, L2-036): Kind · Job (title, priority, the client
+ * The jobs board (Magic Patterns JobRow list, L2-036): Job (title, priority, the client
  * that sent it with its icon (L2-063), source and note) · Computer · Status track · Time. Each row is one button that emits `jobSelect`.
  * With `focusComputer` set, other computers' jobs dim to 40%. From 576 px five columns; under
  * that the track moves under the title and the computer hides. Lists longer than `virtualFrom`
@@ -55,7 +52,7 @@ export interface JobRow {
   selector: 'tutti-job-list',
   templateUrl: './job-list.html',
   styleUrl: './job-list.scss',
-  imports: [KindTag, PriorityTag, StatusTrack, Icon, NgTemplateOutlet, ScrollingModule],
+  imports: [PriorityTag, StatusTrack, Icon, NgTemplateOutlet, ScrollingModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class JobList {

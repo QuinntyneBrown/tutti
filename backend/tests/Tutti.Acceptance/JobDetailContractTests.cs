@@ -23,7 +23,7 @@ public class JobDetailContractTests(TestNode node) : IClassFixture<TestNode>
         Assert.Equal(jobId, job.GetProperty("jobId").GetString());
         Assert.Equal("Queued", job.GetProperty("status").GetString());
         var draft = job.GetProperty("draft");
-        Assert.Equal("implement", draft.GetProperty("kind").GetString());
+        Assert.False(draft.TryGetProperty("kind", out _));
         Assert.Equal("high", draft.GetProperty("priority").GetString());
         Assert.Equal("Add login page", draft.GetProperty("title").GetString());
         Assert.False(string.IsNullOrEmpty(draft.GetProperty("prompt").GetString()));

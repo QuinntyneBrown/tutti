@@ -5,7 +5,7 @@ const SETTINGS = {
   name: NODE.name,
   accepting: true,
   slots: 2,
-  kinds: ['spec', 'design', 'implement', 'test', 'review'],
+
   labels: ['gpu'],
   agents: [{ name: 'claude', defaultModel: 'sonnet', timeoutSeconds: null }],
 };
@@ -39,11 +39,11 @@ const LEDGER = { url: 'git@github.com:harbourlabs/ledger-api.git', ref: 'main' }
 /** Jobs that client programs sent (L2-063): one from a command line, one from a web app with a long name. */
 export const CLIENT_JOBS = [
   job({
-    jobId: 'f6', kind: 'spec', title: 'Write release notes for 2.4', status: 'Queued', createdAt: at(14, 18), repository: LEDGER,
+    jobId: 'f6', title: 'Write release notes for 2.4', status: 'Queued', createdAt: at(14, 18), repository: LEDGER,
     client: { id: CLIENT_TOKENS[1].id, name: 'Release bot', kind: 'cli' },
   }),
   job({
-    jobId: 'g7', kind: 'implement', title: 'Add pantry list sync', status: 'Running', node: PEER_ID, startedAt: at(14, 12), repository: LEDGER,
+    jobId: 'g7', title: 'Add pantry list sync', status: 'Running', node: PEER_ID, startedAt: at(14, 12), repository: LEDGER,
     client: { id: CLIENT_TOKENS[0].id, name: CLIENT_TOKENS[0].name, kind: 'web' },
   }),
 ];
@@ -51,7 +51,7 @@ export const CLIENT_JOBS = [
 /** A job whose JSON output didn't match the schema it asked for (L2-066, MP job 1d90). */
 export const SCHEMA_JOB = {
   ...job({
-    jobId: 'h8', kind: 'spec', title: 'Spec: team invitations', status: 'Failed', node: PEER_ID, attemptCount: 1,
+    jobId: 'h8', title: 'Spec: team invitations', status: 'Failed', node: PEER_ID, attemptCount: 1,
     startedAt: at(13, 41), completedAt: at(13, 58), repository: LEDGER, outputMismatched: true,
     client: { id: CLIENT_TOKENS[1].id, name: 'Release bot', kind: 'cli' },
   }),
@@ -68,7 +68,7 @@ export const SCHEMA_JOB = {
 /** A job Release bot sent twice with one Idempotency-Key (L2-068, MP job e510). */
 export const KEY_JOB = {
   ...job({
-    jobId: 'i9', kind: 'test', title: 'Run the nightly sync tests', status: 'Succeeded', node: PEER_ID, attemptCount: 1,
+    jobId: 'i9', title: 'Run the nightly sync tests', status: 'Succeeded', node: PEER_ID, attemptCount: 1,
     startedAt: at(14, 18), completedAt: at(14, 24), repository: LEDGER, received: 2,
     client: { id: CLIENT_TOKENS[1].id, name: 'Release bot', kind: 'cli' },
   }),
@@ -83,7 +83,7 @@ const XCODE_WAITING = {
 };
 export const WAITING_JOB = {
   ...job({
-    jobId: 'n4', kind: 'test', title: 'Run iOS snapshot tests', status: 'Queued', node: null, startedAt: null, completedAt: null,
+    jobId: 'n4', title: 'Run iOS snapshot tests', status: 'Queued', node: null, startedAt: null, completedAt: null,
     repository: { url: 'https://github.com/harbourlabs/ledger-ios.git', ref: 'main' },
     client: { id: CLIENT_TOKENS[1].id, name: 'Release bot', kind: 'cli' }, waiting: XCODE_WAITING,
   }),
@@ -93,7 +93,7 @@ export const WAITING_JOB = {
 /** A job a client sent with a callback that was delivered (L2-073, MP job a9d4). */
 export const CALLBACK_JOB = {
   ...job({
-    jobId: 'c7', kind: 'design', title: 'Design the invoice reminders', status: 'Succeeded', node: PEER_ID, attemptCount: 1,
+    jobId: 'c7', title: 'Design the invoice reminders', status: 'Succeeded', node: PEER_ID, attemptCount: 1,
     startedAt: at(13, 41), completedAt: at(13, 58, 11), repository: LEDGER,
     client: { id: CLIENT_TOKENS[0].id, name: CLIENT_TOKENS[0].name, kind: 'cli' },
   }),
@@ -111,7 +111,7 @@ const CI_HOOK = 'http://ci.local:8080/tutti/done';
 /** A job whose callback is waiting for its third try (L2-074 AC6, MP job f7e2). */
 export const RETRYING_CALLBACK_JOB = {
   ...job({
-    jobId: 'r8', kind: 'spec', title: 'Write spec for CSV invoice export (nightly)', status: 'Succeeded', node: PEER_ID, attemptCount: 1,
+    jobId: 'r8', title: 'Write spec for CSV invoice export (nightly)', status: 'Succeeded', node: PEER_ID, attemptCount: 1,
     startedAt: at(13, 31), completedAt: at(13, 41, 9), repository: LEDGER, client: NIGHTLY,
   }),
   callbackState: 'retrying' as const,
@@ -130,7 +130,7 @@ export const RETRYING_CALLBACK_JOB = {
 /** A job this computer took whose callback failed after 5 tries, so it offers Send callback again (L2-074 AC2, AC7, MP job 0b5c). */
 export const FAILED_CALLBACK_JOB = {
   ...job({
-    jobId: 'f8', kind: 'review', title: 'Review PR #209: webhook retries (nightly)', status: 'Failed', node: PEER_ID, reason: 'exit code 1',
+    jobId: 'f8', title: 'Review PR #209: webhook retries (nightly)', status: 'Failed', node: PEER_ID, reason: 'exit code 1',
     attemptCount: 1, startedAt: at(12, 8), completedAt: at(12, 15), repository: LEDGER, client: NIGHTLY,
   }),
   createdBy: SELF_ID,
@@ -263,7 +263,7 @@ export async function stubApi(
       const base = detail();
       const sent = { at: new Date().toISOString(), result: '200 OK in 211 ms', status: 200, ms: 211, delivered: true, sent: true, manual: true };
       return json({
-        ...base, ...failed, draft: { ...base.draft, kind: failed.kind, title: failed.title, priority: failed.priority },
+        ...base, ...failed, draft: { ...base.draft, title: failed.title, priority: failed.priority },
         callback: { ...failed.callback, state: 'sent', attempts: [...failed.callback.attempts, sent] },
       });
     }
@@ -272,7 +272,7 @@ export async function stubApi(
     if (one && !summary) return route.fulfill({ status: 404, json: { status: 404, title: 'Job not found' } });
     if (summary && !one![2]) {
       const base = detail();
-      return json({ ...base, ...summary, draft: { ...base.draft, ...summary.draft, kind: summary.kind, title: summary.title, priority: summary.priority } });
+      return json({ ...base, ...summary, draft: { ...base.draft, ...summary.draft, title: summary.title, priority: summary.priority } });
     }
     if (summary && one![2] === '/events') return json([]);
     if (summary && one![2] === '/output') {

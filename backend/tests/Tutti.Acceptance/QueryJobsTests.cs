@@ -14,10 +14,10 @@ public class QueryJobsTests
     private static readonly Guid Peer = Guid.Parse("00000000-0000-4000-8000-0000000000ee");
 
     /// <summary>Writes a job straight into the ledger; done jobs are cancelled at <paramref name="t"/> + 1.</summary>
-    private static Guid Seed(LedgerStore store, long t, bool done, JobKind kind = JobKind.Implement, string title = "Job")
+    private static Guid Seed(LedgerStore store, long t, bool done, string title = "Job")
     {
         var id = Guid.NewGuid();
-        store.Append(new JobCreated { JobId = id, Origin = Peer, Sequence = t * 2, Timestamp = t * 10, Draft = new JobDraft { Kind = kind, Title = title, Prompt = "p" } });
+        store.Append(new JobCreated { JobId = id, Origin = Peer, Sequence = t * 2, Timestamp = t * 10, Draft = new JobDraft { Title = title, Prompt = "p" } });
         if (done) store.Append(new JobCancelled { JobId = id, Origin = Peer, Sequence = t * 2 + 1, Timestamp = t * 10 + 1 });
         return id;
     }
@@ -52,16 +52,16 @@ public class QueryJobsTests
     }
 
     [Fact]
-    public async Task Filters_by_status_kind_and_text()
+    public async Task Filters_by_status_and_text()
     {
         await using var node = new TestNode();
         var client = node.CreateClient();
         var store = node.Services.GetRequiredService<LedgerStore>();
-        var review = Seed(store, 1, done: false, JobKind.Review, "Review the login page");
-        var implement = Seed(store, 2, done: false, JobKind.Implement, "Build the login page");
-        Seed(store, 3, done: true, JobKind.Review, "Old review");
+        var review = Seed(store, 1, done: false, "Review the login page");
+        var implement = Seed(store, 2, done: false, "Build the login page");
+        Seed(store, 3, done: true, "Old review");
 
-        Assert.Equal([review], Ids(await Get(client, "/api/jobs?status=queued&kind=review")));
+        Assert.Equal([review], Ids(await Get(client, "/api/jobs?status=queued&q=review")));
         Assert.Equal([implement, review], Ids(await Get(client, "/api/jobs?q=LOGIN")));
         Assert.Equal(3, (await Get(client, "/api/jobs")).GetProperty("total").GetInt32());
 
@@ -79,7 +79,7 @@ public class QueryJobsTests
         var job = await Get(client, $"/api/jobs/{id}");
         Assert.Equal("Queued", job.GetProperty("status").GetString());
         Assert.Equal("One job", job.GetProperty("draft").GetProperty("title").GetString());
-        Assert.Equal("implement", job.GetProperty("draft").GetProperty("kind").GetString());
+        Assert.False(job.GetProperty("draft").TryGetProperty("kind", out _));
 
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/jobs/{Guid.NewGuid()}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/jobs/{Guid.NewGuid()}/events")).StatusCode);

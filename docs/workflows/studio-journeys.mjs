@@ -78,7 +78,7 @@ const access = (...folders) => ({ ...(folders.length ? { folders } : {}), signIn
 function job(id, title, after, task, sends, { files, folders = [], notes } = {}) {
   return {
     id, x: 28 + (id - 1) * 254, y: 60, title, prompt: prompt(title, task, sends, notes),
-    kind: 'review', after, pushBranch: false, ...(files ? { filesFrom: files } : {}), access: access(...folders),
+    after, pushBranch: false, ...(files ? { filesFrom: files } : {}), access: access(...folders),
   };
 }
 

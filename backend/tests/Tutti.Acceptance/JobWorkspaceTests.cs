@@ -18,7 +18,7 @@ public class JobWorkspaceTests
     {
         JobId = Guid.NewGuid(),
         Status = JobStatus.Running,
-        Draft = new JobDraft { Kind = JobKind.Implement, Title = "t", Prompt = "p", Repository = repository },
+        Draft = new JobDraft { Title = "t", Prompt = "p", Repository = repository },
     };
 
     // L2-029 AC3: the workspace path always stays under <data>/workspaces.

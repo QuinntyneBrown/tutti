@@ -396,6 +396,13 @@ public sealed class NodeDatabase(IAppDataPaths paths) : IDisposable
             last_used_at INTEGER
         );
         """,
+        // L2-309. Rebuild the identity in the same transaction as the schema change.
+        """
+        ALTER TABLE jobs DROP COLUMN kind;
+        UPDATE jobs SET dedup_identity = job_identity(state), state = json_remove(state, '$.draft.kind');
+        UPDATE work_schedules SET request = json_remove(request, '$.job.kind')
+        WHERE json_type(request, '$.job.kind') IS NOT NULL;
+        """,
     ];
 
     public SqliteConnection Open()
@@ -413,6 +420,11 @@ public sealed class NodeDatabase(IAppDataPaths paths) : IDisposable
         using var connection = Open();
         Execute(connection, "PRAGMA journal_mode = WAL;");
         var version = Convert.ToInt32(Scalar(connection, "PRAGMA user_version;"));
+        connection.CreateFunction("job_identity", (string json) =>
+        {
+            var state = System.Text.Json.JsonSerializer.Deserialize<Ledger.JobState>(json, Ledger.LedgerJson.Options)!;
+            return Jobs.DedupIdentity.Of(state.Draft, state.Client?.Id);
+        });
         for (var i = version; i < Migrations.Length; i++)
         {
             using var tx = connection.BeginTransaction();

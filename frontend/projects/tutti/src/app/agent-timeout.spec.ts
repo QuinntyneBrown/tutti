@@ -9,7 +9,7 @@ const BASE_SETTINGS = {
   name: "Ada's MacBook Pro",
   accepting: false,
   slots: 2,
-  kinds: ['spec', 'design', 'implement', 'test', 'review'],
+
   labels: ['label:large-disk'],
 };
 

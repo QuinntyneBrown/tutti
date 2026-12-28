@@ -13,7 +13,7 @@ participant "Gateway" as g
 participant "Node" as n
 
 p -> cli : TUTTI_TOKEN=… tutti submit "Summarise the README"
-cli -> cli : draft { kind: custom, title, prompt }\nIdempotency-Key: tutti-<32 hex>
+cli -> cli : draft { title, prompt }\nIdempotency-Key: tutti-<32 hex>
 cli -> api : SendAsync(POST /api/jobs)
 api -> g : attempt 1
 g -> n : POST /api/jobs

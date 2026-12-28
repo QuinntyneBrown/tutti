@@ -77,7 +77,7 @@ public sealed class DependenciesTests : IAsyncDisposable
 
     private static async Task<HttpResponseMessage> PostAsync(TestNode node, string title, Guid[]? dependsOn = null, string? dedupKey = null)
     {
-        var body = new JsonObject { ["kind"] = "implement", ["title"] = title, ["prompt"] = $"{title} {Guid.NewGuid()}", ["maxAttempts"] = 1 };
+        var body = new JsonObject { ["title"] = title, ["prompt"] = $"{title} {Guid.NewGuid()}", ["maxAttempts"] = 1 };
         if (dependsOn is not null) body["dependsOn"] = new JsonArray([.. dependsOn.Select(d => (JsonNode)d.ToString())]);
         if (dedupKey is not null) body["dedupKey"] = dedupKey;
         return await (await node.CreateSessionClientAsync()).PostAsJsonAsync("/api/jobs", body);
@@ -108,7 +108,7 @@ public sealed class DependenciesTests : IAsyncDisposable
         {
             var response = await client.PostAsJsonAsync("/api/jobs", new
             {
-                kind = "custom", title, prompt = title, dependsOn = new[] { source }, dependencyTrigger = trigger
+                title, prompt = title, dependsOn = new[] { source }, dependencyTrigger = trigger
             });
             response.EnsureSuccessStatusCode();
             return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid();
@@ -140,7 +140,7 @@ public sealed class DependenciesTests : IAsyncDisposable
         {
             var response = await client.PostAsJsonAsync("/api/jobs", new
             {
-                title, kind = "test", prompt = "Handle the outcome", dependsOn = new[] { source }, dependencyTrigger = trigger
+                title, prompt = "Handle the outcome", dependsOn = new[] { source }, dependencyTrigger = trigger
             });
             response.EnsureSuccessStatusCode();
             return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid();
@@ -167,7 +167,7 @@ public sealed class DependenciesTests : IAsyncDisposable
         var source = await SubmitAsync(a, "Design");
         var client = await a.CreateSessionClientAsync();
         async Task<HttpStatusCode> Post(string trigger, params Guid[] ids) =>
-            (await client.PostAsJsonAsync("/api/jobs", new { title = "Review", kind = "test", prompt = "Review",
+            (await client.PostAsJsonAsync("/api/jobs", new { title = "Review", prompt = "Review",
                 dependsOn = ids, dependencyTrigger = trigger })).StatusCode;
         Assert.Equal(HttpStatusCode.BadRequest, await Post("sometimes", source));
         Assert.Equal(HttpStatusCode.BadRequest, await Post("either"));
@@ -176,8 +176,7 @@ public sealed class DependenciesTests : IAsyncDisposable
         var ids = new HashSet<Guid>();
         foreach (var trigger in new[] { "either", "failure" })
         {
-            var response = await client.PostAsJsonAsync("/api/jobs", new { title = "Review", kind = "test",
-                prompt = "Review", dependsOn = new[] { source }, dependencyTrigger = trigger });
+            var response = await client.PostAsJsonAsync("/api/jobs", new { title = "Review", prompt = "Review", dependsOn = new[] { source }, dependencyTrigger = trigger });
             response.EnsureSuccessStatusCode();
             ids.Add((await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid());
         }

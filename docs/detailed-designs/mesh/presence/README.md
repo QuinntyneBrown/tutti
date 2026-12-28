@@ -80,6 +80,6 @@ Liveness depends only on the injected clock, so tests move time forward instead 
 
 ![Direct presence reply](reciprocal.png)
 
-Each membership remembers authenticated group senders for five seconds. Multicast announcements append a bounded list of their 32-bit ID prefixes after accepted kinds. This optional hint suppresses redundant replies on healthy links. A prefix never identifies a peer or establishes liveness. Older readers ignore the extension. If the datagram would overflow, omit the hint. A missing hint requests a reply, including for older senders.
+Each membership remembers authenticated group senders for five seconds. Multicast announcements append a bounded list of their 32-bit ID prefixes after the reserved extension count. This optional hint suppresses redundant replies on healthy links. A prefix never identifies a peer or establishes liveness. Older readers ignore the extension. If the datagram would overflow, omit the hint. A missing hint requests a reply, including for older senders.
 
 On a group announcement missing our prefix, send a fresh authenticated announcement to its observed source address and port at most once per sender per second. Only the group socket triggers replies. Direct packets use normal presence and digest processing, so the same expiry, membership and replay checks apply. No multicast means no continuing exchange.

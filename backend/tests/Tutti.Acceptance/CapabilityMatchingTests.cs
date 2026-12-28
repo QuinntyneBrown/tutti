@@ -48,7 +48,7 @@ public sealed class CapabilityMatchingTests : IAsyncDisposable
 
     private static async Task<Guid> Submit(TestNode node, JsonArray? capabilities = null, bool repository = false)
     {
-        var draft = new JsonObject { ["kind"] = "implement", ["title"] = "Match", ["prompt"] = $"Do it {Guid.NewGuid()}" };
+        var draft = new JsonObject { ["title"] = "Match", ["prompt"] = $"Do it {Guid.NewGuid()}" };
         if (capabilities is not null) draft["requiredCapabilities"] = capabilities;
         if (repository) draft["repository"] = new JsonObject { ["url"] = "https://github.com/acme/ledger.git", ["ref"] = "main" };
         var response = await (await node.CreateSessionClientAsync()).PostAsJsonAsync("/api/jobs", draft);

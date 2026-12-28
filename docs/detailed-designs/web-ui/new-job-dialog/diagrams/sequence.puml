@@ -23,7 +23,7 @@ opt More options
 end
 User -> D: Queue job
 D -> D: validate prompt and any required manual title
-opt automatic title or kind
+opt automatic title
   D -> JobMetadataGenerator: generate(prompt)
   alt browser model ready
     JobMetadataGenerator -> LanguageModel: create and prompt locally (5 s limit)

@@ -24,9 +24,9 @@ public sealed class WaitingReasonTests : IAsyncDisposable
 
     public ValueTask DisposeAsync() => _node.DisposeAsync();
 
-    internal static JsonObject Draft(string kind = "implement", params string[] capabilities)
+    internal static JsonObject Draft(params string[] capabilities)
     {
-        var draft = new JsonObject { ["kind"] = kind, ["title"] = "Wait", ["prompt"] = $"Do it {Guid.NewGuid()}" };
+        var draft = new JsonObject { ["title"] = "Wait", ["prompt"] = $"Do it {Guid.NewGuid()}" };
         if (capabilities.Length > 0) draft["requiredCapabilities"] = new JsonArray([.. capabilities.Select(c => (JsonNode)c)]);
         return draft;
     }
@@ -74,7 +74,7 @@ public sealed class WaitingReasonTests : IAsyncDisposable
     {
         await _node.InstallFakeAgentAsync();
 
-        var body = await SubmitAsync(_node, Draft("test", OtherOs));
+        var body = await SubmitAsync(_node, Draft(OtherOs));
 
         Assert.Equal("missing-capabilities", Reason(body));
         Assert.Equal($"No computer can take this job. None has {OtherOs}. It stays queued until a computer with {OtherOs} is online, or you cancel it.",
@@ -91,22 +91,9 @@ public sealed class WaitingReasonTests : IAsyncDisposable
     {
         await _node.InstallFakeAgentAsync();
 
-        var body = await SubmitAsync(_node, Draft("test", OtherOs, "label:gpu", "tool:xcode"));
+        var body = await SubmitAsync(_node, Draft(OtherOs, "label:gpu", "tool:xcode"));
 
         Assert.StartsWith($"No computer can take this job. None has {OtherOs}, label:gpu and tool:xcode. ", Message(body));
-    }
-
-    // L2-069 AC3 on this computer: it accepts only review jobs.
-    [Fact]
-    public async Task A_kind_no_computer_accepts_is_named()
-    {
-        await _node.InstallFakeAgentAsync();
-        await SetAsync(_node, new JsonObject { ["kinds"] = new JsonArray("review") });
-
-        var body = await SubmitAsync(_node, Draft("implement"));
-
-        Assert.Equal("kind-not-accepted", Reason(body));
-        Assert.Equal("No computer can take this job. None accepts implement jobs. It stays queued until one does, or you cancel it.", Message(body));
     }
 
     // L2-069: a computer with no working agent cannot take it.
@@ -119,13 +106,13 @@ public sealed class WaitingReasonTests : IAsyncDisposable
         Assert.Equal("No computer can take this job. None has a working agent. It stays queued until one does, or you cancel it.", Message(body));
     }
 
-    // L2-069: the reasons are checked in order: accepting comes before kinds and capabilities.
+    // L2-069: the reasons are checked in order: accepting comes before capabilities.
     [Fact]
     public async Task The_first_reason_that_applies_is_given()
     {
-        await SetAsync(_node, new JsonObject { ["accepting"] = false, ["kinds"] = new JsonArray("review") });
+        await SetAsync(_node, new JsonObject { ["accepting"] = false });
 
-        var body = await SubmitAsync(_node, Draft("implement", OtherOs));
+        var body = await SubmitAsync(_node, Draft(OtherOs));
 
         Assert.Equal("no-computer-accepting", Reason(body));
     }
@@ -189,16 +176,16 @@ public sealed class WaitingReasonTests : IAsyncDisposable
     public async Task Turning_accepting_on_clears_that_reason()
     {
         await _node.InstallFakeAgentAsync();
-        await SetAsync(_node, new JsonObject { ["accepting"] = false, ["kinds"] = new JsonArray("review") });
-        var id = (await SubmitAsync(_node, Draft("implement"))).GetProperty("jobId").GetGuid();
+        await SetAsync(_node, new JsonObject { ["accepting"] = false });
+        var id = (await SubmitAsync(_node, Draft())).GetProperty("jobId").GetGuid();
 
         await SetAsync(_node, new JsonObject { ["accepting"] = true });
 
-        Assert.Equal("kind-not-accepted", Reason(await GetAsync(_node, id)));
+        Assert.False((await GetAsync(_node, id)).TryGetProperty("waiting", out _));
     }
 }
 
-/// <summary>L2-069 across the factory: each peer's accepting, kinds, capabilities and slots count.</summary>
+/// <summary>L2-069 across the factory: each peer's accepting, capabilities and slots count.</summary>
 public sealed class WaitingReasonFactoryTests : IAsyncDisposable
 {
     private readonly FakeTimeProvider _time = new(DateTimeOffset.UtcNow);
@@ -256,19 +243,18 @@ public sealed class WaitingReasonFactoryTests : IAsyncDisposable
         Assert.Equal("no-computer-accepting", WaitingReasonTests.Reason(body));
     }
 
-    // L2-069 AC3: the only accepting computer is a peer that accepts only review jobs; the Announce says so.
+    // L2-069 AC3: the only accepting computer is a peer; the Announce says so.
     [Fact]
-    public async Task A_peer_that_accepts_only_review_jobs_cannot_take_an_implement_job()
+    public async Task An_accepting_peer_can_take_the_job()
     {
         var (a, b) = await PairAsync();
         await b.InstallFakeAgentAsync();
-        await WaitingReasonTests.SetAsync(b, new JsonObject { ["accepting"] = true, ["kinds"] = new JsonArray("review") });
-        await Drive(() => PeerOf(a) is { Accepting: true, Kinds: [JobKind.Review] });
+        await WaitingReasonTests.SetAsync(b, new JsonObject { ["accepting"] = true });
+        await Drive(() => PeerOf(a) is { Accepting: true });
 
-        var body = await WaitingReasonTests.SubmitAsync(a, WaitingReasonTests.Draft("implement"));
+        var body = await WaitingReasonTests.SubmitAsync(a, WaitingReasonTests.Draft());
 
-        Assert.Equal("kind-not-accepted", WaitingReasonTests.Reason(body));
-        Assert.Null(WaitingReasonTests.Reason(await WaitingReasonTests.SubmitAsync(a, WaitingReasonTests.Draft("review"))));
+        Assert.Null(WaitingReasonTests.Reason(body));
     }
 
     // L2-069 AC2 in a factory: the message names the factory a computer with the capability must join.
@@ -280,7 +266,7 @@ public sealed class WaitingReasonFactoryTests : IAsyncDisposable
         await WaitingReasonTests.SetAsync(b, new JsonObject { ["accepting"] = true });
         await Drive(() => PeerOf(a).Accepting);
 
-        var body = await WaitingReasonTests.SubmitAsync(a, WaitingReasonTests.Draft("test", "tool:xcode"));
+        var body = await WaitingReasonTests.SubmitAsync(a, WaitingReasonTests.Draft("tool:xcode"));
 
         Assert.Equal("No computer can take this job. None has tool:xcode. It stays queued until a computer with tool:xcode joins Studio, or you cancel it.",
             WaitingReasonTests.Message(body));
@@ -305,31 +291,5 @@ public sealed class WaitingReasonFactoryTests : IAsyncDisposable
 
         await Drive(async () => WaitingReasonTests.Reason(await WaitingReasonTests.GetAsync(a, id)) != "no-computer-accepting");
         Assert.True(_time.GetUtcNow() - turned <= TimeSpan.FromSeconds(3), $"took {(_time.GetUtcNow() - turned).TotalMilliseconds} ms");
-    }
-}
-
-/// <summary>L2-069: Announce carries the accepted kinds after the digest, so nodes on either side of the change still read each other.</summary>
-public sealed class AnnounceKindsTests
-{
-    private static Tutti.Node.Mesh.Announce Announce(IReadOnlyList<string>? kinds) =>
-        new("Mac", 1, new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, 7400), ["agent:claude"], 2, 1, true, [Guid.NewGuid()],
-            [new Tutti.Node.Mesh.DigestEntry(Guid.NewGuid(), 5)], kinds);
-
-    [Fact]
-    public void The_kinds_survive_the_wire()
-    {
-        var sent = Announce(["review", "test"]);
-        var read = (Tutti.Node.Mesh.Announce)Tutti.Node.Mesh.MessageBodies.Read(sent.Type, Tutti.Node.Mesh.MessageBodies.Write(sent))!;
-        Assert.Equal(["review", "test"], read.Kinds);
-        Assert.Equal(sent, read);
-    }
-
-    [Fact]
-    public void An_announce_from_a_node_without_kinds_reads_as_all_kinds()
-    {
-        var sent = Announce(null);
-        var read = (Tutti.Node.Mesh.Announce)Tutti.Node.Mesh.MessageBodies.Read(sent.Type, Tutti.Node.Mesh.MessageBodies.Write(sent))!;
-        Assert.Null(read.Kinds);
-        Assert.Equal(sent.Digest, read.Digest);
     }
 }

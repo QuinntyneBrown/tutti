@@ -38,7 +38,7 @@ public sealed class ServiceLifecycleTests : IAsyncDisposable
         await node.InstallFakeAgentAsync();
         var response = await (await node.CreateSessionClientAsync()).PostAsJsonAsync("/api/jobs", new JsonObject
         {
-            ["kind"] = "implement", ["title"] = "Long run", ["prompt"] = $"Run {Guid.NewGuid()}",
+            ["title"] = "Long run", ["prompt"] = $"Run {Guid.NewGuid()}",
         });
         var id = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid();
         await TestNode.Eventually(() => Job(node, id)?.Status == JobStatus.Running && Job(node, id)?.StartedAt is not null, _time);

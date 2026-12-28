@@ -1,4 +1,4 @@
-// Traces to: L2-038 (job list kind filter), L2-056 AC2, the design system's Select page
+// Traces to: L2-038 (computer filter), L2-056 AC2, the design system's Select page
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Select, SelectOption } from './select';
@@ -8,12 +8,12 @@ import { Select, SelectOption } from './select';
   templateUrl: './select.spec.host.html',
 })
 class Host {
-  readonly kinds: readonly SelectOption[] = [
-    { value: 'all', label: 'all kinds' },
-    { value: 'spec' },
-    { value: 'design' },
+  readonly computers: readonly SelectOption[] = [
+    { value: 'all', label: 'all computers' },
+    { value: 'studio' },
+    { value: 'laptop' },
   ];
-  readonly kind = signal('spec');
+  readonly computer = signal('studio');
   readonly invalid = signal(false);
   readonly disabled = signal(false);
 }
@@ -31,26 +31,26 @@ describe('Select', () => {
     expect(select.classList).toContain('select');
     expect(select.classList).toContain('select--sm');
     expect(select.classList).toContain('select--mono');
-    expect(select.getAttribute('aria-label')).toBe('Kind');
+    expect(select.getAttribute('aria-label')).toBe('Computer');
   });
 
   it('lists its options, using the value when there is no label', async () => {
     const { select } = await render();
     const options = Array.from(select.options).map((o) => [o.value, o.textContent?.trim()]);
     expect(options).toEqual([
-      ['all', 'all kinds'],
-      ['spec', 'spec'],
-      ['design', 'design'],
+      ['all', 'all computers'],
+      ['studio', 'studio'],
+      ['laptop', 'laptop'],
     ]);
   });
 
   it('binds its value both ways', async () => {
     const { fixture, host, select } = await render();
-    expect(select.value).toBe('spec');
-    select.value = 'design';
+    expect(select.value).toBe('studio');
+    select.value = 'laptop';
     select.dispatchEvent(new Event('change'));
-    expect(host.kind()).toBe('design');
-    host.kind.set('all');
+    expect(host.computer()).toBe('laptop');
+    host.computer.set('all');
     await fixture.whenStable();
     expect(select.value).toBe('all');
   });

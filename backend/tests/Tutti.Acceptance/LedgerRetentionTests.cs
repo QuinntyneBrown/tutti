@@ -58,7 +58,7 @@ public sealed class LedgerRetentionTests : IAsyncDisposable
     private static string Json(JobState? state) => JsonSerializer.Serialize(state, LedgerJson.Options);
 
     private static Guid Create(TestNode node, string title) =>
-        Ledger(node).Record(new JobCreated { JobId = Guid.NewGuid(), Draft = new JobDraft { Kind = JobKind.Review, Title = title, Prompt = $"Review {title}" } }).JobId;
+        Ledger(node).Record(new JobCreated { JobId = Guid.NewGuid(), Draft = new JobDraft { Title = title, Prompt = $"Review {title}" } }).JobId;
 
     private static bool Compacted(TestNode node, Guid job) => Store(node).EventsFor(job) is [JobSnapshot];
 
@@ -139,7 +139,7 @@ public sealed class LedgerRetentionTests : IAsyncDisposable
         var job = Guid.NewGuid();
         LedgerEvent[] events =
         [
-            new JobCreated { JobId = job, Origin = origin, Sequence = 1, Timestamp = t0, Draft = new JobDraft { Kind = JobKind.Test, Title = "t", Prompt = "p" } },
+            new JobCreated { JobId = job, Origin = origin, Sequence = 1, Timestamp = t0, Draft = new JobDraft { Title = "t", Prompt = "p" } },
             new JobCancelRequested { JobId = job, Origin = origin, Sequence = 2, Timestamp = t0 + 1 },
             new JobCancelled { JobId = job, Origin = origin, Sequence = 3, Timestamp = t0 + 2 },
         ];
@@ -163,7 +163,7 @@ public sealed class LedgerRetentionTests : IAsyncDisposable
 
         var next = holding.AppendNext(origin, seq => new JobCreated
         {
-            JobId = Guid.NewGuid(), Origin = origin, Sequence = seq, Timestamp = t0 + 10, Draft = new JobDraft { Kind = JobKind.Test, Title = "n", Prompt = "n" },
+            JobId = Guid.NewGuid(), Origin = origin, Sequence = seq, Timestamp = t0 + 10, Draft = new JobDraft { Title = "n", Prompt = "n" },
         });
         Assert.Equal(4, next.Sequence);
         Assert.DoesNotContain(job, holding.CompactionCandidates(long.MaxValue));

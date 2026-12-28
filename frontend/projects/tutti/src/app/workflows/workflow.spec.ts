@@ -26,7 +26,7 @@ describe('nested workflow helpers', () => {
     title: 'Pause for Review',
     parameters: [{ name: 'Issue' }, { name: 'Env', defaultValue: 'staging' }],
     cards: [
-      { id: 1, kind: 'review', title: 'Check', prompt: 'Check {{Issue}}', after: [], x: 40, y: 60 },
+      { id: 1, title: 'Check', prompt: 'Check {{Issue}}', after: [], x: 40, y: 60 },
       { id: 2, kind: 'pause', title: 'Pause 2', prompt: 'Act on {{Issue}}', after: [1], x: 348, y: 60 },
     ],
   };
@@ -109,14 +109,13 @@ describe('workflow generation', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it.each([
-    [true, false, ['jobs'], ['kind']],
-    [false, true, ['title', 'jobs'], ['title']],
-  ] as const)('honors manual title %s and kind %s', async (title, kind, fields, jobFields) => {
+    [false, ['title', 'jobs'], ['title']],
+  ] as const)('honors manual title %s', async (title, fields, jobFields) => {
     const session = {
       prompt: vi.fn().mockResolvedValue(
         JSON.stringify({
           title: 'Invoice workflow',
-          jobs: [{ title: 'Check invoices', kind: 'review' }],
+          jobs: [{ title: 'Check invoices' }],
         }),
       ),
       destroy: vi.fn(),
@@ -127,7 +126,6 @@ describe('workflow generation', () => {
     });
     const generator = new JobMetadataGenerator();
     generator.manualTitle.set(title);
-    generator.manualKind.set(kind);
     await generator.check();
     const generated = await generator.workflow(['Audit invoice totals']);
     const schema = session.prompt.mock.calls[0][1].responseConstraint;
@@ -135,14 +133,13 @@ describe('workflow generation', () => {
     expect(schema.properties.jobs.items.required).toEqual(jobFields);
     expect(generated.title).toBe(title ? undefined : 'Invoice workflow');
     expect(generated.jobs[0].title).toBe(title ? undefined : 'Check invoices');
-    expect(generated.jobs[0].kind).toBe(kind ? undefined : 'review');
     expect(session.prompt).toHaveBeenCalledOnce();
     expect(session.destroy).toHaveBeenCalledOnce();
   });
 
   it('retains valid task metadata and reports both sources when the overall title is missing', async () => {
     const session = {
-      prompt: async () => JSON.stringify({ jobs: [{ title: 'Review ledger', kind: 'review' }] }),
+      prompt: async () => JSON.stringify({ jobs: [{ title: 'Review ledger' }] }),
       destroy: vi.fn(),
     };
     vi.stubGlobal('LanguageModel', {
@@ -154,7 +151,7 @@ describe('workflow generation', () => {
     expect(await generator.workflow(['Check changes'])).toMatchObject({
       title: 'Check changes',
       source: 'Prompt API + local fallback',
-      jobs: [{ title: 'Review ledger', kind: 'review' }],
+      jobs: [{ title: 'Review ledger' }],
     });
   });
 });

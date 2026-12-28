@@ -172,7 +172,7 @@ public sealed class WorkflowResumeTests
     public async Task Generated_jobs_and_lists_resume_too()
     {
         await using var node = await StartAsync();
-        var plan = """{"tasks":[{"title":"A","kind":"review","prompt":"Task A."},{"title":"B","kind":"review","prompt":"Task B."}]}""";
+        var plan = """{"tasks":[{"title":"A","prompt":"Task A."},{"title":"B","prompt":"Task B."}]}""";
         var (listOk, bOk) = (false, false);
         node.Agent.Script = (request, ct) => Answers(request.Arguments[1].EndsWith("Step 1.", StringComparison.Ordinal)
             ? listOk ? plan : """{"failure":"No access."}"""

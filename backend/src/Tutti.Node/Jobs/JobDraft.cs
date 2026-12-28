@@ -1,8 +1,5 @@
 namespace Tutti.Node.Jobs;
 
-/// <summary>The kinds of agent work a job can be (L2-020).</summary>
-public enum JobKind { Spec, Design, Implement, Test, Review, Custom }
-
 public enum DependencyTrigger { Success, Failure, Either }
 
 public enum JobPriority { Low, Normal, High }
@@ -25,7 +22,6 @@ public sealed record JobRepository(string Url, string? Ref = null);
 /// <summary>What the user asked for: the body of <c>JobCreated</c> (L2-020).</summary>
 public sealed record JobDraft
 {
-    public JobKind Kind { get; init; }
     public string Title { get; init; } = "";
     public string Prompt { get; init; } = "";
     public JobRepository? Repository { get; init; }

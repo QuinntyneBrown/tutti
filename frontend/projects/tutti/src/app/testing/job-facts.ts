@@ -34,7 +34,7 @@ export async function jobFacts(over: Record<string, unknown>): Promise<string[]>
   http.expectOne('/api/jobs/j1').flush({
     jobId: 'j1', status: 'Queued', createdBy: 'here', attemptCount: 1, cancelRequested: false,
     createdAt: new Date(NOW - 300_000).toISOString(),
-    draft: { kind: 'implement', title: 'Export', prompt: 'Export', priority: 'normal', requiredCapabilities: [], dependsOn: [], maxAttempts: 3 },
+    draft: { title: 'Export', prompt: 'Export', priority: 'normal', requiredCapabilities: [], dependsOn: [], maxAttempts: 3 },
     ...over,
   });
   http.expectOne('/api/jobs/j1/events').flush([]);

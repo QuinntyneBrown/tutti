@@ -37,7 +37,7 @@ WorkSource counts every job by status and rotates local running rows in job ID o
 `WorkSource` (`SampleSource`, refreshing every 250 ms) captures immutable snapshots for APIDs 13–20 alongside `MachineSource` (APIDs 1–11) and `CyclicPublisher` (APID 12):
 
 - **13 Queue**: total, blocked, queued, running, succeeded, failed, cancelled, localRunning, localClaiming, claimConflicts, oldestQueuedMs
-- **14 Job**: active, jobId, attemptId, attempt, maxAttempts, title, kind, priority, status, repository, branch, targetRef, cancelRequested, clientName, retryOf
+- **14 Job**: active, jobId, attemptId, attempt, maxAttempts, title, priority, status, repository, branch, targetRef, cancelRequested, clientName, retryOf
 - **15 Workflow**: totalRuns, activeRuns, reviewRuns, failedRuns, activeWorkflowId, activeWorkflowTitle, activeWorkflowStatus, activeWorkflowJobCount, cardId, parentJobId, taskStage
 - **16 Agent**: installedCount, profileCount, healthy, activeAgent, activeModel, degradedReason
 - **17 Progress**: active, jobId, attemptId, stage, activeTask, outputLines, outputBytes, lastOutputAgeMs, lastHeartbeatAgeMs
@@ -67,7 +67,7 @@ Each operation requires its exact name in the operator grant. The node host rema
 
 CreateFactory takes name. Connect takes networkId (factory UUID). Configure Tutti:Telemetry:Networks with UUID keys and environment variable names holding join codes. The decoded ID must match. Disconnect takes networkId and mode (Requeue or Cancel) and performs the normal leave, including clearing the local ledger. RotateSecret takes networkId. Neither keys nor join codes travel over UDP.
 
-SubmitJob takes draft (owner job schema, no callbacks). PickUpJob, CancelJob, RetryJob and RetryCallback take jobId. Cancel and retry require a locally submitted job. Callback retry additionally requires the local signing secret and a failed callback. Pickup shares admission with automatic scheduling, checks capabilities, slots, job kind, competing claims and worker availability, and awaits the winning ledger claim. A command timeout cannot cancel a claimed job. Read operations stay on telemetry and the local API. Client credentials, workflows and host administration are outside node and job control.
+SubmitJob takes draft (owner job schema, no callbacks). PickUpJob, CancelJob, RetryJob and RetryCallback take jobId. Cancel and retry require a locally submitted job. Callback retry additionally requires the local signing secret and a failed callback. Pickup shares admission with automatic scheduling, checks capabilities, slots, competing claims and worker availability, and awaits the winning ledger claim. A command timeout cannot cancel a claimed job. Read operations stay on telemetry and the local API. Client credentials, workflows and host administration are outside node and job control.
 
 ### Document telemetry and commands in two simple tables
 

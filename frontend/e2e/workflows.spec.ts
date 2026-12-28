@@ -27,7 +27,7 @@ async function setup(page: Page) {
       return route.fulfill({ status: 202, json: run });
     }
     return route.fulfill({
-      json: /\/workflows(\/(templates|loops))?$/.test(req.url()) ? [] : (run ?? {}),
+      json: /\/workflows(\/(templates|loops|[^/]+\/notices))?$/.test(req.url()) ? [] : (run ?? {}),
     });
   });
   return requests;
@@ -47,8 +47,8 @@ test('connect and drag jobs, run once and reopen with the inferred title', async
             JSON.stringify({
               title: 'Invoice export',
               jobs: [
-                { title: 'Export invoices', kind: 'implement' },
-                { title: 'Test the download', kind: 'test' },
+                { title: 'Export invoices' },
+                { title: 'Test the download' },
               ],
             }),
           destroy() {},
@@ -83,11 +83,11 @@ test('connect and drag jobs, run once and reopen with the inferred title', async
   await expect(page.getByRole('heading', { name: 'Invoice export' })).toBeVisible();
   expect(requests).toHaveLength(1);
   expect(requests[0].definition.cards).toMatchObject([
-    { id: 1, title: 'Export invoices', kind: 'implement', after: [], prompt: 'Build a CSV export' },
+    { id: 1, title: 'Export invoices', after: [], prompt: 'Build a CSV export' },
     {
       id: 2,
       title: 'Test the download',
-      kind: 'test',
+
       after: [1],
       prompt: 'Verify downloaded files',
     },
@@ -108,7 +108,6 @@ test('keyboard alternatives, manual metadata, validation and removal on a narrow
   await page.setViewportSize({ width: 320, height: 800 });
   await page.addInitScript(() => {
     localStorage.setItem('tutti.manualJobTitle', 'true');
-    localStorage.setItem('tutti.manualJobKind', 'true');
   });
   await page.goto('/workflows/new');
   await button(page, 'Run workflow').click({ timeout: 4000 });
@@ -117,7 +116,6 @@ test('keyboard alternatives, manual metadata, validation and removal on a narrow
   await title('Workflow title').fill('Mine');
   await title('Title').fill('First');
   await prompt(page).fill('Design it');
-  await page.getByRole('combobox', { name: 'Kind' }).selectOption('design');
   await button(page, 'Add job').press('Enter');
   await title('Title').fill('Second');
   await prompt(page).fill('Test it');
@@ -141,7 +139,7 @@ test('keyboard alternatives, manual metadata, validation and removal on a narrow
   );
   await button(page, 'Run workflow').click();
   await expect(page.getByRole('heading', { name: 'Mine' })).toBeVisible();
-  expect(requests[0].definition.cards).toMatchObject([{ title: 'First', kind: 'design' }]);
+  expect(requests[0].definition.cards).toMatchObject([{ title: 'First' }]);
 });
 
 // L2-090 AC3, AC4, AC6.
@@ -167,7 +165,7 @@ test('a failed response retains the draft and reuses the same submission with lo
   await expect(page.getByRole('heading', { name: 'Review invoices' })).toBeVisible();
   expect(requests[0]).toEqual(first);
   expect(requests[0].definition.cards).toMatchObject([
-    { title: 'Review invoices', kind: 'review' },
+    { title: 'Review invoices' },
   ]);
   await expect(page.getByText(/Prompt excerpt/)).toBeVisible();
 });
@@ -275,7 +273,7 @@ test('a reopened run and its copy show the selected card even far from the origi
               y: 980,
               title: 'Review export',
               prompt: 'Review export',
-              kind: 'review',
+
               after: [],
             },
           ],
@@ -353,7 +351,7 @@ test('template from a draft can be reused, updated, copied and deleted without l
   expect(runs).toHaveLength(0);
   expect(requests[0].definition).toMatchObject({
     title: 'Review export',
-    cards: [{ kind: 'review' }, { kind: 'test', after: [1] }],
+    cards: [{ title: 'Review export' }, { after: [1] }],
   });
   const link = page.getByRole('link', { name: /Review export/ });
   await link.press('Enter');
@@ -420,7 +418,7 @@ test('a newer template version survives a stale delete, then reloads in place', 
     definition: {
       title: 'Invoice export',
       cards: [
-        { id: 1, x: 40, y: 60, title: 'Export', prompt: 'Export', kind: 'implement', after: [] },
+        { id: 1, x: 40, y: 60, title: 'Export', prompt: 'Export', after: [] },
       ],
     },
   };

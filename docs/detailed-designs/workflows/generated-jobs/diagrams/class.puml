@@ -10,7 +10,6 @@ class WorkflowTaskBatch {
 }
 class WorkflowTaskItem {
  title: string
- kind: string
  prompt: string
  jobId: Guid
  status: string

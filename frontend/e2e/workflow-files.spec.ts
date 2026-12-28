@@ -14,7 +14,7 @@ const definition: WorkflowDefinition = {
       x: 50,
       y: 60,
       title: 'Build invoices',
-      kind: 'implement',
+
       prompt: 'Build {{project}}',
       after: [],
       repository: { url: 'https://example.org/app', ref: 'release' },
@@ -25,7 +25,7 @@ const definition: WorkflowDefinition = {
       x: 355,
       y: 60,
       title: 'Verify',
-      kind: 'test',
+
       prompt: 'Test {{project}} in {{job.format}}',
       after: [1],
       parameters: [{ name: 'format' }],
@@ -193,7 +193,6 @@ test('upload opens a private editable draft and saving creates a separate templa
   await expect(page.getByText(/Review prompts, repositories/)).toBeVisible();
   await expect(field(page, 'Workflow title')).toHaveValue(definition.title);
   await expect(field(page, 'Title')).toHaveValue('Build invoices');
-  await expect(page.getByRole('combobox', { name: 'Kind' })).toHaveValue('implement');
   await expect(field(page, 'Prompt')).toHaveValue('Build {{project}}');
   await expect(page.locator('.workflow-canvas__edge')).toHaveCount(1);
   await expect(button(page, 'Update template')).toHaveCount(0);
@@ -312,7 +311,7 @@ test('fresh drafts resolve metadata while downloads of reopened templates keep t
   expect(result.definition.title).toBe('Review invoice records');
   expect(result.definition.cards[0]).toMatchObject({
     prompt: 'Review invoice records',
-    kind: 'review',
+
     title: 'Review invoice records',
   });
   expect(writes).toEqual([]);

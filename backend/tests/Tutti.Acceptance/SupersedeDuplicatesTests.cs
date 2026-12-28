@@ -79,7 +79,7 @@ public sealed class SupersedeDuplicatesTests : IAsyncDisposable
         await Drive(() => a.Services.GetRequiredService<PeerTable>().Snapshot().Any(p => p.Status == PeerStatus.Online)
                         && b.Services.GetRequiredService<PeerTable>().Snapshot().Any(p => p.Status == PeerStatus.Online));
         var (ca, cb) = (await AcceptingClientAsync(a), await AcceptingClientAsync(b));
-        var draft = new JsonObject { ["kind"] = "implement", ["title"] = "Fix the login bug", ["prompt"] = "Fix the login bug in auth.ts" };
+        var draft = new JsonObject { ["title"] = "Fix the login bug", ["prompt"] = "Fix the login bug in auth.ts" };
 
         // Both nodes accept the draft before either hears of the other's job. Replication needs no node time, so on a
         // loaded machine one post could reach the other node first and be deduplicated (L2-021); a 40 ms latency, well
@@ -115,7 +115,7 @@ public sealed class SupersedeDuplicatesTests : IAsyncDisposable
     [Fact]
     public void Superseding_does_not_depend_on_arrival_order()
     {
-        var draft = new JobDraft { Kind = JobKind.Implement, Title = "Same", Prompt = "Same work" };
+        var draft = new JobDraft { Title = "Same", Prompt = "Same work" };
         var t0 = HybridTimestamp.Pack(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), 0);
         JobCreated Created(long ts) => new() { JobId = Guid.NewGuid(), Origin = Guid.NewGuid(), Sequence = 1, Timestamp = ts, Draft = draft };
         var x = Created(t0);
@@ -138,6 +138,34 @@ public sealed class SupersedeDuplicatesTests : IAsyncDisposable
         done.Append(new JobCancelled { JobId = x.JobId, Origin = x.Origin, Sequence = 2, Timestamp = t0 + HybridTimestamp.Pack(10, 0) });
         done.Append(y);
         Assert.Null(done.GetJob(y.JobId)!.SupersededBy);
+    }
+
+    // L2-309 AC1. Simulate a database immediately before the upgrade.
+    [Fact]
+    public void Upgrade_preserves_active_jobs_and_pending_schedules()
+    {
+        var db = NewDatabase();
+        var store = new LedgerStore(db);
+        var draft = new JobDraft { Title = "Old job", Prompt = "Read the project" };
+        var id = Guid.NewGuid();
+        store.Append(new JobCreated { JobId = id, Origin = Guid.NewGuid(), Sequence = 1, Timestamp = 100, Draft = draft });
+        using var connection = db.Open();
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = "PRAGMA user_version";
+        var version = Convert.ToInt32(cmd.ExecuteScalar());
+        cmd.CommandText = $$$"""
+            ALTER TABLE jobs ADD COLUMN kind TEXT NOT NULL DEFAULT 'Review';
+            UPDATE jobs SET dedup_identity = 'old', state = json_set(state, '$.draft.kind', 'review');
+            INSERT INTO work_schedules (id, title, kind, next_ticks, request)
+            VALUES ('scheduled', 'Later', 'job', 1, '{"job":{"kind":"review","title":"Later","prompt":"Read"}}');
+            PRAGMA user_version = {{{version - 1}}};
+            """;
+        cmd.ExecuteNonQuery();
+        db.Initialize();
+        Assert.Equal(id, store.FindActiveDuplicate(DedupIdentity.Of(draft))?.JobId);
+        Assert.Equal(draft.Prompt, store.GetJob(id)?.Draft.Prompt);
+        cmd.CommandText = "SELECT request FROM work_schedules";
+        Assert.Equal("""{"job":{"title":"Later","prompt":"Read"}}""", cmd.ExecuteScalar());
     }
 
     private static Tutti.Node.Storage.NodeDatabase NewDatabase()

@@ -88,7 +88,7 @@ public sealed class PacketLossConvergenceTests(ITestOutputHelper output) : IAsyn
         {
             var response = await clients[random.Next(clients.Count)].PostAsJsonAsync("/api/jobs", new JsonObject
             {
-                ["kind"] = "test", ["title"] = $"Soak {i}", ["prompt"] = $"Soak job {i}",
+                ["title"] = $"Soak {i}", ["prompt"] = $"Soak job {i}",
             });
             Assert.Equal(System.Net.HttpStatusCode.Accepted, response.StatusCode);
             ids.Add((await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid());

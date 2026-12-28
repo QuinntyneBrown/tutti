@@ -162,7 +162,6 @@ public sealed class WorkSource(
             attempt = activeJob is not null ? activeJob.AttemptCount + 1 : (int?)null,
             maxAttempts = activeJob?.Draft.MaxAttempts,
             title = Safe(activeJob?.Draft.Title),
-            kind = activeJob?.Draft.Kind.ToString(),
             priority = activeJob?.Draft.Priority.ToString(),
             status = activeJob?.Status.ToString(),
             repository = Repository(activeJob?.Draft.Repository?.Url),

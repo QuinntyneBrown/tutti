@@ -19,7 +19,7 @@ public sealed class HeartbeatStorageTests
 
     private static Guid Run(TestNode node, string title)
     {
-        var job = Ledger(node).Record(new JobCreated { JobId = Guid.NewGuid(), Draft = new JobDraft { Kind = JobKind.Implement, Title = title, Prompt = title } }).JobId;
+        var job = Ledger(node).Record(new JobCreated { JobId = Guid.NewGuid(), Draft = new JobDraft { Title = title, Prompt = title } }).JobId;
         Ledger(node).Record(new JobClaimed { JobId = job, Node = Ledger(node).NodeId });
         Ledger(node).Record(new JobStarted { JobId = job, Node = Ledger(node).NodeId });
         return job;

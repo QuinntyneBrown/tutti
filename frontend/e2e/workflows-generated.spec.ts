@@ -8,8 +8,8 @@ const generator = (page: Page) => page.getByRole('checkbox', { name: 'Create job
 const mode = (page: Page) => page.getByRole('combobox', { name: 'Queue tasks' });
 const prompt = (page: Page) => page.getByRole('textbox', { name: 'Prompt' });
 const tasks = [
-  { title: 'Verify totals', kind: 'test', prompt: 'Test line rounding and totals.' },
-  { title: 'Verify refunds', kind: 'review', prompt: 'Review this input.\n' + 'x'.repeat(520) },
+  { title: 'Verify totals', prompt: 'Test line rounding and totals.' },
+  { title: 'Verify refunds', prompt: 'Review this input.\n' + 'x'.repeat(520) },
 ];
 
 async function setup(page: Page, initial = 'Review') {
@@ -27,7 +27,7 @@ async function setup(page: Page, initial = 'Review') {
           id: 1,
           title: 'Plan',
           prompt: 'Plan invoice changes',
-          kind: 'spec',
+
           x: 40,
           y: 60,
           after: [],
@@ -156,10 +156,7 @@ test('generator reviews the full list, retains it on failure and links to each a
   await expect(page.getByRole('heading', { name: 'Tasks from Job 1' })).toBeFocused();
   await expect(page.getByText(tasks[0].prompt)).toBeVisible();
   await expect(page.getByText(tasks[1].prompt)).toBeVisible();
-  const kind = page.getByText('test', { exact: true });
-  await expect(kind).toBeVisible();
   const label = (await page.getByText('Verify totals', { exact: true }).boundingBox())!;
-  expect((await kind.boundingBox())!.x).toBeGreaterThan(label.x + label.width + 2);
   api.fail();
   await button(page, 'Queue 2 jobs').press('Enter');
   await expect(page.getByRole('alert')).toContainText('Couldn’t queue the jobs.');

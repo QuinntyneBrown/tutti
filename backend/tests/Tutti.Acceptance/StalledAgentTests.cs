@@ -38,7 +38,7 @@ public sealed class StalledAgentTests
 
     private static async Task<Guid> SubmitAsync(WorkingNode node, int maxAttempts = 3)
     {
-        var response = await node.Client.PostAsJsonAsync("/api/jobs", new { kind = "review", title = "Check", prompt = "Check it.", maxAttempts });
+        var response = await node.Client.PostAsJsonAsync("/api/jobs", new { title = "Check", prompt = "Check it.", maxAttempts });
         Assert.True(response.IsSuccessStatusCode);
         var id = JsonNode.Parse(await response.Content.ReadAsStringAsync())!["jobId"]!.GetValue<Guid>();
         await node.EventuallyAsync(() => node.Ledger.GetJob(id)!.StartedAt is not null && node.Agent.Runs.Count == 1);

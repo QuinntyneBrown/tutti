@@ -31,7 +31,7 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 |---|---|---|---|
 | [Button](components/button.html) | Buttons start an action | primary, secondary, ghost, danger, quiet danger, icon, pill, link; sm/md | hover, focus, active, disabled, busy |
 | [Button group](components/button-group.html) | Joined buttons for one choice among a few | joined group | off, hover, focus, on, disabled |
-| [Segmented control](components/segmented-control.html) | One-of-few choice: kind, priority, attempts, slots | text, mono | hover, focus, selected, disabled |
+| [Segmented control](components/segmented-control.html) | One-of-few choice: priority, attempts, slots | text, mono | hover, focus, selected, disabled |
 | [Theme toggle](components/theme-toggle.html) | Sun/moon icon button that switches dark and light | dark, light | hover, focus |
 | [Full screen toggle](components/full-screen-toggle.html) | Enter or leave full screen | standard header, tablet mode | off, on, hover, focus |
 | [Maximizable](components/maximizable.html) | A panel that can cover the window and return to its place | in place, maximized | off, on |
@@ -51,7 +51,7 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 | [Number field](components/number-field.html) | Optional numeric quantities | signed decimals | zero, empty, invalid, focus |
 | [Text field](components/text-field.html) | Single-line text, mono for machine values | text, mono, search 32px; sm/md | hover, focus, invalid, disabled |
 | [Textarea](components/textarea.html) | Multi-line text: the prompt and the join code | plain, mono, with counter | focus, invalid, disabled |
-| [Select](components/select.html) | Native select, used for the kind filter | default, sm mono | focus, invalid, disabled |
+| [Select](components/select.html) | Native select, used for the computer filter | default, sm mono | focus, invalid, disabled |
 | [Checkbox](components/checkbox.html) | Independent on/off choices in a list | single, group, with description | hover, focus, checked, indeterminate, invalid, disabled |
 | [Radio group](components/radio-group.html) | One choice among a few, stacked | vertical, horizontal | hover, focus, checked, invalid, disabled |
 | [Switch](components/switch.html) | An instant on/off setting | button role=switch, checkbox | off, on, focus, disabled |
@@ -114,7 +114,6 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 | [Avatar](components/avatar.html) | Initials or an icon in a rounded tile | sm, md, lg | — |
 | [Badge](components/badge.html) | A small toned label | neutral, info, success, warning, danger, count | — |
 | [Chip](components/chip.html) | A small toggleable label | filter | hover, focus, selected |
-| [Kind tag](components/kind-tag.html) | The job's kind as a quiet mono tag | spec, design, implement, test, review, custom | — |
 | [Priority tag](components/priority-tag.html) | High or Low priority; hidden for normal | high, low | — |
 | [Status label](components/status-label.html) | A job's status in toned words | blocked, queued, running, succeeded, failed, cancelled, cancelling | — |
 | [Run status](components/run-status.html) | A workflow run's status as an icon, a colour and a word | queued, running, paused, needs review, succeeded, completed with gaps, failed, cancelled | — |
@@ -156,8 +155,8 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 | [Brand lockup](components/brand-lockup.html) | The mark and wordmark, drawn in theme colours | lockup, mark; 24/64px | — |
 | [Network ring](components/network-ring.html) | The mark made live: computers around the running count | live, looking for peers, isolated, selected | link pulse, beacon |
 | [Computers table](components/computers-table.html) | One row per computer: status, slots, CPU, latency | self, running, idle, paused, offline, incompatible | hover, selected, loading |
-| [Job list](components/job-list.html) | One row per job: kind, title, computer, track, time | blocked, queued, running, succeeded, failed, cancelled | hover, focus, dimmed, loading |
-| [Job filters](components/toolbar.html) | Search and kind filter above the job list | search, kind select | filtered |
+| [Job list](components/job-list.html) | One row per job: title, computer, track, time | blocked, queued, running, succeeded, failed, cancelled | hover, focus, dimmed, loading |
+| [Job filters](components/toolbar.html) | Search and computer filter above the job list | search, computer select | filtered |
 | [Activity feed](components/activity-feed.html) | Newest factory events with a clock time | claim, pass, fail, leave, info, queue | loading |
 | [Output log](components/output-log.html) | Live agent output with clock times | live, finished, failed | streaming, scrolled up |
 | [Settings parts](components/settings-parts.html) | Setting row, toggle tags, agent check, join code | setting row, toggle tags, agent check, join code | on/off, masked/revealed |
@@ -228,7 +227,7 @@ Run on 2026-12-19:
 
 - 2026-12-19: first extraction from the mocks.
 - 2026-12-19: merged with `main`; the Issues Viewer uses this system. Requirement IDs renumbered (L1 +1, L2 +3).
-- 2026-12-19: reworked to implement the Magic Patterns design "Tutti App": dark-first theme, Inter + JetBrains Mono, 1px panel lines, the factory page (network ring, computers table, job list with status tracks, activity feed), new drawers and dialogs. New pages: network ring, computers table, status track, status dot, meter, slots (replaces slot meter), latency, kind tag, priority tag, status label, sync pill, status tabs, segmented control, activity feed, banner, job list, output log, settings parts, consent list, theme toggle, welcome parts. Retired: job board, job card, peer card, node pill, slot meter. Light ok and warn text darkened slightly for contrast.
+- 2026-12-19: reworked to implement the Magic Patterns design "Tutti App": dark-first theme, Inter + JetBrains Mono, 1px panel lines, the factory page (network ring, computers table, job list with status tracks, activity feed), new drawers and dialogs. New pages: network ring, computers table, status track, status dot, meter, slots (replaces slot meter), latency, priority tag, status label, sync pill, status tabs, segmented control, activity feed, banner, job list, output log, settings parts, consent list, theme toggle, welcome parts. Retired: job board, job card, peer card, node pill, slot meter. Light ok and warn text darkened slightly for contrast.
 - 2026-12-21 · Added the workflow card, connection ports, canvas, inspector and Workflows shortcut using existing tokens.
 - 2026-12-21 · Added the workflow template row, inline delete confirmation and save actions to cards and forms.
 - 2026-12-21 · Documented loop cards, interval feedback, repeat scope and the active schedule.

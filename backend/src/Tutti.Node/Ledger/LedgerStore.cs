@@ -567,11 +567,11 @@ public sealed class LedgerStore(NodeDatabase database)
 
         using var upsert = Command(connection, tx,
             """
-            INSERT INTO jobs (job_id, status, kind, priority, title, node_id, created_hlc, updated_hlc, state, dedup_identity, client_id)
-            VALUES ($j, $st, $k, $p, $ti, $n, $c, $u, $s, $d, $cl)
+            INSERT INTO jobs (job_id, status, priority, title, node_id, created_hlc, updated_hlc, state, dedup_identity, client_id)
+            VALUES ($j, $st, $p, $ti, $n, $c, $u, $s, $d, $cl)
             ON CONFLICT (job_id) DO UPDATE SET status = $st, node_id = $n, updated_hlc = $u, state = $s;
             """,
-            ("$j", jobId.ToString()), ("$st", state.Status.ToString()), ("$k", state.Draft.Kind.ToString()),
+            ("$j", jobId.ToString()), ("$st", state.Status.ToString()),
             ("$p", (int)state.Draft.Priority), ("$ti", state.Draft.Title), ("$n", (object?)state.Node?.ToString() ?? DBNull.Value),
             ("$c", state.CreatedTimestamp), ("$u", state.UpdatedTimestamp), ("$s", json), ("$d", DedupIdentity.Of(state.Draft, state.Client?.Id)),
             ("$cl", (object?)state.Client?.Id.ToString() ?? DBNull.Value));

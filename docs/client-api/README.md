@@ -84,7 +84,7 @@ Sends a job. The body is a [job draft](#the-job-draft). Tutti answers `202` as s
 
 ```sh
 tc "$TUTTI_URL/api/jobs" -H 'Content-Type: application/json' -H 'Idempotency-Key: invoices-2026-12' \
-  -d '{ "kind": "custom", "title": "Count the invoices", "prompt": "Count the invoices in invoices/ and give the total as JSON.",
+  -d '{ "title": "Count the invoices", "prompt": "Count the invoices in invoices/ and give the total as JSON.",
         "output": { "format": "json", "schema": { "type": "object", "required": ["total"], "properties": { "total": { "type": "integer" } } } } }'
 ```
 
@@ -107,7 +107,7 @@ tc "$TUTTI_URL/api/jobs?status=active&limit=20"
 ```json
 {
   "items": [
-    { "jobId": "3b0e8c52-7d1f-4a96-b2e4-91c5f0a8d637", "kind": "custom", "title": "Count the invoices", "priority": "normal",
+    { "jobId": "3b0e8c52-7d1f-4a96-b2e4-91c5f0a8d637", "title": "Count the invoices", "priority": "normal",
       "status": "Running", "attemptCount": 1, "maxAttempts": 3, "cancelRequested": false,
       "createdAt": "2026-12-20T18:02:58.29+00:00", "startedAt": "2026-12-20T18:02:59.01+00:00", "dependsOn": [],
       "client": { "id": "6f1c2a8e-4b7d-4f3e-9a51-2d8c7e0b4f19", "name": "Invoice bot", "kind": "cli" } }
@@ -119,7 +119,6 @@ tc "$TUTTI_URL/api/jobs?status=active&limit=20"
 | Query | Meaning |
 | --- | --- |
 | `status` | `active` (Blocked, Queued, Running), `done` (Succeeded, Failed, Cancelled), or one status in lower case |
-| `kind` | One [kind](#the-job-draft) |
 | `q` | Words in the title |
 | `within` | Only jobs that ended in the last this many minutes, 1 to 525600 |
 | `place` | `others` for jobs another computer took, or `local-only` for jobs sent with `localOnly: true` |
@@ -137,7 +136,7 @@ tc "$TUTTI_URL/api/jobs/3b0e8c52-7d1f-4a96-b2e4-91c5f0a8d637"
 ```json
 {
   "jobId": "3b0e8c52-7d1f-4a96-b2e4-91c5f0a8d637",
-  "draft": { "kind": "custom", "title": "Count the invoices", "prompt": "Count the invoices in invoices/ and give the total as JSON.",
+  "draft": { "title": "Count the invoices", "prompt": "Count the invoices in invoices/ and give the total as JSON.",
              "requiredCapabilities": [], "priority": "normal", "dependsOn": [], "maxAttempts": 3, "pushBranch": false,
              "output": { "format": "json", "schema": { "type": "object", "required": ["total"], "properties": { "total": { "type": "integer" } } } } },
   "status": "Succeeded",
@@ -266,7 +265,7 @@ A run that this client started: its status and each step's. It holds no prompts,
 ```json
 { "id": "b7e2f9a0-61c4-4d0b-a8f5-3c9d1e57ab26", "workflowId": "5a0c7d14-2b9e-4c33-8f61-0d7be2a94c58",
   "title": "Create a client gallery", "status": "Paused", "finished": false, "createdAt": "2026-12-20T18:03:12.40+00:00",
-  "steps": [{ "step": 1, "title": "Prepare the photos", "kind": "custom", "status": "Succeeded" },
+  "steps": [{ "step": 1, "title": "Prepare the photos", "status": "Succeeded" },
             { "step": 2, "title": "Approve the photos", "kind": "pause", "status": "Paused" }] }
 ```
 
@@ -278,7 +277,6 @@ The same run as an [event stream](#event-streams): `status` at once and after ea
 
 | Field | Required | Meaning |
 | --- | --- | --- |
-| `kind` | Yes | `spec`, `design`, `implement`, `test`, `review` or `custom`. Each computer's owner chooses the kinds it accepts. |
 | `title` | Yes | 1 to 200 characters, shown in Tutti's job list |
 | `prompt` | Yes | What the agent should do, up to 65,536 characters |
 | `output` | No | `{ "format": "text" }` (the default) or `{ "format": "json", "schema": { … } }`; see [Output](#output) |
@@ -291,7 +289,7 @@ The same run as an [event stream](#event-streams): `status` at once and after ea
 | `maxAttempts` | No | 1 to 5, 3 if left out: how often a job is run again after its computer is lost |
 | `pushBranch` | No | `true` to push the branch the agent made |
 | `localOnly` | No | Set `true` to keep execution, output and history on the receiving node. Defaults to `false`. A factory job cannot depend on a local job. |
-| `dedupKey` | No | Up to 128 characters: while one of your jobs of the same kind with the same key is Blocked, Queued or Running, sending it again returns that job |
+| `dedupKey` | No | Up to 128 characters: while one of your jobs with the same key is Blocked, Queued or Running, sending it again returns that job |
 
 Any other field is refused with `400`.
 
@@ -311,7 +309,6 @@ When no computer can take a queued job, the submit answer and `GET /api/jobs/{id
 | `reason` | `message` |
 | --- | --- |
 | `no-computer-accepting` | No computer can take this job. None is accepting jobs. It stays queued until an owner turns on Accept jobs, or you cancel it. |
-| `kind-not-accepted` | No computer can take this job. None accepts `<kind>` jobs. … |
 | `missing-capabilities` | No computer can take this job. None has `<capabilities>`. … (`capabilities` lists them) |
 | `no-agent` | No computer can take this job. None has a working agent. … |
 | `agent-limit` | `<agent>` is at its usage limit. The job starts after the limit resets. (`agent`, and `until` when it is expected) |
@@ -507,7 +504,7 @@ Tutti answers errors as [problem details](https://www.rfc-editor.org/rfc/rfc9457
 
 ```json
 { "title": "The job draft is not valid", "status": 400,
-  "errors": { "kind": ["Must be one of spec, design, implement, test, review, custom."], "title": ["Required."] } }
+  "errors": { "title": ["Required."] } }
 ```
 
 | Status | When |

@@ -71,7 +71,7 @@ describe('Drawer', () => {
     const title = root.querySelector(`#${drawer.getAttribute('aria-labelledby')}`)!;
     expect(title.classList).toContain('drawer__title');
     expect(title.textContent).toContain('Fix flaky test');
-    expect(root.querySelector('.drawer__eyebrow .kind')).not.toBeNull();
+    expect(root.querySelector('.drawer__eyebrow .computer')).not.toBeNull();
     expect(root.querySelector('.drawer__eyebrow-text')!.textContent).toContain("Kofi's ThinkPad");
     expect(root.querySelector('.drawer__body .drawer__content .drawer__section')).not.toBeNull();
     expect(root.querySelector('.drawer__footer .retry')).not.toBeNull();

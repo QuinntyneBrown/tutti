@@ -20,7 +20,7 @@ end box
 box "Frontend — Angular" #DBEAFE
   participant "JobDetailStore / JobsStore" as s
 end box
-p -> pt : Announce (accepting: false, kinds, capabilities, free slots)
+p -> pt : Announce (accepting: false, capabilities, free slots)
 c -> e : POST /api/jobs (requiredCapabilities: tool:xcode)
 e -> w : WaitingFor(job)
 w -> wt : For(draft, [this computer, online peers], "Studio")

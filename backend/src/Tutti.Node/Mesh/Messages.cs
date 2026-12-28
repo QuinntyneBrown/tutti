@@ -42,7 +42,6 @@ public sealed record Announce(
     bool Accepting,
     IReadOnlyList<Guid> RunningJobs,
     IReadOnlyList<DigestEntry> Digest,
-    IReadOnlyList<string>? Kinds = null,
     IReadOnlyList<uint>? HeardPrefixes = null,
     int? CpuPercent = null,
     uint? SentAtMs = null,
@@ -62,12 +61,11 @@ public sealed record Announce(
         && RunningJobs.SequenceEqual(other.RunningJobs)
         && Digest.SequenceEqual(other.Digest)
         && (HeardPrefixes ?? []).SequenceEqual(other.HeardPrefixes ?? [])
-        && (Kinds ?? []).SequenceEqual(other.Kinds ?? []) && (Kinds is null) == (other.Kinds is null)
         && CpuPercent == other.CpuPercent
         && SentAtMs == other.SentAtMs
         && (RttEchoes ?? []).SequenceEqual(other.RttEchoes ?? []);
 
-    public override int GetHashCode() => HashCode.Combine(NodeName, Endpoint, TotalSlots, FreeSlots, Accepting, RunningJobs.Count, Digest.Count, Kinds?.Count);
+    public override int GetHashCode() => HashCode.Combine(NodeName, Endpoint, TotalSlots, FreeSlots, Accepting, RunningJobs.Count, Digest.Count);
 }
 
 /// <summary>The sender is leaving the factory or shutting down (L2-009).</summary>

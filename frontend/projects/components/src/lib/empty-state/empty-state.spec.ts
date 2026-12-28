@@ -8,7 +8,7 @@ import type { IconName } from '../icon/icon';
 @Component({ imports: [EmptyState], templateUrl: './empty-state.spec.host.html' })
 class Host {
   readonly heading = signal('No jobs yet');
-  readonly text = signal<string | undefined>('Queue a spec, design, implement, test or review job.');
+  readonly text = signal<string | undefined>('Queue a job.');
   readonly layout = signal<EmptyStateLayout>('start');
   readonly compact = signal(false);
   readonly error = signal(false);
@@ -27,7 +27,7 @@ describe('EmptyState', () => {
     expect(el.classList).toContain('empty');
     expect(el.classList).toContain('empty--start');
     expect(el.querySelector('.empty__title')!.textContent).toContain('No jobs yet');
-    expect(el.querySelector('.empty__text')!.textContent).toContain('Queue a spec');
+    expect(el.querySelector('.empty__text')!.textContent).toContain('Queue a job');
     expect(el.querySelector('.empty__actions .new-job')).not.toBeNull();
     expect(el.querySelector('.empty__icon')).toBeNull();
     expect(el.hasAttribute('role')).toBe(false);

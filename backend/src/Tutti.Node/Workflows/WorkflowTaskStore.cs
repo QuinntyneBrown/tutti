@@ -10,7 +10,7 @@ public sealed record WorkflowCheck(string Step, int Attempt = 1, string? Outcome
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Commit = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Because = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Reason = null);
-public sealed record WorkflowTaskItem(string Title, string Kind, string Prompt, Guid? JobId = null, string? Status = null,
+public sealed record WorkflowTaskItem(string Title, string Prompt, Guid? JobId = null, string? Status = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Id = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int[]? After = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkflowCheck? Check = null);

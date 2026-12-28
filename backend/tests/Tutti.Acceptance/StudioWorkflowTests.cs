@@ -368,7 +368,7 @@ public sealed partial class StudioWorkflowTests : IDisposable
         {
             var byId = cards.ToDictionary(c => c["id"]!.GetValue<int>());
             bool Approval(JsonObject card) => card["after"]!.AsArray().Select(i => byId[i!.GetValue<int>()]).Any(b => b["decision"]?["approval"]?.GetValue<bool>() == true || Approval(b));
-            foreach (var card in cards.Where(c => c["kind"]!.GetValue<string>() is not ("pause" or "workflow")))
+            foreach (var card in cards.Where(c => c["kind"]?.GetValue<string>() is not ("pause" or "workflow")))
             {
                 var prompt = card["prompt"]!.GetValue<string>();
                 Assert.StartsWith("# " + card["title"], prompt);

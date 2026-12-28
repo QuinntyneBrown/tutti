@@ -88,7 +88,7 @@ Each job pushes a tested change before moving to independent work and before han
 
 The first prompt line `@github-checkpoints` enables the evidence requirement. Put the shared instructions above a separate `@task` line and the assignment below it. Tutti adds the generator's shared instructions to each implementation task. Keep individual prompts at most 5,000 characters so the expanded text fits within 8,192 characters. The 20-task limit still applies. Use a version of Tutti with [checkpoint support](../issues/210-software-development-checkpoints.md) on the originating computer.
 
-Review each job's JSON output for its `checkpoints` array. Each record contains the GitHub URL, branch, full SHA, action, check results, verification method and summary. The agent reports `tip` for an exact remote match or `ancestor` after fetching and confirming that a later remote tip contains the commit. A job with no edits reports `unchanged` and explains why. The generator also returns `tasks`. Tutti validates the evidence format. The agent checks GitHub through its authorized connection. A missing record or a reported blocker fails the job.
+Review each job's JSON output for its `checkpoints` array. Each record contains the GitHub URL, branch, full SHA, action, check results, verification method and summary. The agent reports `tip` for an exact remote match or `ancestor` after fetching and confirming that a later remote tip contains the commit. Each git:publish job must produce a new commit verified against the remote. The generator also returns `tasks`. Tutti validates the evidence format. The agent checks GitHub through its authorized connection. A missing record or a reported blocker fails the job.
 
 ## Parallel Epics
 

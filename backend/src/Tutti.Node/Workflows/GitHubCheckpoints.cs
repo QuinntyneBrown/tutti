@@ -31,7 +31,7 @@ internal static class GitHubCheckpoints
               "properties": {
                 "checkpoints": {
                   "type": "array", "minItems": 1,
-                  "description": "One entry per verified GitHub push, or explain an unchanged remote revision.",
+                  "description": "Report each new verified push. Only a retry recovering its earlier marked merge can report unchanged.",
                   "items": {
                     "type": "object", "additionalProperties": false,
                     "required": ["repository", "branch", "commit", "action", "checks", "verification", "summary"],

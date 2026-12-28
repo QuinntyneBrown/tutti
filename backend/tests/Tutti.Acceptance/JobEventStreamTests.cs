@@ -47,7 +47,7 @@ public sealed class JobEventStreamTests : IAsyncDisposable
     {
         var response = await http.PostAsJsonAsync("/api/jobs", new JsonObject
         {
-            ["kind"] = "implement", ["title"] = "Export invoices", ["prompt"] = $"Export the invoices {Guid.NewGuid()}",
+            ["title"] = "Export invoices", ["prompt"] = $"Export the invoices {Guid.NewGuid()}",
         });
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid();

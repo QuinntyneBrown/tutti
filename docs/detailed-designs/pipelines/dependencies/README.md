@@ -2,7 +2,7 @@
 
 ## Overview
 
-A pipeline is a chain of jobs: spec, design, implement, test, review. Each one may run only after the ones it depends on have succeeded, and it should not run at all when one of them fails. Every node must agree on this without extra messages. So a job's `Blocked`, `Queued` or `Cancelled` state is computed from its own events and the states of its dependencies, in the same way on every node.
+A pipeline is a chain of dependent jobs. Each one may run only after the ones it depends on have succeeded, and it should not run at all when one of them fails. Every node must agree on this without extra messages. So a job's `Blocked`, `Queued` or `Cancelled` state is computed from its own events and the states of its dependencies, in the same way on every node.
 
 - **dependency** — a job ID in the draft's `dependsOn`; it must already exist
 - **waiting job** — a job with `dependsOn`; it starts `Blocked`

@@ -20,7 +20,7 @@ import { OpenDialogs } from '../dialog/open-dialogs';
 
 let nextId = 0;
 
-/** Marks content projected into the drawer eyebrow, before the title: kind tag, status label. */
+/** Marks content projected into the drawer eyebrow, before the title: status label. */
 @Directive({ selector: '[tuttiDrawerEyebrow]' })
 export class DrawerEyebrow {}
 

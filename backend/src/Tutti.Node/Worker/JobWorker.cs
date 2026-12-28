@@ -123,7 +123,7 @@ public sealed class JobWorker(
     }
 
     private bool Eligible(JobState job, NodeSettings current, IReadOnlyList<string> mine) =>
-        current.AcceptsKind(job.Draft.Kind) && Scheduling.Eligibility.Missing(job.Draft, mine).Count == 0 &&
+        Scheduling.Eligibility.Missing(job.Draft, mine).Count == 0 &&
         ProfileFor(job) is not null && MayUse(job);
 
     /// <summary>L2-288: a client can't have asked for a folder, and only one job at a time writes to one.</summary>
@@ -324,7 +324,7 @@ public sealed class JobWorker(
 
     private void FillSlots(CancellationToken stoppingToken)
     {
-        // L2-024: a paused node claims nothing new, never more than its slots, and only the kinds it accepts.
+        // L2-024: a paused node claims nothing new, never more than its slots.
         var current = settings.Current;
         while (!Held && current.Accepting && RunningCount + ClaimingCount < current.Slots && agents.AnyInstalled)
         {
@@ -470,7 +470,7 @@ public sealed class JobWorker(
                 ? PreferPrevious : (TimeSpan?)null;
             var able = rivals.Where(p => Scheduling.Eligibility.Missing(job.Draft, p.Capabilities).Count == 0).Select(p => p.NodeId);
             var free = HybridTimestamp.ToDateTime(job.UpdatedTimestamp);
-            var at = (job.NotBefore is { } due && due > free ? due : free) 
+            var at = (job.NotBefore is { } due && due > free ? due : free)
                 + (wait == TimeSpan.Zero ? TimeSpan.Zero : (wait ?? TimeSpan.Zero) + Scheduling.ClaimStagger.Delay(Scheduling.ClaimStagger.Rank(job.JobId, me, able)));
             if (at <= now) return job;
             if (earliest is null || at < earliest) earliest = at;
@@ -540,7 +540,7 @@ public sealed class JobWorker(
             if (verifying)
             {
                 if (job.Draft.Repository is not null || !job.Draft.RequiredCapabilities.Contains("agent:codex")
-                    || job.Draft.Kind != JobKind.Test || !job.Draft.RequiredCapabilities.Contains("tool:node"))
+                    || !job.Draft.RequiredCapabilities.Contains("tool:node"))
                 {
                     Complete(job, nodeId, JobOutcome.Failed, "invalid-verification-contract", null);
                     return;
@@ -593,7 +593,7 @@ public sealed class JobWorker(
             }
             if (publish && workspace.Kept is null && job.LastAttempt is { BaseCommit: { } firstBase, PublishedCommit: { } earlier })
                 workspace = await jobWorkspaces.ContinueFromAsync(workspace, firstBase, earlier, runToken);
-            var verifyCommit = publish && job.Draft.Kind == JobKind.Implement;
+            var verifyCommit = publish;
             var target = verifyCommit && job.Draft.Repository is not null
                 ? await jobWorkspaces.CurrentBranchAsync(workspace.Path!, runToken) : null;
             if (agents.StatusOf(profile.Name) is not { Installed: true } ready || ready.Path != executable)
@@ -1056,7 +1056,7 @@ public sealed class JobWorker(
         string? kept = null, string inputs = "")
     {
         var text = new StringBuilder($"""
-            You are running as Tutti job {job.JobId} ({job.Draft.Kind.ToString().ToLowerInvariant()}: "{job.Draft.Title}").
+            You are running as Tutti job {job.JobId} (title: "{job.Draft.Title}").
             Your working directory is {workspace}. Work only inside it. Nobody is watching, so do not wait for input.
             Publish requested deliverables (reports, data files, documents or other final files) by copying them directly into the directory named by TUTTI_ARTIFACTS_DIR. Use distinct filenames. No folders, links, credentials, private work files or temporary files. Limit 32 files, 16 MiB each, 32 MiB combined. Leave it empty when there are no deliverables.
             When you have finished, end your output with a short summary of what you did and what is left to do.
@@ -1089,8 +1089,8 @@ public sealed class JobWorker(
             text.AppendLine("Once the authorized repository exists, before implementation check Git identity, git fetch origin and git push --dry-run " +
                 "to the authorized branch. Stop and report a blocker on failure. Never include credentials. Keep TUTTI_NO_DEPLOY=1. " +
                 "Before publishing, fetch and rebase your own commits on the latest target, run required tests, push normally and verify the remote SHA.");
-        if (job.Draft.Kind == JobKind.Implement && job.Draft.RequiredCapabilities.Contains(Scheduling.Eligibility.Publish))
-            text.AppendLine("Implementation requires a new remotely verified commit. Leave the published revision checked out. An unchanged checkpoint cannot complete implementation.");
+        if (job.Draft.RequiredCapabilities.Contains(Scheduling.Eligibility.Publish))
+            text.AppendLine("Publication requires a new remotely verified commit. Leave the published revision checked out. An unchanged checkpoint cannot complete publication.");
         if (windowsCodex)
             text.AppendLine("For browser checks on Windows, use the project's tests. " +
                 "Never launch chrome-headless-shell.exe or other Chromium binaries directly. " +

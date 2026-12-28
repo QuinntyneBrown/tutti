@@ -77,7 +77,7 @@ public sealed class PeerInputHardeningTests : IDisposable
         var state = new JobState
         {
             JobId = done.JobId, Status = JobStatus.Succeeded,
-            Draft = new JobDraft { Kind = JobKind.Test, Title = "Check", Prompt = "Run tests" },
+            Draft = new JobDraft { Title = "Check", Prompt = "Run tests" },
         };
         JobSnapshot Snapshot(ArtifactInfo[] files) => new()
         {
@@ -113,7 +113,7 @@ public sealed class PeerInputHardeningTests : IDisposable
         JobCreated Job(long seq, string prompt) => new()
         {
             JobId = Guid.NewGuid(), Origin = origin, Sequence = seq, Timestamp = HybridTimestamp.Pack(1_766_000_000_000, 0),
-            Draft = new JobDraft { Kind = JobKind.Implement, Title = "From a peer", Prompt = prompt },
+            Draft = new JobDraft { Title = "From a peer", Prompt = prompt },
         };
         var oversized = Job(1, new string('x', 70_000));
         var fine = Job(2, "Fix the bug");
@@ -135,7 +135,7 @@ public sealed class PeerInputHardeningTests : IDisposable
         var good = new JobCreated
         {
             JobId = Guid.NewGuid(), Origin = Guid.NewGuid(), Sequence = 1, Timestamp = 1,
-            Draft = new JobDraft { Kind = JobKind.Implement, Title = "Ok", Prompt = "Ok" },
+            Draft = new JobDraft { Title = "Ok", Prompt = "Ok" },
         };
         Assert.Null(gate.Check(good));
         Assert.NotNull(gate.Check(good with { Sequence = 0 }));
@@ -144,7 +144,7 @@ public sealed class PeerInputHardeningTests : IDisposable
         Assert.NotNull(gate.Check(good with { Timestamp = 0 }));
         Assert.NotNull(gate.Check(good with { Draft = good.Draft with { Title = "" } }));
         Assert.NotNull(gate.Check(good with { Draft = good.Draft with { Title = new string('t', 201) } }));
-        Assert.NotNull(gate.Check(good with { Draft = good.Draft with { Kind = (JobKind)99 } }));
+        Assert.NotNull(gate.Check(good with { Draft = good.Draft with { Priority = (JobPriority)99 } }));
         Assert.NotNull(gate.Check(good with { Draft = good.Draft with { MaxAttempts = 9 } }));
         Assert.NotNull(gate.Check(good with { Draft = good.Draft with { RequiredCapabilities = ["NOT VALID"] } }));
         Assert.NotNull(gate.Check(good with { Draft = good.Draft with { Repository = new JobRepository("file:///etc/passwd", null) } }));

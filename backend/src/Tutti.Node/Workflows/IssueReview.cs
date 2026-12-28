@@ -132,14 +132,14 @@ public sealed class IssueReview(LedgerStore jobs, LocalLedger ledger, CurrentFac
             else if (check.Step == "work")
             {
                 rows[i] = item with { Check = check with { Outcome = "submitted" } };
-                rows.Add(new(Title("Review " + item.Title), "review", review, Id: item.Id, After: item.After,
+                rows.Add(new(Title("Review " + item.Title), review, Id: item.Id, After: item.After,
                     Check: new("review", Submission: id)));
             }
             else if (Field(id, "decision") == "accept")
             {
                 rows[i] = item with { Check = check with { Outcome = "accepted" } };
                 if (policy.Integrate && check.Step == "review")
-                    rows.Add(new(Title("Merge " + rows.First(t => t.Id == item.Id && t.Check!.Step == "work").Title), "implement", MergeInstructions, Id: item.Id, After: item.After,
+                    rows.Add(new(Title("Merge " + rows.First(t => t.Id == item.Id && t.Check!.Step == "work").Title), MergeInstructions, Id: item.Id, After: item.After,
                         Check: new("integrate", Submission: check.Submission)));
             }
             else
@@ -169,7 +169,7 @@ public sealed class IssueReview(LedgerStore jobs, LocalLedger ledger, CurrentFac
             // Only what is on the branch can be verified, so this needs merging too (L2-277 AC1).
             var release = policy is { Integrate: true, Release.Final: true };
             if (release) releases.Add(new("final", "policy", time.GetUtcNow()));
-            rows.Add(new("Verify the integrated repository", "test", verify,
+            rows.Add(new("Verify the integrated repository", verify,
                 Check: new("verify", Hold: !release, Because: release ? null : HoldReasons.Final,
                     Feedback: policy.Integrate ? "All accepted changes are on the target branch."
                         : "Integrate and test the accepted changes on the selected ref before queuing this check.")));
@@ -208,7 +208,7 @@ public sealed class IssueReview(LedgerStore jobs, LocalLedger ledger, CurrentFac
                 repository = repository with { Ref = Field(check.Submission!.Value, "commit") };
             var draft = new JobDraft
             {
-                Title = item.Title, Prompt = prompt, Kind = Enum.Parse<JobKind>(item.Kind, ignoreCase: true),
+                Title = item.Title, Prompt = prompt,
                 LocalOnly = parent.Draft.LocalOnly,
                 Repository = repository, RequiredCapabilities = parent.Draft.RequiredCapabilities,
                 DependsOn = dependencies, DedupKey = $"workflow:{jobId:N}",

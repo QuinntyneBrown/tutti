@@ -12,7 +12,7 @@ public class JobStateTests
     private static readonly Guid NodeA = Guid.Parse("00000000-0000-4000-8000-00000000000a");
     private static readonly Guid NodeB = Guid.Parse("00000000-0000-4000-8000-00000000000b");
 
-    private static JobDraft Draft() => new() { Kind = JobKind.Implement, Title = "Add login", Prompt = "Add a login page" };
+    private static JobDraft Draft() => new() { Title = "Add login", Prompt = "Add a login page" };
 
     private static string Snapshot(JobState? state) => JsonSerializer.Serialize(state, LedgerJson.Options);
 

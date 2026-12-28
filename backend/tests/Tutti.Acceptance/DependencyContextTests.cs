@@ -20,7 +20,7 @@ public sealed class DependencyContextTests : IAsyncDisposable
     private Guid Succeeded(string title, string summary, string? branch)
     {
         var ledger = _node.Services.GetRequiredService<LocalLedger>();
-        var created = ledger.Record(new JobCreated { JobId = Guid.NewGuid(), Draft = new JobDraft { Kind = JobKind.Design, Title = title, Prompt = $"{title} {Guid.NewGuid()}" } });
+        var created = ledger.Record(new JobCreated { JobId = Guid.NewGuid(), Draft = new JobDraft { Title = title, Prompt = $"{title} {Guid.NewGuid()}" } });
         ledger.Record(new JobClaimed { JobId = created.JobId, Node = ledger.NodeId });
         ledger.Record(new JobStarted { JobId = created.JobId, Node = ledger.NodeId });
         ledger.Record(new JobCompleted { JobId = created.JobId, Node = ledger.NodeId, Outcome = JobOutcome.Succeeded, Summary = summary, ExitCode = 0, Branch = branch });
@@ -38,7 +38,7 @@ public sealed class DependencyContextTests : IAsyncDisposable
 
         var response = await (await _node.CreateSessionClientAsync()).PostAsJsonAsync("/api/jobs", new JsonObject
         {
-            ["kind"] = "implement", ["title"] = "Implement CSV export", ["prompt"] = "Build it.",
+            ["title"] = "Implement CSV export", ["prompt"] = "Build it.",
             ["dependsOn"] = new JsonArray(design.ToString(), schema.ToString()),
         });
         response.EnsureSuccessStatusCode();

@@ -34,7 +34,6 @@ import { schedulesUrl, scheduleFailure } from '../../scheduling/schedule';
 import { ScheduleFields } from '../../scheduling/schedule-fields/schedule-fields';
 import { FactoryStore } from '../../core/factory-store';
 import { JobMetadataGenerator } from '../../core/job-metadata-generator';
-import { JOB_KINDS } from '../../core/job-view';
 import { ArtifactList } from '../../jobs/artifact-list/artifact-list';
 import { WorkflowConfirmation } from '../workflow-confirmation';
 import { UploadedWorkflow, WorkflowFiles } from '../workflow-files';
@@ -189,7 +188,6 @@ export class WorkflowPage {
   protected readonly metadata = inject(JobMetadataGenerator);
   protected readonly imported: boolean;
   protected readonly manualTitle = computed(() => this.imported || this.metadata.manualTitle());
-  protected readonly manualKind = computed(() => this.imported || this.metadata.manualKind());
   protected readonly schedule = viewChild(ScheduleFields);
   protected readonly canvas = viewChild(WorkflowCanvas);
   /** The graph, which can cover the window (L2-292). */
@@ -390,7 +388,6 @@ export class WorkflowPage {
       .filter((s) => s.cardId === this.selected())
       .reverse(),
   );
-  protected readonly kinds = JOB_KINDS.map((value) => ({ value }));
   protected readonly maxCards = MAX_CARDS;
   protected readonly source = computed(
     () =>
@@ -1063,7 +1060,7 @@ export class WorkflowPage {
 
   private async prepare(launch?: ParameterLaunch, download = false, cards = this.cards()) {
     // Imported metadata is editable. An export of a reopened graph also keeps its existing
-    // labels and kinds, even when the current computer normally infers them.
+    // labels, even when the current computer normally infers them.
     const preserve = this.imported || (download && !!(this.templateId || this.copyId));
     // Pauses and nested workflows are not single agent jobs.
     const jobs = cards.filter((c) => c.kind !== 'pause' && c.kind !== 'workflow');
@@ -1101,7 +1098,6 @@ export class WorkflowPage {
         return {
           ...card,
           title: label?.title ?? (preserve ? card.title : card.title.trim()),
-          kind: label?.kind ?? card.kind,
           repository: repo?.url.trim()
             ? { url: repo.url.trim(), ref: repo.ref?.trim() || undefined }
             : undefined,

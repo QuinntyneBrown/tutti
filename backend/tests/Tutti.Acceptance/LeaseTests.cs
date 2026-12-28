@@ -93,7 +93,7 @@ public sealed class LeaseTests : IAsyncDisposable
     {
         var response = await (await node.CreateSessionClientAsync()).PostAsJsonAsync("/api/jobs", new JsonObject
         {
-            ["kind"] = "implement", ["title"] = "Long run", ["prompt"] = $"Run {Guid.NewGuid()}", ["maxAttempts"] = maxAttempts,
+            ["title"] = "Long run", ["prompt"] = $"Run {Guid.NewGuid()}", ["maxAttempts"] = maxAttempts,
         });
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid();

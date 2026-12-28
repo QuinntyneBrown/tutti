@@ -19,7 +19,7 @@ public class MessageEnvelopeTests
     private static EnvelopeHeader Header(ulong sequence = 7) => new(Factory, Sender, sequence, 0x0193_0000_0000_0001);
 
     private static Announce SampleAnnounce(string name = "Quinn's Studio Mac", params Guid[] jobs) => new(
-        name, 1, new IPEndPoint(IPAddress.Parse("192.168.1.20"), 47701), ["kind:implement", "label:gpu"],
+        name, 1, new IPEndPoint(IPAddress.Parse("192.168.1.20"), 47701), ["agent:codex", "label:gpu"],
         4, 3, true, jobs, [new DigestEntry(Sender, 42)]);
 
     // L2-011 AC1: every message fits in 1200 bytes and decodes to an equal message.
@@ -185,7 +185,6 @@ public class MessageEnvelopeTests
         var codec = Codec();
         var rich = SampleAnnounce() with
         {
-            Kinds = ["implement", "test"],
             HeardPrefixes = [0x11223344u],
             CpuPercent = 73,
             SentAtMs = 123456u,
@@ -195,7 +194,7 @@ public class MessageEnvelopeTests
         Assert.True(opened.Accepted, opened.Rejection);
         Assert.Equal(rich, opened.Message);
 
-        var legacy = SampleAnnounce() with { Kinds = ["implement"] };
+        var legacy = SampleAnnounce();
         var openedLegacy = codec.Open(codec.Seal(Header(11), legacy));
         Assert.True(openedLegacy.Accepted, openedLegacy.Rejection);
         var decodedLegacy = Assert.IsType<Announce>(openedLegacy.Message);

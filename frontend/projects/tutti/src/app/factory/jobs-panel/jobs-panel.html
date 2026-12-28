@@ -2,23 +2,19 @@
   <tutti-status-tabs tuttiPanelHead [tabs]="tabs()" [(selected)]="status" />
   <div tuttiPanelLead class="job-filters">
     <tutti-text-field class="job-filters__search" search ariaLabel="Search jobs" placeholder="Search jobs" [(value)]="query" />
-    <label class="job-filters__kind">
-      <span class="job-filters__kind-label">Kind</span>
-      <tutti-select size="sm" mono [options]="kinds" [(value)]="kind" />
-    </label>
     <label class="job-filters__computer">
-      <span class="job-filters__kind-label">Computer</span>
+      <span class="job-filters__field-label">Computer</span>
       <tutti-select size="sm" [options]="computerOptions()" [(value)]="computer" />
     </label>
     @if (status() === 'failed') {
-      <label class="job-filters__kind job-filters__within">
-        <span class="job-filters__kind-label">Failed within</span>
+      <label class="job-filters__field job-filters__within">
+        <span class="job-filters__field-label">Failed within</span>
         <tutti-select size="sm" [options]="windows" [(value)]="within" />
       </label>
     }
     @if (showSender()) {
-      <label class="job-filters__kind job-filters__sender">
-        <span class="job-filters__kind-label">Sent by</span>
+      <label class="job-filters__field job-filters__sender">
+        <span class="job-filters__field-label">Sent by</span>
         <tutti-select size="sm" [options]="senderOptions()" [(value)]="sender" />
       </label>
     }
@@ -42,7 +38,6 @@
       <ul class="jobs-panel__skeletons" aria-busy="true" aria-label="Loading jobs">
         @for (row of [1, 2, 3, 4, 5]; track row) {
           <li class="jobs-panel__skeleton">
-            <tutti-skeleton shape="tag" />
             <tutti-skeleton width="fill" />
             <tutti-skeleton shape="track" />
           </li>
@@ -51,7 +46,7 @@
     } @else if (jobs.items().length === 0) {
       <tutti-empty-state
         heading="No jobs yet"
-        text="Queue a spec, design, implement, test or review job. The first free computer that can run it picks it up."
+        text="Queue a job. The first free computer that can run it picks it up."
       >
         <button tutti-button variant="primary" (click)="openNewJob()"><tutti-icon name="plus" />New job</button>
       </tutti-empty-state>

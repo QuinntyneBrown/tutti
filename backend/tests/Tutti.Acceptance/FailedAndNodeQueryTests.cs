@@ -26,7 +26,7 @@ public class FailedAndNodeQueryTests
             Origin = MachineA,
             Sequence = t * 4,
             Timestamp = t * 10,
-            Draft = new JobDraft { Kind = JobKind.Implement, Title = title, Prompt = "p" },
+            Draft = new JobDraft { Title = title, Prompt = "p" },
         });
         if (executor is { } node)
         {

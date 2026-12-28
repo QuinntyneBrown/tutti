@@ -1,4 +1,4 @@
-// Traces to: L2-023 AC1-AC3 (claim protocol), L2-024 AC2-AC3 (slots and kinds across the mesh), L2-022 AC1 (only eligible nodes send intents)
+// Traces to: L2-023 AC1-AC3 (claim protocol), L2-024 AC2-AC3 (slots and consent across the mesh), L2-022 AC1 (only eligible nodes send intents)
 using System.Collections.Concurrent;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
@@ -97,9 +97,9 @@ public sealed class ClaimProtocolTests : IAsyncDisposable
     private static async Task SetAsync(TestNode node, JsonObject settings) =>
         (await (await node.CreateSessionClientAsync()).PutAsJsonAsync("/api/node/settings", settings)).EnsureSuccessStatusCode();
 
-    private static async Task<Guid> SubmitAsync(TestNode node, string title, string kind = "implement", string priority = "normal", string[]? requires = null)
+    private static async Task<Guid> SubmitAsync(TestNode node, string title, string priority = "normal", string[]? requires = null)
     {
-        var body = new JsonObject { ["kind"] = kind, ["title"] = title, ["prompt"] = $"{title} {Guid.NewGuid()}", ["priority"] = priority };
+        var body = new JsonObject { ["title"] = title, ["prompt"] = $"{title} {Guid.NewGuid()}", ["priority"] = priority };
         if (requires is not null) body["requiredCapabilities"] = new JsonArray([.. requires.Select(r => (JsonNode)r)]);
         var response = await (await node.CreateSessionClientAsync()).PostAsJsonAsync("/api/jobs", body);
         response.EnsureSuccessStatusCode();
@@ -201,12 +201,12 @@ public sealed class ClaimProtocolTests : IAsyncDisposable
         Assert.Single(ids, id => JobOn(nodes[1], id)!.Status == JobStatus.Queued);
     }
 
-    // L2-024 AC3 and L2-022 AC1: a node that does not accept the kind, or lacks a capability, sends no intent; an eligible one claims.
+    // L2-024 AC3 and L2-022 AC1: a node that is paused, or lacks a capability, sends no intent; an eligible one claims.
     [Fact]
     public async Task Only_eligible_nodes_send_claim_intents()
     {
         var nodes = await FactoryAsync(3);
-        await SetAsync(nodes[0], new JsonObject { ["accepting"] = true, ["kinds"] = new JsonArray("review") });
+        await SetAsync(nodes[0], new JsonObject { ["accepting"] = false });
         await SetAsync(nodes[1], new JsonObject { ["accepting"] = true });
         await SetAsync(nodes[2], new JsonObject { ["accepting"] = true, ["labels"] = new JsonArray("gpu") });
 

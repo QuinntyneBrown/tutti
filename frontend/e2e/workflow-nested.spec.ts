@@ -16,7 +16,7 @@ const pauseForReview: WorkflowDefinition = {
   cards: [
     {
       id: 1,
-      kind: 'review',
+
       title: 'Prepare checklist',
       prompt: 'Prepare checklist for {{Issue}} in {{Env}}',
       after: [],
@@ -40,7 +40,7 @@ const loopingWorkflow: WorkflowDefinition = {
   cards: [
     {
       id: 1,
-      kind: 'review',
+
       title: 'Check health',
       prompt: 'Check health',
       after: [],
@@ -56,7 +56,7 @@ const recentBuildWorkflow: WorkflowDefinition = {
   cards: [
     {
       id: 1,
-      kind: 'test',
+
       title: 'Run smoke tests',
       prompt: 'Run smoke tests',
       after: [],
@@ -96,7 +96,6 @@ async function setup(page: Page, options?: { empty?: boolean; failList?: boolean
   await stubApi(page);
   await page.addInitScript(() => {
     localStorage.setItem('tutti.manualJobTitle', 'true');
-    localStorage.setItem('tutti.manualJobKind', 'false');
     Object.defineProperty(window, 'LanguageModel', { value: undefined });
   });
 
@@ -108,7 +107,7 @@ async function setup(page: Page, options?: { empty?: boolean; failList?: boolean
       cards: [
         {
           id: 1,
-          kind: 'implement',
+
           title: 'Build release',
           prompt: 'Build the release package',
           after: [],

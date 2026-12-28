@@ -91,11 +91,11 @@ public sealed class NodeCommandTests
         store.Append(new JobCreated
         {
             JobId = foreign, Origin = Guid.NewGuid(), Sequence = 1, Timestamp = 10,
-            Draft = new JobDraft { Title = "foreign", Prompt = "foreign", Kind = JobKind.Implement }
+            Draft = new JobDraft { Title = "foreign", Prompt = "foreign" }
         });
         await Assert.ThrowsAsync<InvalidOperationException>(() => Run("CancelJob", new { jobId = foreign }));
         Assert.Equal(JobStatus.Queued, store.GetJob(foreign)!.Status);
-        await Run("SubmitJob", new { draft = new { title = "local", prompt = "local", kind = "implement" } });
+        await Run("SubmitJob", new { draft = new { title = "local", prompt = "local" } });
         var queued = host.Services.GetRequiredService<JobQueries>().List(new JobQuery("queued"));
         var jobId = Assert.Single(queued.Items, item => item.JobId != foreign).JobId;
         await Assert.ThrowsAsync<InvalidOperationException>(() => Run("PickUpJob", new { jobId }));
@@ -136,7 +136,7 @@ public sealed class NodeCommandTests
         Task Run(string name, object args) => commands.ExecuteAsync(name, JsonSerializer.SerializeToElement(args), default);
         await Run("StopNode", new { });
         var submission = services.GetRequiredService<JobSubmission>();
-        var draft = new JobDraft { Title = "test", Prompt = "test", Kind = JobKind.Implement };
+        var draft = new JobDraft { Title = "test", Prompt = "test" };
         var jobId = submission.Submit(draft).JobId;
         await Assert.ThrowsAsync<InvalidOperationException>(() => Run("PickUpJob", new { jobId }));
         var other = submission.Submit(draft with { Prompt = "other", RequiredCapabilities = ["label:missing"] }).JobId;

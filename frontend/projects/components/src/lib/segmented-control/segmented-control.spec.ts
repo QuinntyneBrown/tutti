@@ -1,4 +1,4 @@
-// Traces to: L2-037 (kind, priority, attempts in New job), L2-056 AC2, the design system's Segmented control page
+// Traces to: L2-037 (priority, attempts in New job), L2-056 AC2, the design system's Segmented control page
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { SegmentedControl, SegmentedOption } from './segmented-control';

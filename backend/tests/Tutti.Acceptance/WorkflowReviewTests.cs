@@ -101,7 +101,7 @@ public sealed partial class WorkflowTests
         Assert.Contains(first, reviewJob.Draft.DependsOn);
         Assert.Contains(Change, reviewJob.Draft.Prompt);
         Assert.Contains("Check behavior.", reviewJob.Draft.Prompt);
-        Assert.Equal(JobKind.Review, reviewJob.Draft.Kind);
+
         Assert.False(reviewJob.Draft.PushBranch);
         Assert.Equal(["agent:codex"], reviewJob.Draft.RequiredCapabilities);
         Succeed(node, review, Verdict("redo"));

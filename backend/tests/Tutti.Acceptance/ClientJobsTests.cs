@@ -35,7 +35,6 @@ public sealed class ClientJobsTests : IAsyncDisposable
 
     private static JsonObject Draft(string? prompt = null) => new()
     {
-        ["kind"] = "implement",
         ["title"] = "Export invoices",
         ["prompt"] = prompt ?? $"Export the invoices {Guid.NewGuid()}",
     };
@@ -341,7 +340,7 @@ public sealed class ClientJobReplicationTests : IAsyncDisposable
         var posted = _time.GetUtcNow();
         var response = await bot.PostAsJsonAsync("/api/jobs", new JsonObject
         {
-            ["kind"] = "implement", ["title"] = "Export invoices", ["prompt"] = $"Export {Guid.NewGuid()}",
+            ["title"] = "Export invoices", ["prompt"] = $"Export {Guid.NewGuid()}",
         });
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
         var id = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid();

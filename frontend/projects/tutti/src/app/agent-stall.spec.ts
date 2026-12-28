@@ -5,7 +5,7 @@ import { buttonNamed, renderApp } from './testing/render-app';
 import { FACTORY, JOIN_CODE, NODE } from './testing/fixtures';
 import { control, dialogTitled, field, text, type } from './testing/dom';
 
-const SETTINGS = { name: 'Studio Mac', accepting: false, slots: 2, kinds: ['review'], labels: [] };
+const SETTINGS = { name: 'Studio Mac', accepting: false, slots: 2, labels: [] };
 const agent = (name: string, more = {}) => ({ name, defaultModel: null, timeoutSeconds: null, stallMinutes: 15, toolStallMinutes: 60, ...more });
 
 async function open() {

@@ -13,7 +13,7 @@ class SettingsTimeoutPage {
       if (route.request().method() === 'PUT') {
         const body = route.request().postDataJSON();
         savedBodies.push(body);
-        await route.fulfill({ json: { name: 'Studio', slots: 1, accepting: true, kinds: ['implement'], labels: [], ...body } });
+        await route.fulfill({ json: { name: 'Studio', slots: 1, accepting: true, labels: [], ...body } });
         return;
       }
       await route.fulfill({
@@ -21,7 +21,7 @@ class SettingsTimeoutPage {
           name: 'Studio',
           slots: 1,
           accepting: true,
-          kinds: ['implement'],
+
           labels: [],
           agents,
         },

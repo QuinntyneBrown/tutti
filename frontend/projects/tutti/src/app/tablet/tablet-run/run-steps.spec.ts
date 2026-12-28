@@ -3,7 +3,7 @@ import type { WorkflowCard, WorkflowRun } from '../../workflows/workflow';
 import { runSteps } from './run-steps';
 
 const card = (id: number, after: number[], more: Partial<WorkflowCard> = {}): WorkflowCard => ({
-  id, after, title: 'Step ' + id, prompt: '', kind: 'implement', x: 0, y: 0, ...more,
+  id, after, title: 'Step ' + id, prompt: '', x: 0, y: 0, ...more,
 });
 
 describe('runSteps', () => {

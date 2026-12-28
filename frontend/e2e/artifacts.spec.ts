@@ -32,7 +32,7 @@ async function workflow(page: Page, complete = true) {
     id: 1,
     title: parent.title,
     prompt: 'Run tests',
-    kind: 'test',
+
     x: 40,
     y: 60,
     after: [],
@@ -55,7 +55,7 @@ async function workflow(page: Page, complete = true) {
               {
                 jobId: 'c7',
                 title: generated.title,
-                kind: 'design',
+
                 prompt: 'Design',
                 status: finished ? 'Succeeded' : 'Running',
               },

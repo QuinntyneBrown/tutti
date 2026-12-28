@@ -60,7 +60,7 @@ public sealed partial class WorkflowTests
         service.Tick();
         await Accept(owner, node, run, 4);
         var merge = store.GetJob(Latest(await ReadRun(owner, run), 4, "integrate"))!;
-        Assert.Equal(("Merge Issue 4", JobKind.Implement, "main"), (merge.Draft.Title, merge.Draft.Kind, merge.Draft.Repository!.Ref));
+        Assert.Equal(("Merge Issue 4", "main"), (merge.Draft.Title, merge.Draft.Repository!.Ref));
         Assert.Contains(Change, merge.Draft.Prompt);
         Assert.Contains("only when every check passed", merge.Draft.Prompt);
         Assert.Contains($"\nMark: Tutti-Change: {Latest(await ReadRun(owner, run), 4, "work")}\n", merge.Draft.Prompt);

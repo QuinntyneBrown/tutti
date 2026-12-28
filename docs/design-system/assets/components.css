@@ -274,7 +274,7 @@ legend { font: var(--text-label); padding: 0; margin-bottom: calc(var(--space-1)
 .job-picker__option-status { flex: none; font: var(--text-caption); color: var(--color-fg-muted); }
 .job-picker__empty { padding: var(--space-2) var(--space-3); font: var(--text-body-sm); color: var(--color-fg-muted); }
 
-/* Toggle tags (MP job kinds a computer takes): aria-pressed mono buttons. */
+/* Toggle tags (MP multiple choices): aria-pressed mono buttons. */
 .toggle-tags { display: flex; flex-wrap: wrap; gap: calc(var(--space-1) * 1.5); }
 .toggle-tag { min-height: var(--control-height-xs); padding: 0 calc(var(--space-1) * 2.5); border: 0; border-radius: var(--radius-sm-md); background: transparent; box-shadow: inset 0 0 0 1px var(--color-border-default); color: var(--color-fg-subtle); font: var(--font-weight-regular) var(--font-size-xs) / 1 var(--font-family-mono); cursor: pointer; transition: color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard); }
 .toggle-tag:hover { color: var(--color-fg-default); }
@@ -309,8 +309,6 @@ legend { font: var(--text-label); padding: 0; margin-bottom: calc(var(--space-1)
 .avatar--sm { width: 1.75rem; height: 1.75rem; font-size: var(--font-size-xs); border-radius: var(--radius-sm-md); }
 .avatar--lg { width: 3.5rem; height: 3.5rem; font-size: var(--font-size-lg); border-radius: var(--radius-lg); }
 
-/* Kind tag (MP KindTag): the job's kind as a quiet mono tag. */
-.kind-tag { display: inline-flex; align-items: center; height: 1.25rem; padding: 0 calc(var(--space-1) * 1.5); border-radius: var(--radius-sm); background: var(--color-bg-subtle); color: var(--color-fg-muted); font: var(--font-weight-medium) var(--font-size-2xs) / 1 var(--font-family-mono); white-space: nowrap; }
 
 /* Priority tag (MP PriorityTag): shown only when priority is not normal. */
 .priority-tag { display: inline-flex; flex: none; align-items: center; height: 1.25rem; padding: 0 calc(var(--space-1) * 1.5); border-radius: var(--radius-sm); font: var(--font-weight-medium) var(--font-size-2xs) / 1 var(--font-family-sans); white-space: nowrap; }
@@ -574,19 +572,19 @@ legend { font: var(--text-label); padding: 0; margin-bottom: calc(var(--space-1)
 .computers-table__skeleton { padding: var(--space-3) var(--space-4); }
 @media (min-width: 40rem) { .computers-table__skeleton { padding-left: var(--space-6); } }
 
-/* Job filters (MP search + kind select). */
+/* Job filters (MP search + computer select). */
 .job-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-3); padding-inline: var(--space-4); }
 @media (min-width: 40rem) { .job-filters { padding-inline: var(--space-6); } }
 .job-filters__search { flex: 1 1 12rem; }
-.job-filters__kind { display: flex; align-items: center; gap: var(--space-2); font: var(--text-caption); color: var(--color-fg-muted); }
-.job-filters__kind-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-@media (min-width: 40rem) { .job-filters__kind-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; } }
+.job-filters__field { display: flex; align-items: center; gap: var(--space-2); font: var(--text-caption); color: var(--color-fg-muted); }
+.job-filters__field-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (min-width: 40rem) { .job-filters__field-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; } }
 
-/* Job list (MP JobRow): kind · job (title, priority, repo@ref · note) · computer · status track · time.
-   Under 576 px: kind, job and time, with the track on a second line. */
+/* Job list (MP JobRow): job (title, priority, repo@ref · note) · computer · status track · time.
+   Under 576 px: job and time, with the track on a second line. */
 .job-list { list-style: none; margin: 0; padding: 0; }
-.job-list__columns, .job-list__row { display: grid; grid-template-columns: 5.25rem minmax(0, 1fr) auto; column-gap: var(--space-3); padding-inline: var(--space-4); }
-@media (min-width: 36rem) { .job-list__columns, .job-list__row { grid-template-columns: 5.25rem minmax(0, 1fr) 8rem 7.5rem 3.5rem; } }
+.job-list__columns, .job-list__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-3); padding-inline: var(--space-4); }
+@media (min-width: 36rem) { .job-list__columns, .job-list__row { grid-template-columns: minmax(0, 1fr) 8rem 7.5rem 3.5rem; } }
 @media (min-width: 40rem) { .job-list__columns, .job-list__row { padding-inline: var(--space-6); } }
 .job-list__columns { margin-top: var(--space-3); padding-bottom: var(--space-2); border-bottom: 1px solid var(--color-border-default); font: var(--text-caption); color: var(--color-fg-subtle); }
 .job-list__column--wide { display: none; }
@@ -610,7 +608,7 @@ legend { font: var(--text-label); padding: 0; margin-bottom: calc(var(--space-1)
 .job-list__computer { display: none; font: var(--font-weight-regular) var(--font-size-xs) / var(--line-height-normal) var(--font-family-mono); color: var(--color-fg-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (min-width: 36rem) { .job-list__computer { display: block; } }
 .job-list__computer--none { color: var(--color-fg-subtle); }
-.job-list__track { grid-column: 2 / span 2; grid-row: 2; margin-top: var(--space-2); }
+.job-list__track { grid-column: 1 / span 2; grid-row: 2; margin-top: var(--space-2); }
 @media (min-width: 36rem) { .job-list__track { grid-column: auto; grid-row: auto; margin-top: 0; } }
 .job-list__time { text-align: right; font: var(--font-weight-regular) var(--font-size-xs) / var(--line-height-normal) var(--font-family-mono); font-variant-numeric: tabular-nums; color: var(--color-fg-muted); white-space: nowrap; }
 .job-list__time--succeeded { color: var(--color-success-fg); }
@@ -938,7 +936,7 @@ legend { font: var(--text-label); padding: 0; margin-bottom: calc(var(--space-1)
   .skeleton, .output-log__cursor { animation: none; }
 }
 @media (forced-colors: active) {
-  .btn, .input, .select, .textarea, .card, .chip, .badge, .kind-tag, .segmented { forced-color-adjust: none; border: 1px solid CanvasText; }
+  .btn, .input, .select, .textarea, .card, .chip, .badge, .segmented { forced-color-adjust: none; border: 1px solid CanvasText; }
   .btn--primary, .btn--danger { background: Highlight; color: HighlightText; }
   .status-track__segment, .slots__cell, .meter__track { border: 1px solid CanvasText; }
 }

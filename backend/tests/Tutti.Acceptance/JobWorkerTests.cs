@@ -15,7 +15,6 @@ public class JobWorkerTests
 {
     private static JsonObject Draft(string title = "Fix the bug", string priority = "normal") => new()
     {
-        ["kind"] = "implement",
         ["title"] = title,
         ["prompt"] = $"Fix the bug {Guid.NewGuid()}",
         ["priority"] = priority,

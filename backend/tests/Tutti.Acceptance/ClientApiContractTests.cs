@@ -176,13 +176,13 @@ public sealed class ClientApiContractTests : IAsyncDisposable
         await CheckAsync("POST", "/api/jobs", 400, await http.PostAsJsonAsync("/api/jobs", new JsonObject { ["kind"] = "poem", ["title"] = "x", ["prompt"] = "x" }));
         await CheckAsync("POST", "/api/jobs", 400, await http.PostAsJsonAsync("/api/jobs", new JsonObject
         {
-            ["kind"] = "custom", ["title"] = "x", ["prompt"] = "x", ["callback"] = new JsonObject { ["url"] = "https://example.com/hook", ["secret"] = new string('s', 32) },
+            ["title"] = "x", ["prompt"] = "x", ["callback"] = new JsonObject { ["url"] = "https://example.com/hook", ["secret"] = new string('s', 32) },
         }), "a callback off the home network");
         await CheckAsync("POST", "/api/jobs", 401, await stranger.PostAsJsonAsync("/api/jobs", DraftExamples()[0].Body));
         await CheckAsync("POST", "/api/jobs", 403, await http.SendAsync(WithOrigin(HttpMethod.Post, "/api/jobs")));
         await CheckAsync("POST", "/api/jobs", 413, await http.PostAsJsonAsync("/api/jobs", new JsonObject
         {
-            ["kind"] = "custom", ["title"] = "Too long", ["prompt"] = new string('p', 140 * 1024),
+            ["title"] = "Too long", ["prompt"] = new string('p', 140 * 1024),
         }));
 
         // A queued job, with its waiting reason.

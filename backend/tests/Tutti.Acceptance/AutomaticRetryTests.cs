@@ -119,7 +119,7 @@ public sealed class AutomaticRetryTests
         var submission = node.Node.Services.GetRequiredService<JobSubmission>();
         var id = submission.Submit(new JobDraft
         {
-            Kind = JobKind.Review, Title = "Check", Prompt = "Check it", TimeLimitSeconds = 60, MaxAttempts = kind == "one-attempt" ? 1 : 3,
+            Title = "Check", Prompt = "Check it", TimeLimitSeconds = 60, MaxAttempts = kind == "one-attempt" ? 1 : 3,
         }).JobId;
         await node.EventuallyAsync(() => node.Ledger.GetJob(id)!.Status == JobStatus.Failed);
         Assert.Equal(1, node.Ledger.GetJob(id)!.AttemptCount);

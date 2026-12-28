@@ -36,7 +36,7 @@ public sealed class HeartbeatBenchmarks(ITestOutputHelper output)
         var ledger = node.Services.GetRequiredService<LocalLedger>();
         var store = node.Services.GetRequiredService<LedgerStore>();
         var me = ledger.NodeId;
-        var job = ledger.Record(new JobCreated { JobId = Guid.NewGuid(), Draft = new JobDraft { Kind = JobKind.Implement, Title = "Long", Prompt = "Long" } }).JobId;
+        var job = ledger.Record(new JobCreated { JobId = Guid.NewGuid(), Draft = new JobDraft { Title = "Long", Prompt = "Long" } }).JobId;
         ledger.Record(new JobClaimed { JobId = job, Node = me });
         var last = ledger.Record(new JobStarted { JobId = job, Node = me });
         using (var connection = node.Services.GetRequiredService<NodeDatabase>().Open())

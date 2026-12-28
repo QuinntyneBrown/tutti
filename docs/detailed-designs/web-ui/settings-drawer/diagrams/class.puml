@@ -12,7 +12,7 @@ skinparam class {
 title UML class structure — Settings drawer
 
 class SettingsDrawer {
-  name, accepting, slots, kinds, labels, agents
+  name, accepting, slots, labels, agents
   save(), requestAccepting(on), rotate()
 }
 class AcceptJobsDialog {

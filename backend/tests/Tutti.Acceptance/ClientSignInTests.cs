@@ -222,7 +222,7 @@ public class ClientSignInTests
         node.Services.GetRequiredService<FakeAgentRunner>().Script = (_, _) =>
             Task.FromResult<(IReadOnlyList<string>, AgentRunResult)>(([$"using {token} now", "done"], new AgentRunResult(0, false)));
         var session = await node.CreateSessionClientAsync();
-        var created = await session.PostAsJsonAsync("/api/jobs", new JsonObject { ["kind"] = "test", ["title"] = "t", ["prompt"] = "p" });
+        var created = await session.PostAsJsonAsync("/api/jobs", new JsonObject { ["title"] = "t", ["prompt"] = "p" });
         var jobId = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid();
         var store = node.Services.GetRequiredService<LedgerStore>();
         await TestNode.Eventually(() => store.GetJob(jobId)!.Status.IsTerminal());

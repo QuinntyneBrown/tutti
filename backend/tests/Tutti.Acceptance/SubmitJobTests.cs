@@ -15,7 +15,6 @@ public class SubmitJobTests(TestNode node) : IClassFixture<TestNode>
 {
     public static JsonObject ValidDraft() => new()
     {
-        ["kind"] = "implement",
         ["title"] = "Add login page",
         ["prompt"] = $"Add a login page {Guid.NewGuid()}",
         ["repository"] = new JsonObject { ["url"] = "https://github.com/example/app.git", ["ref"] = "main" },

@@ -23,7 +23,7 @@ public class JobTimeLimitTests
 {
     private static JsonObject Draft(JsonNode? timeLimit = null, params Guid[] dependsOn)
     {
-        var draft = new JsonObject { ["kind"] = "implement", ["title"] = "Export invoices", ["prompt"] = $"Export invoices {Guid.NewGuid()}" };
+        var draft = new JsonObject { ["title"] = "Export invoices", ["prompt"] = $"Export invoices {Guid.NewGuid()}" };
         if (timeLimit is not null) draft["timeLimitSeconds"] = timeLimit;
         if (dependsOn.Length > 0) draft["dependsOn"] = new JsonArray(dependsOn.Select(d => (JsonNode)d.ToString()).ToArray());
         return draft;
@@ -217,7 +217,7 @@ public sealed class JobTimeLimitReplicationTests : IAsyncDisposable
         await Drive(() => a.Services.GetRequiredService<PeerTable>().Snapshot().Any(p => p.Status == PeerStatus.Online)
             && b.Services.GetRequiredService<PeerTable>().Snapshot().Any(p => p.Status == PeerStatus.Online));
 
-        var draft = new JsonObject { ["kind"] = "implement", ["title"] = "Export invoices", ["prompt"] = $"Export {Guid.NewGuid()}", ["timeLimitSeconds"] = 120 };
+        var draft = new JsonObject { ["title"] = "Export invoices", ["prompt"] = $"Export {Guid.NewGuid()}", ["timeLimitSeconds"] = 120 };
         var response = await (await a.CreateSessionClientAsync()).PostAsJsonAsync("/api/jobs", draft);
         var id = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid();
         await Drive(() => a.Services.GetRequiredService<LedgerStore>().GetJob(id)?.Status.IsTerminal() == true);

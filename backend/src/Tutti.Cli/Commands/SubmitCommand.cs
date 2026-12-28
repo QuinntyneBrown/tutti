@@ -4,8 +4,7 @@ using System.Text.Json.Nodes;
 namespace Tutti.Cli.Commands;
 
 /// <summary>
-/// <c>tutti submit &lt;prompt&gt;</c>, or <c>tutti submit -</c> for the prompt on standard input (L2-079): sends a job of kind
-/// <c>custom</c>, titled with the prompt's first line, and prints only its ID. Any <c>waiting</c> message (L2-069) goes to
+/// <c>tutti submit &lt;prompt&gt;</c>, or <c>tutti submit -</c> for the prompt on standard input (L2-079): sends a job, titled with the prompt's first line, and prints only its ID. Any <c>waiting</c> message (L2-069) goes to
 /// standard error. Without <c>--key</c> it makes a random key, which a retry after a lost answer sends again.
 /// </summary>
 public static class SubmitCommand
@@ -13,11 +12,10 @@ public static class SubmitCommand
     public const int MaxTitle = 200;
 
     private static readonly HashSet<string> Options =
-        ["--kind", "--title", "--format", "--schema", "--time-limit", "--key", "--callback", "--repo", "--timeout", .. Connection.Global];
+        ["--title", "--format", "--schema", "--time-limit", "--key", "--callback", "--repo", "--timeout", .. Connection.Global];
 
     private static readonly HashSet<string> Flags = ["--local-only", "--wait", "--follow", .. WaitCommand.Flags];
 
-    private static readonly string[] Kinds = ["spec", "design", "implement", "test", "review", "custom"];
 
     public static async Task<int> RunAsync(IEnumerable<string> args, CliContext context)
     {
@@ -56,10 +54,8 @@ public static class SubmitCommand
         prompt = prompt.Trim();
         if (prompt.Length == 0) throw CliFailure.Usage("The prompt is empty.");
 
-        var kind = (a["--kind"] ?? "custom").ToLowerInvariant();
-        if (!Kinds.Contains(kind)) throw CliFailure.Usage($"--kind is one of {string.Join(", ", Kinds)}.");
         var title = a["--title"]?.Trim() ?? FirstLine(prompt);
-        var draft = new JsonObject { ["kind"] = kind, ["title"] = title, ["prompt"] = prompt };
+        var draft = new JsonObject { ["title"] = title, ["prompt"] = prompt };
 
         if (a.Has("--local-only")) draft["localOnly"] = true;
 

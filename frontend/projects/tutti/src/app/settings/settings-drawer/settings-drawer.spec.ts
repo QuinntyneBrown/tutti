@@ -9,7 +9,6 @@ const SETTINGS = {
   name: "Ada's MacBook Pro",
   accepting: false,
   slots: 2,
-  kinds: ['spec', 'design', 'implement', 'test', 'review'],
   labels: ['label:large-disk'],
   agents: [{ name: 'claude', defaultModel: 'sonnet', timeoutSeconds: 1800 }],
 };
@@ -63,9 +62,6 @@ describe('Settings drawer', () => {
     expect(switchNamed(drawer, 'Accept jobs from Studio').getAttribute('aria-checked')).toBe('false');
     expect(text(drawer.querySelector('.setting-row__help'))).toBe('Pausing never stops a running job.');
     expect(text(control(drawer, 'Jobs at the same time').querySelector('[aria-checked="true"]'))).toBe('2');
-    const kinds = [...control(drawer, 'Kinds of job').querySelectorAll('button')];
-    expect(kinds.map(text)).toEqual(['spec', 'design', 'implement', 'test', 'review', 'custom']);
-    expect(kinds.map((k) => k.getAttribute('aria-pressed'))).toEqual(['true', 'true', 'true', 'true', 'true', 'false']);
     expect([...field(drawer, 'Labels').querySelectorAll('.tag-input__tag')].map(text)).toEqual(['label:large-disk']);
     expect(text(drawer.querySelector('.agent-check__name'))).toBe('claude');
     expect(text(drawer.querySelector('.agent-check__detail'))).toBe('2.1.4 · /opt/homebrew/bin/claude · checked 14:02');
@@ -108,11 +104,8 @@ describe('Settings drawer', () => {
   });
 
   // L2-040 AC6–7
-  it('defaults manual titles and kinds off and applies the choice only after a successful Save', async () => {
+  it('defaults manual titles off and applies the choice only after a successful Save', async () => {
     const { app, drawer } = await settings();
-    const kind = switchNamed(drawer, 'Choose my own kind');
-    expect(kind.getAttribute('aria-checked')).toBe('false');
-    kind.click();
     const toggle = switchNamed(drawer, 'Enter my own title');
     expect(toggle.getAttribute('aria-checked')).toBe('false');
     toggle.click();
@@ -121,13 +114,11 @@ describe('Settings drawer', () => {
     await app.stable();
     app.pending('/api/node/settings', 'PUT')[0].flush(null, unavailable);
     await app.stable();
-    expect(localStorage.getItem('tutti.manualJobKind')).toBeNull();
     expect(localStorage.getItem('tutti.manualJobTitle')).toBeNull();
     buttonNamed(drawer, 'Save').click();
     await app.stable();
     app.pending('/api/node/settings', 'PUT')[0].flush(SETTINGS);
     await app.stable();
-    expect(localStorage.getItem('tutti.manualJobKind')).toBe('true');
     expect(localStorage.getItem('tutti.manualJobTitle')).toBe('true');
   });
 
@@ -157,7 +148,6 @@ describe('Settings drawer', () => {
     const { app, drawer } = await settings();
     type(control(drawer, 'Computer name'), "Ada's MacBook ");
     buttonNamed(drawer, '4').click();
-    buttonNamed(drawer, 'review').click();
     type(control(drawer, 'Default model'), 'opus');
     buttonNamed(drawer, 'Save').click();
     await app.stable();
@@ -165,7 +155,6 @@ describe('Settings drawer', () => {
     expect(req.request.body).toEqual({
       name: "Ada's MacBook",
       slots: 4,
-      kinds: ['spec', 'design', 'implement', 'test'],
       labels: ['label:large-disk'],
       agentPriority: ['claude'],
       agents: [{ name: 'claude', defaultModel: 'opus', timeoutSeconds: 1800 }],

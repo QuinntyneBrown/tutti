@@ -21,7 +21,7 @@ end
 Owner -> TabletNewJob : Start job
 TabletNewJob -> TabletNewJob : off until answered
 TabletNewJob -> JobMetadataGenerator : generate(text)
-JobMetadataGenerator --> TabletNewJob : title, kind
+JobMetadataGenerator --> TabletNewJob : title
 TabletNewJob -> Node : POST /api/jobs
 alt accepted
   Node --> TabletNewJob : job ID

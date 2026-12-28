@@ -26,7 +26,6 @@ class Waiting <<static>> {
 }
 class Candidate <<record>> {
   +Accepting: bool
-  +Kinds: JobKind[]?
   +FreeSlots: int
   +Capabilities: string[]
 }
@@ -36,7 +35,6 @@ class JobWaiting <<record>> {
   +Capabilities: string[]?
 }
 class Peer <<record>> {
-  +Kinds: JobKind[]?
 }
 class JobWorker
 class NodeCapabilities {
@@ -59,5 +57,4 @@ UnrunnableJobs ..> Waiting : For
 Waiting ..> Eligibility : MissingOnline, Missing
 Waiting ..> Candidate
 Waiting ..> JobWaiting
-PeerTable --> Peer : from Announce kinds
 @enduml

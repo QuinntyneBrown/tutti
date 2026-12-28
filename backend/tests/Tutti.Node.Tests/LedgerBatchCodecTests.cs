@@ -14,7 +14,7 @@ public class LedgerBatchCodecTests
         var created = new JobCreated
         {
             JobId = Guid.NewGuid(), Origin = Guid.NewGuid(), Sequence = 1, Timestamp = 42 << 16,
-            Draft = new JobDraft { Kind = JobKind.Implement, Title = "Replicate", Prompt = "Go" },
+            Draft = new JobDraft { Title = "Replicate", Prompt = "Go" },
         };
         var claimed = new JobClaimed { JobId = created.JobId, Origin = created.Origin, Sequence = 2, Timestamp = 43 << 16, Node = created.Origin };
         var message = new LedgerEvents(LedgerBatch.ToBytes([created, claimed]));

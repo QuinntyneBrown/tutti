@@ -20,7 +20,6 @@ public class AgentTimeoutTests
     {
         var draft = new JsonObject
         {
-            ["kind"] = "implement",
             ["title"] = "Run long task",
             ["prompt"] = $"Work {Guid.NewGuid()}",
         };

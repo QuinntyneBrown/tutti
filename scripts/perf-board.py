@@ -14,9 +14,8 @@ def seed(base, count):
     token = cookies["__Host-Tutti-CSRF"]
     header = "; ".join(f"{k}={v}" for k, v in cookies.items())
     opener = urllib.request.build_opener()
-    kinds = ["spec", "design", "implement", "test", "review", "custom"]
     for i in range(count):
-        body = json.dumps({"kind": kinds[i % 6], "title": f"Perf job {i}", "prompt": f"perf {i} {time.time()}"}).encode()
+        body = json.dumps({"title": f"Perf job {i}", "prompt": f"perf {i} {time.time()}"}).encode()
         req = urllib.request.Request(base + "/api/jobs", body, {"Content-Type": "application/json", "X-CSRF-Token": token, "Cookie": header})
         opener.open(req).read()
 

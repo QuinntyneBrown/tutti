@@ -16,7 +16,7 @@ namespace Tutti.Acceptance;
 
 public sealed partial class WorkflowTests
 {
-    private const string TaskJson = """{"title":"Build export","kind":"implement","prompt":"Implement invoice export."}""";
+    private const string TaskJson = """{"title":"Build export","prompt":"Implement invoice export."}""";
     private static JsonElement Tasks(int count = 2) =>
         JsonSerializer.Deserialize<JsonElement>("{\"tasks\":[" + string.Join(",", Enumerable.Repeat(TaskJson, count)) + "]}");
 
@@ -69,7 +69,7 @@ public sealed partial class WorkflowTests
             Assert.Equal(draft.Repository, child.Draft.Repository);
             Assert.True(child.Draft.PushBranch);
             Assert.Equal("Build export", child.Draft.Title);
-            Assert.Equal(JobKind.Implement, child.Draft.Kind);
+
             Assert.Equal("Implement invoice export.", child.Draft.Prompt);
             Assert.Equal($"workflow:{id:N}", child.Draft.DedupKey);
             Assert.Null(child.Draft.Output);
@@ -121,7 +121,7 @@ public sealed partial class WorkflowTests
             JsonSerializer.Deserialize<JsonElement>("""{"tasks":[],"tasks":[]}""") };
         outputs.Add(JsonSerializer.SerializeToElement(new
         {
-            tasks = Enumerable.Repeat(new { title = "Review", kind = "review", prompt = new string('字', 8192) }, 20),
+            tasks = Enumerable.Repeat(new { title = "Review", prompt = new string('字', 8192) }, 20),
         }));
         foreach (var (name, value) in new[] {
             ("kind","unknown"), ("title",new string('t',201)), ("prompt"," "), ("prompt",new string('a',8193)),
@@ -318,7 +318,7 @@ public sealed partial class WorkflowTests
         var content = new string('é', 2300);
         var output = JsonSerializer.SerializeToElement(new
         {
-            tasks = Enumerable.Repeat(new { title = "Étudier les frais", kind = "review", prompt = content }, 20),
+            tasks = Enumerable.Repeat(new { title = "Étudier les frais", prompt = content }, 20),
         });
         Succeed(node, JobId(run, 2), output);
         node.Services.GetRequiredService<WorkflowService>().Tick();

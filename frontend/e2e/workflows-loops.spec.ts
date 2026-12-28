@@ -28,8 +28,8 @@ async function setup(page: Page, model = false) {
                 return JSON.stringify({
                   title: 'Check invoices',
                   jobs: [
-                    { title: 'Build export', kind: 'implement' },
-                    { title: 'Test totals', kind: 'test' },
+                    { title: 'Build export' },
+                    { title: 'Test totals' },
                   ],
                 });
               },
@@ -137,7 +137,6 @@ test('loop duration uses a local fallback and guards invalid input with manual m
   await page.setViewportSize({ width: 320, height: 820 });
   await page.addInitScript(() => {
     localStorage.setItem('tutti.manualJobTitle', 'true');
-    localStorage.setItem('tutti.manualJobKind', 'true');
   });
   await page.goto('/workflows/new');
   await input(page, 'Workflow title').fill('Invoices');

@@ -7,13 +7,13 @@ const names = { selfId: SELF_ID, selfName: "Ada's MacBook Pro" };
 const now = new Date(at(14, 20)).getTime();
 
 describe('job view', () => {
-  // L2-036: kind, title, priority, a status note, the computer, the track and the time.
+  // L2-036: title, priority, a status note, the computer, the track and the time.
   it('words a running job with its computer and an m:ss timer', () => {
     const row = jobRowOf(JOBS[1], { names, now, titles: new Map() });
     expect(row).toEqual(
       expect.objectContaining({
         id: 'b2',
-        kind: 'implement',
+
         priority: 'high',
         computer: "Ada's MacBook Pro",
         status: 'Running',
@@ -21,6 +21,19 @@ describe('job view', () => {
         hasDependencies: false,
       }),
     );
+  });
+
+  // L2-309 AC2–3. Targets come from the node, including those inferred from the prompt.
+  it.each([
+    ['acme/api', undefined, undefined, 'acme/api'],
+    ['acme/api', 'https://github.com/acme/api.git', 'main', 'acme/api@main'],
+    ['org/ui', 'git@github.com:org/ui.git', 'fix/123', 'org/ui@fix/123'],
+    ['org/ui', 'https://user:token@github.com/org/ui.git', undefined, 'org/ui'],
+    [undefined, 'https://gitlab.com/group/tool.git', 'dev', 'tool@dev'],
+    [undefined, undefined, undefined, ''],
+  ])('renders the board source for %s, %s and %s', (targetRepository, url, ref, expected) => {
+    const item = job({ jobId: 'target', targetRepository, repository: url ? { url, ref } : undefined });
+    expect(jobRowOf(item, { names, now, titles: new Map() }).source).toBe(expected);
   });
 
   // L2-036 AC7 (MP JobRow): repo@ref under the title, the repository named by its last path segment.
@@ -98,7 +111,7 @@ describe('job view', () => {
     const ctx = { names, now, titles: new Map<string, string>() };
     const queued = (reason: JobWaiting['reason']) =>
       job({ jobId: 'w', status: 'Queued', createdAt: new Date(now - 120_000).toISOString(), waiting: { reason, message: '…' }, missingCapabilities: ['os:macos'] });
-    for (const reason of ['no-computer-accepting', 'kind-not-accepted', 'missing-capabilities', 'no-agent'] as const) {
+    for (const reason of ['no-computer-accepting', 'missing-capabilities', 'no-agent'] as const) {
       expect(jobRowOf(queued(reason), ctx)).toMatchObject({ note: 'No computer can take this job', noteTone: 'warning' });
     }
     const busy = jobRowOf(queued('all-busy'), ctx);
@@ -106,13 +119,12 @@ describe('job view', () => {
     expect(busy.noteTone).toBeUndefined();
   });
 
-  it('counts each status tab and filters by status, kind, computer and title', () => {
+  it('counts each status tab and filters by status, computer and title', () => {
     expect(countsOf(JOBS)).toEqual({ all: 5, blocked: 1, queued: 1, running: 1, done: 2, failed: 1 });
-    expect(JOBS.filter((j) => matches(j, { status: 'done', kind: 'all', query: '' })).map((j) => j.jobId)).toEqual(['d4', 'e5']);
-    expect(JOBS.filter((j) => matches(j, { status: 'failed', kind: 'all', query: '' })).map((j) => j.jobId)).toEqual(['e5']);
-    expect(JOBS.filter((j) => matches(j, { status: 'all', kind: 'all', node: PEER_ID, query: '' })).map((j) => j.jobId)).toEqual(['e5']);
-    expect(JOBS.filter((j) => matches(j, { status: 'all', kind: 'test', query: '' })).map((j) => j.jobId)).toEqual(['a1', 'c3']);
-    expect(JOBS.filter((j) => matches(j, { status: 'all', kind: 'all', query: 'csv' })).map((j) => j.jobId)).toEqual(['a1', 'b2', 'd4']);
+    expect(JOBS.filter((j) => matches(j, { status: 'done', query: '' })).map((j) => j.jobId)).toEqual(['d4', 'e5']);
+    expect(JOBS.filter((j) => matches(j, { status: 'failed', query: '' })).map((j) => j.jobId)).toEqual(['e5']);
+    expect(JOBS.filter((j) => matches(j, { status: 'all', node: PEER_ID, query: '' })).map((j) => j.jobId)).toEqual(['e5']);
+    expect(JOBS.filter((j) => matches(j, { status: 'all', query: 'csv' })).map((j) => j.jobId)).toEqual(['a1', 'b2', 'd4']);
   });
 
   // L2-036 AC6: the newest factory events first, with a clock time.

@@ -14,7 +14,7 @@ namespace Tutti.Acceptance;
 public sealed partial class WorkflowTests
 {
     private const string Schedules = "/api/schedules";
-    private static readonly object Report = new { kind = "review", title = "Report", prompt = "Private prompt" };
+    private static readonly object Report = new { title = "Report", prompt = "Private prompt" };
 
     private static async Task<JsonNode> Schedule(HttpClient owner, object body)
     {

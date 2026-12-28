@@ -99,7 +99,6 @@ public static class NodeEndpoints
         name = s.Name,
         accepting = s.Accepting,
         slots = s.Slots,
-        kinds = s.Kinds.Select(k => k.ToString().ToLowerInvariant()),
         labels = s.Labels,
         agentPriority = s.Agents.Select(a => a.Name),
         agents = s.Agents.Select(a => new { name = a.Name, defaultModel = a.DefaultModel, timeoutSeconds = a.TimeoutSeconds, stallMinutes = a.StallMinutes, toolStallMinutes = a.ToolStallMinutes }),

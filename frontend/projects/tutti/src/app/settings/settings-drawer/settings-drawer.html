@@ -27,7 +27,6 @@
         [disabled]="busy()"
         [(checked)]="manualTitle"
       />
-      <tutti-setting-row title="Choose my own kind" [disabled]="busy()" [(checked)]="manualKind" />
     </tutti-drawer-section>
 
     <tutti-form-field label="Jobs at the same time" [error]="errors().slots ?? ''">
@@ -40,15 +39,6 @@
       />
     </tutti-form-field>
 
-    <tutti-form-field label="Kinds of job this computer takes" [error]="errors().kinds ?? ''">
-      <tutti-toggle-tags
-        ariaLabel="Kinds of job this computer takes"
-        [options]="kindOptions"
-        [disabled]="busy()"
-        [value]="kinds()"
-        (valueChange)="kinds.set($event)"
-      />
-    </tutti-form-field>
 
     <tutti-form-field label="Labels" optional help="Jobs can require a label, e.g. gpu." [error]="errors().labels ?? ''">
       <tutti-tag-input [disabled]="busy()" [value]="labels()" (valueChange)="labels.set([...$event])" />

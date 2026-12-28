@@ -72,7 +72,6 @@ public sealed class LedgerReplicationTests : IAsyncDisposable
         var client = await node.CreateSessionClientAsync();
         var response = await client.PostAsJsonAsync("/api/jobs", new JsonObject
         {
-            ["kind"] = "implement",
             ["title"] = "Replicate me",
             ["prompt"] = prompt,
         });
@@ -94,8 +93,8 @@ public sealed class LedgerReplicationTests : IAsyncDisposable
         var client = await a.CreateSessionClientAsync();
         var prompt = new string('x', 12_000);
         var shared = await SubmitAsync(a, prompt);
-        var body = new { kind = "implement", title = "Private", prompt, localOnly = true };
-        var invalid = await client.PostAsJsonAsync("/api/jobs", new { kind = "implement", title = "Invalid", prompt, localOnly = "true" });
+        var body = new { title = "Private", prompt, localOnly = true };
+        var invalid = await client.PostAsJsonAsync("/api/jobs", new { title = "Invalid", prompt, localOnly = "true" });
         Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
         var reply = await client.PostAsJsonAsync("/api/jobs", body);
         Assert.Equal(HttpStatusCode.Accepted, reply.StatusCode);
@@ -103,14 +102,14 @@ public sealed class LedgerReplicationTests : IAsyncDisposable
         Assert.NotEqual(shared, id);
         Assert.Equal(JobStatus.Queued, JobOn(a, id)!.Status);
         Assert.Equal(id, (await (await client.PostAsJsonAsync("/api/jobs", body)).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid());
-        var blocked = await client.PostAsJsonAsync("/api/jobs", new { kind = "test", title = "Leak", prompt, dependsOn = new[] { id } });
+        var blocked = await client.PostAsJsonAsync("/api/jobs", new { title = "Leak", prompt, dependsOn = new[] { id } });
         Assert.Equal(HttpStatusCode.BadRequest, blocked.StatusCode);
         await Drive(() => JobOn(b, shared) != null);
         Assert.Null(JobOn(b, id));
         await client.PostAsync($"/api/jobs/{shared}/cancel", null);
         var last = store.MaxSequence(origin);
         var definition = new { title = "Private run", localOnly = true,
-            cards = new[] { new { id = 1, title = "Review", kind = "review", prompt, after = Array.Empty<int>() } } };
+            cards = new[] { new { id = 1, title = "Review", prompt, after = Array.Empty<int>() } } };
         var preview = await client.PostAsJsonAsync("/api/diagnostics/preview", definition);
         var matrix = (await preview.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("cards")[0].GetProperty("matrix");
         Assert.Equal(origin, Assert.Single(matrix.EnumerateArray()).GetProperty("id").GetGuid());
@@ -172,7 +171,7 @@ public sealed class LedgerReplicationTests : IAsyncDisposable
             return new AgentRunResult(0, false);
         };
         (await owner.PutAsJsonAsync("/api/node/settings", new { accepting = true })).EnsureSuccessStatusCode();
-        var reply = await owner.PostAsJsonAsync("/api/jobs", new { kind = "review", title = "Report", prompt = "Write a report", localOnly = true });
+        var reply = await owner.PostAsJsonAsync("/api/jobs", new { title = "Report", prompt = "Write a report", localOnly = true });
         var id = (await reply.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid();
         try
         {

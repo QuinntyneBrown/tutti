@@ -23,7 +23,7 @@ public sealed class OwnerConsentTests
         var client = await node.CreateSessionClientAsync();
         var response = await client.PostAsJsonAsync("/api/jobs", new JsonObject
         {
-            ["kind"] = "implement", ["title"] = "Consent", ["prompt"] = $"Do it {Guid.NewGuid()}",
+            ["title"] = "Consent", ["prompt"] = $"Do it {Guid.NewGuid()}",
         });
         return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid();
     }

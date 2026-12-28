@@ -22,7 +22,7 @@ class WorkflowCard {
   y: int
   after: int[]
   prompt: string
-  kind: string
+  kind?: pause | workflow
   title: string
 }
 class WorkflowRun {
