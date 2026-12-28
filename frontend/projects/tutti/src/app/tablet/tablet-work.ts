@@ -3,6 +3,7 @@ import { Injectable, computed, effect, inject, signal, untracked } from '@angula
 import { catchError, forkJoin, of } from 'rxjs';
 import { Clock } from '../core/clock';
 import { JobsStore, type JobSummary } from '../core/jobs-store';
+import { jobTemplatesUrl, type JobTemplateSummary } from '../jobs/job-template';
 import { templatesUrl, type WorkflowSummary, type WorkflowTemplateSummary } from '../workflows/workflow';
 import { byLastRun, named, runRows } from '../workflows/workflow-list';
 
@@ -26,6 +27,7 @@ export class TabletWork {
   private version = 0;
   private readonly runs = signal<readonly WorkflowSummary[]>([]);
   private readonly saved = signal<readonly WorkflowTemplateSummary[]>([]);
+  private readonly savedJobTemplates = signal<readonly JobTemplateSummary[]>([]);
 
   readonly workflowsState = signal<'loading' | 'ready' | 'error'>('loading');
   readonly jobsState = computed(() => (this.jobs.state() === 'idle' ? 'loading' : this.jobs.state()));
@@ -34,6 +36,7 @@ export class TabletWork {
   readonly runningRuns = computed(() => this.rows().filter((run) => !run.needsYou && (run.hasPendingWork || run.status === 'Running' || run.status === 'Queued')));
   readonly recentRuns = computed(() => this.rows().filter((run) => !run.hasPendingWork && run.status !== 'Running' && run.status !== 'Queued'));
   readonly templates = computed(() => byLastRun(this.saved().map((row) => ({ ...row, ...named(row.title) }))));
+  readonly jobTemplates = this.savedJobTemplates.asReadonly();
   /** The job that started last is first. */
   readonly running = computed(() => this.jobs.activeItems().filter((job) => job.status === 'Running').sort(newestFirst));
   readonly waiting = computed(() => this.jobs.activeItems().filter((job) => job.status !== 'Running'));
@@ -74,6 +77,7 @@ export class TabletWork {
     forkJoin([
       this.http.get<WorkflowSummary[]>('/api/workflows'),
       this.http.get<WorkflowTemplateSummary[]>(templatesUrl),
+      this.http.get<JobTemplateSummary[]>(jobTemplatesUrl).pipe(catchError(() => of([] as JobTemplateSummary[]))),
     ])
       .pipe(catchError(() => of(null)))
       .subscribe((lists) => {
@@ -81,6 +85,7 @@ export class TabletWork {
         if (lists) {
           this.runs.set(lists[0]);
           this.saved.set(lists[1]);
+          this.savedJobTemplates.set(lists[2]);
           // The node answers again, so the jobs can be read too.
           if (this.jobs.state() === 'error') this.jobs.load();
         }

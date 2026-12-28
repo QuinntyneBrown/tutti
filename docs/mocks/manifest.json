@@ -1163,6 +1163,7 @@
         "job-reading",
         "job-missing",
         "new-job",
+        "new-job-templates",
         "listening",
         "microphone-blocked",
         "new-job-invalid",
@@ -1202,7 +1203,8 @@
         "L2-055",
         "L2-056",
         "L2-312",
-        "L2-313"
+        "L2-313",
+        "L2-318"
       ]
     },
     {

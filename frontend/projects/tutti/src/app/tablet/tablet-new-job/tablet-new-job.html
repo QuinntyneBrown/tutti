@@ -27,15 +27,91 @@
     <h2 class="tablet-new-job__heading">Repository</h2>
     <tutti-segmented-control tiles ariaLabel="Repository" [options]="repositories()" [value]="chosen()" [disabled]="busy()" (valueChange)="choose($event)" />
   </div>
-  @if (again().length) {
-    <section class="tablet-new-job__list" aria-labelledby="tablet-again">
-      <h2 class="tablet-new-job__heading" id="tablet-again">Do again</h2>
-      @if (copyFailed()) {
-        <tutti-inline-message tone="danger">Couldn’t read that job. Try again.</tutti-inline-message>
+  @if (templateCards().length || again().length) {
+    <div class="tablet-new-job__list">
+      @if (templateCards().length) {
+        <section class="tablet-new-job__list" aria-labelledby="tablet-templates">
+          <h2 class="tablet-new-job__heading" id="tablet-templates">Templates</h2>
+          @if (templateProblem(); as message) {
+            <tutti-inline-message tone="danger">{{ message }}</tutti-inline-message>
+          }
+          @for (item of templateCards(); track item.template.id) {
+            <button
+              tutti-touch-card
+              icon="file-text"
+              [heading]="item.template.title"
+              [detail]="item.detail"
+              [attr.aria-busy]="openingTemplate() === item.template.id"
+              (click)="askTemplate(item.template)"
+            ></button>
+          }
+        </section>
       }
-      @for (item of again(); track item.job.jobId) {
-        <button tutti-touch-card icon="rotate-ccw" [heading]="item.job.title" [detail]="item.detail" (click)="copy(item.job)"></button>
+      @if (again().length) {
+        <section class="tablet-new-job__list" aria-labelledby="tablet-again">
+          <h2 class="tablet-new-job__heading" id="tablet-again">Do again</h2>
+          @if (copyFailed()) {
+            <tutti-inline-message tone="danger">Couldn’t read that job. Try again.</tutti-inline-message>
+          }
+          @for (item of again(); track item.job.jobId) {
+            <button tutti-touch-card icon="rotate-ccw" [heading]="item.job.title" [detail]="item.detail" (click)="copy(item.job)"></button>
+          }
+        </section>
       }
-    </section>
+    </div>
   }
 </div>
+<tutti-dialog
+  size="sm"
+  [heading]="'Start “' + (chosenTemplate()?.definition?.title ?? '') + '”?'"
+  [open]="!!chosenTemplate() && !templateGroups().length"
+  [busy]="startingTemplate()"
+  (openChange)="closeTemplate()"
+>
+  <tutti-dialog-text>
+    @if (templateStartError(); as message) {
+      <tutti-inline-message tone="danger">{{ message }}</tutti-inline-message>
+    }
+    <p>It runs as a job on your computers.</p>
+    <p class="tablet-new-job__heading">Model tier</p>
+    <tutti-segmented-control
+      tiles
+      ariaLabel="Model tier"
+      [options]="tiers"
+      [value]="selectedTemplateTier()"
+      [disabled]="startingTemplate()"
+      (valueChange)="chooseTemplateTier($event)"
+    />
+  </tutti-dialog-text>
+  <button tutti-button tuttiDialogFooter data-autofocus [disabled]="startingTemplate()" (click)="closeTemplate()">Not now</button>
+  <button tutti-button tuttiDialogFooter variant="primary" [busy]="startingTemplate()" (click)="startTemplate()">
+    {{ startingTemplate() ? 'Starting…' : 'Start' }}
+  </button>
+</tutti-dialog>
+@if (chosenTemplate(); as template) {
+  @if (templateGroups().length) {
+    <app-workflow-parameter-dialog
+      kind="job"
+      [open]="true"
+      [busy]="startingTemplate()"
+      [error]="templateStartError()"
+      [cards]="templateCardList()"
+      [groups]="templateGroups()"
+      (cancel)="closeTemplate()"
+      (changed)="templateStartError.set('')"
+      (confirm)="startTemplate($event)"
+    >
+      <div class="tablet-new-job__tier">
+        <p class="tablet-new-job__heading">Model tier</p>
+        <tutti-segmented-control
+          tiles
+          ariaLabel="Model tier"
+          [options]="tiers"
+          [value]="selectedTemplateTier()"
+          [disabled]="startingTemplate()"
+          (valueChange)="chooseTemplateTier($event)"
+        />
+      </div>
+    </app-workflow-parameter-dialog>
+  }
+}

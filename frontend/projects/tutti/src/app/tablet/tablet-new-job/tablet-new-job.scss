@@ -24,6 +24,11 @@
   @include tablet.pair;
 }
 
+.tablet-new-job__tier {
+  display: grid;
+  gap: var(--space-2);
+}
+
 .tablet-new-job__error {
   display: flex;
   align-items: center;

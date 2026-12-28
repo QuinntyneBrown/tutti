@@ -7,6 +7,7 @@ import { provideRouter } from '@angular/router';
 import { JobsStore, type JobSummary } from './core/jobs-store';
 import { TabletDraft } from './tablet/tablet-draft';
 import { TabletNewJob } from './tablet/tablet-new-job/tablet-new-job';
+import { TabletWork } from './tablet/tablet-work';
 
 const DONE_JOB = {
   jobId: 'job-prev-1',
@@ -29,6 +30,7 @@ describe('TabletNewJob model tier (L2-312)', () => {
         provideHttpClientTesting(),
         provideRouter([]),
         { provide: JobsStore, useValue: { items: signal([DONE_JOB]) } },
+        { provide: TabletWork, useValue: { jobTemplates: signal([]), poll: () => {} } },
       ],
     });
     http = TestBed.inject(HttpTestingController);
