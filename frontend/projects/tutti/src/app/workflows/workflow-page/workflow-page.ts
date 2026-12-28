@@ -34,6 +34,7 @@ import { schedulesUrl, scheduleFailure } from '../../scheduling/schedule';
 import { ScheduleFields } from '../../scheduling/schedule-fields/schedule-fields';
 import { FactoryStore } from '../../core/factory-store';
 import { JobMetadataGenerator } from '../../core/job-metadata-generator';
+import { MODEL_TIER_OPTIONS, isModelTier, modelTierLabel, type ModelTier } from '../../core/model-tiers';
 import { ArtifactList } from '../../jobs/artifact-list/artifact-list';
 import { WorkflowConfirmation } from '../workflow-confirmation';
 import { UploadedWorkflow, WorkflowFiles } from '../workflow-files';
@@ -426,6 +427,7 @@ export class WorkflowPage {
   private openDefinition(definition: WorkflowDefinition): void {
     this.localOnly.set(!!definition.localOnly);
     this.requiredAgent.set(definition.requiredAgent);
+    this.modelTier.set(isModelTier(definition.modelTier) ? definition.modelTier : undefined);
     this.policy.set(definition.unattended);
     this.parameters.set(definition.parameters ?? []);
     this.cards.set(definition.cards);
@@ -509,6 +511,9 @@ export class WorkflowPage {
 
   protected readonly localOnly = signal(false);
   protected readonly requiredAgent = signal<'codex' | undefined>(undefined);
+  protected readonly modelTier = signal<ModelTier | undefined>(undefined);
+  protected readonly tierOptions = MODEL_TIER_OPTIONS;
+  protected readonly modelTierLabel = modelTierLabel;
   protected readonly policy = signal<WorkflowPolicy | undefined>(undefined);
   protected readonly preview = signal<{
     now: number;
@@ -542,6 +547,11 @@ export class WorkflowPage {
     this.requiredAgent.set(value === 'codex' ? 'codex' : undefined);
   }
 
+  protected chooseModelTier(value: string): void {
+    this.changed();
+    this.modelTier.set(isModelTier(value) ? value : undefined);
+  }
+
   protected async checkReadiness() {
     if (this.checking()) return;
     this.checking.set(true);
@@ -567,6 +577,7 @@ export class WorkflowPage {
             title: this.title() || 'Draft',
             localOnly: this.localOnly() || undefined,
             requiredAgent: this.requiredAgent(),
+            ...(this.modelTier() ? { modelTier: this.modelTier() } : {}),
           },
         ),
       );
@@ -1076,6 +1087,7 @@ export class WorkflowPage {
     const definition: WorkflowDefinition = {
       ...(this.localOnly() && { localOnly: true }),
       ...(this.requiredAgent() ? { requiredAgent: this.requiredAgent() } : {}),
+      ...(this.modelTier() ? { modelTier: this.modelTier() } : {}),
       ...(this.policy() && { unattended: this.policy() }),
       title: preserve ? this.title() : (generated?.title ?? this.title().trim()) || fallbackTitle,
       parameters: this.parameters().length ? this.parameters() : undefined,

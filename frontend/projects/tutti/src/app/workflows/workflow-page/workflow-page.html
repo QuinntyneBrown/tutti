@@ -162,6 +162,22 @@
               <option value="codex">Codex only</option>
             </select>
           </label>
+          <label
+            >Model tier
+            <select
+              #tier
+              aria-label="Model tier"
+              [disabled]="busy()"
+              [value]="modelTier() ?? ''"
+              (change)="chooseModelTier(tier.value)"
+            >
+              @for (opt of tierOptions; track opt.value) {
+                <option [value]="opt.value" [selected]="opt.value === (modelTier() ?? '')">
+                  {{ opt.label }}
+                </option>
+              }
+            </select>
+          </label>
           <tutti-switch
             label="This computer only"
             [checked]="localOnly()"
@@ -212,6 +228,11 @@
     }
     @if (run()?.definition?.localOnly) {
       <p class="workflow__before"><strong>This computer only</strong></p>
+    }
+    @if (run()?.definition?.modelTier; as tier) {
+      <p class="workflow__before">
+        Model tier: <strong>{{ modelTierLabel(tier) }}</strong>
+      </p>
     }
     @if (run()?.client; as client) {
       <p class="workflow__before">

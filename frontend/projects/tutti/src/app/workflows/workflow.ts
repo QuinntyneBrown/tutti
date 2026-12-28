@@ -1,4 +1,5 @@
 import type { JobStatus } from '../core/jobs-store';
+import type { ModelTier } from '../core/model-tiers';
 
 export interface WorkflowWizardSettings {
   order?: number;
@@ -183,6 +184,7 @@ export interface WorkflowDefinition {
   unattended?: WorkflowPolicy;
   localOnly?: boolean;
   requiredAgent?: 'codex';
+  modelTier?: ModelTier;
   parameters?: WorkflowParameter[];
   title: string;
   cards: WorkflowCard[];

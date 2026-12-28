@@ -59,6 +59,10 @@ The choices live in a signal, and the page writes them to the query string. Defa
 
 After **Clear filters** the search box has the focus. When a row is deleted or stopped its button is gone, so the tab's panel takes the focus.
 
+### Workflow default model tier (L2-313 AC4)
+
+In the Workflow editor (`WorkflowPage`), the readiness bar includes a **Model tier** selector (`Default`, `Frontier`, `Deep Work`, `Balanced`, `Fast`) beside **Required agent**. It initializes from loaded templates, uploaded `.workflow.json` files, or copied runs (**Use as draft**), and is included in `WorkflowDefinition.modelTier` (omitted when `Default`) for readiness checks, runs, schedules, wizard launches, template saves/updates, and downloads. Existing runs display the chosen workflow tier read-only above the graph.
+
 ### Limits
 
 The node returns the newest 100 runs. The footer says so, and search does not look beyond them.
@@ -74,6 +78,7 @@ The node returns the newest 100 runs. The footer says so, and search does not lo
 | `L2-295` | `L1-026` | The Workflows page opens on what needs the owner, what is running and what just finished. |
 | `L2-296` | `L1-026` | The owner finds or starts a workflow from the keyboard. |
 | `L2-100` | `L1-026` | Schedules of workflows are listed and stopped on the Schedules tab. |
+| `L2-313` | `L1-026` | AC4. Workflow editor exposes a workflow-level default **Model tier** selector across readiness checks, saves, runs, schedules, downloads, **Use as draft**, and run display. |
 
 ## Diagrams
 

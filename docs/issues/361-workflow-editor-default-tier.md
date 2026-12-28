@@ -1,6 +1,6 @@
 # 361 — Select a workflow's default model tier in the Workflow editor
 
-**Status:** Open · **Type:** Slice · **Journey:** J24 · **Effort:** 0.5 days
+**Status:** Completed · **Type:** Slice · **Journey:** J24 · **Effort:** 0.5 days
 
 ## Goal
 
@@ -10,7 +10,7 @@ When creating or editing a workflow, let the user select a workflow-wide default
 
 - [L2-090](../specs/L2.md#l2-090-visual-workflows) — Visual workflows
 - [L2-108](../specs/L2.md#l2-108-check-workflow-readiness-before-dispatch) — Check workflow readiness before dispatch
-- To be added (L2-313) — Select a model tier on a workflow and its steps
+- [L2-313](../specs/L2.md#l2-313-select-a-model-tier-on-a-workflow-and-its-steps) — Select a model tier on a workflow and its steps
 
 ## Design
 
@@ -22,14 +22,14 @@ When creating or editing a workflow, let the user select a workflow-wide default
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI)
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI — reuses confirmed Workflow readiness bar select beside Required agent)
+- [x] 4. HTML mocks match the design (UI)
+- [x] 5. Design system updated (UI — N/A: no new tokens or primitives required)
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 

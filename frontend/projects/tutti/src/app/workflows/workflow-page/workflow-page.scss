@@ -80,11 +80,15 @@
 @media (max-width: 36rem) {
   // Keep the selected card visible below the wrapped launch controls.
   .workflow__head,
-  .workflow__review {
+  .workflow__review,
+  .workflow__before {
     margin-bottom: var(--space-2);
   }
   .workflow__review {
     padding: var(--space-2);
+  }
+  .workflow__review .workflow__actions {
+    gap: var(--space-1) var(--space-2);
   }
   .workflow__bar {
     padding: var(--space-2);
