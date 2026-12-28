@@ -1,6 +1,6 @@
 # 349 — Define model tiers and built-in provider defaults
 
-**Status:** Open · **Type:** Slice · **Journey:** J05 · **Effort:** 0.5 days
+**Status:** Completed · **Type:** Slice · **Journey:** J05 · **Effort:** 0.5 days
 
 ## Goal
 
@@ -9,7 +9,7 @@ Define the four canonical model tiers (**Frontier**, **Deep Work**, **Balanced**
 ## Requirements
 
 - [L2-028](../specs/L2.md#l2-028-agent-profiles-and-cli-resolution) — Agent profiles and CLI resolution
-- To be added (L2-311) — Model tiers and provider defaults
+- [L2-311](../specs/L2.md#l2-311-model-tiers-and-provider-defaults) — Model tiers and provider defaults
 
 ## Design
 
@@ -19,14 +19,14 @@ Define the four canonical model tiers (**Frontier**, **Deep Work**, **Balanced**
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed — N/A, backend domain model and configuration only; no UI changes
-- [ ] 4. HTML mocks match the design — N/A, no UI changes
-- [ ] 5. Design system updated — N/A, no UI changes
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed — N/A, backend domain model and configuration only; no UI changes
+- [x] 4. HTML mocks match the design — N/A, no UI changes
+- [x] 5. Design system updated — N/A, no UI changes
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 

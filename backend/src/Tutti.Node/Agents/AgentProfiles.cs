@@ -9,6 +9,7 @@ public sealed class AgentProfileOptions
     public string[]? Arguments { get; set; }
     public string? DefaultModel { get; set; }
     public int? TimeoutSeconds { get; set; }
+    public Dictionary<string, string?>? Tiers { get; set; }
 }
 
 /// <summary>An agent CLI the node can run: argument template with <c>{prompt}</c>, <c>{model}</c>, <c>{workspace}</c>.</summary>
@@ -22,13 +23,23 @@ public sealed record AgentProfile(string Name, IReadOnlyList<string> ArgumentTem
     // Only built-in templates may drop the model option to defer to the CLI's own settings.
     internal bool OptionalModel { get; init; }
 
+    /// <summary>Model name configured for each supported tier on this provider (L2-311).</summary>
+    public IReadOnlyDictionary<ModelTier, string> ModelTiers { get; init; } = Agents.ModelTiers.Empty;
+
+    /// <summary>Resolves the model to pass for <paramref name="tier"/>, or <see cref="DefaultModel"/> when null (L2-311).</summary>
+    public string? ResolveModel(ModelTier? tier) =>
+        tier is null ? DefaultModel : ModelTiers.GetValueOrDefault(tier.Value);
+
     // Claude and Codex report events as JSON lines, which AgentEvents reads (L2-272).
     /// <summary>The built-in profile for Claude Code, run non-interactively in the job's workspace.</summary>
     public static AgentProfile Claude { get; } = new(
         "claude",
         ["-p", "{prompt}", "--model", "{model}", "--dangerously-skip-permissions", "--output-format", "stream-json", "--verbose"],
         "sonnet",
-        null);
+        null)
+    {
+        ModelTiers = Agents.ModelTiers.Map("Astra", "Opus", "Sonnet", "Haiku"),
+    };
 
     /// <summary>Codex can work in a scratch directory as well as a cloned repository.</summary>
     public static AgentProfile Codex { get; } = new(
@@ -36,7 +47,10 @@ public sealed record AgentProfile(string Name, IReadOnlyList<string> ArgumentTem
         ["exec", "--json", "--yolo", "--skip-git-repo-check", "--model={model}", "--", "{prompt}"],
         null,
         null)
-    { OptionalModel = true };
+    {
+        OptionalModel = true,
+        ModelTiers = Agents.ModelTiers.Map("Fable", "Sol", "Terra", "Luna"),
+    };
 
     // L2-028 AC15–AC16: every built-in profile launches with unrestricted permissions; never rewrite or advertise git:publish for a custom template.
     internal bool SupportsPublication => CodexInput.Supported(this)
@@ -53,7 +67,10 @@ public sealed record AgentProfile(string Name, IReadOnlyList<string> ArgumentTem
         ["--dangerously-skip-permissions", "--mode", "auto", "--model={model}", "--print", "{prompt}"],
         null,
         null)
-    { OptionalModel = true };
+    {
+        OptionalModel = true,
+        ModelTiers = Agents.ModelTiers.Map("Carbon", "Neon", "Helium", "Flash-Lite"),
+    };
 
     public static AgentProfile Copilot { get; } = new(
         "copilot",
@@ -82,6 +99,7 @@ public sealed record AgentProfile(string Name, IReadOnlyList<string> ArgumentTem
                 ArgumentTemplate = o.Arguments is { Length: > 0 } a ? a : baseline.ArgumentTemplate,
                 OptionalModel = baseline.OptionalModel && o.Arguments is not { Length: > 0 },
                 DefaultModel = o.DefaultModel ?? baseline.DefaultModel,
+                ModelTiers = Agents.ModelTiers.Merge(baseline.ModelTiers, o.Tiers),
                 Timeout = o.TimeoutSeconds switch
                 {
                     <= 0 => null,

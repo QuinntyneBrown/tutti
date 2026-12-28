@@ -22,7 +22,7 @@ When no tier is selected, jobs and workflows keep existing default-model behavio
 Every slice is scoped to **0.5 days** for one intermediate developer following the [definition of done](../definition-of-done.md).
 
 ### Foundation & provider configuration
-- [ ] [349 — Define model tiers and built-in provider defaults](349-model-tier-provider-defaults.md) — 0.5 days
+- [x] [349 — Define model tiers and built-in provider defaults](349-model-tier-provider-defaults.md) — 0.5 days
 - [ ] [350 — Persist per-provider model tiers in Node Settings API](350-node-settings-model-tiers-api.md) — 0.5 days (depends on 349)
 
 ### Jobs backend & scheduling

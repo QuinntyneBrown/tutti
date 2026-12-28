@@ -12,6 +12,7 @@ A node runs jobs by invoking a local agent CLI such as `claude` or `codex`. Befo
 ## Description
 
 - **`AgentProfile`** (`backend/src/Tutti.Node/Agents/AgentProfiles.cs`) — every built-in profile launches with unrestricted permissions, no timeout by default (`Timeout = null`), and never passes `--sandbox`, `--assisted-approval`, `--allow-tool=...` or `--permission-mode`:
+  - **Model tiers (`L2-311`)** — `ModelTier` defines four canonical tiers in order (`Frontier` / `frontier`, `DeepWork` / `deep-work`, `Balanced` / `balanced`, `Fast` / `fast`). Built-in profiles define defaults for `claude` (`Astra`, `Opus`, `Sonnet`, `Haiku`), `codex` (`Fable`, `Sol`, `Terra`, `Luna`), and `agy` (`Carbon`, `Neon`, `Helium`, `Flash-Lite`), while `copilot` and custom profiles start unmapped. `Tutti:Agents:<name>:Tiers:<slug>` overrides or clears (when blank) any tier without modifying `ArgumentTemplate`. `AgentProfile.ResolveModel(ModelTier?)` returns the tier's mapped model when a tier is specified or falls back to `DefaultModel` when `null`.
   - **Claude Code** runs `claude -p {prompt} --model {model} --dangerously-skip-permissions --output-format stream-json --verbose` with default model `sonnet`.
   - **Codex CLI** runs [non-interactively](https://developers.openai.com/codex/noninteractive/) as `codex exec --yolo --skip-git-repo-check [--model={model}] -- {prompt}`. The worker sets the working directory. The Git check is skipped because a job without a repository gets an empty directory. The separator keeps the prompt positional. The built-in template omits the model option when the owner leaves it blank so Codex uses its local default.
   - **[Antigravity](https://antigravity.google/docs/cli/headless/)** uses `agy --dangerously-skip-permissions --mode auto [--model={model}] --print {prompt}`.
@@ -122,6 +123,7 @@ Agents used to print only text, so nothing could tell a busy agent from a hung o
 | [`L2-263`](../../../../docs/specs/L2.md#l2-263-configurable-agent-run-timeout) | [`L1-008`](../../../../docs/specs/L1.md#l1-008-agent-execution-on-a-node) | Agent run timeouts are off by default (`null`) and configurable per agent (60-14,400 s) in Settings or startup configuration. |
 | [L2-271](../../../specs/L2.md#l2-271-usage-limits-and-sign-in) | [L1-032](../../../specs/L1.md#l1-032-unattended-workflows) | A limited or signed-out agent is suspended and its job goes back to the queue. |
 | [L2-272](../../../specs/L2.md#l2-272-what-the-agent-reports-while-it-works) | [L1-032](../../../specs/L1.md#l1-032-unattended-workflows) | Claude and Codex report session, activity, turns and usage; others are unavailable. |
+| [L2-311](../../../specs/L2.md#l2-311-model-tiers-and-provider-defaults) | [L1-008](../../../specs/L1.md#l1-008-agent-execution-on-a-node) | Define four ordered model tiers (`frontier`, `deep-work`, `balanced`, `fast`) with built-in provider defaults and configurable overrides per AI provider. |
 
 ## Diagrams
 

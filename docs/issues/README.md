@@ -433,7 +433,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 346 | [Switch and advertise the default provider](346-switch-provider.md) | Slice | Completed |
 | 347 | [Clear job history from Settings](347-clear-job-history.md) | Slice | Completed |
 | 348 | [Epic: Model tiers for jobs and workflows](348-epic-model-tiers.md) | Epic | Open |
-| 349 | [Define model tiers and built-in provider defaults](349-model-tier-provider-defaults.md) | Slice | Open |
+| 349 | [Define model tiers and built-in provider defaults](349-model-tier-provider-defaults.md) | Slice | Completed |
 | 350 | [Persist per-provider model tiers in Node Settings API](350-node-settings-model-tiers-api.md) | Slice | Open |
 | 351 | [Accept and store model tier on job drafts](351-job-draft-model-tier.md) | Slice | Open |
 | 352 | [Advertise supported model tiers and match eligible computers](352-model-tier-capabilities-and-eligibility.md) | Slice | Open |
