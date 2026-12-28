@@ -1,6 +1,6 @@
 # 358 — Configure each provider's model tiers in Settings
 
-**Status:** Open · **Type:** Slice · **Journey:** J05 · **Effort:** 0.5 days
+**Status:** Completed · **Type:** Slice · **Journey:** J05 · **Effort:** 0.5 days
 
 ## Goal
 
@@ -9,7 +9,7 @@ Let the owner view, customize, clear, and reset to defaults the **Frontier**, **
 ## Requirements
 
 - [L2-040](../specs/L2.md#l2-040-settings-drawer) — Settings drawer
-- To be added (L2-311) — Model tiers and provider defaults
+- [L2-311](../specs/L2.md#l2-311-model-tiers-and-provider-defaults) — Model tiers and provider defaults
 
 ## Design
 
@@ -22,14 +22,14 @@ Let the owner view, customize, clear, and reset to defaults the **Frontier**, **
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI)
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI — reuses confirmed `SettingsDrawer` `tutti-form-field`, mono `tutti-text-field`, and ghost `tutti-button` primitives)
+- [x] 4. HTML mocks match the design (UI)
+- [x] 5. Design system updated (UI)
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 

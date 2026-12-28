@@ -1,4 +1,6 @@
-/** One agent profile's editable settings (L2-040). */
+import type { ModelTierMap } from './model-tiers';
+
+/** One agent profile's editable settings (L2-040, L2-311). */
 export interface AgentSettings {
   name: string;
   defaultModel?: string | null;
@@ -6,6 +8,10 @@ export interface AgentSettings {
   /** Minutes without activity before a run is stopped and tried again (L2-273); 0 is off. */
   stallMinutes?: number;
   toolStallMinutes?: number;
+  /** Effective per-tier model overrides (L2-311). */
+  tiers?: Partial<ModelTierMap>;
+  /** Built-in/configured default model for each tier (read-only from GET /api/node/settings). */
+  defaultTiers?: Partial<ModelTierMap>;
 }
 
 /** GET/PUT /api/node/settings (L2-024, L2-040; issue 047). */

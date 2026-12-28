@@ -79,6 +79,37 @@
               <tutti-form-field label="Default model" [error]="agentError(agent.name, 'model')">
                 <tutti-text-field mono autocomplete="off" [readonly]="busy()" [value]="agent.model" (valueChange)="setAgent(agent.name, 'model', $event)" />
               </tutti-form-field>
+              <div class="model-tiers" role="group" [attr.aria-label]="agent.name + ' model tiers'">
+                <div class="model-tiers__head">
+                  <span class="model-tiers__title">Model tiers</span>
+                  @if (tiersModified(agent)) {
+                    <button
+                      tutti-button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      [disabled]="busy()"
+                      (click)="resetAgentTiers(agent.name)"
+                    >
+                      Reset to defaults
+                    </button>
+                  }
+                </div>
+                <div class="model-tiers__grid">
+                  @for (tier of modelTiers; track tier.slug) {
+                    <tutti-form-field [label]="tier.label" [error]="agentTierError(agent.name, tier.slug)">
+                      <tutti-text-field
+                        mono
+                        autocomplete="off"
+                        [maxlength]="128"
+                        [readonly]="busy()"
+                        [value]="agent.tiers[tier.slug]"
+                        (valueChange)="setAgentTier(agent.name, tier.slug, $event)"
+                      />
+                    </tutti-form-field>
+                  }
+                </div>
+              </div>
               <tutti-setting-row
                 title="Stop after a time limit"
                 [ariaLabel]="'Stop ' + agent.name + ' after a time limit'"

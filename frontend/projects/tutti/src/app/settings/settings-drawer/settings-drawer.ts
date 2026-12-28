@@ -46,15 +46,26 @@ import { JobMetadataGenerator } from '../../core/job-metadata-generator';
 import { clockTime, resumeTime } from '../../core/job-view';
 import { JobsStore } from '../../core/jobs-store';
 import { NodeInfoStore, type AgentStatus } from '../../core/node-info';
+import {
+  MODEL_TIERS,
+  emptyTierValues,
+  isModelTier,
+  tierValuesFrom,
+  type ModelTier,
+  type ModelTierMap,
+} from '../../core/model-tiers';
 import { settingsFieldOf, type NodeSettings, type SettingsField } from '../../core/node-settings';
 import { PeersStore } from '../../core/peers-store';
 import { AcceptJobsDialog } from '../accept-jobs-dialog/accept-jobs-dialog';
 import { LeaveFactoryDialog } from '../leave-factory-dialog/leave-factory-dialog';
 
-/** One agent's row: the probe result and its editable model and optional timeout (L2-263). */
+/** One agent's row: the probe result and its editable model, tiers and optional timeout (L2-263, L2-311). */
 interface AgentForm {
   name: string;
   model: string;
+  tiers: Record<ModelTier, string>;
+  savedTiers: Record<ModelTier, string>;
+  defaultTiers: Record<ModelTier, string>;
   timeoutEnabled: boolean;
   timeout: string;
   /** Restart after no activity (L2-273): the limits in minutes, and as they were loaded. */
@@ -67,7 +78,10 @@ interface AgentForm {
 
 type AgentField = 'model' | 'timeout' | 'stall' | 'toolStall';
 
-type AgentFieldErrors = Record<string, Partial<Record<AgentField, string>>>;
+type AgentFieldErrors = Record<string, Partial<Record<AgentField, string>> & { tiers?: Partial<Record<ModelTier, string>> }>;
+
+const MAX_MODEL_LENGTH = 128;
+const MODEL_LENGTH_ERROR = 'Must be text of at most 128 characters.';
 
 const DEFAULT_TIMEOUT_SECONDS = '1800';
 const MIN_TIMEOUT_SECONDS = 60;
@@ -140,6 +154,7 @@ export class SettingsDrawer {
   protected readonly install = inject(InstallStore);
 
   protected readonly slotOptions = [1, 2, 3, 4, 5, 6, 7, 8];
+  protected readonly modelTiers = MODEL_TIERS;
 
   private readonly metadata = inject(JobMetadataGenerator);
   protected readonly githubOwner = signal(this.repositories.owner());
@@ -260,6 +275,31 @@ export class SettingsDrawer {
     return this.agentErrors()[name]?.[key] ?? (key === 'model' || key === 'timeout' ? this.errors()[key] : null) ?? '';
   }
 
+  protected agentTierError(name: string, slug: ModelTier): string {
+    return this.agentErrors()[name]?.tiers?.[slug] ?? '';
+  }
+
+  protected setAgentTier(name: string, slug: ModelTier, value: string): void {
+    this.agents.update((rows) =>
+      rows.map((r) => (r.name === name ? { ...r, tiers: { ...r.tiers, [slug]: value } } : r)),
+    );
+  }
+
+  protected tiersModified(agent: AgentForm): boolean {
+    return MODEL_TIERS.some(({ slug }) => agent.tiers[slug].trim() !== agent.defaultTiers[slug].trim());
+  }
+
+  protected resetAgentTiers(name: string): void {
+    this.agents.update((rows) =>
+      rows.map((r) => (r.name === name ? { ...r, tiers: { ...r.defaultTiers } } : r)),
+    );
+    this.agentErrors.update((current) => {
+      if (!current[name]?.tiers) return current;
+      const { tiers: _, ...rest } = current[name];
+      return { ...current, [name]: rest };
+    });
+  }
+
   protected setStall(name: string, change: Partial<Pick<AgentForm, 'stallEnabled' | 'stall' | 'toolStall'>>): void {
     this.agents.update((rows) => rows.map((r) => (r.name === name ? { ...r, ...change } : r)));
     if (change.stallEnabled === false)
@@ -330,15 +370,35 @@ export class SettingsDrawer {
         ...(stall === a.savedStall ? {} : { stallMinutes: stall }),
         ...(toolStall === a.savedToolStall ? {} : { toolStallMinutes: toolStall }),
       };
+      let tiersChanged = false;
+      const tierPayload: Partial<ModelTierMap> = {};
+      for (const { slug } of MODEL_TIERS) {
+        const trimmed = a.tiers[slug].trim();
+        if (trimmed.length > MAX_MODEL_LENGTH) {
+          agentErrors[a.name] = {
+            ...agentErrors[a.name],
+            tiers: { ...agentErrors[a.name]?.tiers, [slug]: MODEL_LENGTH_ERROR },
+          };
+        }
+        if (trimmed !== a.savedTiers[slug].trim()) tiersChanged = true;
+        tierPayload[slug] = trimmed || null;
+      }
+      const tiers = tiersChanged ? { tiers: tierPayload } : {};
       if (!a.timeoutEnabled) {
-        return { name: a.name, defaultModel: a.model.trim() || null, timeoutSeconds: null, ...limits };
+        return { name: a.name, defaultModel: a.model.trim() || null, timeoutSeconds: null, ...limits, ...tiers };
       }
       const raw = a.timeout.trim();
       const parsed = /^\d+$/.test(raw) ? Number(raw) : NaN;
       if (!Number.isInteger(parsed) || parsed < MIN_TIMEOUT_SECONDS || parsed > MAX_TIMEOUT_SECONDS) {
         agentErrors[a.name] = { ...agentErrors[a.name], timeout: TIMEOUT_ERROR };
       }
-      return { name: a.name, defaultModel: a.model.trim() || null, timeoutSeconds: Number.isNaN(parsed) ? null : parsed, ...limits };
+      return {
+        name: a.name,
+        defaultModel: a.model.trim() || null,
+        timeoutSeconds: Number.isNaN(parsed) ? null : parsed,
+        ...limits,
+        ...tiers,
+      };
     });
     this.failed.set(null);
     this.errors.set(errors);
@@ -467,13 +527,20 @@ export class SettingsDrawer {
     this.stayAwakeAbove.set(this.power.stayAwakeAbove);
     this.agents.update((rows) =>
       mergeAgents(
-        settings.agents.map((a) => ({
-          name: a.name,
-          model: a.defaultModel ?? '',
-          timeoutEnabled: a.timeoutSeconds != null,
-          timeout: a.timeoutSeconds == null ? '' : String(a.timeoutSeconds),
-          ...stallForm(a.stallMinutes, a.toolStallMinutes),
-        })),
+        settings.agents.map((a) => {
+          const tiers = tierValuesFrom(a.tiers);
+          const defaultTiers = tierValuesFrom(a.defaultTiers);
+          return {
+            name: a.name,
+            model: a.defaultModel ?? '',
+            tiers,
+            savedTiers: { ...tiers },
+            defaultTiers,
+            timeoutEnabled: a.timeoutSeconds != null,
+            timeout: a.timeoutSeconds == null ? '' : String(a.timeoutSeconds),
+            ...stallForm(a.stallMinutes, a.toolStallMinutes),
+          };
+        }),
         this.node.node()?.agents ?? [],
         rows,
       ),
@@ -503,7 +570,19 @@ function stallForm(stall = DEFAULT_STALL, toolStall = DEFAULT_TOOL_STALL) {
 /** Agent rows for every configured and every probed agent, keeping edits already made. */
 function mergeAgents(rows: AgentForm[], probed: readonly AgentStatus[], previous: AgentForm[] = []): AgentForm[] {
   const out = [...rows];
-  for (const p of [...previous, ...probed.map((a) => ({ name: a.name, model: '', timeoutEnabled: false, timeout: '', ...stallForm() }))]) {
+  for (const p of [
+    ...previous,
+    ...probed.map((a) => ({
+      name: a.name,
+      model: '',
+      tiers: emptyTierValues(),
+      savedTiers: emptyTierValues(),
+      defaultTiers: emptyTierValues(),
+      timeoutEnabled: false,
+      timeout: '',
+      ...stallForm(),
+    })),
+  ]) {
     if (!out.some((r) => r.name === p.name)) out.push(p);
   }
   return out;
@@ -527,6 +606,15 @@ function serverErrors(
   if (raw && typeof raw === 'object') {
     for (const [key, messages] of Object.entries(raw as Record<string, string[]>)) {
       const text = Array.isArray(messages) ? messages.join(' ') : String(messages);
+      const tierIndexed = /^agents\[(\d+)\]\.tiers\.([a-z-]+)$/i.exec(key);
+      if (tierIndexed) {
+        const name = agentNames[Number(tierIndexed[1])];
+        const slug = tierIndexed[2].toLowerCase();
+        if (name && isModelTier(slug) && !agents[name]?.tiers?.[slug]) {
+          agents[name] = { ...agents[name], tiers: { ...agents[name]?.tiers, [slug]: text } };
+          continue;
+        }
+      }
       const indexed = /^agents\[(\d+)\]\.(defaultmodel|timeoutseconds|stallminutes|toolstallminutes)$/i.exec(key);
       if (indexed) {
         const name = agentNames[Number(indexed[1])];
