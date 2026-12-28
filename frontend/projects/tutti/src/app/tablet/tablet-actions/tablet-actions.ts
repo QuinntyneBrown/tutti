@@ -2,8 +2,9 @@ import { ChangeDetectionStrategy, Component, booleanAttribute, inject, input } f
 import { Router } from '@angular/router';
 import { FullScreenToggle, Icon, OpenDialogs } from '@tutti/components';
 import { TabletMode } from '../../core/tablet-mode';
+import { HostTerminal } from '../host-terminal';
 
-/** Screen controls shared by the five places and Across the room (L2-305, L2-306). */
+/** Screen controls shared by the five places and Across the room (L2-305 to L2-307). */
 @Component({
   selector: 'app-tablet-actions',
   imports: [FullScreenToggle, Icon],
@@ -20,6 +21,7 @@ import { TabletMode } from '../../core/tablet-mode';
 export class TabletActions {
   readonly bar = input(false, { transform: booleanAttribute });
   protected readonly mode = inject(TabletMode);
+  protected readonly terminal = inject(HostTerminal);
   protected readonly dialogOpen = inject(OpenDialogs).any;
   private readonly router = inject(Router);
 

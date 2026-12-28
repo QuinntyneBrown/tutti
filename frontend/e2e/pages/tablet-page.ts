@@ -38,6 +38,8 @@ export class TabletPage {
   /** Every write as "METHOD path", with its body. */
   readonly writes: { what: string; body: Record<string, unknown> | null }[] = [];
   accepting = true;
+  /** Settles when the node has opened the terminal. */
+  opening: Promise<void> = Promise.resolve();
   /** What the pages of tablet mode called that a paired tablet may not, in this test. */
   static readonly refused = new Set<string>();
 
@@ -50,6 +52,8 @@ export class TabletPage {
       // The owner's own pages, before and after tablet mode, call more.
       if (!new URL(page.url(), 'http://x').pathname.startsWith('/tablet')) return;
       const call = `${request.method()} ${new URL(request.url()).pathname}`;
+      // Only the owner on this computer opens a terminal (L2-307). A paired tablet has no button for it.
+      if (call === 'POST /api/node/terminal') return;
       if (call.includes(' /api/') && !ALLOWED.some((allowed) => allowed.test(call))) TabletPage.refused.add(call);
     });
     await stubApi(page, { jobs: this.jobs });
@@ -114,6 +118,7 @@ export class TabletPage {
   }
 
   private write(path: string, body: Record<string, unknown> | null, answer: (json: unknown, status?: number) => Promise<void>): Promise<void> {
+    if (path === '/node/terminal') return this.opening.then(() => answer(undefined, 204));
     if (path === '/node/settings') {
       this.accepting = body!['accepting'] === true;
       return answer({ accepting: this.accepting });
@@ -146,6 +151,22 @@ export class TabletPage {
     await this.page.goto('/tablet' + path);
     await expect(this.page.getByRole('heading', { level: 1 })).toBeVisible();
   }
+  /** Rotates or resizes the screen, and waits until the page has been laid out for it. */
+  async resize(width: number, height: number): Promise<void> {
+    await this.page.setViewportSize({ width, height });
+    await this.page.waitForFunction(
+      ([w, h]) => innerWidth === w && innerHeight === h && getComputedStyle(document.documentElement).fontSize === (w < 768 ? '18px' : { larger: '25px', largest: '29px' }[document.documentElement.dataset['textSize']!] ?? '22px'),
+      [width, height],
+    );
+    // Each part of the page follows the new size in its own time. Measure once nothing moves any more.
+    let before = '';
+    await expect.poll(async () => {
+      const now = await this.page.evaluate(() => JSON.stringify([...document.querySelectorAll('button, a, main')].map((el) => el.getBoundingClientRect())));
+      const settled = now === before;
+      before = now;
+      return settled;
+    }, { intervals: [150] }).toBe(true);
+  }
   place(name: string): Locator {
     return this.page.getByRole('navigation', { name: 'Tablet mode' }).getByRole('link', { name: new RegExp('^' + name) });
   }
@@ -169,6 +190,9 @@ export class TabletPage {
   }
   get desktop(): Locator {
     return this.page.getByRole('button', { name: 'Desktop mode', exact: true });
+  }
+  get terminal(): Locator {
+    return this.page.getByRole('button', { name: 'Open terminal', exact: true });
   }
   sent(what: string): Record<string, unknown>[] {
     return this.writes.filter((w) => w.what === what).map((w) => w.body ?? {});

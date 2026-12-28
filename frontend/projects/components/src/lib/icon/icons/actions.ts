@@ -27,4 +27,6 @@ export const ACTIONS_ICONS = {
   // Tablet mode and computers.
   tablet: [{ rect: [4, 2, 16, 20, 2] }, { path: 'M12 18h.01' }],
   monitor: [{ rect: [2, 3, 20, 14, 2] }, { path: 'M8 21h8' }, { path: 'M12 17v4' }],
+  // Open a terminal (MP Tablet mode).
+  'square-terminal': [{ path: 'm7 11 2-2-2-2' }, { path: 'M11 13h4' }, { rect: [3, 3, 18, 18, 2] }],
 } satisfies Record<string, readonly IconShape[]>;

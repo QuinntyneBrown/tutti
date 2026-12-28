@@ -984,6 +984,7 @@
         "L2-265",
         "L2-305",
         "L2-306",
+        "L2-307",
         "L2-056"
       ]
     },
@@ -1120,6 +1121,8 @@
         "full-screen",
         "full-screen-unavailable",
         "full-screen-refused",
+        "terminal-opening",
+        "terminal-failed",
         "jobs",
         "jobs-empty",
         "job",
@@ -1163,6 +1166,7 @@
         "L2-304",
         "L2-305",
         "L2-306",
+        "L2-307",
         "L2-055",
         "L2-056"
       ]

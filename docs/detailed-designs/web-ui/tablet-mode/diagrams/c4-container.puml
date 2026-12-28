@@ -10,6 +10,6 @@ System_Boundary(tutti, "Tutti") {
 }
 Rel(owner, app, "Touches")
 Rel(app, lib, "Renders with")
-Rel(app, node, "The endpoints of the standard view", "HTTPS/JSON, events")
+Rel(app, node, "The endpoints of the standard view, and one that opens a terminal", "HTTPS/JSON, events")
 SHOW_LEGEND()
 @enduml

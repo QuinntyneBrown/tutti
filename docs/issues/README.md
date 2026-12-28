@@ -427,3 +427,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 340 | [Keep Full screen in reach throughout tablet mode](340-tablet-full-screen.md) | Slice | Completed |
 | 341 | [Return to desktop mode from any tablet page](341-tablet-desktop-mode.md) | Slice | Completed |
 | 342 | [Keep tablet screen controls clear of notifications](342-tablet-notifications.md) | Slice | Completed |
+| 343 | [Open a terminal from any tablet page](343-tablet-terminal.md) | Slice | Completed |

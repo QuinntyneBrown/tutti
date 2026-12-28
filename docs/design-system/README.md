@@ -78,7 +78,7 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 | [Sync pill](components/sync-pill.html) | Multicast group and how many peers are in sync | in sync, looking, isolated | live pulse |
 | [Status tabs](components/status-tabs.html) | All · Blocked · Queued · Running · Done with counts | with counts, loading | hover, focus, selected |
 | [Sidebar navigation](components/sidebar-navigation.html) | Vertical navigation for docs and tools | grouped, icons | hover, focus, current |
-| [Tablet layout](components/touch-layout.html) | Five places, Full screen and a Desktop button on the host | side left, side right | press, focus, current, count |
+| [Tablet layout](components/touch-layout.html) | Five places, Full screen, and Desktop and Terminal buttons on the host | side left, side right | press, focus, current, count |
 | [Touch card](components/touch-card.html) | A card that is one large target | link, button, fact; attention | press, focus |
 | [Touch count](components/touch-count.html) | A number to read at a glance and tap | default, bad | press, focus |
 | [Dictate](components/dictate.html) | Speak instead of typing | — | idle, listening, problem, unsupported |
@@ -247,3 +247,4 @@ Run on 2026-12-19:
 - 2026-12-27 · [340](../issues/340-tablet-full-screen.md) gives the full screen toggle a touch variant in tablet navigation, dialogs and Across the room. The existing tablet sizes and surface colours apply.
 - 2026-12-27 · [341](../issues/341-tablet-desktop-mode.md) adds a labelled Desktop button beside Full screen on the host computer, including Across the room. The two actions share a row above the places on narrow screens.
 - 2026-12-27 · [342](../issues/342-tablet-notifications.md) keeps tablet controls reachable above or below a scrollable [notification stack](components/toast.html).
+- 2026-12-27 · [343](../issues/343-tablet-terminal.md) adds a labelled Terminal button and the `square-terminal` icon to the host's tablet controls. The three controls take two rows in the side bar and a row of their own at the bottom.

@@ -175,6 +175,11 @@ public interface IProcessEnvironment
 {
     bool IsWindows { get; }
 
+    bool IsMacOS { get; }
+
+    /// <summary>Whether a window that this process opens can be seen (L2-307). False for a Windows task that started before sign-in.</summary>
+    bool HasDesktop { get; }
+
     string? Get(string name);
 
     IReadOnlyDictionary<string, string> All();

@@ -70,6 +70,11 @@ TabletPlaces *-- TabletActions
 TabletGlance *-- TabletActions
 TabletActions *-- FullScreenToggle
 TabletActions ..> TabletMode
+class HostTerminal {
+  +opening: Signal<boolean>
+  +open()
+}
+TabletActions ..> HostTerminal
 TabletMode ..> FullScreenService
 class TabletNow
 class TabletJobs

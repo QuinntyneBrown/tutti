@@ -65,6 +65,7 @@ test('a paired tablet has tablet mode and nothing else', async ({ page }) => {
   await expect(page).toHaveURL(/\/tablet\/jobs\/j1$/);
   await expect(ui.fullScreen).toBeVisible();
   await expect(ui.desktop).toHaveCount(0);
+  await expect(ui.terminal).toHaveCount(0);
   await ui.fullScreen.tap();
   await expect(ui.fullScreen).toHaveAttribute('aria-pressed', 'true');
   await ui.fullScreen.tap();
@@ -73,11 +74,13 @@ test('a paired tablet has tablet mode and nothing else', async ({ page }) => {
   await expect(page.getByRole('main')).toContainText('Paired with Ada\'s MacBook Pro. Remove this tablet there: Settings, Network.');
   await expect(ui.link('Standard view')).toHaveCount(0);
   await expect(ui.desktop).toHaveCount(0);
+  await expect(ui.terminal).toHaveCount(0);
   await expect.poll(() => ui.small()).toEqual([]);
   await ui.link('Across the room').tap();
   await expect(page).toHaveURL(/\/tablet\/glance$/);
   await expect(ui.fullScreen).toBeVisible();
   await expect(ui.desktop).toHaveCount(0);
+  await expect(ui.terminal).toHaveCount(0);
 });
 
 // L2-306 AC5, L2-305 AC4
@@ -89,6 +92,7 @@ test('a paired tablet without full screen uses the entire bar for the five place
   await ui.open();
   await expect(ui.fullScreen).toHaveCount(0);
   await expect(ui.desktop).toHaveCount(0);
+  await expect(ui.terminal).toHaveCount(0);
   const first = (await ui.place('Now').boundingBox())!;
   const last = (await ui.place('Setup').boundingBox())!;
   expect(first.x).toBeLessThan(10);

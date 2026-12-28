@@ -1,8 +1,18 @@
 @if (!dialogOpen()) {
   <tutti-full-screen-toggle />
   @if (mode.canLeave) {
-    <button class="tablet-actions__desktop" type="button" aria-label="Desktop mode" title="Return to desktop mode" (click)="desktop()">
+    <button class="tablet-actions__button" type="button" aria-label="Desktop mode" title="Return to desktop mode" (click)="desktop()">
       <tutti-icon class="tablet-actions__icon" name="monitor" />Desktop
+    </button>
+    <button
+      class="tablet-actions__button tablet-actions__button--terminal"
+      type="button"
+      aria-label="Open terminal"
+      title="Open a terminal for Claude on this computer"
+      [attr.aria-disabled]="terminal.opening() || null"
+      (click)="terminal.open()"
+    >
+      <tutti-icon class="tablet-actions__icon" name="square-terminal" />Terminal
     </button>
   }
 }

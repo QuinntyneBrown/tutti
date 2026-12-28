@@ -73,7 +73,7 @@ test('the two actions stay in reach after scrolling and rotating with the larges
   await ui.option('Largest').tap();
   await ui.option('Right').tap();
   for (const [width, height] of [[844, 390], [768, 1024], [320, 640]]) {
-    await page.setViewportSize({ width, height });
+    await ui.resize(width, height);
     await ui.place('Setup').scrollIntoViewIfNeeded();
     await page.getByRole('main').evaluate((el) => el.scrollTo(0, el.scrollHeight));
     await expect(ui.desktop).toBeInViewport({ ratio: 1 });

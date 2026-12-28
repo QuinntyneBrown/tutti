@@ -154,6 +154,10 @@ public sealed class SystemEnvironment : IProcessEnvironment
 {
     public bool IsWindows => OperatingSystem.IsWindows();
 
+    public bool IsMacOS => OperatingSystem.IsMacOS();
+
+    public bool HasDesktop => Environment.UserInteractive;
+
     public string? Get(string name) => Environment.GetEnvironmentVariable(name);
 
     public IReadOnlyDictionary<string, string> All() =>

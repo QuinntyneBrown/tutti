@@ -74,6 +74,17 @@ public static class NodeEndpoints
         // L2-279: "Update now" stops the wait for running jobs; they are requeued as on any stop.
         api.MapPost("/node/update/now", (Updates.UpdateWatch update) => update.InstallNow() ? Results.Accepted() : Results.NoContent());
 
+        // L2-307: a terminal on this computer. The body is ignored, and a paired tablet never gets here (TabletRoutes).
+        api.MapGroup("/node/terminal").RequireOwner().MapPost("", async (Hosting.HostTerminal terminal, CancellationToken ct) =>
+            await terminal.OpenAsync(ct) switch
+            {
+                Hosting.TerminalOpening.Opened => Results.NoContent(),
+                Hosting.TerminalOpening.NoDesktop => Results.Problem(statusCode: StatusCodes.Status409Conflict, title: "Couldn't open a terminal",
+                    detail: "Tutti has no macOS or Windows desktop to show it on. Sign in on this computer and start Tutti again."),
+                _ => Results.Problem(statusCode: StatusCodes.Status502BadGateway, title: "Couldn't open a terminal",
+                    detail: "This computer didn't open it. Try again, or open one yourself."),
+            });
+
         // L2-040 AC4: "Check again" re-runs the agent probe.
         api.MapPost("/node/agents/probe", async (AgentRegistry agents, CancellationToken ct) => Results.Ok(await agents.ProbeAllAsync(ct)));
 

@@ -4,7 +4,7 @@
 
 *Tablet mode* at `/tablet` is a second layout of the app for touch at arm’s length: a screen on a treadmill or a tablet on an exercise bike. It has large text, large buttons and one task on each page. The jobs, workflows and rules are those of the standard view ([epic 324](../../../issues/324-epic-tablet-mode.md)).
 
-The owner can enter and leave full screen from any tablet page ([issue 340](../../../issues/340-tablet-full-screen.md)). On the host, **Desktop** returns to Jobs in one tap ([issue 341](../../../issues/341-tablet-desktop-mode.md)). A tablet on the home network is [paired](../../home-network/pair-a-tablet/README.md) first.
+The owner can enter and leave full screen from any tablet page ([issue 340](../../../issues/340-tablet-full-screen.md)). On the host, **Desktop** returns to Jobs in one tap ([issue 341](../../../issues/341-tablet-desktop-mode.md)) and **Terminal** opens a terminal ready to start Claude ([issue 343](../../../issues/343-tablet-terminal.md)). A tablet on the home network is [paired](../../home-network/pair-a-tablet/README.md) first.
 
 ## Description
 
@@ -12,8 +12,9 @@ App parts live in `frontend/projects/tutti/src/app/tablet/`. They load only when
 
 - `tablet-shell/` (`TabletShell`) is around every tablet page. It turns the mode on and off, starts the reading of workflows, and keeps links to jobs and runs in tablet mode.
 - `tablet-places/` puts the five places beside the page. It uses `tutti-touch-layout` from the library.
-- `tablet-actions/` (`TabletActions`) shows Full screen and, on the host, Desktop. Both the navigation and Across the room use it.
+- `tablet-actions/` (`TabletActions`) shows Full screen and, on the host, Desktop and Terminal. Both the navigation and Across the room use it.
 - `tablet-now/`, `tablet-jobs/`, `tablet-job/`, `tablet-new-job/`, `tablet-workflows/`, `tablet-run/` and `tablet-setup/` are the pages. `tablet-glance/` is the view for across the room, without the places.
+- `HostTerminal` in `host-terminal.ts` asks the node for a terminal, one at a time.
 - `TabletMode` in `core/` remembers the choices of this device, sets the size and keeps the screen on.
 - `TabletWork` counts and lists what goes on. `TabletDraft` keeps the text of a new job. `ReadAloud` speaks a result.
 - `tablet-view.ts` and `run-steps.ts` hold the pure rules: icons, lines under titles, repository tiles, text for the ear and the order of steps. They have unit tests.
@@ -64,15 +65,34 @@ The screen stays on with the Wake Lock API. The browser lets go of it when the p
 
 A series of notifications can cover the controls on a short tablet with large text ([issue 342](../../../issues/342-tablet-notifications.md), L2-305 AC6). `ToastRegion` limits the stack to half the dynamic viewport height less the edge spacing. Each card keeps its own height. Overflow scrolls within the stack, so the owner can reach every Dismiss button and a swipe there does not move the page.
 
-The stack sits above the bottom bar, including both rows on a narrow host. With a side bar, an open dialog or Across the room it sits at the lower edge, away from the controls at the top. Below 640 px a dialog puts the controls under its heading. The stack leaves the heading up to 25% of the viewport height, plus one row of controls and the spacing around them. A rotation recalculates both the available space and the position through CSS. The [notification timers and actions](../job-toasts/README.md) stay with `ToastService` (L2-265). The desktop stack is unchanged.
+The stack sits above the bottom bar, including both rows on the host. With a side bar, an open dialog or Across the room it sits at the lower edge, away from the controls at the top. In a side bar the host's controls take two rows, so on a short screen the stack also leaves those rows free. Below 640 px a dialog puts the controls under its heading. The stack leaves the heading up to 25% of the viewport height, plus one row of controls and the spacing around them. A rotation recalculates both the available space and the position through CSS. The [notification timers and actions](../job-toasts/README.md) stay with `ToastService` (L2-265). The desktop stack is unchanged.
 
 ### Return to desktop mode
 
-`TabletMode.canLeave` checks `THIS_DEVICE` for the owner on this computer. `TabletActions` provides a native button with a monitor icon, the label **Desktop** and the accessible name **Desktop mode**. `TabletPlaces` projects it and Full screen as one group, separate from the five navigation links. In portrait the controls go at the preferred end. Below 576 px on the host the actions have their own row above the links. Across the room keeps both controls next to the clock and outside the link to Now.
+`TabletMode.canLeave` checks `THIS_DEVICE` for the owner on this computer. `TabletActions` provides a native button with a monitor icon, the label **Desktop** and the accessible name **Desktop mode**. `TabletPlaces` projects it and Full screen as one group, separate from the five navigation links. In portrait, and below 576 px, the host's actions have their own row above the links, with Full screen at the preferred end. Across the room keeps both controls next to the clock and outside the link to Now.
 
 The button calls `TabletMode.leave()`, then routes to `/jobs`. The **Standard view** link in Setup calls the same method and follows its router link. The method saves only the change to `on`, keeps the other preferences and asks the browser to leave full screen. Routing proceeds even if full screen has already ended. Destroying `TabletShell` stops polling and turns off the tablet sizes and wake lock. The in-memory `TabletDraft` survives the navigation. No API for starting or changing work is involved.
 
 A paired browser gets neither return control. Its route table, server permissions and pairing cookie stay the same. A browser without full screen support still gets Desktop on the host.
+
+### Open a terminal
+
+A page can't start a program, so **Terminal** calls `POST /api/node/terminal` and the node opens the window (L2-307). `TabletActions` draws the button under the same condition as Desktop: the owner on this computer, and no open dialog. `HostTerminal` ignores a second tap until the node has answered. The button uses `aria-disabled` meanwhile, so it keeps the keyboard focus. The window itself is the confirmation. A failure shows one warning, which the next try replaces.
+
+The route belongs to the owner. `RequireOwner` refuses client tokens, the CSRF check refuses other pages, and `TabletRoutes` doesn't list the route, so a paired tablet gets `403`. The node ignores the body. The program, the script and the typed command are constants in `Hosting/HostTerminal.cs`, so no request can choose what is typed.
+
+The command is `claude --dangerously-skip-permissions`. It is typed and waits for Enter.
+
+| | macOS | Windows |
+|---|---|---|
+| Opens | `open -a Terminal terminal/Tutti.command` | `explorer.exe terminal\Tutti.cmd` |
+| Types with | `TIOCSTI`, which puts characters in the terminal's input, then starts the owner's shell | `type.ps1`, which writes keys to the console's input, then starts `cmd` |
+| Folder | `$HOME` | `%USERPROFILE%` |
+| Can't type | Shows the command to type | Shows the command to type |
+
+The scripts are in the `terminal` folder of the node's data and are written only when their text differs. `open` and Explorer start the window outside the node's process tree. On Windows that takes it out of the tray's job object, which would otherwise close the window when the tray stops. AppleScript could type into Terminal too, but macOS asks for permission to control another app, and a background service can miss that question.
+
+`IProcessEnvironment.HasDesktop` is false for a Windows task that started before sign-in, whose windows nobody can see. The route then answers `409`, as on Linux. A program that fails to start answers `502`. Explorer answers 1 also when it worked, so its exit code is not read.
 
 ### Limits
 
@@ -80,7 +100,7 @@ A paired browser gets neither return control. Its route table, server permission
 - Editing workflows, schedules, priorities, dependencies, factories and clients stay in the standard view.
 - The voices that read aloud, and speech input, are those of the browser. Buttons that it can’t offer are not drawn.
 
-**Testing.** `e2e/tablet-desktop.spec.ts` covers the return, saved choices, a draft, wake lock cleanup and keyboard access. `e2e/pair-tablet.spec.ts` checks that the paired route boundary still holds. `e2e/tablet-mode.spec.ts` covers the mode, Now, Setup and Across the room. It measures every target and text at 768, 1280 and 1920 px, and runs axe from 320 px in both themes. `e2e/tablet-work.spec.ts` covers jobs, new jobs and workflows by touch alone, with a fake microphone and voice. `tablet-mode.spec.ts`, `tablet-view.spec.ts` and `run-steps.spec.ts` cover the rules.
+**Testing.** `OpenTerminalTests` covers the route with a fake process runner on both systems, and `e2e/tablet-terminal.spec.ts` the button, its sizes and the warning. `e2e/tablet-desktop.spec.ts` covers the return, saved choices, a draft, wake lock cleanup and keyboard access. `e2e/pair-tablet.spec.ts` checks that the paired route boundary still holds. `e2e/tablet-mode.spec.ts` covers the mode, Now, Setup and Across the room. It measures every target and text at 768, 1280 and 1920 px, and runs axe from 320 px in both themes. `e2e/tablet-work.spec.ts` covers jobs, new jobs and workflows by touch alone, with a fake microphone and voice. `tablet-mode.spec.ts`, `tablet-view.spec.ts` and `run-steps.spec.ts` cover the rules.
 
 ## Requirements
 
@@ -95,6 +115,7 @@ A paired browser gets neither return control. Its route table, server permission
 | `L2-303` | `L1-033` | Across the room shows three numbers and one line to read from a distance. |
 | `L2-305` | `L1-033` | In tablet mode the owner shall always be able to enter and leave full screen in one tap where the browser allows it. This works on this computer and on a paired tablet (L2-304). |
 | `L2-306` | `L1-033` | On the computer running Tutti the owner shall be able to switch back to the desktop in one tap from any tablet page. Paired tablets retain tablet mode only (L2-304). |
+| `L2-307` | `L1-033`, `L1-023` | On the computer running Tutti the owner shall be able to open a terminal in one tap from any tablet page, with the command that starts Claude already typed. |
 
 ## Diagrams
 
@@ -102,7 +123,7 @@ The context view shows who uses tablet mode, and where.
 
 ![C4 context view of tablet mode](diagrams/c4-context.png)
 
-The container view shows that it uses endpoints that already exist.
+The container view shows the endpoints it uses. Only the one for a terminal is its own.
 
 ![C4 container view of tablet mode](diagrams/c4-container.png)
 
@@ -129,3 +150,7 @@ The button follows the browser through navigation and dialogs. When notification
 The return to Jobs keeps the other tablet preferences and releases the screen.
 
 ![Leaving tablet mode for the desktop](diagrams/sequence-desktop.png)
+
+The node opens the terminal, and the owner presses Enter.
+
+![Opening a terminal from tablet mode](diagrams/sequence-terminal.png)

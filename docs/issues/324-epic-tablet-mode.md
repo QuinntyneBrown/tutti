@@ -1,6 +1,6 @@
 # 324 — Epic: Tablet mode
 
-**Status:** Completed · **Type:** Epic · **Journey:** J28 · **Effort:** 19 days
+**Status:** Completed · **Type:** Epic · **Journey:** J28 · **Effort:** 20 days
 
 ## Goal
 
@@ -18,6 +18,7 @@ The owner uses Tutti by touch alone while walking on a treadmill or riding a bik
 - [x] [340 — Keep Full screen in reach throughout tablet mode](340-tablet-full-screen.md) — 1 day
 - [x] [341 — Return to desktop mode from any tablet page](341-tablet-desktop-mode.md) — 1 day
 - [x] [342 — Keep tablet screen controls clear of notifications](342-tablet-notifications.md) — 1 day
+- [x] [343 — Open a terminal from any tablet page](343-tablet-terminal.md) — 1 day
 
 ## Done when
 

@@ -118,7 +118,7 @@
   text-align: center;
 }
 
-@media (max-width: 35.999rem) {
+@media (orientation: portrait), (max-width: 35.999rem) {
   .touch-layout__places {
     flex-wrap: wrap;
   }

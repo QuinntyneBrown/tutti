@@ -163,6 +163,8 @@ public sealed class FakeNetworkInterfaces : INetworkInterfaces
 public sealed class FakeEnvironment : IProcessEnvironment
 {
     public bool IsWindows { get; set; } = OperatingSystem.IsWindows();
+    public bool IsMacOS { get; set; } = OperatingSystem.IsMacOS();
+    public bool HasDesktop { get; set; } = true;
     public ConcurrentDictionary<string, string> Variables { get; } = new(StringComparer.OrdinalIgnoreCase);
 
     public string? Get(string name) => Variables.TryGetValue(name, out var v) ? v : null;

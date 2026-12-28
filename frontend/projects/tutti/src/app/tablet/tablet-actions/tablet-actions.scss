@@ -17,17 +17,42 @@
 }
 
 :host(.tablet-actions--bar.tablet-actions--host) {
+  // The side bar keeps its width: Terminal has a row of its own under the other two.
   @media (orientation: landscape) and (min-width: 36rem) {
+    display: grid;
+    grid-template-columns: auto 1fr;
     min-inline-size: calc(8rem - var(--border-width-hairline));
+
+    .tablet-actions__button--terminal {
+      grid-column: 1 / -1;
+    }
   }
 
-  @media (max-width: 35.999rem) {
+  // At the bottom the three controls have a row of their own above the five places.
+  @media (orientation: portrait), (max-width: 35.999rem) {
     flex-basis: 100%;
-    justify-content: space-between;
+
+    .tablet-actions__button {
+      flex: 1 1 auto;
+    }
   }
 }
 
-.tablet-actions__desktop {
+:host(.tablet-actions--bar.tablet-actions--host.tablet-actions--right) {
+  @media (orientation: landscape) and (min-width: 36rem) {
+    grid-template-columns: 1fr auto;
+
+    tutti-full-screen-toggle {
+      order: 1;
+    }
+
+    .tablet-actions__button--terminal {
+      order: 2;
+    }
+  }
+}
+
+.tablet-actions__button {
   display: flex;
   flex: none;
   flex-direction: column;
@@ -56,6 +81,12 @@
 
   &:focus-visible {
     outline-offset: calc(-1 * var(--focus-ring-width));
+  }
+
+  &[aria-disabled='true'] {
+    opacity: 0.5;
+    transform: none;
+    cursor: default;
   }
 }
 

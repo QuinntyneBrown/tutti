@@ -114,6 +114,7 @@ public static class NodeApp
         // L2-028: agent profiles; ADR-0002: every child process goes through IProcessRunner.
         builder.Services.AddSingleton<IProcessRunner, ProcessRunner>();
         builder.Services.AddSingleton<IProcessEnvironment, SystemEnvironment>();
+        builder.Services.AddSingleton<HostTerminal>(); // L2-307
         builder.Services.AddSingleton<AgentResolver>();
         builder.Services.AddSingleton<AgentRegistry>();
         builder.Services.AddSingleton<Verification>();

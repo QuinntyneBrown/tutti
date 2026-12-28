@@ -35,10 +35,17 @@
     }
   }
 
-  // On a narrow host the two screen controls have their own row above the five places.
+  // On the host the three controls have their own row above the five places.
   :host-context([data-density='tablet']:has(.tablet-actions--bar.tablet-actions--host)) & {
-    @media (max-width: 35.999rem) {
+    @media (orientation: portrait), (max-width: 35.999rem) {
       inset-block-end: calc(2 * var(--control-height-md) + var(--space-6));
+    }
+  }
+
+  // In a side bar the host's three controls take two rows at the top.
+  :host-context([data-density='tablet']:has(.tablet-actions--bar.tablet-actions--host)) & {
+    @media (orientation: landscape) and (min-width: 36rem) {
+      max-block-size: min(50dvh - var(--space-3), 100dvh - 2 * var(--control-height-md) - var(--space-8));
     }
   }
 

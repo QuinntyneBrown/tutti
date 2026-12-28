@@ -1,0 +1,46 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title Open a terminal from tablet mode (L2-307)
+actor Owner
+box "Frontend" #E0F2FE
+  participant TabletActions as Actions
+  participant "HostTerminal\n(app)" as App
+end box
+box "Node" #ECFDF3
+  participant "Owner route" as Route
+  participant "HostTerminal\n(node)" as Host
+end box
+participant "macOS or Windows" as System
+participant "Terminal or\nCommand Prompt" as Window
+Owner -> Actions: tap, Enter or Space (AC2)
+Actions -> App: open()
+App -> App: opening = true, a second tap does nothing
+App -> Route: POST /api/node/terminal
+alt paired tablet, client token or no CSRF token
+  Route --> App: 403 (AC5)
+else owner on this computer
+  Route -> Host: OpenAsync()
+  alt no desktop, or another system
+    Host --> App: 409 (AC4)
+  else
+    Host -> Host: write the script if it differs
+    Host -> System: open -a Terminal, or explorer.exe
+    alt it did not start
+      Host --> App: 502 (AC4)
+    else
+      Host --> App: 204
+      System -> Window: run the script
+      Window -> Window: type the claude command, start the shell (AC3)
+      Owner -> Window: Enter starts Claude
+    end
+  end
+end
+App -> App: opening = false
+opt not 204
+  App --> Owner: one warning, try again
+end
+@enduml
