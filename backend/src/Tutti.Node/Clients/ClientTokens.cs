@@ -19,9 +19,11 @@ public sealed record ClientToken(
     DateTimeOffset? LastUsedAt,
     DateTimeOffset? RevokedAt,
     IReadOnlyList<string> AllowedOrigins,
-    IReadOnlyList<Guid> Workflows)
+    IReadOnlyList<Guid> Workflows,
+    IReadOnlyList<Guid>? JobTemplates = null)
 {
     public bool Revoked => RevokedAt is not null;
+    public IReadOnlyList<Guid> AllowedJobTemplates => JobTemplates ?? [];
 }
 
 /// <summary>The outcome of creating a token: the token and its secret, shown once, or why it was refused.</summary>
@@ -107,7 +109,7 @@ public sealed class ClientTokenStore(NodeDatabase database, TimeProvider time)
     /// Makes a token for a client called <paramref name="name"/> (already normalized). Refused when an active token has the
     /// same name, ignoring case, or when this computer already has <see cref="MaxActive"/> active tokens.
     /// </summary>
-    public CreatedClientToken Create(string name, IReadOnlyList<string>? origins = null, IReadOnlyList<Guid>? workflows = null)
+    public CreatedClientToken Create(string name, IReadOnlyList<string>? origins = null, IReadOnlyList<Guid>? workflows = null, IReadOnlyList<Guid>? jobTemplates = null)
     {
         lock (_gate)
         {
@@ -117,15 +119,16 @@ public sealed class ClientTokenStore(NodeDatabase database, TimeProvider time)
             if (active.Count >= MaxActive) return new(null, null, ClientTokenRefusal.Limit);
 
             var secret = NewSecret();
-            var token = new ClientToken(Guid.NewGuid(), name, secret.Substring(Scheme.Length, PrefixLength), time.GetUtcNow(), null, null, origins ?? [], workflows ?? []);
+            var token = new ClientToken(Guid.NewGuid(), name, secret.Substring(Scheme.Length, PrefixLength), time.GetUtcNow(), null, null, origins ?? [], workflows ?? [], jobTemplates ?? []);
             using var connection = database.Open();
             using var command = connection.CreateCommand();
             command.CommandText = """
-                INSERT INTO client_tokens (id, name, hash, prefix, created_at, allowed_origins, workflows)
-                VALUES ($id, $name, $hash, $prefix, $created, $origins, $workflows)
+                INSERT INTO client_tokens (id, name, hash, prefix, created_at, allowed_origins, workflows, job_templates)
+                VALUES ($id, $name, $hash, $prefix, $created, $origins, $workflows, $jobTemplates)
                 """;
             command.Parameters.AddWithValue("$origins", JsonSerializer.Serialize(token.AllowedOrigins));
             command.Parameters.AddWithValue("$workflows", JsonSerializer.Serialize(token.Workflows));
+            command.Parameters.AddWithValue("$jobTemplates", JsonSerializer.Serialize(token.AllowedJobTemplates));
             command.Parameters.AddWithValue("$id", token.Id.ToString());
             command.Parameters.AddWithValue("$name", token.Name);
             command.Parameters.AddWithValue("$hash", Hash(secret));
@@ -147,7 +150,7 @@ public sealed class ClientTokenStore(NodeDatabase database, TimeProvider time)
     /// null leaves one as it is. Refused as <see cref="Rename"/> is. The next request is checked against the change, since
     /// nothing caches it.
     /// </summary>
-    public RenamedClientToken Update(Guid id, string? name, IReadOnlyList<string>? origins, IReadOnlyList<Guid>? workflows = null)
+    public RenamedClientToken Update(Guid id, string? name, IReadOnlyList<string>? origins, IReadOnlyList<Guid>? workflows = null, IReadOnlyList<Guid>? jobTemplates = null)
     {
         lock (_gate)
         {
@@ -157,14 +160,15 @@ public sealed class ClientTokenStore(NodeDatabase database, TimeProvider time)
             if (token.Revoked) return new(null, ClientTokenRefusal.Revoked);
             if (name is not null && all.Any(t => t.Id != id && !t.Revoked && string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase)))
                 return new(null, ClientTokenRefusal.NameTaken);
-            var updated = token with { Name = name ?? token.Name, AllowedOrigins = origins ?? token.AllowedOrigins, Workflows = workflows ?? token.Workflows };
+            var updated = token with { Name = name ?? token.Name, AllowedOrigins = origins ?? token.AllowedOrigins, Workflows = workflows ?? token.Workflows, JobTemplates = jobTemplates ?? token.AllowedJobTemplates };
             using var connection = database.Open();
             using var command = connection.CreateCommand();
-            command.CommandText = "UPDATE client_tokens SET name = $name, allowed_origins = $origins, workflows = $workflows WHERE id = $id";
+            command.CommandText = "UPDATE client_tokens SET name = $name, allowed_origins = $origins, workflows = $workflows, job_templates = $jobTemplates WHERE id = $id";
             command.Parameters.AddWithValue("$id", id.ToString());
             command.Parameters.AddWithValue("$name", updated.Name);
             command.Parameters.AddWithValue("$origins", JsonSerializer.Serialize(updated.AllowedOrigins));
             command.Parameters.AddWithValue("$workflows", JsonSerializer.Serialize(updated.Workflows));
+            command.Parameters.AddWithValue("$jobTemplates", JsonSerializer.Serialize(updated.AllowedJobTemplates));
             command.ExecuteNonQuery();
             return new(updated, null);
         }
@@ -203,7 +207,7 @@ public sealed class ClientTokenStore(NodeDatabase database, TimeProvider time)
         using var reader = command.ExecuteReader();
         ClientToken? found = null;
         while (reader.Read())
-            if (CryptographicOperations.FixedTimeEquals(Convert.FromHexString(reader.GetString(8)), hash)) found = ReadOne(reader);
+            if (CryptographicOperations.FixedTimeEquals(Convert.FromHexString(reader.GetString(9)), hash)) found = ReadOne(reader);
         return found;
     }
 
@@ -227,7 +231,7 @@ public sealed class ClientTokenStore(NodeDatabase database, TimeProvider time)
         return command.ExecuteNonQuery() > 0;
     }
 
-    private const string Columns = "id, name, prefix, created_at, last_used_at, revoked_at, allowed_origins, workflows";
+    private const string Columns = "id, name, prefix, created_at, last_used_at, revoked_at, allowed_origins, workflows, job_templates";
 
     private static List<ClientToken> Read(SqliteCommand command)
     {
@@ -245,5 +249,6 @@ public sealed class ClientTokenStore(NodeDatabase database, TimeProvider time)
         reader.IsDBNull(4) ? null : DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(4)),
         reader.IsDBNull(5) ? null : DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(5)),
         JsonSerializer.Deserialize<string[]>(reader.GetString(6)) ?? [],
-        JsonSerializer.Deserialize<Guid[]>(reader.GetString(7)) ?? []);
+        JsonSerializer.Deserialize<Guid[]>(reader.GetString(7)) ?? [],
+        JsonSerializer.Deserialize<Guid[]>(reader.GetString(8)) ?? []);
 }

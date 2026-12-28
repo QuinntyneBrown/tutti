@@ -19,6 +19,10 @@ export class WorkflowChoice {
 
   readonly heading = input.required<string>();
   readonly hint = input('');
+  readonly endpoint = input(templatesUrl);
+  readonly emptyText = input('No saved workflows yet. Save one as a template first.');
+  readonly loadingLabel = input('Loading workflows');
+  readonly errorText = input("Couldn't load the saved workflows.");
   readonly disabled = input(false);
   readonly chosen = model<readonly string[]>([]);
 
@@ -31,7 +35,7 @@ export class WorkflowChoice {
 
   protected load(): void {
     this.state.set('loading');
-    this.http.get<{ id: string; title: string }[]>(templatesUrl).subscribe({
+    this.http.get<{ id: string; title: string }[]>(this.endpoint()).subscribe({
       next: (workflows) => {
         this.workflows.set(workflows);
         this.state.set('ready');

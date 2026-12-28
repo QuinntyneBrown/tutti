@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Tutti.Node.Clients;
+using Tutti.Node.Jobs;
 using Tutti.Node.Seams;
 using Tutti.Node.Security;
 using Tutti.Node.Workflows;
@@ -18,12 +19,12 @@ public static class ClientTokenEndpoints
 
         tokens.MapGet("", (ClientTokenStore store) => Results.Ok(store.List().Select(Body)));
 
-        tokens.MapPost("", async (HttpContext context, ClientTokenStore store, WorkflowTemplates templates, IRealtimeNotifier notifier) =>
+        tokens.MapPost("", async (HttpContext context, ClientTokenStore store, WorkflowTemplates templates, JobTemplates jobTemplates, IRealtimeNotifier notifier) =>
         {
-            var (name, origins, workflows, error) = await ReadBodyAsync(context, templates, nameRequired: true);
+            var (name, origins, workflows, chosenJobs, error) = await ReadBodyAsync(context, templates, jobTemplates, nameRequired: true);
             if (error is not null) return error;
 
-            var created = store.Create(name!, origins, workflows);
+            var created = store.Create(name!, origins, workflows, chosenJobs);
             if (created.Refusal is null) notifier.Publish([Scope]);
             return created.Refusal switch
             {
@@ -43,13 +44,13 @@ public static class ClientTokenEndpoints
         });
 
         // L2-061: rename; L2-078: the web app origins. The token keeps working under its new name.
-        tokens.MapPatch("/{id}", async (string id, HttpContext context, ClientTokenStore store, WorkflowTemplates templates, IRealtimeNotifier notifier) =>
+        tokens.MapPatch("/{id}", async (string id, HttpContext context, ClientTokenStore store, WorkflowTemplates templates, JobTemplates jobTemplates, IRealtimeNotifier notifier) =>
         {
             if (!Guid.TryParse(id, out var tokenId) || store.Get(tokenId) is null) return NotFound();
-            var (name, origins, workflows, error) = await ReadBodyAsync(context, templates, nameRequired: false);
+            var (name, origins, workflows, chosenJobs, error) = await ReadBodyAsync(context, templates, jobTemplates, nameRequired: false);
             if (error is not null) return error;
 
-            var renamed = store.Update(tokenId, name, origins, workflows);
+            var renamed = store.Update(tokenId, name, origins, workflows, chosenJobs);
             if (renamed.Refusal is null) notifier.Publish([Scope]);
             return renamed.Refusal switch
             {
@@ -83,20 +84,20 @@ public static class ClientTokenEndpoints
     /// Reads <c>{ "name": …, "allowedOrigins": [ … ], "workflows": [ … ] }</c>, the only properties a client token's body may have, and checks
     /// their rules: the name always on create, and at least one of them on a change. Origins come back normalized, once each.
     /// </summary>
-    private static async Task<(string? Name, IReadOnlyList<string>? Origins, IReadOnlyList<Guid>? Workflows, IResult? Error)> ReadBodyAsync(
-        HttpContext context, WorkflowTemplates templates, bool nameRequired)
+    private static async Task<(string? Name, IReadOnlyList<string>? Origins, IReadOnlyList<Guid>? Workflows, IReadOnlyList<Guid>? JobTemplates, IResult? Error)> ReadBodyAsync(
+        HttpContext context, WorkflowTemplates templates, JobTemplates jobTemplateStore, bool nameRequired)
     {
         var (document, error) = await JsonBody.ReadAsync(context, 8 * 1024);
-        if (error is not null) return (null, null, null, error);
+        if (error is not null) return (null, null, null, null, error);
         using (document)
         {
             var root = document!.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
-                return (null, null, null, Results.ValidationProblem(new Dictionary<string, string[]> { [""] = ["The body must be a JSON object."] },
+                return (null, null, null, null, Results.ValidationProblem(new Dictionary<string, string[]> { [""] = ["The body must be a JSON object."] },
                     title: "The client is not valid"));
             var errors = new Dictionary<string, string[]>();
             foreach (var p in root.EnumerateObject())
-                if (p.Name is not ("name" or "allowedOrigins" or "workflows")) errors[p.Name] = ["Unknown property."];
+                if (p.Name is not ("name" or "allowedOrigins" or "workflows" or "jobTemplates")) errors[p.Name] = ["Unknown property."];
 
             string? name = null;
             var hasName = root.TryGetProperty("name", out var n);
@@ -139,9 +140,18 @@ public static class ClientTokenEndpoints
                 else workflows = [.. chosen.EnumerateArray().Select(i => i.GetGuid()).Distinct()];
             }
 
-            if (!nameRequired && !hasName && origins is null && workflows is null && errors.Count == 0)
-                errors[""] = ["Send a name, allowed origins or workflows."];
-            return errors.Count > 0 ? (null, null, null, Results.ValidationProblem(errors, title: "The client is not valid")) : (name, origins, workflows, null);
+            List<Guid>? chosenJobTemplates = null;
+            if (root.TryGetProperty("jobTemplates", out var chosenJobs))
+            {
+                var savedJobs = jobTemplateStore.List().Select(t => t.Id).ToHashSet();
+                if (chosenJobs.ValueKind != JsonValueKind.Array || chosenJobs.EnumerateArray().Any(i => i.ValueKind != JsonValueKind.String || !i.TryGetGuid(out var id) || !savedJobs.Contains(id)))
+                    errors["jobTemplates"] = ["Choose from the saved job templates."];
+                else chosenJobTemplates = [.. chosenJobs.EnumerateArray().Select(i => i.GetGuid()).Distinct()];
+            }
+
+            if (!nameRequired && !hasName && origins is null && workflows is null && chosenJobTemplates is null && errors.Count == 0)
+                errors[""] = ["Send a name, allowed origins, workflows or job templates."];
+            return errors.Count > 0 ? (null, null, null, null, Results.ValidationProblem(errors, title: "The client is not valid")) : (name, origins, workflows, chosenJobTemplates, null);
         }
     }
 
@@ -163,5 +173,6 @@ public static class ClientTokenEndpoints
         revokedAt = t.RevokedAt,
         allowedOrigins = t.AllowedOrigins,
         workflows = t.Workflows,
+        jobTemplates = t.AllowedJobTemplates,
     };
 }

@@ -16,11 +16,12 @@ public static class ClientProblemCodes
     public const string UnknownDependency = Jobs.JobSubmission.UnknownDependency;
     public const string DependencyCycle = Jobs.JobSubmission.DependencyCycle;
     public const string WorkflowParametersInvalid = "workflow-parameters-invalid";
+    public const string JobParametersInvalid = "job-parameters-invalid";
 
     public static IReadOnlyList<string> All { get; } =
     [
         RepositoryUrlScheme, OutputSchemaExternalRef, OutputSchemaInvalid, CallbackUrlNotLocal,
         IdempotencyKeyInvalid, IdempotencyKeyReused, UnknownDependency, DependencyCycle,
-        WorkflowParametersInvalid,
+        WorkflowParametersInvalid, JobParametersInvalid,
     ];
 }

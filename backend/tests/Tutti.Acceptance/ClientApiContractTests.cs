@@ -32,6 +32,7 @@ public sealed class ClientApiContractTests : IAsyncDisposable
         "POST /api/jobs 429", "GET /api/jobs 429", "GET /api/jobs/{id} 429", "POST /api/jobs/{id}/cancel 429",
         "GET /api/jobs/{id}/events 429", "GET /api/jobs/{id}/output 429",
         "GET /api/jobs/{id}/artifacts 429", "GET /api/jobs/{id}/artifacts/{artifactId} 429",
+        "GET /api/client/job-templates 429", "POST /api/client/job-templates/{id}/jobs 429", "POST /api/client/job-templates/{id}/jobs 503",
         "GET /api/client/workflows 429", "POST /api/client/workflows/{id}/runs 429", "GET /api/client/runs/{id} 429", "GET /api/client/runs/{id}/events 429",
         "POST /api/client/workflows/{id}/runs 503", // Storage that can't be written, as for every other route that stores work
     };
@@ -246,6 +247,7 @@ public sealed class ClientApiContractTests : IAsyncDisposable
         _docs = await DocsNode.StartAsync();
         Docs.Agent.Script = WorkingNode.Answers("Done.");
         await WaitingReasonTests.SetAsync(Docs.Node, new JsonObject { ["accepting"] = true });
+        await CheckJobTemplateRoutesAsync(Docs.Client("tutti_" + new string('A', 43)), unknown);
         await CheckWorkflowRoutesAsync(Docs.Client("tutti_" + new string('A', 43)), unknown);
 
         var documented = _document.Operations().SelectMany(o => o.Statuses.Select(s => $"{o.Name} {s}")).ToHashSet();
@@ -254,6 +256,61 @@ public sealed class ClientApiContractTests : IAsyncDisposable
         foreach (var answer in NotProvoked.Except(documented).Order())
             _failures.Add($"{answer}: listed as not provoked, but not documented");
         Assert.True(_failures.Count == 0, string.Join("\n", _failures));
+    }
+
+    /// <summary>L2-317. The routes that list and start saved job templates.</summary>
+    private async Task CheckJobTemplateRoutesAsync(HttpClient stranger, Guid unknown)
+    {
+        const string list = "/api/client/job-templates", start = list + "/{id}/jobs";
+        var factory = Docs.Node.Services.GetRequiredService<Tutti.Node.Factory.CurrentFactory>();
+        factory.Set(new(Guid.NewGuid(), "Studio", new byte[32]));
+        using var owner = await Docs.Node.CreateSessionClientAsync();
+        var template = Guid.NewGuid();
+        var saved = await owner.PostAsJsonAsync("/api/jobs/templates", new
+        {
+            id = template,
+            revision = 0,
+            definition = new
+            {
+                title = "Release notes",
+                prompt = "Write notes for {{service}} in {{format}}.",
+                parameters = new object[]
+                {
+                    new { name = "service" },
+                    new { name = "format", defaultValue = "markdown" },
+                },
+            },
+        });
+        Assert.True(saved.IsSuccessStatusCode, await saved.Content.ReadAsStringAsync());
+        var (token, id) = await Docs.TokenAsync("Release website");
+        var chosen = await owner.PatchAsJsonAsync($"/api/client-tokens/{id}", new { jobTemplates = new[] { template } });
+        Assert.True(chosen.IsSuccessStatusCode, await chosen.Content.ReadAsStringAsync());
+        var http = Docs.Client(token);
+        var jobs = $"{list}/{template}/jobs";
+
+        await CheckAsync("GET", list, 200, await http.GetAsync(list));
+        await CheckAsync("GET", list, 401, await stranger.GetAsync(list));
+        await CheckAsync("GET", list, 403, await http.SendAsync(WithOrigin(HttpMethod.Get, list)));
+
+        var examples = _document.Find("POST", start).Body["requestBody"]!["content"]!["application/json"]!["examples"]!.AsObject();
+        foreach (var (name, example) in examples)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, jobs) { Content = JsonContent.Create(example!["value"]) };
+            request.Headers.Add("Idempotency-Key", "docs-jt-" + name);
+            await CheckAsync("POST", start, 202, await http.SendAsync(request), name);
+        }
+        using (var reused = new HttpRequestMessage(HttpMethod.Post, jobs) { Content = JsonContent.Create(new { parameters = new { service = "other" } }) })
+        {
+            reused.Headers.Add("Idempotency-Key", "docs-jt-release");
+            await CheckAsync("POST", start, 422, await http.SendAsync(reused));
+        }
+        await CheckAsync("POST", start, 400, await http.PostAsJsonAsync(jobs, new { parameters = new { } }));
+        await CheckAsync("POST", start, 401, await stranger.PostAsJsonAsync(jobs, new { }));
+        await CheckAsync("POST", start, 403, await http.SendAsync(WithOrigin(HttpMethod.Post, jobs)));
+        await CheckAsync("POST", start, 404, await http.PostAsJsonAsync($"{list}/{unknown}/jobs", new { }));
+        await CheckAsync("POST", start, 413, await http.PostAsJsonAsync(jobs, new { parameters = new { service = new string('p', 140 * 1024) } }));
+        factory.Clear();
+        await CheckAsync("POST", start, 409, await http.PostAsJsonAsync(jobs, new { parameters = new { service = "billing" } }));
     }
 
     /// <summary>L2-285. The routes that start and follow a saved workflow.</summary>

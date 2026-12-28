@@ -25,6 +25,7 @@ import {
   tokenState,
   type ClientTokenInfo,
 } from '../../core/client-tokens';
+import { jobTemplatesUrl } from '../../jobs/job-template';
 import { WorkflowChoice } from '../workflow-choice/workflow-choice';
 
 /**
@@ -54,8 +55,11 @@ export class ClientDrawer {
   protected readonly name = signal('');
   protected readonly error = signal('');
   protected readonly origins = signal<readonly string[]>([]);
+  protected readonly jobTemplatesUrl = jobTemplatesUrl;
   protected readonly workflows = signal<readonly string[]>([]);
-  private readonly workflowChoice = viewChild(WorkflowChoice);
+  protected readonly jobTemplates = signal<readonly string[]>([]);
+  private readonly workflowChoice = viewChild<WorkflowChoice>('workflowChoice');
+  private readonly jobTemplateChoice = viewChild<WorkflowChoice>('jobTemplateChoice');
   private readonly originList = viewChild(EntryList);
   protected readonly originError = signal('');
   protected readonly originHelp = 'Scheme and host, with a port if it has one — e.g. https://kitchen.local:5173';
@@ -85,6 +89,7 @@ export class ClientDrawer {
     this.name.set(this.token()?.name ?? '');
     this.origins.set(this.token()?.allowedOrigins ?? []);
     this.workflows.set(this.token()?.workflows ?? []);
+    this.jobTemplates.set(this.token()?.jobTemplates ?? []);
     this.originList()?.clear();
     this.originError.set('');
     this.error.set('');
@@ -92,12 +97,16 @@ export class ClientDrawer {
     this.busy.set(false);
   }
 
-  /** The chosen workflows, when the owner changed them; otherwise the node keeps its list. */
-  private chosenWorkflows(): { workflows?: string[] } {
+  /** The chosen workflows and job templates, when the owner changed them; otherwise the node keeps its lists. */
+  private chosenWorkflows(): { workflows?: string[]; jobTemplates?: string[] } {
+    const out: { workflows?: string[]; jobTemplates?: string[] } = {};
     const now = this.workflowChoice()?.saved() ?? [];
     const was = this.token()?.workflows ?? [];
-    const same = this.workflows().length === was.length && this.workflows().every((id) => was.includes(id));
-    return same ? {} : { workflows: now };
+    if (!(this.workflows().length === was.length && this.workflows().every((id) => was.includes(id)))) out.workflows = now;
+    const nowJobs = this.jobTemplateChoice()?.saved() ?? [];
+    const wasJobs = this.token()?.jobTemplates ?? [];
+    if (!(this.jobTemplates().length === wasJobs.length && this.jobTemplates().every((id) => wasJobs.includes(id)))) out.jobTemplates = nowJobs;
+    return out;
   }
 
   /** Add origin: checked here as the node checks it; nothing is saved until Save changes. */

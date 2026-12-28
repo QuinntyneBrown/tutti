@@ -19,6 +19,9 @@ public static class ClientRoutes
         ("GET", ["api", "jobs", "{id}", "artifacts"]),
         ("GET", ["api", "jobs", "{id}", "artifacts", "{artifactId}"]),
         ("POST", ["api", "jobs", "{id}", "cancel"]),
+        // L2-317: the saved job templates the token may start.
+        ("GET", ["api", "client", "job-templates"]),
+        ("POST", ["api", "client", "job-templates", "{id}", "jobs"]),
         // L2-285: the saved workflows the token may start, and the runs it started.
         ("GET", ["api", "client", "workflows"]),
         ("POST", ["api", "client", "workflows", "{id}", "runs"]),

@@ -35,6 +35,12 @@ public static class TuttiCli
                                             does; it takes the same options
           tutti cancel <job ID>             Cancel a job you sent
               --wait                        Until it is cancelled
+          tutti job-templates               The saved job templates this token may start, with their parameters
+          tutti run <job-template>          Start one, by its ID or title; prints the job's ID
+              --param <name>=<value>        A parameter's value; repeat it for each one
+              --tier <tier>                 Override the template's default model tier: frontier|deep-work|balanced|fast
+              --key, --callback             As for tutti submit
+              --wait, --follow              Then wait for the job, or follow its output too
           tutti workflows                   The saved workflows this token may start, with their parameters
           tutti start <workflow>            Start one, by its ID or title; prints the run's ID
               --param <name>=<value>        A parameter's value; repeat it for each one
@@ -83,6 +89,10 @@ public static class TuttiCli
                     return await CancelCommand.RunAsync(rest, context);
                 case ["follow", .. var rest]:
                     return await FollowCommand.RunAsync(rest, context);
+                case ["job-templates", .. var rest]:
+                    return await JobTemplatesCommand.RunAsync(rest, context);
+                case ["run", .. var rest]:
+                    return await RunCommand.RunAsync(rest, context);
                 case ["workflows", .. var rest]:
                     return await WorkflowsCommand.RunAsync(rest, context);
                 case ["start", .. var rest]:
@@ -100,7 +110,7 @@ public static class TuttiCli
         }
     }
 
-    private static readonly string[] Commands = ["submit", "jobs", "wait", "cancel", "follow", "workflows", "start"];
+    private static readonly string[] Commands = ["submit", "jobs", "wait", "cancel", "follow", "job-templates", "run", "workflows", "start"];
 
     /// <summary>Options every command takes (<c>--url</c>, <c>--cacert</c>) before the command move after it; null if none lead.</summary>
     private static string[]? Leading(string[] args)

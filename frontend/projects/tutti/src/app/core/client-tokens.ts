@@ -16,6 +16,8 @@ export interface ClientTokenInfo {
   allowedOrigins: string[];
   /** The saved workflows it may start (L2-285). */
   workflows?: string[];
+  /** The saved job templates it may start (L2-317). */
+  jobTemplates?: string[];
 }
 
 /** POST /api/client-tokens answers the whole token, once. */
@@ -67,8 +69,8 @@ export class ClientTokensStore {
     return this.update(id, { name });
   }
 
-  /** Changes a client's name, its web app origins (L2-078) and the workflows it may start (L2-285). */
-  update(id: string, change: { name?: string; allowedOrigins?: string[]; workflows?: string[] }): Observable<ClientTokenInfo> {
+  /** Changes a client's name, its web app origins (L2-078), workflows (L2-285) and job templates (L2-317). */
+  update(id: string, change: { name?: string; allowedOrigins?: string[]; workflows?: string[]; jobTemplates?: string[] }): Observable<ClientTokenInfo> {
     return this.http.patch<ClientTokenInfo>(`/api/client-tokens/${encodeURIComponent(id)}`, change).pipe(tap((t) => this.replace(t)));
   }
 

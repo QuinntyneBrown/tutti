@@ -417,6 +417,8 @@ public sealed class NodeDatabase(IAppDataPaths paths) : IDisposable
             revision    INTEGER NOT NULL
         );
         """,
+        // L2-317: saved job templates a client token may start.
+        "ALTER TABLE client_tokens ADD COLUMN job_templates TEXT NOT NULL DEFAULT '[]';",
     ];
 
     public SqliteConnection Open()

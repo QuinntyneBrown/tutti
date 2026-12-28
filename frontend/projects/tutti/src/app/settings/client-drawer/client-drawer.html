@@ -45,9 +45,21 @@
           </section>
           @if (open()) {
             <app-workflow-choice
+              #workflowChoice
               heading="Workflows it can start"
               hint="None until you choose. It gives values for the parameters and follows only the runs it started."
               [(chosen)]="workflows"
+              [disabled]="busy()"
+            />
+            <app-workflow-choice
+              #jobTemplateChoice
+              heading="Job templates it can start"
+              hint="None until you choose. It gives values for the parameters and follows only the jobs it started."
+              [endpoint]="jobTemplatesUrl"
+              emptyText="No saved job templates yet. Save one from New job first."
+              loadingLabel="Loading job templates"
+              errorText="Couldn't load the saved job templates."
+              [(chosen)]="jobTemplates"
               [disabled]="busy()"
             />
           }

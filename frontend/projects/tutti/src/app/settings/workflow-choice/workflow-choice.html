@@ -5,11 +5,11 @@
   }
   @switch (state()) {
     @case ('loading') {
-      <div role="status" aria-label="Loading workflows"><tutti-skeleton /></div>
+      <div role="status" [attr.aria-label]="loadingLabel()"><tutti-skeleton /></div>
     }
     @case ('error') {
       <tutti-inline-message tone="danger">
-        Couldn't load the saved workflows.
+        {{ errorText() }}
         <button tutti-button variant="secondary" size="sm" type="button" (click)="load()">Try again</button>
       </tutti-inline-message>
     }
@@ -19,7 +19,7 @@
           workflow.title
         }}</tutti-checkbox>
       } @empty {
-        <p class="workflow-choice__hint">No saved workflows yet. Save one as a template first.</p>
+        <p class="workflow-choice__hint">{{ emptyText() }}</p>
       }
     }
   }

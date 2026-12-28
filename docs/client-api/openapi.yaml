@@ -338,6 +338,86 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+  /api/client/job-templates:
+    get:
+      operationId: listJobTemplates
+      tags: [Jobs]
+      summary: List the saved job templates this token may start
+      description: The owner chooses them in Tutti, under Clients & network. A new token has none.
+      responses:
+        '200':
+          description: The job templates, by title, with the parameters each one takes.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/JobTemplate' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/client/job-templates/{id}/jobs:
+    post:
+      operationId: startJobTemplate
+      tags: [Jobs]
+      summary: Start a saved job template
+      description: |
+        Starts the job template as the owner saved it, with your values for its parameters. The same `Idempotency-Key`
+        and body give the same job for 24 hours.
+      parameters:
+        - $ref: '#/components/parameters/JobTemplateId'
+        - $ref: '#/components/parameters/RunIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/JobTemplateRequest' }
+            examples:
+              release:
+                value: { parameters: { service: billing } }
+              callback:
+                value:
+                  parameters: { service: billing, format: markdown }
+                  modelTier: fast
+                  callback: { url: 'http://127.0.0.1:8787/tutti', secret: a-long-random-string-of-your-own }
+      responses:
+        '202':
+          description: The job is recorded.
+          headers:
+            Location:
+              description: The job's address.
+              required: true
+              schema: { type: string }
+            Idempotency-Replayed:
+              description: '`true` when the key had already started this job.'
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JobTemplateAnswer' }
+        '400': { $ref: '#/components/responses/Invalid' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: This token can start no job template with this ID.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '409':
+          description: Tutti can't start a job now, for example because this computer has left its factory.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '413': { $ref: '#/components/responses/TooLarge' }
+        '422':
+          description: The `Idempotency-Key` was used before for another job template or body.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503':
+          description: Tutti can't store the job now. Try again later with the same key.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
   /api/client/workflows:
     get:
       operationId: listWorkflows
@@ -476,6 +556,12 @@ components:
       required: true
       description: The job's ID.
       schema: { type: string, format: uuid }
+    JobTemplateId:
+      name: id
+      in: path
+      required: true
+      description: The job template's ID.
+      schema: { type: string, format: uuid }
     WorkflowId:
       name: id
       in: path
@@ -551,6 +637,47 @@ components:
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
+    JobTemplate:
+      type: object
+      additionalProperties: false
+      required: [id, title, parameters]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        parameters:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, required]
+            properties:
+              name: { type: string }
+              required: { type: boolean }
+    JobTemplateRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        parameters:
+          type: object
+          description: A text for each parameter. Required ones must be given.
+          additionalProperties: { type: string }
+        modelTier: { $ref: '#/components/schemas/ModelTier' }
+        callback:
+          type: object
+          additionalProperties: false
+          required: [url, secret]
+          properties:
+            url: { type: string, maxLength: 2048, description: On this computer or the home network }
+            secret: { type: string, minLength: 16, maxLength: 256 }
+    JobTemplateAnswer:
+      type: object
+      additionalProperties: false
+      required: [jobId, templateId, status, deduplicated]
+      properties:
+        jobId: { type: string, format: uuid }
+        templateId: { type: string, format: uuid }
+        status: { type: string }
+        deduplicated: { type: boolean }
     Workflow:
       type: object
       additionalProperties: false
@@ -976,7 +1103,7 @@ components:
         code:
           type: string
           description: A stable name for some errors.
-          enum: [repository-url-scheme, output-schema-external-ref, output-schema-invalid, callback-url-not-local, idempotency-key-invalid, idempotency-key-reused, unknown-dependency, dependency-cycle, workflow-parameters-invalid]
+          enum: [repository-url-scheme, output-schema-external-ref, output-schema-invalid, callback-url-not-local, idempotency-key-invalid, idempotency-key-reused, unknown-dependency, dependency-cycle, workflow-parameters-invalid, job-parameters-invalid]
         errors:
           type: object
           description: Each invalid field, with what is wrong with it.
