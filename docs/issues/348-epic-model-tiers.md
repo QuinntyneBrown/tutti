@@ -23,7 +23,7 @@ Every slice is scoped to **0.5 days** for one intermediate developer following t
 
 ### Foundation & provider configuration
 - [x] [349 — Define model tiers and built-in provider defaults](349-model-tier-provider-defaults.md) — 0.5 days
-- [ ] [350 — Persist per-provider model tiers in Node Settings API](350-node-settings-model-tiers-api.md) — 0.5 days (depends on 349)
+- [x] [350 — Persist per-provider model tiers in Node Settings API](350-node-settings-model-tiers-api.md) — 0.5 days (depends on 349)
 
 ### Jobs backend & scheduling
 - [ ] [351 — Accept and store model tier on job drafts](351-job-draft-model-tier.md) — 0.5 days (depends on 349)

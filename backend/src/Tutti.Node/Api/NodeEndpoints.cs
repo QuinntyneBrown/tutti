@@ -53,8 +53,8 @@ public static class NodeEndpoints
         api.MapGet("/peers", (Tutti.Node.Presence.PeerTable peers) => Results.Ok(peers.DisplaySnapshot()));
 
         // L2-024, L2-040: the owner's settings, with the capabilities they produce (L2-022).
-        api.MapGet("/node/settings", (CurrentNode current, Settings.NodeSettingsStore settings, Settings.NodeCapabilities capabilities) =>
-            current.Identity is null ? StorageUnavailable() : Results.Ok(SettingsBody(settings.Current, capabilities)));
+        api.MapGet("/node/settings", (CurrentNode current, AgentRegistry agents, Settings.NodeSettingsStore settings, Settings.NodeCapabilities capabilities) =>
+            current.Identity is null ? StorageUnavailable() : Results.Ok(SettingsBody(settings.Current, capabilities, agents)));
 
         api.MapPut("/node/settings", async (HttpContext context, CurrentNode current, AgentRegistry agents,
             Settings.NodeSettingsStore settings, Settings.NodeCapabilities capabilities) =>
@@ -67,7 +67,7 @@ public static class NodeEndpoints
                 var (parsed, errors) = Settings.NodeSettingsParser.Parse(document!.RootElement, settings.Current, agents.Profiles.Select(p => p.Name).ToList());
                 if (parsed is null) return Results.ValidationProblem(errors, title: "The settings are not valid");
                 var acceptingChosen = document.RootElement.TryGetProperty("accepting", out var a) && a.ValueKind != System.Text.Json.JsonValueKind.Null;
-                return Results.Ok(SettingsBody(settings.Save(parsed, acceptingChosen), capabilities));
+                return Results.Ok(SettingsBody(settings.Save(parsed, acceptingChosen), capabilities, agents));
             }
         });
 
@@ -102,14 +102,23 @@ public static class NodeEndpoints
     private static IResult StorageUnavailable() =>
         Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: "Storage is unavailable");
 
-    private static object SettingsBody(Settings.NodeSettings s, Settings.NodeCapabilities capabilities) => new
+    private static object SettingsBody(Settings.NodeSettings s, Settings.NodeCapabilities capabilities, AgentRegistry agents) => new
     {
         name = s.Name,
         accepting = s.Accepting,
         slots = s.Slots,
         labels = s.Labels,
         agentPriority = s.Agents.Select(a => a.Name),
-        agents = s.Agents.Select(a => new { name = a.Name, defaultModel = a.DefaultModel, timeoutSeconds = a.TimeoutSeconds, stallMinutes = a.StallMinutes, toolStallMinutes = a.ToolStallMinutes }),
+        agents = s.Agents.Select(a => new
+        {
+            name = a.Name,
+            defaultModel = a.DefaultModel,
+            timeoutSeconds = a.TimeoutSeconds,
+            stallMinutes = a.StallMinutes,
+            toolStallMinutes = a.ToolStallMinutes,
+            tiers = ModelTiers.ToSlugMap(a.Tiers),
+            defaultTiers = ModelTiers.ToSlugMap(agents.Find(a.Name)?.ModelTiers ?? ModelTiers.Empty),
+        }),
         capabilities = capabilities.All,
         consentedAt = s.ConsentedAt, // L2-049: when the owner first turned accepting on
         retentionDays = s.RetentionDays, // L2-019

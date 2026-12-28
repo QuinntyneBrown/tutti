@@ -1,6 +1,6 @@
 # 350 — Persist per-provider model tiers in Node Settings API
 
-**Status:** Open · **Type:** Slice · **Journey:** J05 · **Effort:** 0.5 days
+**Status:** Completed · **Type:** Slice · **Journey:** J05 · **Effort:** 0.5 days
 
 ## Goal
 
@@ -10,7 +10,7 @@ Let the owner read, override, clear, and persist each AI provider's four model t
 
 - [L2-024](../specs/L2.md#l2-024-node-accepting-controls) — Node accepting controls
 - [L2-040](../specs/L2.md#l2-040-settings-drawer) — Settings drawer
-- To be added (L2-311) — Model tiers and provider defaults
+- [L2-311](../specs/L2.md#l2-311-model-tiers-and-provider-defaults) — Model tiers and provider defaults
 
 ## Design
 
@@ -21,14 +21,14 @@ Let the owner read, override, clear, and persist each AI provider's four model t
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed — N/A, backend settings persistence and HTTP API only; UI is in [358](358-settings-configure-provider-tiers.md)
-- [ ] 4. HTML mocks match the design — N/A, no UI changes
-- [ ] 5. Design system updated — N/A, no UI changes
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed — N/A, backend settings persistence and HTTP API only; UI is in [358](358-settings-configure-provider-tiers.md)
+- [x] 4. HTML mocks match the design — N/A, no UI changes
+- [x] 5. Design system updated — N/A, no UI changes
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 

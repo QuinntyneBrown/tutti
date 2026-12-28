@@ -14,6 +14,8 @@ public sealed record AgentSettings(string Name, string? DefaultModel = null, int
     public int StallMinutes { get; init; } = DefaultStallMinutes;
     /// <summary>The same while a command or tool runs, such as a build or a test run.</summary>
     public int ToolStallMinutes { get; init; } = DefaultToolStallMinutes;
+    /// <summary>Effective model name per tier for this provider (L2-311).</summary>
+    public IReadOnlyDictionary<ModelTier, string> Tiers { get; init; } = ModelTiers.Empty;
     public const int DefaultStallMinutes = 15;
     public const int DefaultToolStallMinutes = 60;
     public const int MaxStallMinutes = 1440;
@@ -168,7 +170,7 @@ public static partial class NodeSettingsParser
         if (e.ValueKind != JsonValueKind.Object) { error(field, "Must be an object with name, defaultModel and timeoutSeconds."); return null; }
         var ok = true;
         foreach (var p in e.EnumerateObject())
-            if (p.Name is not ("name" or "defaultModel" or "timeoutSeconds" or "stallMinutes" or "toolStallMinutes")) { error($"{field}.{p.Name}", "Unknown property."); ok = false; }
+            if (p.Name is not ("name" or "defaultModel" or "timeoutSeconds" or "stallMinutes" or "toolStallMinutes" or "tiers")) { error($"{field}.{p.Name}", "Unknown property."); ok = false; }
 
         string? name = null;
         if (e.TryGetProperty("name", out var n) && n.ValueKind == JsonValueKind.String)
@@ -204,7 +206,44 @@ public static partial class NodeSettingsParser
         var kept = (name is null ? null : current.AgentOf(name)) ?? new AgentSettings("");
         var stall = Minutes("stallMinutes", kept.StallMinutes, 0);
         var tool = Minutes("toolStallMinutes", kept.ToolStallMinutes, 1);
-        return ok ? new AgentSettings(name!, model, timeout) { StallMinutes = stall, ToolStallMinutes = tool } : null;
+
+        var tiers = new Dictionary<ModelTier, string>(kept.Tiers);
+        if (Present(e, "tiers", out var tiersEl))
+        {
+            if (tiersEl.ValueKind != JsonValueKind.Object)
+            {
+                error($"{field}.tiers", "Must be an object mapping model tiers to model names.");
+                ok = false;
+            }
+            else
+            {
+                foreach (var p in tiersEl.EnumerateObject())
+                {
+                    if (!ModelTiers.TryParse(p.Name, out var tier))
+                    {
+                        error($"{field}.tiers.{p.Name}", "Unknown model tier.");
+                        ok = false;
+                        continue;
+                    }
+                    if (p.Value.ValueKind == JsonValueKind.Null) { tiers.Remove(tier); continue; }
+                    if (p.Value.ValueKind != JsonValueKind.String)
+                    {
+                        error($"{field}.tiers.{p.Name}", $"Must be text of at most {NodeSettings.MaxModel} characters.");
+                        ok = false;
+                        continue;
+                    }
+                    var text = p.Value.GetString()!.Trim();
+                    if (text.Length > NodeSettings.MaxModel)
+                    {
+                        error($"{field}.tiers.{p.Name}", $"Must be text of at most {NodeSettings.MaxModel} characters.");
+                        ok = false;
+                    }
+                    else if (text.Length == 0) tiers.Remove(tier);
+                    else tiers[tier] = text;
+                }
+            }
+        }
+        return ok ? new AgentSettings(name!, model, timeout) { StallMinutes = stall, ToolStallMinutes = tool, Tiers = tiers } : null;
     }
 
     private static bool Present(JsonElement obj, string name, out JsonElement value) =>
@@ -271,21 +310,25 @@ public sealed class NodeSettingsStore(
 
     private AgentSettings EffectiveAgent(string name, StoredAgent? saved)
     {
-        var configured = agents.Find(name)?.Timeout is { } t ? (int)Math.Round(t.TotalSeconds) : (int?)null;
+        var profile = agents.Find(name);
+        var configured = profile?.Timeout is { } t ? (int)Math.Round(t.TotalSeconds) : (int?)null;
         var timeout = saved?.TimeoutSeconds ?? (saved?.TimeoutOff == true ? null : configured);
+        var tiers = ModelTiers.Merge(profile?.ModelTiers ?? ModelTiers.Empty, saved?.Tiers);
         return new AgentSettings(name, saved?.DefaultModel, timeout)
         {
             StallMinutes = saved?.StallMinutes ?? AgentSettings.DefaultStallMinutes,
             ToolStallMinutes = saved?.ToolStallMinutes ?? AgentSettings.DefaultToolStallMinutes,
+            Tiers = tiers,
         };
     }
 
-    /// <summary>The profile with the owner's default model and effective timeout applied (L2-040, L2-263).</summary>
+    /// <summary>The profile with the owner's default model, model tiers, and effective timeout applied (L2-040, L2-263, L2-311).</summary>
     public AgentProfile Apply(AgentProfile profile) =>
         Current.AgentOf(profile.Name) is { } o
             ? profile with
             {
                 DefaultModel = o.DefaultModel ?? profile.DefaultModel,
+                ModelTiers = o.Tiers,
                 Timeout = o.TimeoutSeconds is { } t ? TimeSpan.FromSeconds(t) : null,
             }
             : profile;
@@ -304,15 +347,26 @@ public sealed class NodeSettingsStore(
             var storedAgents = settings.Agents
                 .Select(a =>
                 {
-                    var configured = agents.Find(a.Name)?.Timeout is { } t ? (int)Math.Round(t.TotalSeconds) : (int?)null;
+                    var profile = agents.Find(a.Name);
+                    var configured = profile?.Timeout is { } t ? (int)Math.Round(t.TotalSeconds) : (int?)null;
                     var timeoutOff = a.TimeoutSeconds is null && configured is not null;
                     var timeout = a.TimeoutSeconds is { } s && (s != configured || before.Agents.Any(b => b.Name == a.Name && (b.TimeoutSeconds is not null || b.TimeoutOff)))
                         ? s : (int?)null;
+                    var baselineTiers = profile?.ModelTiers ?? ModelTiers.Empty;
+                    var tierDiff = new Dictionary<string, string?>();
+                    foreach (var tier in ModelTiers.All)
+                    {
+                        var effective = a.Tiers.GetValueOrDefault(tier);
+                        var baseline = baselineTiers.GetValueOrDefault(tier);
+                        if (!string.Equals(effective, baseline, StringComparison.Ordinal))
+                            tierDiff[ModelTiers.Slug(tier)] = effective ?? "";
+                    }
                     return new StoredAgent(a.Name, a.DefaultModel, timeout, timeoutOff,
                         a.StallMinutes == AgentSettings.DefaultStallMinutes ? null : a.StallMinutes,
-                        a.ToolStallMinutes == AgentSettings.DefaultToolStallMinutes ? null : a.ToolStallMinutes);
+                        a.ToolStallMinutes == AgentSettings.DefaultToolStallMinutes ? null : a.ToolStallMinutes,
+                        tierDiff.Count > 0 ? tierDiff : null);
                 })
-                .Where(a => a.DefaultModel is not null || a.TimeoutSeconds is not null || a.TimeoutOff || a.StallMinutes is not null || a.ToolStallMinutes is not null)
+                .Where(a => a.DefaultModel is not null || a.TimeoutSeconds is not null || a.TimeoutOff || a.StallMinutes is not null || a.ToolStallMinutes is not null || a.Tiers is { Count: > 0 })
                 .ToList();
             var stored = new Stored(accepting, settings.Slots, settings.Labels,
                 storedAgents, consentedAt,
@@ -362,7 +416,7 @@ public sealed class NodeSettingsStore(
     }
 
     private sealed record StoredAgent(string Name, string? DefaultModel = null, int? TimeoutSeconds = null, bool TimeoutOff = false,
-        int? StallMinutes = null, int? ToolStallMinutes = null);
+        int? StallMinutes = null, int? ToolStallMinutes = null, IReadOnlyDictionary<string, string?>? Tiers = null);
 
     /// <summary>What is saved. <see cref="Accepting"/> is null until the owner chooses.</summary>
     private sealed record Stored(bool? Accepting, int Slots, IReadOnlyList<string> Labels,

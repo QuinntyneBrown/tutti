@@ -77,4 +77,11 @@ public static class ModelTiers
         }
         return map;
     }
+
+    public static IReadOnlyDictionary<string, string?> ToSlugMap(IReadOnlyDictionary<ModelTier, string> tiers)
+    {
+        var map = new Dictionary<string, string?>(All.Count);
+        foreach (var tier in All) map[Slug(tier)] = tiers.GetValueOrDefault(tier);
+        return map;
+    }
 }
