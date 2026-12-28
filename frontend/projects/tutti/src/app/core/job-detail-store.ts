@@ -3,6 +3,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { filter, forkJoin } from 'rxjs';
 import { EVENT_SOURCE, EventSourceLike, RealtimeEvents } from './realtime-events';
 import type { JobClient, JobStatus, JobWaiting } from './jobs-store';
+import type { ModelTier } from './model-tiers';
 
 /** What the user asked for (L2-020), as GET /api/jobs/{id} returns it. */
 export interface JobDraftDetail {
@@ -12,6 +13,7 @@ export interface JobDraftDetail {
   repository?: { url: string; ref?: string | null } | null;
   requiredCapabilities: string[];
   priority: string;
+  modelTier?: ModelTier | null;
   dependsOn: string[];
   dependencyTrigger?: 'success' | 'failure' | 'either';
   dedupKey?: string | null;

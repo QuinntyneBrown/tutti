@@ -1,8 +1,10 @@
 import { Injectable, computed, signal } from '@angular/core';
+import type { ModelTier } from './model-tiers';
 
 export interface JobDraftValue {
   title: string;
   prompt: string;
+  modelTier: ModelTier | '';
   repositoryUrl: string;
   repositoryRef: string;
   priority: string;
@@ -14,7 +16,7 @@ export interface JobDraftValue {
   localOnly: boolean;
 }
 
-const EMPTY: JobDraftValue = { title: '', prompt: '', repositoryUrl: '', repositoryRef: 'main', priority: 'normal', capabilities: [], dependsOn: [], maxAttempts: 3, pushBranch: true, localOnly: false };
+const EMPTY: JobDraftValue = { title: '', prompt: '', modelTier: '', repositoryUrl: '', repositoryRef: 'main', priority: 'normal', capabilities: [], dependsOn: [], maxAttempts: 3, pushBranch: true, localOnly: false };
 
 /**
  * The New job dialog's unsaved draft. It is owned by the person typing: no realtime scope

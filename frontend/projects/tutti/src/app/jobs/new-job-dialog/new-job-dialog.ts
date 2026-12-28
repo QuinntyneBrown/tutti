@@ -13,6 +13,7 @@ import {
   input,
   model,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { schedulesUrl, scheduleFailure } from '../../scheduling/schedule';
@@ -41,12 +42,13 @@ import {
 import { JobMetadataGenerator, type GeneratedMetadata } from '../../core/job-metadata-generator';
 import { JobDraftStore, type JobDraftValue } from '../../core/job-draft-store';
 import { unavailableCapabilities } from '../../core/job-view';
+import { MODEL_TIER_OPTIONS, isModelTier, modelTierLabel, type ModelTier } from '../../core/model-tiers';
 import { NodeInfoStore } from '../../core/node-info';
 import { PeersStore } from '../../core/peers-store';
 import type { JobDetail } from '../../core/job-detail-store';
 import { JobsStore } from '../../core/jobs-store';
 
-export type Field = 'title' | 'prompt' | 'repo' | 'ref' | 'caps' | 'deps' | 'priority' | 'attempts' | 'push';
+export type Field = 'title' | 'prompt' | 'modelTier' | 'repo' | 'ref' | 'caps' | 'deps' | 'priority' | 'attempts' | 'push';
 
 interface Submitted {
   jobId: string;
@@ -54,9 +56,9 @@ interface Submitted {
   deduplicated: boolean;
 }
 
-/** Maps an API error key (L2-020) to the field it belongs to. */
+/** Maps an API error key (L2-020, L2-312) to the field it belongs to. */
 export function fieldOf(key: string): Field | null {
-  if (key === 'title' || key === 'prompt' || key === 'priority') return key;
+  if (key === 'title' || key === 'prompt' || key === 'priority' || key === 'modelTier') return key;
   if (key === 'repository' || key === 'repository.url') return 'repo';
   if (key === 'repository.ref') return 'ref';
   if (key.startsWith('requiredCapabilities')) return 'caps';
@@ -134,6 +136,8 @@ export class NewJobDialog {
     }[this.metadata.state()];
   });
 
+  private prefilledSourceId: string | null = null;
+
   constructor() {
     effect(() => {
       if (!this.open()) {
@@ -141,14 +145,22 @@ export class NewJobDialog {
         this.expanded.set(false);
         this.errors.set({});
         this.failed.set(false);
-      } else if (this.metadata.automatic()) {
-        void this.metadata.check();
+        this.prefilledSourceId = null;
+      } else {
+        const source = this.source();
+        if (source && this.prefilledSourceId !== source.jobId) {
+          this.prefilledSourceId = source.jobId;
+          const tier = source.draft.modelTier;
+          untracked(() => this.draft.update({ modelTier: isModelTier(tier) ? tier : '' }));
+        }
+        if (this.metadata.automatic()) void this.metadata.check();
       }
     });
   }
 
   protected readonly expanded = signal(false);
 
+  protected readonly tierOptions = MODEL_TIER_OPTIONS;
   protected readonly priorities = ['low', 'normal', 'high'];
   protected readonly attempts = [1, 2, 3, 4, 5];
   protected readonly v = this.draft.value;
@@ -167,6 +179,25 @@ export class NewJobDialog {
     const missing = unavailableCapabilities(this.v().capabilities, this.node.node()?.capabilities ?? [], this.localOnly() ? [] : this.peers.peers());
     if (missing.length && this.localOnly()) return `This computer needs ${missing.join(' and ')} to run the job.`;
     return missing.length ? `No online computer has ${missing.join(' or ')}. The job will wait until one joins.` : '';
+  });
+  /** L2-312 AC5: immediate warning when no eligible computer supports the selected model tier. */
+  protected readonly tierWarning = computed(() => {
+    const tier = this.v().modelTier;
+    if (!tier) return '';
+    const agentCap = this.v().capabilities.find((c) => c.startsWith('agent:') && !c.includes(':tier:'));
+    const needed = agentCap ? `${agentCap}:tier:${tier}` : `tier:${tier}`;
+    const missing = unavailableCapabilities([needed], this.node.node()?.capabilities ?? [], this.localOnly() ? [] : this.peers.peers());
+    if (!missing.length) return '';
+    const label = modelTierLabel(tier);
+    if (agentCap) {
+      const agent = agentCap.slice('agent:'.length);
+      return this.localOnly()
+        ? `This computer doesn't have ${agent} configured for the ${label} tier.`
+        : `No online computer has ${agent} configured for the ${label} tier. The job will wait until one joins.`;
+    }
+    return this.localOnly()
+      ? `This computer doesn't have a provider configured for the ${label} tier.`
+      : `No online computer supports the ${label} tier. The job will wait until one joins.`;
   });
   /** L2-032: the jobs this one can run after: any job that has not failed or been cancelled. */
   protected readonly jobOptions = computed<JobOption[]>(() =>
@@ -187,6 +218,12 @@ export class NewJobDialog {
 
   protected setChoice(key: 'priority', value: SegmentedValue | null): void {
     if (value !== null) this.set(key, String(value));
+  }
+
+  protected setModelTier(value: SegmentedValue | null): void {
+    if (value === null) return;
+    const raw = String(value);
+    this.set('modelTier', isModelTier(raw) ? (raw as ModelTier) : '');
   }
 
   protected setAttempts(value: SegmentedValue | null): void {
@@ -269,7 +306,7 @@ export class NewJobDialog {
           delete fieldErrors.title;
         }
         if (Object.keys(fieldErrors).length) {
-          if (Object.keys(fieldErrors).some(key => !['prompt', 'title'].includes(key))) {
+          if (Object.keys(fieldErrors).some(key => !['prompt', 'title', 'modelTier'].includes(key))) {
             this.expanded.set(true);
           }
           this.errors.set(fieldErrors);
@@ -294,6 +331,7 @@ export class NewJobDialog {
       prompt: value.prompt,
       priority: value.priority,
     };
+    if (value.modelTier) body['modelTier'] = value.modelTier;
     if (value.repositoryUrl.trim()) {
       const ref = value.repositoryRef.trim();
       body['repository'] = { url: value.repositoryUrl.trim(), ...(ref ? { ref } : {}) };

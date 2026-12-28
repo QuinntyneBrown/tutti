@@ -58,6 +58,15 @@
       </div>
     }
 
+    <tutti-form-field label="Model tier" [error]="errors().modelTier ?? ''" [warning]="tierWarning()">
+      <tutti-segmented-control
+        [options]="tierOptions"
+        [disabled]="busy()"
+        [value]="v().modelTier"
+        (valueChange)="setModelTier($event)"
+      />
+    </tutti-form-field>
+
     <div class="new-job__scope">
       <tutti-switch label="This computer only" [disabled]="busy() || localDependency()"
         [checked]="localOnly()" (checkedChange)="set('localOnly', $event)">This computer only</tutti-switch>

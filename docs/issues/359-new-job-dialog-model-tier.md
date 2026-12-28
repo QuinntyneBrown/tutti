@@ -1,6 +1,6 @@
 # 359 — Select model tier in the New job dialog
 
-**Status:** Open · **Type:** Slice · **Journey:** J07 · **Effort:** 0.5 days
+**Status:** Completed · **Type:** Slice · **Journey:** J07 · **Effort:** 0.5 days
 
 ## Goal
 
@@ -10,7 +10,7 @@ When creating a job (or follow-up job) in the New job dialog, let the user selec
 
 - [L2-037](../specs/L2.md#l2-037-new-job-dialog) — New job dialog
 - [L2-069](../specs/L2.md#l2-069-say-plainly-when-no-computer-can-take-a-job) — Say plainly when no computer can take a job
-- To be added (L2-312) — Select a model tier on a job
+- [L2-312](../specs/L2.md#l2-312-select-a-model-tier-on-a-job) — Select a model tier on a job
 
 ## Design
 
@@ -22,14 +22,14 @@ When creating a job (or follow-up job) in the New job dialog, let the user selec
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI)
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI — reuses confirmed `NewJobDialog` `tutti-form-field` and `tutti-segmented-control` primitives)
+- [x] 4. HTML mocks match the design (UI)
+- [x] 5. Design system updated (UI — N/A: no new tokens or primitives required; reuses `tutti-form-field` and `tutti-segmented-control`)
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
