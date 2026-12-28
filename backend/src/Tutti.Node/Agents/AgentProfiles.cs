@@ -124,9 +124,9 @@ public static class AgentArguments
     /// The arguments that go on with an earlier session (L2-274). Only for the built-in profiles whose events name one:
     /// an owner's own arguments are never rewritten.
     /// </summary>
-    public static IReadOnlyList<string> Resume(AgentProfile profile, string prompt, string session, string workspace)
+    public static IReadOnlyList<string> Resume(AgentProfile profile, string prompt, string session, string workspace, string? model = null)
     {
-        var args = Build(profile, prompt, null, workspace).ToList();
+        var args = Build(profile, prompt, model, workspace).ToList();
         if (profile.ArgumentTemplate == AgentProfile.Claude.ArgumentTemplate) args.AddRange(["--resume", session]);
         else if (profile.ArgumentTemplate == AgentProfile.Codex.ArgumentTemplate)
         {

@@ -17,6 +17,8 @@ public sealed partial record AgentRun(string Agent)
 
     public const int MaxDoing = 200;
 
+    /// <summary>The concrete model name resolved for this run, when known (L2-312).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Model { get; init; }
     /// <summary>Whether the agent reports events, so silence means something (L2-273).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Structured { get; init; }
     /// <summary>The agent's own session, which it can resume.</summary>
@@ -39,7 +41,7 @@ public sealed partial record AgentRun(string Agent)
 
     /// <summary>Peer input is never trusted (L2-046).</summary>
     [JsonIgnore]
-    public bool IsValid => Agent is { Length: > 0 and <= 64 } && (Session is null || IsSession(Session)) && Doing is null or { Length: <= MaxDoing }
+    public bool IsValid => Agent is { Length: > 0 and <= 64 } && Model is null or { Length: <= 128 } && (Session is null || IsSession(Session)) && Doing is null or { Length: <= MaxDoing }
         && ToolCalls >= 0 && (Tools is null || Tools.Count <= ToolCall.Max && Tools.All(t => t is { IsValid: true }))
         && Turns is null or >= 0 && InputTokens is null or >= 0 && OutputTokens is null or >= 0 && CostUsd is null or >= 0;
 }

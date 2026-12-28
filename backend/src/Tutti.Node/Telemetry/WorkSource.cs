@@ -195,7 +195,7 @@ public sealed class WorkSource(
         var statuses = agents.Statuses;
         var installed = statuses.Where(s => s.Installed).ToArray();
         var activeAgentName = activity?.Agent;
-        var activeModel = activeAgentName is not null ? settings.Current.AgentOf(activeAgentName)?.DefaultModel : null;
+        var activeModel = activity?.Run?.Model ?? (activeAgentName is not null ? settings.Current.AgentOf(activeAgentName)?.DefaultModel : null);
         var degradedAgent = statuses.FirstOrDefault(s => !s.Installed && (s.Reason != "not-found" || agents.IsConfigured(s.Name)));
         var apid16 = new
         {

@@ -492,15 +492,17 @@ public sealed class JobWorker(
         }
     }
 
-    /// <summary>The installed agent profile for a job: the one its <c>agent:&lt;name&gt;</c> capability names, else the first installed.</summary>
+    /// <summary>The installed agent profile for a job: the one its <c>agent:&lt;name&gt;</c> capability names, else the first installed that supports any requested model tier.</summary>
     private AgentProfile? ProfileFor(JobState job)
     {
-        var wanted = job.Draft.RequiredCapabilities.FirstOrDefault(c => c.StartsWith("agent:", StringComparison.Ordinal))?["agent:".Length..];
+        var wanted = job.Draft.RequiredCapabilities.FirstOrDefault(c => c.StartsWith("agent:", StringComparison.Ordinal) && !c.Contains(":tier:", StringComparison.Ordinal))?["agent:".Length..];
         var publish = job.Draft.RequiredCapabilities.Contains(Scheduling.Eligibility.Publish);
         var tools = JobAccess.Asked(job.Draft, JobAccess.ToolServer).Any();
+        var tier = job.Draft.ModelTier is { } slug && ModelTiers.TryParse(slug, out var parsed) ? parsed : (ModelTier?)null;
         foreach (var agent in settings.Current.Agents)
         {
             if (wanted is not null && wanted != agent.Name) continue;
+            if (tier is { } t && !agent.Tiers.ContainsKey(t)) continue;
             if (agents.StatusOf(agent.Name)?.Installed == true && agents.Find(agent.Name) is { } profile &&
                 (!publish || profile.SupportsPublication) && (!tools || profile.SupportsToolServers)) return profile;
         }
@@ -558,6 +560,8 @@ public sealed class JobWorker(
             }
             if (ProfileFor(job) is null && AgentSuspended()) return;
             var profile = settings.Apply(ProfileFor(job) ?? throw new InvalidOperationException("No installed agent for the job."));
+            var requestedTier = job.Draft.ModelTier is { } tierSlug && ModelTiers.TryParse(tierSlug, out var parsedTier) ? parsedTier : (ModelTier?)null;
+            var resolvedModel = profile.ResolveModel(requestedTier);
             var activity = new Activity(profile.Name, "Preparing");
             _activities[job.JobId] = activity;
             var executable = agents.StatusOf(profile.Name)?.Path ?? throw new InvalidOperationException($"Agent {profile.Name} has no path.");
@@ -604,7 +608,7 @@ public sealed class JobWorker(
             // L2-287: this can wait for another computer, so it comes before the agent's time starts.
             var given = await inputs.PrepareAsync(job, workspace.Path!, doing =>
             {
-                activity = activity with { Run = new AgentRun(profile.Name) { Doing = redactor.Redact(doing), ActiveAt = time.GetUtcNow() } };
+                activity = activity with { Run = new AgentRun(profile.Name) { Model = resolvedModel, Doing = redactor.Redact(doing), ActiveAt = time.GetUtcNow() } };
                 _activities[job.JobId] = activity;
             }, runToken);
             if (given.Error is { } unavailable)
@@ -664,8 +668,8 @@ public sealed class JobWorker(
                     + job.Draft.Prompt;
                 var pipe = builtInCodex && (CodexInput.OverBudget(prompt) || job.Draft.RequiredCapabilities.Contains(CodexInput.Capability));
                 var argument = pipe ? "-" : prompt;
-                var arguments = session is null ? AgentArguments.Build(profile, argument, null, workspace.Path!)
-                    : AgentArguments.Resume(profile, argument, session, workspace.Path!);
+                var arguments = session is null ? AgentArguments.Build(profile, argument, resolvedModel, workspace.Path!)
+                    : AgentArguments.Resume(profile, argument, session, workspace.Path!, resolvedModel);
                 if (tools is not null) arguments = Tutti.Node.Tools.AgentTools.Arguments(profile, arguments, Tutti.Node.Tools.AgentTools.FolderFor(workspace.Path!), tools, toolAddress);
                 return new AgentRunRequest(executable, arguments, workspace.Path!, timeout, environment, StandardInput: pipe ? prompt : null)
                 {
@@ -680,7 +684,7 @@ public sealed class JobWorker(
             var events = AgentEvents.For(profile, redactor.Redact, session is not null && record.Totals is { } used ? used : new(0, 0, 0)); // L2-272
             // An agent whose arguments ask for events reports them unless it printed something else first.
             bool Reports() => events is not null && (events.Seen || activity.Lines == 0);
-            activity = activity with { Run = new AgentRun(profile.Name) { Structured = Reports(), ActiveAt = time.GetUtcNow() } };
+            activity = activity with { Run = new AgentRun(profile.Name) { Model = resolvedModel, Structured = Reports(), ActiveAt = time.GetUtcNow() } };
             _activities[job.JobId] = activity;
             string? stalled = null;
             using var watched = CancellationTokenSource.CreateLinkedTokenSource(runToken);
@@ -703,6 +707,7 @@ public sealed class JobWorker(
                     LastOutputMs = now.ToUnixTimeMilliseconds(),
                     Run = new AgentRun(profile.Name)
                     {
+                        Model = resolvedModel,
                         Structured = Reports(),
                         Session = events?.Session,
                         ActiveAt = events?.Progressed == false ? activity.Run?.ActiveAt : now,
