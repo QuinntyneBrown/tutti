@@ -432,3 +432,20 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 345 | [Remove job kinds and show target repositories on Jobs](345-job-repositories.md) | Slice | Completed |
 | 346 | [Switch and advertise the default provider](346-switch-provider.md) | Slice | Completed |
 | 347 | [Clear job history from Settings](347-clear-job-history.md) | Slice | Completed |
+| 348 | [Epic: Model tiers for jobs and workflows](348-epic-model-tiers.md) | Epic | Open |
+| 349 | [Define model tiers and built-in provider defaults](349-model-tier-provider-defaults.md) | Slice | Open |
+| 350 | [Persist per-provider model tiers in Node Settings API](350-node-settings-model-tiers-api.md) | Slice | Open |
+| 351 | [Accept and store model tier on job drafts](351-job-draft-model-tier.md) | Slice | Open |
+| 352 | [Advertise supported model tiers and match eligible computers](352-model-tier-capabilities-and-eligibility.md) | Slice | Open |
+| 353 | [Launch and resume agents with the tier's resolved model](353-worker-resolve-model-tier.md) | Slice | Open |
+| 354 | [Support model tier on workflows, step cards and nested workflows](354-workflow-model-tier-planning.md) | Slice | Open |
+| 355 | [Preserve model tier across templates, files, schedules, tasks and recovery](355-workflow-model-tier-persistence.md) | Slice | Open |
+| 356 | [Pass --tier on tutti submit and document job modelTier](356-cli-submit-model-tier.md) | Slice | Open |
+| 357 | [Override model tier when starting a workflow via Client API and tutti start](357-client-and-cli-start-workflow-tier.md) | Slice | Open |
+| 358 | [Configure each provider's model tiers in Settings](358-settings-configure-provider-tiers.md) | Slice | Open |
+| 359 | [Select model tier in the New job dialog](359-new-job-dialog-model-tier.md) | Slice | Open |
+| 360 | [Show model tier and resolved model on the Job detail page](360-job-detail-model-tier.md) | Slice | Open |
+| 361 | [Select a workflow's default model tier in the Workflow editor](361-workflow-editor-default-tier.md) | Slice | Open |
+| 362 | [Override model tier per job card in the Workflow editor](362-workflow-card-tier-override.md) | Slice | Open |
+| 363 | [Select model tier in tablet New job](363-tablet-new-job-model-tier.md) | Slice | Open |
+| 364 | [Select model tier when starting a workflow in tablet mode](364-tablet-workflow-start-model-tier.md) | Slice | Open |
