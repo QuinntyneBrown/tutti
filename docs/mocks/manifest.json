@@ -591,6 +591,8 @@
         "follow-up-error",
         "web-app",
         "from-app",
+        "repository-from-prompt",
+        "no-repository",
         "loading",
         "empty",
         "error",

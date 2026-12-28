@@ -55,6 +55,10 @@ public sealed record JobState
 
     /// <summary>The name of the computer that holds the job (L2-080): set only on <c>GET /api/jobs/{id}</c>'s answer, like <see cref="Waiting"/>.</summary>
     public string? NodeName { get; init; }
+
+    /// <summary>The GitHub repository the job works on, as <c>owner/name</c> (L2-308): set only on the owner's <c>GET /api/jobs/{id}</c> answer.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? TargetRepository { get; init; }
     public long CreatedTimestamp { get; init; }
     public long UpdatedTimestamp { get; init; }
     public DateTimeOffset CreatedAt { get; init; }

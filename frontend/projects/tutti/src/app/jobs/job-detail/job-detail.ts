@@ -33,8 +33,10 @@ import { Clock, clockTime, clockTimeSeconds, duration, waitFor } from '../../cor
 import {
   agentName,
   outputLineTone,
+  refLabelOf,
   repositoryLabelOf,
   resumeTime,
+  withoutCredentials,
 } from '../../core/job-view';
 import { type AgentRun, JobDetailStore, type JobDetail as JobDetailModel, type JobEvent } from '../../core/job-detail-store';
 import { FactoryStore } from '../../core/factory-store';
@@ -294,6 +296,8 @@ export class JobDetail implements OnDestroy {
     })),
   );
   protected readonly repositoryLabel = repositoryLabelOf;
+  protected readonly refLabel = refLabelOf;
+  protected readonly withoutCredentials = withoutCredentials;
   protected readonly outputMeta = computed(() => {
     const j = this.job();
     if (!j?.node) return 'No output yet';

@@ -203,13 +203,23 @@ export interface RowContext {
   readonly titles: ReadonlyMap<string, string>;
 }
 
+/** A repository address without the user name, password or token it may hold (L2-308 AC7). */
+export function withoutCredentials(url: string): string {
+  return url.trim().replace(/^([a-z][a-z0-9+.-]*:\/\/)[^/?#]*@/i, '$1');
+}
+
+/** The branch or tag of a job's repository field, as the job page words it (L2-038 AC6). */
+export function refLabelOf(ref: string | null | undefined): string {
+  return ref?.trim() || 'default branch';
+}
+
 /**
  * Where a job runs, as the board shows it (L2-036 AC7, MP JobRow): the repository's last path
  * segment without `.git`, then `@ref` when a ref is set. Empty when the job has no repository.
  */
 export function sourceOf(repository: JobSummary['repository']): string {
   if (!repository?.url) return '';
-  const name = repository.url.replace(/\/+$/, '').replace(/\.git$/, '').split(/[/:]/).pop() ?? '';
+  const name = withoutCredentials(repository.url).replace(/\/+$/, '').replace(/\.git$/, '').split(/[/:]/).pop() ?? '';
   return repository.ref ? `${name}@${repository.ref}` : name;
 }
 
@@ -218,8 +228,8 @@ export function sourceOf(repository: JobSummary['repository']): string {
  * `owner/repo @ ref` (or `owner/repo @ default branch` when ref is omitted).
  */
 export function repositoryLabelOf(repository: { readonly url: string; readonly ref?: string | null }): string {
-  const cleaned = repository.url.trim().replace(/\/+$/, '').replace(/\.git$/, '');
-  const ref = repository.ref?.trim() || 'default branch';
+  const cleaned = withoutCredentials(repository.url).replace(/\/+$/, '').replace(/\.git$/, '');
+  const ref = refLabelOf(repository.ref);
   const ssh = /^[^@\s]+@[^:\s]+:(.+)$/.exec(cleaned);
   let path = ssh ? ssh[1] : cleaned;
   if (!ssh && /^[a-z][a-z0-9+.-]*:\/\//i.test(cleaned)) {

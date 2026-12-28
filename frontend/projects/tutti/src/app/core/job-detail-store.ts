@@ -65,6 +65,8 @@ export interface JobDetail {
   receivedAt?: string[] | null;
   /** Why no computer has taken it, while it is queued (L2-069). */
   waiting?: JobWaiting | null;
+  /** The GitHub repository the job works on, as `owner/name`, when there is one (L2-308). */
+  targetRepository?: string | null;
   /** The client's callback: its address, state and attempts, never its secret (L2-073). */
   callback?: JobCallback | null;
   /** How long the computer slept while it ran this job (L2-280). */

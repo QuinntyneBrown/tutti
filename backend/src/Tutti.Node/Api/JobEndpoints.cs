@@ -90,9 +90,17 @@ public static class JobEndpoints
         // L2-062 AC3: a job another client or the UI sent does not exist for a client.
         // L2-069: a queued job says why no computer has taken it, worked out as it is read.
         // L2-080: and the name of the computer that holds it, which a client can't read from the peers.
-        api.MapGet("/jobs/{id:guid}", (HttpContext context, Guid id, LedgerStore store, Scheduling.UnrunnableJobs warnings, Presence.ComputerNames names) =>
+        api.MapGet("/jobs/{id:guid}", (HttpContext context, Guid id, LedgerStore store, Scheduling.UnrunnableJobs warnings, Presence.ComputerNames names,
+            Storage.CurrentNode current) =>
             Visible(context, store.GetJob(id)) is { } job
-                ? Results.Ok(job with { Waiting = warnings.WaitingFor(job), NodeName = names.NameOf(job.Node) })
+                ? Results.Ok(job with
+                {
+                    Waiting = warnings.WaitingFor(job), NodeName = names.NameOf(job.Node),
+                    // L2-308 AC8: a client is not told what is on this computer.
+                    TargetRepository = context.Client() is null
+                        ? TargetRepository.Of(job, current.Identity!.NodeId, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile))
+                        : null,
+                })
                 : JobNotFound(id));
 
         // L2-053 AC2: the job's full event history in ledger order.

@@ -151,9 +151,21 @@
                 @if (lastAttempt(); as last) {
                   <div tutti-fact term="Last attempt">{{ last }}</div>
                 }
-                @if (j.draft.repository; as repo) {
+                @if (j.targetRepository || j.draft.repository) {
                   <div tutti-fact term="Repository" mono>
-                    <span [title]="repo.url">{{ repositoryLabel(repo) }}</span>
+                    <span [attr.title]="j.draft.repository ? withoutCredentials(j.draft.repository.url) : null">
+                      @if (j.targetRepository; as target) {
+                        <a
+                          class="job-detail__link"
+                          [href]="'https://github.com/' + target"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          >{{ target }}</a
+                        >@if (j.draft.repository; as repo) {{{ ' @ ' + refLabel(repo.ref) }}}
+                      } @else if (j.draft.repository; as repo) {
+                        {{ repositoryLabel(repo) }}
+                      }
+                    </span>
                   </div>
                 }
                 @if (j.draft.requiredCapabilities.length) {
