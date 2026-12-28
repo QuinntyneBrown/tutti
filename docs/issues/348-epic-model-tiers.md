@@ -32,7 +32,7 @@ Every slice is scoped to **0.5 days** for one intermediate developer following t
 
 ### Workflows backend
 - [x] [354 — Support model tier on workflows, step cards and nested workflows](354-workflow-model-tier-planning.md) — 0.5 days (depends on 351, 352)
-- [ ] [355 — Preserve model tier across templates, files, schedules, tasks and recovery](355-workflow-model-tier-persistence.md) — 0.5 days (depends on 354)
+- [x] [355 — Preserve model tier across templates, files, schedules, tasks and recovery](355-workflow-model-tier-persistence.md) — 0.5 days (depends on 354)
 
 ### Client API & `tutti` CLI
 - [ ] [356 — Pass --tier on tutti submit and document job modelTier](356-cli-submit-model-tier.md) — 0.5 days (depends on 351)

@@ -1,6 +1,6 @@
 # 355 — Preserve model tier across templates, files, schedules, tasks and recovery
 
-**Status:** Open · **Type:** Slice · **Journey:** J24 · **Effort:** 0.5 days
+**Status:** Completed · **Type:** Slice · **Journey:** J24 · **Effort:** 0.5 days
 
 ## Goal
 
@@ -11,7 +11,7 @@ Ensure workflow and step model tiers round-trip cleanly through saved templates,
 - [L2-091](../specs/L2.md#l2-091-workflow-templates) — Workflow templates
 - [L2-093](../specs/L2.md#l2-093-jobs-from-workflow-tasks) — Jobs from workflow tasks
 - [L2-098](../specs/L2.md#l2-098-upload-and-download-workflows) — Upload and download workflows
-- To be added (L2-313) — Select a model tier on a workflow and its steps
+- [L2-313](../specs/L2.md#l2-313-select-a-model-tier-on-a-workflow-and-its-steps) — Select a model tier on a workflow and its steps
 
 ## Design
 
@@ -23,14 +23,14 @@ Ensure workflow and step model tiers round-trip cleanly through saved templates,
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed — N/A, backend workflow persistence and orchestration only
-- [ ] 4. HTML mocks match the design — N/A, no UI changes
-- [ ] 5. Design system updated — N/A, no UI changes
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed — N/A, backend workflow persistence and orchestration only
+- [x] 4. HTML mocks match the design — N/A, no UI changes
+- [x] 5. Design system updated — N/A, no UI changes
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 

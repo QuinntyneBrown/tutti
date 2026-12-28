@@ -210,6 +210,7 @@ public sealed class IssueReview(LedgerStore jobs, LocalLedger ledger, CurrentFac
             {
                 Title = item.Title, Prompt = prompt,
                 LocalOnly = parent.Draft.LocalOnly,
+                ModelTier = parent.Draft.ModelTier,
                 Repository = repository, RequiredCapabilities = parent.Draft.RequiredCapabilities,
                 DependsOn = dependencies, DedupKey = $"workflow:{jobId:N}",
                 Output = check.Step == "work" ? Submission : check.Step == "integrate" ? GitHubCheckpoints.Evidence : Review,

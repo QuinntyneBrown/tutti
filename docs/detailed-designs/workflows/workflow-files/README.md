@@ -8,7 +8,7 @@ The owner downloads a template, a draft or the workflow behind a run. Opening a 
 
 ## Description
 
-Version 1 uses a UTF-8 JSON object with three fields. The `format` string is `tutti.workflow`, `version` is the number 1 and `definition` holds a `WorkflowDefinition`. Card IDs are local to the graph. Coordinates, predecessor IDs, prompts, repository options, loop settings, task generation and both scopes of parameters travel with the cards. The [shared examples](../../../workflows/README.md) use this format.
+Version 1 uses a UTF-8 JSON object with three fields. The `format` string is `tutti.workflow`, `version` is the number 1 and `definition` holds a `WorkflowDefinition`. Card IDs are local to the graph. Coordinates, predecessor IDs, prompts, repository options, optional workflow and per-card `modelTier` (L2-313 AC2), loop settings, task generation and both scopes of parameters travel with the cards. The [shared examples](../../../workflows/README.md) use this format.
 
 `WorkflowFileEndpoints` sits inside the owner-only workflow route group. The node checks the session, storage and factory membership. The existing request protection applies to both POST routes. The transfer uses the current node. It creates no database rows, ledger entries or working files.
 
