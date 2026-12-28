@@ -1,4 +1,5 @@
 import { Injectable, computed, signal } from '@angular/core';
+import type { WorkflowParameter } from '../workflows/workflow';
 import type { ModelTier } from './model-tiers';
 
 export interface JobDraftValue {
@@ -14,9 +15,30 @@ export interface JobDraftValue {
   maxAttempts: number;
   pushBranch: boolean;
   localOnly: boolean;
+  /** Optional parameter definitions for a templated job (L2-316). */
+  parameters: WorkflowParameter[];
+  templateId: string | null;
+  templateRevision: number | null;
+  imported: boolean;
 }
 
-const EMPTY: JobDraftValue = { title: '', prompt: '', modelTier: '', repositoryUrl: '', repositoryRef: 'main', priority: 'normal', capabilities: [], dependsOn: [], maxAttempts: 3, pushBranch: true, localOnly: false };
+const EMPTY: JobDraftValue = {
+  title: '',
+  prompt: '',
+  modelTier: '',
+  repositoryUrl: '',
+  repositoryRef: 'main',
+  priority: 'normal',
+  capabilities: [],
+  dependsOn: [],
+  maxAttempts: 3,
+  pushBranch: true,
+  localOnly: false,
+  parameters: [],
+  templateId: null,
+  templateRevision: null,
+  imported: false,
+};
 
 /**
  * The New job dialog's unsaved draft. It is owned by the person typing: no realtime scope

@@ -1,6 +1,6 @@
 <div [hidden]="!!editing()">
   <tutti-dialog
-    [heading]="scheduled() ? 'Schedule workflow with wizard' : 'Run workflow with wizard'"
+    [heading]="scheduled() ? 'Schedule ' + kind() + ' with wizard' : 'Run ' + kind() + ' with wizard'"
     [open]="open()"
     [busy]="busy()"
     (closed)="close()"
@@ -191,7 +191,7 @@
           }
           @if (complete() && !preview().error) {
             <details>
-              <summary>Preview prompts</summary>
+              <summary>{{ kind() === 'job' ? 'Preview prompt' : 'Preview prompts' }}</summary>
               @for (prompt of preview().prompts; track $index) {
                 <div class="wizard__context">
                   <strong>{{ stepName(cards()[$index]) }}</strong>
@@ -235,10 +235,16 @@
             scheduled()
               ? busy()
                 ? 'Scheduling…'
-                : 'Schedule workflow'
+                : kind() === 'job'
+                  ? 'Schedule job'
+                  : 'Schedule workflow'
               : busy()
-                ? 'Starting…'
-                : 'Start run'
+                ? kind() === 'job'
+                  ? 'Queuing…'
+                  : 'Starting…'
+                : kind() === 'job'
+                  ? 'Queue job'
+                  : 'Start run'
           }}
         </button>
       }

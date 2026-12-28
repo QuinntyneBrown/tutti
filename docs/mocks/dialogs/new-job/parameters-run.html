@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New job · parameters-run — Tutti mocks</title>
+<meta name="mock:kind" content="dialog">
+<meta name="mock:screen" content="new-job">
+<meta name="mock:state" content="parameters-run">
+<meta name="mock:requirements" content="L2-316">
+<link rel="stylesheet" href="../../../design-system/tokens/tokens.css">
+<link rel="stylesheet" href="../../../design-system/assets/components.css">
+<link rel="stylesheet" href="../../assets/mock.css">
+</head>
+<body>
+<div class="dialog">
+  <div class="dialog__panel" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+    <div class="dialog__header"><div class="dialog__heading"><h2 id="dialog-title" class="dialog__title">Run job</h2></div></div>
+    <div class="dialog__body">
+      <form class="form" novalidate>
+        <section class="workflow-values__group" role="group" aria-label="Job">
+          <h3>Job</h3>
+          <div class="field"><label class="field__label">service</label><input class="input" value="billing"></div>
+          <div class="field"><label class="field__label">format</label><input class="input" value="markdown"></div>
+        </section>
+        <details open><summary>Preview prompt</summary><p>Write release notes for billing in markdown.</p></details>
+      </form>
+    </div>
+    <div class="dialog__footer"><button class="btn" type="button">Cancel</button><button class="btn btn--primary" type="button">Queue job</button></div>
+  </div>
+</div>
+<nav class="mock-bar" aria-label="Mock navigation">
+  <a class="mock-bar__home" href="../../index.html" aria-label="All mocks">⌂</a>
+  <span class="mock-bar__screen">New job</span>
+  <button type="button" data-theme-toggle aria-pressed="true">☀ Light</button>
+</nav>
+<script src="../../assets/mock.js"></script>
+</body>
+</html>

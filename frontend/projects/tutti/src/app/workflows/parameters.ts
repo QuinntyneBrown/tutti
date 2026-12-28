@@ -62,6 +62,7 @@ export function nestedParameters(definition?: WorkflowDefinition): NestedParamet
 export function parameterGroups(
   shared: WorkflowParameter[],
   cards: WorkflowCard[],
+  scopeLabel = 'Workflow',
 ): ParameterGroup[] {
   const groups: ParameterGroup[] = [];
   const add = (parameters: WorkflowParameter[], label: string, cardId?: number) => {
@@ -76,7 +77,7 @@ export function parameterGroups(
       })),
     });
   };
-  add(shared, 'Workflow');
+  add(shared, scopeLabel);
   for (const card of cards) if (card.parameters) add(card.parameters, stepName(card), card.id);
   return groups;
 }

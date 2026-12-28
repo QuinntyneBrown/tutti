@@ -12,13 +12,14 @@ export interface WizardQuestion {
 export function wizardQuestions(
   shared: WorkflowParameter[],
   cards: WorkflowCard[],
+  scopeLabel = 'Workflow',
 ): WizardQuestion[] {
   const questions: WizardQuestion[] = [];
   const add = (parameters: WorkflowParameter[], scope: string, cardId?: number) => {
     for (const parameter of parameters)
       questions.push({ parameter, scope, cardId, index: questions.length });
   };
-  add(shared, 'Workflow');
+  add(shared, scopeLabel);
   for (const card of cards) if (card.parameters) add(card.parameters, stepName(card), card.id);
   // Stable sorting keeps definition order for legacy, newly added or tied inputs.
   return questions.sort(

@@ -49,6 +49,7 @@ import type { WorkflowCard, WorkflowParameterValue } from '../workflow';
 })
 export class WorkflowWizard {
   readonly open = input.required<boolean>();
+  readonly kind = input<'workflow' | 'job'>('workflow');
   readonly title = input.required<string>();
   readonly scheduled = input(false);
   readonly busy = input(false);

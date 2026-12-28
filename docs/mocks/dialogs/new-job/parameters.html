@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New job · parameters — Tutti mocks</title>
+<meta name="mock:kind" content="dialog">
+<meta name="mock:screen" content="new-job">
+<meta name="mock:state" content="parameters">
+<meta name="mock:requirements" content="L2-316">
+<link rel="stylesheet" href="../../../design-system/tokens/tokens.css">
+<link rel="stylesheet" href="../../../design-system/assets/components.css">
+<link rel="stylesheet" href="../../assets/mock.css">
+</head>
+<body>
+<div class="dialog dialog--lg">
+  <div class="dialog__panel dialog__panel--lg" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+    <div class="dialog__header"><div class="dialog__heading"><h2 id="dialog-title" class="dialog__title">New job</h2></div><a class="dialog__close" href="../../pages/factory/default.html" aria-label="Close">×</a></div>
+    <div class="dialog__body">
+      <form class="form" novalidate>
+        <div class="field"><label class="field__label" for="nj-prompt">Prompt</label><textarea class="textarea" id="nj-prompt" rows="4">Write release notes for {{service}} in {{format}}.</textarea></div>
+        <div class="workflow-param-insert"><span>Insert</span><button type="button" class="workflow-param-insert__token">{{service}}</button><button type="button" class="workflow-param-insert__token">{{format}}</button></div>
+        <details class="workflow-params" open>
+          <summary>Job parameters (2)</summary>
+          <div class="workflow-params__fields">
+            <div class="field"><label class="field__label">Name</label><input class="input" value="service"></div>
+            <div class="field"><label class="field__label">Default value</label><input class="input" value=""></div>
+            <button type="button" class="btn">Add parameter</button>
+            <button type="button" class="btn btn--ghost">Configure wizard</button>
+          </div>
+        </details>
+      </form>
+    </div>
+    <div class="dialog__footer">
+      <a class="btn btn--ghost" href="../../pages/factory/default.html">Cancel</a>
+      <button class="btn" type="button">Download</button>
+      <button class="btn" type="button">Save as template</button>
+      <button class="btn" type="button">Run with wizard</button>
+      <button class="btn btn--primary" type="button">Queue job</button>
+    </div>
+  </div>
+</div>
+<nav class="mock-bar" aria-label="Mock navigation">
+  <a class="mock-bar__home" href="../../index.html" aria-label="All mocks">⌂</a>
+  <span class="mock-bar__screen">New job</span>
+  <button type="button" data-theme-toggle aria-pressed="true">☀ Light</button>
+</nav>
+<script src="../../assets/mock.js"></script>
+</body>
+</html>

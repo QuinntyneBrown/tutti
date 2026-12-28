@@ -17,6 +17,7 @@ SchedulesDialog loads summaries on demand. Refresh reloads them in deadline orde
 | L2 ID | Refines (L1) | Requirement |
 |---|---|---|
 | L2-100 | L1-028 | Owners shall be able to schedule jobs and workflows and manage pending launches from the app. |
+| L2-316 | L1-006 | New job reuses `ScheduleFields`, `WorkflowParameterDialog` (`kind="job"`) and `WorkflowWizard` (`kind="job"`) to schedule templated jobs. |
 
 ## Diagrams
 

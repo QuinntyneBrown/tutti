@@ -443,7 +443,12 @@
         "schedule-invalid",
         "schedule-dependency",
         "schedule-busy",
-        "schedule-error"
+        "schedule-error",
+        "parameters",
+        "template-edit",
+        "imported",
+        "parameters-run",
+        "wizard"
       ],
       "requirements": [
         "L2-020",

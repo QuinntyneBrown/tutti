@@ -39,6 +39,33 @@ import {
   type JobOption,
   type SegmentedValue,
 } from '@tutti/components';
+import { firstValueFrom } from 'rxjs';
+import {
+  jobTemplatesUrl,
+  templatedJobUrl,
+  toVirtualCard,
+  type JobTemplate,
+  type JobTemplateDefinition,
+} from '../job-template';
+import { JobTemplateFiles } from '../job-template-files';
+import {
+  parameterGroups,
+  parameterProblem,
+  parameterTokens,
+  renameReferences,
+  type ParameterLaunch,
+  type ParameterProblem,
+  type ParameterRename,
+} from '../../workflows/parameters';
+import { wizardQuestions } from '../../workflows/wizard';
+import type { WorkflowParameter } from '../../workflows/workflow';
+import { WorkflowParameterDialog } from '../../workflows/workflow-parameter-dialog/workflow-parameter-dialog';
+import { WorkflowParametersEditor } from '../../workflows/workflow-parameters-editor/workflow-parameters-editor';
+import { WorkflowWizard } from '../../workflows/workflow-wizard/workflow-wizard';
+import {
+  WorkflowWizardConfig,
+  type WizardChanges,
+} from '../../workflows/workflow-wizard-config/workflow-wizard-config';
 import { JobMetadataGenerator, type GeneratedMetadata } from '../../core/job-metadata-generator';
 import { JobDraftStore, type JobDraftValue } from '../../core/job-draft-store';
 import { unavailableCapabilities } from '../../core/job-view';
@@ -79,6 +106,10 @@ export function fieldOf(key: string): Field | null {
   selector: 'app-new-job-dialog',
   imports: [
     ScheduleFields,
+    WorkflowParametersEditor,
+    WorkflowWizardConfig,
+    WorkflowParameterDialog,
+    WorkflowWizard,
     Dialog,
     DialogFooter,
     Form,
@@ -122,6 +153,20 @@ export class NewJobDialog {
   });
   protected readonly schedule = viewChild(ScheduleFields);
   protected readonly scheduleError = signal('');
+  protected readonly templateFiles = inject(JobTemplateFiles);
+  protected readonly templateError = signal('');
+  protected readonly savingTemplate = signal<'save' | 'update' | null>(null);
+  protected readonly prompting = signal<false | 'form' | 'wizard'>(false);
+  protected readonly configuring = signal(false);
+  protected readonly paramProblem = signal<ParameterProblem | undefined>(undefined);
+  protected readonly runError = signal('');
+  protected readonly manualTitle = computed(() => this.metadata.manualTitle() || this.v().imported);
+  protected readonly virtualCard = computed(() => [toVirtualCard(this.v().title, this.v().prompt)]);
+  protected readonly groups = computed(() => parameterGroups(this.v().parameters, this.virtualCard(), 'Job'));
+  protected readonly tokens = computed(() => parameterTokens(this.v().parameters));
+  protected readonly questions = computed(() => wizardQuestions(this.v().parameters, this.virtualCard(), 'Job'));
+  private pendingTemplateSave?: { action: 'save' | 'update'; id: string; revision: number; json: string };
+  private pendingRun?: { key: string; body: Record<string, unknown> };
 
   protected readonly metadata = inject(JobMetadataGenerator);
   protected readonly generating = signal(false);
@@ -142,10 +187,17 @@ export class NewJobDialog {
     effect(() => {
       if (!this.open()) {
         this.scheduleError.set('');
+        this.templateError.set('');
+        this.paramProblem.set(undefined);
+        this.prompting.set(false);
+        this.configuring.set(false);
+        this.runError.set('');
         this.expanded.set(false);
         this.errors.set({});
         this.failed.set(false);
         this.prefilledSourceId = null;
+        this.pendingTemplateSave = undefined;
+        this.pendingRun = undefined;
       } else {
         const source = this.source();
         if (source && this.prefilledSourceId !== source.jobId) {
@@ -234,17 +286,165 @@ export class NewJobDialog {
     if (!this.busy()) this.open.set(false);
   }
 
-  protected async submit(): Promise<void> {
+  protected editParameters(parameters: WorkflowParameter[]): void {
+    this.paramProblem.set(undefined);
+    this.templateError.set('');
+    this.pendingTemplateSave = undefined;
+    this.draft.update({ parameters });
+  }
+
+  protected renameParameter(change: ParameterRename): void {
+    const prompt = renameReferences(this.virtualCard()[0], change);
+    if (prompt !== this.v().prompt) this.draft.update({ prompt });
+  }
+
+  protected insertToken(name: string): void {
+    const input = this.host.nativeElement.querySelector<HTMLTextAreaElement>('tutti-textarea textarea');
+    if (!input || this.busy()) return;
+    const token = `{{${name}}}`;
+    const start = input.selectionStart ?? input.value.length;
+    const end = input.selectionEnd ?? input.value.length;
+    const next = input.value.slice(0, start) + token + input.value.slice(end);
+    if (next.length > 65536) {
+      this.paramProblem.set({ message: 'Keep the prompt within 65,536 characters.' });
+      return;
+    }
+    const cursor = start + token.length;
+    this.draft.update({ prompt: next });
+    afterNextRender(
+      () => {
+        input.focus();
+        input.setSelectionRange(cursor, cursor);
+      },
+      { injector: this.injector },
+    );
+  }
+
+  protected applyWizard(changes: WizardChanges): void {
+    const parameters = this.v().parameters.map((parameter) => ({
+      ...parameter,
+      wizard: changes.get(parameter),
+    }));
+    this.editParameters(parameters);
+    this.configuring.set(false);
+  }
+
+  protected openWizardConfig(event: Event): void {
+    if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus({ preventScroll: true });
+    this.configuring.set(true);
+  }
+
+  protected openWizardRun(event: Event): void {
+    if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus({ preventScroll: true });
+    void this.submit(undefined, 'wizard');
+  }
+
+  protected closePrompting(): void {
+    this.runError.set('');
+    this.prompting.set(false);
+  }
+
+  protected downloadTemplate(): void {
+    if (this.busy() || !this.validateDraftForTemplate()) return;
+    this.templateFiles.downloadDraft(this.templateDefinition(this.v()));
+  }
+
+  protected async saveTemplate(action: 'save' | 'update'): Promise<void> {
+    if (this.busy()) return;
+    this.templateError.set('');
+    if (!this.validateDraftForTemplate()) return;
+    this.busy.set(true);
+    this.savingTemplate.set(action);
+    try {
+      const value = this.v();
+      let title = value.title.trim();
+      if (!this.manualTitle()) {
+        const generated = await this.metadata.generate(value.prompt);
+        title = generated?.title ?? title;
+      }
+      const definition = this.templateDefinition({ ...value, title });
+      const json = JSON.stringify(definition);
+      const isUpdate = action === 'update' && !!value.templateId;
+      const keyMatch =
+        this.pendingTemplateSave &&
+        this.pendingTemplateSave.action === action &&
+        this.pendingTemplateSave.json === json;
+      const id = keyMatch ? this.pendingTemplateSave!.id : isUpdate ? value.templateId! : crypto.randomUUID();
+      const revision = keyMatch ? this.pendingTemplateSave!.revision : isUpdate ? (value.templateRevision ?? 0) : 0;
+      this.pendingTemplateSave = { action, id, revision, json };
+
+      const saved = await firstValueFrom(
+        this.http.post<JobTemplate>(jobTemplatesUrl, { id, definition, revision }),
+      );
+      if (this.destroy.destroyed) return;
+      this.pendingTemplateSave = undefined;
+      this.draft.update({
+        title: saved.definition.title,
+        templateId: saved.id,
+        templateRevision: saved.revision,
+        imported: false,
+      });
+      this.toasts.show({ tone: 'success', title: isUpdate ? 'Template updated' : 'Template saved', text: saved.definition.title });
+    } catch (err) {
+      const message = err instanceof HttpErrorResponse ? err.error?.title : undefined;
+      this.templateError.set(message || 'Couldn’t save the template. Try again.');
+    } finally {
+      this.savingTemplate.set(null);
+      this.busy.set(false);
+    }
+  }
+
+  private validateDraftForTemplate(): boolean {
+    const value = this.v();
+    const errors: Partial<Record<Field, string>> = {};
+    if (this.manualTitle() && !value.title.trim()) errors.title = 'Enter a title for the job.';
+    if (!value.prompt.trim()) errors.prompt = 'Tell the agent what to do.';
+    this.errors.set(errors);
+    if (Object.keys(errors).length) {
+      this.focusFirstError();
+      return false;
+    }
+    const issue = parameterProblem(this.groups(), this.virtualCard());
+    if (issue) {
+      this.paramProblem.set(issue);
+      return false;
+    }
+    this.paramProblem.set(undefined);
+    return true;
+  }
+
+  private templateDefinition(value: JobDraftValue): JobTemplateDefinition {
+    const def: JobTemplateDefinition = {
+      title: value.title.trim(),
+      prompt: value.prompt,
+      priority: value.priority,
+      maxAttempts: value.maxAttempts,
+      pushBranch: value.pushBranch,
+    };
+    if (value.modelTier) def.modelTier = value.modelTier;
+    if (value.repositoryUrl.trim()) {
+      const ref = value.repositoryRef.trim();
+      def.repository = { url: value.repositoryUrl.trim(), ...(ref ? { ref } : {}) };
+    }
+    if (this.localOnly()) def.localOnly = true;
+    if (value.capabilities.length) def.requiredCapabilities = value.capabilities;
+    if (value.parameters.length) def.parameters = value.parameters;
+    return def;
+  }
+
+  protected async submit(launch?: ParameterLaunch, mode: 'form' | 'wizard' = 'form'): Promise<void> {
     if (this.busy() || this.mismatch()) return;
     this.scheduleError.set('');
+    this.runError.set('');
     const timing = this.schedule()?.timing();
     if (timing === null) {
-      this.focusFirstError();
+      if (this.prompting()) this.runError.set('Go back and choose a future date and time.');
+      else this.focusFirstError();
       return;
     }
     const value = this.v();
     const errors: Partial<Record<Field, string>> = {};
-    if (this.metadata.manualTitle() && !value.title.trim()) errors.title = 'Enter a title for the job.';
+    if (this.manualTitle() && !value.title.trim()) errors.title = 'Enter a title for the job.';
     if (!value.prompt.trim()) errors.prompt = 'Tell the agent what to do.';
     this.failed.set(false);
     this.errors.set(errors);
@@ -254,11 +454,25 @@ export class NewJobDialog {
     }
 
     const sourceId = this.source()?.jobId;
+    if (!sourceId && value.parameters.length) {
+      const issue = parameterProblem(this.groups(), this.virtualCard());
+      if (issue) {
+        this.paramProblem.set(issue);
+        return;
+      }
+      this.paramProblem.set(undefined);
+      if (!launch) {
+        this.prompting.set(mode);
+        return;
+      }
+    }
+
     this.busy.set(true);
     let generated: GeneratedMetadata | undefined;
-    if (this.metadata.automatic()) {
+    const promptForTitle = launch?.prompts[0] ?? value.prompt;
+    if (!this.manualTitle()) {
       this.generating.set(this.metadata.state() === 'available');
-      generated = await this.metadata.generate(value.prompt);
+      generated = await this.metadata.generate(promptForTitle);
       this.generating.set(false);
     }
     if (this.destroy.destroyed || sourceId !== this.source()?.jobId || this.mismatch()) {
@@ -266,6 +480,54 @@ export class NewJobDialog {
       return;
     }
     const title = generated?.title ?? value.title.trim();
+
+    if (launch) {
+      const jobTemplate = this.templateDefinition({ ...value, title });
+      const payload: Record<string, unknown> = {
+        values: launch.values,
+        ...(value.templateId ? { templateId: value.templateId } : {}),
+      };
+      if (timing) {
+        this.http.post(schedulesUrl, { ...timing, jobTemplate, ...payload }).subscribe({
+          next: () => {
+            this.busy.set(false);
+            this.prompting.set(false);
+            this.toasts.show({ tone: 'success', title: 'Job scheduled', text: title });
+            this.draft.reset();
+            this.open.set(false);
+          },
+          error: (err: HttpErrorResponse) => {
+            this.busy.set(false);
+            this.runError.set(scheduleFailure(err));
+          },
+        });
+        return;
+      }
+      const key = JSON.stringify([jobTemplate, launch.values]);
+      if (this.pendingRun?.key !== key) this.pendingRun = { key, body: { definition: jobTemplate, ...payload } };
+      this.http.post<Submitted>(templatedJobUrl, this.pendingRun.body).subscribe({
+        next: (result) => {
+          this.busy.set(false);
+          this.prompting.set(false);
+          this.pendingRun = undefined;
+          this.toasts.show({
+            tone: 'success',
+            title: result.deduplicated ? 'Already queued - showing existing job' : 'Job queued',
+            text: [`“${title}”`, generated?.source].filter(Boolean).join(' · '),
+            action: 'View job',
+            onAction: () => void this.router.navigate(['/jobs', result.jobId]),
+          });
+          this.draft.reset();
+          this.open.set(false);
+        },
+        error: (err: HttpErrorResponse) => {
+          this.busy.set(false);
+          this.runError.set((err.status === 400 && err.error?.title) || 'Couldn’t queue the job. Try again.');
+        },
+      });
+      return;
+    }
+
     const job = this.body({ ...value, title });
     if (timing) {
       this.http.post(schedulesUrl, { ...timing, job }).subscribe({

@@ -1,6 +1,6 @@
 <div [hidden]="!!editing()">
   <tutti-dialog
-    [heading]="scheduled() ? 'Schedule workflow' : 'Run workflow'"
+    [heading]="scheduled() ? 'Schedule ' + kind() : 'Run ' + kind()"
     [open]="open()"
     [busy]="busy()"
     (closed)="close()"
@@ -53,7 +53,7 @@
         }
         <ng-content />
         <details class="workflow-values__preview">
-          <summary>Preview prompts</summary>
+          <summary>{{ kind() === 'job' ? 'Preview prompt' : 'Preview prompts' }}</summary>
           @for (prompt of preview().prompts; track $index) {
             <div class="workflow-values__job">
               <strong
@@ -88,10 +88,16 @@
         scheduled()
           ? busy()
             ? 'Scheduling…'
-            : 'Schedule workflow'
+            : kind() === 'job'
+              ? 'Schedule job'
+              : 'Schedule workflow'
           : busy()
-            ? 'Starting…'
-            : 'Start run'
+            ? kind() === 'job'
+              ? 'Queuing…'
+              : 'Starting…'
+            : kind() === 'job'
+              ? 'Queue job'
+              : 'Start run'
       }}
     </button>
   </tutti-dialog>
