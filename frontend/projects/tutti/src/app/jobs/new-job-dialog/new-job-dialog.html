@@ -5,6 +5,18 @@
   [busy]="busy()"
   [(open)]="open"
 >
+  @if (!source()) {
+    <button
+      tutti-button
+      tuttiDialogHeaderAction
+      size="sm"
+      variant="ghost"
+      [disabled]="busy()"
+      (click)="openFullEditor()"
+    >
+      <tutti-icon name="maximize-2" />Open full editor
+    </button>
+  }
   <form tutti-form class="new-job" (submit)="submit()">
     @if (failed()) {
       <tutti-inline-message tone="danger" lead="The job wasn't queued.">

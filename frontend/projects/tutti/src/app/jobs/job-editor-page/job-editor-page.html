@@ -1,0 +1,493 @@
+<div class="job-editor">
+  <header class="job-editor__bar">
+    <a class="job-editor__back" href="/jobs" (click)="backToJobs($event)">
+      <tutti-icon name="arrow-left" aria-hidden="true" />
+      Jobs
+    </a>
+    <span class="job-editor__divider" aria-hidden="true"></span>
+    <tutti-lockup class="job-editor__lockup" />
+    <div class="job-editor__heading">
+      <h1 class="job-editor__title">
+        {{ draft().title || (activeTemplateId() ? 'Job template' : 'New job') }}
+      </h1>
+      @if (factory.factory()?.name; as name) {
+        <span class="job-editor__factory">{{ name }}</span>
+      }
+      @if (dirty()) {
+        <span class="job-editor__badge job-editor__badge--dirty" role="status">Unsaved</span>
+      }
+    </div>
+    <div class="job-editor__bar-actions">
+      <tutti-full-screen-toggle />
+      <tutti-theme-toggle />
+    </div>
+  </header>
+
+  <nav class="job-editor__mobile-tabs" aria-label="Editor view">
+    <button
+      type="button"
+      class="job-editor__mobile-tab"
+      [class.job-editor__mobile-tab--active]="mobilePane() === 'list'"
+      [attr.aria-pressed]="mobilePane() === 'list'"
+      (click)="mobilePane.set('list')"
+    >
+      Templates ({{ filteredTemplates().length }})
+    </button>
+    <button
+      type="button"
+      class="job-editor__mobile-tab"
+      [class.job-editor__mobile-tab--active]="mobilePane() === 'editor'"
+      [attr.aria-pressed]="mobilePane() === 'editor'"
+      (click)="mobilePane.set('editor')"
+    >
+      Editor
+    </button>
+  </nav>
+
+  <main id="main" class="job-editor__workspace" tabindex="-1">
+    <div
+      class="job-editor__master"
+      [class.job-editor__pane--hidden-mobile]="mobilePane() !== 'list'"
+      [style.--master-width.px]="masterWidth()"
+    >
+      <app-job-template-list
+        [items]="filteredTemplates()"
+        [totalCount]="templates().length"
+        [selectedId]="activeTemplateId()"
+        [loading]="listLoading()"
+        [error]="listError()"
+        [busy]="busy() || deleting()"
+        [filters]="filters()"
+        (filtersChange)="updateFilters($event)"
+        (selectTemplate)="requestSelectTemplate($event)"
+        (newDraft)="startNewDraft()"
+        (refresh)="loadTemplates()"
+        (uploadFile)="uploadTemplate($event)"
+        (clearFilters)="clearFilters()"
+      />
+    </div>
+
+    <tutti-splitter
+      class="job-editor__splitter"
+      variant="line"
+      label="Resize templates pane"
+      [min]="240"
+      [max]="440"
+      [(size)]="masterWidth"
+      (restore)="masterWidth.set(320)"
+    />
+
+    <section
+      class="job-editor__detail"
+      aria-label="Job details"
+      [class.job-editor__pane--hidden-mobile]="mobilePane() !== 'editor'"
+    >
+      @if (detailLoading()) {
+        <div class="job-editor__loading" aria-busy="true" aria-label="Loading template">
+          <tutti-skeleton width="fill" />
+          <tutti-skeleton shape="track" />
+          <tutti-skeleton width="fill" />
+        </div>
+      } @else if (notFound()) {
+        <tutti-empty-state
+          heading="Template not found"
+          text="This template may have been deleted or belongs to another computer."
+        >
+          <button tutti-button variant="primary" (click)="startNewDraft()">
+            <tutti-icon name="plus" />Create new job
+          </button>
+          <button tutti-button (click)="mobilePane.set('list')">Back to templates</button>
+        </tutti-empty-state>
+      } @else if (detailError()) {
+        <tutti-empty-state error heading="Couldn’t load template" [text]="detailError()">
+          <button tutti-button (click)="retryLoadTemplate()">
+            <tutti-icon name="refresh-cw" />Try again
+          </button>
+        </tutti-empty-state>
+      } @else {
+        <div class="job-editor__detail-scroll">
+          @if (actionError() || templateFiles.error(); as msg) {
+            <tutti-inline-message tone="danger">{{ msg }}</tutti-inline-message>
+          }
+          @if (draft().imported) {
+            <tutti-inline-message tone="info" lead="Uploaded draft.">
+              Review prompt, parameters and repository settings before running. Save as template to keep a copy.
+            </tutti-inline-message>
+          }
+          @if (jsonError(); as err) {
+            <tutti-inline-message tone="danger" lead="JSON needs attention.">
+              {{ err }}
+              <button tutti-button size="sm" variant="ghost" (click)="revertJson()">Revert JSON</button>
+            </tutti-inline-message>
+          }
+
+          <div class="job-editor__toolbar">
+            <div class="job-editor__mode">
+              <tutti-segmented-control
+                [options]="modeOptions"
+                [disabled]="busy() || (mode() === 'json' && !!jsonError())"
+                [value]="mode()"
+                (valueChange)="setMode($event)"
+              />
+            </div>
+            @if (draft().templateId) {
+              <span class="job-editor__route">rev {{ draft().templateRevision }}</span>
+            }
+          </div>
+
+          @if (mode() === 'prompt') {
+            @if (manualTitle()) {
+              <tutti-form-field label="Title" [error]="errors().title ?? ''">
+                <tutti-text-field
+                  autocomplete="off"
+                  [maxlength]="200"
+                  [readonly]="busy()"
+                  [value]="draft().title"
+                  (valueChange)="set('title', $event)"
+                />
+              </tutti-form-field>
+            }
+
+            <div class="job-editor__monaco-wrap">
+              <div class="job-editor__label-row">
+                <span class="job-editor__label">Prompt</span>
+                <span class="job-editor__counter" [class.job-editor__counter--error]="draft().prompt.length > 65536">
+                  {{ promptCount() }} / 65,536
+                </span>
+              </div>
+              <app-job-monaco-editor
+                language="tutti-prompt"
+                ariaLabel="Prompt"
+                placeholder="Tell the agent what to do."
+                [readonly]="busy()"
+                [value]="draft().prompt"
+                (valueChange)="set('prompt', $event)"
+              />
+              @if (errors().prompt; as err) {
+                <p class="job-editor__error" role="alert">{{ err }}</p>
+              }
+            </div>
+
+            @if (tokens().length) {
+              <div class="job-editor__tokens" aria-label="Insert parameter">
+                <span>Insert</span>
+                @for (name of tokens(); track name) {
+                  <button
+                    type="button"
+                    class="job-editor__token"
+                    [disabled]="busy()"
+                    (click)="insertToken(name)"
+                  >
+                    {{ '{{' + name + '}}' }}
+                  </button>
+                }
+              </div>
+            }
+
+            @if (nanoAvailable() === 'available' || nanoAvailable() === 'downloadable') {
+              <div class="job-editor__nano">
+                <tutti-text-field
+                  ariaLabel="Ask Gemini Nano"
+                  placeholder="Ask Gemini Nano to draft a prompt…"
+                  [value]="nanoInstruction()"
+                  (valueChange)="nanoInstruction.set($event)"
+                />
+                @if (nanoBusy()) {
+                  <button tutti-button size="sm" (click)="stopNanoDraft()">Stop</button>
+                } @else {
+                  <button
+                    tutti-button
+                    size="sm"
+                    [disabled]="!nanoInstruction().trim() || busy()"
+                    (click)="runNanoDraft()"
+                  >
+                    <tutti-icon name="sparkles" />Draft
+                  </button>
+                }
+                @if (nanoError()) {
+                  <p class="job-editor__error" role="alert">{{ nanoError() }}</p>
+                }
+              </div>
+            }
+
+            <app-workflow-parameters-editor
+              [parameters]="draft().parameters"
+              [busy]="busy()"
+              [problem]="paramProblem()"
+              (changed)="editParameters($event)"
+              (renamed)="renameParameter($event)"
+            >
+              @if (questions().length) {
+                <button tutti-button variant="ghost" [disabled]="busy()" (click)="configuring.set(true)">
+                  Configure wizard
+                </button>
+              }
+            </app-workflow-parameters-editor>
+
+            <tutti-form-field label="Model tier" [error]="errors().modelTier ?? ''" [warning]="tierWarning()">
+              <tutti-segmented-control
+                [options]="tierOptions"
+                [disabled]="busy()"
+                [value]="draft().modelTier"
+                (valueChange)="setModelTier($event)"
+              />
+            </tutti-form-field>
+
+            <tutti-switch
+              label="This computer only"
+              [disabled]="busy()"
+              [checked]="localOnly()"
+              (checkedChange)="set('localOnly', $event)"
+            >
+              This computer only
+            </tutti-switch>
+
+            <app-schedule-fields
+              [busy]="busy()"
+              [conflict]="draft().dependsOn.length ? 'Remove Runs after dependencies to schedule this job.' : ''"
+            />
+            @if (schedule()?.enabled() && scheduleError()) {
+              <p class="job-editor__error" role="alert">{{ scheduleError() }}</p>
+            }
+
+            <button
+              tutti-button
+              variant="link"
+              class="job-editor__more"
+              [disabled]="busy()"
+              [attr.aria-expanded]="expanded()"
+              (click)="expanded.set(!expanded())"
+            >
+              <tutti-icon [name]="expanded() ? 'chevron-up' : 'chevron-down'" />More options
+            </button>
+
+            @if (expanded()) {
+              <tutti-form-field label="Priority" [error]="errors().priority ?? ''">
+                <tutti-segmented-control
+                  [options]="priorities"
+                  [disabled]="busy()"
+                  [value]="draft().priority"
+                  (valueChange)="setChoice($event)"
+                />
+              </tutti-form-field>
+
+              <tutti-form-row layout="fill-12">
+                <tutti-form-field label="Repository address" optional [error]="errors().repo ?? ''">
+                  <tutti-repository-picker
+                    [repositories]="repositories"
+                    [readonly]="busy()"
+                    [value]="draft().repositoryUrl"
+                    (valueChange)="set('repositoryUrl', $event)"
+                  />
+                </tutti-form-field>
+                <tutti-form-field label="Branch or tag" optional [error]="errors().ref ?? ''">
+                  <tutti-text-field
+                    mono
+                    autocomplete="off"
+                    placeholder="main"
+                    [readonly]="busy()"
+                    [value]="draft().repositoryRef"
+                    (valueChange)="set('repositoryRef', $event)"
+                  />
+                </tutti-form-field>
+              </tutti-form-row>
+
+              <tutti-form-field
+                label="Required capabilities"
+                optional
+                help="Press Enter after each."
+                [error]="errors().caps ?? ''"
+                [warning]="capabilityWarning()"
+              >
+                <tutti-tag-input
+                  placeholder="os:macos, tool:node…"
+                  [disabled]="busy()"
+                  [value]="draft().capabilities"
+                  (valueChange)="set('capabilities', [...$event])"
+                />
+              </tutti-form-field>
+
+              <tutti-form-field
+                label="Runs after"
+                optional
+                help="The job stays blocked until these succeed."
+                [error]="errors().deps ?? ''"
+              >
+                <tutti-job-picker
+                  placeholder="Search jobs by title"
+                  [options]="jobOptions()"
+                  [disabled]="busy()"
+                  [value]="draft().dependsOn"
+                  (valueChange)="set('dependsOn', [...$event])"
+                />
+              </tutti-form-field>
+
+              <tutti-form-row alignEnd>
+                <tutti-form-field label="Attempts" [error]="errors().attempts ?? ''">
+                  <tutti-segmented-control
+                    [options]="attempts"
+                    [disabled]="busy()"
+                    [value]="draft().maxAttempts"
+                    (valueChange)="setAttempts($event)"
+                  />
+                </tutti-form-field>
+                <tutti-switch
+                  labelBefore
+                  label="Push commits to a branch"
+                  [disabled]="busy()"
+                  [checked]="draft().pushBranch"
+                  (checkedChange)="set('pushBranch', $event)"
+                >
+                  Push commits to a <span class="job-editor__mono">tutti/</span> branch
+                </tutti-switch>
+              </tutti-form-row>
+            }
+          } @else {
+            <div class="job-editor__monaco-wrap">
+              <div class="job-editor__label-row">
+                <span class="job-editor__label">Job template definition JSON</span>
+                <span class="job-editor__counter" [class.job-editor__counter--error]="!!jsonError()">
+                  {{ jsonError() ? 'Invalid JSON' : 'Valid JSON' }}
+                </span>
+              </div>
+              <app-job-monaco-editor
+                language="tutti-json"
+                ariaLabel="Job template definition JSON"
+                [readonly]="busy()"
+                [value]="jsonText()"
+                (valueChange)="onJsonEdit($event)"
+              />
+            </div>
+          }
+
+          @if (confirmingDelete() && draft().templateId) {
+            <div class="job-editor__confirm-delete" role="status">
+              <p>Delete “{{ draft().title }}”? Existing jobs stay.</p>
+              <div class="job-editor__confirm-actions">
+                <button tutti-button size="sm" [disabled]="deleting()" (click)="confirmingDelete.set(false)">
+                  Keep template
+                </button>
+                <button tutti-button size="sm" variant="danger" [busy]="deleting()" (click)="deleteTemplate()">
+                  {{ deleting() ? 'Deleting…' : 'Delete template' }}
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+
+        <footer class="job-editor__footer">
+          @if (draft().templateId && !confirmingDelete()) {
+            <button
+              tutti-button
+              variant="ghost"
+              [disabled]="busy() || deleting()"
+              (click)="confirmingDelete.set(true)"
+            >
+              <tutti-icon name="trash-2" />Delete
+            </button>
+          }
+          <div class="job-editor__footer-end">
+            <button
+              tutti-button
+              [disabled]="busy() || !!jsonError()"
+              (click)="downloadTemplate()"
+            >
+              <tutti-icon name="download" />Download
+            </button>
+            @if (draft().templateId) {
+              <button
+                tutti-button
+                [disabled]="busy() || !!jsonError()"
+                [busy]="savingTemplate() === 'save'"
+                (click)="saveTemplate('save')"
+              >
+                Save as new
+              </button>
+            }
+            <button
+              tutti-button
+              [disabled]="busy() || !!jsonError()"
+              [busy]="savingTemplate() === 'update' || (savingTemplate() === 'save' && !draft().templateId)"
+              (click)="saveTemplate(draft().templateId ? 'update' : 'save')"
+            >
+              {{ draft().templateId ? 'Update template' : 'Save as template' }}
+            </button>
+            @if (draft().parameters.length) {
+              <button
+                tutti-button
+                [disabled]="busy() || !!jsonError()"
+                (click)="openWizardRun($event)"
+              >
+                <tutti-icon name="sparkles" />{{ schedule()?.enabled() ? 'Schedule with wizard' : 'Run with wizard' }}
+              </button>
+            }
+            <button
+              tutti-button
+              variant="primary"
+              [disabled]="busy() || !!jsonError()"
+              [busy]="busy() && !savingTemplate()"
+              (click)="submit()"
+            >
+              {{
+                generating()
+                  ? 'Generating…'
+                  : schedule()?.enabled()
+                    ? busy() && !savingTemplate()
+                      ? 'Scheduling…'
+                      : 'Schedule job'
+                    : busy() && !savingTemplate()
+                      ? 'Queuing…'
+                      : 'Queue job'
+              }}
+            </button>
+          </div>
+        </footer>
+      }
+    </section>
+  </main>
+</div>
+
+<tutti-dialog
+  heading="Discard unsaved changes?"
+  size="sm"
+  [open]="!!pendingNav()"
+  (closed)="cancelPendingNav()"
+>
+  <p>Your edits to “{{ draft().title || 'this job' }}” haven’t been saved.</p>
+  <button tutti-button tuttiDialogFooter variant="ghost" (click)="cancelPendingNav()">Keep editing</button>
+  <button tutti-button tuttiDialogFooter variant="danger" (click)="confirmDiscardNav()">Discard changes</button>
+</tutti-dialog>
+
+<app-workflow-wizard-config
+  [open]="configuring()"
+  [questions]="questions()"
+  (cancel)="configuring.set(false)"
+  (apply)="applyWizard($event)"
+/>
+
+<app-workflow-parameter-dialog
+  kind="job"
+  [open]="prompting() === 'form'"
+  [scheduled]="!!schedule()?.enabled()"
+  [busy]="busy()"
+  [error]="runError()"
+  [cards]="virtualCard()"
+  [groups]="groups()"
+  (cancel)="closePrompting()"
+  (changed)="runError.set('')"
+  (confirm)="submit($event, 'form')"
+/>
+
+<app-workflow-wizard
+  kind="job"
+  [open]="prompting() === 'wizard'"
+  [title]="draft().title || 'Job'"
+  [scheduled]="!!schedule()?.enabled()"
+  [busy]="busy()"
+  [error]="runError()"
+  [cards]="virtualCard()"
+  [questions]="questions()"
+  (cancel)="closePrompting()"
+  (changed)="runError.set('')"
+  (confirm)="submit($event, 'wizard')"
+/>

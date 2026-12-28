@@ -83,6 +83,17 @@
   min-inline-size: 0;
 }
 
+.dialog__header-actions {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: var(--space-2);
+
+  &:empty {
+    display: none;
+  }
+}
+
 // Keep the two touch targets together below the title on narrow screens (L2-305).
 @media (max-width: 39.999rem) {
   .dialog__header:has(tutti-full-screen-toggle:not(:empty)) {

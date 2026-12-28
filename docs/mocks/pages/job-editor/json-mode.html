@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job editor · json-mode — Tutti mocks</title>
+<meta name="mock:kind" content="page">
+<meta name="mock:screen" content="job-editor">
+<meta name="mock:state" content="json-mode">
+<meta name="mock:requirements" content="L2-319">
+<meta name="description" content="Job editor · json-mode.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../../../design-system/tokens/tokens.css">
+<link rel="stylesheet" href="../../../design-system/assets/components.css">
+<link rel="stylesheet" href="../../assets/mock.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to editor</a>
+<header class="page-layout__bar">
+  <a class="page-layout__back" href="../factory/default.html">← Jobs</a>
+  <span class="page-layout__divider" aria-hidden="true"></span>
+  <span class="page-layout__title">Studio</span>
+  <div class="page-layout__actions">
+    <button class="btn btn--icon" type="button" data-theme-toggle aria-label="Switch theme" title="Switch theme">◐</button>
+  </div>
+</header>
+<main id="main" class="page-layout__main" tabindex="-1">
+  <div class="page-layout__content">
+    <div class="workflow__head">
+      <h1 class="workflow__title">Job editor</h1>
+      <div class="workflow__actions">
+        <a class="btn" href="../../dialogs/new-job/default.html">Quick dialog</a>
+        <button class="btn" type="button">Download</button>
+        <button class="btn" type="button">Update template</button>
+        <button class="btn btn--primary" type="button">Queue job</button>
+      </div>
+    </div>
+    <p class="mock-note">Monaco JSON mode (tutti-json) editing the raw JobTemplateDefinition with live validation and Revert JSON recovery.</p>
+    <div class="workspace workspace--wide">
+      <aside class="panel" aria-label="Job templates">
+        <div class="panel__head">
+          <h2 class="panel__title">Templates</h2>
+          <a class="btn btn--sm" href="new-draft.html">New job</a>
+        </div>
+        <div class="panel__scroll">
+          <label class="search">
+            <span class="visually-hidden">Search templates</span>
+            <input class="input input--sm" type="search" placeholder="Search templates" value="">
+          </label>
+          <div class="job-filters">
+            <label class="job-filters__field"><span class="job-filters__field-label">Parameters</span>
+              <select class="input input--sm"><option>All types</option><option>Parameterized</option><option>Plain</option></select>
+            </label>
+            <label class="job-filters__field"><span class="job-filters__field-label">Model tier</span>
+              <select class="input input--sm"><option>All tiers</option><option>Frontier</option><option>Deep Work</option><option>Balanced</option><option>Fast</option></select>
+            </label>
+            <label class="job-filters__field"><span class="job-filters__field-label">Scope</span>
+              <select class="input input--sm"><option>All scopes</option><option>Factory</option><option>Local only</option></select>
+            </label>
+            <label class="job-filters__field"><span class="job-filters__field-label">Sort</span>
+              <select class="input input--sm"><option>Title A–Z</option><option>Title Z–A</option><option>Most parameters</option></select>
+            </label>
+          </div>
+          <ul aria-label="Saved job templates"><li><a class="btn btn--ghost" href="default.html" aria-current="true"><strong>Release notes generator</strong><span>2 parameters · Frontier</span></a></li><li><a class="btn btn--ghost" href="default.html"><strong>Audit API auth rules</strong><span>1 parameter · Deep Work · This computer only</span></a></li><li><a class="btn btn--ghost" href="default.html"><strong>Upgrade Angular package</strong><span>2 parameters · Balanced</span></a></li><li><a class="btn btn--ghost" href="default.html"><strong>Fix flaky ledger test</strong><span>No parameters · Fast</span></a></li><li><a class="btn btn--ghost" href="default.html"><strong>Draft changelog entry</strong><span>1 parameter · Fast · This computer only</span></a></li></ul>
+        </div>
+      </aside>
+      <section class="panel" aria-label="Job details">
+        <div class="panel__head"><h2 class="panel__title">Definition JSON</h2><div class="segmented" role="radiogroup" aria-label="Editor mode"><a class="segmented__option" href="default.html">Prompt</a><span class="segmented__option" aria-checked="true">JSON</span></div></div><div class="panel__scroll"><div class="field"><label class="field__label" for="je-json">Job definition JSON</label><textarea class="textarea" id="je-json" rows="12">{
+  "title": "Release notes generator",
+  "prompt": "Write concise release notes for {{service}} in {{format}} format.",
+  "priority": "normal",
+  "maxAttempts": 3,
+  "pushBranch": false,
+  "modelTier": "frontier"
+}</textarea><span class="field__help">Valid JobTemplateDefinition JSON. Changes sync live to the draft.</span></div></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<nav class="mock-bar" aria-label="Mock navigation">
+  <a class="mock-bar__home" href="../../index.html" aria-label="All mocks">⌂</a>
+  <span class="mock-bar__screen">Job editor</span>
+  <ul class="mock-bar__states"><li><a href="default.html">default</a></li><li><a href="new-draft.html">new-draft</a></li><li><a href="json-mode.html" aria-current="page">json-mode</a></li><li><a href="loading.html">loading</a></li><li><a href="empty.html">empty</a></li><li><a href="no-results.html">no-results</a></li><li><a href="error.html">error</a></li><li><a href="not-found.html">not-found</a></li><li><a href="dirty-confirm.html">dirty-confirm</a></li><li><a href="confirm-delete.html">confirm-delete</a></li></ul>
+  <button type="button" data-theme-toggle aria-pressed="true">☀ Light</button>
+  <button type="button" data-chrome-toggle aria-label="Hide mock chrome">×</button>
+</nav>
+<script src="../../assets/mock.js"></script>
+</body>
+</html>

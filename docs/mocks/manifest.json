@@ -1223,6 +1223,27 @@
       "requirements": [
         "L2-316"
       ]
+    },
+    {
+      "id": "job-editor",
+      "kind": "page",
+      "title": "Job editor",
+      "route": "/jobs/editor/:templateId",
+      "states": [
+        "default",
+        "new-draft",
+        "json-mode",
+        "loading",
+        "empty",
+        "no-results",
+        "error",
+        "not-found",
+        "dirty-confirm",
+        "confirm-delete"
+      ],
+      "requirements": [
+        "L2-319"
+      ]
     }
   ]
 }

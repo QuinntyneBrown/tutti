@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job editor · no-results — Tutti mocks</title>
+<meta name="mock:kind" content="page">
+<meta name="mock:screen" content="job-editor">
+<meta name="mock:state" content="no-results">
+<meta name="mock:requirements" content="L2-319">
+<meta name="description" content="Job editor · no-results.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../../../design-system/tokens/tokens.css">
+<link rel="stylesheet" href="../../../design-system/assets/components.css">
+<link rel="stylesheet" href="../../assets/mock.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to editor</a>
+<header class="page-layout__bar">
+  <a class="page-layout__back" href="../factory/default.html">← Jobs</a>
+  <span class="page-layout__divider" aria-hidden="true"></span>
+  <span class="page-layout__title">Studio</span>
+  <div class="page-layout__actions">
+    <button class="btn btn--icon" type="button" data-theme-toggle aria-label="Switch theme" title="Switch theme">◐</button>
+  </div>
+</header>
+<main id="main" class="page-layout__main" tabindex="-1">
+  <div class="page-layout__content">
+    <div class="workflow__head">
+      <h1 class="workflow__title">Job editor</h1>
+      <div class="workflow__actions">
+        <a class="btn" href="../../dialogs/new-job/default.html">Quick dialog</a>
+        <button class="btn" type="button">Download</button>
+        <button class="btn" type="button">Update template</button>
+        <button class="btn btn--primary" type="button">Queue job</button>
+      </div>
+    </div>
+    <p class="mock-note">Search or filters match no saved templates.</p>
+    <div class="workspace workspace--wide">
+      <aside class="panel" aria-label="Job templates">
+        <div class="panel__head">
+          <h2 class="panel__title">Templates</h2>
+          <a class="btn btn--sm" href="new-draft.html">New job</a>
+        </div>
+        <div class="panel__scroll">
+          <label class="search">
+            <span class="visually-hidden">Search templates</span>
+            <input class="input input--sm" type="search" placeholder="Search templates" value="missing-term">
+          </label>
+          <div class="job-filters">
+            <label class="job-filters__field"><span class="job-filters__field-label">Parameters</span>
+              <select class="input input--sm"><option>All types</option><option>Parameterized</option><option>Plain</option></select>
+            </label>
+            <label class="job-filters__field"><span class="job-filters__field-label">Model tier</span>
+              <select class="input input--sm"><option>All tiers</option><option>Frontier</option><option>Deep Work</option><option>Balanced</option><option>Fast</option></select>
+            </label>
+            <label class="job-filters__field"><span class="job-filters__field-label">Scope</span>
+              <select class="input input--sm"><option>All scopes</option><option>Factory</option><option>Local only</option></select>
+            </label>
+            <label class="job-filters__field"><span class="job-filters__field-label">Sort</span>
+              <select class="input input--sm"><option>Title A–Z</option><option>Title Z–A</option><option>Most parameters</option></select>
+            </label>
+          </div>
+          <div class="empty-state"><h3 class="empty-state__title">No templates match</h3><p class="empty-state__text">Try clearing search or filters.</p><a class="btn" href="default.html">Clear filters</a></div>
+        </div>
+      </aside>
+      <section class="panel" aria-label="Job details">
+        <div class="panel__head"><h2 class="panel__title">Editor</h2><div class="segmented" role="radiogroup" aria-label="Editor mode"><span class="segmented__option" aria-checked="true">Prompt</span><a class="segmented__option" href="json-mode.html">JSON</a></div></div><div class="panel__scroll"><div class="field"><label class="field__label" for="je-title">Title</label><input class="input" id="je-title" value="Release notes generator"></div><div class="field"><label class="field__label" for="je-prompt">Prompt (Monaco Editor · tutti-prompt)</label><textarea class="textarea" id="je-prompt" rows="10">Write concise release notes for {{service}} in {{format}} format.</textarea><span class="field__counter">65 / 65,536</span></div><div class="field"><span class="field__label">Model tier</span><div class="segmented" role="radiogroup" aria-label="Model tier"><span class="segmented__option" aria-checked="false">Default</span><span class="segmented__option" aria-checked="true">Frontier</span><span class="segmented__option" aria-checked="false">Deep Work</span><span class="segmented__option" aria-checked="false">Balanced</span><span class="segmented__option" aria-checked="false">Fast</span></div></div></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<nav class="mock-bar" aria-label="Mock navigation">
+  <a class="mock-bar__home" href="../../index.html" aria-label="All mocks">⌂</a>
+  <span class="mock-bar__screen">Job editor</span>
+  <ul class="mock-bar__states"><li><a href="default.html">default</a></li><li><a href="new-draft.html">new-draft</a></li><li><a href="json-mode.html">json-mode</a></li><li><a href="loading.html">loading</a></li><li><a href="empty.html">empty</a></li><li><a href="no-results.html" aria-current="page">no-results</a></li><li><a href="error.html">error</a></li><li><a href="not-found.html">not-found</a></li><li><a href="dirty-confirm.html">dirty-confirm</a></li><li><a href="confirm-delete.html">confirm-delete</a></li></ul>
+  <button type="button" data-theme-toggle aria-pressed="true">☀ Light</button>
+  <button type="button" data-chrome-toggle aria-label="Hide mock chrome">×</button>
+</nav>
+<script src="../../assets/mock.js"></script>
+</body>
+</html>

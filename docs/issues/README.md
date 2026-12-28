@@ -457,3 +457,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 370 | [Browse, open, upload, download and delete job templates from Jobs](370-job-templates-dialog.md) | Slice | Completed |
 | 371 | [Start saved job templates from Client API, Settings and tutti CLI](371-client-and-cli-job-templates.md) | Slice | Completed |
 | 372 | [Start saved job templates in tablet mode](372-tablet-job-templates.md) | Slice | Completed |
+| 373 | [Full-page master-detail job editor](373-job-editor-page.md) | Slice | Completed |

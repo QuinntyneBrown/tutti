@@ -1,10 +1,47 @@
-import type { editor } from 'monaco-editor-core';
+import type { editor, languages } from 'monaco-editor-core';
 
-let loading: Promise<typeof editor> | undefined;
+export interface MonacoApi {
+  readonly editor: typeof editor;
+  readonly languages: typeof languages;
+}
 
-/** Load the same-origin editor assets only on the first expanded input. */
-export function loadMonaco(): Promise<typeof editor> {
-  if (loading) return loading;
+let loadingApi: Promise<MonacoApi> | undefined;
+
+function registerTuttiLanguages(api: MonacoApi): void {
+  const registered = new Set(api.languages.getLanguages().map((lang) => lang.id));
+  if (!registered.has('tutti-prompt')) {
+    api.languages.register({ id: 'tutti-prompt' });
+    api.languages.setMonarchTokensProvider('tutti-prompt', {
+      tokenizer: {
+        root: [
+          [/\{\{[A-Za-z_][A-Za-z0-9_.-]*\}\}/, 'keyword'],
+          [/\{\{[^}]*\}\}/, 'invalid'],
+          [/^#+ .*$/, 'type'],
+          [/`[^`]*`/, 'string'],
+        ],
+      },
+    });
+  }
+  if (!registered.has('tutti-json')) {
+    api.languages.register({ id: 'tutti-json' });
+    api.languages.setMonarchTokensProvider('tutti-json', {
+      tokenizer: {
+        root: [
+          [/\s+/, 'white'],
+          [/"(?:\\.|[^"\\])*"(?=\s*:)/, 'attribute.name'],
+          [/"(?:\\.|[^"\\])*"/, 'string'],
+          [/-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/, 'number'],
+          [/\b(?:true|false|null)\b/, 'keyword'],
+          [/[{}[\],:]/, 'delimiter'],
+        ],
+      },
+    });
+  }
+}
+
+/** Load the same-origin editor assets (editor + languages) once, on demand. */
+export function loadMonacoApi(): Promise<MonacoApi> {
+  if (loadingApi) return loadingApi;
   const base = new URL('monaco/', document.baseURI);
   const link = document.createElement('link');
   link.rel = 'stylesheet';
@@ -18,12 +55,21 @@ export function loadMonaco(): Promise<typeof editor> {
     getWorker: () => new Worker(new URL('worker.js', base), { type: 'module' }),
   };
   const url = new URL('editor.js', base).href;
-  loading = Promise.all([import(/* @vite-ignore */ url), styles])
-    .then(([module]) => module.editor)
+  loadingApi = Promise.all([import(/* @vite-ignore */ url), styles])
+    .then(([module]) => {
+      const api: MonacoApi = { editor: module.editor, languages: module.languages };
+      registerTuttiLanguages(api);
+      return api;
+    })
     .catch((error) => {
-      loading = undefined;
+      loadingApi = undefined;
       link.remove();
       throw error;
     });
-  return loading;
+  return loadingApi;
+}
+
+/** Load the same-origin editor assets only on the first expanded input. */
+export function loadMonaco(): Promise<typeof editor> {
+  return loadMonacoApi().then((api) => api.editor);
 }

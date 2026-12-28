@@ -2,11 +2,11 @@
 // Escape closes, focus returns to the opener), design system dialog page (role, aria-modal, sizes).
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { Dialog, DialogFooter, DialogSize } from './dialog';
+import { Dialog, DialogFooter, DialogHeaderAction, DialogSize } from './dialog';
 import { DialogText } from '../dialog-text/dialog-text';
 
 @Component({
-  imports: [Dialog, DialogFooter, DialogText],
+  imports: [Dialog, DialogFooter, DialogHeaderAction, DialogText],
   templateUrl: './dialog.spec.host.html',
 })
 class Host {
@@ -15,6 +15,7 @@ class Host {
   readonly size = signal<DialogSize>('md');
   readonly busy = signal(false);
   readonly withField = signal(false);
+  readonly withHeaderAction = signal(false);
   closed = 0;
 }
 
@@ -132,5 +133,18 @@ describe('Dialog', () => {
     expect(panel()).not.toBeNull();
     expect(root.querySelector<HTMLButtonElement>('.dialog__close')!.disabled).toBe(true);
     expect(host.closed).toBe(0);
+  });
+
+  it('projects optional header actions before the close button', async () => {
+    const { root, host, fixture, openIt } = await render();
+    host.withHeaderAction.set(true);
+    await fixture.whenStable();
+    await openIt();
+    const actions = root.querySelector('.dialog__header-actions');
+    const headerAction = actions?.querySelector('.header-action');
+    const close = root.querySelector('.dialog__close');
+    expect(actions).not.toBeNull();
+    expect(headerAction?.textContent).toContain('Open full editor');
+    expect(Boolean(actions!.compareDocumentPosition(close!) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
   });
 });

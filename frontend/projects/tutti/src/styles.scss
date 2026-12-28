@@ -1,2 +1,7 @@
 // Application-wide styles. Tokens, fonts and base styles come from
 // @tutti/components (projects/components/src/styles/tutti.scss).
+
+// Keep toast notifications clear of the full-page Job Editor action footer (L2-319).
+body:has(app-job-editor-page) tutti-toast-region {
+  inset-block-end: calc(var(--control-height-md) + var(--space-12)) !important;
+}

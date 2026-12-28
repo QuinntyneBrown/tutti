@@ -90,6 +90,19 @@ export const routes: Routes = [
     loadComponent: () => import('./settings/network-page/network-page').then((m) => m.NetworkPage),
   },
   {
+    // Full-page master-detail job editor (L2-319): must precede jobs/:id.
+    path: 'jobs/editor',
+    title: 'Job editor · Tutti',
+    canActivate: [memberGuard],
+    loadComponent: () => import('./jobs/job-editor-page/job-editor-page').then((m) => m.JobEditorPage),
+  },
+  {
+    path: 'jobs/editor/:templateId',
+    title: 'Job editor · Tutti',
+    canActivate: [memberGuard],
+    loadComponent: () => import('./jobs/job-editor-page/job-editor-page').then((m) => m.JobEditorPage),
+  },
+  {
     // The job's own page (L2-038): its own page, not a drawer over the factory page.
     path: 'jobs/:id',
     title: 'Job · Tutti',

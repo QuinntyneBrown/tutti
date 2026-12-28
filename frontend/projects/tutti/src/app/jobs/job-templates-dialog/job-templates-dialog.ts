@@ -126,6 +126,12 @@ export class JobTemplatesDialog {
     return parts.join(' · ');
   }
 
+  protected openInEditor(item: JobTemplateSummary): void {
+    if (this.deleting()) return;
+    this.open.set(false);
+    void this.router.navigate(['/jobs/editor', item.id]);
+  }
+
   protected async openDraft(item: JobTemplateSummary): Promise<void> {
     if (this.workingId()) return;
     this.actionError.set('');

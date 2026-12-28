@@ -1,0 +1,23 @@
+<div class="job-monaco">
+  @if (!ready()) {
+    <p class="job-monaco__status" role="status">Loading editor…</p>
+  }
+  <div
+    #host
+    class="job-monaco__surface"
+    [class.job-monaco__surface--hidden]="fallback()"
+    [attr.aria-busy]="!ready()"
+  ></div>
+  @if (fallback()) {
+    <tutti-textarea
+      class="job-monaco__fallback"
+      mono
+      [ariaLabel]="ariaLabel()"
+      [placeholder]="placeholder()"
+      [rows]="14"
+      [readonly]="readonly()"
+      [value]="localValue()"
+      (valueChange)="onFallbackInput($event)"
+    />
+  }
+</div>

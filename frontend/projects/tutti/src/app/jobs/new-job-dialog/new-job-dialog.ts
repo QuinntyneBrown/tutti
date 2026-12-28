@@ -23,6 +23,7 @@ import {
   Button,
   Dialog,
   DialogFooter,
+  DialogHeaderAction,
   Form,
   FormField,
   FormRow,
@@ -112,6 +113,7 @@ export function fieldOf(key: string): Field | null {
     WorkflowWizard,
     Dialog,
     DialogFooter,
+    DialogHeaderAction,
     Form,
     FormField,
     FormRow,
@@ -284,6 +286,13 @@ export class NewJobDialog {
 
   protected cancel(): void {
     if (!this.busy()) this.open.set(false);
+  }
+
+  protected openFullEditor(): void {
+    if (this.busy() || this.source()) return;
+    const templateId = this.v().templateId;
+    this.open.set(false);
+    void this.router.navigate(templateId ? ['/jobs/editor', templateId] : ['/jobs/editor']);
   }
 
   protected editParameters(parameters: WorkflowParameter[]): void {

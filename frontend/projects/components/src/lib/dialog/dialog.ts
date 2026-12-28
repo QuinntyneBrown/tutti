@@ -28,6 +28,10 @@ let nextId = 0;
 @Directive({ selector: '[tuttiDialogFooter]' })
 export class DialogFooter {}
 
+/** Marks optional action controls projected into the dialog header before the close button. */
+@Directive({ selector: '[tuttiDialogHeaderAction]' })
+export class DialogHeaderAction {}
+
 /**
  * Magic Patterns' Dialog: a modal panel centred over the scrim, with a header (title, optional
  * description, ×), a scrolling body and a right-aligned footer. Bind `[(open)]`.

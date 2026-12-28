@@ -7,6 +7,9 @@
   [busy]="busy()"
   (closed)="closed = closed + 1"
 >
+  @if (withHeaderAction()) {
+    <button class="header-action" type="button" tuttiDialogHeaderAction>Open full editor</button>
+  }
   @if (withField()) {
     <input class="field" aria-label="Title" />
   }

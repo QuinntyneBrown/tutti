@@ -46,6 +46,14 @@
             <button
               tutti-button
               size="sm"
+              [disabled]="!!workingId() || deleting()"
+              (click)="openInEditor(item)"
+            >
+              Editor
+            </button>
+            <button
+              tutti-button
+              size="sm"
               [disabled]="!!files.active() || deleting()"
               (click)="files.download(item.id)"
             >

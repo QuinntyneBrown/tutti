@@ -1,6 +1,6 @@
 # 366 — Epic: Create, run and schedule templated jobs
 
-**Status:** Completed · **Type:** Epic · **Journey:** J07 · **Effort:** 8 days
+**Status:** Completed · **Type:** Epic · **Journey:** J07 · **Effort:** 11 days
 
 ## Goal
 
@@ -14,6 +14,7 @@ Tutti offers the user the ability to create, save, edit, delete, exchange, run a
 - [x] [370 — Browse, open, upload, download and delete job templates from Jobs](370-job-templates-dialog.md) — 1.5 days (depends on 369)
 - [x] [371 — Start saved job templates from Client API, Settings and tutti CLI](371-client-and-cli-job-templates.md) — 1.5 days (depends on 367)
 - [x] [372 — Start saved job templates in tablet mode](372-tablet-job-templates.md) — 0.5 days (depends on 367, 369)
+- [x] [373 — Full-page master-detail job editor](373-job-editor-page.md) — 3 days (depends on 367, 369, 370)
 
 ## Requirements
 
@@ -22,6 +23,7 @@ Tutti offers the user the ability to create, save, edit, delete, exchange, run a
 - [L2-316](../specs/L2.md#l2-316-job-template-controls) — Job template controls
 - [L2-317](../specs/L2.md#l2-317-clients-start-saved-job-templates) — Clients start saved job templates
 - [L2-318](../specs/L2.md#l2-318-job-templates-in-tablet-mode) — Job templates in tablet mode
+- [L2-319](../specs/L2.md#l2-319-full-page-master-detail-job-editor) — Full-page master-detail job editor
 
 ## Notes
 

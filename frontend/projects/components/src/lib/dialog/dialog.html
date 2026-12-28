@@ -18,6 +18,7 @@
             <p class="dialog__description" [id]="descriptionId">{{ description() }}</p>
           }
         </div>
+        <div class="dialog__header-actions"><ng-content select="[tuttiDialogHeaderAction]" /></div>
         @if (tablet) {
           <tutti-full-screen-toggle />
         }

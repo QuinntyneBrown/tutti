@@ -1,0 +1,181 @@
+<aside class="job-template-list" aria-label="Job templates">
+  <div class="job-template-list__top">
+    <div class="job-template-list__head">
+      <h2 class="job-template-list__heading">
+        Templates
+        @if (!loading() && !error()) {
+          <span class="job-template-list__count" role="status">{{ items().length }}</span>
+        }
+      </h2>
+      <div class="job-template-list__actions">
+        <button
+          tutti-icon-button
+          label="Refresh templates"
+          [disabled]="loading() || busy()"
+          (click)="refresh.emit()"
+        >
+          <tutti-icon name="refresh-cw" />
+        </button>
+        <input
+          #fileInput
+          type="file"
+          accept=".json,application/json"
+          aria-label="Upload job template JSON file"
+          tabindex="-1"
+          class="visually-hidden"
+          (change)="uploadFile.emit(fileInput)"
+        />
+        <button
+          tutti-button
+          size="sm"
+          [disabled]="busy()"
+          (click)="fileInput.click()"
+        >
+          <tutti-icon name="upload" />Upload
+        </button>
+        <button
+          tutti-button
+          size="sm"
+          variant="primary"
+          [disabled]="busy()"
+          (click)="newDraft.emit()"
+        >
+          <tutti-icon name="plus" />New job
+        </button>
+      </div>
+    </div>
+
+    <tutti-text-field
+      search
+      ariaLabel="Search templates"
+      placeholder="Search templates"
+      [value]="filters().query"
+      (valueChange)="updateFilter('query', $event)"
+    />
+
+    <div class="job-template-list__filters">
+      <label class="job-template-list__filter">
+        <span class="job-template-list__filter-label">Parameters</span>
+        <tutti-select
+          size="sm"
+          [options]="paramOptions"
+          [value]="filters().params"
+          (valueChange)="onParamsChange($event)"
+        />
+      </label>
+      <label class="job-template-list__filter">
+        <span class="job-template-list__filter-label">Model tier</span>
+        <tutti-select
+          size="sm"
+          [options]="tierOptions"
+          [value]="filters().tier"
+          (valueChange)="onTierChange($event)"
+        />
+      </label>
+      <label class="job-template-list__filter">
+        <span class="job-template-list__filter-label">Scope</span>
+        <tutti-select
+          size="sm"
+          [options]="scopeOptions"
+          [value]="filters().scope"
+          (valueChange)="onScopeChange($event)"
+        />
+      </label>
+      <label class="job-template-list__filter">
+        <span class="job-template-list__filter-label">Sort</span>
+        <tutti-select
+          size="sm"
+          [options]="sortOptions"
+          [value]="filters().sort"
+          (valueChange)="onSortChange($event)"
+        />
+      </label>
+    </div>
+
+    @if (hasFilters()) {
+      <button
+        tutti-button
+        size="sm"
+        variant="ghost"
+        class="job-template-list__clear"
+        (click)="clearFilters.emit()"
+      >
+        Clear filters
+      </button>
+    }
+  </div>
+
+  <div class="job-template-list__body">
+    @if (loading()) {
+      <ul class="job-template-list__skeletons" aria-busy="true" aria-label="Loading templates">
+        @for (row of [1, 2, 3, 4, 5, 6]; track row) {
+          <li class="job-template-list__skeleton">
+            <tutti-skeleton width="fill" />
+            <tutti-skeleton shape="track" />
+          </li>
+        }
+      </ul>
+    } @else if (error()) {
+      <tutti-empty-state
+        error
+        heading="Couldn’t load templates"
+        text="The Tutti service didn’t respond. Try again."
+      >
+        <button tutti-button (click)="refresh.emit()">
+          <tutti-icon name="refresh-cw" />Try again
+        </button>
+      </tutti-empty-state>
+    } @else if (totalCount() === 0) {
+      <tutti-empty-state
+        heading="No job templates yet"
+        text="Save a draft as a template or upload a .job.json file."
+      >
+        <button tutti-button variant="primary" (click)="newDraft.emit()">
+          <tutti-icon name="plus" />New job
+        </button>
+      </tutti-empty-state>
+    } @else if (items().length === 0) {
+      <tutti-empty-state
+        heading="No templates match"
+        text="Try adjusting your search or filters."
+      >
+        <button tutti-button (click)="clearFilters.emit()">Clear filters</button>
+      </tutti-empty-state>
+    } @else {
+      <cdk-virtual-scroll-viewport
+        class="job-template-list__viewport"
+        [itemSize]="68"
+        minBufferPx="400"
+        maxBufferPx="800"
+        (keydown)="onKeydown($event)"
+      >
+        <div
+          *cdkVirtualFor="let item of items(); trackBy: trackById"
+          class="job-template-list__item"
+          [class.job-template-list__item--selected]="item.id === selectedId()"
+        >
+          <button
+            type="button"
+            class="job-template-list__row"
+            [attr.aria-current]="item.id === selectedId() ? 'true' : null"
+            [disabled]="busy()"
+            (click)="choose(item)"
+          >
+            <span class="job-template-list__title">{{ item.title }}</span>
+            <span class="job-template-list__meta">
+              {{ meta(item) }}
+              @if (item.localOnly) {
+                <span class="job-template-list__local-dot" aria-hidden="true"></span>
+              }
+            </span>
+          </button>
+        </div>
+      </cdk-virtual-scroll-viewport>
+    }
+  </div>
+
+  <div class="job-template-list__footer">
+    <span>Virtual scroll</span>
+    <span>{{ items().length }} of {{ totalCount() }}</span>
+  </div>
+</aside>
