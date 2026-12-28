@@ -29,7 +29,7 @@
 | J25 | Download job artifacts | Retrieve published files from a job or its workflow run, including concurrent downloads from a delayed worker. Pass the files of one workflow step to the next. | 6 | 100% |
 | J26 | Schedule jobs and workflows | Choose a date, repeat hourly or weekly, review schedules and stop future work from Jobs or Workflows | 6 | 100% |
 | J27 | Use Tutti as an app | Install Tutti from a supporting browser, open it in its own window, enter and leave full screen on desktop, and see a plain message when Tutti on this computer cannot be reached | 4 | 100% |
-| J28 | Use Tutti while exercising | Switch to tablet mode on a treadmill monitor or a bike. Enter or leave full screen in one tap from any tablet page, even while notifications appear. On the host computer, return to the desktop or open a terminal ready to start Claude in one tap. See what needs you, follow and retry jobs, say what the next job should do, answer a paused workflow, start a saved one and read the state from across the room. Pair a tablet once with a code from Settings, Network, and remove it there. | 20 | 100% |
+| J28 | Use Tutti while exercising | Switch to tablet mode on a treadmill monitor or a bike. Enter or leave full screen in one tap from any tablet page, even while notifications appear. On the host computer, return to the desktop or open a terminal ready to start Claude in one tap. See what needs you, follow and retry jobs, say what the next job should do and pick a model tier, answer a paused workflow, start a saved one and read the state from across the room. Pair a tablet once with a code from Settings, Network, and remove it there. | 20.5 | 100% |
 
 ## Stream C — Shared components
 

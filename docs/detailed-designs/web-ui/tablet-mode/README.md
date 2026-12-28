@@ -45,7 +45,7 @@ A run shows `app-workflow-pause-action`, `app-workflow-notices` and `app-workflo
 
 ### New job
 
-The title comes from `JobMetadataGenerator`, as in the New job dialog. Where the owner turned that off in Settings, a local rule supplies it, because tablet mode has no fields for them. **Do again** reads the earlier job and copies its text and repository. It leaves out jobs that must stay on one computer, since this form can’t say so.
+The title comes from `JobMetadataGenerator`, as in the New job dialog. Where the owner turned that off in Settings, a local rule supplies it, because tablet mode has no fields for them. A **Model tier** tile group (`tutti-segmented-control` with `tiles`, L2-312 AC7) lets the owner choose `Default`, `Frontier`, `Deep Work`, `Balanced`, or `Fast`; `TabletDraft.modelTier` keeps the choice across tablet navigation and resets after launch. **Do again** reads the earlier job and copies its text, model tier, and repository. It leaves out jobs that must stay on one computer, since this form can’t say so.
 
 `tutti-dictate` uses the browser’s speech input. A browser ends a session after each sentence, so the component starts the next one until **Stop**. Some browsers send the audio to a service of their maker. The page says so before the first tap.
 
@@ -116,6 +116,7 @@ The scripts are in the `terminal` folder of the node's data and are written only
 | `L2-305` | `L1-033` | In tablet mode the owner shall always be able to enter and leave full screen in one tap where the browser allows it. This works on this computer and on a paired tablet (L2-304). |
 | `L2-306` | `L1-033` | On the computer running Tutti the owner shall be able to switch back to the desktop in one tap from any tablet page. Paired tablets retain tablet mode only (L2-304). |
 | `L2-307` | `L1-033`, `L1-023` | On the computer running Tutti the owner shall be able to open a terminal in one tap from any tablet page, with the command that starts Claude already typed. |
+| `L2-312` | `L1-006` | AC7. Tablet New job offers large touch tiles for **Model tier** (`Default`, `Frontier`, `Deep Work`, `Balanced`, `Fast`), sends `modelTier` when chosen, and copies `draft.modelTier` in **Do again**. |
 
 ## Diagrams
 

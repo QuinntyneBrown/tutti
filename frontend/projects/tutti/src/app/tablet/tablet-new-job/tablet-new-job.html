@@ -22,6 +22,8 @@
         <tutti-icon name="play" />{{ busy() ? 'Starting…' : 'Start job' }}
       </button>
     </div>
+    <h2 class="tablet-new-job__heading">Model tier</h2>
+    <tutti-segmented-control tiles ariaLabel="Model tier" [options]="tiers" [value]="draft.modelTier()" [disabled]="busy()" (valueChange)="chooseTier($event)" />
     <h2 class="tablet-new-job__heading">Repository</h2>
     <tutti-segmented-control tiles ariaLabel="Repository" [options]="repositories()" [value]="chosen()" [disabled]="busy()" (valueChange)="choose($event)" />
   </div>

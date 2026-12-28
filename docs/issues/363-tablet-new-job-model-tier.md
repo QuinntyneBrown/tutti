@@ -1,6 +1,6 @@
 # 363 — Select model tier in tablet New job
 
-**Status:** Open · **Type:** Slice · **Journey:** J28 · **Effort:** 0.5 days
+**Status:** Completed · **Type:** Slice · **Journey:** J28 · **Effort:** 0.5 days
 
 ## Goal
 
@@ -9,7 +9,7 @@ Let the owner pick the model tier with large touch tiles when creating a job in 
 ## Requirements
 
 - [L2-300](../specs/L2.md#l2-300-new-job-in-tablet-mode) — New job in tablet mode
-- To be added (L2-312) — Select a model tier on a job
+- [L2-312](../specs/L2.md#l2-312-select-a-model-tier-on-a-job) — Select a model tier on a job
 
 ## Design
 
@@ -21,14 +21,14 @@ Let the owner pick the model tier with large touch tiles when creating a job in 
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI)
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI — reuses confirmed Tablet mode `tutti-segmented-control` `tiles` primitive)
+- [x] 4. HTML mocks match the design (UI)
+- [x] 5. Design system updated (UI — N/A: no new tokens or primitives required; reuses `segmented--tiles`)
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 

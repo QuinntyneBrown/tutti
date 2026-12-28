@@ -6,6 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import type { JobDetail } from '../../core/job-detail-store';
 import { JobMetadataGenerator, localMetadata } from '../../core/job-metadata-generator';
 import { JobsStore, type JobSummary } from '../../core/jobs-store';
+import { MODEL_TIER_OPTIONS, isModelTier } from '../../core/model-tiers';
 import { TabletDraft } from '../tablet-draft';
 import { repositoryTile, repositoryTiles } from '../tablet-view';
 
@@ -47,6 +48,7 @@ export class TabletNewJob {
     { value: '', label: 'No repository' },
     ...this.tiles().map(({ key, label }) => ({ value: key, label })),
   ]);
+  protected readonly tiers = MODEL_TIER_OPTIONS;
   protected readonly chosen = computed(() => this.draft.repository()?.key ?? '');
   /** Jobs that ended. Those that must stay on one computer are left to the full form, which can say so. */
   protected readonly again = computed(() => {
@@ -80,6 +82,11 @@ export class TabletNewJob {
     this.draft.repository.set(this.tiles().find((tile) => tile.key === key) ?? null);
   }
 
+  protected chooseTier(value: SegmentedValue | null): void {
+    const raw = value == null ? '' : String(value);
+    this.draft.modelTier.set(isModelTier(raw) ? raw : '');
+  }
+
   protected async copy(job: JobSummary): Promise<void> {
     if (this.busy() || this.copying()) return;
     this.stopListening();
@@ -88,6 +95,7 @@ export class TabletNewJob {
     try {
       const { draft } = await firstValueFrom(this.http.get<JobDetail>(`/api/jobs/${encodeURIComponent(job.jobId)}`));
       this.write(draft.prompt);
+      this.draft.modelTier.set(isModelTier(draft.modelTier) ? draft.modelTier : '');
       this.draft.repository.set(draft.repository ? repositoryTile(draft.repository) : null);
       if (!this.destroy.destroyed) this.text().focus();
     } catch {
@@ -109,6 +117,7 @@ export class TabletNewJob {
     }
     this.busy.set(true);
     const repository = this.draft.repository();
+    const modelTier = this.draft.modelTier();
     try {
       const { title } = { ...localMetadata(prompt), ...(await this.metadata.generate(prompt)) };
       const { jobId } = await firstValueFrom(
@@ -116,6 +125,7 @@ export class TabletNewJob {
           title,
           prompt,
           priority: 'normal',
+          ...(modelTier && { modelTier }),
           ...(repository && { repository: { url: repository.url, ...(repository.ref && { ref: repository.ref }) } }),
           requiredCapabilities: [],
           maxAttempts: 3,
