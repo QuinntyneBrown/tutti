@@ -13,11 +13,36 @@ public static class Eligibility
     public const string Git = "tool:git";
     public const string Publish = "git:publish";
 
-    /// <summary>What a node must have to run the job: its required capabilities, plus <c>tool:git</c> for a repository.</summary>
-    public static IReadOnlyList<string> Required(JobDraft draft) =>
-        draft.Repository is null || draft.RequiredCapabilities.Contains(Git)
-            ? draft.RequiredCapabilities
-            : [.. draft.RequiredCapabilities, Git];
+    /// <summary>What a node must have to run the job: its required capabilities, plus <c>tool:git</c> for a repository and tier capabilities for <c>modelTier</c> (L2-312).</summary>
+    public static IReadOnlyList<string> Required(JobDraft draft)
+    {
+        var needGit = draft.Repository is not null && !draft.RequiredCapabilities.Contains(Git);
+        if (!needGit && draft.ModelTier is null) return draft.RequiredCapabilities;
+
+        var list = new List<string>(draft.RequiredCapabilities);
+        if (needGit) list.Add(Git);
+        if (draft.ModelTier is { } tier)
+        {
+            var namedAgents = draft.RequiredCapabilities
+                .Where(c => c.StartsWith("agent:", StringComparison.Ordinal) && !c.Contains(":tier:", StringComparison.Ordinal))
+                .Select(c => c["agent:".Length..])
+                .ToList();
+            if (namedAgents.Count > 0)
+            {
+                foreach (var name in namedAgents)
+                {
+                    var cap = $"agent:{name}:tier:{tier}";
+                    if (!list.Contains(cap)) list.Add(cap);
+                }
+            }
+            else
+            {
+                var cap = $"tier:{tier}";
+                if (!list.Contains(cap)) list.Add(cap);
+            }
+        }
+        return list;
+    }
 
     /// <summary>The required capabilities a node with <paramref name="capabilities"/> lacks, in the job's order.</summary>
     public static IReadOnlyList<string> Missing(JobDraft draft, IEnumerable<string> capabilities)
@@ -117,8 +142,9 @@ public static class Waiting
             {
                 if (entry[Agents.AgentRegistry.SuspendedPrefix.Length..].Split(':') is not [var name, var reason, var until]
                     || !long.TryParse(until, out var at)) continue;
-                // Publication comes with the agents that support it, so it is missing while they are suspended.
-                if (missing.Any(m => m != $"agent:{name}" && m != Eligibility.Publish)) continue;
+                // Publication and tier capabilities come with the agents that support them, so they are missing while suspended.
+                if (missing.Any(m => m != $"agent:{name}" && m != Eligibility.Publish
+                    && (draft.ModelTier is null || (m != $"tier:{draft.ModelTier}" && m != $"agent:{name}:tier:{draft.ModelTier}")))) continue;
                 var limit = reason == "usage-limit";
                 if (first is null || (limit ? at : long.MaxValue) < (first.Value.Limit ? first.Value.Until : long.MaxValue)) first = (name, limit, at);
             }

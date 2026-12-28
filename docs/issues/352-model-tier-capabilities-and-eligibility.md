@@ -1,6 +1,6 @@
 # 352 — Advertise supported model tiers and match eligible computers
 
-**Status:** Open · **Type:** Slice · **Journey:** J08 · **Effort:** 0.5 days
+**Status:** Completed · **Type:** Slice · **Journey:** J08 · **Effort:** 0.5 days
 
 ## Goal
 
@@ -11,7 +11,7 @@ Advertise each computer's available model tiers in its capabilities, route jobs 
 - [L2-022](../specs/L2.md#l2-022-capability-matching) — Capability matching
 - [L2-069](../specs/L2.md#l2-069-say-plainly-when-no-computer-can-take-a-job) — Say plainly when no computer can take a job
 - [L2-271](../specs/L2.md#l2-271-usage-limits-and-sign-in) — Usage limits and sign-in
-- To be added (L2-312) — Select a model tier on a job
+- [L2-312](../specs/L2.md#l2-312-select-a-model-tier-on-a-job) — Select a model tier on a job
 
 ## Design
 
@@ -22,14 +22,14 @@ Advertise each computer's available model tiers in its capabilities, route jobs 
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed — N/A, backend capability advertisement and scheduling eligibility only
-- [ ] 4. HTML mocks match the design — N/A, no UI changes
-- [ ] 5. Design system updated — N/A, no UI changes
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed — N/A, backend capability advertisement and scheduling eligibility only
+- [x] 4. HTML mocks match the design — N/A, no UI changes
+- [x] 5. Design system updated — N/A, no UI changes
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 

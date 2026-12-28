@@ -46,13 +46,21 @@ public static partial class JobAccess
         Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(template.ToByteArray()))[..8];
 
     /// <summary>A capability in words, for the owner.</summary>
-    public static string Describe(string capability) =>
-        capability.StartsWith(Folder, StringComparison.Ordinal) ? "the folder " + capability[Folder.Length..]
-        : capability.StartsWith(ToolServer, StringComparison.Ordinal) ? "the tool server " + capability[ToolServer.Length..]
-        : !capability.StartsWith(SignIn, StringComparison.Ordinal) ? capability
-        : capability[SignIn.Length..].Split(':') is [var name, var workflow]
-            ? $"the sign-in {name}, " + (workflow == Unsaved ? "for a saved workflow" : "allowed for this workflow")
-            : "the sign-in " + capability[SignIn.Length..];
+    public static string Describe(string capability)
+    {
+        if (capability.StartsWith("tier:", StringComparison.Ordinal) && Agents.ModelTiers.TryParse(capability["tier:".Length..], out var tier))
+            return $"{Agents.ModelTiers.Label(tier)} model tier";
+        if (capability.StartsWith("agent:", StringComparison.Ordinal)
+            && capability.Split(':') is ["agent", var agentName, "tier", var slug]
+            && Agents.ModelTiers.TryParse(slug, out var agentTier))
+            return $"{agentName} {Agents.ModelTiers.Label(agentTier)} model tier";
+        return capability.StartsWith(Folder, StringComparison.Ordinal) ? "the folder " + capability[Folder.Length..]
+            : capability.StartsWith(ToolServer, StringComparison.Ordinal) ? "the tool server " + capability[ToolServer.Length..]
+            : !capability.StartsWith(SignIn, StringComparison.Ordinal) ? capability
+            : capability[SignIn.Length..].Split(':') is [var name, var workflow]
+                ? $"the sign-in {name}, " + (workflow == Unsaved ? "for a saved workflow" : "allowed for this workflow")
+                : "the sign-in " + capability[SignIn.Length..];
+    }
 
     public static bool Restricted(string capability) => Prefixes.Any(p => capability.StartsWith(p, StringComparison.Ordinal));
 

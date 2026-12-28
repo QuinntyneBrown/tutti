@@ -441,6 +441,7 @@ public sealed class NodeCapabilities(AgentRegistry agents, NodeSettingsStore set
         OperatingSystemCapability,
         Worker.JobInputs.Capability,
         .. agents.Capabilities,
+        .. TierCapabilities(),
         .. agents.Profiles.Any(p => p.SupportsPublication && agents.StatusOf(p.Name)?.Installed == true) && OnPath("git")
             ? new[] { Scheduling.Eligibility.Publish } : Array.Empty<string>(),
         .. agents.StatusOf("codex") is { Installed: true } && CodexInput.Supported(agents.Find("codex"))
@@ -454,6 +455,27 @@ public sealed class NodeCapabilities(AgentRegistry agents, NodeSettingsStore set
         .. agents.Profiles.Any(p => p.SupportsToolServers && agents.StatusOf(p.Name) is { } s && (s.Installed || s.Reason is "usage-limit" or "signed-out"))
             ? toolServers.Capabilities : [],
     ];
+
+    private IEnumerable<string> TierCapabilities()
+    {
+        var installed = settings.Current.Agents
+            .Where(a => agents.StatusOf(a.Name)?.Installed == true)
+            .ToList();
+        var any = new HashSet<ModelTier>();
+        var perAgent = new List<string>();
+        foreach (var agent in installed)
+        {
+            foreach (var tier in ModelTiers.All)
+            {
+                if (!agent.Tiers.ContainsKey(tier)) continue;
+                any.Add(tier);
+                perAgent.Add($"agent:{agent.Name}:tier:{ModelTiers.Slug(tier)}");
+            }
+        }
+        foreach (var tier in ModelTiers.All)
+            if (any.Contains(tier)) yield return $"tier:{ModelTiers.Slug(tier)}";
+        foreach (var cap in perAgent) yield return cap;
+    }
 
     private bool OnPath(string tool)
     {

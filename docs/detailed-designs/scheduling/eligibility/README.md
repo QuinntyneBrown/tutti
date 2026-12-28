@@ -4,7 +4,7 @@
 
 A job can say what it needs: an operating system, an agent, a tool, or a label the owner gave a computer. Only a computer with all of it may run the job, and when no online computer has it the job waits rather than fails. The user has to see that, both when they write the job and while it waits, or a queued job looks stuck for no reason. One rule decides this for the worker and for the warnings. A program that sends jobs gets the same answer: when no computer can take a job, the submit answer and the job say why in plain words (L2-069), so the program can tell its user instead of waiting blind.
 
-- **required capabilities** — the job's `requiredCapabilities`, plus `tool:git` when it names a repository
+- **required capabilities** — the job's `requiredCapabilities`, plus `tool:git` when it names a repository, plus `tier:<slug>` (or `agent:<name>:tier:<slug>` when an explicit agent is also required) when `modelTier` is set (L2-312 AC2)
 - **eligible** — accepting, a free slot, and every required capability (a usable agent is `agent:<profile>`, advertised only for installed agents)
 - **unrunnable** — a queued job that no online computer (this one or an online peer) could run
 - **waiting** — `{ reason, message, capabilities? }` on a queued job no computer can take now: the first of `no-computer-accepting`, `missing-capabilities`, `no-agent` and `all-busy` that applies
@@ -32,6 +32,7 @@ A job can say what it needs: an operating system, an agent, a tool, or a label t
 | [`L2-022`](../../../../docs/specs/L2.md#l2-022-capability-matching) | [`L1-007`](../../../../docs/specs/L1.md#l1-007-distributed-scheduling-and-claiming) | A node is eligible only when it accepts work, has a free slot, has every required capability and a usable agent, and git for a repository. AC1: only the matching node claims. AC2: after 10 s a job nobody online can run warns "No online computer can run this job" with the missing capabilities, and stays `Queued`. |
 | [`L2-069`](../../../../docs/specs/L2.md#l2-069-say-plainly-when-no-computer-can-take-a-job) | [`L1-021`](../../../../docs/specs/L1.md#l1-021-client-job-api) | When no computer can take a job, the submit answer and `GET /api/jobs/{id}` carry `waiting: { reason, message }`, checked in order (accepting, capabilities, agent, slots); the job page warns and its **Computer** fact reads "None can take it"; the row shows the reason in the warning colour. |
 | [`L2-037`](../../../../docs/specs/L2.md#l2-037-new-job-dialog) | [`L1-012`](../../../../docs/specs/L1.md#l1-012-web-user-interface) | AC4: a picked capability no online computer has shows "No online computer has <capability>". |
+| [`L2-312`](../../../../docs/specs/L2.md#l2-312-select-a-model-tier-on-a-job) | [`L1-006`](../../../../docs/specs/L1.md#l1-006-job-submission-from-the-ui) | Nodes advertise `tier:<slug>` and `agent:<name>:tier:<slug>` for each installed non-suspended agent's configured tiers; `Eligibility.Required` and `Waiting.For` match tiers and describe missing tiers plainly. |
 
 ## Diagrams
 

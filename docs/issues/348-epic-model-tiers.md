@@ -27,7 +27,7 @@ Every slice is scoped to **0.5 days** for one intermediate developer following t
 
 ### Jobs backend & scheduling
 - [x] [351 — Accept and store model tier on job drafts](351-job-draft-model-tier.md) — 0.5 days (depends on 349)
-- [ ] [352 — Advertise supported model tiers and match eligible computers](352-model-tier-capabilities-and-eligibility.md) — 0.5 days (depends on 350, 351)
+- [x] [352 — Advertise supported model tiers and match eligible computers](352-model-tier-capabilities-and-eligibility.md) — 0.5 days (depends on 350, 351)
 - [ ] [353 — Launch and resume agents with the tier's resolved model](353-worker-resolve-model-tier.md) — 0.5 days (depends on 350, 351, 352)
 
 ### Workflows backend
