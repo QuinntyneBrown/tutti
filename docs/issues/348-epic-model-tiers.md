@@ -43,7 +43,7 @@ Every slice is scoped to **0.5 days** for one intermediate developer following t
 - [x] [359 — Select model tier in the New job dialog](359-new-job-dialog-model-tier.md) — 0.5 days (depends on 351, 352)
 - [x] [360 — Show model tier and resolved model on the Job detail page](360-job-detail-model-tier.md) — 0.5 days (depends on 351, 353)
 - [x] [361 — Select a workflow's default model tier in the Workflow editor](361-workflow-editor-default-tier.md) — 0.5 days (depends on 354)
-- [ ] [362 — Override model tier per job card in the Workflow editor](362-workflow-card-tier-override.md) — 0.5 days (depends on 361)
+- [x] [362 — Override model tier per job card in the Workflow editor](362-workflow-card-tier-override.md) — 0.5 days (depends on 361)
 - [ ] [363 — Select model tier in tablet New job](363-tablet-new-job-model-tier.md) — 0.5 days (depends on 351, 352)
 - [ ] [364 — Select model tier when starting a workflow in tablet mode](364-tablet-workflow-start-model-tier.md) — 0.5 days (depends on 354)
 

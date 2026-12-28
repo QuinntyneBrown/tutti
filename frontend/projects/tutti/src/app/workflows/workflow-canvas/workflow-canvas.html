@@ -68,6 +68,9 @@
           @if (card.generation) {
             · Tasks
           }
+          @if (!pause && !nested && card.modelTier; as tier) {
+            <span class="workflow-card__tier">{{ modelTierLabel(tier) }}</span>
+          }
           @if (status().get(card.id); as state) {
             <span>{{ state }}</span>
           } @else {

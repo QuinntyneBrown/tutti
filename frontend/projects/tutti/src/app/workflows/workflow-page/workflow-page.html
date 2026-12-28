@@ -702,6 +702,16 @@
               </tutti-form-field>
             }
           }
+          @if (!isPause && !isNested && (!run() || c.modelTier)) {
+            <tutti-form-field label="Model tier">
+              <tutti-select
+                [options]="cardTierOptions()"
+                [value]="c.modelTier ?? ''"
+                (valueChange)="chooseCardTier($event)"
+                [disabled]="busy() || !!run()"
+              />
+            </tutti-form-field>
+          }
           @if (!isPause && (!run() || c.onFailure)) {
             <tutti-form-field
               label="If this step fails"

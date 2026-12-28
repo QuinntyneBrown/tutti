@@ -12,6 +12,7 @@ import {
   signal,
 } from '@angular/core';
 import { Icon } from '@tutti/components';
+import { modelTierLabel } from '../../core/model-tiers';
 import { duration } from '../interval';
 import {
   CARD_HEIGHT,
@@ -67,6 +68,7 @@ export class WorkflowCanvas {
   readonly add = output<Point & { type: WorkflowCardType }>();
   protected readonly cardType = cardType;
   protected readonly duration = duration;
+  protected readonly modelTierLabel = modelTierLabel;
   readonly from = signal(0);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);

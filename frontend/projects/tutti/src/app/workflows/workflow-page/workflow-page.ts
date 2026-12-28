@@ -34,7 +34,7 @@ import { schedulesUrl, scheduleFailure } from '../../scheduling/schedule';
 import { ScheduleFields } from '../../scheduling/schedule-fields/schedule-fields';
 import { FactoryStore } from '../../core/factory-store';
 import { JobMetadataGenerator } from '../../core/job-metadata-generator';
-import { MODEL_TIER_OPTIONS, isModelTier, modelTierLabel, type ModelTier } from '../../core/model-tiers';
+import { MODEL_TIERS, MODEL_TIER_OPTIONS, isModelTier, modelTierLabel, type ModelTier } from '../../core/model-tiers';
 import { ArtifactList } from '../../jobs/artifact-list/artifact-list';
 import { WorkflowConfirmation } from '../workflow-confirmation';
 import { UploadedWorkflow, WorkflowFiles } from '../workflow-files';
@@ -513,6 +513,10 @@ export class WorkflowPage {
   protected readonly requiredAgent = signal<'codex' | undefined>(undefined);
   protected readonly modelTier = signal<ModelTier | undefined>(undefined);
   protected readonly tierOptions = MODEL_TIER_OPTIONS;
+  protected readonly cardTierOptions = computed(() => [
+    { value: '', label: `Inherit (${modelTierLabel(this.modelTier()) || 'Default'})` },
+    ...MODEL_TIERS.map((t) => ({ value: t.slug, label: t.label })),
+  ]);
   protected readonly modelTierLabel = modelTierLabel;
   protected readonly policy = signal<WorkflowPolicy | undefined>(undefined);
   protected readonly preview = signal<{
@@ -550,6 +554,10 @@ export class WorkflowPage {
   protected chooseModelTier(value: string): void {
     this.changed();
     this.modelTier.set(isModelTier(value) ? value : undefined);
+  }
+
+  protected chooseCardTier(value: string): void {
+    this.edit({ modelTier: isModelTier(value) ? value : undefined });
   }
 
   protected async checkReadiness() {

@@ -752,6 +752,7 @@ legend { font: var(--text-label); padding: 0; margin-bottom: calc(var(--space-1)
 .model-tiers__title { font: var(--text-label); color: var(--color-fg-muted); }
 .model-tiers__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2) var(--space-3); }
 @media (min-width: 24rem) { .model-tiers__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.workflow-card__tier { display: inline-flex; align-items: center; padding: 0 var(--space-1-5); border-radius: var(--radius-sm); background: var(--color-bg-subtle); color: var(--color-fg-muted); font: var(--font-weight-medium) var(--font-size-2xs) / 1.4 var(--font-family-sans); white-space: nowrap; }
 .agent-check__status.agent-check__status--missing { color: var(--color-warning-fg); }
 .agent-check { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--color-border-default); border-radius: var(--radius-md); }
 .agent-check__name { font-family: var(--font-family-mono); }

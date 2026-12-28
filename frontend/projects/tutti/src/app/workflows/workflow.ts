@@ -142,6 +142,7 @@ export interface WorkflowCard {
   after: number[];
   /** The steps in `after` whose published files this one gets (L2-287). */
   filesFrom?: number[];
+  modelTier?: ModelTier;
   repository?: { url: string; ref?: string };
   pushBranch?: boolean;
 }

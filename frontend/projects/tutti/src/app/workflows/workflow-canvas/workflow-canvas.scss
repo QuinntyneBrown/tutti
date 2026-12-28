@@ -138,3 +138,13 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+.workflow-card__tier {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-1-5);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-subtle);
+  color: var(--color-fg-muted);
+  font: var(--font-weight-medium) var(--font-size-2xs) / 1.4 var(--font-family-sans);
+  white-space: nowrap;
+}

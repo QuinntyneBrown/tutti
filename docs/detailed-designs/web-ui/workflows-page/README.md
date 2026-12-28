@@ -59,9 +59,11 @@ The choices live in a signal, and the page writes them to the query string. Defa
 
 After **Clear filters** the search box has the focus. When a row is deleted or stopped its button is gone, so the tab's panel takes the focus.
 
-### Workflow default model tier (L2-313 AC4)
+### Workflow default model tier and per-step overrides (L2-313 AC4–AC5)
 
 In the Workflow editor (`WorkflowPage`), the readiness bar includes a **Model tier** selector (`Default`, `Frontier`, `Deep Work`, `Balanced`, `Fast`) beside **Required agent**. It initializes from loaded templates, uploaded `.workflow.json` files, or copied runs (**Use as draft**), and is included in `WorkflowDefinition.modelTier` (omitted when `Default`) for readiness checks, runs, schedules, wizard launches, template saves/updates, and downloads. Existing runs display the chosen workflow tier read-only above the graph.
+
+Each job or loop card's details panel includes a card-level **Model tier** `tutti-select` (`Inherit (<workflow tier or Default>)`, `Frontier`, `Deep Work`, `Balanced`, `Fast`) that sets `card.modelTier` (or clears it to `undefined` when set back to Inherit). Pause and nested workflow cards hide the control, and existing runs show a card's override read-only. On the canvas (`WorkflowCanvas`), job and loop cards with an explicit `card.modelTier` render a compact `.workflow-card__tier` tag so mixed-tier workflows are scannable at a glance.
 
 ### Limits
 
@@ -78,7 +80,7 @@ The node returns the newest 100 runs. The footer says so, and search does not lo
 | `L2-295` | `L1-026` | The Workflows page opens on what needs the owner, what is running and what just finished. |
 | `L2-296` | `L1-026` | The owner finds or starts a workflow from the keyboard. |
 | `L2-100` | `L1-026` | Schedules of workflows are listed and stopped on the Schedules tab. |
-| `L2-313` | `L1-026` | AC4. Workflow editor exposes a workflow-level default **Model tier** selector across readiness checks, saves, runs, schedules, downloads, **Use as draft**, and run display. |
+| `L2-313` | `L1-026` | AC4–AC5. Workflow editor exposes workflow-level default **Model tier**, per-card **Model tier** override on job/loop cards (hidden on pause/nested cards), and a canvas tier tag on overridden cards. |
 
 ## Diagrams
 
