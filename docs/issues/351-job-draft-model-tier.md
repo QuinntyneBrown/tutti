@@ -1,6 +1,6 @@
 # 351 — Accept and store model tier on job drafts
 
-**Status:** Open · **Type:** Slice · **Journey:** J07 · **Effort:** 0.5 days
+**Status:** Completed · **Type:** Slice · **Journey:** J07 · **Effort:** 0.5 days
 
 ## Goal
 
@@ -11,7 +11,7 @@ Allow callers of `POST /api/jobs` (owner UI and client tokens) and standalone jo
 - [L2-020](../specs/L2.md#l2-020-submit-a-job) — Submit a job
 - [L2-021](../specs/L2.md#l2-021-deduplicate-active-jobs) — Deduplicate active jobs
 - [L2-062](../specs/L2.md#l2-062-clients-submit-jobs-and-see-only-their-own) — Clients submit jobs and see only their own
-- To be added (L2-312) — Select a model tier on a job
+- [L2-312](../specs/L2.md#l2-312-select-a-model-tier-on-a-job) — Select a model tier on a job
 
 ## Design
 
@@ -22,14 +22,14 @@ Allow callers of `POST /api/jobs` (owner UI and client tokens) and standalone jo
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed — N/A, backend job draft contract, ledger event, and API validation only
-- [ ] 4. HTML mocks match the design — N/A, no UI changes
-- [ ] 5. Design system updated — N/A, no UI changes
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed — N/A, backend job draft contract, ledger event, and API validation only
+- [x] 4. HTML mocks match the design — N/A, no UI changes
+- [x] 5. Design system updated — N/A, no UI changes
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 

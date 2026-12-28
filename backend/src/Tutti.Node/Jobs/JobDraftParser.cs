@@ -38,7 +38,7 @@ public static partial class JobDraftParser
     private static partial Regex ScpLikeUrl();
 
     private static readonly HashSet<string> Known =
-        ["title", "prompt", "repository", "requiredCapabilities", "priority", "dependsOn", "dependencyTrigger", "dedupKey", "maxAttempts", "pushBranch", "timeLimitSeconds", "output", "callback", "localOnly"];
+        ["title", "prompt", "repository", "requiredCapabilities", "priority", "dependsOn", "dependencyTrigger", "dedupKey", "maxAttempts", "pushBranch", "timeLimitSeconds", "output", "callback", "localOnly", "modelTier"];
 
     public static DraftValidation Parse(JsonElement root)
     {
@@ -104,6 +104,15 @@ public static partial class JobDraftParser
         {
             if (scope.ValueKind is JsonValueKind.True or JsonValueKind.False) localOnly = scope.GetBoolean();
             else Error("localOnly", "Must be true or false.");
+        }
+
+        string? modelTier = null;
+        if (root.TryGetProperty("modelTier", out var tierEl) && tierEl.ValueKind != JsonValueKind.Null)
+        {
+            if (tierEl.ValueKind == JsonValueKind.String && Agents.ModelTiers.TryParse(tierEl.GetString(), out _))
+                modelTier = tierEl.GetString();
+            else
+                Error("modelTier", $"Must be one of {string.Join(", ", Agents.ModelTiers.Slugs)}.");
         }
 
         var pushBranch = false;
@@ -181,6 +190,7 @@ public static partial class JobDraftParser
             LocalOnly = localOnly,
             TimeLimitSeconds = timeLimit,
             Output = output,
+            ModelTier = modelTier,
         }, errors, null) { Callback = callback };
     }
 

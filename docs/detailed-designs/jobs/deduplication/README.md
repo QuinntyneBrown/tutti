@@ -9,7 +9,7 @@ Users and scripts often submit the same work twice: a double click, a retried re
 
 ## Description
 
-- **`DedupIdentity.Of(draft)`** (`backend/src/Tutti.Node/Jobs/DedupIdentity.cs`) — builds the identity. Each part is length-prefixed before hashing, so different tuples never collide by concatenation. Two drafts that differ only in title, priority or capabilities have the same identity.
+- **`DedupIdentity.Of(draft)`** (`backend/src/Tutti.Node/Jobs/DedupIdentity.cs`) — builds the identity. Each part is length-prefixed before hashing, so different tuples never collide by concatenation. When `ModelTier` is set (and no explicit `DedupKey` is given), `("tier", draft.ModelTier)` is appended so submissions at different tiers do not deduplicate into one job (L2-312 AC1); when `ModelTier` is null, the hash is unchanged. Two drafts that differ only in title, priority or capabilities have the same identity.
 - **Read model** — migration 3 adds `jobs.dedup_identity` and the index `ix_jobs_dedup (dedup_identity, status)`; `LedgerStore` writes it on every projection.
 - **`LedgerStore.FindActiveDuplicate(identity)`** — returns the oldest active job with that identity, if any.
 - **`JobSubmission.Submit`** — under its lock, looks up a duplicate first and returns `{ jobId: existing, status, deduplicated: true }` without writing an event; otherwise records `JobCreated`. The lock makes the check and the write atomic for this node; two nodes accepting the same draft at once are handled by superseding (slice 046).
@@ -28,6 +28,7 @@ Users and scripts often submit the same work twice: a double click, a retried re
 | L2 ID | Refines (L1) | Requirement |
 | --- | --- | --- |
 | [`L2-021`](../../../../docs/specs/L2.md#l2-021-deduplicate-active-jobs) | [`L1-006`](../../../../docs/specs/L1.md#l1-006-job-submission-from-the-ui) | Before a job is created, the node looks for a job in `Blocked`, `Queued` or `Running` status with the same deduplication identity. The identity is (`dedupKey`) when `dedupKey` is set, and otherwise (repository URL, repository ref, SHA-256 of `prompt`). If such a job exists, its ID is returned instead. |
+| [`L2-312`](../../../../docs/specs/L2.md#l2-312-select-a-model-tier-on-a-job) | [`L1-006`](../../../../docs/specs/L1.md#l1-006-job-submission-from-the-ui) | When `modelTier` is set on a draft without a `dedupKey`, distinct tiers produce distinct deduplication identities. |
 
 ## Diagrams
 

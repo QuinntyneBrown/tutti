@@ -435,7 +435,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 348 | [Epic: Model tiers for jobs and workflows](348-epic-model-tiers.md) | Epic | Open |
 | 349 | [Define model tiers and built-in provider defaults](349-model-tier-provider-defaults.md) | Slice | Completed |
 | 350 | [Persist per-provider model tiers in Node Settings API](350-node-settings-model-tiers-api.md) | Slice | Completed |
-| 351 | [Accept and store model tier on job drafts](351-job-draft-model-tier.md) | Slice | Open |
+| 351 | [Accept and store model tier on job drafts](351-job-draft-model-tier.md) | Slice | Completed |
 | 352 | [Advertise supported model tiers and match eligible computers](352-model-tier-capabilities-and-eligibility.md) | Slice | Open |
 | 353 | [Launch and resume agents with the tier's resolved model](353-worker-resolve-model-tier.md) | Slice | Open |
 | 354 | [Support model tier on workflows, step cards and nested workflows](354-workflow-model-tier-planning.md) | Slice | Open |

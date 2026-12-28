@@ -26,7 +26,7 @@ Every slice is scoped to **0.5 days** for one intermediate developer following t
 - [x] [350 — Persist per-provider model tiers in Node Settings API](350-node-settings-model-tiers-api.md) — 0.5 days (depends on 349)
 
 ### Jobs backend & scheduling
-- [ ] [351 — Accept and store model tier on job drafts](351-job-draft-model-tier.md) — 0.5 days (depends on 349)
+- [x] [351 — Accept and store model tier on job drafts](351-job-draft-model-tier.md) — 0.5 days (depends on 349)
 - [ ] [352 — Advertise supported model tiers and match eligible computers](352-model-tier-capabilities-and-eligibility.md) — 0.5 days (depends on 350, 351)
 - [ ] [353 — Launch and resume agents with the tier's resolved model](353-worker-resolve-model-tier.md) — 0.5 days (depends on 350, 351, 352)
 

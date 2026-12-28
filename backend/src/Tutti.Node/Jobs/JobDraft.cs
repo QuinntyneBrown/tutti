@@ -46,4 +46,8 @@ public sealed record JobDraft
     /// <summary>The earlier jobs whose published files the agent gets (L2-287). Only a workflow sets it.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<Guid>? InputsFrom { get; init; }
+
+    /// <summary>Optional model tier slug (<c>frontier</c>, <c>deep-work</c>, <c>balanced</c>, <c>fast</c>) (L2-312).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? ModelTier { get; init; }
 }
