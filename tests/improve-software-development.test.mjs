@@ -70,3 +70,14 @@ with tempfile.TemporaryDirectory() as directory:
   const result = spawnSync(process.platform === 'win32' ? 'python' : 'python3', ['-I', '-c', meter + check], { encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr || result.error?.message);
 });
+
+// L2-094 AC7
+test('the experiment declares its numeric limits before the coordinator starts', () => {
+  const ranges = Object.fromEntries(parameters.filter(p => p.integerRange).map(p => [p.name, p.integerRange]));
+  assert.deepEqual(ranges, {
+    MachineCount: { minimum: 2 },
+    TargetPercent: { minimum: 1, maximum: 100 },
+    MaxRounds: { minimum: 0, maximum: 10 },
+    Repetitions: { minimum: 1 },
+  });
+});

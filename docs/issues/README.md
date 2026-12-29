@@ -469,3 +469,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 382 | [Correct Codex tier IDs and Claude Frontier](382-provider-model-ids.md) | Bug | Completed |
 | 384 | [Stop automatic retries after an explicit Codex prompt refusal](384-prompt-refusal.md) | Slice | Completed |
 | 385 | [Isolate simulated attempts from worker startup recovery](385-telemetry-startup.md) | Slice | Completed |
+| 387 | [Reject invalid experiment limits before dispatch](387-workflow-integer-ranges.md) | Slice | Completed |

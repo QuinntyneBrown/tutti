@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
@@ -25,8 +26,25 @@ public sealed record WorkflowWizardSettings(int? Order = null, string? Question 
     }
 }
 
+/// <summary>Opt-in integer validation for launch values (L2-094 AC7).</summary>
+public sealed record WorkflowIntegerRange([property: JsonRequired] int Minimum, int? Maximum = null)
+{
+    internal void Validate(string name, string? value)
+    {
+        if (Maximum < Minimum)
+            throw new WorkflowException($"The maximum for {name} must be at least {Minimum}.");
+        if (value is null) return; // No default. A value is required at launch.
+        if (!value.Contains('\0') && int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number)
+            && number >= Minimum && (Maximum is null || number <= Maximum)) return;
+        throw new WorkflowException(Maximum is null
+            ? $"Enter a whole number of at least {Minimum} for {name}."
+            : $"Enter a whole number from {Minimum} to {Maximum} for {name}.");
+    }
+}
+
 public sealed record WorkflowParameter(string Name, string? DefaultValue = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkflowWizardSettings? Wizard = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkflowWizardSettings? Wizard = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkflowIntegerRange? IntegerRange = null);
 public sealed record WorkflowParameterValue(string Name, string Value, int? CardId = null);
 
 /// <summary>Scoped text substitutions for workflow prompts (L2-094).</summary>
@@ -55,9 +73,16 @@ internal static partial class WorkflowParameters
             if (field.DefaultValue?.Length > JobDraftParser.MaxPrompt)
                 throw new WorkflowException($"The default for {field.Name} is too long.");
             field.Wizard?.Validate(field.Name);
+            field.IntegerRange?.Validate(field.Name, field.DefaultValue);
             if (!defaults.TryAdd(new(id, field.Name), field.DefaultValue))
                 throw new WorkflowException($"Parameter “{field.Name}” is already defined in this scope.");
         }
+    }
+
+    private static void CheckRanges(WorkflowParameter[]? fields, int? cardId, Dictionary<Key, string?> bound)
+    {
+        foreach (var field in fields ?? [])
+            field.IntegerRange?.Validate(field.Name, bound[new(cardId, field.Name)]);
     }
 
     private static Dictionary<Key, string?> Defaults(WorkflowDefinition definition)
@@ -95,6 +120,7 @@ internal static partial class WorkflowParameters
         foreach (var (key, value) in bound)
             if (string.IsNullOrWhiteSpace(value))
                 throw new WorkflowException($"Enter a value for {key.Name}.");
+        CheckRanges(parameters, null, bound);
         if (bound.Count == 0) return prompt;
         return ExpandText(null, "Job", prompt, bound);
     }
@@ -148,6 +174,9 @@ internal static partial class WorkflowParameters
         foreach (var (key, value) in bound)
             if (string.IsNullOrWhiteSpace(value))
                 throw new WorkflowException($"Enter a value for {key.Name}.");
+
+        CheckRanges(definition.Parameters, null, bound);
+        foreach (var card in definition.Cards) CheckRanges(card.Parameters, card.Id, bound);
 
         var hasNested = definition.Cards.Any(c => c.Kind == "workflow");
         // Existing, unparameterized workflows without nested workflows may contain literal double braces.

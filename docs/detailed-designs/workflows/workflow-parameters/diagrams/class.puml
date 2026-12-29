@@ -11,6 +11,7 @@ class WorkflowCard {
 class WorkflowParameter {
  name: string
  defaultValue: string?
+ integerRange: WorkflowIntegerRange?
 }
 class WorkflowParameterValue {
  name: string

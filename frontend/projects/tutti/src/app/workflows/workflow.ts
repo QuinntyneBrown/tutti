@@ -12,6 +12,7 @@ export interface WorkflowParameter {
   name: string;
   defaultValue?: string;
   wizard?: WorkflowWizardSettings;
+  integerRange?: { minimum: number; maximum?: number };
 }
 export interface WorkflowParameterValue {
   name: string;

@@ -225,6 +225,9 @@
       },
       {
         "name": "MachineCount",
+        "integerRange": {
+          "minimum": 2
+        },
         "defaultValue": "3",
         "wizard": {
           "order": 7,
@@ -234,6 +237,10 @@
       },
       {
         "name": "TargetPercent",
+        "integerRange": {
+          "minimum": 1,
+          "maximum": 100
+        },
         "defaultValue": "85",
         "wizard": {
           "order": 8,
@@ -243,6 +250,10 @@
       },
       {
         "name": "MaxRounds",
+        "integerRange": {
+          "minimum": 0,
+          "maximum": 10
+        },
         "defaultValue": "10",
         "wizard": {
           "order": 9,
@@ -252,6 +263,9 @@
       },
       {
         "name": "Repetitions",
+        "integerRange": {
+          "minimum": 1
+        },
         "defaultValue": "3",
         "wizard": {
           "order": 10,

@@ -264,4 +264,54 @@ public sealed partial class WorkflowTests
         Assert.Equal(HttpStatusCode.Conflict, (await owner.PostAsJsonAsync(Url, body)).StatusCode);
         Assert.Single((await owner.GetFromJsonAsync<JsonArray>(Url))!);
     }
+
+    // L2-094 AC7. Check the public inputs and the ledger without running an agent.
+    [Fact]
+    public async Task Parameters_check_integer_limits_before_dispatch_and_keep_text_unrestricted()
+    {
+        await using var node = new TestNode().JoinFactory(Factory);
+        var owner = await node.CreateSessionClientAsync();
+        var card = Card(1);
+        card["prompt"] = "{{MaxRounds}} {{job.Repetitions}} {{note}}";
+        var repetitions = Parameter("Repetitions", "1");
+        repetitions["integerRange"] = new JsonObject { ["minimum"] = 1 };
+        card["parameters"] = new JsonArray(repetitions);
+        var body = Request(card);
+        var rounds = Parameter("MaxRounds", "10");
+        rounds["integerRange"] = new JsonObject { ["minimum"] = 0, ["maximum"] = 10 };
+        body["definition"]!["parameters"] = new JsonArray(rounds, Parameter("note", "free text"));
+        foreach (var value in new[] { "100", "-1", "1.5", "1e1", "99999999999999999999", "bad-input" })
+        {
+            body["values"] = new JsonArray(Binding("MaxRounds", value));
+            var response = await owner.PostAsJsonAsync(Url, body);
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            var detail = (await response.Content.ReadFromJsonAsync<JsonObject>())!["title"]!.ToString();
+            Assert.Contains("MaxRounds", detail);
+            Assert.Contains("0", detail);
+            Assert.Contains("10", detail);
+            Assert.DoesNotContain("bad-input", detail);
+        }
+        body["values"] = new JsonArray(Binding("Repetitions", "0", 1));
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.PostAsJsonAsync(Url, body)).StatusCode);
+        Assert.Empty((await owner.GetFromJsonAsync<JsonArray>(Url))!);
+        Assert.Empty((await owner.GetFromJsonAsync<JsonObject>("/api/jobs"))!["items"]!.AsArray());
+        body.Remove("values");
+        rounds["defaultValue"] = "11";
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.PostAsJsonAsync(Templates, body)).StatusCode);
+        rounds.Remove("defaultValue");
+        rounds["integerRange"]!["minimum"] = 12;
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.PostAsJsonAsync(Templates, body)).StatusCode);
+        rounds["integerRange"]!["minimum"] = 0;
+        rounds["defaultValue"] = "10";
+        var saved = await owner.PostAsJsonAsync(Templates, body);
+        Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+        Assert.True(JsonNode.DeepEquals(rounds, (await saved.Content.ReadFromJsonAsync<JsonObject>())!["definition"]!["parameters"]![0]));
+        foreach (var value in new[] { "0", "10" })
+        {
+            body["values"] = new JsonArray(Binding("MaxRounds", value));
+            var run = await Start(owner, body);
+            Assert.Equal(value + " 1 free text", run["definition"]!["cards"]![0]!["prompt"]!.ToString());
+            body["id"] = Guid.NewGuid();
+        }
+    }
 }
