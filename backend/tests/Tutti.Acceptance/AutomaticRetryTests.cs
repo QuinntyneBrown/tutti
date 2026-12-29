@@ -45,6 +45,26 @@ public sealed class AutomaticRetryTests
         Assert.Null(job.NotBefore);
     }
 
+    // L2-270 AC8. A refusal can appear more than once in the agent tail.
+    [Theory]
+    [InlineData("codex", "", 1)]
+    [InlineData("codex", "\nconnection reset", 3)]
+    [InlineData("claude", "", 3)]
+    public async Task Prompt_refusal_stops_only_a_final_Codex_rejection(string agent, string suffix, int attempts)
+    {
+        await using var node = await StartAsync(agents: [agent]);
+        const string refusal = "Invalid prompt: your prompt was flagged as potentially violating our usage policy. " +
+            "Please try again with a different prompt: https://platform.openai.com/docs/guides/reasoning#advice-on-prompting";
+        node.Agent.Script = Answers(null, 1, refusal + "\r\n" + refusal + suffix);
+        var run = await node.RunAsync(Card(1));
+        await node.UntilAsync(run, "Failed", TimeSpan.FromSeconds(5));
+        var job = await node.JobAsync(run, 1);
+        Assert.Equal(attempts, node.Agent.Runs.Count);
+        Assert.Equal("agent-error", job.Cause);
+        Assert.Contains(refusal, job.Result!.Summary);
+        Assert.Null(job.NotBefore);
+    }
+
     // AC1, AC2: a crash puts the same job back, waits, and its dependents stay Blocked until it succeeds.
     [Fact]
     public async Task A_crashed_agent_is_tried_again_after_a_wait_and_the_run_goes_on()

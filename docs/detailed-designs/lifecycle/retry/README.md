@@ -18,6 +18,8 @@ A job that failed, or that someone cancelled, can be run again from its drawer. 
 
 ### Automatic retries
 
+For L2-270 AC8 the worker identifies the executing provider. On a nonzero Codex exit, only the final diagnostic line can signal a prompt policy refusal. The worker records the existing agent error without a retry or a provider suspension. Earlier lines may contain quoted output.
+
 For L2-270 AC7 the worker passes the resolved model on a nonzero agent exit. AttemptPolicy checks local-only placement, explicit Codex selection and the exact account rejection for that model. A match takes the existing terminal agent-error path and preserves the diagnostic. Another host or provider may accept the tier, so flexible jobs retain backoff.
 
 `JobWorker.Fail` ends a failed attempt. It asks `AttemptPolicy.NextAttempt` whether the same job gets another attempt and when ([L2-270](../../../specs/L2.md#l2-270-automatic-retries)). If so it records `JobRequeued` with `notBefore` and `attempt` (cause, summary, exit code, output errors, and the commits an earlier attempt started from and published). The job stays active, so nothing that depends on it is cancelled.

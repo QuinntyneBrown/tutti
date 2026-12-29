@@ -11,14 +11,14 @@ participant "AttemptPolicy" as P
 participant "LocalLedger" as L
 participant "Any worker" as N
 W -> W : attempt ends: agent error
-W -> P : NextAttempt(job, cause, diagnostic, model)
+W -> P : NextAttempt(job, cause, diagnostic, model, agent)
 alt attempts left and transient
   P --> W : not before 14:03:12
   W -> L : JobRequeued(notBefore, attempt)
   L --> N : replicated event
   N -> N : skip the job until notBefore
   N -> L : JobClaimed (attempt 2)
-else exhausted or permanent (including a rejected local Codex model)
+else exhausted or permanent (including a refused prompt or rejected local Codex model)
   P --> W : null
   W -> L : JobCompleted(failed, cause)
 end
