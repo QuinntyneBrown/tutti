@@ -29,7 +29,7 @@ test('clean main fast-forwards, retries a failed forced deployment and skips unc
   git(dir, 'clone', '-q', origin, repo);
   git(origin, 'commit', '--allow-empty', '-m', 'upgrade');
   execFileSync('dotnet', ['build', project, '--nologo', '-o', path.join(dir, 'bin')], { cwd: root });
-  const check = () => spawnSync('dotnet', [path.join(dir, 'bin/tutti.dll'), 'update-check'],
+  const check = (...args) => spawnSync('dotnet', [path.join(dir, 'bin/tutti.dll'), 'update-check', ...args],
     { cwd: repo, env, encoding: 'utf8' });
   const head = cwd => git(cwd, 'rev-parse', 'HEAD');
   const previous = head(repo);
@@ -46,14 +46,21 @@ test('clean main fast-forwards, retries a failed forced deployment and skips unc
   assert.equal(failed.status, 1);
   writeFileSync(path.join(repo, '.git/ready'), '');
   assert.equal(check().status, 0);
-  assert.equal(check().status, 0);
+  const skipped = check();
+  assert.equal(skipped.status, 0);
+  assert.match(skipped.stdout, /Already deployed/);
+  assert.ok(skipped.stdout.includes(head(repo)));
+  writeFileSync(path.join(repo, 'draft'), 'keep');
+  assert.equal(check('--force').status, 1);
+  rmSync(path.join(repo, 'draft'));
+  assert.equal(check('--force').status, 0);
   git(repo, 'commit', '--allow-empty', '-m', 'local');
   git(origin, 'commit', '--allow-empty', '-m', 'remote');
   const local = head(repo);
   check();
   assert.equal(head(repo), local);
   const force = process.platform === 'win32' ? '-Force' : '--force';
-  assert.deepEqual(readFileSync(path.join(repo, '.git/calls'), 'utf8').trim().split(/\r?\n/), [force, force]);
+  assert.deepEqual(readFileSync(path.join(repo, '.git/calls'), 'utf8').trim().split(/\r?\n/), [force, force, force]);
 });
 
 test('source installers register independent recurring checks and uninstall them', () => {

@@ -14,7 +14,7 @@ public static class TuttiCli
 
         Usage:
           tutti update-status               Check the local version watcher without deploying
-          tutti update-check                Deploy origin/main from this checkout, interrupting local jobs
+          tutti update-check [--force]      Deploy origin/main, interrupting local jobs. --force repeats a deployment.
           tutti submit <prompt>             Send a job; prints its ID.
           tutti submit -                    Read the prompt from standard input.
               --title <title>               Default: the prompt's first line, up to 200 characters
@@ -84,7 +84,8 @@ public static class TuttiCli
                 case ["update-status"]:
                     return await WatcherStatus.RunAsync(context);
                 case ["update-check"]:
-                    return await SourceUpdate.CheckAsync(context);
+                case ["update-check", "--force"]:
+                    return await SourceUpdate.CheckAsync(context, force: args.Length == 2);
                 case ["submit", .. var rest]:
                     return await SubmitCommand.RunAsync(rest, context);
                 case ["jobs", .. var rest]:

@@ -43,7 +43,7 @@ public sealed class OpenTerminalTests
     {
         await using var node = On(mac: true);
         Processes(node).Script = (spec, _) => Task.FromResult(spec.Arguments.First() == "update-status"
-            ? FakeProcessRunner.Exit(0, "Version watcher — Healthy. Scheduled and idle. Last check succeeded.")
+            ? FakeProcessRunner.Exit(0, "Version watcher - Healthy. Scheduled and idle. Last check succeeded.")
             : FakeProcessRunner.TimedOut("private diagnostics"));
         const string status = "/api/node/update/status";
         Assert.Equal(HttpStatusCode.Unauthorized, (await node.CreateClient().GetAsync(status)).StatusCode);

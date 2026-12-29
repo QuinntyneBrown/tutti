@@ -5,7 +5,7 @@ namespace Tutti.Cli;
 // L2-320: one scheduler tick. Never depend on the node that the installer will stop.
 internal static class SourceUpdate
 {
-    public static async Task<int> CheckAsync(CliContext context)
+    public static async Task<int> CheckAsync(CliContext context, bool force)
     {
         try
         {
@@ -21,7 +21,11 @@ internal static class SourceUpdate
             await Git("fetch", "--quiet", "--no-tags", "origin", "refs/heads/main:refs/remotes/origin/main");
             var tip = await Git("rev-parse", "refs/remotes/origin/main");
             var head = await Git("rev-parse", "HEAD");
-            if (head == tip && File.Exists(marker) && File.ReadAllText(marker).Trim() == tip) return 0;
+            if (!force && head == tip && File.Exists(marker) && File.ReadAllText(marker).Trim() == tip)
+            {
+                await context.Out.WriteLineAsync($"Already deployed {tip}. Use tutti update-check --force to rebuild and restart.");
+                return 0;
+            }
             if (!await CleanMain()) throw new IOException("Update deferred. Expected a clean main branch.");
             if (head != tip)
             {

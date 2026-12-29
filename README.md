@@ -75,7 +75,7 @@ Mac and Windows source installs also install the .NET global tool `QuinntyneBrow
 tutti update-status
 ```
 
-In **Settings → About**, Updates compares the running version with the latest VERSION on origin/main. Watcher reports scheduler health separately. Reopen Settings for a fresh check. **Open update terminal** opens the standard source checkout on macOS or Windows with `tutti update-check` ready to edit. Press Enter to fast-forward and deploy. Running jobs may restart. On Linux, run the command from `~/projects/tutti` manually.
+In **Settings → About**, Updates compares the running version with the latest VERSION on origin/main. Watcher reports scheduler health separately. Reopen Settings for a fresh check. **Open update terminal** opens the standard source checkout on macOS or Windows with `tutti update-check` ready to edit. Press Enter to fast-forward and deploy. If the commit is already recorded as deployed, the CLI prints its hash. Run `tutti update-check --force` from a clean main checkout to rebuild and restart that same commit. Running jobs may restart. On Linux, run the command from `~/projects/tutti` manually.
 
 After deployment, use **Refresh UI** beside Full screen in desktop or tablet mode. The current page picks up the deployed UI without leaving full screen. Save edits first because unsaved input can reset. If the node is unavailable, try Refresh UI again once it returns.
 

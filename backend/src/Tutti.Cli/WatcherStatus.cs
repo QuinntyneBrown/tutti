@@ -61,18 +61,18 @@ internal static class WatcherStatus
                 },
                 _ => ("Unable to verify the schedule.", 1)
             };
-            await context.Out.WriteLineAsync($"Version watcher — {message}{schedule}");
+            await context.Out.WriteLineAsync($"Version watcher - {message}{schedule}");
             return exit;
         }
         catch (OperationCanceledException)
         {
             if (context.Cancel.IsCancellationRequested) return 130;
-            await context.Error.WriteLineAsync("Version watcher — scheduler query timed out.");
+            await context.Error.WriteLineAsync("Version watcher - scheduler query timed out.");
             return 1;
         }
         catch (Exception ex) when (ex is IOException or System.ComponentModel.Win32Exception or UnauthorizedAccessException)
         {
-            await context.Error.WriteLineAsync($"Version watcher — not scheduled or inaccessible. {ex.Message}");
+            await context.Error.WriteLineAsync($"Version watcher - not scheduled or inaccessible. {ex.Message}");
             return 1;
         }
     }

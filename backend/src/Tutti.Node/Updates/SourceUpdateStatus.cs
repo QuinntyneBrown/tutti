@@ -22,8 +22,11 @@ internal static class SourceUpdateStatus
             string? report = null;
             var result = await processes.RunAsync(new ProcessSpec(cli, ["update-status"], null, limit), line =>
             {
-                const string prefix = "Version watcher — ";
-                if (line.StartsWith(prefix, StringComparison.Ordinal)) report = line[prefix.Length..];
+                // Windows code pages can replace the legacy em dash when stdout is redirected.
+                const string prefix = "Version watcher - ";
+                if (line.StartsWith(prefix, StringComparison.Ordinal) ||
+                    line.StartsWith("Version watcher — ", StringComparison.Ordinal))
+                    report = line[prefix.Length..];
                 return ValueTask.CompletedTask;
             }, ct);
             // Both streams can contain diagnostics. Return only known labels to the browser.
