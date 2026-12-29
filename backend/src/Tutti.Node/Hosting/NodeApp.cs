@@ -70,6 +70,7 @@ public static class NodeApp
         builder.Services.AddSingleton<LedgerClock>();
         builder.Services.AddSingleton<LedgerStore>();
         builder.Services.AddSingleton<ArtifactStore>();
+        builder.Services.AddSingleton<ArtifactLibrary>();
         builder.Services.AddSingleton<ArtifactTransfers>();
         builder.Services.AddHostedService(sp => sp.GetRequiredService<ArtifactTransfers>());
         builder.Services.AddSingleton<LocalLedger>();

@@ -174,6 +174,7 @@ public sealed partial class LedgerStore(NodeDatabase database)
                 DELETE FROM ledger_events;
                 DELETE FROM ledger_covered;
                 DELETE FROM job_artifacts;
+                DELETE FROM artifact_library;
                 DELETE FROM jobs;
                 DELETE FROM job_dependencies;
                 DELETE FROM workflow_generators;
@@ -188,6 +189,10 @@ public sealed partial class LedgerStore(NodeDatabase database)
                 """, tx);
             tx.Commit();
             Interlocked.Increment(ref _version);
+            var folder = Path.Combine(Path.GetDirectoryName(database.Path)!, "artifacts");
+            if (Directory.Exists(folder))
+                foreach (var path in Directory.EnumerateFiles(folder))
+                    if (Guid.TryParseExact(Path.GetFileName(path), "N", out _)) File.Delete(path);
         }
     }
 

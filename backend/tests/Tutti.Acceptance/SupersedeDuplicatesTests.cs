@@ -151,14 +151,20 @@ public sealed class SupersedeDuplicatesTests : IAsyncDisposable
         store.Append(new JobCreated { JobId = id, Origin = Guid.NewGuid(), Sequence = 1, Timestamp = 100, Draft = draft });
         using var connection = db.Open();
         using var cmd = connection.CreateCommand();
-        cmd.CommandText = "PRAGMA user_version";
-        var version = Convert.ToInt32(cmd.ExecuteScalar());
-        cmd.CommandText = $$$"""
+        // Recreate schema 39 immediately before L2-309. Newer migrations also need to run.
+        cmd.CommandText = """
+            DROP TABLE artifact_library;
+            DROP TABLE workflow_bundle;
+            ALTER TABLE client_tokens DROP COLUMN job_templates;
+            DROP TABLE job_templates;
+            DROP INDEX ix_erased_job;
+            DROP INDEX ix_history_cutoff;
+            ALTER TABLE ledger_covered DROP COLUMN erased_job;
             ALTER TABLE jobs ADD COLUMN kind TEXT NOT NULL DEFAULT 'Review';
             UPDATE jobs SET dedup_identity = 'old', state = json_set(state, '$.draft.kind', 'review');
             INSERT INTO work_schedules (id, title, kind, next_ticks, request)
             VALUES ('scheduled', 'Later', 'job', 1, '{"job":{"kind":"review","title":"Later","prompt":"Read"}}');
-            PRAGMA user_version = {{{version - 1}}};
+            PRAGMA user_version = 39;
             """;
         cmd.ExecuteNonQuery();
         db.Initialize();

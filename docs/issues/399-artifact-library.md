@@ -8,6 +8,8 @@ Manage artifacts in the library. Users can retrieve complete files independently
 
 ## Requirements
 
+- [L2-324](../specs/L2.md#l2-324-artifact-library)
+
 - [L2-097](../specs/L2.md#l2-097-download-artifacts-from-a-job-or-workflow-run)
 
 ## Design

@@ -64,3 +64,15 @@ The worker publishes a complete set on normal exit. Validation failures produce 
 A file download repeats the access check even if the list request succeeded. The response starts after verification.
 
 ![Sequence download for job artifacts](diagrams/sequence-download.png)
+
+## Independent files (L2-324 AC1)
+
+An owner sends raw bytes with a filename in the query. A bounded reader scans overlapping text windows, computes SHA-256 and writes a private temporary file beside the database. Publish the content under a random version ID before committing metadata. Never resolve a path from a supplied filename. A metadata edit retains the version, replacement appends a version, and deletion hides every version before cleanup. The catalog keeps a deletion marker for offline peers.
+
+```mermaid
+sequenceDiagram
+ Owner->>ArtifactLibrary: upload bytes
+ ArtifactLibrary->>Disk: validate and atomically rename
+ ArtifactLibrary->>SQLite: commit revision
+ SQLite-->>Owner: opaque ID and version
+```

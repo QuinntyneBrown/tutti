@@ -8,6 +8,8 @@ Stream and replicate large artifacts. Users can retrieve complete files independ
 
 ## Requirements
 
+- [L2-324](../specs/L2.md#l2-324-artifact-library)
+
 - [L2-096](../specs/L2.md#l2-096-publish-and-retain-job-artifacts)
 
 ## Design

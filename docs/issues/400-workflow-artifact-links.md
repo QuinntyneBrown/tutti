@@ -8,6 +8,8 @@ Expose artifact links to workflow consumers. Users can retrieve complete files i
 
 ## Requirements
 
+- [L2-324](../specs/L2.md#l2-324-artifact-library)
+
 - [L2-097](../specs/L2.md#l2-097-download-artifacts-from-a-job-or-workflow-run)
 - [L2-287](../specs/L2.md#l2-287-files-from-earlier-steps)
 

@@ -9,7 +9,7 @@ First-class artifacts. Users can retrieve complete files independently of short 
 ## Slices
 
 - [x] [395 — Pass complete Family Day research files](395-family-day-files.md)
-- [ ] [396 — Store and manage independent artifacts](396-artifact-storage.md)
+- [x] [396 — Store and manage independent artifacts](396-artifact-storage.md)
 - [ ] [397 — Stream and replicate large artifacts](397-artifact-replication.md)
 - [ ] [398 — Resolve artifact URLs on any factory node](398-artifact-urls.md)
 - [ ] [399 — Manage artifacts in the library](399-artifact-library.md)

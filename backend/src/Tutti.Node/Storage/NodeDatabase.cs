@@ -428,6 +428,7 @@ public sealed class NodeDatabase(IAppDataPaths paths) : IDisposable
             revision INTEGER NOT NULL
         );
         """,
+        "CREATE TABLE IF NOT EXISTS artifact_library (version TEXT PRIMARY KEY, id TEXT NOT NULL, metadata TEXT NOT NULL); CREATE INDEX IF NOT EXISTS ix_library_id ON artifact_library(id);",
     ];
 
     public SqliteConnection Open()
