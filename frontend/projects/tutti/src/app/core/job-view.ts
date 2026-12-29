@@ -129,6 +129,26 @@ export function computerName(node: string | null | undefined, names: Names): str
   return `node ${node.slice(0, 8)}`;
 }
 
+/** Known computers plus any workers still referenced by loaded history. */
+export function boardComputers(self: NodeInfo | null, peers: readonly PeerInfo[], peerNames: ReadonlyMap<string, string>, jobs: readonly JobSummary[]) {
+  const names = namesOf(self, peerNames);
+  const others = new Map<string, string>();
+  for (const p of peers) {
+    if (p.nodeId !== self?.nodeId) {
+      others.set(p.nodeId, p.name || computerName(p.nodeId, names) || p.nodeId);
+    }
+  }
+  for (const j of jobs) {
+    if (j.node && j.node !== self?.nodeId && !others.has(j.node)) {
+      others.set(j.node, computerName(j.node, names) ?? j.node);
+    }
+  }
+  const sorted = [...others]
+    .map(([id, name]) => ({ id, name }))
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+  return self ? [{ id: self.nodeId, name: self.name }, ...sorted] : sorted;
+}
+
 export function statusFilterOf(status: JobStatus): BoardGroup {
   switch (status) {
     case 'Blocked':

@@ -7,6 +7,13 @@ import { Clock } from '../../core/clock';
 
 const batch = () => new Promise((r) => setTimeout(r, 60));
 
+async function selectActivity(app: Awaited<ReturnType<typeof renderApp>>, value: string) {
+  const select = app.el.querySelector<HTMLSelectElement>('select[aria-label="Activity computer"]')!;
+  select.value = value;
+  select.dispatchEvent(new Event('change'));
+  await app.stable();
+}
+
 async function ready(jobs = JOBS) {
   const app = await renderApp('/jobs');
   TestBed.inject(Clock).now.set(new Date(at(14, 20)).getTime());
@@ -127,6 +134,7 @@ describe('Factory page', () => {
         await app.node();
         await app.peers([peer()]);
         await app.jobs(JOBS.map((j) => (j.jobId === 'c3' ? job({ ...j, status: 'Running', node: PEER_ID, startedAt: at(14, 18) }) : j)));
+        await selectActivity(app, PEER_ID);
         expect(app.all('app-activity-panel .activity-feed__text').join(' | ')).toContain("Kofi's ThinkPad");
         expect(app.all('app-jobs-panel .job-list__computer').join(' | ')).toContain("Kofi's ThinkPad");
       });
@@ -247,15 +255,31 @@ describe('Factory page', () => {
   });
 
   describe('Activity panel', () => {
-    // L2-036 AC6: the newest events first, with a clock time.
-    it('lists the newest factory events with clock times', async () => {
+    // L2-036 AC11
+    it('starts local, scopes Activity independently and keeps a peer through refresh', async () => {
       const app = await ready();
+      const feed = () => app.all('.activity-feed__text').join(' ');
+      const rows = app.all('.job-list__title');
+      expect(feed()).toContain('Implement CSV');
+      expect(feed()).not.toContain('Review PR');
+      expect(feed()).not.toContain('Fix flaky');
+      // AC6: All computers includes unassigned jobs in newest-first order.
       expect(app.text('app-activity-panel .panel__meta')).toBe('14:20:00');
+      await selectActivity(app, 'all');
       const first = app.el.querySelector('.activity-feed__item')!;
       expect(first.querySelector('.activity-feed__time')?.textContent).toBe('14:17:00');
       expect(first.querySelector('.activity-feed__text')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
         'Fix flaky test LedgerSyncTests.Retry queued',
       );
+      await selectActivity(app, PEER_ID);
+      expect(feed()).toContain('Review PR');
+      expect(feed()).not.toContain('Implement CSV');
+      expect(app.all('.job-list__title')).toEqual(rows);
+      FakeEventSource.last.changed('jobs');
+      await batch();
+      await app.jobs([...JOBS, job({ jobId: 'new', node: PEER_ID, title: 'Peer update' })]);
+      expect(feed()).toContain('Peer update');
+      expect(feed()).not.toContain('Implement CSV');
     });
 
     it('says when there is no activity yet', async () => {

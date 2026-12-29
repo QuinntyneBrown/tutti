@@ -17,3 +17,8 @@
     padding-inline: var(--space-6);
   }
 }
+
+.activity-panel__clock {
+  font: var(--font-size-xs) / var(--space-4) var(--font-family-mono);
+  color: var(--color-fg-subtle);
+}

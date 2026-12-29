@@ -20,7 +20,7 @@ import { ClientTokensStore } from '../../core/client-tokens';
 import { Clock } from '../../core/clock';
 import {
   FAILED_WINDOWS,
-  computerName,
+  boardComputers,
   countsOf,
   jobRowOf,
   matches,
@@ -121,25 +121,9 @@ export class JobsPanel {
    * Every computer the owner can filter by (L2-262 AC2): this computer first, then every known
    * peer and any computer referenced by loaded jobs, sorted by name.
    */
-  private readonly computers = computed(() => {
-    const self = this.node.node();
-    const names = namesOf(self, this.peers.names());
-    const others = new Map<string, string>();
-    for (const p of this.peers.peers()) {
-      if (p.nodeId !== self?.nodeId) {
-        others.set(p.nodeId, p.name || computerName(p.nodeId, names) || p.nodeId);
-      }
-    }
-    for (const j of this.allLoadedJobs()) {
-      if (j.node && j.node !== self?.nodeId && !others.has(j.node)) {
-        others.set(j.node, computerName(j.node, names) ?? j.node);
-      }
-    }
-    const sorted = [...others]
-      .map(([id, name]) => ({ id, name }))
-      .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
-    return self ? [{ id: self.nodeId, name: self.name }, ...sorted] : sorted;
-  });
+  private readonly computers = computed(() =>
+    boardComputers(this.node.node(), this.peers.peers(), this.peers.names(), this.allLoadedJobs()),
+  );
 
   protected readonly computerOptions = computed<SelectOption[]>(() => [
     { value: 'all', label: 'all computers' },

@@ -1,0 +1,11 @@
+@startuml
+title Activity filter on a live update (L2-036)
+actor Owner
+participant ActivityPanel
+participant JobsStore
+Owner -> ActivityPanel: Choose computer (default self)
+JobsStore -> ActivityPanel: Loaded jobs change
+ActivityPanel -> ActivityPanel: Match assignment or keep all
+ActivityPanel -> ActivityPanel: Sort events and keep newest 50
+ActivityPanel -> Owner: Matching feed or empty state
+@enduml

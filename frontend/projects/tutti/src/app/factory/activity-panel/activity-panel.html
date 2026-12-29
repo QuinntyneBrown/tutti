@@ -1,4 +1,6 @@
-<section tutti-panel heading="Activity" headingId="activity-title" [meta]="time()" metaMono keyboardScroll>
+<section tutti-panel heading="Activity" headingId="activity-title" centerHead keyboardScroll>
+  <tutti-select tuttiPanelHead size="sm" ariaLabel="Activity computer" [options]="options()" [(value)]="computer" />
+  <span tuttiPanelHead class="panel__meta panel__meta--mono activity-panel__clock">{{ time() }}</span>
   @if (loading()) {
     <ul class="activity-panel__skeletons" aria-busy="true" aria-label="Loading activity">
       @for (row of [1, 2, 3]; track row) {

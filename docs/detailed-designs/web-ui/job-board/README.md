@@ -11,6 +11,8 @@ The Jobs region is where people watch the factory work. Following the Magic Patt
 
 ## Description
 
+**Activity (386, L2-036 AC11)** starts with a panel-local self selection. Resolve self from NodeInfoStore and exclude unassigned rows while identity loads. Merge known peers with assigned IDs from loaded jobs. Filter by assignment before activityOf sorts and caps the feed. All includes unassigned jobs. Jobs queries and pagination stay independent.
+
 For [L2-309](../../../specs/L2.md#l2-309-jobs-without-classification-and-repository-visibility), resolve the target from each selected state after paging using the detail resolver. Omit it for client requests. The row uses owner/name and the supplied ref under the title. Without a target, retain the safe explicit repository label or omit it. Live changes reload the same page. The entire row opens job detail.
 
 
@@ -88,6 +90,10 @@ The Failed tab reads server-backed failed jobs; choosing a computer writes `?nod
 The panel filters what is loaded at once; the store asks the server for the same scope when older pages exist.
 
 ![Filter failures by window and computer group — Job board](diagrams/failed-window.png)
+
+### Activity on a live update
+
+![Activity selection](diagrams/activity.png)
 
 ### Show more
 
