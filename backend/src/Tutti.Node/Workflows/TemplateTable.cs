@@ -39,7 +39,14 @@ internal static class TemplateTable
         if ((existing?.Revision ?? 0) != revision)
             throw new WorkflowException("This template changed. Reopen it or save a new copy.", conflict: true);
 
-        var nextRevision = revision + 1;
+        var nextRevision = checked(revision + 1);
+        Write(connection, tx, table, id, serialized, nextRevision);
+        tx.Commit();
+        return nextRevision;
+    }
+
+    internal static void Write(SqliteConnection connection, SqliteTransaction tx, string table, Guid id, string serialized, int nextRevision)
+    {
         using var cmd = connection.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText = $"""
@@ -50,8 +57,6 @@ internal static class TemplateTable
         cmd.Parameters.AddWithValue("$definition", serialized);
         cmd.Parameters.AddWithValue("$revision", nextRevision);
         cmd.ExecuteNonQuery();
-        tx.Commit();
-        return nextRevision;
     }
 
     public static void Delete(NodeDatabase database, string table, Guid id, int revision)

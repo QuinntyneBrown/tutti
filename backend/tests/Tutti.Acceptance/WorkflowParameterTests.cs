@@ -95,7 +95,7 @@ public sealed partial class WorkflowTests
         var wrong = Parameterized();
         wrong["definition"]!["cards"]![0]!["prompt"] = "Use {{job.project}}";
         Assert.Equal(HttpStatusCode.BadRequest, (await owner.PostAsJsonAsync(Templates, wrong)).StatusCode);
-        Assert.Empty((await owner.GetFromJsonAsync<JsonArray>(Templates))!);
+        OnlyBundledTemplate((await owner.GetFromJsonAsync<JsonArray>(Templates))!);
         var valid = Parameterized();
         valid["definition"]!["parameters"]!.AsArray().Add(Parameter("_product-1"));
         Assert.Equal(HttpStatusCode.OK, (await owner.PostAsJsonAsync(Templates, valid)).StatusCode);
@@ -229,7 +229,7 @@ public sealed partial class WorkflowTests
             Assert.Equal("Plan Invoices tasks for {{project}}", job.Draft.Prompt);
             Assert.NotNull(job.Draft.Output);
             Assert.Equal(job.Draft.Prompt, repeat.Definition.Cards[0].Prompt);
-            Assert.Empty((await client.GetFromJsonAsync<JsonArray>(Templates))!);
+            OnlyBundledTemplate((await client.GetFromJsonAsync<JsonArray>(Templates))!);
         }
         finally { dir.Delete(true); }
     }

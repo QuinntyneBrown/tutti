@@ -41,16 +41,22 @@ internal static class WorkflowFileEndpoints
                 ? Download(original.ReuseTitles ? original.Definition : WithPromptTitles(original.Definition))
                 : Results.NotFound());
         files.MapPost("/download", Read<WorkflowDefinition>(Download));
-        files.MapPost("/upload", Read<WorkflowFile>(file =>
-        {
-            if (file.Format != Format || file.Version != Version)
-                throw new WorkflowException("Choose a version 1 Tutti workflow file.");
-            Validate(file.Definition);
-            return Results.Ok(file.Definition);
-        }));
+        files.MapPost("/upload", Read<WorkflowFile>(file => Results.Ok(DefinitionOf(file))));
 
         static Func<HttpContext, Task<IResult>> Read<T>(Func<T, IResult> action) =>
             http => WorkflowEndpoints.Read(http, action, FileJson);
+    }
+
+    internal static WorkflowDefinition ReadBundle(Stream stream) =>
+        DefinitionOf(JsonSerializer.Deserialize<WorkflowFile>(stream, FileJson)
+            ?? throw new WorkflowException("Missing bundled workflow."));
+
+    private static WorkflowDefinition DefinitionOf(WorkflowFile file)
+    {
+        if (file.Format != Format || file.Version != Version)
+            throw new WorkflowException("Choose a version 1 Tutti workflow file.");
+        Validate(file.Definition);
+        return file.Definition;
     }
 
     private static void Validate(WorkflowDefinition definition)

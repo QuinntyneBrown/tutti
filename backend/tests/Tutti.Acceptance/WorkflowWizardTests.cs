@@ -110,7 +110,7 @@ public sealed partial class WorkflowTests
             var schedule = new { startAt, definition = body["definition"] };
             Assert.Equal(HttpStatusCode.BadRequest, (await owner.PostAsJsonAsync(Schedules, schedule)).StatusCode);
         }
-        Assert.Empty((await owner.GetFromJsonAsync<JsonArray>(Templates))!);
+        OnlyBundledTemplate((await owner.GetFromJsonAsync<JsonArray>(Templates))!);
         Assert.Empty((await owner.GetFromJsonAsync<JsonArray>(Url))!);
         Assert.Empty((await owner.GetFromJsonAsync<JsonArray>(Schedules))!);
 

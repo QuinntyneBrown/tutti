@@ -59,7 +59,7 @@ public sealed partial class WorkflowTests
         Assert.Equal("invoices-2026.workflow.json", edited.Content.Headers.ContentDisposition!.FileNameStar);
         Assert.True(JsonNode.DeepEquals(draft, (await edited.Content.ReadFromJsonAsync<JsonObject>())!["definition"]));
         Assert.True(JsonNode.DeepEquals(expected, await owner.GetFromJsonAsync<JsonObject>($"{Templates}/{body["id"]!.GetValue<Guid>()}")));
-        Assert.Empty((await other.GetFromJsonAsync<JsonArray>(Templates))!);
+        OnlyBundledTemplate((await other.GetFromJsonAsync<JsonArray>(Templates))!);
         foreach (var client in new[] { owner, other })
         {
             Assert.Empty((await client.GetFromJsonAsync<JsonArray>(Url))!);
@@ -164,7 +164,7 @@ public sealed partial class WorkflowTests
         Assert.Equal(HttpStatusCode.RequestEntityTooLarge, (await owner.PostAsync(Upload, tooLarge)).StatusCode);
         var bom = new ByteArrayContent([0xef, 0xbb, 0xbf, .. Encoding.UTF8.GetBytes(json)]);
         Assert.Equal(HttpStatusCode.OK, (await owner.PostAsync(Upload, bom)).StatusCode);
-        Assert.Empty((await owner.GetFromJsonAsync<JsonArray>(Templates))!);
+        OnlyBundledTemplate((await owner.GetFromJsonAsync<JsonArray>(Templates))!);
         Assert.Empty((await owner.GetFromJsonAsync<JsonArray>(Url))!);
     }
 

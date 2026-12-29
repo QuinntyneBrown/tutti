@@ -93,7 +93,8 @@ public sealed partial class WorkflowTests
         Assert.Equal(1, report["dependent"]!.GetValue<int>());
         (await owner.PostAsJsonAsync(Templates, body)).EnsureSuccessStatusCode();
         var templates = await owner.GetFromJsonAsync<JsonArray>(Templates);
-        Assert.True(Assert.Single(templates!)!["hasPauses"]!.GetValue<bool>());
+        Assert.Equal(2, templates!.Count);
+        Assert.True(templates.Single(t => t!["title"]!.ToString() != SoftwareDevelopment)!["hasPauses"]!.GetValue<bool>());
         var file = await owner.GetFromJsonAsync<JsonObject>($"{Templates}/{body["id"]!.GetValue<Guid>()}/download");
         var upload = await owner.PostAsJsonAsync(Upload, file);
         upload.EnsureSuccessStatusCode();

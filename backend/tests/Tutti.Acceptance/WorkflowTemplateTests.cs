@@ -36,7 +36,8 @@ public sealed partial class WorkflowTests
             await using var restarted = TestNode.WithData(dir.FullName).JoinFactory(Factory);
             var client = await restarted.CreateSessionClientAsync();
             var list = (await client.GetFromJsonAsync<JsonArray>(Templates))!;
-            Assert.Equal(2, Assert.Single(list)!["count"]!.GetValue<int>());
+            Assert.Equal(2, list.Count);
+            Assert.Equal(2, list[0]!["count"]!.GetValue<int>());
             Assert.Equal("Invoice export", list[0]!["title"]!.ToString());
             Assert.Null(list[0]!["definition"]);
             var copy = (await client.GetFromJsonAsync<JsonObject>(uri))!;
@@ -52,7 +53,7 @@ public sealed partial class WorkflowTests
             Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync(uri + "?revision=1")).StatusCode);
             Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(uri)).StatusCode);
             Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"{Url}/{run["id"]}")).StatusCode);
-            Assert.Empty((await client.GetFromJsonAsync<JsonArray>(Templates))!);
+            OnlyBundledTemplate((await client.GetFromJsonAsync<JsonArray>(Templates))!);
         }
         finally { dir.Delete(true); }
     }
@@ -83,7 +84,7 @@ public sealed partial class WorkflowTests
         body["id"] = Guid.NewGuid();
         body["revision"] = 0;
         Assert.Equal(1, await Save());
-        Assert.Equal(2, (await client.GetFromJsonAsync<JsonArray>(Templates))!.Count);
+        Assert.Equal(3, (await client.GetFromJsonAsync<JsonArray>(Templates))!.Count);
         node.Services.GetRequiredService<LedgerStore>().ClearAll();
         Assert.Empty((await client.GetFromJsonAsync<JsonArray>(Templates))!);
     }
@@ -109,6 +110,6 @@ public sealed partial class WorkflowTests
         var withJobs = Request(Card(1));
         withJobs["jobs"] = new JsonArray();
         Assert.Equal(HttpStatusCode.BadRequest, (await owner.PostAsJsonAsync(Templates, withJobs)).StatusCode);
-        Assert.Empty((await owner.GetFromJsonAsync<JsonArray>(Templates))!);
+        OnlyBundledTemplate((await owner.GetFromJsonAsync<JsonArray>(Templates))!);
     }
 }

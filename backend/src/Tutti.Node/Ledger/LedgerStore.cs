@@ -183,6 +183,7 @@ public sealed partial class LedgerStore(NodeDatabase database)
                 DELETE FROM workflow_interventions;
                 DELETE FROM workflow_runs;
                 DELETE FROM workflow_templates;
+                DELETE FROM workflow_bundle;
                 DELETE FROM job_templates;
                 """, tx);
             tx.Commit();

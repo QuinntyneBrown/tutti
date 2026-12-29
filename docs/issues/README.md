@@ -476,3 +476,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 390 | [Protect macOS job folder aliases in output and artifacts](390-folder-path-aliases.md) | Slice | Completed |
 | 391 | [Remove speculative tier warnings](391-tier-warnings.md) | Slice | Completed |
 | 392 | [Keep the Tutti header visible on desktop](392-sticky-header.md) | Slice | Completed |
+| 393 | [Install the Software Development workflow template](393-install-software-development.md) | Slice | Completed |

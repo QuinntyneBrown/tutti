@@ -419,6 +419,15 @@ public sealed class NodeDatabase(IAppDataPaths paths) : IDisposable
         """,
         // L2-317: saved job templates a client token may start.
         "ALTER TABLE client_tokens ADD COLUMN job_templates TEXT NOT NULL DEFAULT '[]';",
+        // L2-091 AC6: remember the last deployed revision separately from owner edits.
+        """
+        CREATE TABLE IF NOT EXISTS workflow_bundle (
+            singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
+            version TEXT NOT NULL,
+            template_id TEXT NOT NULL,
+            revision INTEGER NOT NULL
+        );
+        """,
     ];
 
     public SqliteConnection Open()

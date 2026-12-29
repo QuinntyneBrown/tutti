@@ -25,6 +25,15 @@ public sealed class StorageStartup(NodeDatabase database, NodeIdentityStore iden
             health.SetStorage(new ComponentHealth(HealthState.Unhealthy, "The node database cannot be opened."));
             logger.LogError(ex, "Cannot open the node database at {DatabasePath}: {Reason}", database.Path, ex.Message);
         }
+        if (current.Identity is not null)
+        {
+            try { Workflows.WorkflowBundle.Install(database, HealthReport.Version); }
+            catch (Exception ex)
+            {
+                // Rollback leaves the previous templates and version intact for a retry next start.
+                logger.LogError(ex, "Could not install the Software Development workflow template.");
+            }
+        }
         return Task.CompletedTask;
     }
 

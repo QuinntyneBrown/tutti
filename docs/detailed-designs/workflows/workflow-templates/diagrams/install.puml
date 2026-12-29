@@ -1,0 +1,18 @@
+@startuml
+title Software Development on deployment
+participant StorageStartup
+participant WorkflowBundle
+database SQLite
+StorageStartup -> WorkflowBundle: Install after migrations
+WorkflowBundle -> SQLite: Begin transaction and read version
+opt First start of this version
+ WorkflowBundle -> WorkflowBundle: Read embedded file and validate
+ WorkflowBundle -> SQLite: Find template by title
+ opt Owner changed the definition
+  WorkflowBundle -> SQLite: Preserve local copy
+ end
+ WorkflowBundle -> SQLite: Insert or update only if different
+ WorkflowBundle -> SQLite: Record version, ID and revision
+end
+WorkflowBundle -> SQLite: Commit
+@enduml
