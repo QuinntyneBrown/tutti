@@ -154,6 +154,10 @@ for _ in $(seq 1 "$wait"); do
     fi
     echo "It starts when you sign in and restarts if it stops. Logs: $logs/node.log"
     echo "In a new terminal, tutti --version checks the tutti command; tutti --help shows how to send jobs."
+    if [ "$build" = 1 ] && [ "$repo" = "$HOME/projects/tutti" ] && [ -d "$repo/.git" ] && [ -z "${TUTTI_WATCH_DEPLOY:-}" ]; then
+      git -C "$repo" rev-parse HEAD > "$repo/.git/tutti-deployed"
+      install_source_watch
+    fi
     exit 0
   fi
   sleep 1

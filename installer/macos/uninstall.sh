@@ -11,6 +11,8 @@ source "$here/launchd.sh"
 source "$here/../tutti-command.sh"
 
 agents="$HOME/Library/LaunchAgents"
+bootout_agent "to.tutti.source-watch"
+rm -f "$agents/to.tutti.source-watch.plist"
 bootout_agent "$TUTTI_ISSUES_SYNC_LABEL"
 bootout_agent "$TUTTI_ISSUES_MDNS_LABEL"
 bootout_agent "$TUTTI_MDNS_LABEL"

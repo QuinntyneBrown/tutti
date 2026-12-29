@@ -460,3 +460,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 373 | [Full-page master-detail job editor](373-job-editor-page.md) | Slice | Completed |
 | 374 | [Verify automatic provider fallback on the local node](374-automatic-provider-fallback.md) | Slice | Completed |
 | 375 | [Remember provider limits and detect quota recovery](375-provider-quota-recovery.md) | Slice | Completed |
+| 376 | [Watch origin/main and force local upgrades](376-watch-main.md) | Slice | Completed |

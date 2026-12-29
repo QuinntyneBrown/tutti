@@ -13,6 +13,7 @@ public static class TuttiCli
         tutti — send jobs to Tutti from a terminal or a script.
 
         Usage:
+          tutti update-check                Deploy origin/main from this checkout, interrupting local jobs
           tutti submit <prompt>             Send a job; prints its ID.
           tutti submit -                    Read the prompt from standard input.
               --title <title>               Default: the prompt's first line, up to 200 characters
@@ -79,6 +80,8 @@ public static class TuttiCli
                 case ["--version" or "-v" or "version"]:
                     await context.Out.WriteLineAsync(Version);
                     return ExitCodes.Ok;
+                case ["update-check"]:
+                    return await SourceUpdate.CheckAsync(context);
                 case ["submit", .. var rest]:
                     return await SubmitCommand.RunAsync(rest, context);
                 case ["jobs", .. var rest]:

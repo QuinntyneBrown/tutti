@@ -270,3 +270,29 @@ render_issues_site_plist() {
 </plist>
 PLIST
 }
+
+# L2-320. Never boot out a running check while it waits for the deployment lock.
+install_source_watch() {
+  local label=to.tutti.source-watch plist="$agents/to.tutti.source-watch.plist"
+  local log="$logs/source-watch.log"
+  cat > "$plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+  <key>Label</key><string>$label</string>
+  <key>ProgramArguments</key><array>
+    <string>$(_xml_escape "$bin/tutti")</string><string>update-check</string>
+  </array>
+  <key>WorkingDirectory</key><string>$(_xml_escape "$repo")</string>
+  <key>EnvironmentVariables</key><dict>
+    <key>PATH</key><string>$(_xml_escape "$PATH:$path:$HOME/.dotnet")</string>
+    <key>TUTTI_WATCH_HOST</key><string>$(_xml_escape "${host:--}")</string>
+    <key>TUTTI_WATCH_PORT</key><string>$port</string>
+  </dict>
+  <key>RunAtLoad</key><true/>
+  <key>StartInterval</key><integer>60</integer>
+  <key>StandardOutPath</key><string>$(_xml_escape "$log")</string>
+  <key>StandardErrorPath</key><string>$(_xml_escape "$log")</string>
+</dict></plist>
+PLIST
+  launchctl print "gui/$uid/$label" >/dev/null 2>&1 || bootstrap_agent "$label" "$plist"
+}

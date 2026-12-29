@@ -45,6 +45,11 @@ if [ "$uninstall" = 1 ]; then
   # The link points into the folder installed from, which --app may have named: it is Tutti's if it holds Tutti.Node.
   linked="$(readlink "$HOME/.local/bin/tutti" 2>/dev/null || true)"
   if [ -n "$linked" ] && [ -e "$(dirname "$linked")/Tutti.Node" ]; then from="$(dirname "$linked")"; else from="$target"; fi
+  if [ -f "$(dirname "$(tutti_unit_path)")/tutti-source-watch.timer" ]; then
+    systemctl --user disable --now tutti-source-watch.timer
+    systemctl --user stop tutti-source-watch.service
+    rm -f "$(dirname "$(tutti_unit_path)")"/tutti-source-watch.{service,timer}
+  fi
   uninstall_linux_https "$from"
   uninstall_tutti_unit
   unlink_tutti_command "$from" "$HOME" .profile .bash_profile .zprofile
@@ -76,6 +81,7 @@ if [ -z "$app" ]; then
   cp -a --remove-destination "$target.new/." "$target/"
   rm -rf "$target.new"
   app="$target"
+  source_build=1
 else
   tutti_drain "$data" "$version" "$force"
 fi
@@ -88,4 +94,9 @@ link_tutti_command "$app" "$HOME" .profile .bash_profile .zprofile
 
 if [ -n "$host" ]; then
   install_linux_https "$repo" "$app" "$host" "$port"
+fi
+
+if [ "${source_build:-}" = 1 ] && [ "$repo" = "$HOME/projects/tutti" ] && [ -d "$repo/.git" ] && [ -z "${TUTTI_WATCH_DEPLOY:-}" ]; then
+  git -C "$repo" rev-parse HEAD > "$repo/.git/tutti-deployed"
+  install_source_watch
 fi

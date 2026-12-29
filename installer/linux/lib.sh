@@ -428,3 +428,31 @@ SCRIPT
     echo "Warning: some administrator settings remain for $TUTTI_GATEWAY_UNIT. Run: sudo bash \"$remove_script\"" >&2
   fi
 }
+
+install_source_watch() {
+  local units
+  units="$(dirname "$(tutti_unit_path)")"
+  cat > "$units/tutti-source-watch.service" <<UNIT
+[Unit]
+Description=Check Tutti origin/main and deploy changes
+[Service]
+Type=oneshot
+WorkingDirectory=$(_systemd_path "$repo")
+Environment=$(_systemd_quote "PATH=$PATH")
+Environment=$(_systemd_quote "TUTTI_WATCH_HOST=${host:--}")
+Environment=$(_systemd_quote "TUTTI_WATCH_PORT=$port")
+ExecStart=$(_systemd_quote "$app/tutti") update-check
+UNIT
+  cat > "$units/tutti-source-watch.timer" <<UNIT
+[Unit]
+Description=Watch Tutti source
+[Timer]
+OnActiveSec=5s
+OnUnitInactiveSec=60s
+AccuracySec=1s
+[Install]
+WantedBy=timers.target
+UNIT
+  systemctl --user daemon-reload
+  systemctl --user enable --now tutti-source-watch.timer
+}

@@ -1,0 +1,8 @@
+@startuml
+!include <C4/C4_Component>
+Component(checker,"SourceUpdate","C#")
+Component(git,"Git","Executable")
+Component(deploy,"Deployment","Platform script")
+Rel(checker,git,"Fast-forwards main")
+Rel(checker,deploy,"Installs pending commit")
+@enduml

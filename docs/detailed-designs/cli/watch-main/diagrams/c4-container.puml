@@ -1,0 +1,8 @@
+@startuml
+!include <C4/C4_Container>
+Container(timer,"Session scheduler","OS")
+Container(cli,"Tutti CLI",".NET")
+Container(installer,"Installer","Shell")
+Rel(timer,cli,"Runs each minute")
+Rel(cli,installer,"Forces deployment")
+@enduml

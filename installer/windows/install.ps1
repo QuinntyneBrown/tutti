@@ -30,6 +30,14 @@ $DefaultApp = if ($env:TUTTI_APP_DIR) { $env:TUTTI_APP_DIR }
     else { Join-Path $HOME '.local/lib/tutti' }
 
 if ($Uninstall) {
+    $watch = Join-Path (Get-TuttiDataDir) 'source-watch'
+    if ((Test-Path (Join-Path $watch 'settings.json')) -and (Get-ScheduledTask -TaskName 'Tutti Source Watch' -ErrorAction SilentlyContinue)) {
+        Stop-ScheduledTask -TaskName 'Tutti Source Watch'
+        Unregister-ScheduledTask -TaskName 'Tutti Source Watch' -Confirm:$false
+    }
+    foreach ($name in 'settings.json', 'source-watch.ps1', 'tutti.dll', 'tutti.runtimeconfig.json') {
+        Remove-Item -LiteralPath (Join-Path $watch $name) -Force -ErrorAction SilentlyContinue
+    }
     Uninstall-TuttiTask
     $gwDir = Join-Path $DefaultApp 'gateway'
     if (Test-Path -LiteralPath $gwDir) { Remove-Item -LiteralPath $gwDir -Recurse -Force }
@@ -41,6 +49,7 @@ if ($Uninstall) {
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $resolvedPort = Get-TuttiPort -Port $Port
 if (-not $App) {
+    $sourceBuild = $true
     $App = $DefaultApp
     $rid = if ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq 'Arm64') { 'win-arm64' } else { 'win-x64' }
     $staged = "$App.new"
@@ -102,11 +111,15 @@ if ($NoHttps) {
 
 Stop-TuttiWait # the new node must not wait for its own update
 Install-TuttiTask -AppDir $resolvedApp -Port $resolvedPort
-$elevatedOk = Install-TuttiElevatedSetup `
-    -NodePath (Join-Path $resolvedApp 'Tutti.Node.exe') `
-    -HostName $(if ($httpsConfigured) { $HostName } else { '' }) `
-    -BindAddress $bindAddress `
-    -CaCertPath $caCertPath
+# Background upgrades reuse the firewall and trust settings established at installation.
+$elevatedOk = $true
+if (-not $env:TUTTI_WATCH_DEPLOY) {
+    $elevatedOk = Install-TuttiElevatedSetup `
+        -NodePath (Join-Path $resolvedApp 'Tutti.Node.exe') `
+        -HostName $(if ($httpsConfigured) { $HostName } else { '' }) `
+        -BindAddress $bindAddress `
+        -CaCertPath $caCertPath
+}
 Add-TuttiCommandPath -AppDir $resolvedApp
 
 if ($httpsConfigured -and $elevatedOk) {
@@ -128,4 +141,11 @@ if ($httpsConfigured -and $elevatedOk) {
     } else {
         Write-Warning "The local gateway did not answer at $httpsAddress/api/health within $timeout s. See $(Join-Path $dataDir 'gateway.log')"
     }
+}
+
+if ($sourceBuild -and $repo -eq 'C:\projects\tutti' -and (Test-Path "$repo\.git" -PathType Container) -and -not $env:TUTTI_WATCH_DEPLOY) {
+    $tip = git -C $repo rev-parse HEAD
+    if ($LASTEXITCODE) { throw 'Cannot read the installed commit' }
+    Set-Content -LiteralPath "$repo\.git\tutti-deployed" -Value $tip -Encoding ASCII
+    Install-TuttiSourceWatch -Repo $repo -AppDir $resolvedApp -WatchHost $(if ($NoHttps) { '-' } else { $HostName }) -Port $resolvedPort
 }

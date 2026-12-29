@@ -1,0 +1,15 @@
+@startuml
+box "Backend · User session" #E0F2FE
+participant Scheduler
+participant SourceUpdate
+participant Git
+participant Installer
+end box
+Scheduler -> SourceUpdate : Check (L2-320)
+SourceUpdate -> Git : Fetch and fast-forward clean main
+opt Pending commit
+SourceUpdate -> Installer : Build and force restart
+Installer --> SourceUpdate : Exit status
+SourceUpdate -> SourceUpdate : Record success or retry next tick
+end
+@enduml

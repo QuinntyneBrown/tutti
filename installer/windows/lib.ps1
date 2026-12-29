@@ -847,3 +847,19 @@ function Remove-TuttiCommandPath {
     $kept = @($entries | Where-Object { -not (Test-TuttiSamePath $_ $AppDir) })
     if ($kept.Count -ne $entries.Count) { Set-TuttiUserPath ($kept -join ';') }
 }
+
+# The task runs in the interactive user's session. Keep its process outside the node task.
+function Install-TuttiSourceWatch([string]$Repo, [string]$AppDir, [string]$WatchHost, [int]$Port) {
+    $folder = Join-Path (Get-TuttiDataDir) 'source-watch'
+    New-Item -ItemType Directory -Force -Path $folder | Out-Null
+    @{ App = $AppDir; HostName = $WatchHost; Port = $Port } | ConvertTo-Json |
+        Set-Content -LiteralPath (Join-Path $folder 'settings.json') -Encoding UTF8
+    Copy-Item -LiteralPath (Join-Path $Repo 'installer\windows\source-watch.ps1') -Destination $folder -Force
+    $shell = (Get-Process -Id $PID).Path
+    $action = New-ScheduledTaskAction -Execute $shell -WorkingDirectory $Repo -Argument (
+        '-NoProfile -NonInteractive -WindowStyle Hidden -File "' + (Join-Path $folder 'source-watch.ps1') + '"')
+    $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 1)
+    $settings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+    $principal = New-ScheduledTaskPrincipal -UserId (Get-TuttiCurrentUser) -LogonType Interactive -RunLevel Limited
+    Register-ScheduledTask -TaskName 'Tutti Source Watch' -Action $action -Trigger $trigger -Settings $settings -Principal $principal -Force | Out-Null
+}

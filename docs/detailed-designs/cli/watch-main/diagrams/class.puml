@@ -1,0 +1,10 @@
+@startuml
+class SourceUpdate {
+ +CheckAsync(string repo, CancellationToken cancel) : Task
+}
+class Process {
+ +ExitCode : int
+ +WaitForExitAsync() : Task
+}
+SourceUpdate ..> Process : starts
+@enduml
