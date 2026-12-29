@@ -462,3 +462,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 375 | [Remember provider limits and detect quota recovery](375-provider-quota-recovery.md) | Slice | Completed |
 | 376 | [Watch origin/main and force local upgrades](376-watch-main.md) | Slice | Completed |
 | 377 | [Install the global tutti tool and report watcher status](377-global-tool.md) | Slice | Completed |
+| 378 | [Use a supported Codex Fast model and stop futile local retries](378-model-retry.md) | Bug | Completed |

@@ -25,7 +25,7 @@ public class ModelTierDefaultsTests
         Assert.Equal("Fable", AgentProfile.Codex.ResolveModel(ModelTier.Frontier));
         Assert.Equal("Sol", AgentProfile.Codex.ResolveModel(ModelTier.DeepWork));
         Assert.Equal("Terra", AgentProfile.Codex.ResolveModel(ModelTier.Balanced));
-        Assert.Equal("Luna", AgentProfile.Codex.ResolveModel(ModelTier.Fast));
+        Assert.Equal("gpt-6-luna", AgentProfile.Codex.ResolveModel(ModelTier.Fast));
 
         Assert.Equal("gemini-4-carbon", AgentProfile.Antigravity.ResolveModel(ModelTier.Frontier));
         Assert.Equal("gemini-4-neon", AgentProfile.Antigravity.ResolveModel(ModelTier.DeepWork));

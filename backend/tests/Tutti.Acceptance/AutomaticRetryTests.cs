@@ -21,6 +21,30 @@ public sealed class AutomaticRetryTests
         return job!;
     }
 
+    // L2-270 AC7. Only a fixed local provider and the actual selected model are conclusive.
+    [Theory]
+    [InlineData(true, true, "gpt-6-luna", 1)]
+    [InlineData(false, true, "gpt-6-luna", 3)]
+    [InlineData(true, false, "gpt-6-luna", 3)]
+    [InlineData(true, true, "Terra", 3)]
+    public async Task Account_model_rejection_stops_only_a_fixed_local_attempt(bool local, bool pinned, string model, int attempts)
+    {
+        await using var node = await StartAsync(agents: ["codex"]);
+        var message = $"The '{model}' model is not supported when using Codex with a ChatGPT account.";
+        node.Agent.Script = Answers(null, 1, message);
+        var definition = Definition(Card(1));
+        definition["localOnly"] = local;
+        definition["modelTier"] = "fast";
+        if (pinned) definition["requiredAgent"] = "codex";
+        var run = await node.RunDefinitionAsync(definition);
+        await node.UntilAsync(run, "Failed", TimeSpan.FromSeconds(5));
+        var job = await node.JobAsync(run, 1);
+        Assert.Equal(attempts, node.Agent.Runs.Count);
+        Assert.Equal("agent-error", job.Cause);
+        Assert.Contains(message, job.Result!.Summary);
+        Assert.Null(job.NotBefore);
+    }
+
     // AC1, AC2: a crash puts the same job back, waits, and its dependents stay Blocked until it succeeds.
     [Fact]
     public async Task A_crashed_agent_is_tried_again_after_a_wait_and_the_run_goes_on()

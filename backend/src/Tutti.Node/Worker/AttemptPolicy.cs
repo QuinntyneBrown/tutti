@@ -18,9 +18,17 @@ public static class AttemptPolicy
     /// end the same way.
     /// </summary>
     /// <param name="random">From 0 to 1, for the jitter.</param>
-    public static DateTimeOffset? NextAttempt(JobState job, string cause, DateTimeOffset now, double random)
+    public static DateTimeOffset? NextAttempt(JobState job, string cause, DateTimeOffset now, double random,
+        string? diagnostic = null, string? resolvedModel = null)
     {
         if (job.AttemptCount + 1 >= job.Draft.MaxAttempts) return null;
+        // L2-270 AC7. A different worker or provider could still accept the requested tier.
+        if (cause == FailureCauses.AgentError && job.Draft.LocalOnly &&
+            job.Draft.RequiredCapabilities.Contains("agent:codex") && !string.IsNullOrWhiteSpace(resolvedModel) &&
+            diagnostic?.TrimEnd().EndsWith($"The '{resolvedModel}' model is not supported when using Codex with a ChatGPT account.",
+                StringComparison.OrdinalIgnoreCase) == true)
+            return null;
+
         var again = cause switch
         {
             FailureCauses.AgentError or FailureCauses.Checkout or FailureCauses.Interrupted or FailureCauses.Stalled => true,

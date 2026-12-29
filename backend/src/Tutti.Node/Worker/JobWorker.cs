@@ -805,7 +805,7 @@ public sealed class JobWorker(
                         await SuspendAgent(signedOut);
                         return;
                     }
-                    Fail(job, nodeId, FailureCauses.AgentError, tail.ToString(), result.ExitCode, files: files,
+                    Fail(job, nodeId, FailureCauses.AgentError, tail.ToString(), result.ExitCode, files: files, resolvedModel: resolvedModel,
                         published: await Published());
                     return;
                 }
@@ -965,9 +965,9 @@ public sealed class JobWorker(
     /// </summary>
     private void Fail(JobState job, Guid nodeId, string cause, string? summary, int? exitCode = null, System.Text.Json.JsonElement? output = null,
         IReadOnlyList<OutputError>? outputErrors = null, PublishedArtifact[]? files = null, string? headCommit = null,
-        (string Base, string Head)? published = null)
+        (string Base, string Head)? published = null, string? resolvedModel = null)
     {
-        if (AttemptPolicy.NextAttempt(job, cause, time.GetUtcNow(), Random.Shared.NextDouble()) is not { } next)
+        if (AttemptPolicy.NextAttempt(job, cause, time.GetUtcNow(), Random.Shared.NextDouble(), summary, resolvedModel) is not { } next)
         {
             // A failed job with a branch says that its commit is on it all the same (L2-278).
             var reached = published?.Head ?? job.LastAttempt?.PublishedCommit;

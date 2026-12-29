@@ -49,7 +49,7 @@ public sealed record AgentProfile(string Name, IReadOnlyList<string> ArgumentTem
         null)
     {
         OptionalModel = true,
-        ModelTiers = Agents.ModelTiers.Map("Fable", "Sol", "Terra", "Luna"),
+        ModelTiers = Agents.ModelTiers.Map("Fable", "Sol", "Terra", "gpt-6-luna"),
     };
 
     // L2-028 AC15–AC16: every built-in profile launches with unrestricted permissions; never rewrite or advertise git:publish for a custom template.

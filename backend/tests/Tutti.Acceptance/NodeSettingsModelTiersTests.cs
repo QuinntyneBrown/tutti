@@ -36,7 +36,7 @@ public sealed class NodeSettingsModelTiersTests
         Assert.Equal("Fable", codex.GetProperty("tiers").GetProperty("frontier").GetString());
         Assert.Equal("Sol", codex.GetProperty("tiers").GetProperty("deep-work").GetString());
         Assert.Equal("Terra", codex.GetProperty("tiers").GetProperty("balanced").GetString());
-        Assert.Equal("Luna", codex.GetProperty("tiers").GetProperty("fast").GetString());
+        Assert.Equal("gpt-6-luna", codex.GetProperty("tiers").GetProperty("fast").GetString());
 
         var agy = Agent(settings, "agy");
         Assert.Equal("gemini-4-carbon", agy.GetProperty("tiers").GetProperty("frontier").GetString());
