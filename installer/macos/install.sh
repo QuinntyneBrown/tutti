@@ -77,6 +77,13 @@ if [ "$build" = 1 ]; then
     [ "$(cat "$repo/VERSION" 2>/dev/null || echo unknown)" = "$version" ] && break
     echo "A newer commit arrived. Building that one instead."
   done
+  # L2-321: install from this build only. Keep the scheduler's self-contained copy independent.
+  feed="$(mktemp -d)"
+  (
+    trap 'rm -rf "$feed"' EXIT
+    dotnet pack "$repo/backend/src/Tutti.Cli/Tutti.Cli.csproj" -c Release -o "$feed"
+    dotnet tool update --global QuinntyneBrown.Tutti.Cli --version "$version" --source "$feed"
+  )
   bootout_agent "$TUTTI_MENU_LABEL"
   bootout_agent "$TUTTI_NODE_LABEL" # a graceful stop: running jobs are requeued (L2-041 AC2)
   # bootout returns before the node has exited; give it 45 s to finish its graceful stop, then force it,
@@ -95,8 +102,23 @@ path="${path:-/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin}"
 
 printf '%s\n' "$version" > "$app/VERSION"
 
-# L2-079: tutti on the PATH of new terminals (zsh, and bash if the user has a .bash_profile).
-link_tutti_command "$bin" "$HOME" .zprofile .bash_profile
+# Login and interactive zsh/bash, including a user-local .NET SDK.
+tools="${DOTNET_CLI_HOME:-$HOME}/.dotnet/tools"
+if [ -x "$tools/tutti" ]; then
+  command_dir="$tools"
+else
+  command_dir="$bin" # prebuilt installation without a global tool
+fi
+for profile in .zprofile .zshrc .bashrc .profile; do
+  [ -e "$HOME/$profile" ] || touch "$HOME/$profile"
+done
+link_tutti_command "$command_dir" "$HOME" .zprofile .zshrc .bashrc .profile .bash_profile
+for profile in .zprofile .zshrc .bashrc .profile .bash_profile; do
+  [ -f "$HOME/$profile" ] || continue
+  if [ -x "$HOME/.dotnet/dotnet" ] && ! grep -qF 'Added by Tutti for the tutti command (runtime)' "$HOME/$profile"; then
+    echo 'export DOTNET_ROOT="${DOTNET_ROOT:-$HOME/.dotnet}" # Added by Tutti for the tutti command (runtime)' >> "$HOME/$profile"
+  fi
+done
 
 render_node_plist "$bin" "$logs" "$path" > "$agents/$TUTTI_NODE_LABEL.plist"
 tutti_drain_end "$app" # the new node must not wait for its own update

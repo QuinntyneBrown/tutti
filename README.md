@@ -69,6 +69,14 @@ node scripts/test.mjs dotnet      # one suite, filtered by name
 
 Running the source installer from `~/projects/tutti` on macOS or Linux, or `C:\projects\tutti` on Windows, installs a background check for the signed-in user. Run `installer/macos/install.sh`, `installer/linux/install.sh` or `.\installer\windows\install.ps1` once on existing installations. Use `--no-https` on a Mac with an externally managed gateway.
 
+Mac and Windows source installs also install the .NET global tool `QuinntyneBrown.Tutti.Cli` from the local build. Open a new terminal, Command Prompt or PowerShell in any directory and run the following command.
+
+```sh
+tutti update-status
+```
+
+A healthy watcher is usually idle between checks. Exit code 0 means a check is running or the scheduled watcher last succeeded. A nonzero result means the last check failed or the scheduler cannot confirm a healthy watcher yet. This command needs no token and never fetches or deploys code. Use `dotnet tool list --global` to inspect the installed version.
+
 **Only use a trusted origin.** Every minute, the installed CLI fetches `origin/main` using the user's noninteractive Git credentials. A new commit triggers a fast-forward, build and forced restart. All running jobs on this computer are interrupted and requeued at restart, so work with external side effects may run again. Other computers update independently.
 
 The checkout must be on clean `main` without unpublished commits. A failed fetch or build retries on the next check. For an immediate check with the installed settings, run `launchctl kickstart gui/$(id -u)/to.tutti.source-watch` on macOS, `systemctl --user start tutti-source-watch.service` on Linux or `Start-ScheduledTask -TaskName "Tutti Source Watch"` in PowerShell. To pause automatic checks, unload the Mac LaunchAgent `to.tutti.source-watch`, stop the Linux user timer `tutti-source-watch.timer` or disable the Windows scheduled task **Tutti Source Watch**. The platform uninstaller removes the schedule.

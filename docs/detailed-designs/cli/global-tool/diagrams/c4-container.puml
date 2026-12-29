@@ -1,0 +1,8 @@
+@startuml
+!include <C4/C4_Container>
+Container(installer,"Installer","Shell")
+Container(cli,"Global tool",".NET")
+Container(os,"Scheduler","OS")
+Rel(installer,cli,"Installs matching version")
+Rel(cli,os,"Queries watcher")
+@enduml

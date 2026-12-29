@@ -1,0 +1,8 @@
+@startuml
+!include <C4/C4_Component>
+Component(cli,"TuttiCli","C#")
+Component(status,"WatcherStatus","C#")
+Component(os,"Scheduler client","Native command")
+Rel(cli,status,"Dispatches")
+Rel(status,os,"Reads last result")
+@enduml

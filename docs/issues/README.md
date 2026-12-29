@@ -461,3 +461,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 374 | [Verify automatic provider fallback on the local node](374-automatic-provider-fallback.md) | Slice | Completed |
 | 375 | [Remember provider limits and detect quota recovery](375-provider-quota-recovery.md) | Slice | Completed |
 | 376 | [Watch origin/main and force local upgrades](376-watch-main.md) | Slice | Completed |
+| 377 | [Install the global tutti tool and report watcher status](377-global-tool.md) | Slice | Completed |

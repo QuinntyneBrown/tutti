@@ -88,7 +88,7 @@ function macSandbox() {
     writeFileSync(path.join(shims, name), `#!/bin/bash\necho "${name} $*" >> "${log}"\n${body}\n`);
     chmodSync(path.join(shims, name), 0o755);
   };
-  shim('dotnet', 'while [ $# -gt 0 ]; do if [ "$1" = "-o" ]; then mkdir -p "$2"; touch "$2/Tutti.Node"; printf "#!/bin/sh\\necho 0.1.99\\n" > "$2/tutti"; chmod +x "$2/tutti"; fi; shift; done');
+  shim('dotnet', 'if [ "$1 $2" = "tool update" ]; then mkdir -p "$HOME/.dotnet/tools"; touch "$HOME/.dotnet/tools/tutti"; chmod +x "$HOME/.dotnet/tools/tutti"; fi; while [ $# -gt 0 ]; do if [ "$1" = "-o" ]; then mkdir -p "$2"; touch "$2/Tutti.Node"; printf "#!/bin/sh\\necho 0.1.99\\n" > "$2/tutti"; chmod +x "$2/tutti"; fi; shift; done');
   shim('npm');
   shim('swiftc', 'while [ $# -gt 0 ]; do if [ "$1" = "-o" ]; then touch "$2"; fi; shift; done');
   shim('uname', 'if [ "$1" = "-m" ]; then echo arm64; else echo Darwin; fi');
@@ -102,18 +102,20 @@ function macSandbox() {
   return { home, run, calls };
 }
 
-test('the macOS installer publishes tutti beside the node and puts it on PATH; uninstalling removes it', { skip: process.platform === 'win32' && 'macOS installer' }, () => {
+test('the macOS installer keeps its worker copy and puts the .NET global tool on PATH; uninstalling removes it', { skip: process.platform === 'win32' && 'macOS installer' }, () => {
   const box = macSandbox();
   const res = box.run('install.sh', '--no-https');
   assert.equal(res.status, 0, res.stderr);
   assert.ok(box.calls().some((c) => /^dotnet publish .*backend\/src\/Tutti\.Cli\/Tutti\.Cli\.csproj .*-r osx-arm64 .*--self-contained/.test(c)));
   const link = path.join(box.home, '.local/bin/tutti');
-  assert.equal(readlinkSync(link), path.join(box.home, 'Library/Application Support/Tutti/bin/tutti'));
+  assert.ok(box.calls().some(c => c.startsWith('dotnet tool update --global QuinntyneBrown.Tutti.Cli --version ')));
+  assert.equal(readlinkSync(link), path.join(box.home, '.dotnet/tools/tutti'));
   assert.match(readFileSync(path.join(box.home, '.zprofile'), 'utf8'), new RegExp(MARK));
   assert.match(res.stdout, /tutti --version/);
 
   const gone = box.run('uninstall.sh');
   assert.equal(gone.status, 0, gone.stderr);
+  assert.ok(box.calls().includes('dotnet tool uninstall --global QuinntyneBrown.Tutti.Cli'));
   assert.ok(!existsSync(link));
   assert.doesNotMatch(readFileSync(path.join(box.home, '.zprofile'), 'utf8'), new RegExp(MARK));
 });

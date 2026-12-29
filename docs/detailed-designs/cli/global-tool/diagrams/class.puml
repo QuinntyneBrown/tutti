@@ -1,0 +1,9 @@
+@startuml
+class TuttiCli {
+ +RunAsync() : Task<int>
+}
+class WatcherStatus {
+ +RunAsync(context : CliContext) : Task<int>
+}
+TuttiCli ..> WatcherStatus : invokes
+@enduml

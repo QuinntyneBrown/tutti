@@ -1,0 +1,15 @@
+@startuml
+box "Frontend · Terminal" #F0FDF4
+actor Owner
+end box
+box "Backend · User session" #E0F2FE
+participant Installer
+participant Tool
+participant Scheduler
+end box
+Installer -> Tool : Install local package (L2-321)
+Owner -> Tool : update-status
+Tool -> Scheduler : Inspect task
+Scheduler --> Tool : State and result
+Tool --> Owner : Summary and exit code (L2-321)
+@enduml

@@ -38,6 +38,14 @@ if ($Uninstall) {
     foreach ($name in 'settings.json', 'source-watch.ps1', 'tutti.dll', 'tutti.runtimeconfig.json') {
         Remove-Item -LiteralPath (Join-Path $watch $name) -Force -ErrorAction SilentlyContinue
     }
+    $installedTool = Join-Path (Get-TuttiDataDir) 'global-tool'
+    if (Test-Path -LiteralPath $installedTool) {
+        if (Test-Path -LiteralPath (Join-Path (Get-Content -LiteralPath $installedTool -Raw).Trim() 'tutti.exe')) {
+            dotnet tool uninstall --global QuinntyneBrown.Tutti.Cli
+            if ($LASTEXITCODE) { throw 'Cannot uninstall the tutti global tool' }
+        }
+        Remove-Item -LiteralPath $installedTool
+    }
     Uninstall-TuttiTask
     $gwDir = Join-Path $DefaultApp 'gateway'
     if (Test-Path -LiteralPath $gwDir) { Remove-Item -LiteralPath $gwDir -Recurse -Force }
@@ -75,6 +83,15 @@ if (-not $App) {
             exit 75
         }
     } while ((Get-TuttiRepoVersion $repo) -ne $version)
+    $feed = Join-Path ([IO.Path]::GetTempPath()) ([Guid]::NewGuid().ToString())
+    try {
+        dotnet pack (Join-Path $repo 'backend\src\Tutti.Cli') -c Release -o $feed
+        if ($LASTEXITCODE) { throw 'Cannot package the tutti global tool' }
+        dotnet tool update --global QuinntyneBrown.Tutti.Cli --version $version --source $feed
+        if ($LASTEXITCODE) { throw 'Cannot install the tutti global tool' }
+    } finally {
+        if (Test-Path -LiteralPath $feed) { Remove-Item -LiteralPath $feed -Recurse -Force }
+    }
     Uninstall-TuttiTask | Out-Null # the running tray, gateway and node hold their files open
     New-Item -ItemType Directory -Force -Path $App | Out-Null
     Copy-Item -Path (Join-Path $staged '*') -Destination $App -Recurse -Force
@@ -120,7 +137,15 @@ if (-not $env:TUTTI_WATCH_DEPLOY) {
         -BindAddress $bindAddress `
         -CaCertPath $caCertPath
 }
-Add-TuttiCommandPath -AppDir $resolvedApp
+if ($sourceBuild) {
+    $cliHome = if ($env:DOTNET_CLI_HOME) { $env:DOTNET_CLI_HOME } else { $HOME }
+    $tools = Join-Path $cliHome '.dotnet\tools'
+    Set-Content -LiteralPath (Join-Path $dataDir 'global-tool') -Value $tools -Encoding UTF8
+    Remove-TuttiCommandPath -AppDir $resolvedApp
+    Add-TuttiCommandPath -AppDir $tools
+} else {
+    Add-TuttiCommandPath -AppDir $resolvedApp
+}
 
 if ($httpsConfigured -and $elevatedOk) {
     try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { }

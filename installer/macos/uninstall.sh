@@ -22,6 +22,12 @@ bootout_agent "$TUTTI_NODE_LABEL"
 rm -f "$agents/$TUTTI_MENU_LABEL.plist" "$agents/$TUTTI_NODE_LABEL.plist" "$agents/$TUTTI_GATEWAY_LABEL.plist" "$agents/$TUTTI_MDNS_LABEL.plist" \
   "$agents/$TUTTI_ISSUES_MDNS_LABEL.plist" "$agents/$TUTTI_ISSUES_SYNC_LABEL.plist"
 rm -rf "$HOME/Library/Application Support/Tutti/gateway"
-unlink_tutti_command "$HOME/Library/Application Support/Tutti/bin" "$HOME" .zprofile .bash_profile
+tools="${DOTNET_CLI_HOME:-$HOME}/.dotnet/tools"
+if [ "$(readlink "$HOME/.local/bin/tutti" 2>/dev/null || true)" = "$tools/tutti" ]; then
+  if [ -x "$tools/tutti" ]; then dotnet tool uninstall --global QuinntyneBrown.Tutti.Cli; fi
+  unlink_tutti_command "$tools" "$HOME" .zprofile .zshrc .bashrc .profile .bash_profile
+else
+  unlink_tutti_command "$HOME/Library/Application Support/Tutti/bin" "$HOME" .zprofile .zshrc .bashrc .profile .bash_profile
+fi
 rm -rf "$HOME/Library/Application Support/Tutti/bin"
 echo "Tutti is uninstalled. Your data is still in $HOME/Library/Application Support/Tutti."

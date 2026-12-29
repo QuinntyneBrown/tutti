@@ -1,8 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The tutti command (L2-079..L2-083): a client of the node's client API for terminals and scripts. It is
-       published self-contained beside the node, so it needs no .NET on the computer, and uses no packages. -->
+  <!-- The tutti command (L2-079..L2-083): a client of the node's client API for terminals and scripts. The scheduler uses its own
+       self-contained copy so it can replace the global tool during upgrades. -->
   <PropertyGroup>
+    <PackageId>QuinntyneBrown.Tutti.Cli</PackageId>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>tutti</ToolCommandName>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>

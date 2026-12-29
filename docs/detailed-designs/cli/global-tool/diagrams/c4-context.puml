@@ -1,0 +1,8 @@
+@startuml
+!include <C4/C4_Context>
+Person(owner,"Owner")
+System(tutti,"Tutti")
+System_Ext(os,"Session scheduler")
+Rel(owner,tutti,"Checks watcher")
+Rel(tutti,os,"Reads task state")
+@enduml

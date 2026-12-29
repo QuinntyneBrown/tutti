@@ -13,6 +13,7 @@ public static class TuttiCli
         tutti — send jobs to Tutti from a terminal or a script.
 
         Usage:
+          tutti update-status               Check the local version watcher without deploying
           tutti update-check                Deploy origin/main from this checkout, interrupting local jobs
           tutti submit <prompt>             Send a job; prints its ID.
           tutti submit -                    Read the prompt from standard input.
@@ -80,6 +81,8 @@ public static class TuttiCli
                 case ["--version" or "-v" or "version"]:
                     await context.Out.WriteLineAsync(Version);
                     return ExitCodes.Ok;
+                case ["update-status"]:
+                    return await WatcherStatus.RunAsync(context);
                 case ["update-check"]:
                     return await SourceUpdate.CheckAsync(context);
                 case ["submit", .. var rest]:
