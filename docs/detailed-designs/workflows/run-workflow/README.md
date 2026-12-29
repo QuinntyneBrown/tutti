@@ -210,3 +210,15 @@ The list and detail projections share StatusOf. Failure takes precedence over pe
 ### Bounded publication cards (L2-113 AC8)
 
 During the [start sequence](diagrams/sequence-start.png), the origin reads the normalized GitHub checkpoint prefix. An exact second line of `@five-minute-limit` sets `TimeLimitSeconds` to 300 and `MaxAttempts` to 1 on that card before recording the batch. Text in the task cannot opt in. The existing worker applies the shorter of the profile and draft limits. Queueing, checkout and evidence verification occur outside the agent timer. Keep the marker in saved prompts and run them on an origin with issue 255 installed. Older origins ignore the line.
+
+### Family Day research (395, L2-287)
+
+Run 857541c8-583a-4505-9308-0e89d0c85dd3 published the files but step 10 saw only summaries. Use the file transfer sequence above on every dependency in this template. Each worker reads its predecessor's named JSON from the read-only input tree, treating records as data. Reconciliation inventories all eight sources before checking dates, duplicates and exclusions. A short text answer is never a substitute for a missing file. Historical runs retain their original definitions.
+
+```mermaid
+sequenceDiagram
+  Discovery->>Specialists: local-sources.json via filesFrom
+  Specialists->>Reconciliation: Eight complete JSON files
+  Reconciliation->>Reconciliation: Validate and account for every row
+  Reconciliation->>Owner: family-day.json or named blocker
+```

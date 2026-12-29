@@ -194,6 +194,23 @@ public sealed partial class WorkflowTests
         Assert.Equal(HttpStatusCode.OK, (await owner.PostAsJsonAsync(Templates, body)).StatusCode);
     }
 
+    [Fact]
+    public async Task Family_day_requires_full_research_files_on_every_dependency()
+    {
+        var bytes = await File.ReadAllBytesAsync(Path.Combine(DocsNode.RepoRoot(), "docs", "workflows", "family-day-planning.workflow.json"));
+        await using var node = new TestNode().JoinFactory(Factory);
+        var owner = await node.CreateSessionClientAsync();
+        var opened = await owner.PostAsync(Upload, new ByteArrayContent(bytes));
+        var cards = (await opened.Content.ReadFromJsonAsync<JsonObject>())!["cards"]!.AsArray();
+        foreach (var card in cards.Skip(1))
+        {
+            Assert.True(JsonNode.DeepEquals(card!["after"], card["filesFrom"]), card["title"]!.ToString());
+            Assert.Contains("TUTTI_INPUT_DIR", card["prompt"]!.ToString());
+        }
+        Assert.Equal(8, cards[9]!["filesFrom"]!.AsArray().Count);
+        Assert.DoesNotContain("Extract only", cards[9]!["prompt"]!.ToString());
+    }
+
     // L2-098 AC6. Exercise the files that ship with the repository against the actual API.
     [Theory]
     [InlineData("family-day-planning", "Family Day Planning", 10, "PostalCode")]
