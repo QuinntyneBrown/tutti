@@ -466,3 +466,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 379 | [Show watcher and update status in Settings](379-settings-updates.md) | Slice | Completed |
 | 380 | [Save Improve Software Development](380-improve-software-development.md) | Slice | Completed |
 | 381 | [Hot reload the UI without leaving full screen](381-full-screen-refresh.md) | Slice | Completed |
+| 382 | [Correct Codex tier IDs and Claude Frontier](382-provider-model-ids.md) | Bug | Completed |

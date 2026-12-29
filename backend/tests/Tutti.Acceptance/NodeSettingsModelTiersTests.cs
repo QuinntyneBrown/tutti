@@ -26,16 +26,16 @@ public sealed class NodeSettingsModelTiersTests
         var settings = await GetSettings(node);
 
         var claude = Agent(settings, "claude");
-        Assert.Equal("Astra", claude.GetProperty("tiers").GetProperty("frontier").GetString());
+        Assert.Equal("claude-fable-5-2", claude.GetProperty("tiers").GetProperty("frontier").GetString());
         Assert.Equal("Opus", claude.GetProperty("tiers").GetProperty("deep-work").GetString());
         Assert.Equal("Sonnet", claude.GetProperty("tiers").GetProperty("balanced").GetString());
         Assert.Equal("Haiku", claude.GetProperty("tiers").GetProperty("fast").GetString());
-        Assert.Equal("Astra", claude.GetProperty("defaultTiers").GetProperty("frontier").GetString());
+        Assert.Equal("claude-fable-5-2", claude.GetProperty("defaultTiers").GetProperty("frontier").GetString());
 
         var codex = Agent(settings, "codex");
-        Assert.Equal("Fable", codex.GetProperty("tiers").GetProperty("frontier").GetString());
-        Assert.Equal("Sol", codex.GetProperty("tiers").GetProperty("deep-work").GetString());
-        Assert.Equal("Terra", codex.GetProperty("tiers").GetProperty("balanced").GetString());
+        Assert.Equal("gpt-6.3-astra", codex.GetProperty("tiers").GetProperty("frontier").GetString());
+        Assert.Equal("gpt-6.2-sol", codex.GetProperty("tiers").GetProperty("deep-work").GetString());
+        Assert.Equal("gpt-6.1-terra", codex.GetProperty("tiers").GetProperty("balanced").GetString());
         Assert.Equal("gpt-6-luna", codex.GetProperty("tiers").GetProperty("fast").GetString());
 
         var agy = Agent(settings, "agy");

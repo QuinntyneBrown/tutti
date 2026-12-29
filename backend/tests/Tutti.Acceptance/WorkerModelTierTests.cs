@@ -26,7 +26,7 @@ public sealed class WorkerModelTierTests
 
     // L2-312 AC3: built-in tier defaults pass exact --model argument and record Run.Model on completion.
     [Theory]
-    [InlineData("frontier", "Astra")]
+    [InlineData("frontier", "claude-fable-5-2")]
     [InlineData("deep-work", "Opus")]
     [InlineData("balanced", "Sonnet")]
     [InlineData("fast", "Haiku")]
@@ -98,8 +98,11 @@ public sealed class WorkerModelTierTests
     }
 
     // L2-312 AC3: Codex and Antigravity pass --model=<tier model> with unrestricted launch flags intact.
-    [Fact]
-    public async Task Codex_and_antigravity_pass_resolved_tier_model_with_unrestricted_flags()
+    [Theory]
+    [InlineData("frontier", "gpt-6.3-astra")]
+    [InlineData("deep-work", "gpt-6.2-sol")]
+    [InlineData("balanced", "gpt-6.1-terra")]
+    public async Task Codex_and_antigravity_pass_resolved_tier_model_with_unrestricted_flags(string tier, string expectedModel)
     {
         await using var node = new TestNode();
         await InstallAgents(node, "codex", "agy");
@@ -108,9 +111,9 @@ public sealed class WorkerModelTierTests
 
         var rCodex = await client.PostAsJsonAsync("/api/jobs", new JsonObject
         {
-            ["title"] = "Codex deep work",
+            ["title"] = $"Codex {tier}",
             ["prompt"] = "Analyze architecture",
-            ["modelTier"] = "deep-work",
+            ["modelTier"] = tier,
             ["requiredCapabilities"] = new JsonArray("agent:codex"),
         });
         var idCodex = (await rCodex.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid();
@@ -127,7 +130,7 @@ public sealed class WorkerModelTierTests
         await TestNode.Eventually(() => node.Services.GetRequiredService<LedgerStore>().GetJob(idAgy)?.Status == JobStatus.Succeeded);
 
         var codexRun = runner.Runs.Single(r => Path.GetFileNameWithoutExtension(r.Executable).Equals("codex", StringComparison.OrdinalIgnoreCase));
-        Assert.Contains("--model=Sol", codexRun.Arguments);
+        Assert.Contains($"--model={expectedModel}", codexRun.Arguments);
         Assert.Contains("--yolo", codexRun.Arguments);
 
         var agyRun = runner.Runs.Single(r => Path.GetFileNameWithoutExtension(r.Executable).Equals("agy", StringComparison.OrdinalIgnoreCase));
@@ -144,8 +147,8 @@ public sealed class WorkerModelTierTests
         Assert.Equal("Opus", claudeArgs[claudeArgs.ToList().IndexOf("--model") + 1]);
         Assert.Contains("--resume", claudeArgs);
 
-        var codexArgs = AgentArguments.Resume(AgentProfile.Codex, "continue", "sess-2", "/w", "Fable");
-        Assert.Contains("--model=Fable", codexArgs);
+        var codexArgs = AgentArguments.Resume(AgentProfile.Codex, "continue", "sess-2", "/w", "gpt-6.3-astra");
+        Assert.Contains("--model=gpt-6.3-astra", codexArgs);
         Assert.Contains("resume", codexArgs);
     }
 }

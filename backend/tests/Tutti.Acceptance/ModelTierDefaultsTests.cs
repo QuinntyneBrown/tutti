@@ -17,14 +17,14 @@ public class ModelTierDefaultsTests
         Assert.Equal(["frontier", "deep-work", "balanced", "fast"], ModelTiers.All.Select(ModelTiers.Slug).ToArray());
         Assert.Equal(["Frontier", "Deep Work", "Balanced", "Fast"], ModelTiers.All.Select(ModelTiers.Label).ToArray());
 
-        Assert.Equal("Astra", AgentProfile.Claude.ResolveModel(ModelTier.Frontier));
+        Assert.Equal("claude-fable-5-2", AgentProfile.Claude.ResolveModel(ModelTier.Frontier));
         Assert.Equal("Opus", AgentProfile.Claude.ResolveModel(ModelTier.DeepWork));
         Assert.Equal("Sonnet", AgentProfile.Claude.ResolveModel(ModelTier.Balanced));
         Assert.Equal("Haiku", AgentProfile.Claude.ResolveModel(ModelTier.Fast));
 
-        Assert.Equal("Fable", AgentProfile.Codex.ResolveModel(ModelTier.Frontier));
-        Assert.Equal("Sol", AgentProfile.Codex.ResolveModel(ModelTier.DeepWork));
-        Assert.Equal("Terra", AgentProfile.Codex.ResolveModel(ModelTier.Balanced));
+        Assert.Equal("gpt-6.3-astra", AgentProfile.Codex.ResolveModel(ModelTier.Frontier));
+        Assert.Equal("gpt-6.2-sol", AgentProfile.Codex.ResolveModel(ModelTier.DeepWork));
+        Assert.Equal("gpt-6.1-terra", AgentProfile.Codex.ResolveModel(ModelTier.Balanced));
         Assert.Equal("gpt-6-luna", AgentProfile.Codex.ResolveModel(ModelTier.Fast));
 
         Assert.Equal("gemini-4-carbon", AgentProfile.Antigravity.ResolveModel(ModelTier.Frontier));
@@ -102,6 +102,6 @@ public class ModelTierDefaultsTests
         }));
         var codex = profiles.Single(p => p.Name == "codex");
         Assert.Equal("o3", codex.ResolveModel(null));
-        Assert.Equal("Fable", codex.ResolveModel(ModelTier.Frontier));
+        Assert.Equal("gpt-6.3-astra", codex.ResolveModel(ModelTier.Frontier));
     }
 }

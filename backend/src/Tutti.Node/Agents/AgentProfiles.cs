@@ -38,7 +38,7 @@ public sealed record AgentProfile(string Name, IReadOnlyList<string> ArgumentTem
         "sonnet",
         null)
     {
-        ModelTiers = Agents.ModelTiers.Map("Astra", "Opus", "Sonnet", "Haiku"),
+        ModelTiers = Agents.ModelTiers.Map("claude-fable-5-2", "Opus", "Sonnet", "Haiku"),
     };
 
     /// <summary>Codex can work in a scratch directory as well as a cloned repository.</summary>
@@ -49,7 +49,7 @@ public sealed record AgentProfile(string Name, IReadOnlyList<string> ArgumentTem
         null)
     {
         OptionalModel = true,
-        ModelTiers = Agents.ModelTiers.Map("Fable", "Sol", "Terra", "gpt-6-luna"),
+        ModelTiers = Agents.ModelTiers.Map("gpt-6.3-astra", "gpt-6.2-sol", "gpt-6.1-terra", "gpt-6-luna"),
     };
 
     // L2-028 AC15–AC16: every built-in profile launches with unrestricted permissions; never rewrite or advertise git:publish for a custom template.
