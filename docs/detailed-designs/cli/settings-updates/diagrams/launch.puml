@@ -1,0 +1,15 @@
+@startuml
+box "Frontend · Tutti" #F0FDF4
+actor Owner
+participant Settings
+end box
+box "Backend · Local computer" #E0F2FE
+participant Node
+participant Terminal
+participant CLI
+end box
+Settings -> Node : POST terminal with CSRF (L2-322)
+Node -> Terminal : Type fixed command
+Owner -> Terminal : Enter
+Terminal -> CLI : update-check (L2-320)
+@enduml

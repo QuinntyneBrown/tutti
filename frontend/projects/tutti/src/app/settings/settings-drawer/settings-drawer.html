@@ -209,7 +209,18 @@
     <tutti-drawer-section heading="About" ruled>
       <dl tutti-description-list narrow>
         <div tutti-fact term="Version"><span class="settings__version">{{ node.node()?.version ?? '—' }}</span></div>
+        <div tutti-fact term="Updates"><span role="status">{{ source().updates }}</span></div>
+        <div tutti-fact term="Watcher"><span role="status">{{ source().watcher }}</span></div>
       </dl>
+      <div>
+        <button tutti-button type="button" [busy]="terminal() === 'opening'" (click)="openUpdateTerminal()">
+          {{ terminal() === 'opening' ? 'Opening…' : 'Open update terminal' }}
+        </button>
+      </div>
+      <p class="settings__note">Press Enter to pull and deploy the latest version. Running jobs may restart.</p>
+      @if (terminal() === 'failed') {
+        <p class="settings__note" role="alert">Couldn't open a terminal. Run <code>tutti update-check</code> in the Tutti checkout.</p>
+      }
       @if (node.node()?.update; as update) {
         <tutti-inline-message
           [lead]="

@@ -75,6 +75,10 @@ Mac and Windows source installs also install the .NET global tool `QuinntyneBrow
 tutti update-status
 ```
 
+In **Settings → About**, Updates compares the running version with the latest VERSION on origin/main. Watcher reports scheduler health separately. Reopen Settings for a fresh check. **Open update terminal** opens the standard source checkout on macOS or Windows with `tutti update-check` ready to edit. Press Enter to fast-forward and deploy. Running jobs may restart. On Linux, run the command from `~/projects/tutti` manually.
+
+After deployment, use **Refresh UI** beside Full screen in desktop or tablet mode. Save edits first. Reloading the page may exit full screen.
+
 A healthy watcher is usually idle between checks. Exit code 0 means a check is running or the scheduled watcher last succeeded. A nonzero result means the last check failed or the scheduler cannot confirm a healthy watcher yet. This command needs no token and never fetches or deploys code. Use `dotnet tool list --global` to inspect the installed version.
 
 **Only use a trusted origin.** Every minute, the installed CLI fetches `origin/main` using the user's noninteractive Git credentials. A new commit triggers a fast-forward, build and forced restart. All running jobs on this computer are interrupted and requeued at restart, so work with external side effects may run again. Other computers update independently.

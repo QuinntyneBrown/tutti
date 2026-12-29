@@ -1,0 +1,13 @@
+@startuml
+box "Frontend · Tutti" #F0FDF4
+actor Owner
+participant Header
+participant Browser
+end box
+box "Backend · Local computer" #E0F2FE
+participant Node
+end box
+Owner -> Header : Refresh UI (L2-323)
+Header -> Browser : Reload current URL
+Browser -> Node : Load application
+@enduml

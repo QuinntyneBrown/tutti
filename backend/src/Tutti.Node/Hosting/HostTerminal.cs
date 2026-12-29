@@ -7,7 +7,7 @@ namespace Tutti.Node.Hosting;
 public enum TerminalOpening { Opened, NoDesktop, Refused }
 
 /// <summary>
-/// Opens Terminal (macOS) or Command Prompt (Windows) for the owner, with the command that starts Claude typed at
+/// Opens Terminal (macOS) or Command Prompt (Windows) for the owner, with a fixed command typed at
 /// the prompt and not run (L2-307). The scripts are constants, so nothing in a request reaches a shell. <c>open</c>
 /// and Explorer start the window outside the node's process tree, so it outlives a restart of the node.
 /// </summary>
@@ -20,24 +20,24 @@ public sealed class HostTerminal(IAppDataPaths paths, IProcessRunner processes, 
 
     // 0x80017472 is TIOCSTI: it puts each character in the terminal's input, where the owner's shell finds it as typed.
     // The terminal echoes the characters at once, so that line is erased before the shell draws its prompt.
-    private const string MacScript = $"""
+    private static string MacScript(bool update, string command) => $"""
         #!/bin/sh
-        cd "$HOME" || exit
+        cd "$HOME{(update ? "/projects/tutti" : "")}" || exit
         clear
-        if /usr/bin/perl -e 'ioctl(STDIN, 0x80017472, $_) || exit 1 for split //, shift' '{Command}'; then
+        if /usr/bin/perl -e 'ioctl(STDIN, 0x80017472, $_) || exit 1 for split //, shift' '{command}'; then
           printf '\r\033[K'
         else
-          echo 'To start Claude, type: {Command}'
+          echo 'Type: {command}'
         fi
         exec "${"{SHELL:-/bin/zsh}"}" -l
 
         """;
 
-    private const string WindowsScript = $"""
+    private static string WindowsScript(bool update, string command) => $"""
         @echo off
         title Tutti
-        cd /d "%USERPROFILE%"
-        powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0type.ps1" "{Command}" 2>nul || echo To start Claude, type: {Command}
+        cd /d "{(update ? @"C:\projects\tutti" : "%USERPROFILE%")}"{(update ? " || exit /b" : "")}
+        powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0type.ps1" "{command}" 2>nul || echo Type: {command}
         cmd /k & exit
 
         """;
@@ -80,13 +80,17 @@ public sealed class HostTerminal(IAppDataPaths paths, IProcessRunner processes, 
 
         """;
 
-    public async Task<TerminalOpening> OpenAsync(CancellationToken cancellationToken)
+    public async Task<TerminalOpening> OpenAsync(CancellationToken cancellationToken, bool update = false)
     {
         if (!environment.HasDesktop || !(environment.IsWindows || environment.IsMacOS)) return TerminalOpening.NoDesktop;
         try
         {
             var folder = Directory.CreateDirectory(Path.Combine(paths.DataDirectory, "terminal")).FullName;
-            return environment.IsWindows ? await OpenWindowsAsync(folder, cancellationToken) : await OpenMacAsync(folder, cancellationToken);
+            var command = update ? "tutti update-check" : Command;
+            var name = update ? "TuttiUpdate" : "Tutti";
+            return environment.IsWindows
+                ? await OpenWindowsAsync(folder, name, WindowsScript(update, command), cancellationToken)
+                : await OpenMacAsync(folder, name, MacScript(update, command), cancellationToken);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -95,21 +99,21 @@ public sealed class HostTerminal(IAppDataPaths paths, IProcessRunner processes, 
         }
     }
 
-    private async Task<TerminalOpening> OpenMacAsync(string folder, CancellationToken cancellationToken)
+    private async Task<TerminalOpening> OpenMacAsync(string folder, string name, string contents, CancellationToken cancellationToken)
     {
-        var script = Path.Combine(folder, "Tutti.command");
-        Write(script, MacScript.ReplaceLineEndings("\n"));
+        var script = Path.Combine(folder, name + ".command");
+        Write(script, contents.ReplaceLineEndings("\n"));
         if (!OperatingSystem.IsWindows())
             File.SetUnixFileMode(script, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         var result = await processes.RunAsync(new ProcessSpec("/usr/bin/open", ["-a", "Terminal", script], null, Limit), null, cancellationToken);
         return Report(result, result is { Started: true, TimedOut: false, ExitCode: 0 });
     }
 
-    private async Task<TerminalOpening> OpenWindowsAsync(string folder, CancellationToken cancellationToken)
+    private async Task<TerminalOpening> OpenWindowsAsync(string folder, string name, string contents, CancellationToken cancellationToken)
     {
-        var script = Path.Combine(folder, "Tutti.cmd");
+        var script = Path.Combine(folder, name + ".cmd");
         Write(Path.Combine(folder, "type.ps1"), WindowsTyping.ReplaceLineEndings("\r\n"));
-        Write(script, WindowsScript.ReplaceLineEndings("\r\n"));
+        Write(script, contents.ReplaceLineEndings("\r\n"));
         var explorer = Path.Combine(environment.Get("SystemRoot") ?? @"C:\Windows", "explorer.exe");
         var result = await processes.RunAsync(new ProcessSpec(explorer, [script], null, Limit), null, cancellationToken);
         // Explorer hands the script to the desktop and answers 1 also when that worked.

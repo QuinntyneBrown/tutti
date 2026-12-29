@@ -1,0 +1,8 @@
+@startuml
+!include <C4/C4_Component>
+Component(api,"NodeEndpoints","HTTP")
+Component(status,"SourceUpdateStatus","C#")
+Component(term,"HostTerminal","C#")
+Rel(api,status,"Checks version and watcher")
+Rel(api,term,"Prepares update")
+@enduml

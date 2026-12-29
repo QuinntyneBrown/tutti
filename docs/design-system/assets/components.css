@@ -1897,9 +1897,10 @@ a.table__name:hover { text-decoration: underline; }
 @media (orientation: landscape) and (min-width: 36rem) {
   .touch-layout { flex-direction: row; }
   .tablet-actions--bar.tablet-actions--host { display: grid; grid-template-columns: auto 1fr; min-width: calc(8rem - var(--border-width-hairline)); }
-  .tablet-actions--bar .tablet-actions__button--terminal { grid-column: 1 / -1; }
+  .tablet-actions--bar .tablet-actions__button--terminal { grid-column: 2; grid-row: 2; }
+  .tablet-actions--bar .tablet-actions__button:not(.tablet-actions__button--terminal) { grid-column: 2; grid-row: 1; }
   .tablet-actions--bar.tablet-actions--host.tablet-actions--right { grid-template-columns: 1fr auto; }
-  .tablet-actions--bar.tablet-actions--right .full-screen-toggle { order: 1; }
+  .tablet-actions--bar.tablet-actions--right .tablet-actions__button { grid-column: 1; }
   .tablet-actions--bar.tablet-actions--right .tablet-actions__button--terminal { order: 2; }
   .touch-layout__places { order: 0; flex-direction: column; width: max-content; min-width: 7.5rem; border: 0; border-right: 1px solid var(--color-border-default); }
   .touch-layout__links { flex-direction: column; overflow-y: auto; }

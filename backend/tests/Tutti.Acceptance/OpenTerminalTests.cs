@@ -14,6 +14,67 @@ public sealed class OpenTerminalTests
 {
     private const string Route = "/api/node/terminal";
     private const string Claude = "claude --dangerously-skip-permissions";
+    // L2-322 AC1
+    [Theory]
+    [InlineData(null, "Up to date")]
+    [InlineData("9999.1.0", "Update available · 9999.1.0")]
+    [InlineData("0.0.0", "Ahead of main")]
+    [InlineData("bad version", "Unknown")]
+    public async Task Settings_compares_the_running_build_and_reports_watcher_failures(string? latest, string expected)
+    {
+        await using var node = On(mac: true);
+        Processes(node).Script = (spec, _) => Task.FromResult(spec.Arguments.First() switch
+        {
+            "update-status" => FakeProcessRunner.Exit(1, "Version watcher — Last check failed (exit 1)."),
+            "fetch" => FakeProcessRunner.Exit(0),
+            "show" => FakeProcessRunner.Exit(0, latest ?? Node.Health.HealthReport.Version),
+            _ => FakeProcessRunner.Exit(1)
+        });
+        var owner = await node.CreateSessionClientAsync();
+        var report = await owner.GetFromJsonAsync<JsonElement>("/api/node/update/status");
+        Assert.Equal(expected, report.GetProperty("updates").GetString());
+        Assert.Equal("Last check failed", report.GetProperty("watcher").GetString());
+        Assert.Empty(Opened(node));
+    }
+
+    // L2-322 AC1, AC3
+    [Fact]
+    public async Task Offline_status_never_claims_a_cached_version_is_current()
+    {
+        await using var node = On(mac: true);
+        Processes(node).Script = (spec, _) => Task.FromResult(spec.Arguments.First() == "update-status"
+            ? FakeProcessRunner.Exit(0, "Version watcher — Healthy. Scheduled and idle. Last check succeeded.")
+            : FakeProcessRunner.TimedOut("private diagnostics"));
+        const string status = "/api/node/update/status";
+        Assert.Equal(HttpStatusCode.Unauthorized, (await node.CreateClient().GetAsync(status)).StatusCode);
+        var report = await (await node.CreateSessionClientAsync()).GetFromJsonAsync<JsonElement>(status);
+        Assert.Equal("Healthy", report.GetProperty("watcher").GetString());
+        Assert.Equal("Unknown", report.GetProperty("updates").GetString());
+        Assert.DoesNotContain(Processes(node).Runs, r => r.Arguments.Contains("show"));
+    }
+
+    // L2-322 AC2, AC3
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Only_the_owner_can_prepare_the_fixed_update_prompt(bool windows)
+    {
+        await using var node = On(windows, !windows);
+        const string path = "/api/node/update/terminal";
+        var forged = await node.CreateSessionClientAsync();
+        forged.DefaultRequestHeaders.Remove("X-CSRF-Token");
+        Assert.Equal(HttpStatusCode.Forbidden, (await forged.PostAsync(path, null)).StatusCode);
+        Assert.Empty(Opened(node));
+        var owner = await node.CreateSessionClientAsync();
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.PostAsJsonAsync(path, new { command = "evil" })).StatusCode);
+        var script = await File.ReadAllTextAsync(Assert.Single(Opened(node)).Arguments[^1]);
+        Assert.Contains(windows ? @"C:\projects\tutti" : "$HOME/projects/tutti", script);
+        Assert.Contains(windows ? "\"tutti update-check\"" : "'tutti update-check'", script);
+        Assert.DoesNotContain("evil", script);
+        Assert.DoesNotContain(Claude, script);
+        Assert.DoesNotContain(script.Split('\n'), line => line.TrimStart().StartsWith("tutti ", StringComparison.Ordinal));
+    }
+
 
     private static TestNode On(bool windows = false, bool mac = false, bool desktop = true)
     {

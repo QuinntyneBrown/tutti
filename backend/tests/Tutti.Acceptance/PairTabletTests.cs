@@ -192,6 +192,8 @@ public class PairTabletTests
     [InlineData("GET", "/api/node/tablets")]
     [InlineData("POST", "/api/node/tablets/code")]
     [InlineData("POST", "/api/node/terminal")]
+    [InlineData("GET", "/api/node/update/status")] // L2-322
+    [InlineData("POST", "/api/node/update/terminal")]
     [InlineData("POST", "/api/pairing", """{"code":"123456","name":"x"}""")]
     [InlineData("GET", "/api/client-tokens")]
     [InlineData("POST", "/api/client-tokens", """{"name":"x"}""")]

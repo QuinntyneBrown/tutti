@@ -1,0 +1,15 @@
+@startuml
+box "Frontend · Tutti" #F0FDF4
+actor Owner
+participant Settings
+end box
+box "Backend · Local computer" #E0F2FE
+participant Node
+participant CLI
+participant Git
+end box
+Settings -> Node : GET status (L2-322)
+Node -> CLI : update-status
+Node -> Git : Fetch main and read VERSION
+Node --> Settings : Watcher and version comparison
+@enduml

@@ -42,6 +42,7 @@
         "resized"
       ],
       "requirements": [
+        "L2-323",
         "L2-008",
         "L2-009",
         "L2-010",
@@ -475,6 +476,7 @@
         "install-busy"
       ],
       "requirements": [
+        "L2-322",
         "L2-024",
         "L2-028",
         "L2-040",
@@ -1189,6 +1191,7 @@
         "setup-paired"
       ],
       "requirements": [
+        "L2-323",
         "L2-297",
         "L2-298",
         "L2-299",

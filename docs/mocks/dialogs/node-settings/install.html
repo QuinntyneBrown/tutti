@@ -7,7 +7,7 @@
 <meta name="mock:kind" content="dialog">
 <meta name="mock:screen" content="node-settings">
 <meta name="mock:state" content="install">
-<meta name="mock:requirements" content="L2-024 L2-028 L2-040 L2-263 L2-266 L2-311">
+<meta name="mock:requirements" content="L2-024 L2-028 L2-040 L2-263 L2-266 L2-311 L2-322">
 <meta name="description" content="The browser offers installation, so About shows Install Tutti.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -127,7 +127,11 @@
   </section>
   <section class="drawer__section drawer__section--ruled" aria-labelledby="about-title">
     <h3 id="about-title" class="drawer__section-title">About</h3>
-    <dl class="facts facts--narrow"><dt class="facts__term">Version</dt><dd class="facts__value">1.4.212</dd></dl>
+    <dl class="facts facts--narrow"><dt class="facts__term">Version</dt><dd class="facts__value">1.4.212</dd>
+      <dt class="facts__term">Updates</dt><dd class="facts__value">Update available · 1.4.213</dd>
+      <dt class="facts__term">Watcher</dt><dd class="facts__value">Last check failed</dd></dl>
+    <div><button type="button" class="btn btn--secondary" >Open update terminal</button></div>
+    <p class="field__help">Press Enter to pull and deploy the latest version. Running jobs may restart.</p>
     <div class="install-app">
       <p class="field__help">Open Tutti in its own window, from your Start menu, Dock or app launcher.</p>
       <button class="btn btn--secondary" type="button"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>Install Tutti</button>

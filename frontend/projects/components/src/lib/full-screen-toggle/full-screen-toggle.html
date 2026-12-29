@@ -15,3 +15,8 @@
     }
   </button>
 }
+@if (refresh()) {
+  <button tutti-icon-button label="Refresh UI" [class.full-screen-toggle--tablet]="tablet" (click)="reload()">
+    <tutti-icon name="refresh-cw" />
+  </button>
+}

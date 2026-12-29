@@ -1,0 +1,8 @@
+@startuml
+!include <C4/C4_Context>
+Person(owner,"Owner")
+System(app,"Tutti")
+System_Ext(remote,"Origin")
+Rel(owner,app,"Reviews and updates")
+Rel(app,remote,"Fetches main")
+@enduml

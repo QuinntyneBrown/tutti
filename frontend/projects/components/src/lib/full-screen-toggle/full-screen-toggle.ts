@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, InjectionToken, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, InjectionToken, booleanAttribute, computed, inject, input } from '@angular/core';
 import { FullScreenService } from '../full-screen/full-screen.service';
 import { Icon } from '../icon/icon';
 import { IconButton } from '../icon-button/icon-button';
@@ -15,6 +15,12 @@ export const TABLET_FULL_SCREEN = new InjectionToken<boolean>('Tablet full scree
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FullScreenToggle {
+  readonly refresh = input(false, { transform: booleanAttribute });
+
+  protected reload(): void {
+    window.location.reload();
+  }
+
   protected readonly tablet = inject(TABLET_FULL_SCREEN);
   protected readonly screen = inject(FullScreenService);
   protected readonly tooltip = computed(() =>

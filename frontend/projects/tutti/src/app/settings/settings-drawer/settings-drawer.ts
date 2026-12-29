@@ -14,6 +14,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import {
   AgentCheck,
@@ -207,7 +208,23 @@ export class SettingsDrawer {
     return this.jobs.items().filter((j) => j.status === 'Running' && j.node === self).map((j) => j.title);
   });
 
+  protected readonly source = signal({ watcher: 'Checking…', updates: 'Checking…' });
+  protected readonly terminal = signal<'idle' | 'opening' | 'failed'>('idle');
+
+  protected openUpdateTerminal(): void {
+    if (this.terminal() === 'opening') return;
+    this.terminal.set('opening');
+    this.http.post('/api/node/update/terminal', null).subscribe({
+      next: () => this.terminal.set('idle'),
+      error: () => this.terminal.set('failed'),
+    });
+  }
+
   constructor() {
+    this.http.get<{ watcher: string; updates: string }>('/api/node/update/status').pipe(takeUntilDestroyed()).subscribe({
+      next: status => this.source.set(status),
+      error: () => this.source.set({ watcher: 'Unavailable', updates: 'Unknown' }),
+    });
     this.http.get<NodeSettings>('/api/node/settings').subscribe({
       next: (settings) => {
         this.fill(settings);

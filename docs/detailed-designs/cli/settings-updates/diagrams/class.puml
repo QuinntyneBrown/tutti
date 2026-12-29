@@ -1,0 +1,14 @@
+@startuml
+class SettingsDrawer {
+ openUpdateTerminal()
+}
+class SourceUpdateStatus {
+ +ReadAsync()
+}
+class HostTerminal {
+ +OpenAsync()
+}
+SettingsDrawer ..> NodeEndpoints : HTTP
+NodeEndpoints ..> SourceUpdateStatus
+NodeEndpoints ..> HostTerminal
+@enduml

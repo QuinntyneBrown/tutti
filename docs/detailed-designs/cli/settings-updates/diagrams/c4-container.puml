@@ -1,0 +1,8 @@
+@startuml
+!include <C4/C4_Container>
+Container(ui,"Settings","Angular")
+Container(node,"Node","ASP.NET")
+Container(cli,"Tutti","CLI")
+Rel(ui,node,"Owner session")
+Rel(node,cli,"Reads status and prepares prompt")
+@enduml
