@@ -6,6 +6,7 @@ using Tutti.Node.Agents;
 using Tutti.Node.Ledger;
 using Tutti.Node.Scheduling;
 using Tutti.Node.Seams;
+using Tutti.Testing;
 using static Tutti.Acceptance.Support.WorkingNode;
 
 namespace Tutti.Acceptance;
@@ -116,6 +117,124 @@ public sealed class UsageLimitTests
         }
         agents.Worked("claude");
         Assert.Equal(node.Time.GetUtcNow() + AgentRegistry.LimitWaits[0], agents.UsageLimitReached("claude", null));
+    }
+
+    [Fact]
+    public async Task Restart_preserves_the_deadline_routes_to_agy_and_rearms_the_timer()
+    {
+        var data = TestNode.NewDataDirectory();
+        DateTimeOffset until;
+        await using (var first = await StartAsync(data, agents: ["claude", "agy"]))
+        {
+            await first.SetAsync(new { agentPriority = new[] { "claude", "agy" }.Concat(first.Agents.Profiles.Select(p => p.Name)).Distinct() });
+            until = first.Agents.UsageLimitReached("claude", null);
+        }
+        await using var node = await StartAsync(data, agents: ["claude", "agy"]);
+        Assert.Equal(until, node.Agents.StatusOf("claude")!.ResumesAt);
+        Assert.DoesNotContain("agent:claude", node.Agents.Capabilities);
+        var run = await node.RunAsync(Card(1));
+        await node.UntilAsync(run, "Succeeded");
+        Assert.Equal("agy", (await node.JobAsync(run, 1)).Run!.Agent);
+        node.Time.Advance(until - node.Time.GetUtcNow());
+        await node.EventuallyAsync(() => node.Agents.StatusOf("claude")!.Installed, TimeSpan.Zero);
+        Assert.Equal(node.Time.GetUtcNow().AddMinutes(30), node.Agents.UsageLimitReached("claude", null));
+    }
+
+    [Theory]
+    [InlineData("claude")]
+    [InlineData("agy")]
+    public async Task Confirmed_quota_restores_priority_early_and_clears_saved_wait(string name)
+    {
+        var data = TestNode.NewDataDirectory();
+        await using (var node = await StartAsync(data, agents: [name]))
+        {
+            node.Agents.UsageLimitReached(name, node.Time.GetUtcNow().AddHours(5));
+            var runner = node.Node.Services.GetRequiredService<FakeProcessRunner>();
+            var checks = 0;
+            runner.Script = (spec, _) =>
+            {
+                if (spec.Arguments.Contains("--version")) return Task.FromResult(FakeProcessRunner.Exit(0, name == "agy" ? "1.6.5" : "2.1.358 (Claude Code)"));
+                Assert.Contains(name == "agy" ? "usage" : "/usage", spec.Arguments);
+                Assert.Contains("--dangerously-skip-permissions", spec.Arguments);
+                checks++;
+                return Task.FromResult(FakeProcessRunner.Exit(0, name == "claude"
+                    ? """{"is_error":false,"num_turns":0,"result":"Current session: 20% used\nCurrent week (all models): 80% used"}"""
+                    : """{"status":"SUCCESS","command":{"name":"usage","data":{"groups":[{"buckets":[{"window":"weekly","remaining_fraction":0.1},{"window":"5h","remaining_fraction":1}]}]}}}"""));
+            };
+            await node.Agents.ProbeAllAsync(default);
+            Assert.Equal(0, checks);
+            node.Time.Advance(AgentRegistry.ProbeInterval);
+            await node.Agents.ProbeAllAsync(default);
+            Assert.Equal(1, checks);
+            Assert.True(node.Agents.StatusOf(name)!.Installed);
+        }
+        await using var restarted = await StartAsync(data, agents: [name]);
+        Assert.True(restarted.Agents.StatusOf(name)!.Installed);
+    }
+
+    [Fact]
+    public async Task Exhaustion_at_expiry_extends_the_wait_even_when_the_CLI_is_installed()
+    {
+        await using var node = await StartAsync();
+        var runner = node.Node.Services.GetRequiredService<FakeProcessRunner>();
+        runner.Script = (spec, _) => Task.FromResult(FakeProcessRunner.Exit(0,
+            spec.Arguments.Contains("--version") ? "2.1.358 (Claude Code)" :
+            """{"is_error":false,"num_turns":0,"result":"Current week (all models): 100% used"}"""));
+        node.Agents.UsageLimitReached("claude", null);
+        node.Time.Advance(TimeSpan.FromMinutes(15));
+        await node.Agents.ProbeAllAsync(default);
+        Assert.Equal(node.Time.GetUtcNow().AddMinutes(30), node.Agents.StatusOf("claude")!.ResumesAt);
+    }
+
+    [Fact]
+    public async Task First_detection_skips_an_already_exhausted_Claude_even_with_an_invalid_cache()
+    {
+        var data = TestNode.NewDataDirectory();
+        File.WriteAllText(Path.Combine(data, "agent-limits.json"), "{");
+        await using var node = await StartAsync(data, agents: ["codex"]);
+        var runner = node.Node.Services.GetRequiredService<FakeProcessRunner>();
+        runner.Script = (spec, _) => Task.FromResult(FakeProcessRunner.Exit(0,
+            spec.Arguments.Contains("/usage")
+                ? """{"is_error":false,"num_turns":0,"result":"Current week (all models): 100% used · resets in 5h\nCurrent week (Fable): 0% used"}"""
+                : "2.1.358 (Claude Code)"));
+        await node.InstallAsync("claude", "agy");
+        Assert.Equal(node.Time.GetUtcNow().AddHours(5).AddMinutes(1), node.Agents.StatusOf("claude")!.ResumesAt);
+        Assert.DoesNotContain("agent:claude", node.Agents.Capabilities);
+        Assert.Contains("agent:agy", node.Agents.Capabilities);
+        Assert.DoesNotContain("Fable", File.ReadAllText(Path.Combine(data, "agent-limits.json")));
+    }
+
+    [Theory]
+    [InlineData("invalid json")]
+    [InlineData("""{"is_error":false,"num_turns":0,"result":"Current week (Fable): 0% used"}""")]
+    [InlineData("""{"is_error":false,"num_turns":1,"result":"Current session: 0% used\nCurrent week (all models): 0% used"}""")]
+    public async Task Incomplete_or_untrusted_reports_keep_the_saved_deadline(string report)
+    {
+        await using var node = await StartAsync();
+        var until = node.Agents.UsageLimitReached("claude", node.Time.GetUtcNow().AddHours(5));
+        node.Node.Services.GetRequiredService<FakeProcessRunner>().Script = (spec, _) =>
+            Task.FromResult(FakeProcessRunner.Exit(0, spec.Arguments.Contains("/usage") ? report : "2.1.358 (Claude Code)"));
+        node.Time.Advance(AgentRegistry.ProbeInterval);
+        await node.Agents.ProbeAllAsync(default);
+        Assert.Equal(until, node.Agents.StatusOf("claude")!.ResumesAt);
+    }
+
+    [Fact]
+    public async Task A_later_limit_wins_over_an_inflight_positive_report()
+    {
+        await using var node = await StartAsync();
+        node.Agents.UsageLimitReached("claude", null);
+        var later = node.Time.GetUtcNow().AddHours(4);
+        node.Node.Services.GetRequiredService<FakeProcessRunner>().Script = (spec, _) =>
+        {
+            if (!spec.Arguments.Contains("/usage")) return Task.FromResult(FakeProcessRunner.Exit(0, "2.1.358 (Claude Code)"));
+            node.Agents.UsageLimitReached("claude", later);
+            return Task.FromResult(FakeProcessRunner.Exit(0,
+                """{"is_error":false,"num_turns":0,"result":"Current session: 0% used\nCurrent week (all models): 0% used"}"""));
+        };
+        node.Time.Advance(AgentRegistry.ProbeInterval);
+        await node.Agents.ProbeAllAsync(default);
+        Assert.Equal(later.AddMinutes(1), node.Agents.StatusOf("claude")!.ResumesAt);
     }
 
     // AC4: a signed-out agent costs the job nothing, and it runs once the agent works again.

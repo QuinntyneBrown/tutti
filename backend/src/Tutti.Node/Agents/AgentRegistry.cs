@@ -12,7 +12,7 @@ public sealed record AgentStatus(string Name, bool Installed, string? Path, stri
 }
 
 /// <summary>Holds the node's agent profiles and their latest probe results.</summary>
-public sealed class AgentRegistry(IConfiguration configuration, Storage.IAppDataPaths paths, AgentResolver resolver, IProcessRunner processes, TimeProvider time, ILogger<AgentRegistry> logger)
+public sealed class AgentRegistry(IConfiguration configuration, Storage.IAppDataPaths paths, AgentResolver resolver, IProcessRunner processes, TimeProvider time, ILogger<AgentRegistry> logger) : IDisposable
 {
     public static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(8);
     public static readonly TimeSpan ProbeInterval = TimeSpan.FromMinutes(10);
@@ -71,7 +71,11 @@ public sealed class AgentRegistry(IConfiguration configuration, Storage.IAppData
 
     /// <summary>Added to a reported reset time, which vendors round down.</summary>
     public static readonly TimeSpan LimitMargin = TimeSpan.FromMinutes(1);
-    private readonly Dictionary<string, int> _limits = [];
+    private readonly AgentLimitStore _store = new(paths, logger);
+    private readonly Dictionary<string, AgentLimit> _limits = [];
+    private readonly Dictionary<string, DateTimeOffset> _nextCheck = [];
+    private bool _restored;
+    private bool _disposed;
     private readonly Dictionary<string, ITimer> _resume = [];
 
     /// <summary>Raised when a profile is suspended or can work again.</summary>
@@ -87,24 +91,59 @@ public sealed class AgentRegistry(IConfiguration configuration, Storage.IAppData
         lock (_gate)
         {
             var now = time.GetUtcNow();
-            var current = _blocked.TryGetValue(name, out var block) && block.Until > now ? block.Until : null;
-            if (resets is { } at) until = at + LimitMargin;
-            else if (current is { } set) return set;
-            else
-            {
-                var met = _limits[name] = _limits.GetValueOrDefault(name) + 1;
-                until = now + LimitWaits[Math.Min(met, LimitWaits.Count) - 1];
-            }
-            if (current >= until) return current.Value;
-            _blocked[name] = (now, until);
+            if (_limits.TryGetValue(name, out var active) && active.Until > now &&
+                (resets is null || active.Until >= resets.Value + LimitMargin)) return active.Until;
+            until = SetLimit(name, now, resets);
             Suspend(name, "usage-limit", until);
-            _resume.Remove(name, out var timer);
-            timer?.Dispose();
-            _resume[name] = time.CreateTimer(_ => _ = ResumeAsync(name), null, until - now, Timeout.InfiniteTimeSpan);
         }
         logger.LogWarning("Agent {Agent} is at its usage limit and takes no job until {Until}", name, until);
         Changed?.Invoke();
         return until;
+    }
+
+    private DateTimeOffset SetLimit(string name, DateTimeOffset now, DateTimeOffset? resets)
+    {
+        var step = _limits.GetValueOrDefault(name)?.Step ?? 0;
+        var until = resets is { } at ? at + LimitMargin : now + LimitWaits[Math.Min(step, LimitWaits.Count - 1)];
+        if (resets is null) step = Math.Min(step + 1, LimitWaits.Count);
+        _limits[name] = new(until, step);
+        _store.Save(_limits);
+        Arm(name, now, until);
+        return until;
+    }
+
+    private void Arm(string name, DateTimeOffset now, DateTimeOffset until)
+    {
+        _blocked[name] = (now, until);
+        _nextCheck[name] = now + ProbeInterval;
+        _resume.Remove(name, out var timer);
+        timer?.Dispose();
+        if (!_disposed && until > now)
+            _resume[name] = time.CreateTimer(_ => _ = ResumeAsync(name), null, until - now, Timeout.InfiniteTimeSpan);
+    }
+
+    private void Restore()
+    {
+        if (_restored) return;
+        _restored = true;
+        var now = time.GetUtcNow();
+        foreach (var (name, limit) in _store.Read())
+        {
+            if (limit is null || !_profiles.Any(p => p.Name == name) || limit.Step < 0 || limit.Step > LimitWaits.Count ||
+                limit.Until > now + UsageLimit.Furthest + LimitMargin || _limits.ContainsKey(name)) continue;
+            _limits[name] = limit;
+            if (limit.Until != default) Arm(name, now, limit.Until);
+        }
+    }
+
+    public void Dispose()
+    {
+        lock (_gate)
+        {
+            _disposed = true;
+            foreach (var timer in _resume.Values) timer.Dispose();
+            _resume.Clear();
+        }
     }
 
     private async Task ResumeAsync(string name)
@@ -114,7 +153,11 @@ public sealed class AgentRegistry(IConfiguration configuration, Storage.IAppData
     }
 
     /// <summary>The agent finished a run, so its next limit starts with the shortest wait again.</summary>
-    public void Worked(string name) { lock (_gate) _limits.Remove(name); }
+    public void Worked(string name)
+    {
+        lock (_gate)
+            if (!_blocked.ContainsKey(name) && _limits.Remove(name)) _store.Save(_limits);
+    }
 
     private void Suspend(string name, string reason, DateTimeOffset? until)
     {
@@ -151,6 +194,7 @@ public sealed class AgentRegistry(IConfiguration configuration, Storage.IAppData
         {
             if (StatusOf(name) is null) return;
             _signedOut[name] = (_signedOut.TryGetValue(name, out var known) ? known.Job : jobId, time.GetUtcNow());
+            if (_blocked.TryGetValue(name, out var active) && active.Until is not null) return;
             _blocked[name] = (time.GetUtcNow(), null);
             Suspend(name, "signed-out", null);
         }
@@ -166,17 +210,66 @@ public sealed class AgentRegistry(IConfiguration configuration, Storage.IAppData
 
     private async Task<IReadOnlyList<AgentStatus>> ProbeCore(CancellationToken cancellationToken)
     {
+        lock (_gate) Restore();
         var results = new Dictionary<string, AgentStatus>();
-        foreach (var profile in _profiles) results[profile.Name] = await ProbeAsync(profile, cancellationToken);
+        var checks = new Dictionary<string, (AgentLimit? Limit, AgentQuota.Report Report)>();
+        foreach (var profile in _profiles)
+        {
+            var name = profile.Name;
+            var status = results[name] = await ProbeAsync(profile, cancellationToken);
+            AgentLimit? limit = null;
+            lock (_gate)
+            {
+                var now = time.GetUtcNow();
+                if (_blocked.TryGetValue(name, out var block))
+                {
+                    if (block.Until is not { } until || (now < until && now < _nextCheck[name])) continue;
+                    limit = _limits[name];
+                }
+                else if (!status.Installed || StatusOf(name)?.Installed == true) continue;
+            }
+            AgentQuota.Report report = default;
+            try { report = await AgentQuota.CheckAsync(profile, status, processes, paths.DataDirectory, time, cancellationToken); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or TimeoutException)
+            {
+                logger.LogWarning("Cannot check quota for {Agent} ({Error})", name, ex.GetType().Name);
+            }
+            checks[name] = (limit, report);
+        }
         lock (_gate)
         {
+            if (_disposed) return Statuses;
             var now = time.GetUtcNow();
+            foreach (var (name, (prior, report)) in checks)
+                if (prior is null && report.State == AgentQuota.State.Exhausted && !_blocked.ContainsKey(name))
+                    SetLimit(name, now, report.Reset);
             foreach (var (name, (since, until)) in _blocked.ToArray())
             {
-                // A limit is over at its reset, whatever the check says before that. A sign-in is, once a later check passes.
-                if (until is { } reset ? now < reset : results[name].CheckedAt <= since || (name != "codex" && now - since < ProbeInterval))
-                    results[name] = _status[name];
-                else _blocked.Remove(name);
+                if (until is null)
+                {
+                    if (results[name].CheckedAt <= since || (name != "codex" && now - since < ProbeInterval))
+                        results[name] = _status[name];
+                    else _blocked.Remove(name);
+                    continue;
+                }
+                // A concurrent failure can replace the deadline while the command is running.
+                if (checks.TryGetValue(name, out var check) && check.Limit is not null && ReferenceEquals(check.Limit, _limits[name]))
+                {
+                    _nextCheck[name] = now + ProbeInterval;
+                    if (check.Report.State == AgentQuota.State.Available || (now >= until && check.Report.State == AgentQuota.State.Unknown))
+                    {
+                        _blocked.Remove(name);
+                        _nextCheck.Remove(name);
+                        _resume.Remove(name, out var timer);
+                        timer?.Dispose();
+                        if (check.Report.State == AgentQuota.State.Available || check.Limit.Step == 0) _limits.Remove(name);
+                        else _limits[name] = check.Limit with { Until = default };
+                        _store.Save(_limits);
+                        continue;
+                    }
+                    if (now >= until) SetLimit(name, now, check.Report.Reset);
+                }
+                results[name] = results[name] with { Installed = false, Reason = "usage-limit", ResumesAt = _blocked[name].Until };
             }
             _status = results;
         }

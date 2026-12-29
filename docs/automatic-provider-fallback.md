@@ -51,12 +51,27 @@ Claude reported a weekly limit with a reset at 3 pm Toronto time on 31 December.
 4. Submit a fresh job while Claude is suspended. Expect only agy if it remains ready and eligible. If a job waits, check provider requirements, model tier support, sign-in and available slots.
 5. To restore the original preference on this Mac, run `node scripts/switch-provider.mjs codex` with Codex available and verify the original order and label.
 
+## Recovery after issue 375
+
+In versions 0.1.286 and 0.1.287 a restart could send the next job back to an exhausted provider. [Issue 375](issues/375-provider-quota-recovery.md) adds local recovery across restarts. The [registry](../backend/src/Tutti.Node/Agents/AgentRegistry.cs) restores deadlines and retry steps from `agent-limits.json` in Tutti's application data folder before publishing availability. If the file is missing or unreadable, the node still starts. If saving fails, limits last only in memory and the node logs a warning.
+
+The node checks newly detected supported profiles before routing work. During suspension it checks on the ten-minute probe cycle and at the deadline. Healthy profiles avoid repeated quota commands. A positive report can return a profile to its saved priority early, without moving jobs already in progress.
+
+| Built-in profile | Report | Evidence for early return |
+| --- | --- | --- |
+| Claude Code 2.1.358 or later | Zero-turn `/usage` result | Session and all-model weekly use both below 100% |
+| agy 1.6.4 or later | `usage --json` | Every reported group has weekly and five-hour windows with capacity, and no empty bucket |
+| Other versions, providers and custom templates | Timed retry | An installation check alone cannot lift a limit early |
+
+The version floors reflect the local commands verified during development. The checks have an eight-second timeout. Tutti discards raw reports. Partial reports, mixed agy availability and failed checks keep the existing deadline. At expiry, confirmed exhaustion extends the wait. Otherwise normal readiness checks apply. Without a usable reset time the waits grow from 15 to 30, 60, 120 and finally 240 minutes. A successful run clears that history.
+
+To verify a restart, compare the suspended provider's `resumesAt` in `/api/node` before and after restarting the node during the same limit. A new unpinned job should start directly on the fallback. Use the fake-clock tests below to exercise early recovery without waiting for real credits or deliberately exhausting an account.
+
 ## Limits and regression coverage
 
 - Jobs pinned to Claude wait for Claude. An unpinned job still needs an eligible alternative. Handoff runs the job again and may reuse files. It does not transfer the previous provider's conversation.
-- The [agent registry](../backend/src/Tutti.Node/Agents/AgentRegistry.cs) holds suspensions in memory. A restart preserves priority but can cause another Claude launch per active slot before the limit is detected again.
 - This run exercised a weekly limit. A five-hour reset, a context-window overflow, actual recovery at reset and concurrent workloads were not tested live. [Recognition](../backend/src/Tutti.Node/Agents/UsageLimit.cs) depends on known messages. A generic token error may follow ordinary failure handling.
-- [UsageLimitTests](../backend/tests/Tutti.Acceptance/UsageLimitTests.cs) cover session limits, reset timing, increasing waits, pinned jobs and queued work. All 34 focused checks passed. Run them from the repository root with the command below.
+- [UsageLimitTests](../backend/tests/Tutti.Acceptance/UsageLimitTests.cs) cover session limits, reset timing, increasing waits, pinned jobs and queued work. Run the focused checks from the repository root with the command below.
 
 ```sh
 dotnet test backend/tests/Tutti.Acceptance --filter 'FullyQualifiedName~UsageLimitTests|FullyQualifiedName~WorkerModelTierTests|FullyQualifiedName~ModelTierEligibilityTests'

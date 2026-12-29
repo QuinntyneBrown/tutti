@@ -44,7 +44,7 @@ public static partial class UsageLimit
         return true;
     }
 
-    private static DateTimeOffset? ResetTime(string text, DateTimeOffset now, TimeZoneInfo local)
+    internal static DateTimeOffset? ResetTime(string text, DateTimeOffset now, TimeZoneInfo local)
     {
         if (Epoch().Match(text) is { Success: true } epoch)
             return DateTimeOffset.FromUnixTimeSeconds(long.Parse(epoch.Groups[1].Value, CultureInfo.InvariantCulture));

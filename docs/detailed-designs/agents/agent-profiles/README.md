@@ -82,11 +82,13 @@ The process runner reads both output streams concurrently with the input write. 
 A limited agent used to fail every job it was given and cancel all that depended on them ([L2-271](../../../specs/L2.md#l2-271-usage-limits-and-sign-in)).
 
 - `UsageLimit.Read` looks at the last 10 output lines of a run that failed, or that ended without an answer. Agents print their own prose there too, so only complete known phrases count.
-- `AgentRegistry.UsageLimitReached` suspends the profile. A suspended profile is not `Installed`, so capabilities, claims, publication and health follow without a second rule. A check before the reset doesn't lift it.
+- `AgentRegistry.UsageLimitReached` suspends the profile. A suspended profile is not `Installed`, so capabilities, claims, publication and health follow without a second rule. An installation check alone cannot lift a usage limit early.
 - Several runs can report one limit at once. Only the first one moves the growing wait on.
 - A job that was claimed just before the suspension finds no profile when it starts. It goes back to the queue too.
 - Peers get `tutti:suspended:<name>:<reason>:<Unix seconds>` in the announcement, after the version entry, where older versions don't look. Every computer can then say why a job waits.
-- The suspension isn't stored. After a restart one run per slot meets the limit again and goes back to the queue.
+- The registry atomically replaces `agent-limits.json` in local application data under its state lock. Each entry holds a profile name, UTC deadline and bounded backoff step. Before publishing the first probe, restore configured entries and arm remaining timers. Ignore invalid state and log storage failures. Sign-in stays independent. Successful runs clear backoff unless a concurrent limit is still active.
+- The serialized probe reads quota for newly detected and blocked built-ins. On first detection a spent shared window starts a wait before advertising the profile. Use a reported Claude reset plus the safety margin when available. Claude Code reports session and weekly use through the zero-turn `/usage` command. Antigravity reports remaining fractions via `usage --json`. Require complete positive evidence for early recovery. A fully spent shared Claude window or exhaustion in every agy group keeps the profile suspended. Recheck at expiry and apply the next wait if still exhausted. A missing, failed or ambiguous report leaves timed recovery in charge. Custom templates keep their existing behavior.
+- Bound command duration and frequency. Discard reports after classification. Check the suspension again under the state lock before applying a result so a newer failure wins.
 - `GET /api/workflows/{id}/notices` groups a run's waiting jobs by agent for its page.
 
 | Agent | Wording recognised | Seen in |

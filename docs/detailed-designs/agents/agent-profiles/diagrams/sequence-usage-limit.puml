@@ -11,18 +11,36 @@ participant "UsageLimit" as U
 participant "AgentRegistry" as R
 participant "LedgerStore" as L
 participant "Peers" as P
+opt first detection
+  R -> R : check usage before advertising availability
+end
 W -> U : Read(last output lines)
 U --> W : limit reached, resets at 03:09
 W -> R : UsageLimitReached(claude, 03:09)
-R -> R : suspended until 03:10, timer set
+R -> R : persist deadline and backoff, arm timer
 R -> P : announcement without agent:claude
 W -> L : JobRequeued(usage-limit, no attempt used)
 alt another agent is ready
   W -> L : JobClaimed, run with codex
 else the job names claude
   L -> L : job stays Queued, waiting.reason agent-limit
-  R -> R : 03:10: check every profile
-  R -> W : Changed
+end
+opt node restarts
+  R -> R : restore before advertising capabilities
+end
+loop while suspended, every ten minutes or at deadline
+  R -> R : check supported usage reports
+  alt confirmed capacity
+    R -> R : remove saved wait and resume
+  else still exhausted at deadline
+    R -> R : extend and persist wait
+  else deadline reached with unknown quota
+    R -> R : allow timed recovery
+  end
+end
+R -> P : advertise ready profiles
+R -> W : Changed
+opt pinned job still queued and provider ready
   W -> L : JobClaimed
 end
 @enduml
