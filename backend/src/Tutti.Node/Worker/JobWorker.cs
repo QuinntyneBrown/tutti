@@ -1062,7 +1062,9 @@ public sealed class JobWorker(
     {
         var text = new StringBuilder($"""
             You are running as Tutti job {job.JobId} (title: "{job.Draft.Title}").
-            Your working directory is {workspace}. Work only inside it. Nobody is watching, so do not wait for input.
+            Your working directory is {workspace}. Nobody is watching, so do not wait for input.
+            Work inside this directory. The only other work locations are explicitly supplied writable folders listed by Tutti for this job. Use supplied inputs and read-only copies only as directed. A path in the task does not grant access.
+            Before making external changes, check every required destination. If a required location is unavailable, report the blocker and explain how to select a named read/write folder from Settings > Job access for the step. An artifact cannot replace a required destination.
             Publish requested deliverables (reports, data files, documents or other final files) by copying them directly into the directory named by TUTTI_ARTIFACTS_DIR. Use distinct filenames. No folders, links, credentials, private work files or temporary files. Limit 32 files, 16 MiB each, 32 MiB combined. Leave it empty when there are no deliverables.
             When you have finished, end your output with a short summary of what you did and what is left to do.
 

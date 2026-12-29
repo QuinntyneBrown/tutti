@@ -43,6 +43,25 @@ public sealed class JobFolderTests : IDisposable
 
     private static string Prompt(AgentRunRequest request) => request.Arguments.Single(a => a.Contains("You are running as Tutti job"));
 
+    // AC8. A requested path alone cannot grant access.
+    [Fact]
+    public async Task Check_destinations_before_external_changes_even_without_folder_grants()
+    {
+        await using var node = await StartAsync();
+        var card = Card(1);
+        card["prompt"] = "Publish a repository and leave its checkout on the Desktop.";
+        var run = await node.RunAsync(card);
+        await node.UntilAsync(run, "Succeeded");
+        var request = Assert.Single(node.Agent.Runs);
+        var prompt = Prompt(request);
+        Assert.Contains("Before making external changes, check every required destination", prompt);
+        Assert.Contains("A path in the task does not grant access", prompt);
+        Assert.Contains("Settings > Job access", prompt);
+        Assert.Contains("An artifact cannot replace a required destination", prompt);
+        Assert.DoesNotContain(request.Environment!.Keys, key => key.StartsWith("TUTTI_FOLDER_"));
+        Assert.EndsWith(card["prompt"]!.ToString(), prompt);
+    }
+
     // AC1, AC2, AC3
     [Fact]
     public async Task Only_the_agent_gets_the_path_of_a_folder_its_step_asked_for()
@@ -71,6 +90,9 @@ public sealed class JobFolderTests : IDisposable
         await node.UntilAsync(run, "Succeeded");
         Assert.Equal(path, given);
         Assert.Contains(path, prompt);
+        Assert.DoesNotContain("Work only inside it.", prompt);
+        Assert.Contains("explicitly supplied writable folders", prompt);
+        Assert.Contains("You may read and change it", prompt);
         Assert.Contains("Photo library", prompt);
         Assert.Equal("original", first);
         Assert.Equal("edited", File.ReadAllText(Path.Combine(path, "a.txt")));
@@ -99,6 +121,7 @@ public sealed class JobFolderTests : IDisposable
         {
             given = request.Environment!["TUTTI_FOLDER_CONTRACTS"]!;
             Assert.DoesNotContain(path, Prompt(request));
+            Assert.Contains("This is a copy. Changes to it are lost", Prompt(request));
             Assert.Equal("original", File.ReadAllText(Path.Combine(given, "a.txt")));
             File.WriteAllText(Path.Combine(given, "a.txt"), "edited");
             return Answers("TUTTI_OK\ndone")(request, ct);

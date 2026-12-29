@@ -28,6 +28,7 @@ else Read only
   JobInputs --> JobWorker : The copy's path
 end
 JobWorker -> Agent : Path in the instructions and TUTTI_FOLDER_<NAME> (AC3)
-Agent --> JobWorker : Output
+Agent -> Agent : Check required destinations before external changes (AC8)
+Agent --> JobWorker : Output or missing access blocker
 JobWorker -> JobWorker : Replace the path with the folder's name
 @enduml
