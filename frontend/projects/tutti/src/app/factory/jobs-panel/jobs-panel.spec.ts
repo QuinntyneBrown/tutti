@@ -95,7 +95,7 @@ describe('JobsPanel', () => {
     document.body.replaceChildren();
   });
 
-  async function render(url = '/jobs') {
+  async function render(url = '/jobs?node=all') {
     await TestBed.inject(Router).navigateByUrl(url);
     const fixture = TestBed.createComponent(JobsPanel);
     document.body.appendChild(fixture.nativeElement);
@@ -134,11 +134,11 @@ describe('JobsPanel', () => {
   // L2-036 AC2: a search hides nonmatching new jobs, and the count stays.
   it('keeps a search when new jobs arrive', async () => {
     items.set([job({ title: 'Review A' }), job({ title: 'Test B' })]);
-    const { fixture, el } = await render('/jobs?q=Review');
+    const { fixture, el } = await render('/jobs?node=all&q=Review');
     await fixture.whenStable();
     expect(titles(el)).toEqual(['Review A']);
     expect(text(el.querySelector('.job-filters__count'))).toBe('1 job');
-    expect(TestBed.inject(Router).url).toBe('/jobs?q=Review');
+    expect(TestBed.inject(Router).url).toBe('/jobs?node=all&q=Review');
 
     items.set([job({ title: 'New implement' }), ...items()]);
     await fixture.whenStable();
@@ -169,7 +169,7 @@ describe('JobsPanel', () => {
     tab(el, 'Running').click();
     await fixture.whenStable();
     expect(titles(el)).toEqual(['Running one']);
-    expect(TestBed.inject(Router).url).toBe('/jobs?status=running');
+    expect(TestBed.inject(Router).url).toBe('/jobs?node=all&status=running');
 
     tab(el, 'All').click();
     const search = el.querySelector<HTMLInputElement>('input[type="search"]')!;
@@ -180,22 +180,22 @@ describe('JobsPanel', () => {
     button(el, 'Clear filters').click();
     await fixture.whenStable();
     expect(rows(el).length).toBe(4);
-    expect(TestBed.inject(Router).url).toBe('/jobs');
+    expect(TestBed.inject(Router).url).toBe('/jobs?node=all');
   });
 
   it('reads filters from the URL', async () => {
     items.set([job({ title: 'deploy it', status: 'Running', node: HERE, startedAt: new Date(NOW).toISOString() }), job({ title: 'deploy later' })]);
-    const { el } = await render('/jobs?status=running&q=deploy');
+    const { el } = await render('/jobs?node=all&status=running&q=deploy');
     expect(titles(el)).toEqual(['deploy it']);
     expect(el.querySelector<HTMLInputElement>('input[type="search"]')!.value).toBe('deploy');
   });
 
   it('opens a job at /jobs/:id and keeps the filters', async () => {
     items.set([job({ jobId: 'j-7', title: 'Review me' })]);
-    const { fixture, el } = await render('/jobs?q=Review');
+    const { fixture, el } = await render('/jobs?node=all&q=Review');
     el.querySelector<HTMLButtonElement>('.job-list__row')!.click();
     await fixture.whenStable();
-    expect(TestBed.inject(Router).url).toBe('/jobs/j-7?q=Review');
+    expect(TestBed.inject(Router).url).toBe('/jobs/j-7?node=all&q=Review');
   });
 
   it('shows loading and error states', async () => {
@@ -275,18 +275,18 @@ describe('JobsPanel', () => {
 
       await choose(fixture, el, INVOICE.id);
       expect(titles(el)).toEqual(['Export invoices']);
-      expect(TestBed.inject(Router).url).toBe(`/jobs?sender=${INVOICE.id}`);
+      expect(TestBed.inject(Router).url).toBe(`/jobs?node=all&sender=${INVOICE.id}`);
 
       await choose(fixture, el, 'app');
       expect(titles(el)).toEqual(['From the app']);
-      expect(TestBed.inject(Router).url).toBe('/jobs?sender=app');
+      expect(TestBed.inject(Router).url).toBe('/jobs?node=all&sender=app');
     });
 
     // L2-063 AC4: a sender with nothing listed reads "Nothing from <client> right now." with Clear filters.
     it('says when nothing from that sender is listed, and clears the filters', async () => {
       items.set([job({ title: 'Photo upload', client: PHONE, repository })]);
       tokens.set([token({ id: INVOICE.id, name: 'Invoice bot' })]);
-      const { fixture, el } = await render(`/jobs?sender=${INVOICE.id}`);
+      const { fixture, el } = await render(`/jobs?node=all&sender=${INVOICE.id}`);
       expect(select(el)!.value).toBe(INVOICE.id);
       expect(text(el.querySelector('.empty__title'))).toBe('No jobs match');
       expect(text(el.querySelector('.empty__text'))).toBe('Nothing from Invoice bot right now.');
@@ -300,12 +300,12 @@ describe('JobsPanel', () => {
       button(el, 'Clear filters').click();
       await fixture.whenStable();
       expect(titles(el)).toEqual(['Photo upload']);
-      expect(TestBed.inject(Router).url).toBe('/jobs');
+      expect(TestBed.inject(Router).url).toBe('/jobs?node=all');
     });
 
     it('words the other filters the same way', async () => {
       items.set([job({ title: 'Export invoices', client: INVOICE })]);
-      const { fixture, el } = await render('/jobs?q=test');
+      const { fixture, el } = await render('/jobs?node=all&q=test');
       expect(text(el.querySelector('.empty__text'))).toBe('Nothing matches “test”.');
       const search = el.querySelector<HTMLInputElement>('input[type="search"]')!;
       search.value = 'terraform';
@@ -318,7 +318,7 @@ describe('JobsPanel', () => {
     it('has no Sent by filter when no listed job came from a client', async () => {
       items.set([job({ title: 'From the app' })]);
       tokens.set([token({ id: INVOICE.id, name: 'Invoice bot' })]);
-      const { el } = await render(`/jobs?sender=${INVOICE.id}`);
+      const { el } = await render(`/jobs?node=all&sender=${INVOICE.id}`);
       expect(el.querySelector('.job-filters__sender')).toBeNull();
       expect(titles(el)).toEqual(['From the app']);
     });

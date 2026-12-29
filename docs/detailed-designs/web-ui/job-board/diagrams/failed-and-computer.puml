@@ -17,6 +17,9 @@ box "Backend (Tutti.Node)" #F4FBF7
   participant JobQueries as Q
 end box
 
+Owner -> P: Open /jobs without node
+P -> P: Resolve this computer from NodeInfoStore
+P -> J: selectNode(selfId)
 Owner -> P: select Failed tab (L2-262 AC1)
 P -> R: navigate ?status=failed (replaceUrl)
 P -> J: failedItems()

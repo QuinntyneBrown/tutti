@@ -14,8 +14,8 @@ async function selectActivity(app: Awaited<ReturnType<typeof renderApp>>, value:
   await app.stable();
 }
 
-async function ready(jobs = JOBS) {
-  const app = await renderApp('/jobs');
+async function ready(jobs = JOBS, url = '/jobs') {
+  const app = await renderApp(url);
   TestBed.inject(Clock).now.set(new Date(at(14, 20)).getTime());
   await app.node();
   await app.jobs(jobs);
@@ -129,7 +129,7 @@ describe('Factory page', () => {
 
       // L2-036 AC6: jobs and activity name the peer that runs them.
       it('names peers in the jobs list and the activity feed', async () => {
-        const app = await renderApp('/jobs');
+        const app = await renderApp('/jobs?node=all');
         TestBed.inject(Clock).now.set(new Date(at(14, 20)).getTime());
         await app.node();
         await app.peers([peer()]);
@@ -151,6 +151,9 @@ describe('Factory page', () => {
     // L2-036, L2-262: status tabs with counts (including Failed), search, computer filter.
     it('shows the status tabs with counts, the search and the search filter', async () => {
       const app = await ready();
+      // L2-262 AC2: default to this computer, excluding peers and unassigned jobs.
+      expect(app.el.querySelector<HTMLSelectElement>('.job-filters__computer select')!.selectedOptions[0].textContent?.trim()).toBe('this computer');
+      expect(app.all('.job-list__title')).toEqual(['Implement CSV invoice export endpoint', 'Design CSV invoice export']);
       const tabs = [...app.el.querySelectorAll('[role="tab"]')].map((t) => t.getAttribute('aria-label'));
       expect(tabs).toEqual(['All', 'Blocked 1', 'Queued 1', 'Running 1', 'Done 2', 'Failed 1']);
       expect(app.el.querySelector('input[type="search"]')?.getAttribute('aria-label')).toBe('Search jobs');
@@ -160,7 +163,7 @@ describe('Factory page', () => {
 
     // L2-036 AC1: running rows show the computer and a timer that updates every second.
     it('lists the jobs Blocked, Queued, Running, Done, with a ticking timer on running rows', async () => {
-      const app = await ready();
+      const app = await ready(JOBS, '/jobs?node=all');
       const rows = app.el.querySelectorAll('.job-list__item');
       expect(rows.length).toBe(5);
       const running = rows[2];
@@ -174,7 +177,7 @@ describe('Factory page', () => {
     });
 
     it('filters by status tab and search', async () => {
-      const app = await ready();
+      const app = await ready(JOBS, '/jobs?node=all');
       buttonNamed(app.el, 'Done 2').click();
       await app.stable();
       expect(app.all('.job-list__title')).toEqual(['Design CSV invoice export', 'Review PR #209: webhook retries']);
@@ -185,7 +188,7 @@ describe('Factory page', () => {
       select.dispatchEvent(new Event('input'));
       await app.stable();
       expect(app.all('.job-list__title')).toEqual(['Acceptance tests for CSV invoice export', 'Fix flaky test LedgerSyncTests.Retry']);
-      expect(app.router.url).toBe('/jobs?q=test');
+      expect(app.router.url).toBe('/jobs?node=all&q=test');
 
       const search = app.el.querySelector<HTMLInputElement>('input[type="search"]')!;
       search.value = 'flaky';
@@ -196,7 +199,7 @@ describe('Factory page', () => {
 
     // L2-036 AC5.
     it('reads "No jobs match" with Clear filters when nothing matches', async () => {
-      const app = await ready();
+      const app = await ready(JOBS, '/jobs?node=all');
       const search = app.el.querySelector<HTMLInputElement>('input[type="search"]')!;
       search.value = 'terraform';
       search.dispatchEvent(new Event('input'));
@@ -227,7 +230,7 @@ describe('Factory page', () => {
     });
 
     it("says it couldn't load the jobs and tries again", async () => {
-      const app = await renderApp('/jobs');
+      const app = await renderApp('/jobs?node=all');
       await app.node();
       for (const r of app.pending('/api/jobs')) if (!r.cancelled) r.flush(null, { status: 503, statusText: 'Unavailable' });
       await app.stable();
@@ -240,7 +243,7 @@ describe('Factory page', () => {
 
     // L2-034, L2-036 AC2: the board refreshes from the event stream and keeps its filter.
     it('reloads on a jobs change and keeps the search filter', async () => {
-      const app = await ready();
+      const app = await ready(JOBS, '/jobs?node=all');
       const select = app.el.querySelector<HTMLInputElement>('input[type="search"]')!;
       select.value = 'review';
       select.dispatchEvent(new Event('input'));

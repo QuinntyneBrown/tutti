@@ -88,7 +88,8 @@ export class JobsPanel {
 
   protected readonly status = signal<string>(asStatus(this.params.get('status')));
   /** `all`, a computer's node id (L2-262 AC2), or `others` or `local-only` (L2-264 AC2). */
-  protected readonly computer = signal(asFilter(this.params.get('node')));
+  protected readonly choice = signal(this.params.get('node')?.trim() || null);
+  protected readonly computer = computed(() => this.choice() ?? this.node.node()?.nodeId ?? 'self');
   /** `any`, or how many minutes ago a job may have failed (L2-264 AC1). */
   protected readonly within = signal(asWindow(this.params.get('within')));
   protected readonly query = signal(this.params.get('q') ?? '');
@@ -286,7 +287,7 @@ export class JobsPanel {
     effect(() => {
       const wanted: Record<string, string | null> = {
         status: this.status() === 'all' ? null : this.status(),
-        node: this.computer() === 'all' ? null : this.computer(),
+        node: this.choice(),
         within: this.windowInForce() ? this.within() : null,
         sender: this.sender() === 'all' ? null : this.sender(),
         q: this.query().trim() || null,
@@ -315,7 +316,7 @@ export class JobsPanel {
 
   protected clearFilters(): void {
     this.status.set('all');
-    this.computer.set('all');
+    this.choice.set('all');
     this.within.set('any');
     this.sender.set('all');
     this.query.set('');
@@ -332,9 +333,4 @@ function asStatus(value: string | null): StatusFilter {
 
 function asWindow(value: string | null): string {
   return FAILED_WINDOWS.some((w) => String(w.minutes) === value) ? value! : 'any';
-}
-
-function asFilter(value: string | null): string {
-  const trimmed = value?.trim();
-  return trimmed && trimmed !== 'all' ? trimmed : 'all';
 }

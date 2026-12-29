@@ -4,7 +4,7 @@
     <tutti-text-field class="job-filters__search" search ariaLabel="Search jobs" placeholder="Search jobs" [(value)]="query" />
     <label class="job-filters__computer">
       <span class="job-filters__field-label">Computer</span>
-      <tutti-select size="sm" [options]="computerOptions()" [(value)]="computer" />
+      <tutti-select size="sm" [options]="computerOptions()" [value]="computer()" (valueChange)="choice.set($event)" />
     </label>
     @if (status() === 'failed') {
       <label class="job-filters__field job-filters__within">

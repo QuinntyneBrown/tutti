@@ -18,6 +18,13 @@ test.describe('Job board Failed tab, Computer filter and Computers panel cleanup
     await page.goto('/jobs');
     await expect(page.locator('.job-list__row').first()).toBeVisible();
 
+    const computerSelect = page.getByRole('combobox', { name: 'Computer', exact: true });
+    await expect(computerSelect).toHaveValue(SELF_ID);
+    await computerSelect.selectOption('all');
+    await expect(page).toHaveURL(/\/jobs\?node=all$/);
+    await page.reload();
+    await expect(computerSelect).toHaveValue('all');
+
     // AC4: No Troubleshoot link in the Computers panel on /jobs.
     const computersPanel = page.locator('app-computers-panel');
     await expect(computersPanel.locator('a[href="/diagnostics"]')).toHaveCount(0);
@@ -27,7 +34,7 @@ test.describe('Job board Failed tab, Computer filter and Computers panel cleanup
     const failedTab = page.getByRole('tab', { name: /^Failed \d+$/ });
     await expect(failedTab).toBeVisible();
     await failedTab.click();
-    await expect(page).toHaveURL(/\/jobs\?status=failed$/);
+    await expect(page).toHaveURL(/\/jobs\?node=all&status=failed$/);
     await expect(failedTab).toHaveAttribute('aria-selected', 'true');
     const failedStatuses = await page
       .locator('.job-list__row .status-track')
@@ -36,18 +43,17 @@ test.describe('Job board Failed tab, Computer filter and Computers panel cleanup
     expect(failedStatuses.every((s) => s === 'Status: Failed')).toBe(true);
 
     // AC2: Computer filter lists all computers plus known computers, filters the list, and survives job detail navigation.
-    const computerSelect = page.getByRole('combobox', { name: 'Computer', exact: true });
     await expect(computerSelect).toBeVisible();
     await computerSelect.selectOption(PEER_ID);
-    await expect(page).toHaveURL(new RegExp(`/jobs\\?status=failed&node=${PEER_ID}$`));
+    await expect(page).toHaveURL(new RegExp(`/jobs\\?node=${PEER_ID}&status=failed$`));
     await expect(page.locator('.job-list__row').first()).toBeVisible();
 
     await page.locator('.job-list__row').first().click();
-    await expect(page).toHaveURL(new RegExp(`/jobs/[^/?]+\\?status=failed&node=${PEER_ID}$`));
+    await expect(page).toHaveURL(new RegExp(`/jobs/[^/?]+\\?node=${PEER_ID}&status=failed$`));
     // Job detail still links to /diagnostics (AC4).
     await expect(page.locator('a[href^="/diagnostics"]')).toBeVisible();
     await page.locator('a.page-layout__back').click();
-    await expect(page).toHaveURL(new RegExp(`/jobs\\?status=failed&node=${PEER_ID}$`));
+    await expect(page).toHaveURL(new RegExp(`/jobs\\?node=${PEER_ID}&status=failed$`));
     await expect(failedTab).toHaveAttribute('aria-selected', 'true');
     await expect(computerSelect).toHaveValue(PEER_ID);
 
@@ -56,7 +62,7 @@ test.describe('Job board Failed tab, Computer filter and Computers panel cleanup
     await expect(page.locator('.empty__title')).toHaveText('No jobs match');
     await expect(page.locator('.empty__text')).toHaveText("Nothing failed on Ada's MacBook Pro right now.");
     await page.getByRole('button', { name: 'Clear filters' }).click();
-    await expect(page).toHaveURL(/\/jobs$/);
+    await expect(page).toHaveURL(/\/jobs\?node=all$/);
     await expect(computerSelect).toHaveValue('all');
     await expect(page.getByRole('tab', { name: 'All', exact: true })).toHaveAttribute('aria-selected', 'true');
   });
@@ -170,7 +176,7 @@ test.describe('Failed within and the computer groups (L2-264)', () => {
   test('narrows failures by window and computer group, keeps them across job detail, and clears them', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await stubApi(page, { jobs: jobs() });
-    await page.goto('/jobs?status=failed');
+    await page.goto('/jobs?status=failed&node=all');
     const titles = page.locator('.job-list__title');
     await expect(titles).toHaveCount(4);
     const within = page.getByRole('combobox', { name: 'Failed within', exact: true });
@@ -180,10 +186,10 @@ test.describe('Failed within and the computer groups (L2-264)', () => {
     await expect(titles).toHaveText(['Here ten minutes ago', 'There twenty minutes ago']);
     await computer.selectOption({ label: 'other computers' });
     await expect(titles).toHaveText(['There twenty minutes ago']);
-    await expect(page).toHaveURL(/\/jobs\?status=failed&within=30&node=others$/);
+    await expect(page).toHaveURL(/\/jobs\?status=failed&node=others&within=30$/);
 
     await page.locator('.job-list__row').first().click();
-    await expect(page).toHaveURL(/\/jobs\/w2\?status=failed&within=30&node=others$/);
+    await expect(page).toHaveURL(/\/jobs\/w2\?status=failed&node=others&within=30$/);
     await page.locator('a.page-layout__back').click();
     await expect(within).toHaveValue('30');
     await expect(computer).toHaveValue('others');
@@ -197,7 +203,7 @@ test.describe('Failed within and the computer groups (L2-264)', () => {
 
     await within.selectOption({ label: 'last 15 min' });
     await page.getByRole('button', { name: 'Clear filters' }).click();
-    await expect(page).toHaveURL(/\/jobs$/);
+    await expect(page).toHaveURL(/\/jobs\?node=all$/);
     await expect(within).toHaveCount(0);
   });
 

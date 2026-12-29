@@ -20,7 +20,7 @@ describe('Job board Failed tab, Computer filter and Computers panel cleanup (L2-
   // L2-262 AC1: Failed tab shows server-backed failed count and filters directly to Failed jobs newest first,
   // even when those failed jobs are older than the newest 50 done jobs.
   it('shows the Failed tab with server-backed failed jobs and Show more paging', async () => {
-    const app = await renderApp('/jobs');
+    const app = await renderApp('/jobs?node=all');
     await app.node();
     await app.peers([peer()]);
 
@@ -59,7 +59,7 @@ describe('Job board Failed tab, Computer filter and Computers panel cleanup (L2-
 
     buttonNamed(app.el, 'Failed 60').click();
     await app.stable();
-    expect(app.router.url).toBe('/jobs?status=failed');
+    expect(app.router.url).toBe('/jobs?node=all&status=failed');
     expect(app.all('.job-list__title').slice(0, 2)).toEqual(['Failed job 0', 'Failed job 1']);
     expect(app.text('.jobs-panel__more-count')).toBe('50 of 60 failed jobs shown');
 
@@ -129,7 +129,7 @@ describe('Job board Failed tab, Computer filter and Computers panel cleanup (L2-
 
     buttonNamed(app.el, 'Clear filters').click();
     await app.stable();
-    expect(app.router.url).toBe('/jobs');
+    expect(app.router.url).toBe('/jobs?node=all');
     expect(select.value).toBe('all');
     expect(app.el.querySelectorAll('.job-list__item').length).toBe(6);
   });
@@ -265,7 +265,7 @@ describe('Failed within and the computer groups (L2-264)', () => {
 
     buttonNamed(app.el, 'Clear filters').click();
     await app.stable();
-    expect(app.router.url).toBe('/jobs');
+    expect(app.router.url).toBe('/jobs?node=all');
     expect(computer.value).toBe('all');
     buttonNamed(app.el, 'Failed 4').click();
     await app.stable();
@@ -274,7 +274,7 @@ describe('Failed within and the computer groups (L2-264)', () => {
 
   // AC3
   it('asks the server for the window and group when older jobs are not loaded', async () => {
-    const app = await renderApp('/jobs?status=failed&within=60');
+    const app = await renderApp('/jobs?status=failed&within=60&node=all');
     await app.node();
     for (const r of app.pending('/api/jobs')) {
       const s = r.request.params.get('status');

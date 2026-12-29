@@ -471,4 +471,5 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 385 | [Isolate simulated attempts from worker startup recovery](385-telemetry-startup.md) | Slice | Completed |
 | 386 | [Filter Activity by computer](386-activity-computer.md) | Slice | Completed |
 | 387 | [Reject invalid experiment limits before dispatch](387-workflow-integer-ranges.md) | Slice | Completed |
+| 388 | [Default Jobs to this computer](388-local-jobs-default.md) | Slice | Completed |
 | 389 | [Check job destinations before external changes](389-destination-preflight.md) | Slice | Completed |
