@@ -35,6 +35,8 @@ opt automatic title
   end
   JobMetadataGenerator --> D: automatic fields and source
 end
+User -> D: Choose optional tier
+D -> D: Store choice without a provider check
 D -> A: POST draft
 alt 400
   A --> D: errors {repository.url: [...]}

@@ -113,6 +113,8 @@ describe('JobEditorPage', () => {
     http.expectOne('/api/jobs/templates/tpl-1').flush(TEMPLATE_1);
     await fixture.whenStable();
 
+    // L2-312 AC5: a saved tier needs no setup warning.
+    expect(fixture.nativeElement.textContent).not.toMatch(/provider configured|supports the Frontier tier/);
     const jsonBtn = [...fixture.nativeElement.querySelectorAll('button')].find(
       (b: HTMLButtonElement) => b.textContent?.trim() === 'JSON',
     ) as HTMLButtonElement;

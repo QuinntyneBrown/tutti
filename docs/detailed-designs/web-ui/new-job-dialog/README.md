@@ -18,7 +18,7 @@
 
 ### Model tier (L2-312 AC5)
 
-A top-level **Model tier** `tutti-segmented-control` (`Default`, `Frontier`, `Deep Work`, `Balanced`, `Fast`) appears directly below Prompt — never hidden behind **More options**. The selection lives in `JobDraftStore.modelTier` (`''` for Default) so closing and reopening preserves it and `reset()` clears it. Submitting (`POST /api/jobs`) or scheduling (`POST /api/schedules`) includes `modelTier` only when a tier is chosen and omits it for `Default`. Selecting a tier checks online computers' capabilities (`agent:<name>:tier:<tier>` if an `agent:` capability is typed, otherwise `tier:<tier>`, respecting **This computer only**) and shows a plain inline warning when no eligible computer supports it. Opening **Create follow-up** pre-fills `modelTier` from the source job's `draft.modelTier`. A `400` error keyed on `modelTier` renders inline on the field.
+A top-level **Model tier** `tutti-segmented-control` (`Default`, `Frontier`, `Deep Work`, `Balanced`, `Fast`) appears directly below Prompt — never hidden behind **More options**. The selection lives in `JobDraftStore.modelTier` (`''` for Default) so closing and reopening preserves it and `reset()` clears it. Submitting (`POST /api/jobs`) or scheduling (`POST /api/schedules`) includes `modelTier` only when a tier is chosen and omits it for `Default`. The dialog and full-page editor store the choice without inferring provider availability from node capabilities. Scheduling still enforces eligibility. Opening **Create follow-up** pre-fills `modelTier` from the source job's `draft.modelTier`. A `400` error keyed on `modelTier` renders inline on the field.
 
 ### Optional fields (L2-037 AC8)
 
@@ -37,7 +37,7 @@ On unsupported devices, during download, on failure or for invalid individual fi
 | L2 ID | Refines (L1) | Requirement |
 | --- | --- | --- |
 | [`L2-037`](../../../../docs/specs/L2.md#l2-037-new-job-dialog) | [`L1-012`](../../../../docs/specs/L1.md#l1-012-web-user-interface) | **New job** shows Prompt and any enabled manual fields. **More options** reveals repository URL and ref, required capabilities (tag input with suggestions taken from peer capabilities), priority, dependencies (searchable job picker), max attempts and push branch. Validation matches L2-020. Submitting shows a busy state and closes the dialog on `202`. |
-| [`L2-312`](../../../../docs/specs/L2.md#l2-312-select-a-model-tier-on-a-job) | [`L1-006`](../../../../docs/specs/L1.md#l1-006-job-submission-and-lifecycle) | AC5. Top-level **Model tier** selector (`Default`, `Frontier`, `Deep Work`, `Balanced`, `Fast`) in New job and Create follow-up, sending `modelTier` when chosen, warning when no eligible computer supports it, and showing server validation errors inline. |
+| [`L2-312`](../../../../docs/specs/L2.md#l2-312-select-a-model-tier-on-a-job) | [`L1-006`](../../../../docs/specs/L1.md#l1-006-job-submission-and-lifecycle) | AC5. Top-level **Model tier** selector (`Default`, `Frontier`, `Deep Work`, `Balanced`, `Fast`) in New job and Create follow-up, sending `modelTier` when chosen, and showing server validation errors inline. |
 
 ## Diagrams
 

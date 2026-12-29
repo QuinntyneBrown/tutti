@@ -224,7 +224,7 @@
               }
             </app-workflow-parameters-editor>
 
-            <tutti-form-field label="Model tier" [error]="errors().modelTier ?? ''" [warning]="tierWarning()">
+            <tutti-form-field label="Model tier" [error]="errors().modelTier ?? ''">
               <tutti-segmented-control
                 [options]="tierOptions"
                 [disabled]="busy()"

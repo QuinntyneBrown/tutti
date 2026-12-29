@@ -70,7 +70,7 @@ import {
 import { JobMetadataGenerator, type GeneratedMetadata } from '../../core/job-metadata-generator';
 import { JobDraftStore, type JobDraftValue } from '../../core/job-draft-store';
 import { unavailableCapabilities } from '../../core/job-view';
-import { MODEL_TIER_OPTIONS, isModelTier, modelTierLabel, type ModelTier } from '../../core/model-tiers';
+import { MODEL_TIER_OPTIONS, isModelTier, type ModelTier } from '../../core/model-tiers';
 import { NodeInfoStore } from '../../core/node-info';
 import { PeersStore } from '../../core/peers-store';
 import type { JobDetail } from '../../core/job-detail-store';
@@ -233,25 +233,6 @@ export class NewJobDialog {
     const missing = unavailableCapabilities(this.v().capabilities, this.node.node()?.capabilities ?? [], this.localOnly() ? [] : this.peers.peers());
     if (missing.length && this.localOnly()) return `This computer needs ${missing.join(' and ')} to run the job.`;
     return missing.length ? `No online computer has ${missing.join(' or ')}. The job will wait until one joins.` : '';
-  });
-  /** L2-312 AC5: immediate warning when no eligible computer supports the selected model tier. */
-  protected readonly tierWarning = computed(() => {
-    const tier = this.v().modelTier;
-    if (!tier) return '';
-    const agentCap = this.v().capabilities.find((c) => c.startsWith('agent:') && !c.includes(':tier:'));
-    const needed = agentCap ? `${agentCap}:tier:${tier}` : `tier:${tier}`;
-    const missing = unavailableCapabilities([needed], this.node.node()?.capabilities ?? [], this.localOnly() ? [] : this.peers.peers());
-    if (!missing.length) return '';
-    const label = modelTierLabel(tier);
-    if (agentCap) {
-      const agent = agentCap.slice('agent:'.length);
-      return this.localOnly()
-        ? `This computer doesn't have ${agent} configured for the ${label} tier.`
-        : `No online computer has ${agent} configured for the ${label} tier. The job will wait until one joins.`;
-    }
-    return this.localOnly()
-      ? `This computer doesn't have a provider configured for the ${label} tier.`
-      : `No online computer supports the ${label} tier. The job will wait until one joins.`;
   });
   /** L2-032: the jobs this one can run after: any job that has not failed or been cancelled. */
   protected readonly jobOptions = computed<JobOption[]>(() =>

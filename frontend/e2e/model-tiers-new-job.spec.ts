@@ -33,11 +33,12 @@ test('select model tier in New job dialog at 320 px and 1280 px', async ({ page 
   await expect(tierGroup).toBeVisible();
   await expect(tierGroup.getByRole('radio', { name: 'Default' })).toHaveAttribute('aria-checked', 'true');
 
-  // Selecting Frontier warns when no online computer advertises tier:frontier.
+  // Select Frontier even without an advertised provider.
   await tierGroup.getByRole('radio', { name: 'Frontier' }).click();
-  await expect(dialog.getByText(/No online computer supports the Frontier tier/)).toBeVisible();
+  await expect(tierGroup.getByRole('radio', { name: 'Frontier' })).toHaveAttribute('aria-checked', 'true');
+  await expect(dialog.getByText(/No online computer supports|provider configured/)).toHaveCount(0);
 
-  // Selecting Deep Work clears the warning.
+  // Changing the selection also stays quiet.
   await tierGroup.getByRole('radio', { name: 'Deep Work' }).click();
   await expect(dialog.getByText(/No online computer supports/)).toHaveCount(0);
 

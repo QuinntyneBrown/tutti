@@ -106,7 +106,7 @@ describe('NewJobDialog model tier (L2-312)', () => {
     await fixture.whenStable();
   });
 
-  it('warns when no eligible computer supports the selected tier and respects localOnly and agent requirements', async () => {
+  it('keeps tier selection free of provider setup warnings for local and shared jobs', async () => {
     peers.set([
       {
         nodeId: 'n-peer',
@@ -122,17 +122,17 @@ describe('NewJobDialog model tier (L2-312)', () => {
     await fixture.whenStable();
     expect(field(el, 'Model tier').querySelector('.field__warning')).toBeNull();
 
-    // Turning on This computer only makes Frontier unavailable locally -> warning.
+    // Turning on This computer only makes Frontier unavailable locally.
     const localSwitch = el.querySelector<HTMLButtonElement>('button[role="switch"][aria-label="This computer only"]')!;
     localSwitch.click();
     await fixture.whenStable();
-    expect(text(field(el, 'Model tier').querySelector('.field__warning'))).toContain('Frontier');
+    expect(field(el, 'Model tier').querySelector('.field__warning')).toBeNull();
 
     // Fast is unavailable everywhere.
     localSwitch.click();
     button(field(el, 'Model tier'), 'Fast').click();
     await fixture.whenStable();
-    expect(text(field(el, 'Model tier').querySelector('.field__warning'))).toContain('Fast');
+    expect(field(el, 'Model tier').querySelector('.field__warning')).toBeNull();
   });
 
   it('pre-fills Model tier from the source job in Create follow-up and renders 400 errors inline', async () => {

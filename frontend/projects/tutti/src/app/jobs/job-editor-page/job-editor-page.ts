@@ -45,7 +45,7 @@ import { JobDraftStore, type JobDraftValue } from '../../core/job-draft-store';
 import { JobMetadataGenerator, type GeneratedMetadata } from '../../core/job-metadata-generator';
 import { unavailableCapabilities } from '../../core/job-view';
 import { JobsStore } from '../../core/jobs-store';
-import { MODEL_TIER_OPTIONS, isModelTier, modelTierLabel, type ModelTier } from '../../core/model-tiers';
+import { MODEL_TIER_OPTIONS, isModelTier, type ModelTier } from '../../core/model-tiers';
 import { NodeInfoStore } from '../../core/node-info';
 import { PeersStore } from '../../core/peers-store';
 import { scheduleFailure, schedulesUrl } from '../../scheduling/schedule';
@@ -249,22 +249,6 @@ export class JobEditorPage {
     return this.localOnly()
       ? `This computer needs ${missing.join(' and ')} to run the job.`
       : `No online computer has ${missing.join(' or ')}. The job will wait until one joins.`;
-  });
-  protected readonly tierWarning = computed(() => {
-    const tier = this.draft().modelTier;
-    if (!tier) return '';
-    const agentCap = this.draft().capabilities.find((c) => c.startsWith('agent:') && !c.includes(':tier:'));
-    const needed = agentCap ? `${agentCap}:tier:${tier}` : `tier:${tier}`;
-    const missing = unavailableCapabilities(
-      [needed],
-      this.node.node()?.capabilities ?? [],
-      this.localOnly() ? [] : this.peers.peers(),
-    );
-    if (!missing.length) return '';
-    const label = modelTierLabel(tier);
-    return this.localOnly()
-      ? `This computer doesn't have a provider configured for the ${label} tier.`
-      : `No online computer supports the ${label} tier. The job will wait until one joins.`;
   });
   protected readonly jobOptions = computed<JobOption[]>(() =>
     this.jobs
