@@ -465,3 +465,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 378 | [Use a supported Codex Fast model and stop futile local retries](378-model-retry.md) | Bug | Completed |
 | 379 | [Show watcher and update status in Settings](379-settings-updates.md) | Slice | Completed |
 | 380 | [Save Improve Software Development](380-improve-software-development.md) | Slice | Completed |
+| 381 | [Hot reload the UI without leaving full screen](381-full-screen-refresh.md) | Slice | Completed |

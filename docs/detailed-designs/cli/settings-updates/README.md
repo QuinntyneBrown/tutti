@@ -8,14 +8,16 @@ On drawer creation the local session requests GET `/api/node/update/status`. The
 
 POST `/api/node/update/terminal` requires the owner session and CSRF token. HostTerminal writes a separate fixed script that selects the checkout and queues tutti update-check without a newline. Enter invokes the existing locked fast-forward and deployment path. On failure the drawer gives manual instructions. The separate Update now action still controls a waiting deployment.
 
-Desktop and tablet headers expose a native reload beside Full screen. A reload retains the URL. Browser full screen may end and unsaved input may be lost. Dialogs keep focus until closed.
+The header requests an in-place refresh. One operation fetches the current shell without caching and checks the device role. Only same-origin application entry and stylesheet URLs are eligible. The entry module exposes a mount function. Importing a new build while the current app is mounted leaves the old instance active until the module and stylesheet are ready. A failed download leaves the old controls available with a warning toast.
+
+Angular destroys the old application and its subscriptions, then starts the selected build on the same URL. The original document retains its CSP nonce and full-screen element throughout. Unchanged builds reuse the loaded module and refresh stores on startup. Unsaved input may reset. Dialogs keep focus until closed.
 
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |
 |---|---|---|
 | L2-322 | L1-013, L1-024 | Settings shall show source update status and prepare an owner-confirmed local upgrade. |
-| L2-323 | L1-031, L1-033 | People shall be able to reload the current page from desktop and tablet mode without browser controls. |
+| L2-323 | L1-031, L1-033 | People shall be able to hot reload the deployed UI at the current desktop or tablet URL without leaving full screen. |
 
 ## Diagrams
 

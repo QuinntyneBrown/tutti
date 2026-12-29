@@ -37,6 +37,7 @@
         "long",
         "edge",
         "full-screen",
+        "refresh-failed",
         "full-screen-unavailable",
         "resizing",
         "resized"
@@ -1153,6 +1154,7 @@
         "error",
         "portrait-right",
         "full-screen",
+        "refresh-failed",
         "full-screen-unavailable",
         "full-screen-refused",
         "terminal-opening",

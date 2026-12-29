@@ -8,6 +8,11 @@ box "Backend · Local computer" #E0F2FE
 participant Node
 end box
 Owner -> Header : Refresh UI (L2-323)
-Header -> Browser : Reload current URL
-Browser -> Node : Load application
+Header -> Browser : Keep the document and full-screen element
+Browser -> Node : Fetch shell and changed assets
+alt Assets ready
+Browser -> Browser : Destroy old app and mount deployed UI at same URL
+else Request failed
+Browser -> Header : Keep current app and warn
+end
 @enduml

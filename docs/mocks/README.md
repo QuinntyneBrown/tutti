@@ -232,3 +232,5 @@ Legend: ✅ mock exists · ➖ not applicable (reason in manifest) · ❌ missin
 [Notebook](pages/notebook/default.html) shows editable notes, snapshots, recovery and empty states together.
 
 [GitHub repository suggestions](components/repository-suggestions.html) compares the shared field in both editors and the browser preference in Settings.
+
+[Refresh UI in full screen](../issues/381-full-screen-refresh.md) keeps the existing screen on failure in [desktop](pages/factory/refresh-failed.html) and [tablet](pages/tablet/refresh-failed.html) modes.

@@ -1,4 +1,4 @@
-import { DOCUMENT, Injectable, effect, inject, signal } from '@angular/core';
+import { DOCUMENT, DestroyRef, Injectable, effect, inject, signal } from '@angular/core';
 import { FullScreenService } from '@tutti/components';
 import { THIS_DEVICE } from './this-device';
 
@@ -52,10 +52,15 @@ export class TabletMode {
     });
     effect(() => this.holdScreen(this.active() && this.keepAwake()));
     // The browser lets go of the screen while the page is hidden.
-    this.document.addEventListener('visibilitychange', () => {
+    const resume = () => {
       if (this.document.visibilityState !== 'visible') return;
       this.holdScreen(false);
       this.holdScreen(this.active() && this.keepAwake());
+    };
+    this.document.addEventListener('visibilitychange', resume);
+    inject(DestroyRef).onDestroy(() => {
+      this.document.removeEventListener('visibilitychange', resume);
+      this.holdScreen(false);
     });
   }
 
