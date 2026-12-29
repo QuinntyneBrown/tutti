@@ -73,6 +73,7 @@ public static class NodeApp
         builder.Services.AddSingleton<ArtifactLibrary>();
         builder.Services.AddSingleton<ArtifactTransfers>();
         builder.Services.AddHostedService(sp => sp.GetRequiredService<ArtifactTransfers>());
+        builder.Services.AddHostedService<ArtifactReplication>();
         builder.Services.AddSingleton<LocalLedger>();
         builder.Services.AddSingleton<JobQueries>();
         builder.Services.AddSingleton<JobSubmission>();

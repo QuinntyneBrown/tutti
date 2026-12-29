@@ -1,6 +1,6 @@
 # 397 — Stream and replicate large artifacts
 
-**Status:** Open · **Type:** Slice · **Journey:** J25 · **Effort:** 3 days
+**Status:** Completed · **Type:** Slice · **Journey:** J25 · **Effort:** 3 days
 
 ## Goal
 
@@ -20,14 +20,14 @@ Stream and replicate large artifacts. Users can retrieve complete files independ
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed — N/A, no screen changes
-- [ ] 4. HTML mocks match the design — N/A, no screen changes
-- [ ] 5. Design system updated — N/A, no screen changes
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed — N/A, no screen changes
+- [x] 4. HTML mocks match the design — N/A, no screen changes
+- [x] 5. Design system updated — N/A, no screen changes
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 

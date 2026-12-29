@@ -76,3 +76,18 @@ sequenceDiagram
  ArtifactLibrary->>SQLite: commit revision
  SQLite-->>Owner: opaque ID and version
 ```
+
+### Replica protocol (L2-324 AC2)
+
+Use the authenticated artifact exchange with an empty job ID. An empty version requests a page of shared revision descriptors. A specific version requests one bounded block. Local-only entries are excluded in both paths. Peers merge updates by timestamp, retaining deletion markers. The lowest online node ID other than the producer pulls a backup copy. Other peers may cache on demand. Verify the digest in a temporary file before renaming. Recheck membership and deletion on completion.
+
+```mermaid
+sequenceDiagram
+ Replica->>Peer: Request shared index page
+ Peer-->>Replica: Versions and deletion markers
+ loop Each missing block
+ Replica->>Peer: Request version at offset
+ Peer-->>Replica: Up to 128000 bytes
+ end
+ Replica->>Replica: Verify digest and publish
+```

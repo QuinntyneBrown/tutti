@@ -11,7 +11,7 @@ namespace Tutti.Node.Jobs;
 
 /// <summary>L2-097. Pull one bounded block at a time, on the same authenticated transport
 /// used for live output. No contents in broadcasts. Each reply belongs to one sender and nonce.</summary>
-internal sealed class ArtifactTransfers(MeshSession session, CurrentNode local, PeerTable peers, LedgerStore ledger,
+internal sealed partial class ArtifactTransfers(ArtifactLibrary library, MeshSession session, CurrentNode local, PeerTable peers, LedgerStore ledger,
     ArtifactStore files, TimeProvider time, ILogger<ArtifactTransfers> logger) : IHostedService
 {
     private const int Block = 128_000;
@@ -82,10 +82,16 @@ internal sealed class ArtifactTransfers(MeshSession session, CurrentNode local, 
             var jobId = new Guid(data.AsSpan(16, 16));
             var fileId = new Guid(data.AsSpan(32, 16));
             var offset = BinaryPrimitives.ReadInt32LittleEndian(data.AsSpan(48));
-            if (offset < 0 || offset >= ArtifactCollector.MaxFile || offset % Block != 0 || session.Current != mesh) return;
-            var job = ledger.GetJob(jobId);
-            var info = job?.Node == mesh.NodeId && !job.Draft.LocalOnly ? job.Result?.Artifacts?.FirstOrDefault(f => f.Id == fileId) : null;
-            var bytes = info is not null && offset <= info.Size ? files.Read(jobId, fileId, offset, Block) : null;
+            if (offset < 0 || session.Current != mesh) return;
+            byte[]? bytes;
+            if (jobId == Guid.Empty) bytes = SharedBlock(fileId, offset);
+            else
+            {
+                if (offset >= ArtifactCollector.MaxFile || offset % Block != 0) return;
+                var job = ledger.GetJob(jobId);
+                var info = job?.Node == mesh.NodeId && !job.Draft.LocalOnly ? job.Result?.Artifacts?.FirstOrDefault(f => f.Id == fileId) : null;
+                bytes = info is not null && offset <= info.Size ? files.Read(jobId, fileId, offset, Block) : null;
+            }
             var reply = new byte[Header + (bytes?.Length ?? 0)];
             data.AsSpan(0, 16).CopyTo(reply);
             if (bytes is not null)

@@ -480,7 +480,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 394 | [First-class artifacts](394-epic-artifacts.md) | Epic | Open |
 | 395 | [Pass complete Family Day research files](395-family-day-files.md) | Slice | Completed |
 | 396 | [Store and manage independent artifacts](396-artifact-storage.md) | Slice | Completed |
-| 397 | [Stream and replicate large artifacts](397-artifact-replication.md) | Slice | Open |
+| 397 | [Stream and replicate large artifacts](397-artifact-replication.md) | Slice | Completed |
 | 398 | [Resolve artifact URLs on any factory node](398-artifact-urls.md) | Slice | Open |
 | 399 | [Manage artifacts in the library](399-artifact-library.md) | Slice | Open |
 | 400 | [Expose artifact links to workflow consumers](400-workflow-artifact-links.md) | Slice | Open |

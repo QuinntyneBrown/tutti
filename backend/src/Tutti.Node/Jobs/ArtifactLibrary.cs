@@ -42,6 +42,27 @@ internal sealed class ArtifactLibrary(NodeDatabase database, CurrentNode local, 
         return latest is null || version is null ? latest : rows.Find(f => f.Version == version);
     }
 
+    public LibraryFile? ByVersion(Guid version)
+    {
+        using var db = database.Open();
+        using var cmd = db.CreateCommand();
+        cmd.CommandText = "SELECT metadata FROM artifact_library WHERE version=$version";
+        cmd.Parameters.AddWithValue("$version", version.ToString());
+        return cmd.ExecuteScalar() is string json ? JsonSerializer.Deserialize<LibraryFile>(json) : null;
+    }
+
+    public void Merge(LibraryFile row)
+    {
+        if (row.LocalOnly || row.Version == Guid.Empty || row.Id == Guid.Empty || row.Size is < 0 or > int.MaxValue ||
+            row.Sha256 is not { Length: 64 } || !row.Sha256.All(char.IsAsciiHexDigitLower) ||
+            row.Name is null || row.Description is null || !Valid(row.Name, row.Description)) return;
+        var old = ByVersion(row.Version);
+        if (old != null && (old.LocalOnly || old.Deleted || old.Id != row.Id || old.Sha256 != row.Sha256 ||
+            !row.Deleted && old.Updated >= row.Updated)) return;
+        if (Records(row.Id).Any(f => f.LocalOnly || f.Deleted)) return;
+        Save(row);
+    }
+
     public void Save(LibraryFile file)
     {
         using var db = database.Open();
@@ -75,7 +96,7 @@ internal sealed class ArtifactLibrary(NodeDatabase database, CurrentNode local, 
             var (size, digest) = await Inspect(temp, redactor, ct);
             var now = DateTimeOffset.UtcNow;
             var file = new LibraryFile(previous?.Id ?? Guid.NewGuid(), version, local.Identity!.NodeId, name,
-                previous?.Description ?? "", type, size, digest, previous?.Created ?? now, now,
+                previous?.Description ?? "", type.Length <= 128 ? type : "application/octet-stream", size, digest, previous?.Created ?? now, now,
                 JobId: previous?.JobId, WorkflowId: previous?.WorkflowId, LocalOnly: previous?.LocalOnly ?? false);
             File.Move(temp, Location(version));
             try { Save(file); }
