@@ -198,7 +198,9 @@ public sealed class JobArtifactTests
     public async Task Rejects_the_whole_set_on_invalid_publication(string reason)
     {
         if (OperatingSystem.IsWindows() && reason is "symlink" or "unsafe" or "device" or "fifo") return;
-        await using var node = new TestNode();
+        await using var node = new TestNode()
+            .WithSetting("Tutti:Artifacts:MaxBytes", "16777216")
+            .WithSetting("Tutti:Artifacts:MaxTotalBytes", "33554432");
         await node.InstallFakeAgentAsync();
         var owner = await node.CreateSessionClientAsync();
         const string secret = "test-credential-on-node";
@@ -244,6 +246,26 @@ public sealed class JobArtifactTests
         Assert.Contains("artifact", job.Result?.Summary, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(secret, job.Result!.Summary);
         Assert.Empty((await owner.GetFromJsonAsync<JsonElement>(ListUrl(job.JobId))).EnumerateArray());
+    }
+
+    [Fact]
+    public async Task Large_job_files_have_a_library_identity_and_stay_pinned_after_replacement()
+    {
+        await using var node = new TestNode();
+        await node.InstallFakeAgentAsync();
+        var owner = await node.CreateSessionClientAsync();
+        const int size = 17 * 1024 * 1024;
+        Publish(node, dir => { using var stream = File.Create(Path.Combine(dir, "data.bin")); stream.SetLength(size); });
+        var job = await Submit(node, owner, 30000);
+        Assert.Equal(JobStatus.Succeeded, job.Status);
+        var file = Assert.Single(job.Result!.Artifacts!);
+        var api = "/api/artifacts/" + file.Id;
+        Assert.Equal(job.JobId, (await owner.GetFromJsonAsync<JsonElement>(api)).GetProperty("jobId").GetGuid());
+        (await owner.PutAsync(api + "/content", new StringContent("replacement"))).EnsureSuccessStatusCode();
+        var original = ListUrl(job.JobId) + "/" + file.Id;
+        Assert.Equal(size, (await owner.GetByteArrayAsync(original)).Length);
+        (await owner.DeleteAsync(api)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync(original)).StatusCode);
     }
 
     [Fact]

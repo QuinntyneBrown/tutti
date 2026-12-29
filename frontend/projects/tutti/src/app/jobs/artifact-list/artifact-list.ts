@@ -86,6 +86,13 @@ export class ArtifactList {
   );
 
   protected download(file: Artifact & { url: string }, event: Event): void {
+    if (file.size > 16 * 1024 * 1024) {
+      const download = document.createElement('a');
+      download.href = file.url;
+      download.download = file.name;
+      download.click();
+      return;
+    }
     const button = event.currentTarget as HTMLButtonElement;
     const scope = this.base();
     const focused = document.activeElement === button;

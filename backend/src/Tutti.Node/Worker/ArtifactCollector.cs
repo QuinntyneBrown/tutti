@@ -1,4 +1,3 @@
-using System.Text;
 using Tutti.Node.Jobs;
 using Tutti.Node.Security;
 
@@ -11,7 +10,7 @@ internal static class ArtifactCollector
     public const string ExcludePattern = "/.tutti-artifacts-*/";
     public const int MaxFiles = 32;
     public const int MaxFile = 16 * 1024 * 1024;
-    public const int MaxTotal = 32 * 1024 * 1024;
+
 
     public static string Prepare(string workspace)
     {
@@ -22,7 +21,7 @@ internal static class ArtifactCollector
         return Directory.CreateDirectory(path).FullName;
     }
 
-    public static PublishedArtifact[] Collect(string directory, Redactor redactor, CancellationToken ct)
+    public static async Task<PublishedArtifact[]> Collect(string directory, ArtifactLibrary library, Redactor redactor, List<string> staging, CancellationToken ct)
     {
         var folder = new DirectoryInfo(directory);
         if (!folder.Exists || (folder.Attributes & FileAttributes.ReparsePoint) != 0)
@@ -31,7 +30,7 @@ internal static class ArtifactCollector
         if (entries.Length > MaxFiles) throw new InvalidDataException("A job can publish at most 32 artifacts.");
         var files = new List<PublishedArtifact>();
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var remaining = MaxTotal;
+        var remaining = library.TotalLimit;
         foreach (var entry in entries.OrderBy(f => f.Name, StringComparer.Ordinal))
         {
             ct.ThrowIfCancellationRequested();
@@ -42,17 +41,25 @@ internal static class ArtifactCollector
                 throw new InvalidDataException("An artifact name is unsafe or duplicated.");
             using var input = Adapters.PublishedFile.Open(file);
             var size = input.Length;
-            if (size > MaxFile) throw new InvalidDataException("An artifact exceeds 16 MiB.");
-            if (size > remaining) throw new InvalidDataException("The artifacts exceed 32 MiB in total.");
-            var content = new byte[size];
-            input.ReadExactly(content);
-            if (input.ReadByte() != -1) throw new InvalidDataException("An artifact changed while it was being saved.");
-            var text = Encoding.UTF8.GetString(content);
-            if (redactor.MaskPaths(text) != text)
-                throw new InvalidDataException("An artifact has the path of a folder on this computer. Use file names, or the folder's name, instead.");
-            if (redactor.Redact(text) != text) throw new InvalidDataException("An artifact contains a credential.");
-            remaining -= content.Length;
-            files.Add(new(ArtifactInfo.Describe(Guid.NewGuid(), name, content), content));
+            if (size > library.Limit) throw new InvalidDataException("An artifact exceeds the configured file size limit.");
+            if (size > remaining) throw new InvalidDataException("The artifacts exceed the configured total size limit.");
+            var id = Guid.NewGuid();
+            var path = library.Stage(id);
+            staging.Add(path);
+            await using (var target = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, 65536, true))
+            {
+                var buffer = new byte[65536];
+                while (target.Length < size)
+                {
+                    var length = (int)Math.Min(size - target.Length, buffer.Length);
+                    await input.ReadExactlyAsync(buffer.AsMemory(0, length), ct);
+                    await target.WriteAsync(buffer.AsMemory(0, length), ct);
+                }
+                if (input.ReadByte() != -1) throw new InvalidDataException("An artifact changed while it was being saved.");
+            }
+            var (_, digest) = await ArtifactLibrary.Inspect(path, redactor, ct);
+            remaining -= size;
+            files.Add(new(new ArtifactInfo(id, name, (int)size, digest), [], path));
         }
         return files.ToArray();
     }

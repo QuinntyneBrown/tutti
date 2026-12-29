@@ -86,3 +86,11 @@
 .artifacts__file .artifacts__error {
   padding-bottom: var(--space-3);
 }
+
+.artifacts__library {
+  color: var(--color-fg-default);
+  min-block-size: var(--target-min);
+  display: inline-flex;
+  align-items: center;
+  text-underline-offset: var(--space-1);
+}

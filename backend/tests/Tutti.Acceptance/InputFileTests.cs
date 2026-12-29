@@ -62,6 +62,34 @@ public sealed class InputFileTests
 
     private static Seen Of(List<Seen> seen, int card) => seen.Last(s => s.Prompt.EndsWith($"Step {card}."));
 
+    [Fact]
+    public async Task Eight_complete_research_files_reach_reconciliation_with_pinned_urls()
+    {
+        await using var node = await StartAsync();
+        var seen = new List<Seen>();
+        var agent = Agent(seen);
+        node.Agent.Script = async (request, ct) =>
+        {
+            var answer = await agent(request, ct);
+            var path = Path.Combine(request.Environment!["TUTTI_ARTIFACTS_DIR"]!, "report.txt");
+            var source = File.ReadAllText(path);
+            File.Delete(path);
+            File.WriteAllText(Path.ChangeExtension(path, "json"),
+                new JsonObject { ["records"] = new string('x', 300000), ["last"] = source }.ToJsonString());
+            return answer;
+        };
+        int[] sources = [1,2,3,4,5,6,7,8];
+        var run = await node.RunAsync([.. sources.Select(i => Card(i)), With(Card(9, sources), sources)]);
+        await node.UntilAsync(run, "Succeeded");
+        var final = Of(seen, 9);
+        var listing = await node.Client.GetFromJsonAsync<JsonObject>("/api/artifacts?q=" + run);
+        Assert.Equal(9, listing!["total"]!.GetValue<int>());
+        Assert.Equal(8, final.Files.Count);
+        Assert.Equal(8, final.Prompt.Split("/content?version=").Length - 1);
+        var last = final.Files.Values.Select(json => JsonNode.Parse(json)!["last"]!.GetValue<string>()).ToList();
+        foreach (var i in sources) Assert.Contains("from Job " + i, last);
+    }
+
     // AC1, AC2, AC4
     [Fact]
     public async Task A_step_gets_the_files_of_the_links_that_pass_them()

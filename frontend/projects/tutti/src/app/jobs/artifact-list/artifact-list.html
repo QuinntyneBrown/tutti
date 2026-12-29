@@ -36,6 +36,10 @@
                     {{ file.name }}<span class="artifacts__size">{{ file.sizeLabel }}</span>
                   </div>
                 </div>
+                @if (file.id !== group.jobId) {
+                  <a class="artifacts__library" routerLink="/artifacts" [queryParams]="{q: file.id}"
+                     [attr.aria-label]="'Open in library: ' + file.name">Open in library</a>
+                }
                 <button
                   tutti-button
                   variant="secondary"

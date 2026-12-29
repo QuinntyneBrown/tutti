@@ -12,12 +12,13 @@ internal sealed class ArtifactReplication(ArtifactTransfers transfers, TimeProvi
     {
         while (!stoppingToken.IsCancellationRequested)
         {
-            await Task.Delay(TimeSpan.FromSeconds(5), clock, stoppingToken);
+
             try { await transfers.SyncAsync(stoppingToken); }
             catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {
                 log.LogWarning(ex, "Artifact replication will retry");
             }
+            await Task.Delay(TimeSpan.FromSeconds(5), clock, stoppingToken);
         }
     }
 }
@@ -60,8 +61,41 @@ internal sealed partial class ArtifactTransfers
         finally { lock (_queues) queue.Users--; }
     }
 
+    private long _indexed = -1;
+
+    // Pre-library nodes stored bytes only on the producing node. Index their replicated
+    // descriptors too, so a link still works while a factory is being upgraded.
+    private void ImportExisting(CancellationToken ct)
+    {
+        var version = ledger.Version;
+        if (_indexed == version || local.Identity is null) return;
+        foreach (var (jobId, id) in library.Unindexed().ToArray())
+        {
+            ct.ThrowIfCancellationRequested();
+            var job = ledger.GetJob(jobId);
+            if (job?.Node is not Guid producer || job.Result?.Artifacts?.FirstOrDefault(f => f.Id == id) is not { } info) continue;
+            var here = producer == local.Identity.NodeId;
+            if (!here && job.Draft.LocalOnly) continue;
+            if (here)
+            {
+                var bytes = files.Read(jobId, id);
+                if (bytes is null || !info.Matches(bytes)) continue;
+                var temp = library.Stage(id);
+                File.WriteAllBytes(temp, bytes);
+                File.Move(temp, library.Location(id), overwrite: true);
+            }
+            var stamp = job.CompletedAt ?? DateTimeOffset.UnixEpoch;
+            if (library.Records(id).Count == 0 && ledger.GetJob(jobId) is not null)
+                library.Save(new LibraryFile(id, id, producer, info.Name, "", "application/octet-stream", info.Size,
+                    info.Sha256, stamp, here ? stamp : DateTimeOffset.UnixEpoch, JobId: jobId,
+                    WorkflowId: library.Workflow(jobId), LocalOnly: job.Draft.LocalOnly));
+        }
+        _indexed = version;
+    }
+
     public async Task SyncAsync(CancellationToken ct)
     {
+        ImportExisting(ct);
         if (session.Current is not { } mesh) return;
         var online = peers.Snapshot().Where(p => p.Status == PeerStatus.Online && p.NodeId != mesh.NodeId).Select(p => p.NodeId).ToArray();
         if (online.Length == 0) return;
@@ -115,6 +149,22 @@ internal sealed partial class ArtifactTransfers
                 return true;
             }
             finally { File.Delete(temp); }
+        }
+        if (row.JobId is Guid jobId && row.Id == row.Version && row.Size <= Worker.ArtifactCollector.MaxFile &&
+            ledger.GetJob(jobId) is { } job && job.Result?.Artifacts?.FirstOrDefault(f => f.Id == row.Id) is { } info)
+        {
+            var (bytes, _) = await FetchAsync(job, info, ct);
+            if (bytes is not null && info.Matches(bytes) && info.Sha256 == row.Sha256 && session.Current == mesh && !Deleted(row.Id))
+            {
+                var temp = path + "." + Guid.NewGuid().ToString("N") + ".part";
+                try
+                {
+                    await File.WriteAllBytesAsync(temp, bytes, ct);
+                    File.Move(temp, path, overwrite: true);
+                    return true;
+                }
+                finally { File.Delete(temp); }
+            }
         }
         return false;
     }

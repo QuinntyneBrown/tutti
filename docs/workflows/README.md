@@ -191,3 +191,13 @@ Tutti can generate titles from the values used at launch. When a parameterized r
 Files contain the full titles, prompts, defaults and repository addresses. Remove private details before committing or sending a file. To update a shared copy, download the template, review the diff, clear personal defaults and reopen the file in Tutti.
 
 Tutti accepts UTF-8 JSON up to 1 MiB. Version 1 contains `"format": "tutti.workflow"`, `"version": 1` and a `definition` object. IDs inside `definition.cards` link cards within the graph. The [file design](../detailed-designs/workflows/workflow-files/README.md) describes the validation rules and owner API.
+
+## Files between steps
+
+In **Artifacts**, upload a file or find an existing one by name, description, job or workflow. Use **Details** to copy its URL, download, edit, replace or delete. On a second factory computer, open Tutti first to establish the owner session. The same path resolves against that computer’s Tutti installation. A backup becomes available after replication finishes. Local-only files stay on the originating computer.
+
+For research workflows, publish the complete datasets in `TUTTI_ARTIFACTS_DIR` and keep the text answer short. Enable files on each relevant dependency. The next worker receives read-only copies under `TUTTI_INPUT_DIR`, grouped by source, and links pinned to the original versions. Replacement leaves these versions intact. Deletion removes all versions and propagates to other nodes when they reconnect. A retry that needs a deleted file cannot proceed.
+
+Family Day Planning uses this handoff for discovery and all eight research steps. A fresh run uses the corrected links. A historical run retains its original graph.
+
+Set `Tutti:Artifacts:MaxBytes` for a per-file limit (default 1 GiB, maximum 2,147,483,647 bytes) and `Tutti:Artifacts:MaxTotalBytes` for the job total (default 2 GiB). Each job can publish up to 32 files. Use updated nodes for large file transfers.

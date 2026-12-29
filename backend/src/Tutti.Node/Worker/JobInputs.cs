@@ -161,14 +161,16 @@ internal sealed class JobInputs(LedgerStore ledger, ArtifactTransfers transfers,
             var files = source is null ? [] : ArtifactStore.List(source);
             foreach (var file in files)
             {
-                var (bytes, reason) = await FetchAsync(source!, file, title, doing, ct);
-                if (bytes is null || !ArtifactInfo.IsSafeName(file.Name))
+                if (!ArtifactInfo.IsSafeName(file.Name)) return $"Unsafe input from {title}.";
+                var path = Path.Combine(folder, file.Name);
+                var reason = await CopyInputAsync(source!, file, title, path, doing, ct);
+                if (reason is not null)
                 {
                     WorkspaceProvider.ForceDelete(root);
-                    return $"Couldn't get the file {file.Name} that step \"{title}\" published. {reason ?? "Its name is not safe."}";
+                    return $"Couldn't get the file {file.Name} that step \"{title}\" published. {reason}";
                 }
-                var path = Path.Combine(folder, file.Name);
-                await File.WriteAllBytesAsync(path, bytes, ct);
+                if (source!.Result?.Artifacts is { Count: > 0 })
+                    text.AppendLine($"  {name}/{file.Name} · original version {file.Id} · https://tutti.local/artifacts/{file.Id}/content?version={file.Id}");
                 if (OperatingSystem.IsWindows()) File.SetAttributes(path, FileAttributes.ReadOnly);
                 else File.SetUnixFileMode(path, UnixFileMode.UserRead);
             }
@@ -180,19 +182,41 @@ internal sealed class JobInputs(LedgerStore ledger, ArtifactTransfers transfers,
         return null;
     }
 
-    private async Task<(byte[]? Bytes, string? Reason)> FetchAsync(JobState source, ArtifactInfo file, string title, Action<string> doing, CancellationToken ct)
+    private async Task<string?> CopyInputAsync(JobState source, ArtifactInfo file, string title, string path, Action<string> doing, CancellationToken ct)
     {
-        if (ArtifactStore.SavedJson(source) is { } saved && saved.Info.Id == file.Id) return (saved.Content, null);
+        if (ArtifactStore.SavedJson(source) is { } saved && saved.Info.Id == file.Id)
+        {
+            await File.WriteAllBytesAsync(path, saved.Content, ct);
+            return null;
+        }
         var computer = peers.Snapshot().FirstOrDefault(p => p.NodeId == source.Node)?.Name ?? "The computer that made it";
         for (var attempt = 0; ; attempt++)
         {
             doing($"Fetching {file.Name} from \"{title}\"" + (attempt == 0 ? "" : $", try {attempt + 1} of {Waits.Count + 1}"));
+            if (transfers.Deleted(file.Id)) return "The file was deleted.";
+            if (file.Size > ArtifactCollector.MaxFile)
+            {
+                if (await transfers.Original(source, file, ct) is { } original)
+                {
+                    await using var input = File.OpenRead(original);
+                    await using var output = File.Create(path);
+                    await input.CopyToAsync(output, ct);
+                    return null;
+                }
+                if (attempt == Waits.Count) return $"{computer} could not supply the verified file.";
+                await Task.Delay(Waits[attempt], time, ct);
+                continue;
+            }
             var (bytes, unavailable) = await transfers.FetchAsync(source, file, ct);
-            if (bytes is not null && file.Matches(bytes)) return (bytes, null);
-            if (bytes is null && !unavailable) return (null, $"{computer} no longer has it.");
+            if (bytes is not null && file.Matches(bytes))
+            {
+                await File.WriteAllBytesAsync(path, bytes, ct);
+                return null;
+            }
+            if (bytes is null && !unavailable) return $"{computer} no longer has it.";
             var reason = bytes is null ? $"{computer} can't be reached." : "What arrived is not what was published.";
             logger.LogWarning("Could not get artifact {File} of job {JobId}: {Reason}", file.Id, source.JobId, reason);
-            if (attempt == Waits.Count) return (null, reason);
+            if (attempt == Waits.Count) return reason;
             await Task.Delay(Waits[attempt], time, ct);
         }
     }

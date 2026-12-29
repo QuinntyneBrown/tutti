@@ -159,10 +159,39 @@ internal sealed partial class ArtifactTransfers(ArtifactLibrary library, MeshSes
         finally { queue.Turn.Release(); }
     }
 
+    internal bool Deleted(Guid id) => library.Records(id).Any(row => row.Deleted);
+
+    // The ledger can arrive before the artifact catalog. Only request an exact published revision.
+    internal async Task<string?> Original(JobState job, ArtifactInfo info, CancellationToken ct)
+    {
+        if (Deleted(info.Id) || job.Node is not Guid node) return null;
+        var row = library.Find(info.Id, info.Id);
+        if (row is null && !job.Draft.LocalOnly && node != local.Identity?.NodeId)
+        {
+            var stamp = job.CompletedAt ?? DateTimeOffset.UnixEpoch;
+            row = new LibraryFile(info.Id, info.Id, node, info.Name, "", "application/octet-stream", info.Size,
+                info.Sha256, stamp, DateTimeOffset.UnixEpoch, JobId: job.JobId);
+            library.Merge(row);
+        }
+        if (row is null || row.JobId != job.JobId || row.Sha256 != info.Sha256 || row.Size != info.Size ||
+            !await EnsureCopyAsync(row, ct)) return null;
+        var path = library.Location(info.Id);
+        await using var stream = File.OpenRead(path);
+        var digest = await System.Security.Cryptography.SHA256.HashDataAsync(stream, ct);
+        return stream.Length == info.Size && Convert.ToHexStringLower(digest) == info.Sha256 ? path : null;
+    }
+
     public async Task<(byte[]? Bytes, bool Unavailable)> FetchAsync(JobState job, ArtifactInfo info, CancellationToken ct)
     {
+        if (Deleted(info.Id)) return (null, false);
         if (job.Draft.LocalOnly || job.Node == local.Identity?.NodeId) return (files.Read(job.JobId, info.Id), false);
         var peer = peers.Snapshot().FirstOrDefault(p => p.NodeId == job.Node && p.Status is PeerStatus.Online or PeerStatus.Suspect);
+        if (peer is null && info.Size <= ArtifactCollector.MaxFile && library.Find(info.Id, info.Id) is { } stored &&
+            stored.JobId == job.JobId && File.Exists(library.Location(info.Id)))
+        {
+            var copy = await File.ReadAllBytesAsync(library.Location(info.Id), ct);
+            return info.Matches(copy) ? (copy, false) : (null, true);
+        }
         if (session.Current is not { } mesh || peer is null || !IPAddress.TryParse(peer.Address, out var address) ||
             info.Size is < 0 or > ArtifactCollector.MaxFile || !_submissions.Wait(0)) return (null, true);
         var queue = JoinQueue(peer.NodeId);

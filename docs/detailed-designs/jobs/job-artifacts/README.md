@@ -109,3 +109,16 @@ sequenceDiagram
  Library->>API: PATCH, PUT or DELETE
  Library->>API: Refresh results
 ```
+
+### Workflow revisions (400, L2-324 AC5)
+
+Superseding the original size limits above, default to 1 GiB per file and 2 GiB per set. Stage files with bounded reads from checked handles and scan before completion. The first library version ID equals the job artifact ID. Write its descriptor in the job completion transaction. Keep the existing SQLite transport for small publications to support older peers and import legacy rows by digest. Never use the current editable revision as a job input. A deletion marker takes precedence over the legacy download.
+
+```mermaid
+sequenceDiagram
+ Agent->>Collector: Publish complete files
+ Collector->>Library: Stage and validate
+ Library->>Ledger: Commit descriptors with completion
+ Worker->>Library: Resolve original version
+ Library-->>Worker: Verified read-only input and pinned link
+```

@@ -123,7 +123,9 @@ test('run groups same-name files, polls for finished tasks and scopes each downl
     'href',
     '/jobs/i9',
   );
-  await expect(region(page).getByRole('link')).toHaveCount(1);
+  await expect(region(page).getByRole('link')).toHaveCount(3);
+  await expect(region(page).getByRole('link', { name: 'Open in library: résumé.csv' })).toHaveAttribute('href', '/artifacts?q=report');
+  await expect(region(page).getByRole('link', { name: 'Open in library: empty.txt' })).toHaveAttribute('href', '/artifacts?q=empty');
   finish();
   const label = 'Job 1 · Task 1 · ' + generated.title;
   await expect(region(page).getByRole('link', { name: label })).toHaveAttribute(

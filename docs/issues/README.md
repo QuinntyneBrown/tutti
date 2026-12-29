@@ -477,10 +477,10 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 391 | [Remove speculative tier warnings](391-tier-warnings.md) | Slice | Completed |
 | 392 | [Keep the Tutti header visible on desktop](392-sticky-header.md) | Slice | Completed |
 | 393 | [Install the Software Development workflow template](393-install-software-development.md) | Slice | Completed |
-| 394 | [First-class artifacts](394-epic-artifacts.md) | Epic | Open |
+| 394 | [First-class artifacts](394-epic-artifacts.md) | Epic | Completed |
 | 395 | [Pass complete Family Day research files](395-family-day-files.md) | Slice | Completed |
 | 396 | [Store and manage independent artifacts](396-artifact-storage.md) | Slice | Completed |
 | 397 | [Stream and replicate large artifacts](397-artifact-replication.md) | Slice | Completed |
 | 398 | [Resolve artifact URLs on any factory node](398-artifact-urls.md) | Slice | Completed |
 | 399 | [Manage artifacts in the library](399-artifact-library.md) | Slice | Completed |
-| 400 | [Expose artifact links to workflow consumers](400-workflow-artifact-links.md) | Slice | Open |
+| 400 | [Expose artifact links to workflow consumers](400-workflow-artifact-links.md) | Slice | Completed |

@@ -76,6 +76,17 @@ internal static class ArtifactEndpoints
         var json = ArtifactStore.SavedJson(job);
         var info = json?.Info ?? job.Result?.Artifacts?.FirstOrDefault(f => f.Id == artifactId);
         if (info is null || info.Id != artifactId) return MissingFile();
+        if (transfers.Deleted(info.Id)) return MissingFile();
+        if (info.Size > Worker.ArtifactCollector.MaxFile)
+        {
+            var path = await transfers.Original(job, info, ct);
+            if (path is null) return Results.StatusCode(503);
+            if (!preview) return Results.File(path, "application/octet-stream", info.Name, enableRangeProcessing: true);
+            using var input = File.OpenRead(path);
+            var header = new byte[16];
+            input.ReadExactly(header);
+            return ImageType(header) is { } mime ? Results.File(path, mime) : Results.StatusCode(415);
+        }
         var (bytes, unavailable) = json is null
             ? await transfers.FetchAsync(job, info, ct) : (json.Content, false);
         if (unavailable || bytes is not null && !info.Matches(bytes))

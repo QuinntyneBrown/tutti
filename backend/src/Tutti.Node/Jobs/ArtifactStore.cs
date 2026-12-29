@@ -32,14 +32,13 @@ public sealed record ArtifactInfo(Guid Id, string Name, int Size, string Sha256)
         if (files.Count is 0 or > ArtifactCollector.MaxFiles) return false;
         var ids = new HashSet<Guid>();
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var remaining = ArtifactCollector.MaxTotal;
+
         foreach (var file in files)
         {
             if (file is null || file.Id == Guid.Empty || !ids.Add(file.Id) ||
                 !IsSafeName(file.Name) || !names.Add(file.Name) ||
-                file.Size is < 0 or > ArtifactCollector.MaxFile || file.Size > remaining ||
+                file.Size < 0 ||
                 file.Sha256 is not { Length: 64 } || !file.Sha256.All(char.IsAsciiHexDigitLower)) return false;
-            remaining -= file.Size;
         }
         return true;
     }
@@ -48,25 +47,42 @@ public sealed record ArtifactInfo(Guid Id, string Name, int Size, string Sha256)
         Size == bytes.Length && Sha256 == Convert.ToHexStringLower(SHA256.HashData(bytes));
 }
 
-internal sealed record PublishedArtifact(ArtifactInfo Info, byte[] Content);
+internal sealed record PublishedArtifact(ArtifactInfo Info, byte[] Content, string? Staged = null);
 
 internal sealed class ArtifactStore(NodeDatabase database)
 {
     public static IReadOnlyList<ArtifactInfo> List(JobState job) =>
         job.Result?.Artifacts is { Count: > 0 } files ? files : SavedJson(job) is { } result ? [result.Info] : [];
 
-    public static void Save(SqliteConnection connection, SqliteTransaction tx, Guid jobId, IReadOnlyList<PublishedArtifact> files)
+    public static void Save(ArtifactLibrary library, SqliteConnection connection, SqliteTransaction tx, JobState job, Guid node, IReadOnlyList<PublishedArtifact> files)
     {
+        var jobId = job.JobId;
+        var now = DateTimeOffset.UtcNow;
+        var workflow = WorkflowFor(connection, tx, jobId);
         foreach (var file in files)
         {
+            var info = file.Info;
+            ArtifactLibrary.Write(connection, tx, new LibraryFile(info.Id, info.Id, node, info.Name, "", "application/octet-stream",
+                info.Size, info.Sha256, now, now, JobId: jobId, WorkflowId: workflow, LocalOnly: job.Draft.LocalOnly));
+            // Older peers pull small files through the original SQLite block protocol.
+            if (info.Size > ArtifactCollector.MaxFile) continue;
             using var cmd = connection.CreateCommand();
             cmd.Transaction = tx;
             cmd.CommandText = "INSERT INTO job_artifacts(job_id,artifact_id,content) VALUES ($job,$id,$bytes)";
             cmd.Parameters.AddWithValue("$job", jobId.ToString());
             cmd.Parameters.AddWithValue("$id", file.Info.Id.ToString());
-            cmd.Parameters.AddWithValue("$bytes", file.Content);
+            cmd.Parameters.AddWithValue("$bytes", File.ReadAllBytes(library.Location(info.Id)));
             cmd.ExecuteNonQuery();
         }
+    }
+
+    internal static Guid? WorkflowFor(SqliteConnection connection, SqliteTransaction? tx, Guid job)
+    {
+        using var cmd = connection.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = "SELECT id FROM workflow_runs WHERE instr(jobs,$job)>0 LIMIT 1";
+        cmd.Parameters.AddWithValue("$job", job.ToString());
+        return Guid.TryParse(cmd.ExecuteScalar() as string, out var id) ? id : null;
     }
 
     public byte[]? Read(Guid jobId, Guid fileId, int offset = 0, int length = ArtifactCollector.MaxFile)

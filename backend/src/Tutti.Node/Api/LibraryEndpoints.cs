@@ -37,14 +37,16 @@ internal static class LibraryEndpoints
     private static IResult Search(ArtifactLibrary library, string? q, string? type, Guid? node, long? min, long? max,
         DateTimeOffset? since, DateTimeOffset? until, bool? available, int? skip, int? take, string? sort)
     {
-        var files = library.Records().GroupBy(f => f.Id).Select(ArtifactLibrary.Latest).OfType<LibraryFile>()
-            .Select(f => new { file = f, available = File.Exists(library.Location(f.Version)) })
+        var files = library.Searchable().GroupBy(x => x.File.Id)
+            .Select(g => g.OrderByDescending(x => x.File.Deleted).ThenByDescending(x => x.File.Updated).ThenByDescending(x => x.File.Version).First())
+            .Where(x => !x.File.Deleted)
+            .Select(x => new { file = x.File, x.Titles, available = File.Exists(library.Location(x.File.Version)) })
             .Where(x => (available == null || x.available == available) && (node == null || x.file.Node == node)
                 && (min == null || x.file.Size >= min) && (max == null || x.file.Size <= max)
                 && (since == null || x.file.Created >= since) && (until == null || x.file.Created <= until)
                 && (string.IsNullOrEmpty(type) || x.file.Name.EndsWith("." + type, StringComparison.OrdinalIgnoreCase)
                     || x.file.ContentType.StartsWith(type, StringComparison.OrdinalIgnoreCase))
-                && $"{x.file.Name} {x.file.Description} {x.file.JobId} {x.file.WorkflowId} {x.file.Id}".Contains(q ?? "", StringComparison.OrdinalIgnoreCase))
+                && $"{x.file.Name} {x.file.Description} {x.file.JobId} {x.file.WorkflowId} {x.file.Id} {x.Titles}".Contains(q ?? "", StringComparison.OrdinalIgnoreCase))
             .ToArray();
         var ordered = sort switch
         {
@@ -52,7 +54,7 @@ internal static class LibraryEndpoints
             "size" => files.OrderByDescending(x => x.file.Size),
             _ => files.OrderByDescending(x => x.file.Updated)
         };
-        return Results.Ok(new { total = files.Length, items = ordered.ThenBy(x => x.file.Id).Skip(Math.Max(0, skip ?? 0)).Take(Math.Clamp(take ?? 50, 1, 200)) });
+        return Results.Ok(new { total = files.Length, items = ordered.ThenBy(x => x.file.Id).Skip(Math.Max(0, skip ?? 0)).Take(Math.Clamp(take ?? 50, 1, 200)).Select(x => new { x.file, x.available }) });
     }
 
     private static async Task<IResult> Upload(HttpContext http, ArtifactLibrary library, string name, LibraryFile? previous)

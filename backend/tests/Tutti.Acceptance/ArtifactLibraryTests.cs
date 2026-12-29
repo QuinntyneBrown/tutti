@@ -53,8 +53,10 @@ public sealed class ArtifactLibraryTests
         Assert.Equal(HttpStatusCode.BadRequest, (await owner.PostAsync(Root + "?name=data.txt", new StringContent(secret))).StatusCode);
     }
 
-    [Fact]
-    public async Task A_peer_keeps_a_verified_copy_and_observes_deletion()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_peer_keeps_a_verified_copy_and_observes_deletion(bool disconnect)
     {
         var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
         var network = new SimulatedNetwork(time, seed: 397);
@@ -81,6 +83,13 @@ public sealed class ArtifactLibraryTests
         Assert.Equal(HttpStatusCode.Unauthorized, (await b.CreateClient().GetAsync(link)).StatusCode);
         Assert.Equal(bytes, await replica.GetByteArrayAsync(link));
         Assert.Equal(bytes, await owner.GetByteArrayAsync(link));
+        if (disconnect)
+        {
+            await a.KillAsync();
+            time.Advance(TimeSpan.FromMinutes(1));
+            Assert.Equal(bytes, await replica.GetByteArrayAsync(link));
+            return;
+        }
         (await owner.DeleteAsync(path)).EnsureSuccessStatusCode();
         await WaitFor(HttpStatusCode.NotFound);
         Assert.Equal(HttpStatusCode.NotFound, (await replica.GetAsync(link)).StatusCode);
