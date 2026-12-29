@@ -1,0 +1,35 @@
+# 410 — Restore prompt dispatch across three computers
+
+**Status:** Open · **Type:** Epic · **Journey:** J12 · **Effort:** 22 days
+
+## Goal
+
+Find where eligible work loses time and restore prompt handoffs without duplicate execution. Compare verified outcomes against the same tasks in a single terminal.
+
+## Investigation and exit criteria
+
+Follow the [three-computer coordination plan](../three-computer-coordination-plan.md). Capture the first divergent event on all three nodes, reproduce it in isolation and attach before and after timings. The effort is the sum of the investigation and repair slices. Close an unsupported hypothesis with evidence instead of implementing a speculative change.
+
+## Requirements
+
+- [L2-017](../specs/L2.md#l2-017-anti-entropy-reconciliation) — Anti-entropy reconciliation
+- [L2-023](../specs/L2.md#l2-023-claim-protocol) — Claim protocol
+- [L2-032](../specs/L2.md#l2-032-job-dependencies) — Job dependencies
+- [L2-050](../specs/L2.md#l2-050-latency-targets) — Latency targets
+
+## Design
+
+- [Performance](../detailed-designs/observability/performance/README.md)
+- [Claim protocol](../detailed-designs/scheduling/claim-protocol/README.md)
+- [Factory recovery](../detailed-designs/observability/factory-recovery/README.md)
+
+## Slices
+
+- [ ] [409 — Separate dependency waits from dispatch and restart delays](409-dispatch-timing.md)
+- [ ] [412 — Verify job delivery when only direct announcements arrive](412-direct-only-delivery.md)
+- [ ] [404 — Make ledger repair advance across interrupted batches](404-ledger-repair-progress.md)
+- [ ] [406 — Recover ready jobs that receive no claim](406-ready-job-claim.md)
+- [ ] [411 — Locate and reduce delays between claim and agent start](411-workspace-start-delay.md)
+- [ ] [405 — Prevent stale claims from bypassing retry delays](405-stale-retry-claims.md)
+- [ ] [407 — Exclude draining workers from queue availability](407-draining-worker-capacity.md)
+- [ ] [408 — Reconcile pending cancellation when a worker reconnects](408-offline-cancellation.md)

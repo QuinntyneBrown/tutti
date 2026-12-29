@@ -36,3 +36,5 @@ On 2026-12-29 at 22:59:30 UTC the factory recorded JobCancelRequested for dc5e4e
 1. Distinguish cancellation requested, runner unreachable and confirmed stop in job detail and workflow totals. Include request age and last runner evidence. Do not infer that a process stopped from silence.
 2. Reconcile outstanding cancellations on reconnect or restart before resuming work. Handle both a live process tree and a claim that never started. Confirm ownership and record a single terminal result when safe.
 3. Test duplicate requests, delayed completion, a partition and worker restart with lease expiry disabled. Preserve valid terminal results, prevent retries after cancellation and meet the 7-second target once communication is restored.
+
+At 2026-12-29T23:25:11+00:00 the observer first confirmed dc5e4ecc was Failed following the cancellation request.

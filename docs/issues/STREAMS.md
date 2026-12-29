@@ -46,6 +46,7 @@ The integrator also owns the shared files when they conflict: `docs/specs/L2.md`
 | 22 | [191 — Resume stalled ledger transfers](191-sync-recovery.md) | 188 |
 | 23 | [254 — Show active workers when peer announcements go quiet](254-worker-heartbeat-presence.md) | 032, 190 |
 | 24 | [404 — Make ledger repair advance across interrupted batches](404-ledger-repair-progress.md) | 191, 260 |
+| 25 | [412 — Verify job delivery when only direct announcements arrive](412-direct-only-delivery.md) | 409 |
 
 ## Stream B — node, scheduling, job control, service
 
@@ -91,6 +92,8 @@ The integrator also owns the shared files when they conflict: `docs/specs/L2.md`
 | 38 | [250 — Exchange node packets with the generated Station package](250-station-package.md) | 237–244 |
 | 39 | [406 — Recover ready jobs that receive no claim](406-ready-job-claim.md) | 050, 059 |
 | 40 | [405 — Prevent stale claims from bypassing retry delays](405-stale-retry-claims.md) | 050, 293 |
+| 41 | [409 — Separate dependency waits from dispatch and restart delays](409-dispatch-timing.md) | 240, 302 |
+| 42 | [411 — Locate and reduce delays between claim and agent start](411-workspace-start-delay.md) | 409 |
 
 ## Stream C — UI
 
