@@ -77,8 +77,12 @@ public sealed class ArtifactLibraryTests
             Assert.Fail("Replica did not reach " + expected);
         }
         await WaitFor(HttpStatusCode.OK);
-        Assert.Equal(bytes, await replica.GetByteArrayAsync(path + "/content"));
+        var link = path.Replace("/api/", "/") + "/content";
+        Assert.Equal(HttpStatusCode.Unauthorized, (await b.CreateClient().GetAsync(link)).StatusCode);
+        Assert.Equal(bytes, await replica.GetByteArrayAsync(link));
+        Assert.Equal(bytes, await owner.GetByteArrayAsync(link));
         (await owner.DeleteAsync(path)).EnsureSuccessStatusCode();
         await WaitFor(HttpStatusCode.NotFound);
+        Assert.Equal(HttpStatusCode.NotFound, (await replica.GetAsync(link)).StatusCode);
     }
 }

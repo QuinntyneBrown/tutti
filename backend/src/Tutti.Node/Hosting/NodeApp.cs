@@ -247,6 +247,7 @@ public static class NodeApp
 
         app.MapGroup("/api").MapNodeEndpoints().MapDiagnostics().MapJobEndpoints().MapJobTemplateEndpoints().MapWorkflowEndpoints().MapEventEndpoints().MapFactoryEndpoints().MapClientTokenEndpoints().MapJobAccessEndpoints().MapClientEndpoints().MapClientJobTemplateEndpoints().MapClientWorkflowEndpoints().MapNetworkEndpoints().MapTabletEndpoints();
         app.MapJobTools(); // L2-290: a running agent's way to the tool servers of its job
+        app.MapGroup("/artifacts").RequireOwner().MapGet("/{id:guid}/content", LibraryEndpoints.SharedDownload);
         app.MapFallback("/api/{**path}", () => Results.NotFound());
 
         // L2-042 AC2: "/" and any other path is a client-side route, so it gets the app shell.

@@ -70,6 +70,19 @@ internal static class LibraryEndpoints
         catch (IOException) { return Results.Problem(statusCode: 507, title: "Unable to store this file."); }
     }
 
+    internal static async Task<IResult> SharedDownload(Guid id, Guid? version, ArtifactLibrary library, ArtifactTransfers transfers, HttpContext http)
+    {
+        http.Response.Headers.CacheControl = "no-store";
+        if (library.Find(id, version) is not { } file) return Results.NotFound();
+        try
+        {
+            if (!await transfers.EnsureCopyAsync(file, http.RequestAborted))
+                return Results.Problem(statusCode: 503, title: "File unavailable", detail: "Reconnect the computer that has this file and retry.");
+        }
+        catch (IOException) { return Results.Problem(statusCode: 503, title: "Unable to retrieve the file."); }
+        return Download(id, file.Version, library, http);
+    }
+
     internal static IResult Download(Guid id, Guid? version, ArtifactLibrary library, HttpContext http)
     {
         http.Response.Headers.CacheControl = "no-store";

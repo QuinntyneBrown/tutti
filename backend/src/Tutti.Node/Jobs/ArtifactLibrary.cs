@@ -7,7 +7,10 @@ namespace Tutti.Node.Jobs;
 
 internal sealed record LibraryFile(Guid Id, Guid Version, Guid Node, string Name, string Description,
     string ContentType, long Size, string Sha256, DateTimeOffset Created, DateTimeOffset Updated,
-    bool Deleted = false, Guid? JobId = null, Guid? WorkflowId = null, bool LocalOnly = false);
+    bool Deleted = false, Guid? JobId = null, Guid? WorkflowId = null, bool LocalOnly = false)
+{
+    public string Path => $"/artifacts/{Id}/content";
+}
 
 internal sealed class ArtifactLibrary(NodeDatabase database, CurrentNode local, Redactor redactor, IConfiguration configuration)
 {

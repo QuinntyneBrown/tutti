@@ -91,3 +91,7 @@ sequenceDiagram
  end
  Replica->>Replica: Verify digest and publish
 ```
+
+### Factory URL (L2-324 AC3)
+
+The owner opens `/artifacts/{id}/content` on the local Tutti origin. The same path works on each factory computer. Use the browser session and the same attachment response as the API. A version query pins bytes. A missing replica triggers a verified pull, with 503 on unavailability and 404 after deletion. The owner route rejects client tokens. Existing job routes retain their narrower client scopes.
