@@ -464,3 +464,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 377 | [Install the global tutti tool and report watcher status](377-global-tool.md) | Slice | Completed |
 | 378 | [Use a supported Codex Fast model and stop futile local retries](378-model-retry.md) | Bug | Completed |
 | 379 | [Show watcher and update status in Settings](379-settings-updates.md) | Slice | Completed |
+| 380 | [Save Improve Software Development](380-improve-software-development.md) | Slice | Completed |

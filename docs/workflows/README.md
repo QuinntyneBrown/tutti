@@ -7,6 +7,7 @@ These files contain the reusable workflows saved in Tutti. Choose a file and sav
 | [Pause for Review](pause-for-review.workflow.json) | 2 | `Issue` | Prepares a troubleshooting checklist, waits while you apply a fix and then suggests verification steps. |
 | [Family Day Planning](family-day-planning.workflow.json) | 10 | `PostalCode` | Finds local activities, checks sources and publishes `family-day.json` as a job artifact. |
 | [Software Development](software-development.workflow.json) | 12 | `repoDisplayName` | Creates a GitHub repository from `QuinntyneBrown/bozza`, designs the application and queues implementation tasks. |
+| [Improve Software Development](improve-software-development.workflow.json) | 12 + timed jobs | Defaults provided | Compare distinct machines, improve the slowest steps and verify each deployment. |
 | [Parallel Epics](parallel-epics.workflow.json) | 1 + implementation and review per issue + final check | `IssueDirectory` | Inspects open Markdown issues and queues independent work together after review. |
 | [Studio finished shoot](studio-finished-shoot.workflow.json) and 13 more | 1 to 11 | `StudioAddress` | Runs the web app of a [photography studio](#photography-studio), from setting up to deleting old photos. |
 
@@ -63,6 +64,19 @@ Enter a postal code. The shared copy omits the household default. Use `today` fo
 Leave `PriorListings` at `[]` for a fresh search. To check earlier finds, choose **Open editor** beside that field in job 10 and paste a JSON list of candidates. Give each one an ID, title, venue, city and source link. Use a short list if the previous report is large. The entire job prompt, including the inserted text, must fit in 65,536 characters. Check **Preview prompts** before starting.
 
 Download `family-day.json` under **Artifacts** on the run or its final job. Check `checkedAt`, booking notes and coverage gaps before travelling. Restricted, uncertain and excluded listings have their own sections. The last job receives a short summary from each search. If a venue or activity is missing, check the full research files under **Artifacts**. A venue can list several activities with different age or booking rules.
+
+## Improve Software Development
+
+Open [the saved template on the originating node](https://tutti.local/workflows/new?template=72095202-fe68-4b6c-8c3f-00db0599a194) or upload [the portable definition](improve-software-development.workflow.json). Choose **Run workflow with wizard**. Review all twelve answers and preview the prompts before starting. **AutoPublish defaults to yes.** Choose `no` for measurements and a proposal, or set `MaxRounds` to `0` to benchmark only. Opening or saving starts nothing.
+
+The default target is Tutti on main. The workload is the existing private [Relay Tally](https://github.com/QuinntyneBrown/relay-tally-bench) app. To improve an application's own release pipeline, use its repository as both benchmark and target. Use a trusted workload that builds, tests and verifies a temporary deployment, exits nonzero on failure and prints a final JSON line like `{"host":"worker","build":22,"test":34,"deploy":51,"total":107}` in milliseconds. The selected Software Development template supplies context for the release. Its repository creation and design jobs are skipped. On another origin, enter the local ID of that template.
+
+The twelve coordinating steps stay on the originating computer. It needs the local Tutti owner API, Python 3, curl, Git, an available Codex worker and a spare slot for the baseline. Each measured worker needs Git, Node, access to the pinned app revision and Codex at the requested tier. The model question controls timed jobs. Leave the coordinator local. Use unique advertised labels for peers that otherwise look alike. A missing capability, mixed versions or a duplicate placement prevents a valid comparison.
+
+1. Confirm readiness and pin revisions. The coordinator submits the same command through the jobs API locally and in concurrent batches. Each worker runs all stages. A batch ends at the last observed completion.
+2. Compare medians from three successful repetitions by default. With a 16-second baseline and three machines, the sequential estimate is 48 seconds. The 85% ceiling is 40.8 seconds. One successful release per machine in 16 seconds would give ideal overlap.
+3. If above the ceiling, select one bottleneck, test a change, verify its push, wait for rollout and measure again. The comparison card coordinates any remaining rounds within the budget. A regression stops for review. The best measured revision may differ from the deployed revision. No automated history rewrites occur.
+4. Download `experiment.md` and `timings.csv` from the final job. Inspect the latest `state.json` for interrupted work. The coordinator passes these files explicitly between workspaces. Timed jobs are separate from the twelve cards and have their own job IDs. Check for outstanding timed jobs before resuming a stopped run.
 
 ## Software Development
 
