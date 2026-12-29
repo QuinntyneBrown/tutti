@@ -458,3 +458,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 371 | [Start saved job templates from Client API, Settings and tutti CLI](371-client-and-cli-job-templates.md) | Slice | Completed |
 | 372 | [Start saved job templates in tablet mode](372-tablet-job-templates.md) | Slice | Completed |
 | 373 | [Full-page master-detail job editor](373-job-editor-page.md) | Slice | Completed |
+| 374 | [Verify automatic provider fallback on the local node](374-automatic-provider-fallback.md) | Slice | Completed |
