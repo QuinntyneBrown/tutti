@@ -6,6 +6,7 @@ using Tutti.Acceptance.Support;
 using Tutti.Node.Jobs;
 using Tutti.Node.Ledger;
 using Tutti.Node.Telemetry;
+using Tutti.Node.Worker;
 
 namespace Tutti.Acceptance;
 
@@ -15,7 +16,9 @@ public class TelemetryWorkTests
     public async Task WorkSourceReportsActiveJobTimingAndPreservesLastResultWhileIdle()
     {
         await using var node = new TestNode();
-        _ = node.Server;
+        // The test owns the attempt lifecycle. Finish startup recovery before
+        // injecting claims that would otherwise look like interrupted work.
+        await node.Services.GetRequiredService<JobWorker>().StopAsync(CancellationToken.None);
         var ledger = node.Services.GetRequiredService<LocalLedger>();
         var clock = node.Services.GetRequiredService<FakeTimeProvider>();
         var source = node.Services.GetRequiredService<WorkSource>();
@@ -109,6 +112,9 @@ public class TelemetryWorkTests
     public async Task ObserveAttemptsThenRetainTheLastLocalResult()
     {
         await using var node = new TestNode();
+        // The test owns the attempt lifecycle. Finish startup recovery before
+        // injecting claims that would otherwise look like interrupted work.
+        await node.Services.GetRequiredService<JobWorker>().StopAsync(CancellationToken.None);
         var ledger = node.Services.GetRequiredService<LocalLedger>();
         var source = node.Services.GetRequiredService<WorkSource>();
         var id = Guid.NewGuid();
