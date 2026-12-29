@@ -45,6 +45,7 @@ The integrator also owns the shared files when they conflict: `docs/specs/L2.md`
 | 21 | [190 — Restore discovery after Wi-Fi changes](190-mesh-recovery.md) | 189 |
 | 22 | [191 — Resume stalled ledger transfers](191-sync-recovery.md) | 188 |
 | 23 | [254 — Show active workers when peer announcements go quiet](254-worker-heartbeat-presence.md) | 032, 190 |
+| 24 | [404 — Make ledger repair advance across interrupted batches](404-ledger-repair-progress.md) | 191, 260 |
 
 ## Stream B — node, scheduling, job control, service
 
@@ -88,6 +89,8 @@ The integrator also owns the shared files when they conflict: `docs/specs/L2.md`
 | 36 | [244 — Document telemetry and commands in two simple tables](244-message-tables.md) | 238–243 |
 | 37 | [245 — Respect Windows Git credentials for publication](245-windows-git-credentials.md) | 235 |
 | 38 | [250 — Exchange node packets with the generated Station package](250-station-package.md) | 237–244 |
+| 39 | [406 — Recover ready jobs that receive no claim](406-ready-job-claim.md) | 050, 059 |
+| 40 | [405 — Prevent stale claims from bypassing retry delays](405-stale-retry-claims.md) | 050, 293 |
 
 ## Stream C — UI
 
@@ -128,5 +131,7 @@ The integrator also owns the shared files when they conflict: `docs/specs/L2.md`
 | 33 | [232 — Review activities in plans, Gantt charts and time lists](232-cupola-plans.md) | 231, 221 |
 | 34 | [233 — Capture notes and inspect embedded snapshots](233-cupola-notebook.md) | 218, 220 |
 | 35 | [234 — Inspect faults and monitor operational indicators](234-cupola-operations.md) | 217, 221 |
+| 36 | [407 — Exclude draining workers from queue availability](407-draining-worker-capacity.md) | 188, 302 |
+| 37 | [408 — Reconcile pending cancellation when a worker reconnects](408-offline-cancellation.md) | 054, 263 |
 
 [002 — Verify the permanent issues host on macOS](002-verify-issues-host-on-macos.md) needs a person at the Mac, and is outside the streams.
