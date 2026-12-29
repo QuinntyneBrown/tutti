@@ -33,3 +33,5 @@ See [the definition of done](../definition-of-done.md). Mark steps that don't ap
 ## Notes
 
 Part of [394 — First-class artifacts](394-epic-artifacts.md).
+
+[Magic Patterns](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=eF9H2RoeneXMj4ZZRfWDy4) · [Mocks](../mocks/pages/artifacts/default.html) · [Library pattern](../design-system/patterns/data-tables-and-lists.html#artifact-library)

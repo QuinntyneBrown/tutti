@@ -1,0 +1,216 @@
+<main id="main" class="library">
+  <div class="library__bar">
+    <h1>Artifacts</h1>
+    <button class="library__primary" (click)="open(''); mode.set('upload')">Upload file</button>
+  </div>
+  @if (progress() !== null) {
+    <div class="library__buttons" role="status">
+      Uploading {{ progress() }}% <progress [value]="progress()" max="100"></progress
+      ><button (click)="cancel()">Cancel</button>
+    </div>
+  } @else if (mode() === 'upload') {
+    <div
+      class="library__drop"
+      (dragover)="$event.preventDefault()"
+      (drop)="$event.preventDefault(); upload($event.dataTransfer?.files?.[0])"
+    >
+      Drop a file here or
+      <input #picker type="file" hidden (change)="upload(picker.files?.[0]); picker.value = ''" />
+      <button (click)="picker.click()">Choose file</button>
+      <button (click)="mode.set('')">Cancel</button>
+    </div>
+  }
+  @if (message()) {
+    <p role="status">{{ message() }}</p>
+  }
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+  }
+  <div class="library__tools">
+    <input
+      type="search"
+      aria-label="Search artifacts"
+      placeholder="Search files, jobs or workflows"
+      [ngModel]="filters()['q']"
+      (ngModelChange)="change('q', $event)"
+    />
+    <button [attr.aria-expanded]="showFilters" (click)="showFilters = !showFilters">Filters</button>
+    <select
+      aria-label="Sort"
+      [ngModel]="filters()['sort'] || 'updated'"
+      (ngModelChange)="change('sort', $event)"
+    >
+      <option value="updated">Recently updated</option>
+      <option value="name">Name</option>
+      <option value="size">Largest first</option>
+    </select>
+    <button (click)="clear()">Clear filters</button>
+  </div>
+  @if (showFilters) {
+    <div class="library__tools">
+      <label
+        >Extension or type<input
+          [ngModel]="filters()['type']"
+          (ngModelChange)="change('type', $event)"
+      /></label>
+      <label
+        >Computer<select
+          [ngModel]="filters()['node'] || ''"
+          (ngModelChange)="change('node', $event)"
+        >
+          <option value="">All computers</option>
+          @if (local(); as here) {
+            <option [value]="here.nodeId">{{ here.name }}</option>
+          }
+          @for (peer of peers.peers(); track peer.nodeId) {
+            <option [value]="peer.nodeId">{{ peer.name }}</option>
+          }
+        </select></label
+      >
+      <label
+        >Min bytes<input
+          type="number"
+          min="0"
+          [ngModel]="filters()['min']"
+          (ngModelChange)="change('min', $event)"
+      /></label>
+      <label
+        >Max bytes<input
+          type="number"
+          min="0"
+          [ngModel]="filters()['max']"
+          (ngModelChange)="change('max', $event)"
+      /></label>
+      <label
+        >Created from<input
+          type="date"
+          [ngModel]="filters()['since']"
+          (ngModelChange)="change('since', $event)"
+      /></label>
+      <label
+        >Created through<input
+          type="date"
+          [ngModel]="filters()['until']?.slice(0, 10)"
+          (ngModelChange)="change('until', $event ? $event + 'T23:59:59.999Z' : '')"
+      /></label>
+      <label
+        >Availability<select
+          [ngModel]="filters()['available'] || ''"
+          (ngModelChange)="change('available', $event)"
+        >
+          <option value="">Any availability</option>
+          <option value="true">On this computer</option>
+          <option value="false">Remote only</option>
+        </select></label
+      >
+    </div>
+  }
+  @if (list.error()) {
+    <p role="alert">Couldn’t load artifacts. <button (click)="list.reload()">Try again</button></p>
+  } @else if (list.value(); as results) {
+    <div class="library__muted">{{ results.total }} files</div>
+    <section class="library__panel" aria-label="Files">
+      @for (item of results.items; track item.file.id) {
+        @let f = item.file;
+        <div class="library__row">
+          <div class="library__name">
+            <strong>{{ f.name }}</strong>
+            <div class="library__muted">
+              {{ size(f.size) }} · {{ node(f.node) }} · {{ f.updated | date: 'medium' }}
+              {{ f.localOnly ? '· Local only' : !item.available ? '· Remote' : '' }}
+            </div>
+          </div>
+          <button
+            [attr.aria-expanded]="selected() === f.id"
+            (click)="open(selected() === f.id ? '' : f.id)"
+          >
+            {{ selected() === f.id ? 'Close' : 'Details' }}
+          </button>
+        </div>
+        @if (selected() === f.id) {
+          <div class="library__detail">
+            @switch (mode()) {
+              @case ('delete') {
+                <h2>Delete {{ f.name }}?</h2>
+                All revisions and replicas will be removed.
+                <div class="library__buttons">
+                  <button class="library__danger" (click)="save(f, true)">Delete permanently</button
+                  ><button (click)="open(f.id)">Cancel</button>
+                </div>
+              }
+              @case ('edit') {
+                <label>Name<input [(ngModel)]="name" required /></label>
+                <label
+                  >Description<textarea [(ngModel)]="description" maxlength="2048"></textarea>
+                </label>
+                <div class="library__buttons">
+                  <button class="library__primary" [disabled]="!name.trim()" (click)="save(f)">
+                    Save</button
+                  ><button (click)="open(f.id)">Cancel</button>
+                </div>
+              }
+              @case ('replace') {
+                <label
+                  >Replace {{ f.name }} · Earlier revisions stay available.<input
+                    type="file"
+                    #replacement
+                    (change)="upload(replacement.files?.[0], f); replacement.value = ''"
+                /></label>
+                <button (click)="cancel(); open(f.id)">Cancel replacement</button>
+              }
+              @default {
+                <h2>{{ f.name }}</h2>
+                @if (f.description) {
+                  <div>{{ f.description }}</div>
+                }
+                <div>
+                  {{ f.contentType }} · Created {{ f.created | date: 'medium' }} ·
+                  {{ f.size }} bytes
+                </div>
+                <div>Node ID {{ f.node }}</div>
+                <code>SHA-256 {{ f.sha256 }}</code>
+                @if (f.jobId) {
+                  <a [routerLink]="['/jobs', f.jobId]">View job</a>
+                }
+                @if (f.workflowId) {
+                  <a [routerLink]="['/workflows', f.workflowId]">View workflow</a>
+                }
+                @if (preview()) {
+                  <pre>{{ preview() }}</pre>
+                }
+                @if (picture()) {
+                  <img [src]="picture()" [alt]="f.name" />
+                }
+                <div class="library__buttons">
+                  <button (click)="read(f)">Preview</button><a [href]="f.path" download>Download</a
+                  ><button (click)="copy(f)">Copy URL</button>
+                  <button (click)="edit(f)">Edit</button
+                  ><button (click)="mode.set('replace')">Replace</button>
+                  <button class="library__danger" (click)="mode.set('delete')">Delete</button>
+                </div>
+              }
+            }
+          </div>
+        }
+      } @empty {
+        <p class="library__detail">
+          {{
+            activeFilters()
+              ? 'No matching artifacts.'
+              : 'No artifacts yet. Upload a file to get started.'
+          }}
+        </p>
+      }
+    </section>
+    @if (results.total > 25) {
+      <div class="library__buttons">
+        <button [disabled]="!offset()" (click)="offset.set(offset() - 25)">Previous</button>
+        <button [disabled]="offset() + 25 >= results.total" (click)="offset.set(offset() + 25)">
+          Next
+        </button>
+      </div>
+    }
+  } @else {
+    <p role="status">Loading artifacts…</p>
+  }
+</main>

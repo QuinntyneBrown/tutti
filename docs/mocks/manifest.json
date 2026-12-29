@@ -1249,6 +1249,32 @@
       "requirements": [
         "L2-319"
       ]
+    },
+    {
+      "id": "artifacts",
+      "kind": "page",
+      "title": "Artifacts",
+      "route": "/artifacts",
+      "states": [
+        "details",
+        "filters",
+        "upload",
+        "progress",
+        "edit",
+        "replace",
+        "delete",
+        "empty",
+        "loading",
+        "error",
+        "unavailable",
+        "search",
+        "success",
+        "links",
+        "default"
+      ],
+      "requirements": [
+        "L2-324"
+      ]
     }
   ]
 }

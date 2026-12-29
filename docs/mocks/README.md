@@ -234,3 +234,5 @@ Legend: ✅ mock exists · ➖ not applicable (reason in manifest) · ❌ missin
 [GitHub repository suggestions](components/repository-suggestions.html) compares the shared field in both editors and the browser preference in Settings.
 
 [Refresh UI in full screen](../issues/381-full-screen-refresh.md) keeps the existing screen on failure in [desktop](pages/factory/refresh-failed.html) and [tablet](pages/tablet/refresh-failed.html) modes.
+
+[Artifact library](pages/artifacts/default.html) · L2-324 · Desktop and phone, light and dark · details, filters, upload, progress, edit, replace, delete, empty, loading, error, unavailable, search, success, links, default.

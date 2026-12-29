@@ -95,3 +95,17 @@ sequenceDiagram
 ### Factory URL (L2-324 AC3)
 
 The owner opens `/artifacts/{id}/content` on the local Tutti origin. The same path works on each factory computer. Use the browser session and the same attachment response as the API. A version query pins bytes. A missing replica triggers a verified pull, with 503 on unavailability and 404 after deletion. The owner route rejects client tokens. Existing job routes retain their narrower client scopes.
+
+### Library page (L2-324 AC4)
+
+Use the guarded lazy route at /artifacts. Search and filters drive a paginated GET. Inline details keep the current list visible. Render only bounded text as escaped text and raster previews as data URLs. Send raw file bodies with the session CSRF header. Aborting the upload cancels the request. Reload metadata after changes and retain errors until retry.
+
+```mermaid
+sequenceDiagram
+ Owner->>Library: Search or filter
+ Library->>API: GET /api/artifacts
+ API-->>Library: Rows and total
+ Owner->>Library: Open row and confirm action
+ Library->>API: PATCH, PUT or DELETE
+ Library->>API: Refresh results
+```

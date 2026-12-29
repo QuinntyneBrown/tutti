@@ -44,6 +44,10 @@ export const routes: Routes = [
       import('./diagnostics-page/diagnostics-page').then((m) => m.DiagnosticsPage),
   },
   {
+    path: 'artifacts', title: 'Artifacts · Tutti', canActivate: [memberGuard],
+    loadComponent: () => import('./artifact-library/artifact-library').then(m => m.ArtifactLibrary),
+  },
+  {
     path: 'workflows',
     title: 'Workflows · Tutti',
     canActivate: [memberGuard],
