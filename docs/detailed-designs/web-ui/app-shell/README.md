@@ -10,6 +10,8 @@ The factory page is the only page of the Tutti UI. This slice puts its frame on 
 
 ## Description
 
+**Desktop headers (L2-055 AC8)** use sticky positioning from 62rem on the TopBar host and the page, settings and editor bars. The existing fixed-height screens retain internal scrolling. The opaque canvas and sticky layer sit below dropdowns and dialogs. Reserve scroll padding for keyboard navigation on long documents.
+
 - **Styles** — `angular.json` lists `docs/design-system/tokens/tokens.css` and `docs/design-system/assets/components.css` before `src/styles.scss`, so the app and the mocks share one stylesheet. Components use BEM classes from the design system and keep only layout glue in their own `.scss`. New components default to SCSS and OnPush through the workspace schematics.
 - **`Theme`** (`src/app/core/theme.ts`) — a root service. It reads `matchMedia('(prefers-color-scheme: dark)')` into a `system` signal and listens for changes; `chosen` holds the explicit theme from localStorage, if any. `current = chosen ?? system`, and an effect writes it to `<html data-theme>`, which `tokens.css` reads. `toggle()` stores the opposite of the current theme.
 - **`NodeInfoStore`** (`src/app/core/node-info.ts`) — loads `GET /api/node` and exposes `state` (`loading`, `ready`, `error`) and the node. The frame shows the node's name as the page `h1` until factories exist (slice 044).
@@ -24,6 +26,10 @@ The factory page is the only page of the Tutti UI. This slice puts its frame on 
 | [`L2-056`](../../../../docs/specs/L2.md#l2-056-accessibility) | [`L1-018`](../../../../docs/specs/L1.md#l1-018-accessibility-and-responsive-design) | The UI meets WCAG 2.2 AA in light and dark themes (the theme follows `prefers-color-scheme` and can be overridden). |
 
 ## Diagrams
+
+### Desktop scrolling
+
+![Desktop header](diagrams/header.png)
 
 ### System context
 

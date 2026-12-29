@@ -2020,3 +2020,13 @@ button.touch-card:active, a.touch-card:active { transform: scale(0.985); backgro
 .pair-tablet__brand { width: 7rem; height: auto; }
 .pair-tablet__title { margin: 0; font: var(--text-h1); letter-spacing: var(--letter-spacing-tight); }
 .pair-tablet__text { margin: 0; font: var(--text-body); color: var(--color-fg-muted); }
+
+/* L2-055 AC8. Keep the desktop app bar above scrolling content. */
+@media (min-width: 62rem) {
+  .topbar, .page-layout__bar, .settings-layout__bar {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: var(--z-sticky);
+    background-color: var(--color-bg-canvas);
+  }
+}

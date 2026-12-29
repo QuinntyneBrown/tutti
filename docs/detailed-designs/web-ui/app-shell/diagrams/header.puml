@@ -1,0 +1,12 @@
+@startuml
+title Tutti desktop navigation
+actor Owner
+participant Browser
+participant Header
+Owner -> Browser: Scroll page
+alt width >= 992 px
+ Browser -> Header: Keep at block start above content
+else smaller viewport
+ Browser -> Header: Move with document
+end
+@enduml

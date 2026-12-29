@@ -5,3 +5,20 @@
 body:has(app-job-editor-page) tutti-toast-region {
   inset-block-end: calc(var(--control-height-md) + var(--space-12)) !important;
 }
+
+// L2-055 AC8. Stick the top-bar host so its containing block spans the page.
+@media (min-width: 62rem) {
+  html {
+    scroll-padding-block-start: calc(var(--control-height-md) + 2 * var(--space-3) + var(--border-width-hairline));
+  }
+
+  tutti-top-bar,
+  .page-layout__bar,
+  .settings-layout__bar,
+  .job-editor__bar {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: var(--z-sticky);
+    background-color: var(--color-bg-canvas);
+  }
+}

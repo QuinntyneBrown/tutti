@@ -336,3 +336,16 @@ test.describe('Responsive layouts (L2-055)', () => {
   });
 });
 
+
+// L2-055 AC8
+for (const width of [991, 992, 1440]) {
+  test(`Tutti header follows the desktop breakpoint at ${width}px`, async ({ page }) => {
+    await open(page, width, '/jobs/b2', 400);
+    const bar = page.locator('.page-layout__bar');
+    await page.evaluate(() => window.scrollBy(0, 200));
+    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
+    const top = await bar.evaluate(el => el.getBoundingClientRect().top);
+    if (width >= 992) expect(top).toBe(0);
+    else expect(top).toBeLessThan(0);
+  });
+}
