@@ -1,4 +1,4 @@
-// Traces to: L2-307
+// Traces to: L2-307, L2-322
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -49,6 +49,7 @@ public sealed class OpenTerminalTests
         Assert.Equal(HttpStatusCode.Unauthorized, (await node.CreateClient().GetAsync(status)).StatusCode);
         var report = await (await node.CreateSessionClientAsync()).GetFromJsonAsync<JsonElement>(status);
         Assert.Equal("Healthy", report.GetProperty("watcher").GetString());
+        Assert.Contains(Processes(node).Runs, run => run.FileName == Path.Combine(AppContext.BaseDirectory, "tutti") && run.Arguments.SequenceEqual(["update-status"]));
         Assert.Equal("Unknown", report.GetProperty("updates").GetString());
         Assert.DoesNotContain(Processes(node).Runs, r => r.Arguments.Contains("show"));
     }

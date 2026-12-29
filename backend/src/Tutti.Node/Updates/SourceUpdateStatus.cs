@@ -10,9 +10,8 @@ internal static class SourceUpdateStatus
     {
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         var root = environment.IsWindows ? @"C:\projects\tutti" : Path.Combine(home, "projects", "tutti");
-        var tools = Path.Combine(environment.Get("DOTNET_CLI_HOME") ?? home, ".dotnet", "tools");
-        var cli = environment.IsWindows ? Path.Combine(tools, "tutti.exe")
-            : environment.IsMacOS ? Path.Combine(tools, "tutti") : Path.Combine(home, ".local", "bin", "tutti");
+        // The service may have no DOTNET_ROOT for a global tool. Installers publish a self-contained CLI here.
+        var cli = Path.Combine(AppContext.BaseDirectory, environment.IsWindows ? "tutti.exe" : "tutti");
         var limit = TimeSpan.FromSeconds(12);
         var watcher = Watcher();
         var updates = Compare();

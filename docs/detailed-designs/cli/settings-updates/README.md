@@ -4,7 +4,7 @@ About separates scheduler health from the running build’s version. An owner ca
 
 ## Description
 
-On drawer creation the local session requests GET `/api/node/update/status`. The node runs the installed tool’s update-status and a bounded noninteractive fetch of origin/main in the canonical checkout. The fetch updates only the tracking ref. A numeric comparison of VERSION there with HealthReport.Version avoids treating a pending local deployment as installed. A failed fetch yields unknown even with cached refs. Only known scheduler summaries reach the browser.
+On drawer creation the local session requests GET `/api/node/update/status`. The node runs update-status using the self-contained CLI beside the node, independent of login shell runtime settings, and a bounded noninteractive fetch of origin/main in the canonical checkout. The fetch updates only the tracking ref. A numeric comparison of VERSION there with HealthReport.Version avoids treating a pending local deployment as installed. A failed fetch yields unknown even with cached refs. Only known scheduler summaries reach the browser.
 
 POST `/api/node/update/terminal` requires the owner session and CSRF token. HostTerminal writes a separate fixed script that selects the checkout and queues tutti update-check without a newline. Enter invokes the existing locked fast-forward and deployment path. On failure the drawer gives manual instructions. The separate Update now action still controls a waiting deployment.
 

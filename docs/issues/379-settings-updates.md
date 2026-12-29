@@ -32,3 +32,5 @@ See [the definition of done](../definition-of-done.md). Mark steps that don't ap
 ## Notes
 
 Reuse the watcher and the editable terminal prompt from issues 377 and 343.
+
+Live verification on macOS exposed a missing global tool runtime in the service environment. Use the bundled CLI for status on all three platforms. The editable terminal still runs the installed tutti command in the owner’s shell.
