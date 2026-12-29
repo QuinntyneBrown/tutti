@@ -25,7 +25,11 @@ public static class WorkflowEndpoints
             {
                 return Results.ValidationProblem(ex.Errors.ToDictionary(e => e.Key, e => new[] { e.Value }), title: ex.Message);
             }
-            catch (WorkflowException ex) { return Results.Problem(statusCode: ex.Conflict ? 409 : 400, title: ex.Message); }
+            catch (WorkflowException ex)
+            {
+                return Results.Problem(statusCode: ex.Conflict ? 409 : 400, title: ex.Message,
+                    extensions: ex.Code is null ? null : new Dictionary<string, object?> { ["code"] = ex.Code });
+            }
         });
         var schedules = owner.MapGroup("/schedules");
         schedules.MapGet("", (WorkSchedules work) => Results.Ok(work.List()));
@@ -42,9 +46,10 @@ public static class WorkflowEndpoints
         routes.MapRunArtifacts();
         routes.MapWorkflowFiles();
         routes.MapWorkflowEmail();
-        routes.MapGet("", (WorkflowFacts facts) => Results.Ok(facts.Recent()));
-        routes.MapGet("/{id:guid}", (Guid id, WorkflowStore store) =>
-            store.Get(id) is { } run ? Results.Ok(run) : Results.NotFound());
+        routes.MapGet("", (WorkflowFacts facts, WorkflowStore store, bool? active) =>
+            Results.Ok(active == true ? store.Recent(active: true) : facts.Recent()));
+        routes.MapGet("/{id:guid}", (Guid id, WorkflowStore store, WorkflowChaining chaining) =>
+            store.Get(id) is { } run ? Results.Ok(chaining.Annotate(run)) : Results.NotFound());
         routes.MapPost("/{id:guid}/dismiss", (Guid id, WorkflowFacts facts) => facts.Dismiss(id) ? Results.NoContent() : Results.NotFound());
         routes.MapGet("/{id:guid}/notices", (Guid id, WorkflowNotices notices) =>
             notices.ForRun(id) is { } found ? Results.Ok(found) : Results.NotFound());
@@ -62,11 +67,11 @@ public static class WorkflowEndpoints
             if (download) context.Response.Headers.ContentDisposition = $"attachment; filename=\"tutti-score-{days}-days.json\"";
             return Results.Ok(scores.Since(days));
         });
-        routes.MapPost("", (HttpContext context, WorkflowService service) =>
+        routes.MapPost("", (HttpContext context, WorkflowService service, WorkflowChaining chaining) =>
             Read<WorkflowRequest>(context, request =>
             {
                 var run = service.Start(request);
-                return Results.Accepted($"/api/workflows/{run.Id}", run);
+                return Results.Accepted($"/api/workflows/{run.Id}", chaining.Annotate(run));
             }));
 
         routes.MapGet("/loops", (WorkflowSchedules schedules) => Results.Ok(schedules.Active()));

@@ -3,6 +3,7 @@ import { Icon, type IconName } from '../icon/icon';
 
 /** What a workflow run can say about itself. */
 export type RunStatusValue =
+  | 'Blocked'
   | 'Queued'
   | 'Running'
   | 'Paused'
@@ -13,6 +14,7 @@ export type RunStatusValue =
   | 'Cancelled';
 
 const ICONS: Readonly<Record<string, IconName>> = {
+  Blocked: 'clock',
   Queued: 'hourglass',
   Running: 'loader',
   Paused: 'pause',

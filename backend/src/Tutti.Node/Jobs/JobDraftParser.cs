@@ -38,7 +38,7 @@ public static partial class JobDraftParser
     private static partial Regex ScpLikeUrl();
 
     private static readonly HashSet<string> Known =
-        ["title", "prompt", "repository", "requiredCapabilities", "priority", "dependsOn", "dependencyTrigger", "dedupKey", "maxAttempts", "pushBranch", "timeLimitSeconds", "output", "callback", "localOnly", "modelTier"];
+        ["title", "prompt", "repository", "requiredCapabilities", "priority", "dependsOn", "dependsOnWorkflows", "dependencyTrigger", "dedupKey", "maxAttempts", "pushBranch", "timeLimitSeconds", "output", "callback", "localOnly", "modelTier"];
 
     public static DraftValidation Parse(JsonElement root)
     {
@@ -87,9 +87,19 @@ public static partial class JobDraftParser
             Error(field, "Must be a job ID.");
             return null;
         });
+        var dependsOnWorkflows = ParseArray(root, "dependsOnWorkflows", MaxDependencies, Error, (e, field) =>
+        {
+            if (e.ValueKind == JsonValueKind.String && Guid.TryParse(e.GetString(), out var id)) return (Guid?)id;
+            Error(field, "Must be a workflow run ID.");
+            return null;
+        });
+        if (dependsOn.Count + dependsOnWorkflows.Count > MaxDependencies)
+            Error("dependsOnWorkflows", $"At most {MaxDependencies} combined dependencies.");
         var trigger = ParseEnum<DependencyTrigger>(root, "dependencyTrigger", required: false, Error);
         if (trigger is not null && dependsOn.Count != 1)
             Error("dependsOn", "Choose exactly one source job for a follow-up.");
+        if (trigger is not null && dependsOnWorkflows.Count > 0)
+            Error("dependsOnWorkflows", "Follow-up triggers cannot wait on workflows.");
         var dedupKey = ParseText(root, "dedupKey", MaxDedupKey, required: false, Error);
 
         var maxAttempts = 3;
@@ -175,6 +185,7 @@ public static partial class JobDraftParser
         var callback = ParseCallback(root, Error, ref code);
 
         if (errors.Count > 0) return new DraftValidation(null, errors, code);
+        var distinctWorkflows = dependsOnWorkflows.Where(d => d.HasValue).Select(d => d!.Value).Distinct().ToArray();
         return new DraftValidation(new JobDraft
         {
             Title = title!,
@@ -183,6 +194,7 @@ public static partial class JobDraftParser
             RequiredCapabilities = capabilities.Select(c => c!).Distinct().ToArray(),
             Priority = priority,
             DependsOn = dependsOn.Select(d => d!.Value).Distinct().ToArray(),
+            DependsOnWorkflows = distinctWorkflows.Length == 0 ? null : distinctWorkflows,
             DependencyTrigger = trigger,
             DedupKey = dedupKey,
             MaxAttempts = maxAttempts,

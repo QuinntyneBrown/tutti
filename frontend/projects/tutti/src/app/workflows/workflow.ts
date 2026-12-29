@@ -230,7 +230,11 @@ export interface WorkflowTaskBatch {
     task?: string;
   }[];
 }
+import type { ChainLink } from '../core/runs-after';
 export interface WorkflowRun {
+  runsAfter?: ChainLink[];
+  waitingOnIt?: ChainLink[];
+  waitReason?: string;
   /** The saved workflow that the run was started from (L2-294). */
   templateId?: string;
   hasPendingWork?: boolean;

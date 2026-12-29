@@ -139,6 +139,9 @@
   border: 1px dashed var(--color-border-strong);
   border-radius: var(--radius-lg);
 }
+.workflow__chain {
+  overflow-wrap: anywhere;
+}
 .workflow__before {
   display: block;
   margin-bottom: var(--space-4);

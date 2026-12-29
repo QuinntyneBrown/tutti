@@ -1,4 +1,4 @@
-// Traces to: L2-293
+// Traces to: L2-293, L2-325
 import { TestBed } from '@angular/core/testing';
 import { RunStatus } from './run-status';
 
@@ -12,7 +12,7 @@ async function render(status: string) {
 describe('RunStatus', () => {
   it('says each status in words with its own icon', async () => {
     const icons = new Set<string>();
-    const all = ['Queued', 'Running', 'Paused', 'Needs review', 'Succeeded', 'Completed with gaps', 'Failed', 'Cancelled'];
+    const all = ['Blocked', 'Queued', 'Running', 'Paused', 'Needs review', 'Succeeded', 'Completed with gaps', 'Failed', 'Cancelled'];
     for (const status of all) {
       const host = await render(status);
       expect(host.textContent?.trim()).toBe(status);

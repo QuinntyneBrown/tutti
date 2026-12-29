@@ -1,0 +1,93 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Chain jobs and workflows
+
+class JobDraft {
+  +IReadOnlyList<Guid> DependsOn
+  +IReadOnlyList<Guid>? DependsOnWorkflows
+  +DependencyTrigger? DependencyTrigger
+  +bool LocalOnly
+}
+
+class JobState {
+  +Guid JobId
+  +JobStatus Status
+  +bool WorkflowDependenciesMet
+  +IReadOnlyList<WorkflowDependencyResult>? WorkflowResults
+  +string? Reason
+}
+
+class WorkflowDependencyResult {
+  +Guid RunId
+  +string Title
+  +string Status
+  +IReadOnlyList<Guid> TerminalJobIds
+}
+
+class JobWorkflowDependenciesMet {
+  +Guid JobId
+  +IReadOnlyList<WorkflowDependencyResult> Workflows
+}
+
+class WorkflowRequest {
+  +Guid Id
+  +WorkflowDefinition Definition
+  +Guid[]? DependsOn
+  +Guid[]? DependsOnWorkflows
+}
+
+class WorkflowRun {
+  +Guid Id
+  +Guid[]? DependsOn
+  +Guid[]? DependsOnWorkflows
+  +string? WaitState
+  +string? WaitReason
+  +bool HasPendingWork
+  +string Status
+}
+
+class WorkflowChaining {
+  +ValidateJobWaits(draft, client): SubmitResult?
+  +ValidateWorkflowWaits(request): void
+  +OutcomeOf(runId): WaitOutcome
+  +Evaluate(member, now): bool
+  +WaitingOnJob(jobId): DependentSummary
+  +WaitingOnWorkflow(runId): DependentSummary
+}
+
+class JobReducer <<static>> {
+  +Reduce(events, dependencies): JobState?
+  +Apply(state, event): JobState?
+}
+
+class "workflow_job_waits" as jw <<table>> {
+  job_id
+  workflow_run_id
+}
+
+class "workflow_run_waits" as rw <<table>> {
+  run_id
+  target_kind
+  target_id
+}
+
+JobState *-- JobDraft
+JobState "0..1" o-- "*" WorkflowDependencyResult
+JobWorkflowDependenciesMet o-- "*" WorkflowDependencyResult
+WorkflowChaining ..> WorkflowRun : evaluates tree
+WorkflowChaining ..> JobWorkflowDependenciesMet : emits once
+WorkflowChaining --> jw : reads / deletes
+WorkflowChaining --> rw : reads / updates
+JobReducer ..> JobState : derives Blocked/Queued/Cancelled
+JobReducer ..> JobWorkflowDependenciesMet : applies idempotently
+WorkflowRequest ..> WorkflowRun : starts
+@enduml

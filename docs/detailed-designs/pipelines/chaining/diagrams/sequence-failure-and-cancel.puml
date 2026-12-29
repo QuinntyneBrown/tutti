@@ -1,0 +1,58 @@
+@startuml
+title UML sequence behaviour — Failure propagation and cancellation across chains (L2-325)
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam rectangle {
+  BorderColor #344054
+  FontColor #101828
+}
+skinparam package {
+  BorderColor #667085
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+
+actor "Factory owner" as owner
+box "Frontend — Tutti Angular UI" #E0F2FE
+  participant "JobDetail / WorkflowPage / CancelDialog" as ui
+end box
+box "Backend — Tutti.Node API" #D1FADF
+  participant "JobEndpoints / WorkflowEndpoints" as ep
+end box
+box "Backend — Tutti.Node Domain" #ECFDF3
+  participant "WorkflowService" as svc
+  participant "WorkflowChaining" as chain
+  participant "JobReducer" as reducer
+end box
+box "Backend — Tutti.Node Infrastructure" #FFF4E5
+  database "LedgerStore & WorkflowStore" as db
+end box
+
+alt Case A: Upstream workflow W1 fails after all branches settle (or owner cancels W1)
+  owner -> ui : Open Cancel workflow on W1
+  ui -> owner : Show dialog naming Blocked workflows (W2) and Blocked jobs (B) (L2-325 AC4)
+  owner -> ui : Confirm Cancel workflow
+  ui -> ep : POST /api/workflows/W1/stop
+  ep -> svc : StopRun(W1)
+  svc -> db : Cancel W1 active jobs, deferred cards, pauses, sub-runs, and loop
+  svc -> chain : Evaluate transitive dependents (fixed-point passes)
+  chain -> db : Cancel W2 (wait_state='Cancelled', wait_reason='dependency-failed: workflow:W1')
+  chain -> db : AppendBatch(JobCancelled for B, reason='dependency-failed: workflow:W1')
+  db -> reducer : ProjectAll(dependents of B) -> cancel transitive Job C (L2-325 AC5)
+  chain -> db : Next pass cancels transitive Workflow W3 waiting on B or W2
+  db --> ep : 204 No Content
+  ep --> ui : Refresh views via SSE
+else Case B: Owner cancels Blocked waiter W2 while upstream W1 still runs
+  owner -> ui : Confirm Cancel workflow on Blocked W2
+  ui -> ep : POST /api/workflows/W2/stop
+  ep -> svc : StopRun(W2)
+  svc -> db : Mark W2 wait_state='Cancelled' and cancel W2 deferred cards only
+  svc -> chain : Cancel downstream dependents of W2 only
+  note over db : Upstream W1 and upstream jobs continue running unaffected (L2-325 AC4)
+  db --> ep : 204 No Content
+  ep --> ui : Show W2 as Cancelled
+end
+@enduml

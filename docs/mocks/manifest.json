@@ -159,6 +159,7 @@
         "find-results",
         "find-none",
         "runs",
+        "blocked-runs",
         "filtered",
         "no-results",
         "paged",
@@ -190,7 +191,8 @@
         "L2-055",
         "L2-056",
         "L2-100",
-        "L2-269"
+        "L2-269",
+        "L2-325"
       ]
     },
     {
@@ -271,7 +273,11 @@
         "schedule-error",
         "schedule-busy",
         "maximized",
-        "maximized-running"
+        "maximized-running",
+        "runs-after",
+        "blocked",
+        "cancel-blocked",
+        "dependency-cancelled"
       ],
       "requirements": [
         "L2-090",
@@ -288,7 +294,8 @@
         "L2-100",
         "L2-292",
         "L2-309",
-        "L2-313"
+        "L2-313",
+        "L2-325"
       ],
       "not_applicable": {
         "empty": "A draft always has one job."
@@ -450,7 +457,9 @@
         "template-edit",
         "imported",
         "parameters-run",
-        "wizard"
+        "wizard",
+        "chaining",
+        "chaining-invalid"
       ],
       "requirements": [
         "L2-020",
@@ -459,7 +468,8 @@
         "L2-032",
         "L2-037",
         "L2-100",
-        "L2-312"
+        "L2-312",
+        "L2-325"
       ]
     },
     {
@@ -494,14 +504,16 @@
       "states": [
         "default",
         "busy",
-        "failed"
+        "failed",
+        "chaining-cascade"
       ],
       "not_applicable": {
         "invalid": "Confirmation only; there are no inputs."
       },
       "requirements": [
         "L2-027",
-        "L2-038"
+        "L2-038",
+        "L2-325"
       ]
     },
     {
@@ -647,7 +659,8 @@
         "artifacts-loading",
         "artifacts-error",
         "artifact-busy",
-        "artifact-error"
+        "artifact-error",
+        "waiting-on-workflow"
       ],
       "requirements": [
         "L2-038",
@@ -665,7 +678,8 @@
         "L2-074",
         "L2-096",
         "L2-097",
-        "L2-312"
+        "L2-312",
+        "L2-325"
       ]
     },
     {

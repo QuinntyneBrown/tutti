@@ -58,7 +58,7 @@
         <tutti-status-track
           class="job-detail__track"
           [status]="j.status"
-          [hasDependencies]="j.draft.dependsOn.length > 0"
+          [hasDependencies]="runsAfter().length > 0"
         />
 
         @if (failure() || waiting() || quiet() || (j.status === 'Cancelled' && j.reason) || sentAgain()) {
@@ -183,9 +183,9 @@
                     @for (d of runsAfter(); track d.id; let last = $last) {
                       <a
                         class="job-detail__link"
-                        [routerLink]="['/jobs', d.id]"
+                        [routerLink]="[d.kind === 'workflow' ? '/workflows' : '/jobs', d.id]"
                         queryParamsHandling="preserve"
-                        >{{ d.title }}</a
+                        >{{ d.kind === 'workflow' ? 'Workflow · ' : '' }}{{ d.title }}</a
                       >
                       @if (d.status) {
                         <span [class.facts__ok]="d.status === 'Succeeded'"> · {{ d.status }}</span>
@@ -201,9 +201,9 @@
                     @for (d of waitingOnIt(); track d.id; let last = $last) {
                       <a
                         class="job-detail__link"
-                        [routerLink]="['/jobs', d.id]"
+                        [routerLink]="[d.kind === 'workflow' ? '/workflows' : '/jobs', d.id]"
                         queryParamsHandling="preserve"
-                        >{{ d.title }}</a
+                        >{{ d.kind === 'workflow' ? 'Workflow · ' : '' }}{{ d.title }}</a
                       >
                       @if (!last) {
                         ,
@@ -350,7 +350,7 @@
     [jobId]="j.jobId"
     [jobTitle]="j.draft.title"
     [runningOn]="j.status === 'Running' ? computer(j.node) : null"
-    [waiting]="blockedOnIt()"
+    [waiting]="blockedOnIt()" [links]="job()?.waitingOnIt"
     [(open)]="confirmingCancel"
     (done)="detail.reload()"
   />

@@ -191,17 +191,17 @@ export class JobDetail implements OnDestroy {
     return null;
   });
   protected readonly runsAfter = computed(() =>
-    (this.job()?.draft.dependsOn ?? []).map((id) => {
+    this.job()?.runsAfter ?? (this.job()?.draft.dependsOn ?? []).map((id) => {
       const s = this.jobs.items().find((j) => j.jobId === id);
-      return { id, title: s?.title ?? `job ${id.slice(0, 8)}`, status: s?.status ?? null };
+      return { kind: 'job' as const, id, title: s?.title ?? `job ${id.slice(0, 8)}`, status: s?.status ?? null };
     }),
   );
   protected readonly waitingOnIt = computed(() => {
     const id = this.id();
-    return this.jobs
+    return this.job()?.waitingOnIt ?? this.jobs
       .items()
       .filter((j) => j.dependsOn?.includes(id))
-      .map((j) => ({ id: j.jobId, title: j.title }));
+      .map((j) => ({ kind: 'job' as const, id: j.jobId, title: j.title }));
   });
   /**
    * L2-069 AC7 (and L2-022 AC2): why no computer can take this queued job, as the node put it: the first sentence as the

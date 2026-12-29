@@ -152,6 +152,22 @@
     <div class="ds-example__canvas ds-example__canvas--stack"><div class="schedule-fields"><label class="switch"><input type="checkbox" role="switch" checked>Schedule for later</label><div class="schedule-fields__row"><label class="field"><span class="field__label">Start date</span><input class="input" type="date" value="2027-01-04"></label><label class="field"><span class="field__label">Start time</span><input class="input" type="time" value="09:00"></label><label class="field"><span class="field__label">Repeat</span><select class="select"><option>Once</option><option >Hourly</option><option selected>Weekly</option></select></label></div><p class="field__help">Weekly on Monday · America/Toronto</p></div></div>
     <p><a href="../../mocks/dialogs/new-job/schedule-hourly.html">Job</a> · <a href="../../mocks/pages/workflows/schedule-weekly.html">Workflow</a> · <a href="../../mocks/dialogs/schedules/confirm.html">Confirm stop</a></p>
     <p>In Schedules, keep the title and Stop action together. Wrap long names and place the next launch below the recurrence. Confirm within the row and keep the safe action first.</p></section>
+    <section class="ds-section" id="chaining">
+      <h2><a href="#chaining">Chaining jobs and workflows</a></h2>
+      <p>Reuse <strong>Runs after</strong> (<a href="../components/job-picker.html">Job picker</a>) in New job, Job editor and Workflow editor to wait on active jobs and active whole workflows across all four combinations (L2-325). Show a subtle <code>Workflow</code> or <code>Job</code> kind label on mixed options and chips, exclude failed, cancelled and out-of-scope local-only entries, lock <strong>This computer only</strong> on when a local-only prerequisite is picked, and show schedule conflicts inline when <strong>Schedule for later</strong> is attempted.</p>
+      <div class="ds-example"><div class="ds-example__canvas ds-example__canvas--stack">
+        <div class="field" style="width: 100%; max-width: 30rem;">
+          <label class="field__label" for="ds-chain-picker">Runs after<span class="field__optional">(optional)</span></label>
+          <div class="job-picker">
+            <span class="job-picker__chip"><svg class="icon job-picker__chip-icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg><span class="job-picker__chip-label">Staging release</span><span class="job-picker__kind">Workflow</span><button class="job-picker__remove" type="button" aria-label="Remove Staging release"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></span>
+            <input class="job-picker__field" id="ds-chain-picker" role="combobox" aria-autocomplete="list" aria-expanded="false" placeholder="Search jobs or workflows by title" aria-describedby="ds-chain-help">
+          </div>
+          <p class="field__help" id="ds-chain-help">The workflow stays blocked until these succeed. Not saved in templates.</p>
+        </div>
+      </div></div>
+      <p>Keep <strong>Runs after</strong> out of saved templates and exported files. On active or blocked detail pages, list both job and workflow links under <strong>Runs after</strong> and <strong>Waiting on it</strong>, display <code>Blocked</code> workflow runs with <a href="../components/run-status.html">Run status</a>, and name waiting jobs and workflows in cancel confirmation dialogs.</p>
+      <p><a href="../../mocks/dialogs/new-job/chaining.html">New job picker</a> · <a href="../../mocks/dialogs/new-job/chaining-invalid.html">Invalid choice</a> · <a href="../../mocks/pages/workflows/runs-after.html">Workflow draft</a> · <a href="../../mocks/pages/workflows/blocked.html">Blocked run</a> · <a href="../../mocks/pages/workflows/cancel-blocked.html">Cancel cascade</a></p>
+    </section>
     <section class="ds-section" id="agent-timeout">
       <h2><a href="#agent-timeout">Agent run timeout</a></h2>
       <p>Keep per-agent run timeouts off by default in Settings (L2-263). Show a <strong>Stop after a time limit</strong> setting row under Default model for each agent, named with its agent for assistive technology. Reveal <strong>Timeout (seconds)</strong> only when switched on, pre-filled with <code>1800</code> (30 minutes) and validated between 60 and 14,400 seconds on that agent's field alone.</p>

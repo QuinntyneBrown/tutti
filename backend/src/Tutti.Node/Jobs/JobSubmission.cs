@@ -14,7 +14,8 @@ public sealed record SubmitResult(Guid JobId, JobStatus Status, bool Deduplicate
 }
 
 /// <summary>Turns a validated draft into a durable <c>JobCreated</c> event (L2-020).</summary>
-public sealed class JobSubmission(LocalLedger ledger, LedgerStore store, IdempotencyKeys keys, Callbacks.CallbackSecrets callbacks)
+public sealed class JobSubmission(LocalLedger ledger, LedgerStore store, IdempotencyKeys keys, Callbacks.CallbackSecrets callbacks,
+    Workflows.WorkflowChaining chaining)
 {
     public const string UnknownDependency = "unknown-dependency";
     public const string DependencyCycle = "dependency-cycle";
@@ -56,11 +57,14 @@ public sealed class JobSubmission(LocalLedger ledger, LedgerStore store, Idempot
                 || (needed.Draft.LocalOnly && !draft.LocalOnly))
                 return SubmitResult.Refuse(UnknownDependency, $"There is no job {dependency}.");
 
+        if (chaining.ValidateJobWaits(draft, client) is { } refusedWorkflow)
+            return refusedWorkflow;
+
         // L2-021: an active job with the same identity is returned instead of a second run; a client's identity names it.
         if (store.FindActiveDuplicate(DedupIdentity.Of(draft, client?.Id)) is { } existing)
         {
-            // L2-032 AC4: the draft names that job, so waiting on it (directly or through others) would be a cycle.
-            if (Reaches(draft.DependsOn, existing.JobId))
+            // L2-032 AC4, L2-325 AC6: the draft names that job, so waiting on it (directly or through workflows/jobs) would be a cycle.
+            if (chaining.ReachesJob(draft.DependsOn, draft.DependsOnWorkflows, existing.JobId))
                 return SubmitResult.Refuse(DependencyCycle, $"Job {existing.JobId} would wait on itself.");
             return new SubmitResult(existing.JobId, existing.Status, Deduplicated: true);
         }
@@ -68,25 +72,29 @@ public sealed class JobSubmission(LocalLedger ledger, LedgerStore store, Idempot
         var id = Guid.NewGuid();
         // The secret is stored before the job exists, so the callback can be signed however soon the job ends.
         if (callback is not null) callbacks.Remember(id, callback.Secret);
-        var created = ledger.Record(new JobCreated
+        var createdEvent = new JobCreated
         {
             JobId = id, Draft = draft, RetryOf = retryOf, Client = client, IdempotencyKey = key, CallbackUrl = callback?.Url,
-        });
-        var status = store.GetJob(created.JobId)?.Status ?? (draft.DependsOn.Count > 0 ? JobStatus.Blocked : JobStatus.Queued);
-        return new SubmitResult(created.JobId, status, Deduplicated: false);
-    }
-
-    /// <summary>Whether <paramref name="target"/> is one of the jobs or among what they wait on, transitively.</summary>
-    private bool Reaches(IEnumerable<Guid> from, Guid target)
-    {
-        var seen = new HashSet<Guid>();
-        var work = new Stack<Guid>(from);
-        while (work.TryPop(out var id))
+        };
+        LedgerEvent created;
+        if (draft.DependsOnWorkflows is { Count: > 0 } wfIds)
         {
-            if (id == target) return true;
-            if (!seen.Add(id) || store.GetJob(id) is not { } job) continue;
-            foreach (var next in job.Draft.DependsOn) work.Push(next);
+            if (chaining.TryImmediateJobResults(wfIds) is { } immediate)
+            {
+                created = ledger.RecordBatch([createdEvent, new JobWorkflowDependenciesMet { JobId = id, Workflows = immediate }], null)[0];
+            }
+            else
+            {
+                created = ledger.RecordBatch([createdEvent], (conn, tx) => Workflows.WorkflowChaining.SaveJobWaits(conn, tx, id, wfIds))[0];
+                chaining.Wake();
+            }
         }
-        return false;
+        else
+        {
+            created = ledger.Record(createdEvent);
+        }
+        var status = store.GetJob(created.JobId)?.Status
+            ?? (draft.DependsOn.Count > 0 || draft.DependsOnWorkflows is { Count: > 0 } ? JobStatus.Blocked : JobStatus.Queued);
+        return new SubmitResult(created.JobId, status, Deduplicated: false);
     }
 }

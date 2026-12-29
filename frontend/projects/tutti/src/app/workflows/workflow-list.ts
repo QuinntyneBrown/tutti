@@ -27,7 +27,7 @@ export interface ScheduleRow extends Named {
 export const RUN_FILTERS = [
   { id: 'all', label: 'All' },
   { id: 'needs', label: 'Needs you' },
-  { id: 'running', label: 'Running', statuses: ['Running', 'Queued'] },
+  { id: 'running', label: 'Running', statuses: ['Running', 'Queued', 'Blocked'] },
   { id: 'succeeded', label: 'Succeeded', statuses: ['Succeeded', 'Completed with gaps'] },
   { id: 'failed', label: 'Failed', statuses: ['Failed'] },
   { id: 'cancelled', label: 'Cancelled', statuses: ['Cancelled'] },
@@ -51,6 +51,7 @@ export function workflowOf(run: WorkflowSummary): string {
 
 function why({ status, step, cause }: WorkflowSummary): string {
   if (!step) return '';
+  if (status === 'Blocked') return `Waiting for “${step}”` + (cause ? ` and ${cause}` : '');
   if (status === 'Paused') return `Waiting at “${step}”`;
   if (status === 'Needs review') return `Tasks to check from “${step}”`;
   return `Failed at “${step}”` + (cause && cause !== 'unknown' ? ' · ' + causeLabel(cause) : '');

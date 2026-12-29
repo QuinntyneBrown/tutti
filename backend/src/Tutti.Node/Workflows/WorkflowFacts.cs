@@ -9,7 +9,7 @@ namespace Tutti.Node.Workflows;
 /// What the lists say about each run besides its status (L2-294). It is worked out from the ledger as the list is read,
 /// so it is also there for runs from before.
 /// </summary>
-public sealed class WorkflowFacts(NodeDatabase database, WorkflowStore store, WorkflowTemplates templates, LedgerStore jobs, TimeProvider time)
+public sealed class WorkflowFacts(NodeDatabase database, WorkflowStore store, WorkflowTemplates templates, LedgerStore jobs, WorkflowChaining chaining, TimeProvider time)
 {
     public IReadOnlyList<WorkflowSummary> Recent()
     {
@@ -18,8 +18,10 @@ public sealed class WorkflowFacts(NodeDatabase database, WorkflowStore store, Wo
         return [.. runs.Select(run =>
         {
             var (ended, at, template, dismissed) = ends.GetValueOrDefault(run.Id);
-            var (step, cause, failed) = run.Status is "Failed" or "Paused" or "Needs review" && store.Get(run.Id) is { } full
-                ? Because(full, run.Status) ?? default : default;
+            var (step, cause, failed) = run.Status == "Blocked" && store.Get(run.Id) is { } blocked
+                ? (chaining.BlockedSummary(blocked) is var (s, c) ? (s, c, (DateTimeOffset?)null) : default)
+                : run.Status is "Failed" or "Paused" or "Needs review" && store.Get(run.Id) is { } full
+                    ? Because(full, run.Status) ?? default : default;
             return run with { Ended = ended, EndedAt = run.HasPendingWork ? null : at, Step = step, Cause = cause, TemplateId = template,
                 Dismissed = run.Status == "Failed" && dismissed is { } when && !(failed > when) };
         })];

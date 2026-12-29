@@ -15,6 +15,7 @@ export interface JobDraftDetail {
   priority: string;
   modelTier?: ModelTier | null;
   dependsOn: string[];
+  dependsOnWorkflows?: string[];
   dependencyTrigger?: 'success' | 'failure' | 'either';
   dedupKey?: string | null;
   maxAttempts: number;
@@ -41,7 +42,10 @@ export interface JobResult {
 }
 
 /** A job's state (L2-016), as GET /api/jobs/{id} returns it. Null fields are left out. */
+import type { ChainLink } from './runs-after';
 export interface JobDetail {
+  runsAfter?: ChainLink[];
+  waitingOnIt?: ChainLink[];
   jobId: string;
   draft: JobDraftDetail;
   status: JobStatus;
@@ -180,7 +184,7 @@ export class JobDetailStore {
         filter(
           (scopes) =>
             this.id() !== null &&
-            (scopes.has(`job:${this.id()}`) || (this.job()?.status === 'Queued' && (scopes.has('peers') || scopes.has('node')))),
+            (scopes.has(`job:${this.id()}`) || scopes.has('workflows') || (this.job()?.status === 'Queued' && (scopes.has('peers') || scopes.has('node')))),
         ),
       )
       .subscribe(() => this.reload());

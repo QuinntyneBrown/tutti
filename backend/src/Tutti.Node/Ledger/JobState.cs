@@ -89,6 +89,22 @@ public sealed record JobState
     /// <summary>What the agent of the current or last run reports: its session, activity and usage (L2-272).</summary>
     public Agents.AgentRun? Run { get; init; }
 
+    /// <summary>Whether every workflow prerequisite in <see cref="JobDraft.DependsOnWorkflows"/> has succeeded (L2-325).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool WorkflowDependenciesMet { get; init; }
+
+    /// <summary>Summaries of succeeded workflow prerequisites, carried by <see cref="JobWorkflowDependenciesMet"/> (L2-325).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<WorkflowDependencyResult>? WorkflowResults { get; init; }
+
+    /// <summary>Resolved prerequisites (<c>Runs after</c>), populated on the owner's <c>GET /api/jobs/{id}</c> response (L2-325).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<Workflows.ChainLink>? RunsAfter { get; init; }
+
+    /// <summary>Resolved waiting jobs and workflows (<c>Waiting on it</c>), populated on the owner's <c>GET /api/jobs/{id}</c> response (L2-325).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<Workflows.ChainLink>? WaitingOnIt { get; init; }
+
     /// <summary>Whether the job is still waiting for its next attempt.</summary>
     public bool WaitsUntil(DateTimeOffset now) => NotBefore is { } at && at > now;
 }
@@ -151,8 +167,12 @@ public sealed record DependencyOutcome(JobStatus Status, string? Reason, long Ti
     /// L2-032: Cancelled with <c>dependency-failed: &lt;id&gt;</c> when a dependency is Failed or Cancelled (the earliest
     /// such change), Queued when every dependency is Succeeded (at the latest success), otherwise still undecided.
     /// </summary>
-    public static DependencyOutcome? Of(JobDraft draft, Func<Guid, JobState?> lookup)
+    public static DependencyOutcome? Of(JobDraft draft, Func<Guid, JobState?> lookup) =>
+        Of(new JobState { Draft = draft }, lookup);
+
+    public static DependencyOutcome? Of(JobState job, Func<Guid, JobState?> lookup)
     {
+        var draft = job.Draft;
         if (draft.DependencyTrigger is { } trigger)
         {
             var id = draft.DependsOn.Single();
@@ -171,8 +191,11 @@ public sealed record DependencyOutcome(JobStatus Status, string? Reason, long Ti
         var failed = states.Where(d => d.State?.Status is JobStatus.Failed or JobStatus.Cancelled)
             .OrderBy(d => d.State!.UpdatedTimestamp).ThenBy(d => d.Id).FirstOrDefault();
         if (failed.State is not null) return new(JobStatus.Cancelled, $"dependency-failed: {failed.Id}", failed.State.UpdatedTimestamp);
+        if (draft.DependsOnWorkflows is { Count: > 0 } && !job.WorkflowDependenciesMet) return null;
         if (states.Count > 0 && states.All(d => d.State?.Status == JobStatus.Succeeded))
-            return new(JobStatus.Queued, null, states.Max(d => d.State!.UpdatedTimestamp));
+            return new(JobStatus.Queued, null, Math.Max(job.UpdatedTimestamp, states.Max(d => d.State!.UpdatedTimestamp)));
+        if (states.Count == 0 && draft.DependsOnWorkflows is { Count: > 0 } && job.WorkflowDependenciesMet)
+            return new(JobStatus.Queued, null, job.UpdatedTimestamp);
         return null;
     }
 }
@@ -220,7 +243,7 @@ public static class JobReducer
             {
                 JobId = created.JobId,
                 Draft = created.Draft,
-                Status = created.Draft.DependsOn.Count > 0 ? JobStatus.Blocked : JobStatus.Queued,
+                Status = created.Draft.DependsOn.Count > 0 || created.Draft.DependsOnWorkflows is { Count: > 0 } ? JobStatus.Blocked : JobStatus.Queued,
                 CreatedBy = created.Origin,
                 Client = created.Client,
                 RetryOf = created.RetryOf,
@@ -266,6 +289,15 @@ public static class JobReducer
         var at = HybridTimestamp.ToDateTime(e.Timestamp);
         var next = e switch
         {
+            JobWorkflowDependenciesMet met when state.Status == JobStatus.Blocked && !state.WorkflowDependenciesMet
+                && met.Origin == state.CreatedBy && state.Draft.DependsOnWorkflows is { Count: > 0 } expected
+                && met.Workflows.Select(w => w.RunId).SequenceEqual(expected)
+                && met.Workflows.All(w => w.Status is "Succeeded" or Workflows.WorkflowStore.WithGaps) => state with
+            {
+                WorkflowDependenciesMet = true,
+                WorkflowResults = met.Workflows,
+                Status = state.Draft.DependsOn.Count == 0 ? JobStatus.Queued : JobStatus.Blocked,
+            },
             JobClaimed c when state.Status == JobStatus.Queued =>
                 state with { Status = JobStatus.Running, Node = c.Node, StartedAt = null, LastHeartbeatAt = at, NotBefore = null, OnHold = false, Run = null },
             JobStarted s when IsRunOf(state, s.Node) => state with { StartedAt = at, LastHeartbeatAt = at },

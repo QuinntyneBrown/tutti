@@ -39,6 +39,7 @@ export interface JobSummary {
   startedAt?: string | null;
   completedAt?: string | null;
   dependsOn: string[];
+  dependsOnWorkflows?: string[];
   /** For a queued job no online computer can run, what the closest one lacks (L2-022 AC2). */
   missingCapabilities?: string[] | null;
   /** Why no computer has taken this queued job (L2-069). */

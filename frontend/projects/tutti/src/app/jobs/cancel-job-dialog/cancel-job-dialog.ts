@@ -1,3 +1,4 @@
+import type { ChainLink } from '../../core/runs-after';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, input, model, output, signal } from '@angular/core';
 import { Button, Dialog, DialogFooter, DialogText, InlineMessage } from '@tutti/components';
@@ -18,6 +19,9 @@ import { Button, Dialog, DialogFooter, DialogText, InlineMessage } from '@tutti/
 export class CancelJobDialog {
   private readonly http = inject(HttpClient);
 
+  readonly workflow = input(false);
+  readonly blocked = input(false);
+  readonly links = input<readonly ChainLink[]>();
   readonly open = model(false);
   readonly jobId = input.required<string>();
   readonly jobTitle = input.required<string>();
@@ -31,7 +35,14 @@ export class CancelJobDialog {
   protected readonly busy = signal(false);
   protected readonly failed = signal(false);
   protected readonly cascade = computed(() => {
-    const titles = this.waiting();
+    const blocked = this.links()?.filter(link => link.status === 'Blocked');
+    if (blocked?.some(link => link.kind === 'workflow')) {
+      return {
+        lead: 'Cancelling this will also cancel ',
+        titles: blocked.map(link => (link.kind === 'workflow' ? 'Workflow · ' : 'Job · ') + link.title),
+      };
+    }
+    const titles = blocked?.map(link => link.title) ?? this.waiting();
     if (!titles.length) return null;
     const lead = titles.length === 1 ? '1 job waits on this one' : `${titles.length} jobs wait on this one`;
     return { lead: `${lead} and will be cancelled too: `, titles };
@@ -45,7 +56,7 @@ export class CancelJobDialog {
     if (this.busy()) return;
     this.busy.set(true);
     this.failed.set(false);
-    this.http.post(`/api/jobs/${this.jobId()}/cancel`, null).subscribe({
+    this.http.post(this.workflow() ? `/api/workflows/${this.jobId()}/stop` : `/api/jobs/${this.jobId()}/cancel`, null).subscribe({
       next: () => this.finish(),
       error: (error: HttpErrorResponse) => {
         if (error.status === 409) {

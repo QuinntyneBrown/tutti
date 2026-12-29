@@ -1,0 +1,62 @@
+@startuml
+title UML sequence behaviour — Workflow waiting on a job and a whole workflow (L2-325)
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam rectangle {
+  BorderColor #344054
+  FontColor #101828
+}
+skinparam package {
+  BorderColor #667085
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+
+actor "Factory owner" as owner
+box "Frontend — Tutti Angular UI" #E0F2FE
+  participant "WorkflowPage / JobPicker" as ui
+end box
+box "Backend — Tutti.Node API" #D1FADF
+  participant "WorkflowEndpoints" as ep
+end box
+box "Backend — Tutti.Node Domain" #ECFDF3
+  participant "WorkflowService" as svc
+  participant "WorkflowChaining" as chain
+  participant "WorkflowProgress" as prog
+end box
+box "Backend — Tutti.Node Infrastructure" #FFF4E5
+  database "LedgerStore & WorkflowStore" as db
+end box
+
+owner -> ui : Pick job A and whole workflow W1 in Runs after, click Run workflow
+ui -> ep : POST /api/workflows { id: W2, definition, dependsOn: [A], dependsOnWorkflows: [W1] }
+ep -> svc : Start(request)
+svc -> svc : Plan definition and check idempotent replay (L2-325 AC6)
+svc -> chain : ValidateWorkflowWaits (existence, top-level, status, scope, cycles)
+alt Invalid choice (unknown, nested, failed/cancelled, local-only, or cycle)
+  chain --> svc : Throw WorkflowException (400)
+  svc --> ep : 400 ProblemDetails
+  ep --> ui : Show inline error under Runs after
+else Valid prerequisites with pending work
+  svc -> prog : Initial(W2) -> all jobs, pauses, sub-runs Deferred/Blocked
+  svc -> db : Save workflow_runs (wait_state='Waiting', watched=1) + workflow_run_waits
+  note over db : Zero JobCreated events, zero pause emails, zero sub-runs emitted (L2-325 AC2)
+  db --> svc : WorkflowRun (Status = "Blocked")
+  svc --> ep : 202 Accepted { id: W2, status: "Blocked" }
+  ep --> ui : Open /workflows/W2 in Blocked state
+end
+
+note over db, chain : Job A succeeds, then every branch, pause, review, and nested run of W1 finishes.
+
+db -> svc : Wake Tick() on JobChanged
+svc -> chain : Evaluate(member, now)
+chain -> db : Check A (Succeeded) and W1 (!HasPendingWork && Succeeded)
+chain -> prog : Advance(W2) -> create initial JobCreated events, open root pauses/sub-runs
+chain -> db : AppendBatch(events) + UPDATE workflow_runs SET wait_state='Released'
+note over db : Atomic commit prevents duplicate release across ticks or restarts (L2-325 AC3)
+db --> chain : Committed
+chain --> svc : W2 released; repeat pass for any transitive waiter W3
+@enduml

@@ -1,0 +1,30 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Chain jobs and workflows
+
+Container_Boundary(api, "Tutti.Node service") {
+  Component(jobEp, "JobEndpoints", "Minimal API", "POST /api/jobs, GET /api/jobs/{id}, POST /api/jobs/{id}/cancel")
+  Component(wfEp, "WorkflowEndpoints", "Minimal API", "POST /api/workflows, GET /api/workflows/{id}, POST /api/workflows/{id}/stop")
+  Component(sub, "JobSubmission", "Domain service", "Validates dependsOn and dependsOnWorkflows, checks cycles and scope")
+  Component(wfSvc, "WorkflowService", "Domain service", "Starts chained workflows, runs Tick and StopRun under _gate")
+  Component(chain, "WorkflowChaining", "Domain service", "Evaluates whole-workflow completion, releases once, cascades failures")
+  Component(prog, "WorkflowProgress", "Domain logic", "Keeps waiting cards deferred and releases initial steps atomically")
+  Component(reducer, "JobReducer & DependencyOutcome", "Pure reducer", "Holds jobs Blocked until job and workflow prerequisites succeed")
+  Component(ledger, "LedgerStore", "SQLite store", "Commits events and wait rows atomically; signals JobChanged")
+  Component(wfStore, "WorkflowStore", "SQLite store", "Reads workflow trees, HasPendingWork, and wait tables")
+  Component(worker, "JobWorker", "Background worker", "Claims Queued jobs and formats job and workflow preamble context")
+}
+
+Rel(jobEp, sub, "Submits validated JobDraft")
+Rel(wfEp, wfSvc, "Starts or stops WorkflowRun")
+Rel(sub, wfStore, "Checks workflow prerequisites and reachability")
+Rel(sub, ledger, "Commits JobCreated and workflow_job_waits")
+Rel(wfSvc, chain, "Validates waits and evaluates transitions")
+Rel(wfSvc, prog, "Builds initial deferred run and advances on release")
+Rel(chain, wfStore, "Reads whole-workflow trees and wait tables")
+Rel(chain, ledger, "Records JobWorkflowDependenciesMet, JobCancelled, or released run")
+Rel(ledger, reducer, "Projects job state and job_dependencies")
+Rel(ledger, wfSvc, "Wakes scheduler on JobChanged")
+Rel(worker, ledger, "Claims Queued jobs and reads WorkflowResults")
+@enduml

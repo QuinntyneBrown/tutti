@@ -429,6 +429,26 @@ public sealed class NodeDatabase(IAppDataPaths paths) : IDisposable
         );
         """,
         "CREATE TABLE IF NOT EXISTS artifact_library (version TEXT PRIMARY KEY, id TEXT NOT NULL, metadata TEXT NOT NULL); CREATE INDEX IF NOT EXISTS ix_library_id ON artifact_library(id);",
+        // L2-325: chain jobs and whole workflows across all four combinations.
+        """
+        ALTER TABLE workflow_runs ADD COLUMN wait_state TEXT;
+        ALTER TABLE workflow_runs ADD COLUMN wait_reason TEXT;
+        ALTER TABLE workflow_runs ADD COLUMN depends_on TEXT;
+        ALTER TABLE workflow_runs ADD COLUMN depends_on_workflows TEXT;
+        CREATE TABLE workflow_job_waits (
+            job_id          TEXT NOT NULL,
+            workflow_run_id TEXT NOT NULL,
+            PRIMARY KEY (job_id, workflow_run_id)
+        );
+        CREATE INDEX ix_workflow_job_waits_run ON workflow_job_waits (workflow_run_id);
+        CREATE TABLE workflow_run_waits (
+            run_id      TEXT NOT NULL,
+            target_kind TEXT NOT NULL,
+            target_id   TEXT NOT NULL,
+            PRIMARY KEY (run_id, target_kind, target_id)
+        );
+        CREATE INDEX ix_workflow_run_waits_target ON workflow_run_waits (target_kind, target_id);
+        """,
     ];
 
     public SqliteConnection Open()

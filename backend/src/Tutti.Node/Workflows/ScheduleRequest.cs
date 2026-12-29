@@ -5,7 +5,7 @@ namespace Tutti.Node.Workflows;
 
 public sealed record ScheduleRequest(string StartAt, int? EverySeconds = null, string? WeeklyZone = null,
     JsonElement? Job = null, WorkflowDefinition? Definition = null, WorkflowParameterValue[]? Values = null, Guid? TemplateId = null,
-    JobTemplateDefinition? JobTemplate = null)
+    JobTemplateDefinition? JobTemplate = null, Guid[]? DependsOn = null, Guid[]? DependsOnWorkflows = null)
 {
     public DateTimeOffset Start()
     {
@@ -21,7 +21,7 @@ public sealed record ScheduleRequest(string StartAt, int? EverySeconds = null, s
         var parsed = JobDraftParser.Parse(Job!.Value);
         if (parsed.Draft is not { } draft)
             throw new WorkflowException(parsed.Errors.First().Value[0]);
-        if (parsed.Callback is not null || draft.DependsOn.Count != 0 || draft.DedupKey is not null)
+        if (parsed.Callback is not null || draft.DependsOn.Count != 0 || draft.DependsOnWorkflows is { Count: > 0 } || draft.DedupKey is not null)
             throw new WorkflowException("Schedule a standalone job without dependencies, callbacks or a deduplication key.");
         if (draft.RequiredCapabilities.Any(c => c.StartsWith(Settings.JobAccess.SignIn, StringComparison.Ordinal)))
             throw new WorkflowException("Only a step of a saved workflow can use a sign-in.");
@@ -40,6 +40,8 @@ public sealed record ScheduleRequest(string StartAt, int? EverySeconds = null, s
 
     public string Validate()
     {
+        if (DependsOn is { Length: > 0 } || DependsOnWorkflows is { Length: > 0 })
+            throw new WorkflowException("Remove Runs after dependencies before scheduling.");
         if (EverySeconds is < 60 or > 31_536_000 || EverySeconds != null && WeeklyZone != null)
             throw new WorkflowException("Choose a weekly repeat or an interval from 60 to 31536000 seconds.");
         if (WeeklyZone != null && !TimeZoneInfo.TryFindSystemTimeZoneById(WeeklyZone, out _))

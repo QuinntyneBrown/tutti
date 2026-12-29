@@ -1,0 +1,15 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System Context — Chain jobs and workflows
+
+Person(owner, "Factory owner", "Creates and monitors chained jobs and workflows across the factory")
+System(origin, "Tutti node (origin)", "Hosts the web UI, local workflow engine, and replicated job ledger")
+System(peers, "Tutti peer nodes", "Replicate job events over UDP multicast and execute released jobs")
+System_Ext(agent, "Local coding agent CLI", "Executes claimed jobs with dependency context in isolated workspaces")
+
+Rel(owner, origin, "Creates, inspects, and cancels chained jobs and workflows", "HTTPS")
+Rel(origin, peers, "Replicates job creation, release, and cancellation events", "Encrypted UDP mesh")
+Rel(origin, agent, "Runs released jobs on local slots", "CLI process")
+Rel(peers, agent, "Runs released factory jobs on peer slots", "CLI process")
+@enduml

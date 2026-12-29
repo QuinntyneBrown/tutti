@@ -164,8 +164,8 @@
       </tutti-form-field>
 
       @if (!source()) {
-        <tutti-form-field label="Runs after" optional help="The job stays blocked until these succeed." [error]="errors().deps ?? ''">
-          <tutti-job-picker placeholder="Search jobs by title" [options]="jobOptions()" [disabled]="busy()" [value]="v().dependsOn" (valueChange)="set('dependsOn', [...$event])" />
+        <tutti-form-field label="Runs after" optional help="The job stays blocked until these succeed." [error]="errors().deps || waits.error()">
+          <tutti-job-picker placeholder="Search jobs or workflows by title or ID" [options]="waits.options()" (focusin)="waits.refresh()" [disabled]="busy()" [value]="v().dependsOn" (valueChange)="set('dependsOn', [...$event])" />
         </tutti-form-field>
       }
       <tutti-form-row alignEnd>

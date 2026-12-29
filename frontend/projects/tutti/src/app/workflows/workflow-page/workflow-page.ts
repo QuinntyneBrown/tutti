@@ -1,3 +1,6 @@
+import { JobPicker, RunStatus } from '@tutti/components';
+import { runsAfter, prerequisites, dependencyError } from '../../core/runs-after';
+import { CancelJobDialog } from '../../jobs/cancel-job-dialog/cancel-job-dialog';
 import { GitHubRepositories } from '../../core/github-repositories';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import {
@@ -126,6 +129,9 @@ type Submission = {
   selector: 'app-workflow-page',
   providers: [WorkflowFiles],
   imports: [
+    JobPicker,
+    RunStatus,
+    CancelJobDialog,
     Button,
     Checkbox,
     Switch,
@@ -425,6 +431,7 @@ export class WorkflowPage {
   private origin?: string;
 
   private openDefinition(definition: WorkflowDefinition): void {
+    this.selectedWaits.set([]);
     this.localOnly.set(!!definition.localOnly);
     this.requiredAgent.set(definition.requiredAgent);
     this.modelTier.set(isModelTier(definition.modelTier) ? definition.modelTier : undefined);
@@ -510,6 +517,15 @@ export class WorkflowPage {
   }
 
   protected readonly localOnly = signal(false);
+  protected readonly selectedWaits = signal<readonly string[]>([]);
+  protected readonly waits = runsAfter(this.selectedWaits, this.localOnly);
+  protected readonly confirming = signal(false);
+
+  protected pickWaits(ids: readonly string[]): void {
+    this.changed();
+    this.selectedWaits.set(ids);
+    this.waits.error.set('');
+  }
   protected readonly requiredAgent = signal<'codex' | undefined>(undefined);
   protected readonly modelTier = signal<ModelTier | undefined>(undefined);
   protected readonly tierOptions = MODEL_TIER_OPTIONS;
@@ -1164,6 +1180,7 @@ export class WorkflowPage {
           id: original?.id ?? crypto.randomUUID(),
           definition,
           ...(launch && { values: launch.values }),
+          ...(action === 'run' && prerequisites(this.selectedWaits())),
           ...(action === 'run' && this.origin && { templateId: this.origin }),
           ...(action !== 'run' && { revision: original?.revision ?? 0 }),
         };
@@ -1197,6 +1214,11 @@ export class WorkflowPage {
         replaceUrl: true,
       });
     } catch (err) {
+      if (err instanceof HttpErrorResponse && dependencyError(err)) {
+        this.prompting.set(false);
+        this.waits.error.set(dependencyError(err));
+        return;
+      }
       const message = err instanceof HttpErrorResponse ? err.error?.title : undefined;
       this.problem.set({
         message:

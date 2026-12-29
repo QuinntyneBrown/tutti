@@ -24,7 +24,7 @@
 }
 
 :host(.job-picker--invalid) {
-  border-color: var(--color-danger-fg);
+  border-color: var(--color-danger-border);
 }
 
 :host(.job-picker--disabled) {
@@ -44,10 +44,27 @@
   color: var(--color-fg-default);
 }
 
+.job-picker__chip-icon,
+.job-picker__option-icon {
+  flex: none;
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  color: var(--color-fg-muted);
+}
+
 .job-picker__chip-label {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.job-picker__kind {
+  flex: none;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-bg-canvas);
+  color: var(--color-fg-subtle);
+  font: var(--text-caption);
 }
 
 .job-picker__remove {

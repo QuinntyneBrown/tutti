@@ -1,0 +1,18 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Containers — Chain jobs and workflows
+
+Person(owner, "Factory owner", "Configures Runs after and monitors Blocked or active work")
+System_Boundary(node, "Tutti node (origin)") {
+  Container(ui, "Tutti Angular UI", "Angular, @tutti/components", "New job, Job editor, Workflow editor, Job detail, Workflows page, Cancel dialogs")
+  Container(api, "Tutti.Node service", "ASP.NET Core / .NET", "JobSubmission, LedgerStore, WorkflowService, WorkflowChaining, JobWorker")
+  ContainerDb(db, "Node SQLite database", "SQLite (WAL)", "ledger_events, jobs, job_dependencies, workflow_runs, workflow_job_waits, workflow_run_waits")
+}
+Container(peer, "Peer Tutti.Node", ".NET", "Applies replicated job events via JobReducer; never claims Blocked jobs")
+
+Rel(owner, ui, "Uses", "HTTPS")
+Rel(ui, api, "Submits, queries, cancels, and subscribes to SSE", "JSON / SSE over HTTPS")
+Rel(api, db, "Commits ledger events and wait rows atomically", "SQLite transaction")
+Rel(api, peer, "Replicates JobCreated, JobWorkflowDependenciesMet, JobCancelled", "Encrypted UDP mesh")
+@enduml

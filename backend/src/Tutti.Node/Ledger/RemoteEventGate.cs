@@ -32,8 +32,10 @@ public sealed class RemoteEventGate(LedgerStore store, MeshMetrics metrics, ILog
             // A shared job's agent sees dependency summaries. A peer cannot use a known
             // local ID to copy a private result into a factory job.
             if (created.Draft.DependsOn?.Any(store.IsLocalOnly) == true) return "dependsOn: local only";
+            if (created.Client is not null && created.Draft.DependsOnWorkflows is { Count: > 0 }) return "dependsOnWorkflows: owner only";
             if (CheckClient(created.Client) is { } client) return client;
         }
+        if (e is JobWorkflowDependenciesMet met && CheckWorkflowResults(met.Workflows, requireAny: true) is { } wfProblem) return wfProblem;
         if (e is JobCompleted { Artifacts: { } files } && !ArtifactInfo.IsValidIndex(files)) return "artifacts: invalid index";
         if (e is JobHeartbeat { Run.IsValid: false } or JobCompleted { Run.IsValid: false } or JobRequeued { Run.IsValid: false }
             or JobSnapshot { State.Run.IsValid: false }) return "run: invalid";
@@ -46,9 +48,22 @@ public sealed class RemoteEventGate(LedgerStore store, MeshMetrics metrics, ILog
             if (snapshot.State.Draft.DependsOn?.Any(store.IsLocalOnly) == true) return "state: local dependency";
             if (CheckClient(snapshot.State.Client) is { } client) return $"state: {client}";
             if (snapshot.State.Result?.Artifacts is { } index && !ArtifactInfo.IsValidIndex(index)) return "state: invalid artifact index";
+            if (snapshot.State.WorkflowResults is { } wr && CheckWorkflowResults(wr, requireAny: false) is { } wrProblem) return $"state: {wrProblem}";
             if (snapshot.Covers is null || snapshot.Covers.Count > MaxCoveredRanges) return $"covers: at most {MaxCoveredRanges} ranges";
             if (snapshot.Covers.Any(r => r is null || r.Origin == Guid.Empty || r.From < 1 || r.To < r.From)) return "covers: invalid range";
         }
+        return null;
+    }
+
+    private static string? CheckWorkflowResults(IReadOnlyList<WorkflowDependencyResult>? workflows, bool requireAny)
+    {
+        if (workflows is null || (requireAny && workflows.Count == 0) || workflows.Count > JobDraftParser.MaxDependencies)
+            return "workflows: invalid count";
+        foreach (var w in workflows)
+            if (w is null || w.RunId == Guid.Empty || string.IsNullOrWhiteSpace(w.Title) || w.Title.Length > JobDraftParser.MaxTitle
+                || string.IsNullOrWhiteSpace(w.Status) || w.Status.Length > 64 || w.TerminalJobIds is null
+                || w.TerminalJobIds.Count > JobDraftParser.MaxDependencies || w.TerminalJobIds.Contains(Guid.Empty))
+                return "workflows: invalid entry";
         return null;
     }
 

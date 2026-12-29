@@ -1,0 +1,60 @@
+@startuml
+title UML sequence behaviour — Job waiting on a whole workflow (L2-325)
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam rectangle {
+  BorderColor #344054
+  FontColor #101828
+}
+skinparam package {
+  BorderColor #667085
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+
+actor "Factory owner" as owner
+box "Frontend — Tutti Angular UI" #E0F2FE
+  participant "NewJobDialog / JobPicker" as ui
+end box
+box "Backend — Tutti.Node API" #D1FADF
+  participant "JobEndpoints" as ep
+end box
+box "Backend — Tutti.Node Domain" #ECFDF3
+  participant "JobSubmission" as sub
+  participant "WorkflowChaining" as chain
+  participant "JobReducer" as reducer
+  participant "JobWorker" as worker
+end box
+box "Backend — Tutti.Node Infrastructure" #FFF4E5
+  database "LedgerStore & WorkflowStore" as db
+end box
+
+owner -> ui : Pick active workflow W1 (and optional job A) in Runs after
+ui -> ep : POST /api/jobs { dependsOn, dependsOnWorkflows: [W1] }
+ep -> ep : Authenticate owner, parse JobDraft (L2-325 AC6)
+ep -> sub : Submit(draft)
+sub -> chain : ValidateJobWaits (existence, top-level, status, scope, cycles)
+chain --> sub : Valid
+sub -> db : AppendBatch(JobCreated) + INSERT workflow_job_waits
+db -> reducer : Reduce(JobCreated) -> Status = Blocked (L2-325 AC1)
+db --> sub : JobState (Blocked)
+sub --> ep : SubmitResult (Blocked)
+ep --> ui : 202 Accepted { jobId, status: "Blocked" }
+ui --> owner : Show Blocked job and Runs after workflow link
+
+note over db, worker : Branch 1 of W1 finishes while Branch 2 or pause stays pending.\nHasPendingWork is true; Job B stays Blocked on origin and peers (L2-325 AC2).
+
+db -> chain : Wake on last job of W1 completing
+chain -> db : Load W1 tree (HasPendingWork == false, Status == Succeeded)
+chain -> db : AppendBatch(JobWorkflowDependenciesMet) + DELETE workflow_job_waits
+db -> reducer : Reduce(JobWorkflowDependenciesMet) -> WorkflowDependenciesMet = true
+alt No pending job dependencies in dependsOn
+  reducer --> db : Status = Queued (released once, L2-325 AC3)
+  db -> worker : JobChanged(Queued) -> claim & run with workflow preamble context
+else A job in dependsOn is still active
+  reducer --> db : Remain Blocked until job dependency succeeds
+end
+@enduml

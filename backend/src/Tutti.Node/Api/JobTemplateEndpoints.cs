@@ -31,8 +31,20 @@ public static class JobTemplateEndpoints
         owner.MapPost("/templated", Read<TemplatedJobRequest>((HttpContext context, TemplatedJobRequest request) =>
         {
             if (request.Definition is null) throw new WorkflowException("The job template definition is missing.");
+            var rawDeps = (request.DependsOn?.Length ?? 0) + (request.DependsOnWorkflows?.Length ?? 0);
+            if (rawDeps > JobDraftParser.MaxDependencies)
+                return JobEndpoints.Invalid(new Dictionary<string, string[]>
+                {
+                    ["dependsOn"] = [$"Choose at most {JobDraftParser.MaxDependencies} prerequisites."],
+                }, WorkflowChaining.InvalidDependency);
+            var depJobs = (request.DependsOn ?? []).Distinct().ToArray();
+            var depWorkflows = (request.DependsOnWorkflows ?? []).Distinct().ToArray();
             var services = context.RequestServices;
-            var draft = request.Definition.Resolve(request.Values);
+            var draft = request.Definition.Resolve(request.Values) with
+            {
+                DependsOn = depJobs,
+                DependsOnWorkflows = depWorkflows.Length == 0 ? null : depWorkflows,
+            };
             var result = services.GetRequiredService<JobSubmission>().Submit(draft);
             if (result.Refused)
                 return JobEndpoints.Invalid(new Dictionary<string, string[]> { ["dependsOn"] = [result.Message!] }, result.Code);

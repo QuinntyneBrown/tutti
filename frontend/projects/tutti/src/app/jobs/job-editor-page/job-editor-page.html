@@ -235,7 +235,7 @@
 
             <tutti-switch
               label="This computer only"
-              [disabled]="busy()"
+              [disabled]="busy() || waits.locked()"
               [checked]="localOnly()"
               (checkedChange)="set('localOnly', $event)"
             >
@@ -311,11 +311,11 @@
                 label="Runs after"
                 optional
                 help="The job stays blocked until these succeed."
-                [error]="errors().deps ?? ''"
+                [error]="errors().deps || waits.error()"
               >
                 <tutti-job-picker
-                  placeholder="Search jobs by title"
-                  [options]="jobOptions()"
+                  placeholder="Search jobs or workflows by title or ID"
+                  [options]="waits.options()" (focusin)="waits.refresh()"
                   [disabled]="busy()"
                   [value]="draft().dependsOn"
                   (valueChange)="set('dependsOn', [...$event])"

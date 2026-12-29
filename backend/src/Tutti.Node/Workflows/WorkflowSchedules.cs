@@ -76,21 +76,36 @@ public sealed class WorkflowSchedules(NodeDatabase database)
 }
 
 /// <summary>Only the originating computer schedules repeats. No browser connection is needed.</summary>
-public sealed class WorkflowScheduler(WorkflowService service, WorkflowEvents events, TimeProvider time, CurrentFactory factory, NodeHealth health,
+public sealed class WorkflowScheduler(WorkflowService service, WorkflowChaining chaining, Ledger.LedgerStore ledger, WorkflowEvents events, TimeProvider time, CurrentFactory factory, NodeHealth health,
     ILogger<WorkflowScheduler> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        while (!stoppingToken.IsCancellationRequested)
+        void OnJobChanged(Ledger.JobState _) => service.Wake();
+        chaining.WakeScheduler = service.Wake;
+        ledger.JobChanged += OnJobChanged;
+        try
         {
-            if (health.CanJoinMesh && factory.Membership is not null)
+            while (!stoppingToken.IsCancellationRequested)
             {
-                try { service.Tick(); }
-                catch (Exception ex) { logger.LogWarning(ex, "Could not check workflow deadlines"); }
-                try { events.Tick(); }
-                catch (Exception ex) { logger.LogWarning(ex, "Could not check what to tell the owner about workflows"); }
+                if (health.CanJoinMesh && factory.Membership is not null)
+                {
+                    try { service.Tick(); }
+                    catch (Exception ex) { logger.LogWarning(ex, "Could not check workflow deadlines"); }
+                    try { events.Tick(); }
+                    catch (Exception ex) { logger.LogWarning(ex, "Could not check what to tell the owner about workflows"); }
+                }
+                using var delayCts = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
+                var delay = Task.Delay(TimeSpan.FromSeconds(2), time, delayCts.Token);
+                var wake = service.WaitAsync(delayCts.Token);
+                await Task.WhenAny(delay, wake);
+                await delayCts.CancelAsync();
             }
-            await Task.Delay(TimeSpan.FromSeconds(2), time, stoppingToken);
+        }
+        finally
+        {
+            ledger.JobChanged -= OnJobChanged;
+            chaining.WakeScheduler = null;
         }
     }
 }

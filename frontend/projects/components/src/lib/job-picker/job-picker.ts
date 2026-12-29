@@ -14,11 +14,12 @@ import {
 import { Icon } from '../icon/icon';
 import { TUTTI_FORM_FIELD, uniqueId } from '../form-field/form-field-context';
 
-/** A job the picker can offer: its ID, title and status. */
+/** A job or whole workflow the picker can offer: its ID, title, status and optional kind. */
 export interface JobOption {
   readonly id: string;
   readonly title: string;
   readonly status: string;
+  readonly kind?: 'job' | 'workflow';
 }
 
 /** The most matches listed at once. */
@@ -64,16 +65,35 @@ export class JobPicker {
   protected readonly ariaInvalid = computed(() => (this.invalid() || this.field?.invalid() ? 'true' : null));
   protected readonly describedBy = computed(() => this.field?.describedBy() ?? null);
 
-  /** The picked jobs, in the order picked; an ID with no option shows as "job <8 chars>". */
+  protected readonly showKind = computed(
+    () => this.options().some((o) => o.kind !== undefined) || this.value().some((v) => v.startsWith('workflow:')),
+  );
+
+  /** The picked jobs or workflows, in the order picked; an unknown ID shows as "job <8 chars>" or "workflow <8 chars>". */
   protected readonly picked = computed(() =>
-    this.value().map((id) => this.options().find((o) => o.id === id) ?? { id, title: `job ${id.slice(0, 8)}`, status: '' }),
+    this.value().map((id) => {
+      const found = this.options().find((o) => o.id === id);
+      if (found) return found;
+      const isWorkflow = id.startsWith('workflow:');
+      const raw = isWorkflow ? id.slice(9) : id;
+      return {
+        id,
+        title: `${isWorkflow ? 'workflow' : 'job'} ${raw.slice(0, 8)}`,
+        status: '',
+        ...(isWorkflow ? { kind: 'workflow' as const } : this.showKind() ? { kind: 'job' as const } : {}),
+      };
+    }),
   );
   protected readonly matches = computed(() => {
     const q = this.query().trim().toLowerCase();
     if (!q) return [];
     const taken = new Set(this.value());
     return this.options()
-      .filter((o) => !taken.has(o.id) && o.title.toLowerCase().includes(q))
+      .filter((o) => {
+        if (taken.has(o.id)) return false;
+        const raw = o.id.startsWith('workflow:') ? o.id.slice(9) : o.id;
+        return o.title.toLowerCase().includes(q) || raw.toLowerCase().includes(q);
+      })
       .slice(0, MAX_MATCHES);
   });
   protected readonly expanded = computed(() => this.open() && this.query().trim() !== '');

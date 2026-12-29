@@ -74,7 +74,9 @@ public sealed record JobTemplateSummary(
 public sealed record TemplatedJobRequest(
     JobTemplateDefinition Definition,
     WorkflowParameterValue[]? Values = null,
-    Guid? TemplateId = null);
+    Guid? TemplateId = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid[]? DependsOn = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid[]? DependsOnWorkflows = null);
 
 /// <summary>Local job template definitions only. Template changes never record a ledger event (L2-314).</summary>
 public sealed class JobTemplates(NodeDatabase database, CurrentFactory factory)

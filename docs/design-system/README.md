@@ -68,7 +68,7 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 | [ClockView](components/clock-view.html) | Show the same instant in two time zones. | [Time](patterns/dashboard-time.html) | See states in example |
 | [TimerView](components/timer-view.html) | Measure elapsed time or count down a duration. | [Time](patterns/dashboard-time.html) | See states in example |
 | [Workspace search](components/workspace-search.html) | Open one object or its annotation | [Search results](patterns/data-tables-and-lists.html#workspace-search) | empty, pending, active, failed, no matches, dismissed |
-| [Job picker](components/job-picker.html) | Pick the jobs a new job runs after, by title | open list, no matches | empty, picked, disabled |
+| [Job picker](components/job-picker.html) | Pick the jobs or whole workflows a new job or workflow runs after, by title | open list (jobs &amp; workflows), no matches | empty, picked, invalid, disabled |
 
 ### Navigation
 
@@ -116,7 +116,7 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 | [Chip](components/chip.html) | A small toggleable label | filter | hover, focus, selected |
 | [Priority tag](components/priority-tag.html) | High or Low priority; hidden for normal | high, low | — |
 | [Status label](components/status-label.html) | A job's status in toned words | blocked, queued, running, succeeded, failed, cancelled, cancelling | — |
-| [Run status](components/run-status.html) | A workflow run's status as an icon, a colour and a word | queued, running, paused, needs review, succeeded, completed with gaps, failed, cancelled | — |
+| [Run status](components/run-status.html) | A workflow run's status as an icon, a colour and a word | blocked, queued, running, paused, needs review, succeeded, completed with gaps, failed, cancelled | — |
 | [Steps](components/steps.html) | Numbered steps for a task done once, with a note | with or without a note | — |
 | [Status track](components/status-track.html) | Four segments: Blocked, Queued, Running, Done | blocked, queued, running, succeeded, failed, cancelled; with or without dependencies | running sheen |
 | [Status dot](components/status-dot.html) | A computer's state as a 10px dot | running, idle, paused, offline, incompatible | — |
@@ -178,7 +178,7 @@ The specs decide behaviour; Magic Patterns decides look and layout. Colours: Nig
 
 | Pattern | Covers |
 |---|---|
-| [Forms](patterns/forms.html) | Fields in dialogs and drawers, validation, busy and failed, [workflow pauses](patterns/forms.html#workflow-pauses), [workflow run wizard](patterns/forms.html#workflow-wizard) |
+| [Forms](patterns/forms.html) | Fields in dialogs and drawers, validation, busy and failed, [chaining Runs after](patterns/forms.html#chaining), [workflow pauses](patterns/forms.html#workflow-pauses), [workflow run wizard](patterns/forms.html#workflow-wizard) |
 | [Feedback and loading](patterns/feedback-and-loading.html) | Which feedback for which event; skeletons in the shape of content |
 | [Empty and error states](patterns/empty-and-error-states.html) | Left-aligned states inside panels; alone and isolated |
 | [Navigation and page structure](patterns/navigation.html) | One factory page, the welcome page, overlays on top |
@@ -247,3 +247,4 @@ Run on 2026-12-19:
 - 2026-12-27 · [341](../issues/341-tablet-desktop-mode.md) adds a labelled Desktop button beside Full screen on the host computer, including Across the room. The two actions share a row above the places on narrow screens.
 - 2026-12-27 · [342](../issues/342-tablet-notifications.md) keeps tablet controls reachable above or below a scrollable [notification stack](components/toast.html).
 - 2026-12-27 · [343](../issues/343-tablet-terminal.md) adds a labelled Terminal button and the `square-terminal` icon to the host's tablet controls. The three controls take two rows in the side bar and a row of their own at the bottom.
+- 2026-12-29 · [403](../issues/403-chain-jobs-and-workflows.md) extends [Job picker](components/job-picker.html) with mixed Job/Workflow chips and options (`.job-picker__kind`, `.job-picker__chip-icon`, `.job-picker__option-icon`, `.job-picker--invalid`), adds the `Blocked` state (`.run-status--blocked`) to [Run status](components/run-status.html), and adds the [chaining pattern](patterns/forms.html#chaining) to Forms using existing tokens. No token changes.

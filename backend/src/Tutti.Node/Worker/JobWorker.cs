@@ -627,9 +627,16 @@ public sealed class JobWorker(
             redactor.Refresh();
             var tail = new OutputTail(SummaryLength);
             var dependencies = job.Draft.DependsOn.Select(store.GetJob).OfType<JobState>().ToList();
+            var workflowJobs = (job.WorkflowResults ?? [])
+                .SelectMany(w => w.TerminalJobIds)
+                .Distinct()
+                .Select(store.GetJob)
+                .OfType<JobState>()
+                .ToDictionary(j => j.JobId);
             var builtInCodex = CodexInput.Supported(profile);
             var preamble = Preamble(job, workspace.Path!, dependencies,
-                windowsCodex: builtInCodex && OperatingSystem.IsWindows(), kept: workspace.Kept, inputs: given.Text);
+                windowsCodex: builtInCodex && OperatingSystem.IsWindows(), kept: workspace.Kept, inputs: given.Text,
+                workflowJobs: workflowJobs);
             var timeout = TimeoutFor(job, profile);
             JobOutputReader.Prepare(workspace.Path!);
             var outputFile = JobOutputReader.PathIn(workspace.Path!);
@@ -1071,7 +1078,7 @@ public sealed class JobWorker(
     /// dependencies, each one's job ID, title, branch and result summary (L2-032 AC5), in the order of <c>dependsOn</c>.
     /// </summary>
     public static string Preamble(JobState job, string workspace, IReadOnlyList<JobState>? dependencies = null, bool windowsCodex = false,
-        string? kept = null, string inputs = "")
+        string? kept = null, string inputs = "", IReadOnlyDictionary<Guid, JobState>? workflowJobs = null)
     {
         var text = new StringBuilder($"""
             You are running as Tutti job {job.JobId} (title: "{job.Draft.Title}").
@@ -1141,6 +1148,27 @@ public sealed class JobWorker(
                 text.Append($"  Branch: {d.Result?.Branch ?? "none"}\n");
                 var summary = string.IsNullOrWhiteSpace(d.Result?.Summary) ? "none" : d.Result!.Summary!.Trim().ReplaceLineEndings("\n  ");
                 text.Append($"  Summary: {summary}\n");
+            }
+            text.Append('\n');
+        }
+        if (job.WorkflowResults is { Count: > 0 } workflows)
+        {
+            text.Append("This job runs after these workflows, which succeeded:\n\n");
+            foreach (var w in workflows)
+            {
+                text.Append($"- Workflow {w.RunId} (\"{w.Title}\") · {w.Status}\n");
+                foreach (var terminalId in w.TerminalJobIds)
+                {
+                    if (workflowJobs is not null && workflowJobs.TryGetValue(terminalId, out var tj))
+                    {
+                        var summary = string.IsNullOrWhiteSpace(tj.Result?.Summary) ? "none" : tj.Result!.Summary!.Trim().ReplaceLineEndings("\n    ");
+                        text.Append($"  - Job {tj.JobId} (\"{tj.Draft.Title}\") · Branch: {tj.Result?.Branch ?? "none"} · Summary: {summary}\n");
+                    }
+                    else
+                    {
+                        text.Append($"  - Job {terminalId}\n");
+                    }
+                }
             }
             text.Append('\n');
         }

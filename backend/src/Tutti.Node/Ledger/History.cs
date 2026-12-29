@@ -56,6 +56,8 @@ public sealed partial class LedgerStore
                 SELECT job_id FROM jobs WHERE status = 'Running' OR updated_hlc > $cutoff
                     OR (status IN ('Blocked','Queued') AND job_id NOT IN
                         (SELECT erased_job FROM ledger_covered WHERE erased_job IS NOT NULL))
+                UNION SELECT w.target_id FROM workflow_run_waits w JOIN workflow_runs r ON r.id = w.run_id
+                    WHERE w.target_kind = 'job' AND r.wait_state = 'Waiting'
                 UNION SELECT d.depends_on FROM job_dependencies d JOIN needed n ON d.job_id = n.id
             )
             INSERT INTO clearing
@@ -87,6 +89,7 @@ public sealed partial class LedgerStore
                 SELECT origin,seq,seq,'',0,job_id,1 FROM ledger_events WHERE seq > 0 AND job_id IN clearing;
             DELETE FROM ledger_events WHERE job_id IN clearing;
             DELETE FROM job_dependencies WHERE job_id IN clearing;
+            DELETE FROM workflow_job_waits WHERE job_id IN clearing;
             DELETE FROM job_artifacts WHERE job_id IN clearing;
             DELETE FROM callbacks WHERE job_id IN clearing;
             DELETE FROM idempotency_keys WHERE job_id IN clearing;

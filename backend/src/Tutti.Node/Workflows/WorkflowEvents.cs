@@ -60,7 +60,7 @@ public sealed class WorkflowEvents(NodeDatabase database, WorkflowStore store, W
 
     private IEnumerable<WorkflowEvent> Find(WorkflowRun run, DateTimeOffset now)
     {
-        if (run.Definition.Unattended?.Email is not { Any: true } wanted) yield break;
+        if (run.WaitState == "Waiting" || run.Definition.Unattended?.Email is not { Any: true } wanted) yield break;
         var budget = run is { HasPendingWork: true, Definition.Unattended.Limits: not null } ? budgets.Of(run) : null;
         // The limit is part of the key: a raised one is announced again. L2-282.
         foreach (var name in budget?.Near ?? [])

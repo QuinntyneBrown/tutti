@@ -21,6 +21,8 @@ public sealed record WorkflowSummary(Guid Id, string Title, DateTimeOffset Creat
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool HasPauses = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool HasPendingWork = false)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool LocalOnly { get; init; }
     /// <summary>How many of its jobs ended, those of task lists and nested runs included (L2-294).</summary>
     public int Ended { get; init; }
     /// <summary>When the last job ended; null while the run goes on, and when none did.</summary>
@@ -55,6 +57,30 @@ public sealed record WorkflowRun(Guid Id, WorkflowDefinition Definition, DateTim
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Guid? TemplateId { get; init; }
 
+    /// <summary>Prerequisite job IDs this workflow run waits on before starting (L2-325).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Guid[]? DependsOn { get; init; }
+
+    /// <summary>Prerequisite top-level workflow run IDs this workflow run waits on before starting (L2-325).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Guid[]? DependsOnWorkflows { get; init; }
+
+    /// <summary>Chaining lifecycle state (<c>Waiting</c>, <c>Released</c> or <c>Cancelled</c>); null for unchained runs (L2-325).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? WaitState { get; init; }
+
+    /// <summary>Why a chained run was cancelled before starting, e.g. <c>dependency-failed: …</c> (L2-325).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? WaitReason { get; init; }
+
+    /// <summary>Resolved prerequisites (<c>Runs after</c>), populated on <c>GET /api/workflows/{id}</c> (L2-325).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ChainLink[]? RunsAfter { get; init; }
+
+    /// <summary>Resolved waiting jobs and workflows (<c>Waiting on it</c>), populated on <c>GET /api/workflows/{id}</c> (L2-325).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ChainLink[]? WaitingOnIt { get; init; }
+
     private IEnumerable<WorkflowTaskItem> Children =>
         (TaskLists ?? []).SelectMany(b => b.Jobs).Where(t => t.JobId is not null);
     // A failed branch can mask another branch that is still running in the summary.
@@ -63,11 +89,11 @@ public sealed record WorkflowRun(Guid Id, WorkflowDefinition Definition, DateTim
         .Concat((Pauses ?? []).Select(p => p.Status))
         .Concat((SubRuns ?? []).Select(s => s.Status));
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-    public bool HasPendingWork => States.Any(WorkflowStore.Pending);
+    public bool HasPendingWork => WaitState == "Waiting" || (WaitState != "Cancelled" && States.Any(WorkflowStore.Pending));
 
-    /// <summary>Whether this run decides itself what follows a step, which the ledger alone can't (L2-276).</summary>
+    /// <summary>Whether this run decides itself what follows a step, which the ledger alone can't (L2-276, L2-325).</summary>
     [JsonIgnore]
-    internal bool Watched => HasPendingWork && Definition.Cards.Any(c => c.Continues || c.Repairs);
+    internal bool Watched => WaitState == "Waiting" || (HasPendingWork && Definition.Cards.Any(c => c.Continues || c.Repairs));
 
     /// <summary>Whether something is said to the owner about this run while it goes on (L2-281). Nested runs are part of the outer one.</summary>
     [JsonIgnore]
@@ -78,7 +104,7 @@ public sealed record WorkflowRun(Guid Id, WorkflowDefinition Definition, DateTim
     public IEnumerable<Guid> JobIds => Jobs.Where(j => !j.Deferred).Select(j => j.JobId).Concat(Children.Select(t => t.JobId!.Value));
 
     public int Count => Jobs.Length + Children.Count() + (SubRuns ?? []).Sum(s => s.Count);
-    public string Status => WorkflowStore.StatusOf(States);
+    public string Status => WaitState == "Waiting" ? "Blocked" : WaitState == "Cancelled" ? "Cancelled" : WorkflowStore.StatusOf(States);
 }
 
 /// <summary>Local run definitions with job statuses read from the current ledger projection (L2-090).</summary>
@@ -109,11 +135,13 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
         using var cmd = connection.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText = create ? """
-            INSERT INTO workflow_runs (id, title, created_at, definition, jobs, loop_id, source, parent_run_id, parent_card_id, scored, watched, reported, inherited, template_id)
-            VALUES ($id, $title, $created, $definition, $jobs, $loop, $source, $parentRun, $parentCard, 1, $watched, $reported, $inherited, $template);
-            """ : "UPDATE workflow_runs SET jobs = $jobs, watched = $watched, reported = $reported WHERE id = $id;";
+            INSERT INTO workflow_runs (id, title, created_at, definition, jobs, loop_id, source, parent_run_id, parent_card_id, scored, watched, reported, inherited, template_id, wait_state, wait_reason, depends_on, depends_on_workflows)
+            VALUES ($id, $title, $created, $definition, $jobs, $loop, $source, $parentRun, $parentCard, 1, $watched, $reported, $inherited, $template, $waitState, $waitReason, $dependsOn, $dependsOnWorkflows);
+            """ : "UPDATE workflow_runs SET jobs = $jobs, watched = $watched, reported = $reported, wait_state = $waitState, wait_reason = $waitReason WHERE id = $id;";
         cmd.Parameters.AddWithValue("$watched", run.Watched ? 1 : 0);
         cmd.Parameters.AddWithValue("$reported", run.Reported ? 1 : 0);
+        cmd.Parameters.AddWithValue("$waitState", (object?)run.WaitState ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("$waitReason", (object?)run.WaitReason ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$id", run.Id.ToString());
         if (create)
         {
@@ -127,6 +155,8 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
             cmd.Parameters.AddWithValue("$parentCard", (object?)run.ParentCardId ?? DBNull.Value);
             cmd.Parameters.AddWithValue("$template", (object?)run.TemplateId?.ToString() ?? DBNull.Value);
             cmd.Parameters.AddWithValue("$inherited", run.Inherited is null ? DBNull.Value : JsonSerializer.Serialize(run.Inherited, WorkflowDefinition.Json));
+            cmd.Parameters.AddWithValue("$dependsOn", run.DependsOn is { Length: > 0 } ? JsonSerializer.Serialize(run.DependsOn, WorkflowDefinition.Json) : DBNull.Value);
+            cmd.Parameters.AddWithValue("$dependsOnWorkflows", run.DependsOnWorkflows is { Length: > 0 } ? JsonSerializer.Serialize(run.DependsOnWorkflows, WorkflowDefinition.Json) : DBNull.Value);
         }
         cmd.Parameters.AddWithValue("$jobs", JsonSerializer.Serialize(run.Jobs, WorkflowDefinition.Json));
         if (cmd.ExecuteNonQuery() != 1) throw new WorkflowException("Workflow no longer exists.", true);
@@ -319,7 +349,7 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
                  FROM workflow_subruns WHERE run_id = r.id),
                 r.resumes,
                 (SELECT json_object('id', client_id, 'name', client_name) FROM workflow_run_clients WHERE run_id = COALESCE(r.loop_id, r.id)),
-                r.inherited, r.template_id
+                r.inherited, r.template_id, r.wait_state, r.wait_reason, r.depends_on, r.depends_on_workflows
             FROM workflow_runs r WHERE r.id = $id;
             """;
         cmd.Parameters.AddWithValue("$id", id.ToString());
@@ -362,6 +392,10 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
         {
             Inherited = reader.IsDBNull(12) ? null : JsonSerializer.Deserialize<WorkflowInherited>(reader.GetString(12), WorkflowDefinition.Json),
             TemplateId = reader.IsDBNull(13) ? null : Guid.Parse(reader.GetString(13)),
+            WaitState = reader.IsDBNull(14) ? null : reader.GetString(14),
+            WaitReason = reader.IsDBNull(15) ? null : reader.GetString(15),
+            DependsOn = reader.IsDBNull(16) ? null : JsonSerializer.Deserialize<Guid[]>(reader.GetString(16), WorkflowDefinition.Json),
+            DependsOnWorkflows = reader.IsDBNull(17) ? null : JsonSerializer.Deserialize<Guid[]>(reader.GetString(17), WorkflowDefinition.Json),
         };
     }
 
@@ -389,13 +423,13 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
         (run.SubRuns?.Any(s => s.Status == "Paused" || (!s.Deferred && Get(s.RunId) is { } c && HasAnyPause(c))) ?? false);
 
     // Avoid shipping prompts or materialising every job draft to draw the recent list.
-    public IReadOnlyList<WorkflowSummary> Recent()
+    public IReadOnlyList<WorkflowSummary> Recent(bool active = false)
     {
         using var connection = database.Open();
         using var cmd = connection.CreateCommand();
         cmd.CommandText = """
             WITH latest AS (
-                SELECT id FROM workflow_runs WHERE parent_run_id IS NULL ORDER BY created_at DESC LIMIT 100
+                SELECT id FROM workflow_runs WHERE parent_run_id IS NULL ORDER BY created_at DESC LIMIT $limit
             ), included AS (
                 SELECT id FROM latest
                 UNION SELECT r.id FROM workflow_generators g JOIN workflow_runs r ON r.id = g.run_id WHERE g.state = 'Review' AND r.parent_run_id IS NULL
@@ -405,7 +439,8 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
             ), recent AS (
                 SELECT r.id, r.title, r.created_at, r.jobs,
                     EXISTS (SELECT 1 FROM workflow_subruns s WHERE s.run_id = r.id)
-                        OR instr(r.definition, '"onFailure":') > 0 AS has_subruns
+                        OR instr(r.definition, '"onFailure":') > 0 AS has_subruns,
+                    r.wait_state, COALESCE(json_extract(r.definition, '$.localOnly'), 0) AS local_only
                 FROM included JOIN workflow_runs r USING(id)
             ), states(id, status, job_count) AS (
                 SELECT r.id, COALESCE(j.status, json_extract(link.value, '$.status')), 1
@@ -424,28 +459,35 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
                 SELECT r.id, CASE WHEN g.state = 'Auditing' THEN 'Waiting' ELSE g.state END, 0 FROM recent r JOIN workflow_generators g ON g.run_id = r.id
                 WHERE g.state IN ('Waiting','Review','Failed','Auditing','Cancelled')
             )
-            SELECT r.id, r.title, r.created_at, SUM(s.job_count), group_concat(s.status), r.has_subruns
+            SELECT r.id, r.title, r.created_at, SUM(s.job_count), group_concat(s.status), r.has_subruns, r.wait_state, r.local_only
             FROM recent r JOIN states s ON r.id = s.id GROUP BY r.id
-            ORDER BY MAX(s.status = 'Paused') DESC, MAX(s.status IN ('Review', 'Needs review')) DESC, r.created_at DESC;
+            ORDER BY MAX(s.status = 'Paused' AND COALESCE(r.wait_state, '') <> 'Waiting') DESC,
+                     MAX(s.status IN ('Review', 'Needs review') AND COALESCE(r.wait_state, '') <> 'Waiting') DESC,
+                     r.created_at DESC;
             """;
+        cmd.Parameters.AddWithValue("$limit", active ? -1 : 100);
         using var reader = cmd.ExecuteReader();
         var runs = new List<WorkflowSummary>();
         while (reader.Read())
         {
             var id = Guid.Parse(reader.GetString(0));
             var hasSubRuns = reader.GetBoolean(5);
+            var waitState = reader.IsDBNull(6) ? null : reader.GetString(6);
             if (hasSubRuns && Get(id) is { } full)
             {
                 runs.Add(new(id, full.Definition.Title, full.CreatedAt, full.Count, full.Status,
-                    HasAnyPause(full), full.HasPendingWork));
+                    full.WaitState != "Waiting" && HasAnyPause(full), full.HasPendingWork) { LocalOnly = full.Definition.LocalOnly });
                 continue;
             }
             var states = reader.GetString(4).Split(',');
+            var status = waitState == "Waiting" ? "Blocked" : waitState == "Cancelled" ? "Cancelled" : StatusOf(states);
+            var pending = waitState == "Waiting" || (waitState != "Cancelled" && states.Any(Pending));
             runs.Add(new(id, reader.GetString(1),
                 DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(2)), reader.GetInt32(3),
-                StatusOf(states), states.Contains("Paused"), states.Any(Pending)));
+                status, waitState != "Waiting" && states.Contains("Paused"), pending) { LocalOnly = reader.GetBoolean(7) });
         }
         return runs
+            .Where(r => !active || (r.HasPendingWork && r.Status is not ("Failed" or "Cancelled")))
             .OrderByDescending(r => r.HasPauses)
             .ThenByDescending(r => r.Status == "Needs review")
             .ThenByDescending(r => r.CreatedAt)

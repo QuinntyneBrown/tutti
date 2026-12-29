@@ -484,6 +484,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 398 | [Resolve artifact URLs on any factory node](398-artifact-urls.md) | Slice | Completed |
 | 399 | [Manage artifacts in the library](399-artifact-library.md) | Slice | Completed |
 | 400 | [Expose artifact links to workflow consumers](400-workflow-artifact-links.md) | Slice | Completed |
+| 403 | [Chain jobs and workflows](403-chain-jobs-and-workflows.md) | Slice | Completed |
 | 404 | [Make ledger repair advance across interrupted batches](404-ledger-repair-progress.md) | Slice | Open |
 | 405 | [Prevent stale claims from bypassing retry delays](405-stale-retry-claims.md) | Slice | Open |
 | 406 | [Recover ready jobs that receive no claim](406-ready-job-claim.md) | Slice | Open |

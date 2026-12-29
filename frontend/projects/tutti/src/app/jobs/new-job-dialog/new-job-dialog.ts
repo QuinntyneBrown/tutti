@@ -37,7 +37,6 @@ import {
   RepositoryPicker,
   Textarea,
   ToastService,
-  type JobOption,
   type SegmentedValue,
 } from '@tutti/components';
 import { firstValueFrom } from 'rxjs';
@@ -74,7 +73,7 @@ import { MODEL_TIER_OPTIONS, isModelTier, type ModelTier } from '../../core/mode
 import { NodeInfoStore } from '../../core/node-info';
 import { PeersStore } from '../../core/peers-store';
 import type { JobDetail } from '../../core/job-detail-store';
-import { JobsStore } from '../../core/jobs-store';
+import { runsAfter, prerequisites, dependencyError } from '../../core/runs-after';
 
 export type Field = 'title' | 'prompt' | 'modelTier' | 'repo' | 'ref' | 'caps' | 'deps' | 'priority' | 'attempts' | 'push';
 
@@ -143,7 +142,7 @@ export class NewJobDialog {
   private readonly draft = inject(JobDraftStore);
   private readonly node = inject(NodeInfoStore);
   private readonly peers = inject(PeersStore);
-  private readonly jobs = inject(JobsStore);
+  protected readonly waits = runsAfter(() => this.v().dependsOn, () => this.localOnly());
 
   readonly open = model(false);
   readonly source = input<JobDetail>();
@@ -221,8 +220,7 @@ export class NewJobDialog {
   protected readonly localDependency = computed(() => {
     const source = this.source();
     if (source) return !!source.draft.localOnly;
-    const ids = this.v().dependsOn;
-    return ids.length > 0 && this.jobs.items().some(job => job.localOnly && ids.includes(job.jobId));
+    return this.waits.locked();
   });
   protected readonly localOnly = computed(() => this.v().localOnly || this.localDependency());
   protected readonly busy = signal(false);
@@ -235,12 +233,6 @@ export class NewJobDialog {
     return missing.length ? `No online computer has ${missing.join(' or ')}. The job will wait until one joins.` : '';
   });
   /** L2-032: the jobs this one can run after: any job that has not failed or been cancelled. */
-  protected readonly jobOptions = computed<JobOption[]>(() =>
-    this.jobs
-      .items()
-      .filter((j) => j.status !== 'Failed' && j.status !== 'Cancelled' && (!j.localOnly || this.localOnly()))
-      .map((j) => ({ id: j.jobId, title: j.title, status: j.status })),
-  );
   protected readonly errorCount = computed(() => Object.keys(this.errors()).length);
   protected readonly errorLead = computed(() => {
     const n = this.errorCount();
@@ -493,7 +485,8 @@ export class NewJobDialog {
         });
         return;
       }
-      const key = JSON.stringify([jobTemplate, launch.values]);
+      Object.assign(payload, prerequisites(value.dependsOn));
+      const key = JSON.stringify([jobTemplate, payload]);
       if (this.pendingRun?.key !== key) this.pendingRun = { key, body: { definition: jobTemplate, ...payload } };
       this.http.post<Submitted>(templatedJobUrl, this.pendingRun.body).subscribe({
         next: (result) => {
@@ -512,6 +505,11 @@ export class NewJobDialog {
         },
         error: (err: HttpErrorResponse) => {
           this.busy.set(false);
+          if (dependencyError(err)) {
+            this.prompting.set(false);
+            this.errors.set({ deps: dependencyError(err) });
+            return;
+          }
           this.runError.set((err.status === 400 && err.error?.title) || 'Couldn’t queue the job. Try again.');
         },
       });
@@ -553,6 +551,7 @@ export class NewJobDialog {
       error: (error: HttpErrorResponse) => {
         this.busy.set(false);
         const fieldErrors = error.status === 400 ? serverErrors(error.error?.errors) : {};
+        if (dependencyError(error)) fieldErrors.deps = dependencyError(error);
         if (generated?.title && fieldErrors.title) {
           fieldErrors.prompt = 'Could not use the generated title. Edit the prompt or enable manual titles in Settings.';
           delete fieldErrors.title;
@@ -594,7 +593,7 @@ export class NewJobDialog {
     if (source) {
       body['dependsOn'] = [source.jobId];
       body['dependencyTrigger'] = this.trigger();
-    } else if (value.dependsOn.length) body['dependsOn'] = value.dependsOn;
+    } else Object.assign(body, prerequisites(value.dependsOn));
     body['maxAttempts'] = value.maxAttempts;
     body['pushBranch'] = value.pushBranch;
     return body;

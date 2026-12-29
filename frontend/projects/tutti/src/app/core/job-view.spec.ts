@@ -58,6 +58,8 @@ describe('job view', () => {
     expect(failed).toEqual(
       expect.objectContaining({ note: 'exit code 1', noteTone: 'failed', time: '12:15', timeTone: 'failed', computer: 'node 22222222' }),
     );
+    const chained = { ...job({ jobId: 'chained', status: 'Blocked', dependsOn: [] }), dependsOnWorkflows: ['w1'] };
+    expect(jobRowOf(chained, { names, now, titles })).toMatchObject({ note: 'Waits for 1 workflow', hasDependencies: true });
     expect(jobRowOf(job({ jobId: 'x', status: 'Blocked', dependsOn: ['a', 'b'] }), { names, now, titles }).note).toBe('Waits for 2 jobs');
   });
 

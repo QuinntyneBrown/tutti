@@ -28,6 +28,8 @@ public sealed record JobDraft
     public IReadOnlyList<string> RequiredCapabilities { get; init; } = [];
     public JobPriority Priority { get; init; } = JobPriority.Normal;
     public IReadOnlyList<Guid> DependsOn { get; init; } = [];
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<Guid>? DependsOnWorkflows { get; init; }
     public DependencyTrigger? DependencyTrigger { get; init; }
     public string? DedupKey { get; init; }
     public int MaxAttempts { get; init; } = 3;

@@ -26,6 +26,7 @@ namespace Tutti.Node.Ledger;
 [JsonDerivedType(typeof(JobSnapshot), nameof(JobSnapshot))]
 [JsonDerivedType(typeof(JobKeyReceived), nameof(JobKeyReceived))]
 [JsonDerivedType(typeof(CallbackAttempted), nameof(CallbackAttempted))]
+[JsonDerivedType(typeof(JobWorkflowDependenciesMet), nameof(JobWorkflowDependenciesMet))]
 public abstract record LedgerEvent
 {
     public Guid JobId { get; init; }
@@ -71,6 +72,15 @@ public sealed record CallbackAttempted : LedgerEvent
     public string State { get; init; } = JobCallback.Waiting;
     /// <summary>The owner asked for this try with Send callback again (L2-074 AC7).</summary>
     public bool Manual { get; init; }
+}
+
+/// <summary>Summary of a whole workflow prerequisite that succeeded on the originating node (L2-325).</summary>
+public sealed record WorkflowDependencyResult(Guid RunId, string Title, string Status, IReadOnlyList<Guid> TerminalJobIds);
+
+/// <summary>Every workflow in a job's <c>dependsOnWorkflows</c> finished successfully on the originating node (L2-325).</summary>
+public sealed record JobWorkflowDependenciesMet : LedgerEvent
+{
+    public IReadOnlyList<WorkflowDependencyResult> Workflows { get; init; } = [];
 }
 
 /// <summary>The job's Idempotency-Key arrived again and was answered with this job (L2-068); at its timestamp.</summary>

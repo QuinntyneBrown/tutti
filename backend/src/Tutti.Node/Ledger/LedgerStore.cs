@@ -61,8 +61,7 @@ public sealed partial class LedgerStore(NodeDatabase database)
             {
                 if (e is HistoryCleared) return false;
                 if (e is JobCreated created) return created.Draft.LocalOnly;
-                // L2-282: a job can be created on hold.
-                if (e is JobRequeued { Hold: true } && pending?.OfType<JobCreated>().FirstOrDefault(c => c.JobId == e.JobId) is { } same) return same.Draft.LocalOnly;
+                if (pending?.OfType<JobCreated>().FirstOrDefault(c => c.JobId == e.JobId) is { } same) return same.Draft.LocalOnly;
                 var first = Scalar(connection, tx, "SELECT seq FROM ledger_events WHERE job_id = $j LIMIT 1;",
                     ("$j", e.JobId.ToString()));
                 if (first is long sequence) return sequence < 0;
@@ -177,6 +176,8 @@ public sealed partial class LedgerStore(NodeDatabase database)
                 DELETE FROM artifact_library;
                 DELETE FROM jobs;
                 DELETE FROM job_dependencies;
+                DELETE FROM workflow_job_waits;
+                DELETE FROM workflow_run_waits;
                 DELETE FROM workflow_generators;
                 DELETE FROM work_schedules;
                 DELETE FROM workflow_loops;
@@ -573,7 +574,7 @@ public sealed partial class LedgerStore(NodeDatabase database)
     private static JobState? Project(SqliteConnection connection, SqliteTransaction tx, Guid jobId)
     {
         var state = JobReducer.Reduce(ReadEvents(connection, tx, jobId),
-            job => DependencyOutcome.Of(job.Draft, id => ReadState(connection, tx, id)));
+            job => DependencyOutcome.Of(job, id => ReadState(connection, tx, id)));
         if (state is null) return null;
         state = Supersede(connection, tx, state);
         foreach (var dependency in state.Draft.DependsOn)

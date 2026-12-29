@@ -5,7 +5,9 @@ using Tutti.Node.Jobs;
 namespace Tutti.Node.Workflows;
 
 // Deliberately narrower than a job draft. The node owns IDs, dependencies and deduplication keys.
-public sealed record WorkflowRequest(Guid Id, WorkflowDefinition Definition, WorkflowParameterValue[]? Values = null, Guid? TemplateId = null);
+public sealed record WorkflowRequest(Guid Id, WorkflowDefinition Definition, WorkflowParameterValue[]? Values = null, Guid? TemplateId = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid[]? DependsOn = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid[]? DependsOnWorkflows = null);
 public sealed record WorkflowCard(int Id, int X, int Y, string Title, string Prompt, int[] After, string? Kind = null,
     JobRepository? Repository = null, bool PushBranch = false, WorkflowLoop? Loop = null, string? Generation = null,
     WorkflowParameter[]? Parameters = null,
@@ -214,7 +216,8 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, Work
     }
 }
 
-public sealed class WorkflowException(string message, bool conflict = false) : Exception(message)
+public sealed class WorkflowException(string message, bool conflict = false, string? code = null) : Exception(message)
 {
     public bool Conflict => conflict;
+    public string? Code => code;
 }

@@ -35,7 +35,6 @@ import {
   TextField,
   ThemeToggle,
   ToastService,
-  type JobOption,
   type SegmentedValue,
 } from '@tutti/components';
 import { firstValueFrom } from 'rxjs';
@@ -44,7 +43,7 @@ import { GitHubRepositories } from '../../core/github-repositories';
 import { JobDraftStore, type JobDraftValue } from '../../core/job-draft-store';
 import { JobMetadataGenerator, type GeneratedMetadata } from '../../core/job-metadata-generator';
 import { unavailableCapabilities } from '../../core/job-view';
-import { JobsStore } from '../../core/jobs-store';
+import { runsAfter, prerequisites, dependencyError } from '../../core/runs-after';
 import { MODEL_TIER_OPTIONS, isModelTier, type ModelTier } from '../../core/model-tiers';
 import { NodeInfoStore } from '../../core/node-info';
 import { PeersStore } from '../../core/peers-store';
@@ -154,7 +153,7 @@ export class JobEditorPage {
   private readonly draftStore = inject(JobDraftStore);
   private readonly node = inject(NodeInfoStore);
   private readonly peers = inject(PeersStore);
-  private readonly jobs = inject(JobsStore);
+  protected readonly waits = runsAfter(() => this.draft().dependsOn, () => this.localOnly());
 
   private readonly monaco = viewChild(JobMonacoEditor);
   private readonly schedule = viewChild(ScheduleFields);
@@ -236,8 +235,7 @@ export class JobEditorPage {
   );
   protected readonly promptCount = computed(() => this.draft().prompt.length.toLocaleString('en-US'));
   protected readonly localOnly = computed(() => {
-    const ids = this.draft().dependsOn;
-    return this.draft().localOnly || (ids.length > 0 && this.jobs.items().some((j) => j.localOnly && ids.includes(j.jobId)));
+    return this.draft().localOnly || this.waits.locked();
   });
   protected readonly capabilityWarning = computed(() => {
     const missing = unavailableCapabilities(
@@ -250,12 +248,6 @@ export class JobEditorPage {
       ? `This computer needs ${missing.join(' and ')} to run the job.`
       : `No online computer has ${missing.join(' or ')}. The job will wait until one joins.`;
   });
-  protected readonly jobOptions = computed<JobOption[]>(() =>
-    this.jobs
-      .items()
-      .filter((j) => j.status !== 'Failed' && j.status !== 'Cancelled' && (!j.localOnly || this.localOnly()))
-      .map((j) => ({ id: j.jobId, title: j.title, status: j.status })),
-  );
 
   private pendingTemplateSave?: { action: 'save' | 'update'; id: string; revision: number; json: string };
   private pendingRun?: { key: string; body: Record<string, unknown> };
@@ -713,7 +705,8 @@ export class JobEditorPage {
         });
         return;
       }
-      const key = JSON.stringify([jobTemplate, launch.values]);
+      Object.assign(payload, prerequisites(value.dependsOn));
+      const key = JSON.stringify([jobTemplate, payload]);
       if (this.pendingRun?.key !== key) {
         this.pendingRun = { key, body: { definition: jobTemplate, ...payload } };
       }
@@ -732,6 +725,11 @@ export class JobEditorPage {
         },
         error: (err: HttpErrorResponse) => {
           this.busy.set(false);
+          if (dependencyError(err)) {
+            this.prompting.set(false);
+            this.errors.set({ deps: dependencyError(err) });
+            return;
+          }
           this.runError.set((err.status === 400 && err.error?.title) || 'Couldn’t queue the job. Try again.');
         },
       });
@@ -752,7 +750,7 @@ export class JobEditorPage {
       job['repository'] = { url: value.repositoryUrl.trim(), ...(ref ? { ref } : {}) };
     }
     if (this.localOnly()) job['localOnly'] = true;
-    if (value.dependsOn.length) job['dependsOn'] = value.dependsOn;
+    Object.assign(job, prerequisites(value.dependsOn));
 
     if (timing) {
       this.http.post(schedulesUrl, { ...timing, job }).subscribe({
@@ -778,8 +776,12 @@ export class JobEditorPage {
           onAction: () => void this.router.navigate(['/jobs', result.jobId]),
         });
       },
-      error: () => {
+      error: (err: HttpErrorResponse) => {
         this.busy.set(false);
+        if (dependencyError(err)) {
+          this.errors.set({ deps: dependencyError(err) });
+          return;
+        }
         this.actionError.set('The job wasn’t queued. Try again.');
       },
     });

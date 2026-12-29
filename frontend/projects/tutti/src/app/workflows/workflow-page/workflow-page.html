@@ -181,7 +181,7 @@
           <tutti-switch
             label="This computer only"
             [checked]="localOnly()"
-            [disabled]="busy() || !!prompting()"
+            [disabled]="busy() || !!prompting() || waits.locked()"
             (checkedChange)="chooseScope($event)"
             >This computer only</tutti-switch
           >
@@ -223,7 +223,7 @@
       <app-schedule-fields
         class="workflow__before"
         [busy]="busy()"
-        [conflict]="runLoop() ? 'Remove the loop to schedule this workflow.' : ''"
+        [conflict]="selectedWaits().length ? 'Remove Runs after dependencies to schedule this workflow.' : runLoop() ? 'Remove the loop to schedule this workflow.' : ''"
       />
     }
     @if (run()?.definition?.localOnly) {
@@ -243,6 +243,27 @@
       <app-workflow-loop-status [schedule]="schedule" (stopped)="load(true)" />
     }
     @if (run(); as current) {
+      @if (current.runsAfter?.length || current.waitingOnIt?.length || current.waitReason) {
+        <section class="workflow__before workflow__chain" aria-label="Workflow dependencies">
+          <tutti-run-status [status]="current.status" />
+          @for (group of [{ name: 'Runs after', links: current.runsAfter }, { name: 'Waiting on it', links: current.waitingOnIt }]; track group.name) {
+            @if (group.links?.length) {
+              <h3 class="workflow__heading">{{ group.name }}</h3>
+              @for (link of group.links; track link.kind + link.id) {
+                <p><a [routerLink]="[link.kind === 'workflow' ? '/workflows' : '/jobs', link.id]">{{ link.kind === 'workflow' ? 'Workflow' : 'Job' }} · {{ link.title }}</a> · {{ link.status }}</p>
+              }
+            }
+          }
+          @if (current.waitReason?.startsWith('dependency-failed')) {
+            <p>A prerequisite failed or was cancelled. No steps started.</p>
+          }
+        </section>
+      }
+      @if (!finished() && !current.parentRunId) {
+        <button tutti-button variant="danger" (click)="confirming.set(true)">Cancel workflow</button>
+        <app-cancel-job-dialog [(open)]="confirming" [workflow]="true" [blocked]="current.status === 'Blocked'"
+          [jobId]="current.id" [jobTitle]="current.definition.title" [links]="current.waitingOnIt" (done)="load(true)" />
+      }
       <app-workflow-notices
         [runId]="current.id"
         [revision]="current"
@@ -851,6 +872,12 @@
       </aside>
     </div>
     @if (!run()) {
+      <tutti-form-field class="workflow__before" label="Runs after" optional
+        help="This workflow stays blocked until these succeed." [error]="waits.error()">
+        <tutti-job-picker placeholder="Search jobs or workflows by title or ID"
+          [options]="waits.options()" (focusin)="waits.refresh()" [disabled]="busy() || !!prompting()"
+          [value]="selectedWaits()" (valueChange)="pickWaits($event)" />
+      </tutti-form-field>
       <app-workflow-picker-dialog
         [open]="!!picking()"
         [replacing]="replacingWorkflow()"

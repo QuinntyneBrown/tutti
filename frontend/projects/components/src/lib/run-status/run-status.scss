@@ -12,6 +12,10 @@
   flex: none;
 }
 
+:host(.run-status--blocked) {
+  color: var(--color-fg-subtle);
+}
+
 :host(.run-status--running) {
   color: var(--color-fg-default);
 

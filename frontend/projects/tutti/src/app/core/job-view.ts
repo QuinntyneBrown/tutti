@@ -290,7 +290,7 @@ export function jobRowOf(job: JobSummary, ctx: RowContext): JobRow {
     sender: job.client ? { name: job.client.name, kind: job.client.kind } : null,
     computer: computerName(job.node, ctx.names),
     status: job.status,
-    hasDependencies: job.dependsOn.length > 0,
+    hasDependencies: job.dependsOn.length > 0 || !!job.dependsOnWorkflows?.length,
     sentTimes: job.received && job.received > 1 ? job.received : undefined,
     // L2-074 (MP JobRow followUp): a callback that still needs a look follows the note.
     ...(job.callbackState === 'retrying' ? { followUp: 'callback retrying', followUpTone: 'warning' as const } : {}),
@@ -301,6 +301,12 @@ export function jobRowOf(job: JobSummary, ctx: RowContext): JobRow {
   switch (job.status) {
     case 'Blocked': {
       const deps = job.dependsOn;
+      const runs = job.dependsOnWorkflows?.length ?? 0;
+      if (runs) {
+        const jobs = deps.length ? `${deps.length} job${deps.length === 1 ? '' : 's'} and ` : '';
+        const note = `Waits for ${jobs}${runs} workflow${runs === 1 ? '' : 's'}`;
+        return { ...base, note, time: 'blocked', timeTone: 'quiet' };
+      }
       const note =
         deps.length === 1
           ? `Waits for: ${ctx.titles.get(deps[0]) ?? 'another job'}`

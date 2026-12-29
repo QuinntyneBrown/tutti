@@ -210,7 +210,7 @@ describe('NewJobDialog', () => {
     const deps = field(el, 'Runs after');
     expect(text(deps.querySelector('.field__help'))).toBe('The job stays blocked until these succeed.');
     const search = deps.querySelector<HTMLInputElement>('input[role="combobox"]')!;
-    expect(search.placeholder).toBe('Search jobs by title');
+    expect(search.placeholder).toBe('Search jobs or workflows by title or ID');
     type(search, 'csv');
     await fixture.whenStable();
     // Failed and cancelled jobs are not offered: the new job would be cancelled at once.

@@ -258,8 +258,11 @@ legend { font: var(--text-label); padding: 0; margin-bottom: calc(var(--space-1)
 .job-picker:hover { border-color: var(--color-border-strong); }
 .job-picker:focus-within { outline: var(--focus-ring-width) solid var(--color-focus-ring); outline-offset: 0; }
 .job-picker--disabled { opacity: 0.6; }
+.job-picker--invalid { border-color: var(--color-danger-border); }
 .job-picker__chip { display: inline-flex; align-items: center; gap: var(--space-1); max-width: 100%; height: 1.5rem; padding: 0 var(--space-1) 0 var(--space-2); border-radius: var(--radius-sm); background: var(--color-bg-subtle); font: var(--text-body-sm); color: var(--color-fg-default); }
+.job-picker__chip-icon, .job-picker__option-icon { flex: none; width: 0.875rem; height: 0.875rem; color: var(--color-fg-muted); }
 .job-picker__chip-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.job-picker__kind { flex: none; padding: 0 var(--space-1); border-radius: var(--radius-sm); background: var(--color-bg-canvas); color: var(--color-fg-subtle); font: var(--text-caption); }
 .job-picker__remove { display: inline-grid; place-items: center; width: 1.125rem; height: 1.125rem; padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-fg-subtle); cursor: pointer; }
 .job-picker__remove:hover { color: var(--color-fg-default); }
 .job-picker__remove .icon { width: 0.75rem; height: 0.75rem; }
@@ -1813,6 +1816,7 @@ a.clients__name:hover, button.clients__name:hover { text-decoration: underline; 
 /* Run status (MP Workflows page): icon, colour and word, so Running and Failed never look alike. */
 .run-status { display: inline-flex; align-items: center; gap: calc(var(--space-1) * 1.5); color: var(--color-fg-muted); font: var(--font-weight-medium) var(--font-size-xs) / var(--line-height-normal) var(--font-family-sans); white-space: nowrap; }
 .run-status .icon { flex: none; width: 1rem; height: 1rem; }
+.run-status--blocked { color: var(--color-fg-subtle); }
 .run-status--running { color: var(--color-fg-default); }
 .run-status--running .icon { color: var(--color-brand); animation: spin 1.6s linear infinite; }
 .run-status--succeeded { color: var(--color-success-fg); }

@@ -13,14 +13,24 @@ public sealed record WorkflowOrigin(Func<WorkflowRun?> Known, Action<Microsoft.D
 
 /// <summary>Coordinates owner actions and scheduled runs on this node (L2-090, L2-092, L2-093).</summary>
 public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules schedules, WorkflowNotifications notifications, LocalLedger ledger,
-    WorkflowTemplates templates, WorkflowTasks tasks, PauseDecisions decisions, WorkSchedules work, LedgerStore jobsStore, WorkflowBudgets budgets, Interventions interventions, CurrentFactory factory, TimeProvider time, ILogger<WorkflowService> logger)
+    WorkflowTemplates templates, WorkflowTasks tasks, PauseDecisions decisions, WorkSchedules work, LedgerStore jobsStore, WorkflowBudgets budgets, Interventions interventions, WorkflowChaining chaining, CurrentFactory factory, TimeProvider time, ILogger<WorkflowService> logger)
 {
     private readonly Lock _gate = new();
+    private readonly SemaphoreSlim _wake = new(0, 1);
+    private int _wakePending;
     private long _lastProgressCheck = -1;
     private bool _watchProgress = true;
     private bool _progressDirty = true;
     private long _budgetVersion = -1;
     private DateTimeOffset _budgetsChecked;
+
+    public void Wake()
+    {
+        // Ledger callbacks may run during a tick. Consume the flag only under the scheduler lock.
+        if (Interlocked.Exchange(ref _wakePending, 1) == 0 && _wake.CurrentCount == 0) _wake.Release();
+    }
+
+    internal Task WaitAsync(CancellationToken ct) => _wake.WaitAsync(ct);
 
     /// <param name="origin">Set when a client program starts the run (L2-285), not the owner.</param>
     public WorkflowRun Start(WorkflowRequest request, WorkflowOrigin? origin = null)
@@ -35,13 +45,18 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
         {
             var member = factory.Membership ?? throw new WorkflowException("Join a factory first.", conflict: true);
             if (origin?.Known() is { } known) return known;
+            var depJobs = (request.DependsOn ?? []).Distinct().ToArray();
+            var depWorkflows = (request.DependsOnWorkflows ?? []).Distinct().ToArray();
             if (store.Get(request.Id) is { } existing)
             {
                 if (!WorkflowSignIns.Identical(existing.Definition, definition) ||
-                    JsonSerializer.Serialize(existing.Source) != JsonSerializer.Serialize(source))
+                    JsonSerializer.Serialize(existing.Source) != JsonSerializer.Serialize(source) ||
+                    !(existing.DependsOn ?? []).SequenceEqual(depJobs) ||
+                    !(existing.DependsOnWorkflows ?? []).SequenceEqual(depWorkflows))
                     throw new WorkflowException("This run ID was already used for another workflow.", conflict: true);
                 return existing;
             }
+            chaining.ValidateWorkflowWaits(request, definition);
             // L2-289 AC3: only a saved workflow can use a sign-in, and its jobs say which one that is.
             definition = WorkflowSignIns.Mark(definition, WorkflowSignIns.Asks(request.Definition) ? templates.Find(request.Definition) : null);
             plan = definition.Plan();
@@ -52,6 +67,35 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
             var now = time.GetUtcNow();
             var schedule = loop is null ? null :
                 new WorkflowSchedule(request.Id, definition.Title, request.Id, loop.Seconds, now.AddSeconds(loop.Seconds));
+            if (depJobs.Length > 0 || depWorkflows.Length > 0)
+            {
+                if (chaining.TryImmediateWorkflowIncoming(depJobs, depWorkflows, definition.LocalOnly, out var incoming))
+                {
+                    Dispatch(member, request.Id, definition, now, plan, schedule, source: source, origin: origin,
+                        template: request.TemplateId, depJobs: depJobs, depWorkflows: depWorkflows, waitState: "Released",
+                        incoming: incoming.Length == 0 ? null : incoming);
+                }
+                else
+                {
+                    var blockedRun = WorkflowProgress.Initial(request.Id, definition, now, plan, schedule, source) with
+                    {
+                        TemplateId = request.TemplateId,
+                        DependsOn = depJobs.Length == 0 ? null : depJobs,
+                        DependsOnWorkflows = depWorkflows.Length == 0 ? null : depWorkflows,
+                        WaitState = "Waiting",
+                    };
+                    ledger.RecordBatch([], (connection, tx) =>
+                    {
+                        if (factory.Membership != member) throw new WorkflowException("Factory membership changed.", conflict: true);
+                        store.Save(connection, tx, blockedRun, create: true);
+                        WorkflowChaining.SaveWorkflowWaits(connection, tx, request.Id, depJobs, depWorkflows);
+                        origin?.Save(connection, tx, request.Id);
+                        if (schedule is not null) WorkflowSchedules.Save(connection, tx, schedule);
+                    });
+                    Wake();
+                }
+                return store.Get(request.Id)!;
+            }
             Dispatch(member, request.Id, definition, now, plan, schedule, source: source, origin: origin, template: request.TemplateId);
             return store.Get(request.Id)!;
         }
@@ -102,6 +146,7 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
         _progressDirty = true;
         _watchProgress = true;
         if (run.ParentRunId is Guid parentId) AdvanceAncestors(member, parentId);
+        chaining.Evaluate(member);
     }
 
     /// <summary>
@@ -263,13 +308,14 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
         }
     }
 
-    /// <summary>Ends a run: cancels its jobs, and what waits in it (L2-282).</summary>
+    /// <summary>Ends a run: cancels its jobs, and what waits in it (L2-282, L2-325).</summary>
     public bool StopRun(Guid id)
     {
         lock (_gate)
         {
             var member = factory.Membership ?? throw new WorkflowException("Join a factory first.", conflict: true);
             if (budgets.Outermost(id) is not { } run) return false;
+            if (run.Schedule is { } loop) schedules.Stop(loop.Id);
             var tree = budgets.Tree(run).ToList();
             var stopping = tree.SelectMany(r => r.JobIds).Select(jobsStore.GetJob).OfType<JobState>()
                 .Where(j => j.Status.IsActive() && !j.CancelRequested).GroupBy(j => j.Draft.LocalOnly);
@@ -281,6 +327,8 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
                 {
                     store.Save(connection, tx, r with
                     {
+                        WaitState = r.WaitState == "Waiting" ? "Cancelled" : r.WaitState,
+                        WaitReason = r.WaitState == "Waiting" ? (r.WaitReason ?? "cancelled") : r.WaitReason,
                         Jobs = [.. r.Jobs.Select(j => j.Deferred ? j with { Status = "Cancelled" } :
                             j.Status == WorkflowStore.Repairing ? j with { Repair = true } : j)],
                         Pauses = r.Pauses?.Select(p => p.Status is "Blocked" or "Paused" ? p with { Status = "Cancelled" } : p).ToArray(),
@@ -290,7 +338,8 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
                         WorkflowTaskStore.Transition(connection, tx, batch, "Cancelled", [.. batch.Tasks.Where(t => t.JobId is not null).Select(t => t with { Status = null })]);
                 }
             });
-            _watchProgress = _progressDirty = true;
+            chaining.Evaluate(member);
+            Wake();
             return true;
         }
     }
@@ -300,6 +349,7 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
         lock (_gate)
         {
             if (factory.Membership is not { } member) return;
+            if (Interlocked.Exchange(ref _wakePending, 0) != 0) _watchProgress = _progressDirty = true;
             CheckBudgets();
             tasks.Process(member);
             // Recheck on the first tick after restart, after local workflow decisions, and whenever jobs change.
@@ -326,8 +376,9 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
                             logger.LogWarning(ex, "Could not advance workflow {Id}", id);
                         }
                     }
-                    if (!progressed) break;
+                    if (!progressed && !chaining.Evaluate(member)) break;
                 }
+                chaining.Evaluate(member);
                 if (complete)
                 {
                     // The version from before the look: a job that ended during it is looked at on the next tick.
@@ -426,22 +477,30 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
 
     private void Dispatch(FactoryMembership member, Guid id, WorkflowDefinition definition, DateTimeOffset now,
         IReadOnlyList<WorkflowStep> plan, WorkflowSchedule? schedule, WorkflowRun? original = null,
-        WorkflowDefinition? source = null, PendingWork? pending = null, WorkflowOrigin? origin = null, Guid? template = null)
+        WorkflowDefinition? source = null, PendingWork? pending = null, WorkflowOrigin? origin = null, Guid? template = null,
+        Guid[]? depJobs = null, Guid[]? depWorkflows = null, string? waitState = null, Guid[]? incoming = null)
     {
-        var run = WorkflowProgress.Initial(id, definition, now, plan, schedule, source) with { TemplateId = template };
-        Advance(member, run, initial: plan, original: original, pending: pending, origin: origin);
+        var run = WorkflowProgress.Initial(id, definition, now, plan, schedule, source) with
+        {
+            TemplateId = template,
+            DependsOn = depJobs is { Length: > 0 } ? depJobs : null,
+            DependsOnWorkflows = depWorkflows is { Length: > 0 } ? depWorkflows : null,
+            WaitState = waitState,
+        };
+        Advance(member, run, initial: plan, original: original, pending: pending, origin: origin, incoming: incoming);
     }
 
     private bool Advance(FactoryMembership member, WorkflowRun run, int? continued = null,
         IReadOnlyList<WorkflowStep>? initial = null, WorkflowRun? original = null, PendingWork? pending = null,
-        WorkflowOrigin? origin = null, WorkflowRun? was = null)
+        WorkflowOrigin? origin = null, WorkflowRun? was = null, Guid[]? incoming = null)
     {
         // What is saved now; run already holds a decision (L2-286).
         var saved = was ?? run;
         if (run.Schedule is { } loop && loop.Id != run.Id) original ??= store.Get(loop.Id);
         var plan = initial ?? (original ?? run).Definition.Plan();
+        if (run.WaitState == "Waiting") return false;
         var (updated, events, createdRuns) = WorkflowProgress.Advance(
-            run, plan, original, time.GetUtcNow(), store.TerminalJobs, jobsStore.GetJob, continued);
+            run, plan, original, time.GetUtcNow(), store.TerminalJobs, jobsStore.GetJob, continued, incoming: incoming);
         var subDrift = initial is null && store.SubRunStatusDrifted(run.Id, updated.SubRuns);
         if (initial is null && !subDrift && createdRuns.Count == 0 && events.Count == 0 &&
             updated.Jobs.SequenceEqual(saved.Jobs) &&
@@ -460,6 +519,8 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
         {
             if (factory.Membership != member) throw new WorkflowException("Factory membership changed.", conflict: true);
             store.Save(connection, tx, updated, create: initial is not null);
+            if (initial is not null && (updated.DependsOn is { Length: > 0 } || updated.DependsOnWorkflows is { Length: > 0 }))
+                WorkflowChaining.SaveWorkflowWaits(connection, tx, updated.Id, updated.DependsOn ?? [], updated.DependsOnWorkflows ?? []);
             if (replaced.Length > 0)
             {
                 WorkflowStore.SaveResumes(connection, tx, updated);
