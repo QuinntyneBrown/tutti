@@ -30,5 +30,5 @@ end
 JobWorker -> Agent : Path in the instructions and TUTTI_FOLDER_<NAME> (AC3)
 Agent -> Agent : Check required destinations before external changes (AC8)
 Agent --> JobWorker : Output or missing access blocker
-JobWorker -> JobWorker : Replace the path with the folder's name
+JobWorker -> JobWorker : Replace the path or its system alias with the folder's name
 @enduml

@@ -6,6 +6,7 @@ using System.Text.Json.Nodes;
 using Tutti.Acceptance.Support;
 using Tutti.Node.Ledger;
 using Tutti.Node.Seams;
+using Tutti.Node.Security;
 using Tutti.Testing;
 using static Tutti.Acceptance.Support.WorkingNode;
 
@@ -62,6 +63,21 @@ public sealed class JobFolderTests : IDisposable
         Assert.EndsWith(card["prompt"]!.ToString(), prompt);
     }
 
+    // AC3
+    [Theory]
+    [InlineData("var")]
+    [InlineData("tmp")]
+    [InlineData("etc")]
+    public void System_aliases_are_private_only_on_macOS(string root)
+    {
+        var redactor = new Redactor(new FakeEnvironment());
+        var alias = $"/{root}/Photos";
+        redactor.CoverPaths([("/private" + alias, "[folder Photos]")]);
+        Assert.Equal("[folder Photos]/a", redactor.MaskPaths("/private" + alias + "/a"));
+        Assert.Equal(OperatingSystem.IsMacOS() ? "[folder Photos]/a" : alias + "/a", redactor.MaskPaths(alias + "/a"));
+        Assert.Equal(alias + "-other", redactor.MaskPaths(alias + "-other"));
+    }
+
     // AC1, AC2, AC3
     [Fact]
     public async Task Only_the_agent_gets_the_path_of_a_folder_its_step_asked_for()
@@ -84,12 +100,13 @@ public sealed class JobFolderTests : IDisposable
             first = File.ReadAllText(Path.Combine(given!, "a.txt"));
             File.WriteAllText(Path.Combine(given!, "a.txt"), "edited");
             File.WriteAllText(request.Environment!["TUTTI_OUTPUT_FILE"]!, $"TUTTI_OK\nEdited {given}{Path.DirectorySeparatorChar}a.txt and {given!.Replace('\\', '/')}/b.txt");
-            return Task.FromResult<(IReadOnlyList<string>, AgentRunResult)>(([$"Reading {given.ToUpperInvariant()}", "{\"path\":\"" + given.Replace("\\", "\\\\") + "\"}"], new(0, false)));
+            return Task.FromResult<(IReadOnlyList<string>, AgentRunResult)>(([$"Reading {given.ToUpperInvariant()} or {path}", "{\"path\":\"" + given.Replace("\\", "\\\\") + "\"}"], new(0, false)));
         };
         await OfferAsync(node, "Photo library", path, "write");
         await node.UntilAsync(run, "Succeeded");
-        Assert.Equal(path, given);
-        Assert.Contains(path, prompt);
+        var configured = (await node.GetAsync("/api/node/access"))["folders"]![0]!["path"]!.GetValue<string>();
+        Assert.Equal(configured, given);
+        Assert.Contains(configured, prompt);
         Assert.DoesNotContain("Work only inside it.", prompt);
         Assert.Contains("explicitly supplied writable folders", prompt);
         Assert.Contains("You may read and change it", prompt);
@@ -98,12 +115,12 @@ public sealed class JobFolderTests : IDisposable
         Assert.Equal("edited", File.ReadAllText(Path.Combine(path, "a.txt")));
 
         // The owner's settings know the path. The ledger, the run, the job and its output do not.
-        Assert.Contains("Library", (await node.GetAsync("/api/node/access"))["folders"]![0]!["path"]!.GetValue<string>());
+        Assert.Contains("Library", configured);
         var job = await node.JobAsync(run, 2);
         var seen = string.Join('\n', node.Ledger.EventsFor(job.JobId).Select(e => System.Text.Json.JsonSerializer.Serialize(e, LedgerJson.Options)))
             + await node.Client.GetStringAsync($"/api/jobs/{job.JobId}") + await node.Client.GetStringAsync($"/api/jobs/{job.JobId}/output")
             + await node.Client.GetStringAsync($"/api/workflows/{run}") + await node.Client.GetStringAsync("/api/workflows/access");
-        foreach (var form in new[] { path, path.Replace('\\', '/'), path.Replace("\\", "\\\\"), path.Replace("\\", "\\\\\\\\") })
+        foreach (var form in new[] { configured, path, path.Replace('\\', '/'), path.Replace("\\", "\\\\"), path.Replace("\\", "\\\\\\\\") })
             Assert.DoesNotContain(form, seen, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("[folder Photo library]", seen);
         Assert.Contains("folder:photo-library", job.Draft.RequiredCapabilities);

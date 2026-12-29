@@ -63,6 +63,12 @@ public sealed partial class Redactor(IProcessEnvironment environment)
         const string separator = @"(?:/|\\+)";
         var parts = path.Split(['/', '\\']);
         var first = parts[0].Length == 2 && parts[0][1] == ':' ? $"(?:{parts[0][0]}:|(?<![A-Za-z0-9])/{parts[0][0]})" : Regex.Escape(parts[0]);
+        // macOS resolves these system links when a folder is saved. Jobs can print either spelling.
+        if (OperatingSystem.IsMacOS() && parts is ["", "private", "var" or "tmp" or "etc", ..])
+        {
+            first = $"(?:{separator}private)?";
+            parts = parts[1..];
+        }
         return first + string.Concat(parts.Skip(1).Select(p => separator + Regex.Escape(p))) + @"(?![\p{L}\p{N}_-])";
     }
 
