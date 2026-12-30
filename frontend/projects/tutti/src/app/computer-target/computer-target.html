@@ -1,0 +1,18 @@
+<tutti-form-field label="Computer name">
+  <tutti-select
+    required
+    [options]="options()"
+    [disabled]="disabled()"
+    [value]="target()?.nodeId ?? ''"
+    (valueChange)="choose($event)"
+  />
+</tutti-form-field>
+<p class="computer-target__help" role="status">
+  @if (!choices().length) {
+    No other computers are visible in this factory.
+  } @else if (!target()) {
+    Choose an external computer to continue.
+  } @else {
+    Only {{ target()?.name }} can run this work. It stays queued until that computer is available.
+  }
+</p>

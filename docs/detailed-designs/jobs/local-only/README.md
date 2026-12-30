@@ -1,12 +1,16 @@
-# Execution placement (Default, Locally, Externally)
+# Execution placement (Default, Locally, Externally, By computer name)
 
 ## Overview
 
-The owner can choose where a job or workflow runs using three options:
+The owner can choose where a job or workflow runs using four options:
 
 - **Default** — any eligible computer in the factory (including this one).
 - **Locally** (`localOnly: true`) — this Tutti host only; private to this node and excluded from the factory mesh (L2-260).
 - **Externally** (`externalOnly: true`) — any eligible computer in the factory except the originating computer (`CreatedBy`); replicated normally on the factory ledger so peers can claim, run, stream output, and replicate artifacts (L2-346).
+
+- **By computer name** adds `targetComputer: {nodeId, name}` to externalOnly. The selector reads the peers store and retains a saved offline choice. A name is display text. The ID determines deduplication and placement across retries, schedules and nested jobs. Reject incompatible targets before dispatch.
+
+The parser and workflow planner attach a required `computer:<nodeId in N format>` capability. Each updated worker advertises only its own ID. Older workers lack the capability and cannot take the job. Filter readiness and waiting candidates by ID before checking capacity. A missing target stays queued.
 
 The host still belongs to its factory and runs other factory work. A browser connected from another device controls the same host.
 

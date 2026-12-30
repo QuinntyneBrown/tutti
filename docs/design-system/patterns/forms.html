@@ -73,19 +73,20 @@
     </section>
     <section class="ds-section" id="local-only">
       <h2><a href="#local-only">Execution placement (Run on)</a></h2>
-      <p>Put the <strong>Run on</strong> <a href="../components/segmented-control.html">segmented control</a> (<code>Default</code>, <code>Locally</code>, <code>Externally</code>) above scheduling in New job and Job editor, and beside readiness in the workflow editor. Keep it visible when options collapse. <strong>Default</strong> is the default for new work.</p>
+      <p>Put the <strong>Run on</strong> <a href="../components/segmented-control.html">segmented control</a> (<code>Default</code>, <code>Locally</code>, <code>Externally</code>, <code>By computer name</code>) above scheduling in New job and Job editor, and beside readiness in the workflow editor. Keep it visible when options collapse. <strong>Default</strong> is the default for new work.</p>
       <div class="ds-example"><div class="ds-example__canvas ds-example__canvas--stack">
         <div class="field">
           <span class="field__label" id="placement-label">Run on</span>
           <div class="segmented" role="radiogroup" aria-labelledby="placement-label" aria-describedby="placement-help">
             <button type="button" class="segmented__option" role="radio" aria-checked="false">Default</button>
             <button type="button" class="segmented__option" role="radio" aria-checked="false">Locally</button>
-            <button type="button" class="segmented__option" role="radio" aria-checked="true">Externally</button>
+            <button type="button" class="segmented__option" role="radio" aria-checked="false">Externally</button>
+            <button type="button" class="segmented__option" role="radio" aria-checked="true">By computer name</button>
           </div>
-          <p id="placement-help" class="field__help">This computer won’t run this job. Any other eligible computer in the factory can.</p>
+          <label class="field"><span class="field__label">Computer name</span><select class="select"><option value="">Choose a computer</option><option selected>Studio Mac</option><option>Build PC</option></select><span id="placement-help" class="field__help">Only this computer can run the work. If unavailable, it waits.</span></label>
         </div>
       </div></div>
-      <p>Arrow keys, Enter and Space choose an option. Disable the control during submission and lock it to <strong>Locally</strong> for jobs or workflows with a local-only prerequisite. On Job and Workflow details show <strong>Locally</strong> or <strong>Externally</strong> as plain text; omit for <strong>Default</strong>.</p>
+      <p>For By computer name show the required peer select below the wrapping options. Show the selected name on details. Arrow keys, Enter and Space choose an option. Disable the control during submission and lock it to <strong>Locally</strong> for jobs or workflows with a local-only prerequisite. On Job and Workflow details show <strong>Locally</strong> or <strong>Externally</strong> as plain text; omit for <strong>Default</strong>.</p>
       <p><a href="../../mocks/dialogs/local-only/default.html">Default</a> · <a href="../../mocks/dialogs/local-only/local.html">Locally</a> · <a href="../../mocks/dialogs/local-only/external.html">Externally</a> · <a href="../../mocks/dialogs/local-only/workflow-local.html">Workflow local</a> · <a href="../../mocks/dialogs/local-only/workflow-external.html">Workflow external</a> · <a href="../../mocks/dialogs/local-only/follow-up.html">Follow-up</a></p>
     </section>
     <section class="ds-section" id="workflow-wizard">

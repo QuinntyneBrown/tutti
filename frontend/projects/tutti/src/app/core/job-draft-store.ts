@@ -1,3 +1,4 @@
+import type { TargetComputer } from './execution-placement';
 import { Injectable, computed, signal } from '@angular/core';
 import type { WorkflowParameter } from '../workflows/workflow';
 import type { ModelTier } from './model-tiers';
@@ -16,6 +17,8 @@ export interface JobDraftValue {
   pushBranch: boolean;
   localOnly: boolean;
   externalOnly: boolean;
+  /** null while choosing a peer, undefined for other placements. */
+  targetComputer?: TargetComputer | null;
   /** Optional parameter definitions for a templated job (L2-316). */
   parameters: WorkflowParameter[];
   templateId: string | null;

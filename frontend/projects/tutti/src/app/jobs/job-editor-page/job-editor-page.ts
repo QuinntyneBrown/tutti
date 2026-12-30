@@ -1,3 +1,4 @@
+import { ComputerTarget } from '../../computer-target/computer-target';
 import { PromptReader } from '../prompt-reader/prompt-reader';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import {
@@ -48,6 +49,8 @@ import { runsAfter, prerequisites, dependencyError } from '../../core/runs-after
 import {
   EXECUTION_PLACEMENT_OPTIONS,
   isExecutionPlacement,
+  placementFlags,
+  placementOf,
   type ExecutionPlacement,
 } from '../../core/execution-placement';
 import { MODEL_TIER_OPTIONS, isModelTier, type ModelTier } from '../../core/model-tiers';
@@ -130,6 +133,7 @@ const VALID_PRIORITIES = new Set(['low', 'normal', 'high']);
     RepositoryPicker,
     ScheduleFields,
     SegmentedControl,
+    ComputerTarget,
     Skeleton,
     Splitter,
     Switch,
@@ -248,14 +252,14 @@ export class JobEditorPage {
     return !this.waits.locked() && !this.draft().localOnly && this.draft().externalOnly;
   });
   protected readonly placement = computed<ExecutionPlacement>(() =>
-    this.localOnly() ? 'local' : this.externalOnly() ? 'external' : 'default',
+    this.localOnly() ? 'local' : placementOf(this.draft()),
   );
   protected readonly placementOptions = EXECUTION_PLACEMENT_OPTIONS;
   protected readonly capabilityWarning = computed(() => {
     const missing = unavailableCapabilities(
       this.draft().capabilities,
       this.externalOnly() ? [] : (this.node.node()?.capabilities ?? []),
-      this.localOnly() ? [] : this.peers.peers(),
+      this.localOnly() ? [] : this.peers.peers().filter(p => !this.draft().targetComputer || p.nodeId === this.draft().targetComputer?.nodeId),
     );
     if (!missing.length) return '';
     if (this.localOnly()) return `This computer needs ${missing.join(' and ')} to run the job.`;
@@ -412,6 +416,7 @@ export class JobEditorPage {
       dependsOn: [],
       maxAttempts: def.maxAttempts ?? 3,
       pushBranch: def.pushBranch ?? false,
+      targetComputer: def.targetComputer,
       localOnly: !!def.localOnly,
       externalOnly: !def.localOnly && !!def.externalOnly,
       parameters: def.parameters
@@ -455,11 +460,7 @@ export class JobEditorPage {
     const raw = String(value);
     if (!isExecutionPlacement(raw)) return;
     this.actionError.set('');
-    this.draft.update((current) => ({
-      ...current,
-      localOnly: raw === 'local',
-      externalOnly: raw === 'external',
-    }));
+    this.draft.update((current) => ({ ...current, ...placementFlags(raw) }));
     if (this.mode() === 'prompt') {
       this.syncJsonFromDraft(this.draft());
     }
@@ -781,6 +782,7 @@ export class JobEditorPage {
     }
     if (this.localOnly()) job['localOnly'] = true;
     else if (this.externalOnly()) job['externalOnly'] = true;
+    if (this.placement() === 'named') job['targetComputer'] = this.draft().targetComputer;
     Object.assign(job, prerequisites(value.dependsOn));
 
     if (timing) {
@@ -847,6 +849,7 @@ export class JobEditorPage {
         dependsOn: [],
         maxAttempts: template.definition.maxAttempts ?? 3,
         pushBranch: template.definition.pushBranch ?? false,
+        targetComputer: template.definition.targetComputer,
         localOnly: !!template.definition.localOnly,
         externalOnly: !template.definition.localOnly && !!template.definition.externalOnly,
         parameters: template.definition.parameters
@@ -911,6 +914,7 @@ export class JobEditorPage {
   }
 
   private validateDraftForTemplate(): boolean {
+    if (!this.localOnly() && this.draft().targetComputer === null) return false;
     const value = this.draft();
     const errors: Partial<Record<Field, string>> = {};
     if (this.manualTitle() && !value.title.trim()) errors.title = 'Enter a title for the job.';
@@ -947,6 +951,7 @@ export class JobEditorPage {
     }
     if (value.localOnly) def.localOnly = true;
     else if (value.externalOnly) def.externalOnly = true;
+    if (def.externalOnly && value.targetComputer) def.targetComputer = value.targetComputer;
     if (value.capabilities.length) def.requiredCapabilities = value.capabilities;
     if (value.parameters.length) def.parameters = value.parameters;
     return def;
@@ -994,6 +999,11 @@ function parseTemplateJson(
   if (obj['parameters'] !== undefined && !Array.isArray(obj['parameters'])) {
     return { error: 'Invalid JSON: "parameters" must be an array.' };
   }
+  const target = obj['targetComputer'] as JobTemplateDefinition['targetComputer'];
+  if (target != null && (obj['externalOnly'] !== true || obj['localOnly'] === true ||
+    typeof target.nodeId !== 'string' || !target.nodeId || typeof target.name !== 'string' || !target.name.trim())) {
+    return { error: 'Invalid JSON: choose an external computer with a name and ID.' };
+  }
   const repo = obj['repository'] && typeof obj['repository'] === 'object' ? (obj['repository'] as Record<string, unknown>) : undefined;
   return {
     draft: {
@@ -1005,6 +1015,7 @@ function parseTemplateJson(
       maxAttempts: typeof obj['maxAttempts'] === 'number' ? obj['maxAttempts'] : current.maxAttempts,
       pushBranch: typeof obj['pushBranch'] === 'boolean' ? obj['pushBranch'] : current.pushBranch,
       localOnly: typeof obj['localOnly'] === 'boolean' ? obj['localOnly'] : false,
+      targetComputer: target ?? undefined,
       externalOnly: typeof obj['externalOnly'] === 'boolean' && obj['localOnly'] !== true ? obj['externalOnly'] : false,
       repositoryUrl: typeof repo?.['url'] === 'string' ? repo['url'] : '',
       repositoryRef: typeof repo?.['ref'] === 'string' ? repo['ref'] : 'main',

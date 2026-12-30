@@ -1,3 +1,4 @@
+import { ComputerTarget } from '../../computer-target/computer-target';
 import { PromptReader } from '../../jobs/prompt-reader/prompt-reader';
 import { JobPicker, RunStatus } from '@tutti/components';
 import { runsAfter, prerequisites, dependencyError } from '../../core/runs-after';
@@ -45,6 +46,7 @@ import { JobMetadataGenerator } from '../../core/job-metadata-generator';
 import {
   EXECUTION_PLACEMENT_OPTIONS,
   isExecutionPlacement,
+  type TargetComputer,
   type ExecutionPlacement,
 } from '../../core/execution-placement';
 import { MODEL_TIERS, MODEL_TIER_OPTIONS, isModelTier, modelTierLabel, type ModelTier } from '../../core/model-tiers';
@@ -159,6 +161,7 @@ type Submission = {
     Maximizable,
     PageLayout,
     SegmentedControl,
+    ComputerTarget,
     Select,
     Skeleton,
     TextField,
@@ -461,6 +464,7 @@ export class WorkflowPage {
 
   private openDefinition(definition: WorkflowDefinition): void {
     this.selectedWaits.set([]);
+    this.targetComputer.set(definition.targetComputer);
     this.localOnly.set(!!definition.localOnly);
     this.externalOnly.set(!definition.localOnly && !!definition.externalOnly);
     this.requiredAgent.set(definition.requiredAgent);
@@ -507,6 +511,13 @@ export class WorkflowPage {
               ? data.source
               : data.definition;
           this.openDefinition(definition);
+          // On phones the placement controls can wrap and push the copied card below the fold.
+          if (this.copyId && !this.runId) {
+            afterNextRender(() => {
+              this.host.nativeElement.querySelector('.workflow-card--selected')
+                ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+            }, { injector: this.injector });
+          }
           const first = this.actions()[0];
           if (first) this.selected.set(first.pause.cardId);
         }
@@ -569,11 +580,12 @@ export class WorkflowPage {
 
   protected readonly localOnly = signal(false);
   protected readonly externalOnly = signal(false);
+  protected readonly targetComputer = signal<TargetComputer | null | undefined>(undefined);
   protected readonly placementOptions = EXECUTION_PLACEMENT_OPTIONS;
   protected readonly selectedWaits = signal<readonly string[]>([]);
   protected readonly waits = runsAfter(this.selectedWaits, this.localOnly);
   protected readonly placement = computed<ExecutionPlacement>(() =>
-    this.localOnly() || this.waits.locked() ? 'local' : this.externalOnly() ? 'external' : 'default',
+    this.localOnly() || this.waits.locked() ? 'local' : this.targetComputer() !== undefined ? 'named' : this.externalOnly() ? 'external' : 'default',
   );
   protected readonly confirming = signal(false);
 
@@ -614,7 +626,13 @@ export class WorkflowPage {
     if (!isExecutionPlacement(raw)) return;
     this.changed();
     this.localOnly.set(raw === 'local');
-    this.externalOnly.set(raw === 'external');
+    this.externalOnly.set(raw === 'external' || raw === 'named');
+    this.targetComputer.set(raw === 'named' ? null : undefined);
+  }
+
+  protected chooseComputer(target: TargetComputer): void {
+    this.changed();
+    this.targetComputer.set(target);
   }
 
   protected choosePolicy(policy: WorkflowPolicy | undefined): void {
@@ -661,6 +679,10 @@ export class WorkflowPage {
 
   protected async checkReadiness() {
     if (this.checking()) return;
+    if (this.placement() === 'named' && !this.targetComputer()) {
+      this.previewError.set('Choose an external computer.');
+      return;
+    }
     this.checking.set(true);
     const revision = ++this.previewRevision;
     this.previewError.set('');
@@ -682,8 +704,9 @@ export class WorkflowPage {
           {
             cards,
             title: this.title() || 'Draft',
-            localOnly: this.localOnly() || undefined,
-            externalOnly: (!this.localOnly() && this.externalOnly()) || undefined,
+            targetComputer: this.placement() === 'named' ? this.targetComputer() : undefined,
+            localOnly: this.placement() === 'local' || undefined,
+            externalOnly: (this.placement() !== 'local' && this.externalOnly()) || undefined,
             requiredAgent: this.requiredAgent(),
             ...(this.modelTier() ? { modelTier: this.modelTier() } : {}),
           },
@@ -1094,6 +1117,7 @@ export class WorkflowPage {
   }
 
   private valid(cards = this.cards(), forRun = false): boolean {
+    if (this.placement() === 'named' && !this.targetComputer()) return this.invalid('Choose an external computer.');
     if (!cards.length) return this.invalid('Add a step first.');
     if (totalNestedCards(cards) > MAX_TOTAL_CARDS)
       return this.invalid(`Keep nested workflows within ${MAX_TOTAL_CARDS} total steps.`);
@@ -1193,8 +1217,9 @@ export class WorkflowPage {
     const fallbackTitle =
       cards.find((c) => c.kind === 'workflow')?.title || 'Workflow with a pause';
     const definition: WorkflowDefinition = {
-      ...(this.localOnly() && { localOnly: true }),
-      ...(!this.localOnly() && this.externalOnly() && { externalOnly: true }),
+      ...(this.placement() === 'named' && { targetComputer: this.targetComputer()! }),
+      ...(this.placement() === 'local' && { localOnly: true }),
+      ...(this.placement() !== 'local' && this.externalOnly() && { externalOnly: true }),
       ...(this.requiredAgent() ? { requiredAgent: this.requiredAgent() } : {}),
       ...(this.modelTier() ? { modelTier: this.modelTier() } : {}),
       ...(this.policy() && { unattended: this.policy() }),
@@ -1259,6 +1284,7 @@ export class WorkflowPage {
     }
     if (!this.localOnly()) {
       for (const peer of this.peersStore.peers()) {
+        if (this.targetComputer() && peer.nodeId !== this.targetComputer()?.nodeId) continue;
         if (peer.status !== 'online' || !peer.accepting) continue;
         for (const entry of peerAgentSignIns(peer)) {
           if (required && entry.agent !== required) continue;

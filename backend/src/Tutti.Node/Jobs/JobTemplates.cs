@@ -17,7 +17,8 @@ public sealed record JobTemplateDefinition(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool LocalOnly = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool ExternalOnly = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ModelTier = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkflowParameter[]? Parameters = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkflowParameter[]? Parameters = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ComputerTarget? TargetComputer = null)
 {
     public JobDraft Validate()
     {
@@ -46,6 +47,7 @@ public sealed record JobTemplateDefinition(
             pushBranch = PushBranch,
             localOnly = LocalOnly,
             externalOnly = ExternalOnly,
+            targetComputer = TargetComputer,
             modelTier = ModelTier,
         }, WorkflowDefinition.Json);
         var parsed = JobDraftParser.Parse(body);
@@ -72,7 +74,8 @@ public sealed record JobTemplateSummary(
     int Revision,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ModelTier = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool LocalOnly = false,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool ExternalOnly = false);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool ExternalOnly = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ComputerTarget? TargetComputer = null);
 
 public sealed record TemplatedJobRequest(
     JobTemplateDefinition Definition,
@@ -96,7 +99,7 @@ public sealed class JobTemplates(NodeDatabase database, CurrentFactory factory)
                 revision,
                 json_extract(definition, '$.modelTier'),
                 COALESCE(json_extract(definition, '$.localOnly'), 0),
-                COALESCE(json_extract(definition, '$.externalOnly'), 0)
+                COALESCE(json_extract(definition, '$.externalOnly'), 0), json_extract(definition, '$.targetComputer')
             FROM {Table} ORDER BY 2 COLLATE NOCASE, id;
             """;
         using var reader = cmd.ExecuteReader();
@@ -109,7 +112,8 @@ public sealed class JobTemplates(NodeDatabase database, CurrentFactory factory)
                 reader.GetInt32(3),
                 reader.IsDBNull(4) ? null : reader.GetString(4),
                 reader.GetBoolean(5),
-                reader.GetBoolean(6)));
+                reader.GetBoolean(6),
+                reader.IsDBNull(7) ? null : JsonSerializer.Deserialize<ComputerTarget>(reader.GetString(7), WorkflowDefinition.Json)));
         return items;
     }
 

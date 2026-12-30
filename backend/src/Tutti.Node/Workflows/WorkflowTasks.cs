@@ -244,6 +244,7 @@ public sealed class WorkflowTasks(WorkflowTaskStore store, WorkflowStore runs, L
                 Output = output,
                 LocalOnly = parent.Draft.LocalOnly,
                 ExternalOnly = parent.Draft.ExternalOnly,
+                TargetComputer = parent.Draft.TargetComputer,
                 ModelTier = parent.Draft.ModelTier,
                 RequiredCapabilities = parent.Draft.RequiredCapabilities,
                 Repository = parent.Draft.Repository,

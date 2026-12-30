@@ -86,6 +86,7 @@ public sealed record WorkerView(Guid Id, string Name, bool Local, string Status,
 
     public string Reason(JobDraft? draft = null, Guid? createdBy = null)
     {
+        if (draft?.TargetComputer is { } target && target.NodeId != Id) return "different-computer";
         if (draft?.LocalOnly == true && !Local) return "local-only";
         if (draft?.ExternalOnly == true && (createdBy is { } origin ? Id == origin : Local)) return "external-only";
         if (Status != "online") return Status;
@@ -123,16 +124,16 @@ public sealed class FactoryDiagnostics(CurrentFactory factory, CurrentNode node,
         var remoteMachines = allMachines.Where(m => !m.Local).ToArray();
         var collected = new List<(int Id, string Title, int[] After, JobDraft Draft, bool LocalOnly, bool ExternalOnly)>();
 
-        void Flatten(Workflows.WorkflowDefinition current, bool parentLocal, bool parentExternal, string? parentAgent, string? parentTier, string prefix, int[] inheritedAfter)
+        void Flatten(Workflows.WorkflowDefinition current, bool parentLocal, bool parentExternal, string? parentAgent, string? parentTier, string prefix, int[] inheritedAfter, ComputerTarget? parentTarget = null)
         {
-            var effective = current.Effective(parentLocal, parentAgent, parentModelTier: parentTier, parentExternalOnly: parentExternal);
+            var effective = current.Effective(parentLocal, parentAgent, parentModelTier: parentTier, parentExternalOnly: parentExternal, parentTarget: parentTarget);
             foreach (var step in effective.Plan())
             {
                 var after = step.Card.After.Length > 0 ? step.Card.After : inheritedAfter;
                 var label = string.IsNullOrEmpty(prefix) ? step.Card.Title : $"{prefix} · {step.Card.Title}";
                 if (step.Card.Kind == "workflow")
                 {
-                    Flatten(step.Card.Workflow!, effective.LocalOnly, effective.ExternalOnly, effective.RequiredAgent, effective.ModelTier, label, after);
+                    Flatten(step.Card.Workflow!, effective.LocalOnly, effective.ExternalOnly, effective.RequiredAgent, effective.ModelTier, label, after, effective.TargetComputer);
                     continue;
                 }
                 if (step.Draft is null) continue;
@@ -145,6 +146,7 @@ public sealed class FactoryDiagnostics(CurrentFactory factory, CurrentNode node,
         var cards = collected.Select(item =>
         {
             var machines = item.LocalOnly ? localMachines : item.ExternalOnly ? remoteMachines : allMachines;
+            if (item.Draft.TargetComputer is { } target) machines = machines.Where(c => c.Id == target.NodeId).ToArray();
             var matrix = machines.Select(c => new
             {
                 c.Id,

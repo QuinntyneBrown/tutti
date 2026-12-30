@@ -34,7 +34,7 @@ public sealed class WorkflowProjection(WorkSchedules schedules, WorkflowSchedule
                 if (child == null)
                 {
                     var effective = WorkflowParameters.Resolve(graph, card.WorkflowValues)
-                        .Effective(run.Definition.LocalOnly, run.Definition.RequiredAgent, run.Definition.Unattended, run.Definition.ModelTier, run.Definition.ExternalOnly);
+                        .Effective(run.Definition.LocalOnly, run.Definition.RequiredAgent, run.Definition.Unattended, run.Definition.ModelTier, run.Definition.ExternalOnly, run.Definition.TargetComputer);
                     child = WorkflowProgress.Initial(sub.RunId, effective, run.CreatedAt, effective.Plan());
                 }
                 nodes[card.Id] = Deferred(child, jobs, path + " / " + card.Title, after);
@@ -145,7 +145,7 @@ public sealed class WorkflowProjection(WorkSchedules schedules, WorkflowSchedule
                             if (card.Workflow is { } nested)
                             {
                                 var child = WorkflowParameters.Resolve(nested, card.WorkflowValues)
-                                    .Effective(graph.LocalOnly, graph.RequiredAgent, graph.Unattended, graph.ModelTier, graph.ExternalOnly);
+                                    .Effective(graph.LocalOnly, graph.RequiredAgent, graph.Unattended, graph.ModelTier, graph.ExternalOnly, graph.TargetComputer);
                                 nodes[card.Id] = Expand(child, label + " / " + card.Title, after);
                                 continue;
                             }

@@ -446,7 +446,7 @@ public sealed class NodeCapabilities(AgentRegistry agents, NodeSettingsStore set
             ? new[] { Scheduling.Eligibility.Publish } : Array.Empty<string>(),
         .. agents.StatusOf("codex") is { Installed: true } && CodexInput.Supported(agents.Find("codex"))
             ? new[] { CodexInput.Capability } : Array.Empty<string>(),
-        .. node.Identity is { } self ? new[] { $"verify:{self.NodeId:N}" } : Array.Empty<string>(),
+        .. node.Identity is { } self ? new[] { $"verify:{self.NodeId:N}", $"computer:{self.NodeId:N}" } : Array.Empty<string>(),
         .. Tools.Where(OnPath).Select(t => $"tool:{t}"),
         .. settings.Current.Labels.Select(l => $"label:{l}"),
         .. folders.All.Select(f => JobAccess.Folder + f.Key),

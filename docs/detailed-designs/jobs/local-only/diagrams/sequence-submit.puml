@@ -4,7 +4,7 @@ skinparam shadowing false
 skinparam roundcorner 12
 skinparam defaultFontName Arial
 skinparam ArrowColor #344054
-title Submit a local job
+title Submit a local or named job
 actor Owner
 box "Frontend — Tutti" #E0F2FE
  participant "Launch form" as ui
@@ -17,6 +17,7 @@ end box
 box "Backend — Storage" #FFF4E5
  database SQLite as db
 end box
+alt Local
 Owner -> ui : This computer only
 ui -> api : POST /api/jobs (localOnly = true)
 api -> ledger : Record creation [L2-260]
@@ -24,4 +25,12 @@ ledger -> db : Negative sequence
 api --> ui : Accepted
 worker -> ledger : Claim, start and complete
 ledger -> db : Same private range
+else Named external peer
+Owner -> ui : Pick peer by name
+ui -> api : externalOnly + targetComputer
+api -> ledger : Record required computer ID [L2-346]
+ledger -> db : Positive factory sequence
+ledger -> worker : Replicate to peers
+worker -> ledger : Only matching peer claims when eligible
+end
 @enduml

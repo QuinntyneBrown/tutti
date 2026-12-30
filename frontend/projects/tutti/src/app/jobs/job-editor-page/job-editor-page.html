@@ -249,6 +249,8 @@
                 <p class="job-editor__hint">This job depends on work that stays on this computer.</p>
               } @else if (localOnly()) {
                 <p class="job-editor__hint">Tutti won’t share this job with the factory.</p>
+              } @else if (placement() === 'named') {
+                <app-computer-target [target]="draft().targetComputer" [disabled]="busy()" (selected)="set('targetComputer', $event)" />
               } @else if (externalOnly()) {
                 <p class="job-editor__hint">This computer won’t run this job. Any other eligible computer in the factory can.</p>
               }
@@ -436,7 +438,7 @@
             <button
               tutti-button
               variant="primary"
-              [disabled]="busy() || !!jsonError()"
+              [disabled]="busy() || !!jsonError() || (placement() === 'named' && !draft().targetComputer)"
               [busy]="busy() && !savingTemplate()"
               (click)="submit()"
             >

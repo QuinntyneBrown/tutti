@@ -14,6 +14,8 @@ The workflow editor uses `{{project}}` for a shared parameter and `{{job.format}
 
 ## Execution placement (Run on)
 
+**By computer name** adds an external peer selector for a [job](dialogs/local-only/named.html) or [workflow](dialogs/local-only/workflow-named.html).
+
 Compare the [job](dialogs/local-only/default.html) and [workflow](dialogs/local-only/workflow.html) **Run on** segmented controls (**Default**, **Locally**, **Externally**). Choose [Locally](dialogs/local-only/local.html) to keep work on this computer or [Externally](dialogs/local-only/external.html) to run it on any other eligible computer in the factory. The state bar simulates delays, validation, failures, an inherited follow-up and read-only details. These examples focus on the placement of the control and omit unrelated fields.
 
 ## Workflow run wizard

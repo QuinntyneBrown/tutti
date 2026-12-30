@@ -38,7 +38,7 @@ public static partial class JobDraftParser
     private static partial Regex ScpLikeUrl();
 
     private static readonly HashSet<string> Known =
-        ["title", "prompt", "repository", "requiredCapabilities", "priority", "dependsOn", "dependsOnWorkflows", "dependencyTrigger", "dedupKey", "maxAttempts", "pushBranch", "timeLimitSeconds", "output", "callback", "localOnly", "externalOnly", "modelTier", "reviewOnly"];
+        ["title", "prompt", "repository", "requiredCapabilities", "priority", "dependsOn", "dependsOnWorkflows", "dependencyTrigger", "dedupKey", "maxAttempts", "pushBranch", "timeLimitSeconds", "output", "callback", "localOnly", "externalOnly", "targetComputer", "modelTier", "reviewOnly"];
 
     public static DraftValidation Parse(JsonElement root)
     {
@@ -121,6 +121,14 @@ public static partial class JobDraftParser
         {
             if (extScope.ValueKind is JsonValueKind.True or JsonValueKind.False) externalOnly = extScope.GetBoolean();
             else Error("externalOnly", "Must be true or false.");
+        }
+        ComputerTarget? target = null;
+        if (root.TryGetProperty("targetComputer", out var destination) && destination.ValueKind != JsonValueKind.Null)
+        {
+            try { target = destination.Deserialize<ComputerTarget>(Workflows.WorkflowDefinition.Json); }
+            catch (JsonException) { Error("targetComputer", "Choose a computer."); }
+            if (!externalOnly || target?.Valid() != true)
+                Error("targetComputer", "Choose an external computer with a name and ID.");
         }
         if (localOnly && externalOnly)
             Error("externalOnly", "Choose either localOnly or externalOnly, not both.");
@@ -209,7 +217,8 @@ public static partial class JobDraftParser
             Title = title!,
             Prompt = prompt!,
             Repository = repository,
-            RequiredCapabilities = capabilities.Select(c => c!).Distinct().ToArray(),
+            TargetComputer = target,
+            RequiredCapabilities = capabilities.Select(c => c!).Union(target is null ? [] : new[] { target.Capability }).ToArray(),
             Priority = priority,
             DependsOn = dependsOn.Select(d => d!.Value).Distinct().ToArray(),
             DependsOnWorkflows = distinctWorkflows.Length == 0 ? null : distinctWorkflows,
@@ -230,7 +239,11 @@ public static partial class JobDraftParser
     public static DraftValidation Validate(JobDraft draft)
     {
         // WorkflowProgress sets InputsFrom and WorkflowDefinition.Plan sets Checks; public submissions may set neither.
-        var validation = Parse(JsonSerializer.SerializeToElement(draft with { InputsFrom = null, Checks = null }, Ledger.LedgerJson.Options));
+        // The parser restores the routing capability. It does not consume a user capability slot.
+        var submitted = draft with { InputsFrom = null, Checks = null };
+        if (draft.TargetComputer is { } target)
+            submitted = submitted with { RequiredCapabilities = draft.RequiredCapabilities.Where(c => c != target.Capability).ToArray() };
+        var validation = Parse(JsonSerializer.SerializeToElement(submitted, Ledger.LedgerJson.Options));
         if (validation.Draft is not { } parsed) return validation;
         if (draft.Checks is { } checks)
         {

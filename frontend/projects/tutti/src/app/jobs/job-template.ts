@@ -1,3 +1,4 @@
+import type { TargetComputer } from '../core/execution-placement';
 import type { ModelTier } from '../core/model-tiers';
 import type { WorkflowCard, WorkflowParameter } from '../workflows/workflow';
 
@@ -11,6 +12,7 @@ export interface JobTemplateDefinition {
   pushBranch?: boolean;
   localOnly?: boolean;
   externalOnly?: boolean;
+  targetComputer?: TargetComputer;
   modelTier?: ModelTier;
   parameters?: WorkflowParameter[];
 }
@@ -29,6 +31,7 @@ export interface JobTemplateSummary {
   modelTier?: ModelTier;
   localOnly?: boolean;
   externalOnly?: boolean;
+  targetComputer?: TargetComputer;
 }
 
 export const jobTemplatesUrl = '/api/jobs/templates';

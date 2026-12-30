@@ -133,6 +133,8 @@
         <p class="job-options__source">This job depends on work that stays on this computer.</p>
       } @else if (localOnly()) {
         <p class="job-options__source">Tutti won’t share this job with the factory.</p>
+      } @else if (placement() === 'named') {
+        <app-computer-target [target]="v().targetComputer" [disabled]="busy()" (selected)="set('targetComputer', $event)" />
       } @else if (externalOnly()) {
         <p class="job-options__source">This computer won’t run this job. Any other eligible computer in the factory can.</p>
       }
@@ -227,7 +229,7 @@
   >
     <tutti-icon name="sparkles" />{{ schedule()?.enabled() ? 'Schedule with wizard' : 'Run with wizard' }}
   </button>
-  <button tutti-button tuttiDialogFooter variant="primary" [disabled]="mismatch() || (!!source() && !v().prompt.trim())" [busy]="busy() && !savingTemplate()" (click)="submit()">
+  <button tutti-button tuttiDialogFooter variant="primary" [disabled]="mismatch() || (placement() === 'named' && !v().targetComputer) || (!!source() && !v().prompt.trim())" [busy]="busy() && !savingTemplate()" (click)="submit()">
     {{ generating() ? 'Generating…' : schedule()?.enabled() ? (busy() && !savingTemplate() ? 'Scheduling…' : 'Schedule job') : busy() && !savingTemplate() ? 'Queuing…' : 'Queue job' }}
   </button>
 </tutti-dialog>

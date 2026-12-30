@@ -129,6 +129,7 @@ public sealed class JobWorker(
     }
 
     private bool Eligible(JobState job, NodeSettings current, IReadOnlyList<string> mine) =>
+        (job.Draft.TargetComputer is null || job.Draft.TargetComputer.NodeId == ledger.NodeId) &&
         !(job.Draft.ExternalOnly && job.CreatedBy == ledger.NodeId) &&
         Scheduling.Eligibility.Missing(job.Draft, mine).Count == 0 &&
         ProfileFor(job) is not null && MayUse(job);
@@ -1292,7 +1293,8 @@ public sealed class JobWorker(
         var last = job.LastAttempt;
         var prior = job.RetryOf is { } id ? store.GetJob(id) : null;
         if (prior is not null && (prior.Client?.Id != job.Client?.Id ||
-            prior.Draft.LocalOnly != job.Draft.LocalOnly || prior.Draft.ExternalOnly != job.Draft.ExternalOnly))
+            prior.Draft.LocalOnly != job.Draft.LocalOnly || prior.Draft.ExternalOnly != job.Draft.ExternalOnly ||
+            prior.Draft.TargetComputer?.NodeId != job.Draft.TargetComputer?.NodeId))
             prior = null;
         if (last is null && prior is null) return null;
 

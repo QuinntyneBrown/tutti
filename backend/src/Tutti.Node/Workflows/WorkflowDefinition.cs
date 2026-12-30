@@ -75,7 +75,8 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, Work
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool LocalOnly = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkflowPolicy? Unattended = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ModelTier = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool ExternalOnly = false)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool ExternalOnly = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ComputerTarget? TargetComputer = null)
 {
     public const int MaxCards = 32;
     public const int MaxDepth = 4;
@@ -86,11 +87,12 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, Work
         NumberHandling = JsonNumberHandling.Strict,
     };
 
-    public WorkflowDefinition Effective(bool parentLocalOnly, string? parentRequiredAgent, WorkflowPolicy? parentPolicy = null, string? parentModelTier = null, bool parentExternalOnly = false) =>
+    public WorkflowDefinition Effective(bool parentLocalOnly, string? parentRequiredAgent, WorkflowPolicy? parentPolicy = null, string? parentModelTier = null, bool parentExternalOnly = false, ComputerTarget? parentTarget = null) =>
         this with
         {
             LocalOnly = LocalOnly || parentLocalOnly,
             ExternalOnly = ExternalOnly || parentExternalOnly,
+            TargetComputer = parentTarget ?? TargetComputer,
             RequiredAgent = parentRequiredAgent ?? RequiredAgent,
             Unattended = WorkflowPolicy.ForNested(Unattended, parentPolicy),
             ModelTier = ModelTier ?? parentModelTier,
@@ -106,6 +108,8 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, Work
     internal IReadOnlyList<WorkflowStep> Plan(int depth, ref int total)
     {
         if (depth > MaxDepth) throw new WorkflowException($"Nest workflows at most {MaxDepth} levels deep.");
+        if (TargetComputer is { } target && (!ExternalOnly || !target.Valid()))
+            throw new WorkflowException("Choose an external computer with a name and ID.");
         if (LocalOnly && ExternalOnly) throw new WorkflowException("Choose either localOnly or externalOnly, not both.");
         if (RequiredAgent is not (null or "codex")) throw new WorkflowException("Choose Codex or any available agent.");
         if (ModelTier is not null && !Agents.ModelTiers.TryParse(ModelTier, out _))
@@ -171,7 +175,9 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, Work
                     throw new WorkflowException($"Choose a workflow for step {card.Id}.");
                 if ((LocalOnly && card.Workflow.ExternalOnly) || (ExternalOnly && card.Workflow.LocalOnly))
                     throw new WorkflowException($"Step {card.Id} conflicts with this workflow's execution placement.");
-                card.Workflow.Effective(LocalOnly, RequiredAgent, parentModelTier: ModelTier, parentExternalOnly: ExternalOnly).Plan(depth + 1, ref count);
+                if (TargetComputer is { } parent && card.Workflow.TargetComputer is { } child && parent.NodeId != child.NodeId)
+                    throw new WorkflowException("Nested workflows must use the selected computer.");
+                card.Workflow.Effective(LocalOnly, RequiredAgent, parentModelTier: ModelTier, parentExternalOnly: ExternalOnly, parentTarget: TargetComputer).Plan(depth + 1, ref count);
                 plan.Add(new(card, null));
                 return;
             }
@@ -232,6 +238,8 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, Work
                 throw new WorkflowException($"Job {card.Id}: time limit must be {JobDraftParser.MinTimeLimitSeconds} to {JobDraftParser.MaxTimeLimitSeconds:N0} seconds.");
             var draft = parsed.Draft! with { LocalOnly = LocalOnly, ExternalOnly = ExternalOnly, ModelTier = card.ModelTier ?? ModelTier, Checks = checks, TimeLimitSeconds = card.TimeLimitSeconds };
             if (RequiredAgent is not null) draft = draft with { RequiredCapabilities = ["agent:" + RequiredAgent] };
+            if (TargetComputer is { } computer)
+                draft = draft with { TargetComputer = computer, RequiredCapabilities = [.. draft.RequiredCapabilities, computer.Capability] };
             if (card.Generation is not null && IssueReview.Enabled(draft.Prompt))
                 IssueReview.Validate(draft);
             var policy = GitHubCheckpoints.Prefix(draft.Prompt);

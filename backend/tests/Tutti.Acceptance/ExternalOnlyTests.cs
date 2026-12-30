@@ -83,10 +83,69 @@ public sealed class ExternalOnlyTests : IAsyncDisposable
     };
 
     [Fact]
+    public async Task Named_computer_alone_can_take_jobs_and_workflow_steps()
+    {
+        var a = Node("a");
+        var b = Node("b");
+        var c = Node("c");
+        foreach (var machine in new[] { a, b, c })
+        {
+            await machine.InstallFakeAgentAsync();
+            var session = await machine.CreateSessionClientAsync();
+            (await session.PutAsJsonAsync("/api/node/settings", new { accepting = machine != b })).EnsureSuccessStatusCode();
+        }
+        await Drive(() => a.Services.GetRequiredService<PeerTable>().Snapshot().Count(p => p.Status == PeerStatus.Online) == 2);
+        var client = await a.CreateSessionClientAsync();
+        var peer = b.Services.GetRequiredService<LocalLedger>().NodeId;
+        var target = new { nodeId = peer, name = "Studio" };
+        var body = new { prompt = "Named work", title = "Named", externalOnly = true, targetComputer = target };
+        var reply = await client.PostAsJsonAsync("/api/jobs", body);
+        Assert.Equal(HttpStatusCode.Accepted, reply.StatusCode);
+        var id = (await reply.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid();
+        await Drive(() => JobOn(c, id) != null);
+        var other = await client.PostAsJsonAsync("/api/jobs", new { body.prompt, body.title, externalOnly = true,
+            targetComputer = new { nodeId = Guid.NewGuid(), name = "Studio" } });
+        var otherId = (await other.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid();
+        Assert.NotEqual(id, otherId);
+        var offline = await client.GetFromJsonAsync<JsonObject>($"/api/jobs/{otherId}");
+        Assert.Equal("target-offline", offline!["waiting"]!["reason"]!.GetValue<string>());
+        var wf = WorkflowRequest(Card(1));
+        wf["definition"]!["targetComputer"] = JsonSerializer.SerializeToNode(target);
+        var preview = await client.PostAsJsonAsync("/api/diagnostics/preview", wf["definition"]);
+        var matrix = (await preview.Content.ReadFromJsonAsync<JsonObject>())!["cards"]![0]!["matrix"]!.AsArray();
+        Assert.Equal(peer, Assert.Single(matrix)!["id"]!.GetValue<Guid>());
+        var run = await client.PostAsJsonAsync("/api/workflows", wf);
+        Assert.Equal(HttpStatusCode.Accepted, run.StatusCode);
+        var step = (await run.Content.ReadFromJsonAsync<JsonObject>())!["jobs"]![0]!["jobId"]!.GetValue<Guid>();
+        await Drive(() => JobOn(c, step) != null);
+        Assert.Equal(JobStatus.Queued, JobOn(a, id)!.Status);
+        b.Services.GetRequiredService<FakeAgentRunner>().Streaming = async (req, write, _) =>
+        {
+            if (req.Environment?.TryGetValue("TUTTI_OUTPUT_FILE", out var file) == true && file is not null)
+                File.WriteAllText(file, "TUTTI_OK\ndone");
+            await write("done");
+            return new AgentRunResult(0, false);
+        };
+        var clientB = await b.CreateSessionClientAsync();
+        (await clientB.PutAsJsonAsync("/api/node/settings", new { accepting = true })).EnsureSuccessStatusCode();
+        await Drive(() => JobOn(a, id)?.Status == JobStatus.Succeeded && JobOn(a, step)?.Status == JobStatus.Succeeded);
+        Assert.Equal(peer, JobOn(a, id)!.Node);
+        Assert.Equal(peer, JobOn(a, step)!.Node);
+        Assert.Equal(JobStatus.Queued, JobOn(a, otherId)!.Status);
+    }
+
+    [Fact]
     public async Task Rejects_mutually_exclusive_and_malformed_external_only_values()
     {
         await using var node = new TestNode().JoinFactory(Studio);
         var client = await node.CreateSessionClientAsync();
+
+        var malformed = await client.PostAsJsonAsync("/api/jobs", new
+        {
+            title = "Invalid", prompt = "Invalid", externalOnly = true,
+            targetComputer = new { nodeId = Guid.Empty, name = "Studio" },
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, malformed.StatusCode);
 
         var both = await client.PostAsJsonAsync("/api/jobs", new
         {

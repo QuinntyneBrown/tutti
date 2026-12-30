@@ -212,6 +212,7 @@ public sealed class IssueReview(LedgerStore jobs, LocalLedger ledger, CurrentFac
                 Title = item.Title, Prompt = prompt,
                 LocalOnly = parent.Draft.LocalOnly,
                 ExternalOnly = parent.Draft.ExternalOnly,
+                TargetComputer = parent.Draft.TargetComputer,
                 ModelTier = parent.Draft.ModelTier,
                 ReviewOnly = check.Step == "review",
                 Repository = repository, RequiredCapabilities = parent.Draft.RequiredCapabilities,

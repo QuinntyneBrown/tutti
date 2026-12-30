@@ -57,7 +57,7 @@
           <button
             tutti-button
             variant="primary"
-            [disabled]="busy() || !runCards().length"
+            [disabled]="busy() || !runCards().length || (placement() === 'named' && !targetComputer())"
             [busy]="operation() === 'run'"
             (click)="submit('run')"
           >
@@ -75,7 +75,7 @@
             <button
               tutti-button
               class="workflow__wizard"
-              [disabled]="busy() || !runCards().length"
+              [disabled]="busy() || !runCards().length || (placement() === 'named' && !targetComputer())"
               (click)="openWizard($event, 'run')"
             >
               <tutti-icon name="sparkles" />{{
@@ -224,6 +224,8 @@
           <p>This workflow depends on work that stays on this computer.</p>
         } @else if (localOnly()) {
           <p>Tutti won’t share this workflow or its jobs with the factory.</p>
+        } @else if (placement() === 'named') {
+          <app-computer-target [target]="targetComputer()" [disabled]="busy() || !!prompting()" (selected)="chooseComputer($event)" />
         } @else if (externalOnly()) {
           <p>This computer won’t run this workflow or its jobs. Any other eligible computer in the factory can.</p>
         }
@@ -259,6 +261,8 @@
     }
     @if (run()?.definition?.localOnly) {
       <p class="workflow__before"><strong>Locally</strong></p>
+    } @else if (run()?.definition?.targetComputer; as target) {
+      <p class="workflow__before"><strong>{{ target.name }}</strong></p>
     } @else if (run()?.definition?.externalOnly) {
       <p class="workflow__before"><strong>Externally</strong></p>
     }

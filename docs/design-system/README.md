@@ -1,6 +1,6 @@
 # Tutti design system
 
-[Execution placement](patterns/forms.html#local-only) (`Run on`: **Default**, **Locally**, **Externally**) uses the existing Segmented control, Form field help and read-only text (277, 431). No token changes.
+[Execution placement](patterns/forms.html#local-only) (`Run on`: **Default**, **Locally**, **Externally**, **By computer name**) uses the existing Segmented control, Form field help and read-only text (277, 431). No token changes.
 
 Implements the Magic Patterns design **Tutti App** from the file *Tutti Peer Network Branding* (theme, `shared/tutti/ui.tsx` primitives, `shared/tutti/data.ts` copy, the Factory and Welcome screens, and the Tutti Logo sheet). Open [index.html](index.html) locally in a browser; every page works from `file://` (fonts load from Google Fonts and fall back to system fonts offline).
 

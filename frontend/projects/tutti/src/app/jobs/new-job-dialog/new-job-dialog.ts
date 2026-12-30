@@ -1,3 +1,4 @@
+import { ComputerTarget } from '../../computer-target/computer-target';
 import { GitHubRepositories } from '../../core/github-repositories';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import {
@@ -72,6 +73,8 @@ import { unavailableCapabilities } from '../../core/job-view';
 import {
   EXECUTION_PLACEMENT_OPTIONS,
   isExecutionPlacement,
+  placementFlags,
+  placementOf,
   type ExecutionPlacement,
 } from '../../core/execution-placement';
 import { MODEL_TIER_OPTIONS, isModelTier, type ModelTier } from '../../core/model-tiers';
@@ -125,6 +128,7 @@ export function fieldOf(key: string): Field | null {
     RepositoryPicker,
     Textarea,
     SegmentedControl,
+    ComputerTarget,
     TagInput,
     JobPicker,
     Icon,
@@ -212,6 +216,7 @@ export class NewJobDialog {
           untracked(() =>
             this.draft.update({
               modelTier: isModelTier(tier) ? tier : '',
+              targetComputer: source.draft.targetComputer,
               localOnly: !!source.draft.localOnly,
               externalOnly: !source.draft.localOnly && !!source.draft.externalOnly,
             }),
@@ -237,7 +242,7 @@ export class NewJobDialog {
   protected readonly localOnly = computed(() => this.v().localOnly || this.localDependency());
   protected readonly externalOnly = computed(() => !this.localDependency() && !this.v().localOnly && this.v().externalOnly);
   protected readonly placement = computed<ExecutionPlacement>(() =>
-    this.localOnly() ? 'local' : this.externalOnly() ? 'external' : 'default',
+    this.localOnly() ? 'local' : placementOf(this.v()),
   );
   protected readonly busy = signal(false);
   protected readonly failed = signal(false);
@@ -247,7 +252,7 @@ export class NewJobDialog {
     const missing = unavailableCapabilities(
       this.v().capabilities,
       this.externalOnly() ? [] : (this.node.node()?.capabilities ?? []),
-      this.localOnly() ? [] : this.peers.peers(),
+      this.localOnly() ? [] : this.peers.peers().filter(p => !this.v().targetComputer || p.nodeId === this.v().targetComputer?.nodeId),
     );
     if (missing.length && this.localOnly()) return `This computer needs ${missing.join(' and ')} to run the job.`;
     if (missing.length && this.externalOnly()) return `No other online computer has ${missing.join(' or ')}. The job will wait until one joins.`;
@@ -278,7 +283,7 @@ export class NewJobDialog {
     if (value === null || this.localDependency()) return;
     const raw = String(value);
     if (!isExecutionPlacement(raw)) return;
-    this.draft.update({ localOnly: raw === 'local', externalOnly: raw === 'external' });
+    this.draft.update(placementFlags(raw));
   }
 
   protected setAttempts(value: SegmentedValue | null): void {
@@ -405,6 +410,7 @@ export class NewJobDialog {
   }
 
   private validateDraftForTemplate(): boolean {
+    if (!this.localOnly() && this.v().targetComputer === null) return false;
     const value = this.v();
     const errors: Partial<Record<Field, string>> = {};
     if (this.manualTitle() && !value.title.trim()) errors.title = 'Enter a title for the job.';
@@ -438,13 +444,14 @@ export class NewJobDialog {
     }
     if (this.localOnly()) def.localOnly = true;
     else if (this.externalOnly()) def.externalOnly = true;
+    if (def.externalOnly && value.targetComputer) def.targetComputer = value.targetComputer;
     if (value.capabilities.length) def.requiredCapabilities = value.capabilities;
     if (value.parameters.length) def.parameters = value.parameters;
     return def;
   }
 
   protected async submit(launch?: ParameterLaunch, mode: 'form' | 'wizard' = 'form'): Promise<void> {
-    if (this.busy() || this.mismatch()) return;
+    if (this.busy() || this.mismatch() || (!this.localOnly() && this.v().targetComputer === null)) return;
     this.scheduleError.set('');
     this.runError.set('');
     const timing = this.schedule()?.timing();
@@ -618,6 +625,7 @@ export class NewJobDialog {
     }
     if (this.localOnly()) body['localOnly'] = true;
     else if (this.externalOnly()) body['externalOnly'] = true;
+    if (this.placement() === 'named') body['targetComputer'] = this.v().targetComputer;
     body['requiredCapabilities'] = value.capabilities;
     const source = this.source();
     if (source) {

@@ -28,6 +28,8 @@
           <a routerLink="/diagnostics" [queryParams]="{jobId:j.jobId}">Troubleshoot</a>
           @if (j.draft.localOnly) {
             <strong>Locally</strong>
+          } @else if (j.draft.targetComputer; as target) {
+            <strong>{{ target.name }}</strong>
           } @else if (j.draft.externalOnly) {
             <strong>Externally</strong>
           }

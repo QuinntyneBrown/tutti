@@ -162,6 +162,7 @@ export class JobTemplateList {
     ];
     if (item.modelTier) parts.push(modelTierLabel(item.modelTier));
     if (item.localOnly) parts.push('locally');
+    else if (item.targetComputer) parts.push(item.targetComputer.name);
     else if (item.externalOnly) parts.push('externally');
     return parts.join(' · ');
   }

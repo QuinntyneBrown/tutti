@@ -129,9 +129,13 @@ test('opens from New job preserving draft, virtual-scrolls 250 templates, deep-l
   await expect(editor.searchInput).toHaveValue('Alpha');
   await expect.poll(() => editor.editorText()).toContain('Run Alpha release notes for {{service}}.');
 
+  // A named peer survives JSON editing, template save and parameter resolution.
+  await page.getByRole('radiogroup', { name: 'Run on' }).getByRole('radio', { name: 'By computer name' }).click();
+  await page.getByRole('combobox', { name: 'Computer name' }).selectOption({ label: "Kofi's ThinkPad" });
   // Toggle JSON mode and verify definition content.
   await editor.jsonModeButton.click();
   await expect.poll(() => editor.editorText()).toContain('"modelTier": "frontier"');
+  await expect.poll(() => editor.editorText()).toContain("Kofi's ThinkPad");
   await editor.promptModeButton.click();
 
   // Save/update template and run with parameter dialog.
@@ -144,6 +148,8 @@ test('opens from New job preserving draft, virtual-scrolls 250 templates, deep-l
   await expect(runDialog).toBeVisible();
   await runDialog.getByRole('button', { name: 'Queue job' }).click();
   await expect.poll(() => jobs.length).toBe(1);
+
+  expect(jobs[0]['definition']).toMatchObject({ externalOnly: true, targetComputer: { name: "Kofi's ThinkPad" } });
 
   // Delete template with inline confirmation.
   await page.getByRole('button', { name: 'Delete' }).click();

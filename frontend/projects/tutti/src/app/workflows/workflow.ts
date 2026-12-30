@@ -1,3 +1,4 @@
+import type { TargetComputer } from '../core/execution-placement';
 import type { JobStatus } from '../core/jobs-store';
 import type { ModelTier } from '../core/model-tiers';
 
@@ -213,6 +214,7 @@ export interface WorkflowDefinition {
   unattended?: WorkflowPolicy;
   localOnly?: boolean;
   externalOnly?: boolean;
+  targetComputer?: TargetComputer;
   requiredAgent?: 'codex';
   modelTier?: ModelTier;
   parameters?: WorkflowParameter[];
@@ -222,6 +224,7 @@ export interface WorkflowDefinition {
 export interface WorkflowSummary {
   localOnly?: boolean;
   externalOnly?: boolean;
+  targetComputer?: TargetComputer;
   hasPendingWork?: boolean;
   hasPauses?: boolean;
   id: string;

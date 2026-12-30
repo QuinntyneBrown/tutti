@@ -103,6 +103,8 @@ public static class Waiting
     /// <param name="factory">The factory's name, for "joins Studio"; null on a computer that is on its own.</param>
     public static JobWaiting? For(JobDraft draft, IReadOnlyList<Candidate> computers, string? factory)
     {
+        if (draft.TargetComputer is { } target && computers.Count == 0)
+            return new("target-offline", $"Waiting for {target.Name} to come online.");
         if (draft.ExternalOnly && computers.Count == 0)
         {
             var until = factory is null ? "another computer is online" : $"another computer joins {factory}";
@@ -213,11 +215,12 @@ public sealed class UnrunnableJobs(Ledger.LedgerStore store, Settings.NodeCapabi
         var here = settings.Current;
         var myId = current.Identity?.NodeId;
         var computers = new List<Candidate>();
-        if (!(job.Draft.ExternalOnly && myId is { } id && job.CreatedBy == id))
+        var target = job.Draft.TargetComputer?.NodeId;
+        if ((target is null || target == myId) && !(job.Draft.ExternalOnly && myId is { } id && job.CreatedBy == id))
             computers.Add(new(here.Accepting, worker.FreeSlots, [.. capabilities.All, .. agents.Suspensions], updates.Waiting is { RetryAt: null }));
         if (job.Draft.LocalOnly) return computers;
         computers.AddRange(peers.Snapshot()
-            .Where(p => p.Status == Presence.PeerStatus.Online && !(job.Draft.ExternalOnly && p.NodeId == job.CreatedBy))
+            .Where(p => p.Status == Presence.PeerStatus.Online && (target is null || p.NodeId == target) && !(job.Draft.ExternalOnly && p.NodeId == job.CreatedBy))
             .Select(p => new Candidate(p.Accepting, p.FreeSlots, p.Capabilities)));
         return computers;
     }

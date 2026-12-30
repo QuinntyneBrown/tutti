@@ -120,7 +120,7 @@ internal static class WorkflowProgress
                     continue;
                 }
 
-                var childDef = card.Workflow!.Effective(run.Definition.LocalOnly, run.Definition.RequiredAgent, run.Definition.Unattended, run.Definition.ModelTier, run.Definition.ExternalOnly);
+                var childDef = card.Workflow!.Effective(run.Definition.LocalOnly, run.Definition.RequiredAgent, run.Definition.Unattended, run.Definition.ModelTier, run.Definition.ExternalOnly, run.Definition.TargetComputer);
                 var childPlan = childDef.Plan();
                 var childInitial = Initial(sub.RunId, childDef, now, childPlan,
                     parentRunId: run.Id, parentCardId: card.Id) with { Inherited = new(after, without, told, Files(card)) };

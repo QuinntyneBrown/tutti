@@ -1,3 +1,4 @@
+import type { TargetComputer } from './execution-placement';
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { filter, forkJoin } from 'rxjs';
@@ -9,6 +10,7 @@ import type { ModelTier } from './model-tiers';
 export interface JobDraftDetail {
   localOnly?: boolean;
   externalOnly?: boolean;
+  targetComputer?: TargetComputer;
   title: string;
   prompt: string;
   repository?: { url: string; ref?: string | null } | null;

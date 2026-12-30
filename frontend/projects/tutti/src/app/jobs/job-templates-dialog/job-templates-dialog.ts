@@ -123,6 +123,7 @@ export class JobTemplatesDialog {
     const parts = [params];
     if (item.modelTier) parts.push(modelTierLabel(item.modelTier));
     if (item.localOnly) parts.push('Locally');
+    else if (item.targetComputer) parts.push(item.targetComputer.name);
     else if (item.externalOnly) parts.push('Externally');
     return parts.join(' · ');
   }

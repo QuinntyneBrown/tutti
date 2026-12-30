@@ -1,3 +1,4 @@
+import { peer } from '../projects/tutti/src/app/testing/fixtures';
 // Traces to: L2-260, L2-346. Check Run on placement (Default, Locally, Externally) on actual requests and resubmission.
 import { expect, test, type Page } from '@playwright/test';
 import { stubApi } from './stub-api';
@@ -139,6 +140,7 @@ test('local-only launch checks this computer and preserves the choice on a copy'
   let run: WorkflowRun | undefined;
   await page.route('**/api/workflows**', (route) => {
     const request = route.request();
+    if (request.url().endsWith('/notices')) return route.fulfill({ json: [] });
     if (request.method() === 'POST') {
       run = {
         ...request.postDataJSON(),
@@ -186,6 +188,7 @@ test('external-only workflow sends externalOnly on readiness and launch and keep
   let run: WorkflowRun | undefined;
   await page.route('**/api/workflows**', (route) => {
     const request = route.request();
+    if (request.url().endsWith('/notices')) return route.fulfill({ json: [] });
     if (request.method() === 'POST') {
       run = {
         ...request.postDataJSON(),
@@ -218,3 +221,26 @@ test('external-only workflow sends externalOnly on readiness and launch and keep
   await expect(ext).toBeChecked();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+for (const workflow of [false, true]) {
+  test('named external computer for ' + (workflow ? 'workflow' : 'job'), async ({ page }) => {
+    await stubApi(page);
+    const targetComputer = { nodeId: 'c83f0354-3dd4-477b-b556-7909bd6405cb', name: 'Studio Mac' };
+    await page.route('**/api/peers', route => route.fulfill({ json: [
+      peer(targetComputer),
+    ] }));
+    await page.setViewportSize({ width: 320, height: 760 });
+    await page.goto(workflow ? '/workflows/new' : '/jobs');
+    if (!workflow) await button(page, 'New job').click();
+    const scope = workflow ? page : page.getByRole('dialog');
+    await scope.getByRole('textbox', { name: 'Prompt', exact: true }).fill('Named execution');
+    await runOn(scope).getByRole('radio', { name: 'By computer name' }).click();
+    await expect(button(page, workflow ? 'Run workflow' : 'Queue job')).toBeDisabled();
+    await scope.getByRole('combobox', { name: 'Computer name' }).selectOption({ label: targetComputer.name });
+    const request = page.waitForRequest(r => r.method() === 'POST' && r.url().endsWith(workflow ? '/api/workflows' : '/api/jobs'));
+    await button(page, workflow ? 'Run workflow' : 'Queue job').click();
+    const body = (await request).postDataJSON();
+    expect(workflow ? body.definition : body).toMatchObject({ externalOnly: true, targetComputer });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+}

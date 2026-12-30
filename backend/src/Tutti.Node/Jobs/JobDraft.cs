@@ -1,5 +1,13 @@
 namespace Tutti.Node.Jobs;
 
+public sealed record ComputerTarget(Guid NodeId, string Name)
+{
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string Capability => $"computer:{NodeId:N}";
+
+    public bool Valid() => NodeId != Guid.Empty && !string.IsNullOrWhiteSpace(Name) && Name.Length <= 256;
+}
+
 public enum DependencyTrigger { Success, Failure, Either }
 
 public enum JobPriority { Low, Normal, High }
@@ -53,6 +61,9 @@ public sealed record JobDraft
     /// <summary>Exclude the originating computer so any other eligible factory computer runs the job (L2-346).</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool ExternalOnly { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ComputerTarget? TargetComputer { get; init; }
 
     /// <summary>How long the agent may run, in seconds (60-14,400), when shorter than the profile's timeout (L2-064).</summary>
     public int? TimeLimitSeconds { get; init; }
