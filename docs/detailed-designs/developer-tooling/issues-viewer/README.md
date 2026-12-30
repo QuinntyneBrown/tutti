@@ -43,6 +43,12 @@ The Issues Viewer follows the Magic Patterns file **Tutti Peer Network Branding*
 - **Status labels** — a dot and a mono label: Open is a hollow muted ring, In progress is Signal (an open issue whose status line says "In progress" or whose checklist is partly ticked), Completed is ok green, Overview is subtle. The status filter still works on the parsed `open`/`completed` status.
 - **Progress** — slice completion is a rounded meter on the `--color-bg-subtle` track, filled with Signal (ok green at 100%).
 
+### Newest eligible issue (L2-001 AC8)
+
+After fetching, the repository job runs `node scripts/newest-issue.mjs` from its checkout. Resolve origin/main once and read only tracked numbered Markdown blobs at that commit in descending numeric order. The first status line must explicitly say Open and Slice. An optional OS field matches the worker’s Node platform. Print the selected path or exit successfully with empty stdout. Git failures propagate. The caller keeps its existing concurrency check on that path and placement rules. No issue or job is mutated during selection.
+
+![Issue selection](diagrams/newest-issue.png)
+
 ## Requirements
 
 The feature realizes the following level-2 (L2) requirements. Each L2 requirement refines its parent level-1 (L1) requirement, cited by identifier.

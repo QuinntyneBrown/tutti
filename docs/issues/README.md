@@ -31,6 +31,7 @@ See [hosting on macOS](../hosting-macos.md) for the permanent host.
   | `Status` | `Open`, `Completed` (also `Done`, `Closed`) | status filter and slice completion |
   | `Type` | `Slice`, `Epic` | an epic tracks other issues; it is excluded from slice metrics and hidden by **Hide epics** |
   | `Journey` | a code from [journeys](../journeys.md), or `n/a` | journey badge |
+  | `OS` | Optional Node platform (`win32`, `darwin`, `linux`) | Limits automated newest-issue selection to that OS. Omit for any OS. |
   | `Effort` | a number of days | effort totals |
 
 - **Checklist** — `- [ ]` and `- [x]` items are counted per issue.

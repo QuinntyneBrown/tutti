@@ -1,0 +1,17 @@
+@startuml
+title Newest issue selection (L2-001 AC8)
+actor Worker
+participant Selector
+database Git
+Worker -> Selector: Run after fetch
+Selector -> Git: Resolve origin/main and list issues
+loop Descending issue number until compatible Open Slice
+  Selector -> Git: Read metadata at pinned commit
+end
+Selector --> Worker: Issue path or empty result
+alt Selected and available
+  Worker -> Worker: Implement on this worker
+else Empty or already claimed
+  Worker -> Worker: End successfully
+end
+@enduml

@@ -1,6 +1,6 @@
 # 401 — Remove the local bot and clear Tutti history
 
-**Status:** Open · **Type:** Slice · **Journey:** n/a · **Effort:** 0.1 day
+**Status:** Open · **Type:** Slice · **Journey:** n/a · **Effort:** 0.1 day · **OS:** win32
 
 ## Goal
 

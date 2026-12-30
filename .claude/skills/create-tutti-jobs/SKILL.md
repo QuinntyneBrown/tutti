@@ -11,6 +11,10 @@ description: Create or queue Tutti agent jobs. Use for a single job, a batch suc
 - **Two or more jobs** default to one named workflow, even when the user never says “workflow.” Try to create it before submitting any individual jobs. Keep independent jobs parallel. Honor requests for separate jobs, an existing workflow, or distinct workflows.
 - **Plan or draft only** means stop before submission or execution. A request to create or queue jobs authorizes submitting those jobs. A request to save a workflow definition alone does not authorize running it.
 
+When drafting a job to implement the newest open issue in the Tutti repository, include this selection instruction in the prompt.
+
+For automated newest-open-issue runs, fetch origin/main and run `node scripts/newest-issue.mjs` from the repository root. It selects the highest-numbered Open Slice compatible with this worker. Empty output on success means no work. Report a Git error as a failure. If the selected issue is already being handled, skip this run without selecting another. Keep placement and concurrency instructions intact.
+
 ## Build the workflow
 
 1. Map each requested item or independently useful outcome to a short, unique step ID and a descriptive title. Check the count against the request. Avoid adding a coordinator job or a final report unless the outcome requires it.

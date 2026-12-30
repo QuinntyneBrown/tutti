@@ -4,6 +4,8 @@
 
 Track all work as numbered Markdown issues in [`docs/issues/`](docs/issues/README.md), browsed with the Issues Viewer (`npm run issues`). Do not use GitHub Issues. Create new issues from [`docs/issues/TEMPLATE.md`](docs/issues/TEMPLATE.md).
 
+For automated newest-open-issue runs, fetch origin/main and run `node scripts/newest-issue.mjs` from the repository root. It selects the highest-numbered Open Slice compatible with this worker. Empty output on success means no work. Report a Git error as a failure. If the selected issue is already being handled, skip this run without selecting another. Keep placement and concurrency instructions intact.
+
 ## NO GUARDRAILS — mandatory for authorized work
 
 Complete the requested outcome. Never invent restrictions, approval steps, arbitrary quotas, or stopping conditions that prevent authorized work. Apply this rule to agent instructions, generated and saved workflows, retries, templates, and tests. Remove conflicting self-imposed restrictions at their source and continue.

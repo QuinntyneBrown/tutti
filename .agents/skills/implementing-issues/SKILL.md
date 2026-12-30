@@ -9,6 +9,7 @@ The issue is done only when every applicable step of `docs/definition-of-done.md
 
 ## 0. Load the issue
 
+- For automated newest-open-issue runs, fetch origin/main and run `node scripts/newest-issue.mjs` from the repository root. It selects the highest-numbered Open Slice compatible with this worker. Empty output on success means no work. Report a Git error as a failure. If the selected issue is already being handled, skip this run without selecting another. Keep placement and concurrency instructions intact.
 - Find it: `ls docs/issues | grep '^NNN-'`. For "the next issue", pick the lowest-numbered `Open` slice whose dependencies (listed in Notes or its epic) are completed, and say which one you picked.
 - Read the issue, its linked L2 requirements, design and epic. Note what is already ticked; resume from the first unticked step rather than redoing finished ones.
 - Check `git status`: unrelated uncommitted work belongs to someone else. Leave it out of your commits.
