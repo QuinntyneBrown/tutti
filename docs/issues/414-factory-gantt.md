@@ -1,6 +1,6 @@
 # 414 — Factory Gantt and capacity planning
 
-**Status:** Open · **Type:** Epic · **Journey:** J09 · **Effort:** 14 days
+**Status:** Completed · **Type:** Epic · **Journey:** J09 · **Effort:** 14 days
 
 ## Goal
 
@@ -21,4 +21,4 @@ Find when the factory will run out of work and plan enough jobs to fill days of 
 - [x] [417 — Estimate execution times](417-gantt-estimates.md)
 - [x] [418 — Forecast the job queue](418-gantt-queue.md)
 - [x] [419 — Project scheduled and nested workflows](419-gantt-workflows.md)
-- [ ] [420 — Find and fill idle capacity](420-gantt-gaps.md)
+- [x] [420 — Find and fill idle capacity](420-gantt-gaps.md)

@@ -9,9 +9,16 @@ namespace Tutti.Node.Scheduling;
 public sealed record Projection(Guid JobId, string Title, Guid Node, string Computer, int Slot,
     DateTimeOffset Start, DateTimeOffset End, string Status, DurationEstimate Estimate, bool Scheduled);
 public sealed record Blocker(Guid JobId, string Title, string Reason, bool Scheduled = false);
-public sealed record ForecastComputer(Guid Id, string Name, int Slots, int Free, string Reason);
+public sealed record ForecastComputer(Guid Id, string Name, int Slots, int Free, string Reason)
+{
+    public List<int> UnknownSlots { get; } = [];
+    public int Unknown => UnknownSlots.Count;
+}
 public sealed record Forecast(DateTimeOffset Now, DateTimeOffset Until, ForecastComputer[] Computers,
-    List<Projection> Attempts, List<Blocker> Blocked, int Deferred, bool Incomplete);
+    List<Projection> Attempts, List<Blocker> Blocked, int Deferred, bool Incomplete)
+{
+    public GapSummary Summary => GapSummary.Measure(this);
+}
 
 public sealed class QueueForecast(NodeDatabase database, LedgerStore ledger, FactoryDiagnostics diagnostics,
     WorkflowProjection workflows, DurationEstimator durations, TimeProvider time)
@@ -76,6 +83,7 @@ public sealed class QueueForecast(NodeDatabase database, LedgerStore ledger, Fac
                 else if (i < c.Slots - c.Free)
                 {
                     partial = true; // Claimed elsewhere, with no matching ledger record yet.
+                    computers.Single(pc => pc.Id == c.Id).UnknownSlots.Add(i + 1);
                     lane.FreeAt = until;
                 }
                 lanes.Add(lane);

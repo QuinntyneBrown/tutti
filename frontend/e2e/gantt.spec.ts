@@ -79,6 +79,17 @@ test('forecast shows eligible slot lanes, evidence and blocked work', async ({ p
       json: {
         now: new Date(now),
         until: new Date(now + 86400000),
+        summary: {
+          slots: 2,
+          occupied: 0,
+          hours: 48,
+          busy: 1,
+          needed: 47,
+          unavailable: 0,
+          percent: 100 / 48,
+          firstGap: new Date(now),
+          computers: [],
+        },
         computers: [{ id: 'A', name: 'Studio', slots: 2, reason: 'ready', free: 2 }],
         attempts: [
           {
@@ -100,6 +111,11 @@ test('forecast shows eligible slot lanes, evidence and blocked work', async ({ p
   });
   await page.goto('/gantt');
   await page.getByRole('button', { name: 'Forecast', exact: true }).click({ timeout: 3000 });
+  await expect(page.getByText(/47 more needed/)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Diagnostics' })).toHaveAttribute(
+    'href',
+    '/diagnostics',
+  );
   await expect(page.getByText(/Workflow on hold/)).toBeVisible();
   await page.getByRole('button', { name: 'Release', exact: true }).click();
   await expect(page.getByText(/6 samples/)).toBeVisible();

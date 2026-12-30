@@ -109,8 +109,67 @@
       </aside>
     }
     @if (forecast()) {
+      @if (history.summary; as fleet) {
+        <section class="history__summary" aria-label="Capacity forecast">
+          <strong
+            >Estimated ·
+            {{
+              fleet.percent == null ? 'No available slots' : (fleet.percent | number: '1.0-1') + '%'
+            }}</strong
+          >
+          · Now {{ fleet.occupied }}/{{ fleet.slots }} slots occupied
+          <div>
+            {{ fleet.busy | number: '1.0-2' }} of {{ fleet.hours | number: '1.0-2' }} slot-hours ·
+            {{ fleet.needed | number: '1.0-2' }} more needed ·
+            {{ fleet.unavailable | number: '1.0-2' }} unavailable
+          </div>
+          <div>
+            First gap ·
+            {{
+              fleet.firstGap
+                ? (fleet.firstGap | date: 'medium')
+                : fleet.slots
+                  ? 'None projected'
+                  : 'Unavailable'
+            }}
+          </div>
+          <div>
+            Queue ends ·
+            {{ fleet.queueEnd ? (fleet.queueEnd | date: 'medium') : 'Unknown or beyond window' }}
+          </div>
+          @if (history.blocked?.length || !fleet.slots) {
+            <div>Check blockers and computer availability before adding work.</div>
+          }
+        </section>
+        <div class="history__tools">
+          <button tutti-button variant="primary" (click)="newJob.open()">New job</button>
+          <a tutti-button routerLink="/workflows">Workflows</a>
+          <a tutti-button routerLink="/diagnostics">Diagnostics</a>
+        </div>
+      }
       @for (worker of lanes(); track worker.id) {
         <h2 class="history__computer">{{ worker.name }} · {{ worker.reason }}</h2>
+        @if (worker.summary; as pc) {
+          <div>
+            {{ pc.percent == null ? 'No available slots' : (pc.percent | number: '1.0-1') + '%' }} ·
+            {{ pc.occupied }}/{{ pc.slots }} occupied · {{ pc.needed | number: '1.0-2' }} more
+            slot-hours needed · {{ pc.unavailable | number: '1.0-2' }} unavailable · Queue ends
+            {{ pc.queueEnd ? (pc.queueEnd | date: 'short') : 'unknown' }}
+          </div>
+          @if (pc.gaps.length) {
+            <details>
+              <summary>
+                First gap {{ pc.firstGap | date: 'medium' }} · {{ pc.gaps.length }} idle periods
+              </summary>
+              @for (gap of pc.gaps; track $index) {
+                <p>
+                  Slot {{ gap.slot }} · {{ gap.start | date: 'short' }} –
+                  {{ gap.end | date: 'short' }} · {{ gap.reason }}
+                </p>
+              }
+            </details>
+          }
+        }
         @if (worker.slotsList.length) {
           <div class="history__lane">
             <span>Now</span><tutti-time-axis [bounds]="bounds()" [local]="true" [tickCount]="3" />

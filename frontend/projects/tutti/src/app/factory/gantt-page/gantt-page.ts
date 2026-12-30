@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { NewJobDialogState } from '../../core/new-job-dialog-state';
 import { Subscription } from 'rxjs';
 import { Button, TimeAxis, GanttView, PageLayout, type PlanActivity } from '@tutti/components';
 
@@ -33,7 +34,20 @@ interface Usage {
   percent?: number;
 }
 
+interface Summary extends Usage {
+  slots: number;
+  occupied: number;
+  needed: number;
+  firstGap?: string;
+  queueEnd?: string;
+}
 interface HistoryResponse {
+  summary?: Summary & {
+    computers: (Summary & {
+      node: string;
+      gaps: { slot: number; start: string; end: string; reason: string }[];
+    })[];
+  };
   capacity?: Usage & { partial: boolean; computers: (Usage & { node: string; name: string })[] };
   now: string;
   incomplete: boolean;
@@ -66,6 +80,7 @@ function localInput(time: number): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GanttPage {
+  readonly newJob = inject(NewJobDialogState);
   private readonly http = inject(HttpClient);
   private request?: Subscription;
   readonly presets = [
@@ -87,6 +102,7 @@ export class GanttPage {
     const groups = new Map(this.groups().map((g) => [g.id, g.rows]));
     return (this.data()?.computers ?? []).map((c) => ({
       ...c,
+      summary: this.data()?.summary?.computers.find((pc) => pc.node === c.id),
       slotsList: Array.from(
         { length: ['busy', 'ready'].includes(c.reason) ? c.slots : 0 },
         (_, i) => ({

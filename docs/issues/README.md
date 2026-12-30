@@ -495,13 +495,13 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 411 | [Locate and reduce delays between claim and agent start](411-workspace-start-delay.md) | Slice | Completed |
 | 412 | [Verify job delivery when only direct announcements arrive](412-direct-only-delivery.md) | Slice | Completed |
 | 413 | [Admit valid workflow file dependencies on peers](413-workflow-input-replication.md) | Slice | Completed |
-| 414 | [Factory Gantt and capacity planning](414-factory-gantt.md) | Epic | Open |
+| 414 | [Factory Gantt and capacity planning](414-factory-gantt.md) | Epic | Completed |
 | 415 | [Inspect job history in a full-screen Gantt chart](415-gantt-history.md) | Slice | Completed |
 | 416 | [Measure historical slot utilization](416-gantt-capacity.md) | Slice | Completed |
 | 417 | [Estimate execution times](417-gantt-estimates.md) | Slice | Completed |
 | 418 | [Forecast the job queue](418-gantt-queue.md) | Slice | Completed |
 | 419 | [Project scheduled and nested workflows](419-gantt-workflows.md) | Slice | Completed |
-| 420 | [Find and fill idle capacity](420-gantt-gaps.md) | Slice | Open |
+| 420 | [Find and fill idle capacity](420-gantt-gaps.md) | Slice | Completed |
 | 421 | [Release the Mac deployment lock after installation](421-deploy-lock-inheritance.md) | Slice | Completed |
 | 422 | [Agent operations under unreliable connectivity](422-agent-operations.md) | Epic | Open |
 | 423 | [Direct reachability checks](423-direct-reachability.md) | Slice | Open |
