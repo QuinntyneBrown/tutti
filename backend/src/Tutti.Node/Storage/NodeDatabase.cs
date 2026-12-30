@@ -491,6 +491,22 @@ public sealed class NodeDatabase(IAppDataPaths paths) : IDisposable
         ALTER TABLE work_schedules ADD COLUMN monthly_zone TEXT;
         ALTER TABLE work_schedules ADD COLUMN monthly_rule TEXT;
         """,
+        // L2-343: previous template revision history and local improvement jobs.
+        """
+        CREATE TABLE workflow_template_versions (
+            template_id TEXT NOT NULL,
+            revision    INTEGER NOT NULL,
+            definition  TEXT NOT NULL,
+            saved_at    INTEGER NOT NULL,
+            PRIMARY KEY (template_id, revision)
+        );
+        CREATE TABLE workflow_improvements (
+            run_id      TEXT PRIMARY KEY,
+            template_id TEXT NOT NULL,
+            job_id      TEXT NOT NULL,
+            created_at  INTEGER NOT NULL
+        );
+        """,
     ];
 
     public SqliteConnection Open()

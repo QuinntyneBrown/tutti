@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workflows · improve template — Tutti mocks</title>
+<meta name="mock:kind" content="page">
+<meta name="mock:screen" content="workflows">
+<meta name="mock:state" content="improve-template">
+<meta name="mock:requirements" content="L2-343">
+<meta name="description" content="Side-by-side template improvement suggestions from a finished run with Accept/Dismiss and Revert to previous version.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../../../design-system/tokens/tokens.css">
+<link rel="stylesheet" href="../../../design-system/assets/components.css">
+<link rel="stylesheet" href="../../assets/mock.css">
+</head>
+<body>
+<div class="page-layout">
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="page-layout__bar">
+  <a class="page-layout__back" href="../workflows-page/default.html">Workflows</a>
+  <span class="page-layout__title">Suggest improvements</span>
+  <div class="page-layout__actions">
+    <button class="btn btn--icon" type="button" data-theme-toggle aria-label="Switch theme">☀</button>
+  </div>
+</header>
+<main id="main" class="page-layout__main" tabindex="-1"><div class="page-layout__content">
+  <section class="card" aria-label="Template improvement suggestions">
+    <h1>Suggested improvements</h1>
+    <p>Step 1 · prompt — Run failed with output-rejected once before succeeding.</p>
+    <div class="workflow__actions">
+      <pre><code>Run tests.</code></pre>
+      <pre><code>Run tests and write TUTTI_OK with the summary line to TUTTI_OUTPUT_FILE.</code></pre>
+    </div>
+    <div class="workflow__actions">
+      <button class="btn btn--primary" type="button">Accept</button>
+      <button class="btn btn--ghost" type="button">Dismiss</button>
+    </div>
+  </section>
+</div></main></div>
+<script src="../../assets/mock.js"></script>
+</body>
+</html>

@@ -48,6 +48,7 @@ import { WorkflowTaskList } from '../workflow-task-list/workflow-task-list';
 import { WorkflowLimitsPanel } from '../workflow-limits/workflow-limits';
 import { WorkflowNotices } from '../workflow-notices/workflow-notices';
 import { WorkflowScore } from '../workflow-score/workflow-score';
+import { WorkflowImprovements } from '../workflow-improvements/workflow-improvements';
 import { WorkflowLoopStatus } from '../workflow-loop-status/workflow-loop-status';
 import { capabilityName } from '../../core/job-access';
 import { WorkflowAccessEditor } from '../workflow-access-editor/workflow-access-editor';
@@ -84,12 +85,15 @@ import { WorkflowCanvas } from '../workflow-canvas/workflow-canvas';
 import {
   MAX_CARDS,
   MAX_TOTAL_CARDS,
+  SuggestedTemplateDraft,
+  applyTemplateSuggestions,
   arrange,
   cardType,
   checkLink,
   newCard,
   totalNestedCards,
   type JobCheck,
+  type TemplateSuggestion,
   type WorkflowCard,
   type WorkflowCardType,
   type WorkflowParameter,
@@ -170,6 +174,7 @@ type Submission = {
     WorkflowLimitsPanel,
     WorkflowNotices,
     WorkflowScore,
+    WorkflowImprovements,
     WorkflowUnattended,
   ],
   styleUrl: './workflow-page.scss',
@@ -201,6 +206,7 @@ export class WorkflowPage {
   protected readonly peersStore = inject(PeersStore);
   protected readonly files = inject(WorkflowFiles);
   protected readonly signInWarning = signal<string[]>([]);
+  protected readonly suggestTrigger = signal(0);
   private pendingSignInLaunch?: { launch?: ParameterLaunch; mode: 'form' | 'wizard' };
   protected readonly metadata = inject(JobMetadataGenerator);
   protected readonly imported: boolean;
@@ -421,7 +427,11 @@ export class WorkflowPage {
     const info = this.router.currentNavigation()?.extras.info;
     this.imported = info instanceof UploadedWorkflow;
     if (info instanceof UploadedWorkflow) this.openDefinition(info.definition);
-    else if (!this.runId && this.metadata.automatic()) void this.metadata.check();
+    else if (info instanceof SuggestedTemplateDraft) {
+      this.template.set(info.template);
+      this.origin = info.template.id;
+      this.openDefinition(applyTemplateSuggestions(info.template.definition, info.suggestions));
+    } else if (!this.runId && this.metadata.automatic()) void this.metadata.check();
     this.destroy.onDestroy(() => {
       clearTimeout(this.refresh);
       clearTimeout(this.intervalTimer);
@@ -434,7 +444,7 @@ export class WorkflowPage {
         this.load();
       }
     });
-    this.load();
+    if (!(info instanceof SuggestedTemplateDraft)) this.load();
   }
 
   /** The saved workflow that this draft came from, itself or through a run of it (L2-294). */
@@ -524,6 +534,27 @@ export class WorkflowPage {
     void this.router.navigate(['/workflows/new'], {
       queryParams: { from: this.run()?.schedule?.id ?? this.runId },
     });
+  }
+
+  protected suggestImprovements(): void {
+    this.suggestTrigger.update((n) => n + 1);
+  }
+
+  protected openImprovedDraft(event: { templateId: string; suggestions: TemplateSuggestion[] }): void {
+    this.http
+      .get<WorkflowTemplate>(templatesUrl + '/' + encodeURIComponent(event.templateId))
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: (loaded) => {
+          void this.router.navigate(['/workflows/new'], {
+            queryParams: { template: loaded.id },
+            info: new SuggestedTemplateDraft(loaded, event.suggestions),
+          });
+        },
+        error: () => {
+          this.unavailable.set('Couldn’t open the template draft.');
+        },
+      });
   }
 
   protected readonly localOnly = signal(false);

@@ -21,7 +21,8 @@ public sealed record WorkflowCard(int Id, int X, int Y, string Title, string Pro
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkflowAccess? Access = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ModelTier = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool ReviewOnly = false,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] JobCheck[]? Checks = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] JobCheck[]? Checks = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? TimeLimitSeconds = null)
 {
     // Only structural cards need a discriminator. Normalize old files on read.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -220,7 +221,9 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, Work
                     return new JobCheck(c.Name.Trim(), c.Command, c.TimeoutSeconds);
                 }).ToArray();
             }
-            var draft = parsed.Draft! with { LocalOnly = LocalOnly, ModelTier = card.ModelTier ?? ModelTier, Checks = checks };
+            if (card.TimeLimitSeconds is { } limit && limit is < JobDraftParser.MinTimeLimitSeconds or > JobDraftParser.MaxTimeLimitSeconds)
+                throw new WorkflowException($"Job {card.Id}: time limit must be {JobDraftParser.MinTimeLimitSeconds} to {JobDraftParser.MaxTimeLimitSeconds:N0} seconds.");
+            var draft = parsed.Draft! with { LocalOnly = LocalOnly, ModelTier = card.ModelTier ?? ModelTier, Checks = checks, TimeLimitSeconds = card.TimeLimitSeconds };
             if (RequiredAgent is not null) draft = draft with { RequiredCapabilities = ["agent:" + RequiredAgent] };
             if (card.Generation is not null && IssueReview.Enabled(draft.Prompt))
                 IssueReview.Validate(draft);

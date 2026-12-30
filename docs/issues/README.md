@@ -422,7 +422,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 335 | [Send a message to a running job](335-message-a-running-job.md) | Slice | Completed |
 | 336 | [Repeat a schedule every month](336-monthly-schedules.md) | Slice | Completed |
 | 337 | [Share a workflow that removes outdated code](337-code-cleanup-workflow.md) | Slice | Completed |
-| 338 | [Improve a template from its runs](338-improve-template-from-run.md) | Slice | Open |
+| 338 | [Improve a template from its runs](338-improve-template-from-run.md) | Slice | Completed |
 | 339 | [Clean up Tutti with its own workflow](339-clean-up-tutti.md) | Slice | Open |
 | 340 | [Keep Full screen in reach throughout tablet mode](340-tablet-full-screen.md) | Slice | Completed |
 | 341 | [Return to desktop mode from any tablet page](341-tablet-desktop-mode.md) | Slice | Completed |

@@ -35,7 +35,7 @@
           <tutti-menu
             [label]="'More actions for ' + row.name"
             menuLabel="Template actions"
-            [items]="items()"
+            [items]="menuItems(row)"
             (selected)="act($event, row)"
           />
         </td>
@@ -43,6 +43,19 @@
     }
   </tbody>
 </tutti-table>
+
+<tutti-dialog heading="Revert to previous version?" size="sm" [(open)]="revertOpen" [busy]="reverting()">
+  <p class="template-table__question">
+    “{{ asking()?.name }}” will return to its previous saved version as a new revision. Its current version stays saved as the previous version.
+  </p>
+  @if (error()) {
+    <tutti-inline-message tone="danger">{{ error() }}</tutti-inline-message>
+  }
+  <button tutti-button tuttiDialogFooter [disabled]="reverting()" (click)="revertOpen.set(false)">Cancel</button>
+  <button tutti-button variant="primary" tuttiDialogFooter [busy]="reverting()" (click)="revert()">
+    {{ reverting() ? 'Reverting…' : 'Revert template' }}
+  </button>
+</tutti-dialog>
 
 <tutti-dialog heading="Delete template?" size="sm" [(open)]="open" [busy]="deleting()">
   <p class="template-table__question">“{{ asking()?.name }}” will be deleted. Its runs stay.</p>

@@ -25,6 +25,11 @@
             >
           }
           <button tutti-button (click)="copy()">Use as draft</button>
+          @if (finished() && run()?.templateId) {
+            <button tutti-button (click)="suggestImprovements()">
+              <tutti-icon name="sparkles" />Suggest improvements
+            </button>
+          }
           @if (needsReview()) {
             <button tutti-button variant="primary" (click)="review()">Review tasks</button>
           }
@@ -330,6 +335,13 @@
       }
       @if (finished()) {
         <app-workflow-score class="workflow__before" [runId]="current.id" />
+        @if (current.templateId) {
+          <app-workflow-improvements
+            [runId]="current.id"
+            [trigger]="suggestTrigger()"
+            (openDraft)="openImprovedDraft($event)"
+          />
+        }
       }
       @if (completedJobs()) {
         <app-artifact-list scope="workflows" [id]="current.id" [revision]="completedJobs()" />

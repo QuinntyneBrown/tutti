@@ -67,6 +67,11 @@ public static class WorkflowEndpoints
         // L2-269: how much work each run finished between the owner's interventions.
         routes.MapGet("/{id:guid}/score", (Guid id, WorkflowScores scores) =>
             scores.ForRun(id) is { } score ? Results.Ok(score) : Results.NotFound());
+        // L2-343: suggest safe, allowlisted improvements for a finished run's saved template.
+        routes.MapPost("/{id:guid}/suggest-improvements", (Guid id, TemplateImprovements improvements) =>
+            improvements.Start(id) is { } started ? Results.Accepted($"/api/workflows/{id}/improvements", started) : Results.NotFound());
+        routes.MapGet("/{id:guid}/improvements", (Guid id, TemplateImprovements improvements) =>
+            improvements.Get(id) is { } found ? Results.Ok(found) : Results.NotFound());
         routes.MapGet("/score", (HttpContext context, WorkflowScores scores, int days = 7, bool download = false) =>
         {
             if (days is not (7 or 30)) return Results.Problem(statusCode: 400, title: "Choose 7 or 30 days.");
@@ -123,6 +128,11 @@ public static class WorkflowEndpoints
         templates.MapGet("", (WorkflowFacts facts) => Results.Ok(facts.Templates()));
         templates.MapGet("/{id:guid}", (Guid id, WorkflowTemplates store) =>
             store.Get(id) is { } item ? Results.Ok(item) : Results.NotFound());
+        templates.MapGet("/{id:guid}/previous", (Guid id, WorkflowTemplates store) =>
+            store.PreviousVersion(id) is { } previous ? Results.Ok(previous) : Results.NotFound());
+        templates.MapPost("/{id:guid}/revert", (HttpContext context, Guid id, WorkflowTemplates store) =>
+            Read<RevertTemplateRequest>(context, request =>
+                store.Revert(id, request.Revision) is { } reverted ? Results.Ok(reverted) : Results.NotFound()));
         templates.MapPost("", (HttpContext context, WorkflowTemplates store) =>
             Read<WorkflowTemplate>(context, item => Results.Ok(store.Save(item))));
         templates.MapDelete("/{id:guid}", (Guid id, int revision, WorkflowTemplates store) =>

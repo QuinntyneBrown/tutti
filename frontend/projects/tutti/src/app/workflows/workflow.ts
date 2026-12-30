@@ -171,6 +171,8 @@ export interface WorkflowCard {
   reviewOnly?: boolean;
   /** Owner-configured verification commands run after the agent ends (L2-339). */
   checks?: JobCheck[];
+  /** Optional per-step time limit in seconds (60-14400) (L2-343). */
+  timeLimitSeconds?: number;
 }
 export type WorkflowCardType = 'job' | 'loop' | 'pause' | 'workflow';
 export function cardType(card: WorkflowCard): WorkflowCardType {
@@ -407,10 +409,80 @@ export interface WorkflowTemplateSummary {
   lastRun?: { id: string; createdAt: string; status: string };
   hasPauses?: boolean;
   hasWorkflows?: boolean;
+  hasPreviousVersion?: boolean;
   id: string;
   revision: number;
   title: string;
   count: number;
+}
+
+export interface TemplateSuggestion {
+  cardId?: number;
+  parameterName?: string;
+  targetLabel: string;
+  field: 'prompt' | 'pauseInstructions' | 'hint' | 'timeLimitSeconds';
+  before: string;
+  after: string;
+  evidence: string;
+}
+
+export interface RefusedSuggestion {
+  cardId?: number;
+  parameterName?: string;
+  field: string;
+  reason: string;
+}
+
+export interface TemplateImprovementsView {
+  runId: string;
+  templateId: string;
+  jobId: string;
+  status: string;
+  templateRevision: number;
+  suggestions: TemplateSuggestion[];
+  refused: RefusedSuggestion[];
+  error?: string;
+}
+
+/** Applies accepted allowlisted suggestions to a template definition copy (L2-343 AC4, AC5). */
+export function applyTemplateSuggestions(
+  definition: WorkflowDefinition,
+  suggestions: readonly TemplateSuggestion[],
+): WorkflowDefinition {
+  let cards = definition.cards.map((c) => ({ ...c }));
+  let parameters = definition.parameters?.map((p) => ({
+    ...p,
+    wizard: p.wizard ? { ...p.wizard } : undefined,
+  }));
+  for (const s of suggestions) {
+    if (s.field === 'hint' && s.parameterName && parameters) {
+      parameters = parameters.map((p) =>
+        p.name === s.parameterName
+          ? { ...p, wizard: { ...p.wizard, hint: s.after } }
+          : p,
+      );
+    } else if (s.cardId !== undefined) {
+      cards = cards.map((c) => {
+        if (c.id !== s.cardId) return c;
+        if (s.field === 'prompt' || s.field === 'pauseInstructions') {
+          return { ...c, prompt: s.after };
+        }
+        if (s.field === 'timeLimitSeconds') {
+          const seconds = Number.parseInt(s.after, 10);
+          return Number.isInteger(seconds) ? { ...c, timeLimitSeconds: seconds } : c;
+        }
+        return c;
+      });
+    }
+  }
+  return { ...definition, cards, parameters };
+}
+
+export class SuggestedTemplateDraft {
+  constructor(
+    readonly template: WorkflowTemplate,
+    readonly suggestions: readonly TemplateSuggestion[],
+  ) {}
 }
 
 export const templatesUrl = '/api/workflows/templates';

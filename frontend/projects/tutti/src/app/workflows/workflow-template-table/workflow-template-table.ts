@@ -3,7 +3,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  computed,
   inject,
   input,
   linkedSignal,
@@ -56,12 +55,19 @@ export class WorkflowTemplateTable {
   });
   protected readonly open = signal(false);
   protected readonly deleting = signal(false);
+  protected readonly revertOpen = signal(false);
+  protected readonly reverting = signal(false);
   protected readonly error = signal('');
-  protected readonly items = computed<MenuEntry[]>(() => [
-    { id: 'download', label: 'Download', icon: 'download', disabled: !!this.files.active() },
-    { divider: true },
-    { id: 'delete', label: 'Delete', icon: 'trash-2', danger: true },
-  ]);
+  protected menuItems(row: TemplateRow): MenuEntry[] {
+    const entries: MenuEntry[] = [
+      { id: 'download', label: 'Download', icon: 'download', disabled: !!this.files.active() },
+    ];
+    if (row.hasPreviousVersion) {
+      entries.push({ id: 'revert', label: 'Revert to previous version', icon: 'rotate-ccw' });
+    }
+    entries.push({ divider: true }, { id: 'delete', label: 'Delete', icon: 'trash-2', danger: true });
+    return entries;
+  }
 
   protected readonly day = relativeDay;
   protected readonly full = fullDate;
@@ -75,7 +81,33 @@ export class WorkflowTemplateTable {
     if (action === 'download') return this.files.download(row.id, true);
     this.error.set('');
     this.askedId.set(row.id);
+    if (action === 'revert') {
+      this.revertOpen.set(true);
+      return;
+    }
     this.open.set(true);
+  }
+
+  protected revert(): void {
+    const row = this.asking();
+    if (!row || this.reverting()) return;
+    this.reverting.set(true);
+    this.error.set('');
+    this.http
+      .post(templatesUrl + '/' + row.id + '/revert', { revision: row.revision })
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: () => {
+          this.reverting.set(false);
+          this.revertOpen.set(false);
+          this.stale.emit();
+        },
+        error: (e: HttpErrorResponse) => {
+          this.reverting.set(false);
+          this.error.set(e.error?.title || 'Couldn’t revert the template. Try again.');
+          if (e.status === 409) this.stale.emit();
+        },
+      });
   }
 
   protected remove(): void {

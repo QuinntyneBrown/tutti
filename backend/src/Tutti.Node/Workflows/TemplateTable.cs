@@ -23,7 +23,8 @@ internal static class TemplateTable
             : null;
     }
 
-    public static int Save<T>(NodeDatabase database, CurrentFactory factory, string table, Guid id, T definition, int revision, JsonSerializerOptions json)
+    public static int Save<T>(NodeDatabase database, CurrentFactory factory, string table, Guid id, T definition, int revision, JsonSerializerOptions json,
+        Action<SqliteConnection, SqliteTransaction, int, string>? onReplace = null)
     {
         var member = factory.Membership ?? throw new WorkflowException("Join a factory first.", conflict: true);
         if (id == Guid.Empty || definition is null || revision < 0)
@@ -38,6 +39,9 @@ internal static class TemplateTable
             return found.Revision; // Same save retried after a lost response.
         if ((existing?.Revision ?? 0) != revision)
             throw new WorkflowException("This template changed. Reopen it or save a new copy.", conflict: true);
+
+        if (existing is { } prior && onReplace is not null)
+            onReplace(connection, tx, prior.Revision, JsonSerializer.Serialize(prior.Definition, json));
 
         var nextRevision = checked(revision + 1);
         Write(connection, tx, table, id, serialized, nextRevision);

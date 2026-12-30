@@ -1,6 +1,6 @@
 # 338 — Improve a template from its runs
 
-**Status:** Open · **Type:** Slice · **Journey:** J24 · **Effort:** 3 days
+**Status:** Completed · **Type:** Slice · **Journey:** J24 · **Effort:** 3 days
 
 ## Goal
 
@@ -8,14 +8,14 @@ After a run, the owner asks Tutti how its template could be better, sees the cha
 
 ## Requirements
 
-- To be added (L2-NNN)
+- [L2-343](../specs/L2.md#l2-343-improve-a-template-from-its-runs) — Improve a template from its runs
 - [L2-091](../specs/L2.md#l2-091-workflow-templates) — Workflow templates
 - [L2-269](../specs/L2.md#l2-269-unattended-run-score) — Unattended run score
 - [L2-286](../specs/L2.md#l2-286-decisions-at-a-pause) — Decisions at a pause
 
 ## Design
 
-- [Workflow templates](../detailed-designs/workflows/workflow-templates/README.md) — to be updated
+- [Workflow templates](../detailed-designs/workflows/workflow-templates/README.md) — updated with version history and improvement suggestions (`diagrams/improvements.png`)
 
 ## Today
 
@@ -34,14 +34,14 @@ A run has a score, causes of failure, corrected prompts and reasons for declinin
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI)
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI) — reused existing **Tutti Peer Network Branding** components (`https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=oUjBB9L25hVkqnph69P6CJ`)
+- [x] 4. HTML mocks match the design (UI) — `docs/mocks/pages/workflows/improve-template.html`
+- [x] 5. Design system updated (UI) — N/A; uses existing design tokens and components
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 

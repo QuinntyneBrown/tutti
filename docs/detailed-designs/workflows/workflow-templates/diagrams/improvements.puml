@@ -1,0 +1,38 @@
+@startuml improvements
+title Improve a template from a finished run (L2-343)
+actor Owner
+participant "WorkflowPage /\nWorkflowImprovements" as UI
+participant "WorkflowEndpoints" as API
+participant "TemplateImprovements" as Imp
+participant "LocalLedger /\nJobWorker" as Ledger
+participant "WorkflowTemplates\n(SQLite)" as Store
+
+Owner -> UI: Click "Suggest improvements"
+UI -> API: POST /api/workflows/{id}/suggest-improvements
+API -> Imp: Start(runId)
+Imp -> Store: Verify run finished & template exists
+Imp -> Imp: Build redacted context\n(no parameter values, pause answers,\nsign-ins, or folder paths)
+Imp -> Ledger: Queue LocalOnly=true, MaxAttempts=1 job
+Imp -> Store: Save workflow_improvements row
+API --> UI: 202 Accepted
+
+Ledger -> Ledger: Agent returns JSON suggestions\n(or empty list)
+
+UI -> API: GET /api/workflows/{id}/improvements
+API -> Imp: Get(runId)
+Imp -> Imp: Strict allowlist validation\n(prompt, pauseInstructions, hint,\ntimeLimitSeconds 60..14400)
+Imp --> API: { suggestions, refused }
+API --> UI: 200 OK
+
+Owner -> UI: Accept/dismiss & "Open accepted as draft"
+Owner -> UI: Click "Update template"
+UI -> API: POST /api/workflows/templates (expected revision)
+API -> Store: Archive prior row in\nworkflow_template_versions;\nwrite revision + 1
+Store --> API: Saved template
+API --> UI: 200 OK (or 409 conflict)
+
+Owner -> UI: Click "Revert to previous version"
+UI -> API: POST /api/workflows/templates/{id}/revert
+API -> Store: Archive current row;\nrestore previous as revision + 1
+API --> UI: 200 OK
+@enduml

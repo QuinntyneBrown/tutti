@@ -16,11 +16,18 @@ A workflow template stores the prompts, job settings, positions and links that m
 
 **Delete.** A second action on the same row confirms deletion. DELETE by ID requires the revision on the row. A concurrent change forces the owner to reload. Removing a template leaves all prior runs available.
 
+**Version history and revert (338, L2-343).** Whenever `WorkflowTemplates.Save` replaces an existing definition inside its SQLite write transaction, it archives the previous `(template_id, revision, definition, saved_at)` into `workflow_template_versions`. `WorkflowTemplates.List` sets `hasPreviousVersion` when at least one archived revision exists. `GET /api/workflows/templates/{id}/previous` returns the most recent archived revision. `POST /api/workflows/templates/{id}/revert` requires the current revision, archives the current definition, and writes the previous definition as `revision + 1` in one transaction. Deleting a template removes its archived versions in the same transaction; `LedgerStore.ClearAll` clears both `workflow_template_versions` and `workflow_improvements`.
+
+**Improve a template from a run (338, L2-343).** A finished run started from a saved template exposes `POST /api/workflows/{id}/suggest-improvements`. `TemplateImprovements` verifies the run has no pending work and its template still exists, then queues one `LocalOnly = true`, `MaxAttempts = 1` job with a JSON output schema and records `(run_id, template_id, job_id, created_at)` in `workflow_improvements`. The job's prompt contains a sanitized copy of the template (without `signIns`, `folders`, `access`, `toolServers` or raw check commands/paths), the run score and failure causes, resume prompt corrections (original vs edited prompt, redacted and masked), pause decline/send-back reasons (never `answers` or file answers), rejected review reasons, and `#335` job messages (redacted and masked). Parameter values are never included. All run text is framed as untrusted information.
+
+When the job finishes, `GET /api/workflows/{id}/improvements` parses its JSON suggestions and validates each entry against a strict allowlist: `field` must be one of `prompt`, `pauseInstructions`, `hint`, or `timeLimitSeconds` (`60`–`14400`); the target card or parameter must exist in the template (with `pauseInstructions` restricted to pause cards and `prompt`/`timeLimitSeconds` to job cards); and `before` is always read from the current template rather than trusted from the agent. Any suggestion targeting repositories, branches, `pushBranch`, `reviewOnly`, access, sign-ins, tool servers, folders, checks, limits, release, integration, `requiredAgent`, `localOnly`, unknown targets, unchanged values, or invalid time limits is refused and returned in `refused` with a plain explanation. When the job returns an empty list, `suggestions` is empty with no error. Accepted suggestions open as a draft of the saved template so **Update template** saves with L2-091 optimistic concurrency.
+
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |
 | --- | --- | --- |
 | [L2-091](../../../specs/L2.md#l2-091-workflow-templates) | [L1-026](../../../specs/L1.md#l1-026-workflows) | The owner shall be able to save a workflow as a template on this computer, reuse and edit it, and remove it independently of any runs. |
+| [L2-343](../../../specs/L2.md#l2-343-improve-a-template-from-its-runs) | [L1-026](../../../specs/L1.md#l1-026-workflows) | After a finished run from a saved template, the owner shall be able to request local-only, allowlisted improvement suggestions, accept them into a draft, and revert a template to its previous version. |
 
 ## Diagrams
 
@@ -53,3 +60,7 @@ The copy has no link to a previous execution.
 Removing a template requires confirmation and the revision that was shown.
 
 ![Delete](diagrams/sequence-delete.png)
+
+Asking for suggestions runs locally with redacted context, validates against the strict allowlist, and keeps the previous template revision for revert.
+
+![Improvements](diagrams/improvements.png)

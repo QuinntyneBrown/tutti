@@ -1,0 +1,92 @@
+@if (error() || view() || busy()) {
+  <section class="improvements" aria-label="Template improvement suggestions">
+    <div class="improvements__head">
+      <h2 class="improvements__title">Template improvements</h2>
+      @if (accepted().length) {
+        <button tutti-button variant="primary" size="sm" (click)="openAccepted()">
+          Open accepted as draft ({{ accepted().length }})
+        </button>
+      }
+    </div>
+
+    @if (error()) {
+      <tutti-inline-message tone="danger" role="alert">{{ error() }}</tutti-inline-message>
+    }
+
+    @if (busy() || active()) {
+      <div class="improvements__loading" aria-busy="true">
+        <p class="improvements__note">Analyzing this run locally. No template changes will be saved automatically.</p>
+        <tutti-skeleton width="fill" />
+      </div>
+    } @else if (view(); as current) {
+      @if (current.error) {
+        <tutti-inline-message tone="warning">{{ current.error }}</tutti-inline-message>
+      } @else if (!current.suggestions.length) {
+        <tutti-inline-message tone="info">
+          No changes suggested. This run showed no reason to change the template.
+        </tutti-inline-message>
+      } @else {
+        <ul class="improvements__list">
+          @for (item of current.suggestions; track $index) {
+            <li
+              class="improvements__item"
+              [class.improvements__item--accepted]="decisions().get($index) === 'accepted'"
+              [class.improvements__item--dismissed]="decisions().get($index) === 'dismissed'"
+            >
+              <div class="improvements__item-head">
+                <div>
+                  <strong class="improvements__target">{{ item.targetLabel }}</strong>
+                  <span class="improvements__field">{{ fieldLabels[item.field] }}</span>
+                </div>
+                <div class="improvements__actions">
+                  <button
+                    tutti-button
+                    size="sm"
+                    [variant]="decisions().get($index) === 'accepted' ? 'primary' : 'secondary'"
+                    (click)="decide($index, 'accepted')"
+                  >
+                    {{ decisions().get($index) === 'accepted' ? 'Accepted' : 'Accept' }}
+                  </button>
+                  <button
+                    tutti-button
+                    size="sm"
+                    variant="ghost"
+                    (click)="decide($index, 'dismissed')"
+                  >
+                    {{ decisions().get($index) === 'dismissed' ? 'Dismissed' : 'Dismiss' }}
+                  </button>
+                </div>
+              </div>
+
+              <div class="improvements__diff">
+                <div class="improvements__pane">
+                  <span class="improvements__label">Before</span>
+                  <pre class="improvements__text">{{ item.before || '(empty)' }}</pre>
+                </div>
+                <div class="improvements__pane improvements__pane--after">
+                  <span class="improvements__label">After</span>
+                  <pre class="improvements__text">{{ item.after }}</pre>
+                </div>
+              </div>
+
+              @if (item.evidence) {
+                <p class="improvements__evidence"><strong>Why:</strong> {{ item.evidence }}</p>
+              }
+            </li>
+          }
+        </ul>
+      }
+
+      @if (current.refused.length) {
+        <div class="improvements__refused">
+          <strong>Blocked suggestions ({{ current.refused.length }})</strong>
+          <ul>
+            @for (r of current.refused; track $index) {
+              <li><code>{{ r.field }}</code>: {{ r.reason }}</li>
+            }
+          </ul>
+        </div>
+      }
+    }
+  </section>
+}
