@@ -486,6 +486,11 @@ public sealed class NodeDatabase(IAppDataPaths paths) : IDisposable
         CREATE INDEX restart_history ON workflow_restarts(run_id);
         CREATE INDEX restart_state ON workflow_restarts(state);
         """,
+        // L2-341: monthly schedule recurrence without changing existing rows.
+        """
+        ALTER TABLE work_schedules ADD COLUMN monthly_zone TEXT;
+        ALTER TABLE work_schedules ADD COLUMN monthly_rule TEXT;
+        """,
     ];
 
     public SqliteConnection Open()

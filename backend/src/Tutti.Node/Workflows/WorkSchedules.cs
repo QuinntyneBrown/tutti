@@ -6,7 +6,8 @@ using Tutti.Node.Storage;
 namespace Tutti.Node.Workflows;
 
 public sealed record ScheduleSummary(Guid Id, string Title, string Kind, DateTimeOffset NextAt,
-    int? EverySeconds, string? WeeklyZone, Guid? LastId);
+    int? EverySeconds, string? WeeklyZone, Guid? LastId,
+    string? MonthlyZone = null, string? MonthlyRule = null);
 
 public sealed record PendingWork(Guid Id, long Deadline, Guid? LastId, ScheduleRequest Request)
 {
@@ -46,8 +47,8 @@ public sealed class WorkSchedules(NodeDatabase database, CurrentFactory factory,
         using var cmd = connection.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText = """
-            INSERT INTO work_schedules(id,title,kind,next_ticks,every_seconds,weekly_zone,request)
-            VALUES ($id,$title,$kind,$next,$seconds,$zone,$request)
+            INSERT INTO work_schedules(id,title,kind,next_ticks,every_seconds,weekly_zone,monthly_zone,monthly_rule,request)
+            VALUES ($id,$title,$kind,$next,$seconds,$zone,$monthlyZone,$monthlyRule,$request)
             """;
         cmd.Parameters.AddWithValue("$id", id.ToString());
         cmd.Parameters.AddWithValue("$title", title);
@@ -55,10 +56,12 @@ public sealed class WorkSchedules(NodeDatabase database, CurrentFactory factory,
         cmd.Parameters.AddWithValue("$next", start.UtcTicks);
         cmd.Parameters.AddWithValue("$seconds", (object?)request.EverySeconds ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$zone", (object?)request.WeeklyZone ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("$monthlyZone", (object?)request.MonthlyZone ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("$monthlyRule", (object?)request.MonthlyRule ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$request", JsonSerializer.Serialize(request, WorkflowDefinition.Json));
         cmd.ExecuteNonQuery();
         tx.Commit();
-        return new(id, title, kind, start, request.EverySeconds, request.WeeklyZone, null);
+        return new(id, title, kind, start, request.EverySeconds, request.WeeklyZone, null, request.MonthlyZone, request.MonthlyRule);
     }
 
     public List<ScheduleSummary> List()
@@ -66,7 +69,7 @@ public sealed class WorkSchedules(NodeDatabase database, CurrentFactory factory,
         using var connection = database.Open();
         using var cmd = connection.CreateCommand();
         cmd.CommandText = """
-            SELECT id,title,kind,next_ticks,every_seconds,weekly_zone,last_id
+            SELECT id,title,kind,next_ticks,every_seconds,weekly_zone,last_id,monthly_zone,monthly_rule
             FROM work_schedules ORDER BY next_ticks,id
             """;
         using var reader = cmd.ExecuteReader();
@@ -74,7 +77,8 @@ public sealed class WorkSchedules(NodeDatabase database, CurrentFactory factory,
         while (reader.Read())
             entries.Add(new(reader.GetGuid(0), reader.GetString(1), reader.GetString(2),
                 new(reader.GetInt64(3), TimeSpan.Zero), reader.IsDBNull(4) ? null : reader.GetInt32(4),
-                reader.IsDBNull(5) ? null : reader.GetString(5), reader.IsDBNull(6) ? null : reader.GetGuid(6)));
+                reader.IsDBNull(5) ? null : reader.GetString(5), reader.IsDBNull(6) ? null : reader.GetGuid(6),
+                reader.IsDBNull(7) ? null : reader.GetString(7), reader.IsDBNull(8) ? null : reader.GetString(8)));
         return entries;
     }
 

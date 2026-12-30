@@ -29,10 +29,21 @@
       <tutti-form-field label="Repeat">
         <tutti-select [options]="options" [disabled]="busy()" [(value)]="repeat" />
       </tutti-form-field>
+      @if (repeat() === 'Monthly') {
+        <tutti-form-field label="Monthly on">
+          <tutti-select [options]="monthlyOptions()" [disabled]="busy()" [value]="monthlyRule()" (valueChange)="monthlyRule.set($event === 'weekday' ? 'weekday' : 'day')" />
+        </tutti-form-field>
+      }
     </div>
     <p class="schedule-fields__help" aria-live="polite">
       {{ repeat() === 'Weekly' && weekday() ? 'Weekly on ' + weekday() + ' · ' : '' }}{{ zone }}
     </p>
+    @if (clampingNote()) {
+      <p class="schedule-fields__help">{{ clampingNote() }}</p>
+    }
+    @if (nextThree().length) {
+      <p class="schedule-fields__help">Next 3 times: {{ nextThree().join(' · ') }}</p>
+    }
     @if (conflict() || error(); as message) {
       <p class="schedule-fields__error" role="alert">{{ message }}</p>
     }

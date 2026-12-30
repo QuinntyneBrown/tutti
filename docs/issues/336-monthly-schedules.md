@@ -1,6 +1,6 @@
 # 336 — Repeat a schedule every month
 
-**Status:** Open · **Type:** Slice · **Journey:** J26 · **Effort:** 2 days
+**Status:** Completed · **Type:** Slice · **Journey:** J26 · **Effort:** 2 days
 
 ## Goal
 
@@ -8,13 +8,14 @@ The owner schedules a workflow for the first of every month, or the first Monday
 
 ## Requirements
 
-- To be added (L2-NNN)
+- [L2-341](../specs/L2.md#l2-341-repeat-a-schedule-every-month) — Repeat a schedule every month
 - [L2-099](../specs/L2.md#l2-099-scheduled-launches) — Scheduled launches
 - [L2-100](../specs/L2.md#l2-100-schedule-controls) — Schedule controls
 
 ## Design
 
-- [Schedule work](../detailed-designs/scheduling/schedule-work/README.md) and [Schedule controls](../detailed-designs/scheduling/schedule-controls/README.md) — to be updated
+- [Magic Patterns](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=oUjBB9L25hVkqnph69P6CJ) (reuses existing `tutti-form-field`, `tutti-select` and `schedule-fields`) · [Mock](../mocks/pages/workflows/schedule-monthly.html)
+- [Schedule work](../detailed-designs/scheduling/schedule-work/README.md#monthly-schedules-l2-341)
 
 ## Today
 
@@ -32,14 +33,14 @@ A schedule runs once, hourly, weekly or after a fixed number of seconds. An inte
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI)
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI) — reuses existing Tutti Peer Network Branding components
+- [x] 4. HTML mocks match the design (UI)
+- [x] 5. Design system updated (UI) — N/A, no new component or token added
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 

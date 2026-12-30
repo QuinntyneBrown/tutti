@@ -35,7 +35,7 @@ Also not proposed:
 - [x] [333 — Fail a review job that changed the code](333-review-jobs-change-nothing.md) — 2 days
 - [x] [334 — Let a command decide whether a step passed](334-command-checks.md) — 3 days
 - [x] [335 — Send a message to a running job](335-message-a-running-job.md) — 3 days
-- [ ] [336 — Repeat a schedule every month](336-monthly-schedules.md) — 2 days
+- [x] [336 — Repeat a schedule every month](336-monthly-schedules.md) — 2 days
 - [ ] [337 — Share a workflow that removes outdated code](337-code-cleanup-workflow.md) — 3 days
 - [ ] [338 — Improve a template from its runs](338-improve-template-from-run.md) — 3 days
 - [ ] [339 — Clean up Tutti with its own workflow](339-clean-up-tutti.md) — 2 days

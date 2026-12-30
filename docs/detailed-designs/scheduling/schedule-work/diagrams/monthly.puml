@@ -1,0 +1,29 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — Monthly schedules (L2-341)
+
+actor Owner
+participant "Schedule controls" as UI
+participant "ScheduleRequest" as R
+participant "WorkSchedules" as S
+participant "WorkflowService" as W
+
+Owner -> UI : choose Monthly (day or weekday)
+UI -> UI : show clamping note (29-31 or 5th)\nand preview next 3 times
+Owner -> S : POST /api/schedules { monthlyZone, monthlyRule }
+S -> R : Validate() (400 if conflicting rules)
+S -> S : store in work_schedules\n(existing rows stay unchanged)
+loop WorkflowScheduler tick
+  W -> S : Due(now)
+  alt prior run active or awaiting review
+    W -> S : Skip(pending, now)
+  else ready
+    W -> R : Next(now) (clamp day/5th weekday, DST rules)
+    W -> S : Advance(nextUtc) and dispatch once
+  end
+end
+@enduml

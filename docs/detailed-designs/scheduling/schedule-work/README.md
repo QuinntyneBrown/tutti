@@ -21,12 +21,24 @@ GET on the same path lists pending entries in deadline order. DELETE on `/api/sc
 
 WorkSchedules stores a validated snapshot and indexes the next UTC deadline. WorkflowService checks due rows from WorkflowScheduler. It checks all previous jobs and generated tasks for unfinished work, even if a sibling failed. LocalLedger.RecordBatch commits new jobs, workflow records and the deadline change together. A failed transaction leaves the deadline available for retry.
 
+### Monthly schedules (L2-341)
+
+`ScheduleRequest` accepts optional `monthlyZone` (IANA/system time zone ID) and `monthlyRule` (`"day"` or `"weekday"`), stored in nullable columns `monthly_zone` and `monthly_rule` on `work_schedules` so existing schedules remain untouched. At most one recurrence mode (`everySeconds`, `weeklyZone`, `monthlyZone`) may be set; conflicts return `400`.
+
+- `"day"` repeats on the start date's day-of-month, clamping days 29, 30 and 31 to the last day of shorter months.
+- `"weekday"` repeats on the start date's nth weekday (1–5), clamping a 5th weekday to the last matching weekday of months that only have four.
+- DST handling reuses L2-099 rules: skip invalid spring-forward local times and choose the earlier (maximum) offset for ambiguous fall-back times.
+- After downtime over multiple months, `Next(now)` jumps strictly past `now` so the schedule fires at most once and sets the correct next month.
+
+![Monthly schedules](diagrams/monthly.png)
+
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |
 |---|---|---|
 | L2-099 | L1-028 | The owner API shall schedule a standalone job or complete workflow for a future instant with optional recurrence. |
 | L2-315 | L1-028 | The owner API shall schedule standalone templated jobs through `/api/schedules` using the same pipeline. |
+| L2-341 | L1-028 | Monthly schedules repeat by date or nth weekday with clamping, L2-099 DST rules, single catch-up and conflict validation. |
 
 ## Diagrams
 
