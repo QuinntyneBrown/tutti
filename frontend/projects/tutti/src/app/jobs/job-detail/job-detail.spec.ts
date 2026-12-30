@@ -564,10 +564,11 @@ describe('JobDetail page', () => {
       req.flush({ jobId: ID, status: 'Running', cancelRequested: true }, { status: 202, statusText: 'Accepted' });
       await r.fixture.whenStable();
       expect(dialog()).toBeNull();
-      http.expectOne(`/api/jobs/${ID}`).flush(job({ cancelRequested: true }));
+      http.expectOne(`/api/jobs/${ID}`).flush(job({ cancelRequested: true, cancelRequestedAt: at(2), lastHeartbeatAt: at(3) }));
       http.expectOne(`/api/jobs/${ID}/events`).flush(events);
       await r.fixture.whenStable();
       expect(text(r.el.querySelector('.job-detail__eyebrow tutti-status-label'))).toBe('Cancelling…');
+      expect(text(r.el.querySelector('.job-detail__pending'))).toContain('Last runner update');
       const busy = r.el.querySelector<HTMLButtonElement>('.job-detail__actions .button--secondary')!;
       expect(text(busy)).toBe('Cancelling…');
       expect(busy.getAttribute('aria-busy')).toBe('true');

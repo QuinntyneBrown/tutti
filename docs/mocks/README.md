@@ -88,6 +88,8 @@ The invoice export example publishes a document and JSON. The [job](pages/job/ar
 
 - [Job · update-waiting](pages/job/update-waiting.html) — A queued job waits for a local update.
 
+- [Job · cancel-offline](pages/job/cancel-offline.html) — Waiting for a worker to confirm cancellation
+
 ## Brand tokens
 
 | Role | Dark | Light | Token |

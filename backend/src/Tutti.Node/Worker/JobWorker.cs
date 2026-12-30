@@ -57,6 +57,7 @@ public sealed class JobWorker(
 
     private readonly SemaphoreSlim _wake = new(0, int.MaxValue);
     private ITimer? _staggerTimer;
+    private readonly HashSet<Guid> _pendingStops = [];
     private readonly Dictionary<Guid, Task> _running = [];
     private readonly Dictionary<Guid, CancellationTokenSource> _runTokens = [];
     private readonly Dictionary<Guid, Func<Guid, LedgerEvent?>> _stopping = [];
@@ -219,12 +220,12 @@ public sealed class JobWorker(
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         // L2-026: hand back the runs a previous process left Running here before claiming anything new.
+        store.JobChanged += OnJobChanged;
         try { RecoverInterrupted(); }
         catch (Exception ex) { logger.LogError(ex, "Start-up recovery failed"); }
 
         _lifetime = stoppingToken;
         _ready = true;
-        store.JobChanged += OnJobChanged;
         settings.Changed += OnSettingsChanged;
         folders.Changed += Wake;
         signIns.Changed += Wake;
@@ -234,7 +235,11 @@ public sealed class JobWorker(
         {
             while (!stoppingToken.IsCancellationRequested)
             {
-                try { lock (_admission) FillSlots(stoppingToken); }
+                try
+                {
+                    await ReconcileStopsAsync();
+                    lock (_admission) FillSlots(stoppingToken);
+                }
                 catch (Exception ex) { logger.LogError(ex, "Job worker loop error"); }
 
                 // Wake on a ledger change or a finished run; poll as a fallback (real time, so a fake clock never stalls it).
@@ -276,6 +281,12 @@ public sealed class JobWorker(
 
         foreach (var job in interrupted)
         {
+            if (store.GetJob(job.JobId) is not { Status: JobStatus.Running } current || current.Node != me) continue;
+            if (current.CancelRequested)
+            {
+                lock (_gate) _pendingStops.Add(job.JobId);
+                continue;
+            }
             if (job.AttemptCount + 1 >= job.Draft.MaxAttempts)
                 ledger.Record(new JobCompleted { JobId = job.JobId, Node = me, Outcome = JobOutcome.Failed, Summary = InterruptedSummary, Cause = FailureCauses.Interrupted });
             else
@@ -294,7 +305,7 @@ public sealed class JobWorker(
             Wake();
         }
         // L2-027 AC1: a cancel for a run on this node, from any node, stops the agent and records JobCancelled.
-        if (job is { Status: JobStatus.Running, CancelRequested: true }) StopForCancel(job.JobId);
+        if (job is { Status: JobStatus.Running, CancelRequested: true } && job.Node == SelfOrNull()) StopForCancel(job.JobId);
         // L2-025 AC4: the ledger no longer gives this run to this node (its lease expired while it was cut off):
         // stop the agent and throw the result away.
         else if (job.Status != JobStatus.Running || job.Node != SelfOrNull()) StopSuperseded(job);
@@ -328,11 +339,43 @@ public sealed class JobWorker(
     {
         lock (_gate)
         {
-            if (!_runTokens.TryGetValue(jobId, out var run) || _stopping.ContainsKey(jobId)) return;
+            if (_stopping.ContainsKey(jobId)) return;
+            if (!_runTokens.TryGetValue(jobId, out var run))
+            {
+                if (_pendingStops.Add(jobId)) Wake();
+                return;
+            }
             _stopping[jobId] = id => new JobCancelled { JobId = id, Reason = "cancelled" };
             run.Cancel();
         }
         logger.LogInformation("Job {JobId}: cancel requested, stopping the agent", jobId);
+    }
+
+    // Only this worker loop confirms stranded claims. A live run owns its own stop.
+    private async Task ReconcileStopsAsync()
+    {
+        Guid[] pending;
+        lock (_gate)
+        {
+            if (_pendingStops.Count == 0) return;
+            pending = [.. _pendingStops.Where(id => !_running.ContainsKey(id) && !_claiming.ContainsKey(id))];
+        }
+        foreach (var id in pending)
+        {
+            try
+            {
+                if (SelfOrNull() is not { } me) return;
+                if (store.GetJob(id) is { Status: JobStatus.Running, CancelRequested: true } job && job.Node == me)
+                {
+                    if (job.StartedAt != null && !await workspaces.StopInterruptedAsync(id)) continue;
+                    if (store.GetJob(id) is { Status: JobStatus.Running, CancelRequested: true } current &&
+                        current.Node == me && current.StartedAt == job.StartedAt)
+                        ledger.Record(new JobCancelled { JobId = id, Reason = "cancelled" });
+                }
+                lock (_gate) _pendingStops.Remove(id);
+            }
+            catch (Exception ex) { logger.LogError(ex, "Could not confirm cancellation of {JobId}", id); }
+        }
     }
 
     private void OnSettingsChanged(NodeSettings _) => Wake();

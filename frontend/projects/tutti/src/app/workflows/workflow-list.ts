@@ -169,7 +169,8 @@ export function span(ms: number | null): string {
 /** "5 of 8 jobs" until the run is over, then "8 jobs". */
 export function progress(run: WorkflowSummary): string {
   const jobs = run.count + (run.count === 1 ? ' job' : ' jobs');
-  return run.hasPendingWork && run.ended !== undefined ? run.ended + ' of ' + jobs : jobs;
+  const total = run.hasPendingWork && run.ended !== undefined ? run.ended + ' of ' + jobs : jobs;
+  return run.cancelling ? total + ' · ' + run.cancelling + ' cancelling' : total;
 }
 
 export function fullDate(value: string): string {

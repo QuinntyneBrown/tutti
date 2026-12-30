@@ -33,6 +33,7 @@ public sealed record JobState
     public Guid? Node { get; init; }
     /// <summary>Attempts used up: runs that failed, expired or were interrupted. The running attempt is <c>AttemptCount + 1</c>.</summary>
     public int AttemptCount { get; init; }
+    public DateTimeOffset? CancelRequestedAt { get; init; }
     public bool CancelRequested { get; init; }
 
     /// <summary>The client that cancelled the job, when a client did (L2-067).</summary>
@@ -320,7 +321,7 @@ public static class JobReducer
             },
             JobCancelRequested r when state.Status is JobStatus.Blocked or JobStatus.Queued =>
                 state with { Status = JobStatus.Cancelled, CancelRequested = true, CompletedAt = at, Reason = "cancelled", CancelledBy = state.CancelledBy ?? r.Client },
-            JobCancelRequested r => state with { CancelRequested = true, CancelledBy = state.CancelledBy ?? r.Client },
+            JobCancelRequested r => state with { CancelRequested = true, CancelRequestedAt = state.CancelRequestedAt ?? at, CancelledBy = state.CancelledBy ?? r.Client },
             JobCancelled c => state with { Status = JobStatus.Cancelled, CompletedAt = at, Reason = c.Reason ?? "cancelled" },
             JobRequeued { Hold: { } hold } => state.Status is JobStatus.Blocked or JobStatus.Queued ? state with { OnHold = hold } : null,
             JobRequeued r when IsRunOf(state, r.Node) && state.CancelRequested => state with

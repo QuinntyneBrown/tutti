@@ -489,7 +489,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 405 | [Prevent stale claims from bypassing retry delays](405-stale-retry-claims.md) | Slice | Completed |
 | 406 | [Recover ready jobs that receive no claim](406-ready-job-claim.md) | Slice | Completed |
 | 407 | [Exclude draining workers from queue availability](407-draining-worker-capacity.md) | Slice | Completed |
-| 408 | [Reconcile pending cancellation when a worker reconnects](408-offline-cancellation.md) | Slice | Open |
+| 408 | [Reconcile pending cancellation when a worker reconnects](408-offline-cancellation.md) | Slice | Completed |
 | 409 | [Separate dependency waits from dispatch and restart delays](409-dispatch-timing.md) | Slice | Completed |
 | 410 | [Restore prompt dispatch across three computers](410-factory-coordination.md) | Epic | Open |
 | 411 | [Locate and reduce delays between claim and agent start](411-workspace-start-delay.md) | Slice | Completed |

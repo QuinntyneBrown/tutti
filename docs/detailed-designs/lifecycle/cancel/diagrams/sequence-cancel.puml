@@ -34,4 +34,9 @@ p -> p : SIGTERM; kill the process tree after 5 s
 w -> lb : Record JobCancelled (reason: cancelled)
 lb -> la : multicast LedgerEvents
 la -> d : data-changed job:<id>: "Cancelled"
+opt restart or delayed delivery without a live token
+  w -> lb : check local ownership and pending request
+  w -> p : verify recorded process and stop leftovers if started
+  w -> lb : recheck and confirm once when safe
+end
 @enduml

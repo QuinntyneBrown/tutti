@@ -53,6 +53,7 @@ describe('workflow list', () => {
     expect([null, 0, 59_999, 3_599_000, 8_400_000, 273_600_000].map(span)).toEqual(['—', '0 s', '59 s', '59 min', '2 h 20 min', '3 d 4 h']);
     const [row] = runRows([run('a', 'A', 'Needs review', 20, { hasPendingWork: true, ended: 0, step: 'Plan' })], Date.parse('2026-12-20T12:05:00Z'));
     expect([row.why, row.took, progress(row)]).toEqual(['Tasks to check from “Plan”', 300_000, '0 of 1 job']);
+    expect(progress({ ...row, cancelling: 1 })).toBe('0 of 1 job · 1 cancelling');
     const [blockedOne, blockedMany] = runRows([
       run('b1', 'Deploy', 'Blocked', 20, { hasPendingWork: true, ended: 0, step: 'Staging release' }),
       run('b2', 'Announce', 'Blocked', 20, { hasPendingWork: true, ended: 0, step: 'Staging release', cause: '1 job' }),

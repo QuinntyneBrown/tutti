@@ -676,6 +676,7 @@
         "failed",
         "unrunnable",
         "no-computer",
+        "cancel-offline",
         "update-waiting",
         "not-found",
         "artifacts",

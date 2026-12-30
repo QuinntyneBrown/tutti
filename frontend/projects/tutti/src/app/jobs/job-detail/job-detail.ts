@@ -203,6 +203,19 @@ export class JobDetail implements OnDestroy {
       .filter((j) => j.dependsOn?.includes(id))
       .map((j) => ({ kind: 'job' as const, id: j.jobId, title: j.title }));
   });
+  protected readonly pendingStop = computed(() => {
+    const job = this.job();
+    if (!job || !this.cancelPending()) return null;
+    const peer = this.peers.peers().find((p) => p.nodeId === job.node);
+    const ago = (at: string) => formatSpan(Math.max(0, this.now() - Date.parse(at))) + ' ago';
+    const requested = job.cancelRequestedAt ? 'Cancellation requested ' + ago(job.cancelRequestedAt) + '.' : 'Cancellation requested.';
+    const evidence = job.lastHeartbeatAt ? 'Last runner update ' + ago(job.lastHeartbeatAt) + '.' : 'No runner update yet.';
+    return {
+      lead: peer?.status === 'offline' ? 'The computer is offline.' : 'Waiting for the computer to confirm it stopped.',
+      message: requested + ' ' + evidence,
+    };
+  });
+
   /**
    * L2-069 AC7 (and L2-022 AC2): why no computer can take this queued job, as the node put it: the first sentence as the
    * bold lead, the rest with each missing capability in mono. None while every computer that can run it is busy.

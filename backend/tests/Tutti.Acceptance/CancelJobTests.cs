@@ -106,6 +106,22 @@ public sealed class CancelJobTests : IAsyncDisposable
         Assert.Contains(events, e => e is JobCancelled c && c.Origin == b.Services.GetRequiredService<LocalLedger>().NodeId);
         Assert.DoesNotContain(events, e => e is JobCompleted);
         Assert.Equal("cancelled", JobOn(b, id)!.Reason);
+
+        var isolated = await SubmitAsync(a, "Across a partition");
+        await Drive(() => JobOn(a, isolated)?.StartedAt != null);
+        _network.Partition(["a"], ["b"]);
+        Assert.Equal(HttpStatusCode.Accepted, (await CancelAsync(a, isolated)).StatusCode);
+        var requested = JobOn(a, isolated)!.CancelRequestedAt;
+        Assert.NotNull(requested);
+        await CancelAsync(a, isolated);
+        Assert.Equal(requested, JobOn(a, isolated)!.CancelRequestedAt);
+        await Drive(() => a.Services.GetRequiredService<PeerTable>().Snapshot().Any(p => p.Status == PeerStatus.Offline));
+        Assert.Equal(JobStatus.Running, JobOn(a, isolated)!.Status);
+        var restored = _time.GetUtcNow();
+        _network.Heal();
+        await Drive(() => JobOn(a, isolated)?.Status == JobStatus.Cancelled);
+        Assert.True(_time.GetUtcNow() - restored < TimeSpan.FromSeconds(7));
+        Assert.Single(b.Services.GetRequiredService<LedgerStore>().EventsFor(isolated).OfType<JobCancelled>());
     }
 
     // L2-027: a queued job is cancelled at once, and the response gives the new state.

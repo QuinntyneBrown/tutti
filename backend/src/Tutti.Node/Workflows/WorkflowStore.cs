@@ -25,6 +25,7 @@ public sealed record WorkflowSummary(Guid Id, string Title, DateTimeOffset Creat
     public bool LocalOnly { get; init; }
     /// <summary>How many of its jobs ended, those of task lists and nested runs included (L2-294).</summary>
     public int Ended { get; init; }
+    public int Cancelling { get; init; }
     /// <summary>When the last job ended; null while the run goes on, and when none did.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DateTimeOffset? EndedAt { get; init; }

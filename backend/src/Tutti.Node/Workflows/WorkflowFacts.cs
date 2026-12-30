@@ -17,12 +17,12 @@ public sealed class WorkflowFacts(NodeDatabase database, WorkflowStore store, Wo
         var ends = Ends(runs);
         return [.. runs.Select(run =>
         {
-            var (ended, at, template, dismissed) = ends.GetValueOrDefault(run.Id);
+            var (ended, at, template, dismissed, cancelling) = ends.GetValueOrDefault(run.Id);
             var (step, cause, failed) = run.Status == "Blocked" && store.Get(run.Id) is { } blocked
                 ? (chaining.BlockedSummary(blocked) is var (s, c) ? (s, c, (DateTimeOffset?)null) : default)
                 : run.Status is "Failed" or "Paused" or "Needs review" && store.Get(run.Id) is { } full
                     ? Because(full, run.Status) ?? default : default;
-            return run with { Ended = ended, EndedAt = run.HasPendingWork ? null : at, Step = step, Cause = cause, TemplateId = template,
+            return run with { Ended = ended, Cancelling = cancelling, EndedAt = run.HasPendingWork ? null : at, Step = step, Cause = cause, TemplateId = template,
                 Dismissed = run.Status == "Failed" && dismissed is { } when && !(failed > when) };
         })];
     }
@@ -54,7 +54,7 @@ public sealed class WorkflowFacts(NodeDatabase database, WorkflowStore store, Wo
     }
 
     /// <summary>How many jobs of each run ended and when the last one did, without reading their drafts and results.</summary>
-    private Dictionary<Guid, (int Ended, DateTimeOffset? At, Guid? Template, DateTimeOffset? Dismissed)> Ends(IReadOnlyList<WorkflowSummary> runs)
+    private Dictionary<Guid, (int Ended, DateTimeOffset? At, Guid? Template, DateTimeOffset? Dismissed, int Cancelling)> Ends(IReadOnlyList<WorkflowSummary> runs)
     {
         using var connection = database.Open();
         using var cmd = connection.CreateCommand();
@@ -66,20 +66,22 @@ public sealed class WorkflowFacts(NodeDatabase database, WorkflowStore store, Wo
                 SELECT t.root, json_extract(l.value, '$.jobId') FROM tree t JOIN workflow_runs r ON r.id = t.id, json_each(r.jobs) l
                 UNION SELECT t.root, json_extract(l.value, '$.jobId') FROM tree t JOIN workflow_generators g ON g.run_id = t.id, json_each(g.tasks) l
             ), ends AS (
-                SELECT m.root, COUNT(*) AS ended, MAX(json_extract(j.state, '$.completedAt')) AS at
-                FROM members m JOIN jobs j ON j.job_id = m.job_id WHERE j.status IN ('Succeeded', 'Failed', 'Cancelled') GROUP BY m.root
+                SELECT m.root, COUNT(*) FILTER (WHERE j.status IN ('Succeeded', 'Failed', 'Cancelled')) AS ended,
+                    MAX(json_extract(j.state, '$.completedAt')) AS at,
+                    COUNT(*) FILTER (WHERE j.status = 'Running' AND json_extract(j.state, '$.cancelRequested') = 1) AS cancelling
+                FROM members m JOIN jobs j ON j.job_id = m.job_id GROUP BY m.root
             )
-            SELECT r.id, COALESCE(e.ended, 0), e.at, r.template_id, r.dismissed_at
+            SELECT r.id, COALESCE(e.ended, 0), e.at, r.template_id, r.dismissed_at, COALESCE(e.cancelling, 0)
             FROM json_each($ids) i JOIN workflow_runs r ON r.id = i.value LEFT JOIN ends e ON e.root = r.id;
             """;
         cmd.Parameters.AddWithValue("$ids", JsonSerializer.Serialize(runs.Select(r => r.Id)));
         using var reader = cmd.ExecuteReader();
-        var found = new Dictionary<Guid, (int, DateTimeOffset?, Guid?, DateTimeOffset?)>();
+        var found = new Dictionary<Guid, (int, DateTimeOffset?, Guid?, DateTimeOffset?, int)>();
         while (reader.Read())
             found[Guid.Parse(reader.GetString(0))] = (reader.GetInt32(1),
                 reader.IsDBNull(2) ? null : DateTimeOffset.Parse(reader.GetString(2), CultureInfo.InvariantCulture),
                 reader.IsDBNull(3) ? null : Guid.Parse(reader.GetString(3)),
-                reader.IsDBNull(4) ? null : DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(4)));
+                reader.IsDBNull(4) ? null : DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(4)), reader.GetInt32(5));
         return found;
     }
 

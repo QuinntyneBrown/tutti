@@ -203,6 +203,7 @@ export interface WorkflowSummary {
   dismissed?: boolean;
   /** How many jobs ended (L2-294). */
   ended?: number;
+  cancelling?: number;
   /** When the last job ended; absent while the run goes on. */
   endedAt?: string;
   /** The step that waits for the owner or failed, and why it failed. */

@@ -1,6 +1,6 @@
 # 408 — Reconcile pending cancellation when a worker reconnects
 
-**Status:** Open · **Type:** Slice · **Journey:** J11 · **Effort:** 3 days
+**Status:** Completed · **Type:** Slice · **Journey:** J11 · **Effort:** 3 days
 
 ## Goal
 
@@ -20,14 +20,18 @@ Show when cancellation is waiting for an offline computer, and finish cancellati
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI)
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI)
+- [x] 4. HTML mocks match the design (UI)
+- [x] 5. Design system updated (UI)
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+
+## Verification
+
+The [Magic Patterns job drawer](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=sRXcE1dL4XW8zx9mDjcG9V) uses the existing cancelling label and inline warning. See the [offline mock](../mocks/pages/job/cancel-offline.html). Both stranded-claim tests first timed out. The acceptance suite now checks duplicate requests, restart, missing process evidence, late success and cancellation within seven simulated seconds after a network partition heals. The process adapter is faked in these tests.
 
 ## Notes
 

@@ -47,3 +47,9 @@ The endpoint writes the request; the worker that owns the run acts on it.
 The request and the result both travel as ledger events.
 
 ![Cancel a peer's running job — Cancel jobs across the factory](diagrams/sequence-cancel.png)
+
+## Reconnecting runner (408, L2-027 AC5)
+
+Project the earliest request timestamp. Keep the ledger Running until a stop or valid result wins. WorkflowFacts counts running jobs with cancellation requested separately across the run tree. In the drawer, combine peer status with the first request time and latest runner signal (claim, start or heartbeat). Never infer a stop from elapsed time.
+
+The current owner cancels a live token as usual. On startup or a replicated request, queue any stranded local claim for review by the single worker loop. Skip active and pending claims. A never-started claim needs no process cleanup. For a started job verify its saved process identity and stop the tree. If evidence is missing or cleanup fails, leave it pending and retry. Re-read ownership and status before recording JobCancelled. Duplicate requests coalesce. No remote takeover or lease expiry is required.

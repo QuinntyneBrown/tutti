@@ -61,7 +61,7 @@
           [hasDependencies]="runsAfter().length > 0"
         />
 
-        @if (failure() || waiting() || quiet() || (j.status === 'Cancelled' && j.reason) || sentAgain()) {
+        @if (failure() || waiting() || pendingStop() || quiet() || (j.status === 'Cancelled' && j.reason) || sentAgain()) {
           <div class="job-detail__messages">
             @if (failure(); as f) {
               <tutti-inline-message tone="danger" class="job-detail__failure">{{
@@ -71,6 +71,8 @@
               <tutti-inline-message tone="warning" class="job-detail__waiting" [lead]="w.lead"
                 >@for (part of w.parts; track $index) {@if (part.mono) {<span class="job-detail__mono">{{ part.text }}</span>} @else {{{ part.text }}}}</tutti-inline-message
               >
+            } @else if (pendingStop(); as stop) {
+              <tutti-inline-message tone="warning" class="job-detail__pending" [lead]="stop.lead">{{ stop.message }}</tutti-inline-message>
             } @else if (quiet(); as q) {
               <tutti-inline-message tone="warning" class="job-detail__quiet" [lead]="q.lead">
                 This agent doesn’t report progress, so Tutti won’t stop it.

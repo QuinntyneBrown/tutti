@@ -26,6 +26,13 @@ public sealed partial class JobWorkspaces
     public const int MaxContinued = 2;
     private const int MaxNoted = 30;
 
+    internal async Task<bool> StopInterruptedAsync(Guid jobId)
+    {
+        if (provider.Find(jobId) is not { } path || ReadRecord(path) is not { } record) return false;
+        return record is { ProcessId: { } pid, ProcessStartedAt: { } since }
+            && await processes.StopLeftoverAsync(pid, since);
+    }
+
     private static string RecordPath(string workspace) => workspace + ".json";
 
     public static CheckoutRecord? ReadRecord(string workspace)

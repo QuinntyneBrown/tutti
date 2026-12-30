@@ -54,6 +54,7 @@ export interface JobDetail {
   node?: string | null;
   attemptCount: number;
   cancelRequested: boolean;
+  cancelRequestedAt?: string | null;
   createdAt: string;
   startedAt?: string | null;
   completedAt?: string | null;
