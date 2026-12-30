@@ -205,7 +205,8 @@ public sealed record DependencyOutcome(JobStatus Status, string? Reason, long Ti
                 : new(JobStatus.Cancelled, $"Follow-up skipped because job {id} ended as {source.Status}.", source.UpdatedTimestamp);
         }
         var states = draft.DependsOn.Select(id => (Id: id, State: lookup(id))).ToList();
-        var failed = states.Where(d => d.State?.Status is JobStatus.Failed or JobStatus.Cancelled)
+        var holdOnFailure = draft.DedupKey?.StartsWith("workflow:", StringComparison.Ordinal) == true;
+        var failed = states.Where(d => d.State?.Status == JobStatus.Cancelled || (!holdOnFailure && d.State?.Status == JobStatus.Failed))
             .OrderBy(d => d.State!.UpdatedTimestamp).ThenBy(d => d.Id).FirstOrDefault();
         if (failed.State is not null) return new(JobStatus.Cancelled, $"dependency-failed: {failed.Id}", failed.State.UpdatedTimestamp);
         if (draft.DependsOnWorkflows is { Count: > 0 } && !job.WorkflowDependenciesMet) return null;

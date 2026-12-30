@@ -248,6 +248,10 @@ public sealed record FailedAttempt(string Cause, string? Summary = null, int? Ex
     /// <summary>Whether an answer of this job was refused before, so it isn't asked for a third time.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool OutputRefused { get; init; }
+
+    /// <summary>Durable checkpoint artifacts saved by the failed attempt for reuse on retry or resume.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<Jobs.ArtifactInfo>? Artifacts { get; init; }
 }
 
 /// <summary>

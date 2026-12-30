@@ -146,39 +146,79 @@ internal sealed class JobInputs(LedgerStore ledger, ArtifactTransfers transfers,
     {
         var root = PathFor(workspace);
         if (Directory.Exists(root)) WorkspaceProvider.ForceDelete(root);
-        if (job.Draft.InputsFrom is not { Count: > 0 } sources) return null;
+        var hasSources = job.Draft.InputsFrom is { Count: > 0 };
+        var prior = PriorCheckpoint(job);
+        if (!hasSources && prior is null) return null;
         Directory.CreateDirectory(root);
-        text.Append($"Files from earlier steps are in {root}, which is also in {EnvironmentVariable}. You may read them there. Do not change them; copy what you want to edit. One folder per step:\n");
         environment[EnvironmentVariable] = root;
-        var number = 0;
-        foreach (var id in sources)
+        if (hasSources)
         {
-            number++;
-            var source = ledger.GetJob(id);
-            var title = source?.Draft.Title ?? id.ToString();
-            var name = $"{number}-{Slug(title)}";
-            var folder = Directory.CreateDirectory(Path.Combine(root, name)).FullName;
-            var files = source is null ? [] : ArtifactStore.List(source);
-            foreach (var file in files)
+            text.Append($"Files from earlier steps are in {root}, which is also in {EnvironmentVariable}. You may read them there. Do not change them; copy what you want to edit. One folder per step:\n");
+            var number = 0;
+            foreach (var id in job.Draft.InputsFrom!)
             {
-                if (!ArtifactInfo.IsSafeName(file.Name)) return $"Unsafe input from {title}.";
+                number++;
+                var source = ledger.GetJob(id);
+                var title = source?.Draft.Title ?? id.ToString();
+                var name = $"{number}-{Slug(title)}";
+                var folder = Directory.CreateDirectory(Path.Combine(root, name)).FullName;
+                var files = source is null ? [] : ArtifactStore.List(source);
+                foreach (var file in files)
+                {
+                    if (!ArtifactInfo.IsSafeName(file.Name)) return $"Unsafe input from {title}.";
+                    var path = Path.Combine(folder, file.Name);
+                    var reason = await CopyInputAsync(source!, file, title, path, doing, ct);
+                    if (reason is not null)
+                    {
+                        WorkspaceProvider.ForceDelete(root);
+                        return $"Couldn't get the file {file.Name} that step \"{title}\" published. {reason}";
+                    }
+                    if (source!.Result?.Artifacts is { Count: > 0 })
+                        text.AppendLine($"  {name}/{file.Name} · original version {file.Id} · https://tutti.local/artifacts/{file.Id}/content?version={file.Id}");
+                    if (OperatingSystem.IsWindows()) File.SetAttributes(path, FileAttributes.ReadOnly);
+                    else File.SetUnixFileMode(path, UnixFileMode.UserRead);
+                }
+                if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(folder, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+                text.Append($"- {name}: \"{title.ReplaceLineEndings(" ")}\"{(files.Count == 0 ? ", which published no files" : "")}\n");
+            }
+        }
+        if (prior is { } checkpoint)
+        {
+            const string name = "prior-attempt";
+            var folder = Directory.CreateDirectory(Path.Combine(root, name)).FullName;
+            var copied = new List<string>();
+            foreach (var file in checkpoint.Files)
+            {
+                if (!ArtifactInfo.IsSafeName(file.Name)) continue;
                 var path = Path.Combine(folder, file.Name);
-                var reason = await CopyInputAsync(source!, file, title, path, doing, ct);
+                var reason = await CopyInputAsync(checkpoint.Source, file, "prior attempt", path, doing, ct);
                 if (reason is not null)
                 {
-                    WorkspaceProvider.ForceDelete(root);
-                    return $"Couldn't get the file {file.Name} that step \"{title}\" published. {reason}";
+                    logger.LogWarning("Could not hydrate prior checkpoint file {File} for job {JobId}: {Reason}", file.Name, job.JobId, reason);
+                    continue;
                 }
-                if (source!.Result?.Artifacts is { Count: > 0 })
-                    text.AppendLine($"  {name}/{file.Name} · original version {file.Id} · https://tutti.local/artifacts/{file.Id}/content?version={file.Id}");
+                copied.Add(file.Name);
                 if (OperatingSystem.IsWindows()) File.SetAttributes(path, FileAttributes.ReadOnly);
                 else File.SetUnixFileMode(path, UnixFileMode.UserRead);
             }
             if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(folder, UnixFileMode.UserRead | UnixFileMode.UserExecute);
-            text.Append($"- {name}: \"{title.ReplaceLineEndings(" ")}\"{(files.Count == 0 ? ", which published no files" : "")}\n");
+            if (copied.Count > 0)
+                text.Append($"Durable checkpoint files from an earlier attempt are in {root}/{name} ({string.Join(", ", copied)}). Reuse valid completed items instead of redoing them.\n");
         }
         if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(root, UnixFileMode.UserRead | UnixFileMode.UserExecute);
         text.Append('\n');
+        return null;
+    }
+
+    private (JobState Source, IReadOnlyList<ArtifactInfo> Files)? PriorCheckpoint(JobState job)
+    {
+        if (job.LastAttempt?.Artifacts is { Count: > 0 } selfFiles)
+            return (job, selfFiles);
+        if (job.RetryOf is { } previousId && ledger.GetJob(previousId) is { } previous && previous.Draft.LocalOnly == job.Draft.LocalOnly)
+        {
+            var prevFiles = previous.Result?.Artifacts is { Count: > 0 } r ? r : previous.LastAttempt?.Artifacts;
+            if (prevFiles is { Count: > 0 }) return (previous, prevFiles);
+        }
         return null;
     }
 

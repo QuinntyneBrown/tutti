@@ -77,7 +77,7 @@ internal static class WorkflowProgress
                     pauses[card.Id] = pause with { Status = "Continued" };
                 else if (pause.Status == "Blocked")
                 {
-                    var status = card.After.Any(Failed) ? "Cancelled" :
+                    var status = card.After.Any(Cancelled) ? "Cancelled" :
                         card.After.All(Succeeded) ? "Paused" : "Blocked";
                     pauses[card.Id] = pause with { Status = status };
                 }
@@ -108,7 +108,7 @@ internal static class WorkflowProgress
                     predecessors[card.Id] = [];
                     continue;
                 }
-                if (card.After.Any(Failed))
+                if (card.After.Any(Cancelled))
                 {
                     subRuns[card.Id] = sub with { Status = "Cancelled" };
                     predecessors[card.Id] = [];
@@ -162,7 +162,7 @@ internal static class WorkflowProgress
             }
             predecessors[card.Id] = job.Status == WorkflowStore.Skipped ? [] : [job.JobId];
             if (!job.Deferred || job.Status == "Cancelled") continue;
-            if (card.After.Any(Failed))
+            if (card.After.Any(Cancelled))
             {
                 jobs[card.Id] = job with { Status = "Cancelled" };
                 continue;
@@ -220,7 +220,7 @@ internal static class WorkflowProgress
         string Status(int id) =>
             jobs.TryGetValue(id, out var job) ? job.Status :
             pauses.TryGetValue(id, out var pause) ? pause.Status : subRuns[id].Status;
-        bool Failed(int id) => Status(id) is "Failed" or "Cancelled";
+        bool Cancelled(int id) => Status(id) == "Cancelled";
         bool Succeeded(int id) =>
             jobs.TryGetValue(id, out var job) ? Done(job.Status) :
             pauses.TryGetValue(id, out var pause) ? pause.Status == "Continued" :

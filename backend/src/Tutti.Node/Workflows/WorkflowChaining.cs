@@ -53,7 +53,10 @@ public sealed class WorkflowChaining(
             return new(WaitDecision.Undecided);
         if (run.Status is "Succeeded" or WorkflowStore.WithGaps)
             return new(WaitDecision.Succeeded, Result: new WorkflowDependencyResult(run.Id, run.Definition.Title, run.Status, store.TerminalJobs(run.Id)));
-        return new(WaitDecision.Failed, $"dependency-failed: workflow:{run.Id}");
+        if (run.Status == "Cancelled")
+            return new(WaitDecision.Failed, $"dependency-failed: workflow:{run.Id}");
+        // Failed workflows stay resumable; keep chained waiters blocked instead of cancelling them.
+        return new(WaitDecision.Undecided);
     }
 
     public IReadOnlyList<WorkflowDependencyResult>? TryImmediateJobResults(IReadOnlyList<Guid> workflowIds)
@@ -292,7 +295,7 @@ public sealed class WorkflowChaining(
             foreach (var depJobId in run.DependsOn ?? [])
             {
                 var depJob = jobsStore.GetJob(depJobId);
-                if (depJob is null || depJob.Status is JobStatus.Failed or JobStatus.Cancelled)
+                if (depJob is null || depJob.Status == JobStatus.Cancelled)
                 {
                     failedReason = $"dependency-failed: {depJobId}";
                     allReady = false;

@@ -1137,11 +1137,12 @@ public sealed class JobWorker(
 
     /// <summary>What the next attempt is told about this one; what earlier attempts published and refused is carried along.</summary>
     private static FailedAttempt Attempt(JobState job, string cause, string? summary, int? exitCode = null,
-        (string Base, string Head)? published = null) => new(cause, summary, exitCode)
+        (string Base, string Head)? published = null, IReadOnlyList<ArtifactInfo>? artifacts = null) => new(cause, summary, exitCode)
     {
         BaseCommit = job.LastAttempt?.BaseCommit ?? published?.Base,
         PublishedCommit = published?.Head ?? job.LastAttempt?.PublishedCommit,
         OutputRefused = job.LastAttempt?.OutputRefused == true || cause == FailureCauses.OutputRejected,
+        Artifacts = artifacts is { Count: > 0 } ? artifacts : job.LastAttempt?.Artifacts,
     };
 
     /// <summary>
@@ -1161,7 +1162,36 @@ public sealed class JobWorker(
             return;
         }
         if (!EndsHere(job, nodeId)) return;
-        var attempt = Attempt(job, cause, redactor.RedactOrNull(summary), exitCode, published) with { OutputErrors = outputErrors };
+        ArtifactInfo[]? savedArtifacts = null;
+        if (files is { Length: > 0 })
+        {
+            savedArtifacts = files.Select(f => f.Info).ToArray();
+            var moved = new List<string>(files.Length);
+            try
+            {
+                foreach (var file in files)
+                {
+                    var dest = library.Location(file.Info.Id);
+                    File.Move(file.Staged!, dest, overwrite: true);
+                    moved.Add(dest);
+                }
+                var attemptWithFiles = Attempt(job, cause, redactor.RedactOrNull(summary), exitCode, published, savedArtifacts) with { OutputErrors = outputErrors };
+                ledger.RecordBatch(
+                    [new JobRequeued { JobId = job.JobId, Node = nodeId, Reason = cause, ConsumesAttempt = true, NotBefore = next, Attempt = attemptWithFiles, Run = ActivityFor(job.JobId)?.Run }],
+                    (db, tx) => ArtifactStore.Save(library, db, tx, job, nodeId, files));
+                logger.LogWarning("Job {JobId}: attempt {Attempt} of {MaxAttempts} ended ({Cause}); saved {Count} checkpoint artifact(s); next starts at {Next}",
+                    job.JobId, job.AttemptCount + 1, job.Draft.MaxAttempts, cause, files.Length, next);
+                return;
+            }
+            catch (Exception ex) when (ex is Microsoft.Data.Sqlite.SqliteException or IOException or UnauthorizedAccessException)
+            {
+                foreach (var path in moved)
+                    try { File.Delete(path); } catch (IOException) { }
+                logger.LogWarning(ex, "Could not persist checkpoint artifacts on requeue of job {JobId}", job.JobId);
+                savedArtifacts = null;
+            }
+        }
+        var attempt = Attempt(job, cause, redactor.RedactOrNull(summary), exitCode, published, savedArtifacts) with { OutputErrors = outputErrors };
         ledger.Record(new JobRequeued { JobId = job.JobId, Node = nodeId, Reason = cause, ConsumesAttempt = true, NotBefore = next, Attempt = attempt,
             Run = ActivityFor(job.JobId)?.Run });
         logger.LogWarning("Job {JobId}: attempt {Attempt} of {MaxAttempts} ended ({Cause}); the next one starts at {Next}", job.JobId,

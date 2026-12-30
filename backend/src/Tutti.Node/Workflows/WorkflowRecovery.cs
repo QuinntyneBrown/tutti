@@ -27,7 +27,8 @@ public sealed record WorkflowReplacement(int CardId, string Title, Guid Was, Gui
 
 /// <summary>What a resume changes in one run of the tree.</summary>
 internal sealed record ResumedRun(WorkflowRun Run, IReadOnlyList<JobCreated> Events, IReadOnlyList<WorkflowRun> Created,
-    IReadOnlyList<Guid> DroppedGenerators, IReadOnlyList<(WorkflowTaskBatch Batch, WorkflowTaskItem[] Tasks)> Batches);
+    IReadOnlyList<Guid> DroppedGenerators, IReadOnlyList<(WorkflowTaskBatch Batch, WorkflowTaskItem[] Tasks)> Batches,
+    IReadOnlyList<JobSuperseded> Superseded);
 
 /// <summary>
 /// Works out what stopped a run and what continues when it is resumed (L2-275). Every failed step, and every step the
@@ -80,10 +81,11 @@ internal sealed class WorkflowRecovery(WorkflowStore store, LedgerStore jobs)
             if (pauses.TryGetValue(card.Id, out var pause))
             {
                 if (pause.Status == "Cancelled") mine = pause.Decisions is [.., { Decision: PauseDecision.Declined }] ? [.. after, Declined] : after;
+                else if (pause.Status == "Blocked" && after.Count > 0) mine = after;
             }
             else if (subRuns.TryGetValue(card.Id, out var sub))
             {
-                if (sub.Deferred && sub.Status == "Cancelled")
+                if (sub.Deferred && (sub.Status == "Cancelled" || (sub.Status == "Blocked" && after.Count > 0)))
                 {
                     mine = after;
                     if (!after.Contains(Declined)) found.Blocked.Add(new(card.Title, [.. after]));
@@ -100,7 +102,7 @@ internal sealed class WorkflowRecovery(WorkflowStore store, LedgerStore jobs)
             {
                 var job = step.Deferred ? null : jobs.GetJob(step.JobId);
                 var batch = run.TaskLists?.FirstOrDefault(b => b.ParentId == step.JobId);
-                if (step.Status == "Cancelled" && (job is null || Because(job)))
+                if ((step.Status == "Cancelled" && (job is null || Because(job))) || (step.Status == "Blocked" && after.Count > 0))
                 {
                     mine = after;
                     if (!after.Contains(Declined)) found.Blocked.Add(new(card.Title.Length > 0 ? card.Title : draft!.Title, [.. after]));
@@ -129,7 +131,7 @@ internal sealed class WorkflowRecovery(WorkflowStore store, LedgerStore jobs)
         {
             HashSet<Guid> after = [.. job.Draft.DependsOn.SelectMany(id => found.Tasks.GetValueOrDefault(id) ?? None)];
             found.Tasks[job.JobId] = [];
-            if (job.Status == JobStatus.Cancelled && Because(job))
+            if ((job.Status == JobStatus.Cancelled && Because(job)) || (job.Status == JobStatus.Blocked && after.Count > 0))
             {
                 found.Tasks[job.JobId] = after;
                 found.Blocked.Add(new(job.Draft.Title, [.. after]));
@@ -215,7 +217,7 @@ internal sealed class WorkflowRecovery(WorkflowStore store, LedgerStore jobs)
             {
                 Jobs = cards,
                 SubRuns = subRuns,
-                Pauses = current.Pauses?.Select(p => p.Status == "Cancelled" && Again(found.Cards.GetValueOrDefault(p.CardId)) ? p with { Status = "Blocked" } : p).ToArray(),
+                Pauses = current.Pauses?.Select(p => p.Status is "Cancelled" or "Blocked" && Again(found.Cards.GetValueOrDefault(p.CardId)) ? p with { Status = "Blocked" } : p).ToArray(),
                 Definition = edited.Count == 0 ? current.Definition : current.Definition with
                 {
                     Cards = [.. current.Definition.Cards.Select(c => edited.TryGetValue(c.Id, out var prompt) ? c with { Prompt = prompt } : c)],
@@ -226,8 +228,12 @@ internal sealed class WorkflowRecovery(WorkflowStore store, LedgerStore jobs)
             if (replaced.Count > 0) next = next with { Resumes = [.. current.Resumes ?? [], new(now, [.. replaced])] };
             var (updated, events, created) = advance(next, next.Definition.Plan(), incoming);
             var was = replaced.ToDictionary(r => r.JobId, r => r.Was);
+            var superseded = replaced
+                .Where(r => jobs.GetJob(r.Was)?.Status == JobStatus.Blocked)
+                .Select(r => new JobSuperseded { JobId = r.Was, By = r.JobId })
+                .ToList();
             var all = events.Select(e => was.TryGetValue(e.JobId, out var old) ? e with { RetryOf = old } : e).Concat(tasks).ToList();
-            changes.Add(new(updated, all, created, dropped, batches));
+            changes.Add(new(updated, all, created, dropped, batches, superseded));
             return updated;
         }
 

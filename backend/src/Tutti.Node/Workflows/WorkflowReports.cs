@@ -17,6 +17,8 @@ internal sealed record ReportCard(Guid RunId, Guid ArtifactId, string Title, Dat
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public ReportControls? Controls { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int PendingIssues { get; init; }
 }
 
 // L2-335. Only the coordinator stores workflow_runs. Registration is atomic with creation of the root.
@@ -231,8 +233,13 @@ public sealed class WorkflowReports(NodeDatabase database, WorkflowStore runs, L
             _ when machines.Values.Any(m => m.Status != "online") => ("B", "Some computers are unavailable. Check their connections and remaining assignments."),
             _ => ("A", "Work is proceeding. Continue monitoring.")
         };
+        var pendingIssues = issues.PendingForRun(run.Id);
+        if (pendingIssues > 0) summary += $" ({pendingIssues} pending issue report{(pendingIssues == 1 ? "" : "s")} awaiting retry.)";
         return new(run.Id, previous?.ArtifactId ?? Guid.NewGuid(), Label(run.Definition.Title), now, run.HasPendingWork,
-            run.Status, grade, summary, completed, remaining, unassigned, cancelled, [.. machines.Values], [.. failures]);
+            run.Status, grade, summary, completed, remaining, unassigned, cancelled, [.. machines.Values], [.. failures])
+        {
+            PendingIssues = pendingIssues,
+        };
 
         void Failure(JobState job, string name, int? number) => failures.Add(new(job.JobId, Label(job.Draft.Title), name,
             (FailureCauses.Of(job) ?? "failed").Replace('-', ' '), number));

@@ -137,12 +137,12 @@ public sealed partial class WorkflowTests
         var store = node.Services.GetRequiredService<LedgerStore>();
         var run = await Start(client, Request(generator ? Generator() : Card(1), Card(2, 1)));
         (await client.PutAsJsonAsync("/api/node/settings", new { accepting = true })).EnsureSuccessStatusCode();
-        await TestNode.Eventually(() => store.GetJob(JobId(run, 2))!.Status.IsTerminal(),
+        await TestNode.Eventually(() => store.GetJob(JobId(run, 1))!.Status.IsTerminal(),
             node.Services.GetRequiredService<FakeTimeProvider>(), step: TimeSpan.FromMilliseconds(500)); // past the wait before a second try (L2-270)
         var job = store.GetJob(JobId(run, 1))!;
         Assert.Equal(JobStatus.Failed, job.Status);
         Assert.Contains(reason, job.Result!.Summary);
-        Assert.Equal(JobStatus.Cancelled, store.GetJob(JobId(run, 2))!.Status);
+        Assert.Equal(JobStatus.Blocked, store.GetJob(JobId(run, 2))!.Status);
         Assert.Equal("Failed", (await ReadRun(client, run))["status"]!.ToString());
         Assert.Equal("Failed", node.Services.GetRequiredService<WorkflowStore>().Recent().Single().Status);
         // A reported blocker ends the job; an answer Tutti can't use gets one more try.

@@ -156,8 +156,8 @@ public sealed partial class WorkflowTests
         node.Services.GetRequiredService<WorkflowService>().Tick();
         var detail = (await owner.GetFromJsonAsync<JsonObject>($"{Url}/{id}"))!;
         Assert.Equal("Failed", detail["status"]!.ToString());
-        Assert.Equal(["Cancelled", "Cancelled", "Paused"], detail["pauses"]!.AsArray().Select(p => p!["status"]!.ToString()));
-        Assert.Equal("Cancelled", detail["jobs"]![1]!["status"]!.ToString());
+        Assert.Equal(["Blocked", "Blocked", "Paused"], detail["pauses"]!.AsArray().Select(p => p!["status"]!.ToString()));
+        Assert.Equal("Blocked", detail["jobs"]![1]!["status"]!.ToString());
         Assert.Equal(HttpStatusCode.Conflict, (await owner.PostAsync(ContinueUrl(id, 2), null)).StatusCode);
         (await owner.PostAsync(ContinueUrl(id, 5), null)).EnsureSuccessStatusCode();
         Assert.Equal("Failed", Assert.Single(node.Services.GetRequiredService<WorkflowStore>().Recent()).Status);

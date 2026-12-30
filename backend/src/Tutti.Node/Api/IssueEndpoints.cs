@@ -18,6 +18,7 @@ public static class IssueEndpoints
             }
         });
         group.MapGet("", (IssueStore store) => store.List().Select(Location));
+        group.MapGet("/status", (IssueStore store) => Results.Ok(store.PendingStatus()));
         group.MapGet("/{name}", (string name, IssueStore store) =>
             store.Read(name) is { } text ? Results.Text(text) : Results.NotFound());
         group.MapPost("", async (HttpContext context, IssueStore store) =>

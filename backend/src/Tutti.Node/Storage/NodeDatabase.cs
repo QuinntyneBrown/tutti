@@ -507,6 +507,32 @@ public sealed class NodeDatabase(IAppDataPaths paths) : IDisposable
             created_at  INTEGER NOT NULL
         );
         """,
+        // Mandatory durable issue outbox and root-cause/step deduplication fingerprints.
+        """
+        CREATE TABLE issue_fingerprints (
+            fingerprint TEXT PRIMARY KEY,
+            report_name TEXT NOT NULL,
+            status      TEXT NOT NULL,
+            occurrences INTEGER NOT NULL,
+            first_seen  INTEGER NOT NULL,
+            last_seen   INTEGER NOT NULL,
+            links_json  TEXT NOT NULL
+        );
+        CREATE TABLE issue_outbox (
+            id          TEXT PRIMARY KEY,
+            fingerprint TEXT NOT NULL,
+            job_id      TEXT,
+            run_id      TEXT,
+            payload     TEXT NOT NULL,
+            state       TEXT NOT NULL,
+            attempts    INTEGER NOT NULL,
+            next_retry  INTEGER NOT NULL,
+            last_error  TEXT,
+            created_at  INTEGER NOT NULL,
+            updated_at  INTEGER NOT NULL
+        );
+        CREATE INDEX ix_issue_outbox_pending ON issue_outbox (state, next_retry);
+        """,
     ];
 
     public SqliteConnection Open()

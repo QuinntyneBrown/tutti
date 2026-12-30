@@ -91,12 +91,34 @@ public sealed record WorkflowRun(Guid Id, WorkflowDefinition Definition, DateTim
         .Concat((TaskLists ?? []).SelectMany(b => b.Outcomes()))
         .Concat((Pauses ?? []).Select(p => p.Status))
         .Concat((SubRuns ?? []).Select(s => s.Status));
+    private static bool ActiveState(string state) =>
+        state is WorkflowStore.Repairing or "Queued" or "Running" or "Paused" or "Waiting" or "Review" or "Needs review";
+
+    private static bool PassableState(string state) =>
+        state is "Succeeded" or "Continued" or WorkflowStore.Skipped or WorkflowStore.WithGaps;
+
+    private bool HasReleasableBlocked()
+    {
+        var statuses = new Dictionary<int, string>();
+        foreach (var j in Jobs) statuses[j.CardId] = j.Status;
+        foreach (var p in Pauses ?? []) statuses[p.CardId] = p.Status;
+        foreach (var s in SubRuns ?? []) statuses[s.CardId] = s.Status;
+        foreach (var card in Definition.Cards)
+        {
+            if (statuses.GetValueOrDefault(card.Id) != "Blocked") continue;
+            if (card.After.Length == 0 || card.After.All(id => statuses.TryGetValue(id, out var st) && PassableState(st)))
+                return true;
+        }
+        return false;
+    }
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-    public bool HasPendingWork => WaitState == "Waiting" || (WaitState != "Cancelled" && States.Any(WorkflowStore.Pending));
+    public bool HasPendingWork => WaitState == "Waiting" || (WaitState != "Cancelled" &&
+        (States.Any(ActiveState) || (!States.Contains("Failed") && States.Contains("Blocked")) || HasReleasableBlocked()));
 
     /// <summary>Whether this run decides itself what follows a step, which the ledger alone can't (L2-276, L2-325).</summary>
     [JsonIgnore]
-    internal bool Watched => WaitState == "Waiting" || (HasPendingWork && Definition.Cards.Any(c => c.Continues || c.Repairs));
+    internal bool Watched => WaitState == "Waiting" || (HasPendingWork && (Definition.Cards.Any(c => c.Continues || c.Repairs) || Jobs.Any(j => j.Deferred && j.Status == "Blocked") || (SubRuns?.Any(s => s.Deferred && s.Status == "Blocked") ?? false)));
 
     /// <summary>Whether something is said to the owner about this run while it goes on (L2-281). Nested runs are part of the outer one.</summary>
     [JsonIgnore]

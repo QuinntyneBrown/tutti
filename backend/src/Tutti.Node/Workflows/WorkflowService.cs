@@ -254,8 +254,9 @@ public sealed partial class WorkflowService(WorkflowStore store, WorkflowSchedul
                 return WorkflowProgress.Advance(next, original.Definition.Plan(), original, now, store.TerminalJobs, jobsStore.GetJob, incoming: incoming);
             });
             var events = changes.SelectMany(c => c.Events).ToList();
+            var superseded = changes.SelectMany(c => c.Superseded).ToList();
             var emitted = events.Select(e => e.JobId).ToHashSet();
-            ledger.RecordBatch(budgets.Hold(top.Id, events), (connection, tx) =>
+            ledger.RecordBatch([.. budgets.Hold(top.Id, events), .. superseded], (connection, tx) =>
             {
                 if (factory.Membership != member) throw new WorkflowException("Factory membership changed.", conflict: true);
                 ClientRuns.Reopen(connection, tx, top.Id);

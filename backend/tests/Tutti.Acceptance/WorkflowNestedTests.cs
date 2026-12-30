@@ -262,10 +262,10 @@ public sealed partial class WorkflowTests
         var parentAfter = (await owner.GetFromJsonAsync<JsonObject>($"{Url}/{parentId}"))!;
         Assert.Equal("Failed", parentAfter["status"]!.ToString());
         Assert.Equal("Succeeded", SubRun(parentAfter, 1)["status"]!.ToString());
-        Assert.Equal("Cancelled", SubRun(parentAfter, 4)["status"]!.ToString());
+        Assert.Equal("Blocked", SubRun(parentAfter, 4)["status"]!.ToString());
         Assert.Equal("Failed", SubRun(parentAfter, 6)["status"]!.ToString());
-        Assert.Equal("Cancelled", parentAfter["jobs"]!.AsArray().Single(j => j!["cardId"]!.GetValue<int>() == 5)!["status"]!.ToString());
-        Assert.Equal("Cancelled", parentAfter["jobs"]!.AsArray().Single(j => j!["cardId"]!.GetValue<int>() == 7)!["status"]!.ToString());
+        Assert.Equal("Blocked", parentAfter["jobs"]!.AsArray().Single(j => j!["cardId"]!.GetValue<int>() == 5)!["status"]!.ToString());
+        Assert.Equal("Blocked", parentAfter["jobs"]!.AsArray().Single(j => j!["cardId"]!.GetValue<int>() == 7)!["status"]!.ToString());
     }
 
     [Fact]

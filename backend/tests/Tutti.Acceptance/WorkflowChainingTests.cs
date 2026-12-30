@@ -579,7 +579,7 @@ public sealed class WorkflowChainingTests : IAsyncDisposable
         Assert.Equal("Queued", (await node.RunDetailAsync(upWfId))["status"]!.GetValue<string>());
         Assert.Equal(JobStatus.Queued, ledger.GetJob(upWfJob)!.Status);
 
-        // Part C: Upstream workflow failure propagates down W_fail -> W_wait1 -> Job_wait2 -> W_wait3 with dependency-failed reasons!
+        // Part C: Upstream workflow failure keeps downstream waiters Blocked (never auto-cancelled); explicit stop cancels the chain.
         var wWait1 = Guid.NewGuid();
         (await client.PostAsJsonAsync(WorkflowsUrl,
             WorkflowBody(wWait1, WorkflowDef("Waiter W1", WorkflowCard(1, "Never starts")), dependsOnWorkflows: [upWfId]))).EnsureSuccessStatusCode();
@@ -590,12 +590,17 @@ public sealed class WorkflowChainingTests : IAsyncDisposable
             WorkflowBody(wWait3, WorkflowDef("Waiter W3", WorkflowCard(1, "Never starts either")), dependsOn: [jWait2]))).EnsureSuccessStatusCode();
 
         CompleteJob(node.Node, upWfJob, JobOutcome.Failed, "TUTTI_FAILED\nBuild broken");
+        await node.EventuallyAsync(async () => (await node.RunDetailAsync(upWfId))["status"]!.GetValue<string>() == "Failed");
+        Assert.Equal("Blocked", (await node.RunDetailAsync(wWait1))["status"]!.GetValue<string>());
+        Assert.Equal(JobStatus.Blocked, ledger.GetJob(jWait2)!.Status);
+        Assert.Equal("Blocked", (await node.RunDetailAsync(wWait3))["status"]!.GetValue<string>());
+
+        (await client.PostAsync($"{WorkflowsUrl}/{wWait1}/stop", null)).EnsureSuccessStatusCode();
         await node.EventuallyAsync(async () =>
             (await node.RunDetailAsync(wWait1))["status"]!.GetValue<string>() == "Cancelled" &&
             ledger.GetJob(jWait2)!.Status == JobStatus.Cancelled &&
             (await node.RunDetailAsync(wWait3))["status"]!.GetValue<string>() == "Cancelled");
 
-        Assert.Equal($"dependency-failed: workflow:{upWfId}", (await node.RunDetailAsync(wWait1))["waitReason"]!.GetValue<string>());
         Assert.Equal($"dependency-failed: workflow:{wWait1}", ledger.GetJob(jWait2)!.Reason);
         Assert.Equal($"dependency-failed: {jWait2}", (await node.RunDetailAsync(wWait3))["waitReason"]!.GetValue<string>());
     }

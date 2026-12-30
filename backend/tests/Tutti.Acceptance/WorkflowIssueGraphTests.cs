@@ -122,8 +122,8 @@ public sealed partial class WorkflowTests
         ledger.Record(new JobCompleted { JobId = tasks[4], Node = ledger.NodeId, Outcome = JobOutcome.Failed, ExitCode = 1 });
         var store = node.Services.GetRequiredService<LedgerStore>();
         Assert.Equal(JobStatus.Failed, store.GetJob(tasks[4])!.Status);
-        Assert.Equal(JobStatus.Cancelled, store.GetJob(tasks[5])!.Status);
-        Assert.Equal(JobStatus.Cancelled, store.GetJob(tasks[6])!.Status);
+        Assert.Equal(JobStatus.Blocked, store.GetJob(tasks[5])!.Status);
+        Assert.Equal(JobStatus.Blocked, store.GetJob(tasks[6])!.Status);
         Assert.Equal(JobStatus.Queued, store.GetJob(tasks[7])!.Status);
     }
 

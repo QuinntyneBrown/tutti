@@ -73,7 +73,7 @@ public sealed class WorkflowStepFailureTests
         FailOn(node, p => p.EndsWith("Step 1.", StringComparison.Ordinal));
         var run = await node.RunAsync(With(Card(1), "repair"), Card(2, 1), Card(3));
         await node.UntilAsync(run, "Failed");
-        await node.EventuallyAsync(async () => Status(await node.RunDetailAsync(run), 2) == "Cancelled");
+        await node.EventuallyAsync(async () => Status(await node.RunDetailAsync(run), 2) == "Blocked");
         Assert.Single((await node.RunDetailAsync(run))["resumes"]!.AsArray());
         // The owner can still resume it, and that gets a repair of its own.
         FailOn(node, _ => false);
