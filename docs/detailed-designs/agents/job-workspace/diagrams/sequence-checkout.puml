@@ -24,14 +24,15 @@ opt previous attempt exists
   p -> p : Move checkout to unique sibling or fail safely
 end
 p --> jw : <data>/workspaces/<id> (empty)
-jw -> r : git clone --depth 1 --branch ref -- url path
+jw -> r : git [-c core.longpaths=true on Windows] clone/checkout ...
 r -> git : start (GIT_TERMINAL_PROMPT=0)
 alt success
   git --> r : exit 0
   jw --> w : PreparedWorkspace(path)
 else failure
-  git --> r : fatal: Remote branch x not found
-  jw --> w : Error "Repository checkout failed: fatal: ..."
+  git --> r : exit N, error: <specific file>, fatal: <final>
+  jw -> jw : SanitizeGitText & bound excerpt (L2-029 AC7)
+  jw --> w : PreparedWorkspace(Error "Repository checkout failed: git <op> failed (exit N): ...", ExitCode N)
 end
 w -> w : Verify pinned local input or fetch from producer
 w -> w : Record preparation durations before launch

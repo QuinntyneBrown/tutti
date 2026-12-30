@@ -97,6 +97,9 @@ public sealed partial class Redactor(IProcessEnvironment environment)
     }
 
     public string? RedactOrNull(string? text) => text is null ? null : Redact(text);
+
+    /// <summary>Masks known token formats without requiring an environment snapshot.</summary>
+    internal static string RedactKnownTokens(string text) => string.IsNullOrEmpty(text) ? text : KnownTokens().Replace(text, Mask);
 }
 
 /// <summary>Wraps the logger factory so that every message and exception is redacted before any provider sees it (L2-048 AC2).</summary>

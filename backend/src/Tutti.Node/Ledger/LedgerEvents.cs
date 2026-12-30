@@ -254,6 +254,10 @@ public sealed record FailedAttempt(string Cause, string? Summary = null, int? Ex
     public IReadOnlyList<Jobs.ArtifactInfo>? Artifacts { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Guid? ArtifactNode { get; init; }
+
+    /// <summary>The worker node where this failed attempt ran (L2-270 AC10).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Guid? Node { get; init; }
 }
 
 /// <summary>

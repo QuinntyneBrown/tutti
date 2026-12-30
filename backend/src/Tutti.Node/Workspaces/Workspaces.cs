@@ -88,21 +88,33 @@ public sealed record PreparedWorkspace(string? Path, string? Error, string? Base
     public CheckoutRecord? Record { get; init; }
     /// <summary>For a checkout that an earlier attempt worked in: what it left there (L2-274). Null for a clean one.</summary>
     public string? Kept { get; init; }
+    /// <summary>Exit code of the failed Git command, when one exited non-zero (L2-029 AC7).</summary>
+    public int? ExitCode { get; init; }
 }
 
 /// <summary>Creates a job's workspace and checks out its repository with the user's own git (L2-029).</summary>
-public sealed partial class JobWorkspaces(IWorkspaceProvider provider, IProcessRunner processes)
+public sealed partial class JobWorkspaces(
+    IWorkspaceProvider provider,
+    IProcessRunner processes,
+    IProcessEnvironment? host = null,
+    Security.Redactor? redactor = null)
 {
     public static readonly TimeSpan GitTimeout = TimeSpan.FromMinutes(10);
     public const string CheckoutFailed = "Repository checkout failed: ";
+    private const int MaxPartLength = 240;
+    private const int MaxDiagnosticLength = 512;
+    private const int MaxErrorLength = 600;
 
     private bool Publication { get; init; }
+    private bool? WindowsOverride { get; init; }
+    private bool IsWindows => WindowsOverride ?? host?.IsWindows ?? OperatingSystem.IsWindows();
 
     // ProcessRunner overlays these keys on the inherited environment. Omitting GCM_INTERACTIVE
     // preserves both the Windows desktop helper default and an explicit user opt-out (L2-031 AC6).
-    public JobWorkspaces ForPublication(bool windows) => new(provider, processes)
+    public JobWorkspaces ForPublication(bool windows) => new(provider, processes, host, redactor)
     {
         Publication = true,
+        WindowsOverride = windows,
         GitEnvironment = windows
             ? new Dictionary<string, string?> { ["GIT_TERMINAL_PROMPT"] = "0" }
             : GitEnvironment,
@@ -116,6 +128,23 @@ public sealed partial class JobWorkspaces(IWorkspaceProvider provider, IProcessR
 
     [GeneratedRegex("^[0-9a-fA-F]{40}$")]
     private static partial Regex CommitSha();
+
+    [GeneratedRegex(@"(?<=\b[a-zA-Z][a-zA-Z0-9+.\-]*://)[^/\s@'""]+@")]
+    private static partial Regex UrlUserInfo();
+
+    [GeneratedRegex(@"(?<=\b[Bb]asic\s+)[A-Za-z0-9+/=]{8,}")]
+    private static partial Regex BasicAuth();
+
+    [GeneratedRegex(@"[\r\n\t]+")]
+    private static partial Regex WhitespaceRun();
+
+    [GeneratedRegex(@"  +")]
+    private static partial Regex MultiSpace();
+
+    private string[] WithLongPathsIfWindows(string[] args) =>
+        IsWindows && args.Length > 0 && args[0] is "clone" or "checkout"
+            ? ["-c", "core.longpaths=true", .. args]
+            : args;
 
     /// <param name="self">This computer, so that a job it ran before can go on in the same checkout (L2-274).</param>
     public async Task<PreparedWorkspace> PrepareAsync(JobState job, CancellationToken cancellationToken, Guid? self = null)
@@ -138,15 +167,17 @@ public sealed partial class JobWorkspaces(IWorkspaceProvider provider, IProcessR
                 ["init", "--quiet"],
                 ["remote", "add", "origin", repo.Url],
                 ["fetch", "--depth", "1", "origin", r],
-                ["checkout", "--quiet", "--detach", "FETCH_HEAD"],
+                WithLongPathsIfWindows(["checkout", "--quiet", "--detach", "FETCH_HEAD"]),
             ]
-            : [["clone", "--depth", "1", "--no-tags", .. repo.Ref is { } branch ? new[] { "--branch", branch } : [], "--", repo.Url, path]];
+            : [WithLongPathsIfWindows(["clone", "--depth", "1", "--no-tags", .. repo.Ref is { } branch ? new[] { "--branch", branch } : [], "--", repo.Url, path])];
 
         foreach (var args in steps)
         {
-            var error = await GitAsync(args, steps.Length == 1 ? null : path, cancellationToken,
-                Publication ? $"git {args[0]} failed." : null);
-            if (error is not null) return new PreparedWorkspace(path, CheckoutFailed + error);
+            var op = GitOperation(args);
+            var (error, exitCode) = await GitWithExitCodeAsync(args, steps.Length == 1 ? null : path, cancellationToken,
+                workspacePath: path,
+                safeFailure: Publication ? code => $"git {op} failed{(code is { } c ? $" (exit {c})" : "")}." : null);
+            if (error is not null) return new PreparedWorkspace(path, CheckoutFailed + error) { ExitCode = exitCode };
         }
         return Remember(new PreparedWorkspace(path, null, await HeadAsync(path, cancellationToken)), await CurrentBranchAsync(path, cancellationToken));
     }
@@ -243,20 +274,44 @@ public sealed partial class JobWorkspaces(IWorkspaceProvider provider, IProcessR
     public async Task<string?> GitAsync(IReadOnlyList<string> args, string? workingDirectory, CancellationToken cancellationToken,
         string? safeFailure = null)
     {
-        var (error, lines) = await GitWithOutputAsync(args, workingDirectory, cancellationToken);
-        if (error is null) return null;
+        var (error, _) = await GitWithExitCodeAsync(args, workingDirectory, cancellationToken,
+            workspacePath: workingDirectory,
+            safeFailure: safeFailure is null ? null : _ => safeFailure);
+        return error;
+    }
+
+    private async Task<(string? Error, int? ExitCode)> GitWithExitCodeAsync(
+        IReadOnlyList<string> args,
+        string? workingDirectory,
+        CancellationToken cancellationToken,
+        string? workspacePath = null,
+        Func<int?, string>? safeFailure = null)
+    {
+        var (error, lines, exitCode) = await GitRunAsync(args, workingDirectory, cancellationToken, workspacePath);
+        if (error is null) return (null, null);
         // L2-031 AC7. A second fatal line can mask the helper's original diagnostic.
         if (lines.Any(line => line.StartsWith("fatal: Cannot prompt because user interactivity has been disabled", StringComparison.OrdinalIgnoreCase)
             || (line.StartsWith("fatal: could not read ", StringComparison.OrdinalIgnoreCase)
                 && line.EndsWith("terminal prompts disabled", StringComparison.OrdinalIgnoreCase))))
         {
-            var operation = args[0] == "push" && args.Contains("--dry-run") ? "push dry run" : args[0];
-            return $"Git {operation} needs credentials. {NeedsSignIn}";
+            var op = GitOperation(args);
+            var operation = op == "push" && args.Contains("--dry-run") ? "push dry run" : op;
+            return ($"Git {operation} needs credentials. {NeedsSignIn}", exitCode);
         }
-        return safeFailure ?? error;
+        return (safeFailure is null ? error : safeFailure(exitCode), exitCode);
     }
 
     private async Task<(string? Error, List<string> Lines)> GitWithOutputAsync(IReadOnlyList<string> args, string? workingDirectory, CancellationToken cancellationToken)
+    {
+        var (error, lines, _) = await GitRunAsync(args, workingDirectory, cancellationToken, workingDirectory);
+        return (error, lines);
+    }
+
+    private async Task<(string? Error, List<string> Lines, int? ExitCode)> GitRunAsync(
+        IReadOnlyList<string> args,
+        string? workingDirectory,
+        CancellationToken cancellationToken,
+        string? workspacePath)
     {
         var lines = new List<string>();
         var result = await processes.RunAsync(new ProcessSpec("git", args, workingDirectory, GitTimeout, GitEnvironment), line =>
@@ -264,13 +319,163 @@ public sealed partial class JobWorkspaces(IWorkspaceProvider provider, IProcessR
             lock (lines) lines.Add(line);
             return ValueTask.CompletedTask;
         }, cancellationToken);
-        if (!result.Started) return ($"git could not be started ({result.StartError})", lines);
-        if (result.TimedOut) return ($"git {args[0]} timed out after {GitTimeout.TotalMinutes:0} minutes", lines);
-        if (result.ExitCode == 0) return (null, lines);
-        return (lines.LastOrDefault(l => l.StartsWith("fatal:", StringComparison.Ordinal) || l.StartsWith("error:", StringComparison.Ordinal))
-               ?? lines.LastOrDefault(l => !string.IsNullOrWhiteSpace(l))
-               ?? $"git {args[0]} exited with code {result.ExitCode}", lines);
+        var op = GitOperation(args);
+        if (!result.Started)
+            return (Bound($"git could not be started ({SanitizeGitText(result.StartError ?? "unknown error", workspacePath)})", MaxErrorLength), lines, null);
+        if (result.TimedOut)
+            return ($"git {op} timed out after {GitTimeout.TotalMinutes:0} minutes", lines, null);
+        if (result.ExitCode == 0) return (null, lines, 0);
+        return (FormatGitFailure(op, result.ExitCode, lines, workspacePath), lines, result.ExitCode);
     }
+
+    internal static string GitOperation(IReadOnlyList<string> args)
+    {
+        for (var i = 0; i < args.Count; i++)
+        {
+            var arg = args[i];
+            if (arg is "-c" or "-C" or "--git-dir" or "--work-tree" or "--namespace") { i++; continue; }
+            if (arg.StartsWith('-')) continue;
+            return arg;
+        }
+        return args.Count > 0 ? args[0] : "git";
+    }
+
+    private string FormatGitFailure(string operation, int exitCode, IReadOnlyList<string> lines, string? workspacePath)
+    {
+        string? firstSpecific = null;
+        string? firstRemote = null;
+        string? firstOther = null;
+        string? finalFatal = null;
+
+        foreach (var raw in lines)
+        {
+            var line = raw.Trim();
+            if (line.Length == 0) continue;
+            if (line.StartsWith("fatal:", StringComparison.OrdinalIgnoreCase))
+            {
+                finalFatal = line;
+                if (firstSpecific is null && !IsGenericCheckoutFatal(line)) firstSpecific = line;
+                continue;
+            }
+            if (line.StartsWith("error:", StringComparison.OrdinalIgnoreCase))
+            {
+                firstSpecific ??= line;
+                continue;
+            }
+            if (IsNoiseLine(line)) continue;
+            if (line.StartsWith("remote:", StringComparison.OrdinalIgnoreCase))
+            {
+                firstRemote ??= line;
+                continue;
+            }
+            firstOther ??= line;
+        }
+
+        firstSpecific ??= firstRemote ?? firstOther;
+
+        var safeSpecific = firstSpecific is null ? null : SanitizeGitText(firstSpecific, workspacePath);
+        var safeFatal = finalFatal is null ? null : SanitizeGitText(finalFatal, workspacePath);
+        if (string.IsNullOrEmpty(safeSpecific)) safeSpecific = null;
+        if (string.IsNullOrEmpty(safeFatal)) safeFatal = null;
+
+        string detail;
+        if (safeSpecific is not null && safeFatal is not null)
+        {
+            detail = string.Equals(safeSpecific, safeFatal, StringComparison.Ordinal)
+                ? Bound(safeSpecific, MaxDiagnosticLength)
+                : $"{Bound(safeSpecific, MaxPartLength)}; {Bound(safeFatal, MaxPartLength)}";
+        }
+        else if (safeSpecific is not null)
+        {
+            detail = Bound(safeSpecific, MaxDiagnosticLength);
+        }
+        else if (safeFatal is not null)
+        {
+            detail = $"cause unknown; {Bound(safeFatal, MaxPartLength)}";
+        }
+        else
+        {
+            detail = "cause unknown";
+        }
+
+        return Bound($"git {operation} failed (exit {exitCode}): {detail}", MaxErrorLength);
+    }
+
+    private static bool IsGenericCheckoutFatal(string line)
+    {
+        var normalized = line.Trim().TrimEnd('.');
+        return normalized.Equals("fatal: unable to checkout working tree", StringComparison.OrdinalIgnoreCase)
+            || normalized.Equals("fatal: checkout failed", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsNoiseLine(string line) =>
+        line.StartsWith("Cloning into ", StringComparison.OrdinalIgnoreCase)
+        || line.StartsWith("Receiving objects:", StringComparison.OrdinalIgnoreCase)
+        || line.StartsWith("Resolving deltas:", StringComparison.OrdinalIgnoreCase)
+        || line.StartsWith("Updating files:", StringComparison.OrdinalIgnoreCase)
+        || line.StartsWith("Enumerating objects:", StringComparison.OrdinalIgnoreCase)
+        || line.StartsWith("Counting objects:", StringComparison.OrdinalIgnoreCase)
+        || line.StartsWith("Compressing objects:", StringComparison.OrdinalIgnoreCase)
+        || line.StartsWith("Unpacking objects:", StringComparison.OrdinalIgnoreCase)
+        || line.StartsWith("Checking out files:", StringComparison.OrdinalIgnoreCase)
+        || line.StartsWith("Filtering content:", StringComparison.OrdinalIgnoreCase)
+        || line.StartsWith("warning: Clone succeeded, but checkout failed", StringComparison.OrdinalIgnoreCase)
+        || line.StartsWith("You can inspect what was checked out with", StringComparison.OrdinalIgnoreCase)
+        || line.StartsWith("and retry with", StringComparison.OrdinalIgnoreCase)
+        || line.StartsWith("From ", StringComparison.OrdinalIgnoreCase)
+        || line.StartsWith("* [new branch]", StringComparison.OrdinalIgnoreCase)
+        || line.StartsWith("* branch", StringComparison.OrdinalIgnoreCase);
+
+    private string SanitizeGitText(string text, string? workspacePath)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return "";
+        var clean = UrlUserInfo().Replace(text, "[REDACTED]@");
+        clean = BasicAuth().Replace(clean, "[REDACTED]");
+        clean = redactor is not null ? redactor.Redact(clean) : Security.Redactor.RedactKnownTokens(clean);
+        if (!string.IsNullOrWhiteSpace(workspacePath))
+        {
+            clean = StripAbsoluteRoot(clean, workspacePath, "<workspace>");
+            var parent = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(workspacePath));
+            if (!string.IsNullOrWhiteSpace(parent))
+                clean = StripAbsoluteRoot(clean, parent, "<workspaces>");
+        }
+        clean = WhitespaceRun().Replace(clean, " ");
+        clean = MultiSpace().Replace(clean, " ");
+        return clean.Trim();
+    }
+
+    private static string StripAbsoluteRoot(string text, string root, string placeholder)
+    {
+        var trimmed = Path.TrimEndingDirectorySeparator(root);
+        if (trimmed.Length == 0) return text;
+        var pattern = PathPattern(trimmed);
+        var regex = new Regex(pattern, RegexOptions.CultureInvariant | (OperatingSystem.IsLinux() ? RegexOptions.None : RegexOptions.IgnoreCase));
+        return regex.Replace(text, m => m.Groups["sep"].Success ? (placeholder == "<workspace>" ? "" : placeholder + "/") : placeholder);
+    }
+
+    private static string PathPattern(string path)
+    {
+        const string separator = @"(?:/|\\+)";
+        var parts = path.Split(['/', '\\']);
+        string first;
+        if (parts[0].Length == 2 && parts[0][1] == ':')
+        {
+            first = $@"(?:\\\\\?\\)?(?:{parts[0][0]}:|(?<![A-Za-z0-9])/{parts[0][0]})";
+        }
+        else if (parts is ["", "private", "var" or "tmp" or "etc", ..])
+        {
+            first = $"(?:{separator}private)?";
+            parts = parts[1..];
+        }
+        else
+        {
+            first = Regex.Escape(parts[0]);
+        }
+        return first + string.Concat(parts.Skip(1).Select(p => separator + Regex.Escape(p))) + @"(?:(?<sep>(?:/|\\+))|(?![\p{L}\p{N}_-]))";
+    }
+
+    private static string Bound(string text, int max) =>
+        text.Length <= max ? text : text[..(max - 1)].TrimEnd() + "…";
 }
 
 /// <summary>The outcome of pushing the job branch: the branch and head commit, or an error.</summary>

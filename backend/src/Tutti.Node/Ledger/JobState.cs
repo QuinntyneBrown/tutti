@@ -382,7 +382,11 @@ public static class JobReducer
                 Reason = r.Reason,
                 NotBefore = r.NotBefore,
                 RetryTimestamp = r.Timestamp,
-                LastAttempt = r.Attempt ?? state.LastAttempt,
+                LastAttempt = r.Attempt is null
+                    ? state.LastAttempt
+                    : r.Attempt.Node is null && r.Node != Guid.Empty
+                        ? r.Attempt with { Node = r.Node }
+                        : r.Attempt,
                 PreviousRun = new(r.Node, r.Reason ?? "requeued"),
                 Run = r.Run ?? state.Run,
             },

@@ -295,7 +295,7 @@ public sealed class JobWorker(
                 ledger.Record(new JobCompleted { JobId = job.JobId, Node = me, Outcome = JobOutcome.Failed, Summary = InterruptedSummary, Cause = FailureCauses.Interrupted });
             else
                 ledger.Record(new JobRequeued { JobId = job.JobId, Node = me, Reason = "interrupted", ConsumesAttempt = true,
-                    Attempt = Attempt(job, FailureCauses.Interrupted, InterruptedSummary) });
+                    Attempt = Attempt(job, FailureCauses.Interrupted, InterruptedSummary, node: me) });
             logger.LogWarning("Job {JobId} was interrupted by a restart of this node; {Action}", job.JobId,
                 job.AttemptCount + 1 >= job.Draft.MaxAttempts ? "failed" : "requeued");
         }
@@ -673,18 +673,19 @@ public sealed class JobWorker(
             }
             var jobWorkspaces = publish ? workspaces.ForPublication(host.IsWindows) : workspaces;
             // A computer that isn't signed in to Git, or has no Git identity, stays that way until someone changes it (L2-270).
-            void FailCheckout(string error)
+            void FailCheckout(string error, int? exitCode = null)
             {
-                if (JobWorkspaces.NeedsSetup(error)) Complete(job, nodeId, JobOutcome.Failed, error, null, cause: FailureCauses.Checkout);
-                else Fail(job, nodeId, FailureCauses.Checkout, error);
+                if (JobWorkspaces.NeedsSetup(error)) Complete(job, nodeId, JobOutcome.Failed, error, exitCode, cause: FailureCauses.Checkout);
+                else Fail(job, nodeId, FailureCauses.Checkout, error, exitCode);
             }
             MarkPhase("provider");
+            redactor.Refresh();
             var workspace = await jobWorkspaces.PrepareAsync(job, runToken, nodeId); // L2-274
             MarkPhase(workspace.Kept is null ? "checkout" : "continuation");
             if (!workspace.Succeeded)
             {
                 logger.LogWarning("Job {JobId}: {Error}", job.JobId, workspace.Error);
-                FailCheckout(workspace.Error!);
+                FailCheckout(workspace.Error!, workspace.ExitCode);
                 return;
             }
 
@@ -1143,13 +1144,14 @@ public sealed class JobWorker(
 
     /// <summary>What the next attempt is told about this one; what earlier attempts published and refused is carried along.</summary>
     private static FailedAttempt Attempt(JobState job, string cause, string? summary, int? exitCode = null,
-        (string Base, string Head)? published = null, IReadOnlyList<ArtifactInfo>? artifacts = null) => new(cause, summary, exitCode)
+        (string Base, string Head)? published = null, IReadOnlyList<ArtifactInfo>? artifacts = null, Guid? node = null) => new(cause, summary, exitCode)
     {
         BaseCommit = job.LastAttempt?.BaseCommit ?? published?.Base,
         PublishedCommit = published?.Head ?? job.LastAttempt?.PublishedCommit,
         OutputRefused = job.LastAttempt?.OutputRefused == true || cause == FailureCauses.OutputRejected,
         Artifacts = artifacts is { Count: > 0 } ? artifacts : job.LastAttempt?.Artifacts,
         ArtifactNode = artifacts is { Count: > 0 } ? job.Node : job.LastAttempt?.ArtifactNode,
+        Node = node ?? job.Node,
     };
 
     /// <summary>
@@ -1182,7 +1184,7 @@ public sealed class JobWorker(
                     File.Move(file.Staged!, dest, overwrite: true);
                     moved.Add(dest);
                 }
-                var attemptWithFiles = Attempt(job, cause, redactor.RedactOrNull(summary), exitCode, published, savedArtifacts) with { OutputErrors = outputErrors, ArtifactNode = nodeId };
+                var attemptWithFiles = Attempt(job, cause, redactor.RedactOrNull(summary), exitCode, published, savedArtifacts, node: nodeId) with { OutputErrors = outputErrors, ArtifactNode = nodeId };
                 ledger.RecordBatch(
                     [new JobRequeued { JobId = job.JobId, Node = nodeId, Reason = cause, ConsumesAttempt = true, NotBefore = next, Attempt = attemptWithFiles, Run = ActivityFor(job.JobId)?.Run }],
                     (db, tx) => ArtifactStore.Save(library, db, tx, job, nodeId, files));
@@ -1198,7 +1200,7 @@ public sealed class JobWorker(
                 savedArtifacts = null;
             }
         }
-        var attempt = Attempt(job, cause, redactor.RedactOrNull(summary), exitCode, published, savedArtifacts) with { OutputErrors = outputErrors };
+        var attempt = Attempt(job, cause, redactor.RedactOrNull(summary), exitCode, published, savedArtifacts, node: nodeId) with { OutputErrors = outputErrors };
         ledger.Record(new JobRequeued { JobId = job.JobId, Node = nodeId, Reason = cause, ConsumesAttempt = true, NotBefore = next, Attempt = attempt,
             Run = ActivityFor(job.JobId)?.Run });
         logger.LogWarning("Job {JobId}: attempt {Attempt} of {MaxAttempts} ended ({Cause}); the next one starts at {Next}", job.JobId,
@@ -1210,7 +1212,7 @@ public sealed class JobWorker(
     {
         if (!EndsHere(job, nodeId)) return;
         ledger.Record(new JobRequeued { JobId = job.JobId, Node = nodeId, Reason = cause, ConsumesAttempt = false,
-            Attempt = Attempt(job, cause, summary, exitCode, published), Run = ActivityFor(job.JobId)?.Run });
+            Attempt = Attempt(job, cause, summary, exitCode, published, node: nodeId), Run = ActivityFor(job.JobId)?.Run });
         logger.LogWarning("Job {JobId}: {Problem}; the job is back in the queue", job.JobId, summary);
     }
 

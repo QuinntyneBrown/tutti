@@ -77,7 +77,7 @@ public class JobWorkspaceTests
         var runner = node.Services.GetRequiredService<FakeProcessRunner>();
         runner.Script = (spec, _) =>
         {
-            if (spec.Arguments[0] == "clone") File.WriteAllText(Path.Combine(spec.Arguments[^1], "README.md"), "cloned");
+            if (spec.Arguments.Contains("clone")) File.WriteAllText(Path.Combine(spec.Arguments[^1], "README.md"), "cloned");
             return Task.FromResult(FakeProcessRunner.Exit(0));
         };
         var job = Job(new JobRepository("https://github.com/example/app.git", "release/1.2"));
@@ -88,7 +88,10 @@ public class JobWorkspaceTests
         Assert.True(File.Exists(Path.Combine(prepared.Path!, "README.md")));
         var clone = runner.Runs.First();
         Assert.Equal("git", clone.FileName);
-        Assert.Equal(["clone", "--depth", "1", "--no-tags", "--branch", "release/1.2", "--", "https://github.com/example/app.git", prepared.Path!], clone.Arguments);
+        string[] expectedArgs = OperatingSystem.IsWindows()
+            ? ["-c", "core.longpaths=true", "clone", "--depth", "1", "--no-tags", "--branch", "release/1.2", "--", "https://github.com/example/app.git", prepared.Path!]
+            : ["clone", "--depth", "1", "--no-tags", "--branch", "release/1.2", "--", "https://github.com/example/app.git", prepared.Path!];
+        Assert.Equal(expectedArgs, clone.Arguments);
         Assert.Equal("0", clone.Environment!["GIT_TERMINAL_PROMPT"]);
     }
 
@@ -103,8 +106,11 @@ public class JobWorkspaceTests
             .PrepareAsync(Job(new JobRepository("git@github.com:example/app.git", sha)), CancellationToken.None);
 
         Assert.True(prepared.Succeeded);
+        var expectedCheckout = OperatingSystem.IsWindows()
+            ? "-c core.longpaths=true checkout --quiet --detach FETCH_HEAD"
+            : "checkout --quiet --detach FETCH_HEAD";
         Assert.Equal(
-            ["init --quiet", "remote add origin git@github.com:example/app.git", $"fetch --depth 1 origin {sha}", "checkout --quiet --detach FETCH_HEAD"],
+            ["init --quiet", "remote add origin git@github.com:example/app.git", $"fetch --depth 1 origin {sha}", expectedCheckout],
             runner.Runs.Select(r => string.Join(' ', r.Arguments)).Take(4));
     }
 
@@ -120,7 +126,7 @@ public class JobWorkspaceTests
             .PrepareAsync(Job(new JobRepository("https://github.com/example/app.git", "nope")), CancellationToken.None);
 
         Assert.False(prepared.Succeeded);
-        Assert.Equal("Repository checkout failed: fatal: Remote branch nope not found in upstream origin", prepared.Error);
+        Assert.Equal("Repository checkout failed: git clone failed (exit 128): fatal: Remote branch nope not found in upstream origin", prepared.Error);
     }
 
     [Fact]

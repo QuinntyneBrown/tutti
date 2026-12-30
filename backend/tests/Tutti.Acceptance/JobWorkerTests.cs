@@ -514,7 +514,7 @@ public class JobWorkerTests
         InstallGit(node);
         var git = node.Services.GetRequiredService<FakeProcessRunner>();
         var signedIn = git.Script;
-        git.Script = (spec, ct) => spec.FileName == "git" && spec.Arguments[0] == command
+        git.Script = (spec, ct) => spec.FileName == "git" && spec.Arguments.Contains(command)
             ? Task.FromResult(FakeProcessRunner.Exit(128, diagnostic, "fatal: private helper details"))
             : signedIn(spec, ct);
 
@@ -675,7 +675,7 @@ public class JobWorkerTests
         var job = await Finished(node, await Submit(node, draft));
 
         Assert.Equal(JobStatus.Failed, job.Status);
-        Assert.Equal("Repository checkout failed: fatal: repository not found", job.Result?.Summary);
+        Assert.Equal("Repository checkout failed: git clone failed (exit 128): fatal: repository not found", job.Result?.Summary);
         Assert.Null(job.StartedAt);
         Assert.Empty(node.Services.GetRequiredService<FakeAgentRunner>().Runs);
     }

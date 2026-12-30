@@ -247,6 +247,93 @@ public class WorkspaceCheckoutTests
         var prepared = await Workspaces().PrepareAsync(Job(repo.Bare, "no-such-branch"), CancellationToken.None);
 
         Assert.StartsWith("Repository checkout failed: ", prepared.Error);
+        Assert.Contains("git clone failed (exit 128):", prepared.Error);
+        Assert.Equal(128, prepared.ExitCode);
+        Assert.Null(JobWorkspaces.ReadRecord(prepared.Path!));
+    }
+
+    // L2-029 AC7, AC8: branch & commit checkouts preserve HEAD, isolation, global config and checkout diagnostics.
+    [IntegrationFact]
+    public async Task Branch_and_commit_checkouts_preserve_head_isolation_and_global_config()
+    {
+        var before = await ReadGlobalLongPathsAsync();
+        var repo = await GitFixture.CreateAsync();
+        var workspaces = Workspaces();
+
+        var branch = await workspaces.PrepareAsync(Job(repo.Bare, "feature"), CancellationToken.None);
+        var commit = await workspaces.PrepareAsync(Job(repo.Bare, repo.FeatureCommit), CancellationToken.None);
+        var failed = await workspaces.PrepareAsync(Job(repo.Bare, "does-not-exist"), CancellationToken.None);
+
+        Assert.True(branch.Succeeded, branch.Error);
+        Assert.True(commit.Succeeded, commit.Error);
+        Assert.NotEqual(branch.Path, commit.Path);
+        Assert.Equal(repo.FeatureCommit, (await GitFixture.Git(branch.Path, "rev-parse", "HEAD")).Trim());
+        Assert.Equal(repo.FeatureCommit, (await GitFixture.Git(commit.Path, "rev-parse", "HEAD")).Trim());
+        Assert.False(failed.Succeeded);
+        Assert.Contains("git clone failed (exit ", failed.Error);
+        Assert.NotNull(failed.ExitCode);
+        Assert.Null(JobWorkspaces.ReadRecord(failed.Path!));
+        Assert.Equal(before, await ReadGlobalLongPathsAsync());
+    }
+
+    // L2-029 AC8: on Windows, invocation-scoped core.longpaths=true rescues paths past MAX_PATH for both clone and checkout.
+    [IntegrationFact]
+    public async Task Windows_long_path_checkouts_succeed_without_changing_global_git_config()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+
+        var before = await ReadGlobalLongPathsAsync();
+        var bare = Directory.CreateTempSubdirectory("tutti-long-bare-").FullName;
+        var seed = Directory.CreateTempSubdirectory("tutti-long-seed-").FullName;
+        await GitFixture.Git(bare, "init", "--bare", "--quiet", "--initial-branch=main");
+        await GitFixture.Git(seed, "-c", "core.longpaths=true", "clone", "--quiet", bare, ".");
+        await GitFixture.Git(seed, "checkout", "--quiet", "-b", "main");
+
+        var deepRelative = Path.Combine(
+            "apps",
+            new string('a', 55),
+            new string('b', 55),
+            new string('c', 55),
+            new string('d', 55),
+            "long-file.txt");
+        var deepFile = Path.Combine(@"\\?\" + seed, deepRelative);
+        Directory.CreateDirectory(Path.GetDirectoryName(deepFile)!);
+        File.WriteAllText(deepFile, "long-path-content");
+        await GitFixture.Git(seed, "-c", "core.longpaths=true", "add", ".");
+        await GitFixture.Git(seed, "-c", "core.longpaths=true", "commit", "--quiet", "-m", "long path");
+        await GitFixture.Git(seed, "push", "--quiet", "origin", "main");
+        var head = (await GitFixture.Git(seed, "rev-parse", "HEAD")).Trim();
+
+        // Confirm default Git (core.longpaths=false) fails at worker workspace depth.
+        var defaultTarget = Path.Combine(Directory.CreateTempSubdirectory("tutti-long-def-").FullName, Guid.NewGuid().ToString("N"));
+        var defaultResult = await GitFixture.Runner.RunAsync(
+            new ProcessSpec("git", ["-c", "core.longpaths=false", "clone", "--depth", "1", "--branch", "main", "--", bare, defaultTarget],
+                null, TimeSpan.FromSeconds(60)),
+            _ => ValueTask.CompletedTask,
+            CancellationToken.None);
+        Assert.NotEqual(0, defaultResult.ExitCode);
+
+        var workspaces = Workspaces();
+        var branch = await workspaces.PrepareAsync(Job(bare, "main"), CancellationToken.None);
+        var commit = await workspaces.PrepareAsync(Job(bare, head), CancellationToken.None);
+        Assert.True(branch.Succeeded, branch.Error);
+        Assert.True(commit.Succeeded, commit.Error);
+        Assert.NotEqual(branch.Path, commit.Path);
+        Assert.Equal(head, (await GitFixture.Git(branch.Path, "rev-parse", "HEAD")).Trim());
+        Assert.Equal(head, (await GitFixture.Git(commit.Path, "rev-parse", "HEAD")).Trim());
+        Assert.Equal("long-path-content", File.ReadAllText(@"\\?\" + Path.Combine(branch.Path!, deepRelative)));
+        Assert.Equal("long-path-content", File.ReadAllText(@"\\?\" + Path.Combine(commit.Path!, deepRelative)));
+        Assert.Equal(before, await ReadGlobalLongPathsAsync());
+    }
+
+    private static async Task<string?> ReadGlobalLongPathsAsync()
+    {
+        var lines = new List<string>();
+        var result = await GitFixture.Runner.RunAsync(
+            new ProcessSpec("git", ["config", "--global", "--get", "core.longpaths"], null, TimeSpan.FromSeconds(15)),
+            line => { lines.Add(line); return ValueTask.CompletedTask; },
+            CancellationToken.None);
+        return result.ExitCode == 0 ? lines.LastOrDefault()?.Trim() : null;
     }
 }
 

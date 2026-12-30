@@ -104,7 +104,8 @@ public class PushBranchTests
         var (job, _) = await Run(after: NewSha, pushExit: 128);
 
         Assert.Equal(JobStatus.Failed, job.Status);
-        Assert.StartsWith("Branch push failed: fatal: unable to access", job.Result?.Summary);
+        Assert.StartsWith("Branch push failed: git push failed (exit 128):", job.Result?.Summary);
+        Assert.Contains("fatal: unable to access", job.Result?.Summary);
         Assert.DoesNotContain("Sign in", job.Result!.Summary);
         Assert.Equal(NewSha, job.Result?.HeadCommit);
     }

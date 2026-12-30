@@ -1,6 +1,6 @@
 # 425 — Preserve the Git cause when repository checkout fails
 
-**Status:** Open · **Type:** Slice · **Journey:** J14 · **Effort:** 2 days
+**Status:** Completed · **Type:** Slice · **Journey:** J14 · **Effort:** 2 days
 
 ## Goal
 
@@ -20,14 +20,14 @@ Show the actionable Git error on each failed checkout so the owner can tell whic
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
 - [x] 3. N/A — existing attempt summary
 - [x] 4. N/A — no layout changes
 - [x] 5. N/A — no component changes
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
@@ -44,3 +44,7 @@ See [the definition of done](../definition-of-done.md). Mark steps that don't ap
 - Feed an earlier file-specific error followed by the generic fatal line into the workspace tests. The job detail and requeue history retain the sanitized relative path and cause after another attempt.
 - Cover long paths, access denied, full disk, missing ref, timeout and generic-only output. Show an unknown cause when no specific evidence exists. Verify bounded output and secret redaction.
 - Exercise branch and exact commit checkouts in Windows integration tests. Verify the requested HEAD, isolation, unchanged global configuration and no agent start on failure.
+
+### Completion note
+
+Implemented and verified on macOS (`CheckoutFailureCauseTests` covers the first-specific-plus-final-fatal extraction, failure categories, unknown cause fallback, bounded output, credential/workspace-root redaction, publication privacy, retry persistence with worker node and exit code, and simulated `FakeEnvironment.IsWindows = true` invocation-scoped `-c core.longpaths=true` on `clone`/`checkout`; `Redactor.Refresh()` is also invoked before checkout so environment secrets are masked on checkout failures). A guarded Windows real-git long-path integration test (`Windows_long_path_checkouts_succeed_without_changing_global_git_config`) was added in `backend/tests/Tutti.Integration/WorkspaceCheckoutTests.cs` for Windows runners; it returns immediately on macOS.

@@ -31,6 +31,8 @@ class JobWorkspaces {
 class PreparedWorkspace {
   +Path: string?
   +Error: string?
+  +BaseCommit: string?
+  +ExitCode: int?
   +Succeeded: bool
 }
 class WorkspaceJanitor {
