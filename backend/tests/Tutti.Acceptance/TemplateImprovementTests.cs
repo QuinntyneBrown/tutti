@@ -242,6 +242,8 @@ public sealed class TemplateImprovementTests
 
         // Included evidence:
         Assert.Contains("Release helper", improvePrompt);
+        Assert.Contains("continue independent work", improvePrompt);
+        Assert.Contains("observed failure", improvePrompt);
         Assert.Contains("score", improvePrompt, StringComparison.OrdinalIgnoreCase);
         Assert.Contains(resumeFix, improvePrompt);
         Assert.Contains(declineReason, improvePrompt);

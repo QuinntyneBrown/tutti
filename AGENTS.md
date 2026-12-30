@@ -17,6 +17,14 @@ Complete the requested outcome. Never invent restrictions, approval steps, arbit
 
 See [ADR-0003](docs/adr/general/0003-authorized-delivery.md).
 
+## Writing prompts and workflows
+
+- Name each outcome, required checks, available inputs, delivery destination and evidence of completion. Use dependencies only for work that truly consumes an earlier result. Transfer files explicitly or name a verified revision.
+- Check relevant tools, services and access while working. Repair missing prerequisites or use authorized alternatives. Continue independent work. A failed comparison is evidence for a fix. Reproduce it under stable conditions and publish tested improvements.
+- Give recovery jobs sanitized failure details, prior artifacts and known publication results. Reconcile earlier effects before replay. Change approach when a cause repeats. Distinguish what was verified, what remains unknown and what to try next. Avoid blanket failure instructions.
+
+See [ADR-0004](docs/adr/general/0004-continue-recoverable-work.md).
+
 ## Branching and pushing
 
 There are no pull requests. When an issue meets its definition of done, commit and push directly to `main`. Do not create branches or open pull requests.

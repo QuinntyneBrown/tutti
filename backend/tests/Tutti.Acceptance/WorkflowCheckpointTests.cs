@@ -80,6 +80,10 @@ public sealed partial class WorkflowTests
             Assert.Contains("completeness and quality over speed", policy);
             Assert.Contains("checkpoint summary", policy);
             Assert.Contains("missing required skill", policy);
+        Assert.Contains("continue independent work", policy);
+            Assert.Contains("verified revision", policy);
+            Assert.DoesNotContain("Report failure if access is blocked.", policy);
+            if (id == 5) Assert.Contains("repeat captures", parts[1]);
             Assert.Contains("implementing-issues", policy);
             Assert.Contains("implementing-incrementally", policy);
             foreach (var rule in new[] { "ATDD", "before production code", "expected failure",

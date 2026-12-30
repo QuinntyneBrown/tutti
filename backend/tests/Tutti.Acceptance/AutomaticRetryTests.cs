@@ -138,7 +138,9 @@ public sealed class AutomaticRetryTests
     {
         await using var node = await StartAsync();
         var crashes = 2;
-        node.Agent.Script = (request, token) => crashes-- > 0 ? Answers(null, 1, "connection reset")(request, token) : Answers("TUTTI_OK\ndone")(request, token);
+        var secret = "ghp_" + new string('a', 36);
+        var diagnostic = "connection reset " + secret + new string(' ', 1100) + "tail-marker";
+        node.Agent.Script = (request, token) => crashes-- > 0 ? Answers(null, 1, diagnostic)(request, token) : Answers("TUTTI_OK\ndone")(request, token);
         var run = await node.RunAsync(Card(1), Card(2, 1));
 
         var first = await Waiting(node, run, 1);
@@ -156,6 +158,14 @@ public sealed class AutomaticRetryTests
 
         var second = await Waiting(node, run, 2);
         Assert.Equal(first.JobId, second.JobId);
+        // L2-350. Check actual worker input on launch and retry.
+        var prompts = node.Agent.Runs.Select(r => string.Join(' ', r.Arguments)).ToArray();
+        Assert.Contains("continue independent work", prompts[0]);
+        Assert.DoesNotContain("Recovery evidence", prompts[0]);
+        Assert.Contains("Recovery evidence", prompts[1]);
+        Assert.Contains("connection reset", prompts[1]);
+        Assert.DoesNotContain(secret, prompts[1]);
+        Assert.DoesNotContain("tail-marker", prompts[1]);
         Assert.InRange((second.NotBefore!.Value - HybridTimestamp.ToDateTime(second.UpdatedTimestamp)).TotalSeconds, 119.9, 144.1);
         await node.UntilAsync(run, "Succeeded", TimeSpan.FromSeconds(2));
         Assert.Null((await node.JobAsync(run, 1)).NotBefore);

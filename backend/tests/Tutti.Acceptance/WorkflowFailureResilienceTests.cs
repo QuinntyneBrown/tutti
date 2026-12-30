@@ -92,6 +92,7 @@ public sealed class WorkflowFailureResilienceTests
         var runId = Guid.NewGuid();
         int maps = 0, downstream = 0;
         var captures = new List<Dictionary<string, string>>();
+        var capturePrompts = new List<string>();
         string[] files = ["matrix.json", "references.zip", "reproduce.md"];
 
         agent.Script = (spec, _) =>
@@ -108,6 +109,7 @@ public sealed class WorkflowFailureResilienceTests
             else if (prompt.Contains("Consume fixtures"))
             {
                 var root = Env(spec, "TUTTI_INPUT_DIR");
+                capturePrompts.Add(prompt);
                 captures.Add(root is null ? [] : Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
                     .ToDictionary(f => Path.GetRelativePath(root, f).Replace('\\', '/'), File.ReadAllText));
                 failed = captures.Count <= 2;
@@ -168,6 +170,9 @@ public sealed class WorkflowFailureResilienceTests
         });
         Assert.Equal("1", captures[1]["prior-attempt/blocker-report.json"]);
         Assert.Equal("2", captures[2]["prior-attempt/blocker-report.json"]);
+        Assert.Contains("Recovery evidence", capturePrompts[2]);
+        Assert.Contains("Missing inputs", capturePrompts[2]);
+        Assert.Contains("blocker-report.json", capturePrompts[2]);
     }
 
     // Scenario 1: simulated mid-capture 403 -> durable checkpoints saved, Steps 2-5 stay Blocked, issue filed,

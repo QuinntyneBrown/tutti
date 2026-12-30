@@ -22,6 +22,12 @@ For automated newest-open-issue runs, fetch origin/main and run `node scripts/ne
 3. Add a dependency only when a job needs a predecessor to succeed. Name exactly which results it consumes and how they arrive. Jobs can have separate workspaces. For code or files, use a supported artifact handoff or an accessible revision. Ordering alone does not transfer edits.
 4. Check for missing inputs, cycles and overlapping writes. For example, two reviews can run together, then a requested summary waits for both. If either review fails, hold the summary.
 
+## Write prompts that keep work moving
+
+- Include a fallback for missing inputs, tools or services. Check only relevant prerequisites as work proceeds. Repair in scope, try another authorized source and continue independent work. For example, run available unit tests while restoring a required PostgreSQL service.
+- For visual work, pin the target and repeat captures with fixed viewport, fonts, animations and data. Fix reproducible differences. Record unavailable states separately and publish each tested improvement when authorized.
+- For recovery, supply sanitized run and job IDs, failure summaries, current attempts, artifact references and known commits or deployment receipts when available. Instruct workers to verify earlier effects, change approach on repeated failures and report verified outcomes separately from remaining gaps. Keep credentials and private logs out of prompts.
+
 ## Create and verify
 
 Check the available Tutti tools for workflow creation, including the app when accessible and authorized. Check `tutti --help` if the CLI is installed. A missing CLI command alone does not rule out a native workflow.

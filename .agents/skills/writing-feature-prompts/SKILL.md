@@ -62,6 +62,7 @@ from the repository, and use only what exists.
 - Only stop for a real blocker you cannot resolve yourself, such as missing credentials, or an action outside
   this repo that can't be undone, such as production deploys or data changes. If that happens, finish
   everything else first, then report the blocker clearly.
+- Recover missing inputs from a verified revision or authorized source. Preserve partial results and continue independent work. Verify prior commits and external effects before repeating a write. Report completed checks, evidence gaps and next recovery actions separately.
 - Keep track of progress (a todo list), so that nothing gets left out after context is summarised.
 
 ## Rules (read first, binding)

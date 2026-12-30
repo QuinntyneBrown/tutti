@@ -17,3 +17,9 @@ sequenceDiagram
 ```
 
 IssueStore writes a redacted entry to issue_outbox. Private and shared failed attempts both reach local reporting. Only shared ledger events enter mesh replication. The outbox retries delivery independently, groups reports by cause and step, and reopens recurring failures.
+
+## L2-350 — Continue useful work
+
+[ADR-0004](../../../adr/general/0004-continue-recoverable-work.md) applies at the worker launch in the sequence above. The standard preamble asks for authorized repairs and parallel progress. Before launch the worker prefers the current failed attempt, then the directly linked retry source in the local ledger. Include a redacted summary limited to 1,000 characters, cause, recorded file names and commit as untrusted JSON. Omit missing history. A listed file or checkout commit needs verification before reuse or publication claims. The input staging service remains authoritative for available files.
+
+Template review uses the existing masked failure summaries and field allowlist to propose targeted prompt changes. The bundled workflow keeps its checkpoint policy and graph. Update owner templates through revision-checked saves, compare the resulting definitions and retain the previous revision for rollback. No schema, UI, state transition or permission changes.
