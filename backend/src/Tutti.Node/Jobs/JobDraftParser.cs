@@ -219,10 +219,19 @@ public static partial class JobDraftParser
     /// <summary>Validates a draft that is already typed, for example one received from a peer (L2-046).</summary>
     public static DraftValidation Validate(JobDraft draft)
     {
-        // WorkflowProgress, not the public submission API, sets InputsFrom.
-        // Parse every public field as usual, then check the typed references against the validated draft.
-        var validation = Parse(JsonSerializer.SerializeToElement(draft with { InputsFrom = null }, Ledger.LedgerJson.Options));
-        if (validation.Draft is not { } parsed || draft.InputsFrom is not { } sources) return validation;
+        // WorkflowProgress sets InputsFrom and WorkflowDefinition.Plan sets Checks; public submissions may set neither.
+        var validation = Parse(JsonSerializer.SerializeToElement(draft with { InputsFrom = null, Checks = null }, Ledger.LedgerJson.Options));
+        if (validation.Draft is not { } parsed) return validation;
+        if (draft.Checks is { } checks)
+        {
+            if (parsed.Repository is null || checks.Count > JobCheck.MaxCount || checks.Any(c =>
+                    string.IsNullOrWhiteSpace(c.Name) || c.Name.Length > JobCheck.MaxName ||
+                    string.IsNullOrWhiteSpace(c.Command) || c.Command.Length > JobCheck.MaxCommand ||
+                    c.TimeoutSeconds is < JobCheck.MinTimeoutSeconds or > JobCheck.MaxTimeoutSeconds))
+                return new DraftValidation(null, new() { ["checks"] = ["Invalid step checks."] }, null);
+            parsed = parsed with { Checks = checks };
+        }
+        if (draft.InputsFrom is not { } sources) return validation with { Draft = parsed };
         if (sources.Count is 0 or > MaxDependencies || !parsed.RequiredCapabilities.Contains(Worker.JobInputs.Capability)
             || sources.Distinct().Count() != sources.Count
             || sources.Any(id => id == Guid.Empty || !parsed.DependsOn.Contains(id)))

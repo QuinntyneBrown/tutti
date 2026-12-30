@@ -1,6 +1,6 @@
 # 334 — Let a command decide whether a step passed
 
-**Status:** Open · **Type:** Slice · **Journey:** J24 · **Effort:** 3 days
+**Status:** Completed · **Type:** Slice · **Journey:** J24 · **Effort:** 3 days
 
 ## Goal
 
@@ -8,7 +8,7 @@ The owner adds a command, such as `npm test`, to a step. Tutti runs it after the
 
 ## Requirements
 
-- To be added (L2-NNN)
+- [L2-339](../specs/L2.md#l2-339-let-a-command-decide-whether-a-step-passed) — Let a command decide whether a step passed
 - [L2-112](../specs/L2.md#l2-112-require-evidence-before-reporting-a-verification-job-passed) — Require evidence before reporting a verification job passed
 - [L2-113](../specs/L2.md#l2-113-github-publication-checkpoints) — GitHub publication checkpoints
 - [L2-270](../specs/L2.md#l2-270-automatic-retries) — Automatic retries
@@ -16,7 +16,8 @@ The owner adds a command, such as `npm test`, to a step. Tutti runs it after the
 
 ## Design
 
-- [Run a workflow](../detailed-designs/workflows/run-workflow/README.md) and [Job worker](../detailed-designs/agents/job-worker/README.md) — to be updated
+- [Magic Patterns](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=oUjBB9L25hVkqnph69P6CJ) (reuses existing `tutti-inline-message`, `tutti-form-field`, `tutti-text-field`, `tutti-description-list`) · [Workflow mock](../mocks/pages/workflows/step-checks.html) · [Job detail mock](../mocks/pages/job-detail/step-checks.html)
+- [Job worker](../detailed-designs/agents/job-worker/README.md#step-command-checks-l2-339)
 
 ## Today
 
@@ -36,14 +37,14 @@ Agents run the checks and report them. Tutti verifies pushed commits by itself (
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI)
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI) — reuses existing Tutti Peer Network Branding components
+- [x] 4. HTML mocks match the design (UI)
+- [x] 5. Design system updated (UI) — N/A, no new component or token added
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 

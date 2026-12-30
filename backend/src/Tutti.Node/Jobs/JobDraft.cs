@@ -16,6 +16,16 @@ public sealed record JobOutputSpec
     public System.Text.Json.JsonElement? Schema { get; init; }
 }
 
+/// <summary>A verification command configured on an owner workflow step (L2-339).</summary>
+public sealed record JobCheck(string Name, string Command, int TimeoutSeconds)
+{
+    public const int MaxCount = 5;
+    public const int MaxName = 100;
+    public const int MaxCommand = 2000;
+    public const int MinTimeoutSeconds = 5;
+    public const int MaxTimeoutSeconds = 3600;
+}
+
 /// <summary>A git repository and ref for the job's workspace (L2-020, L2-029).</summary>
 public sealed record JobRepository(string Url, string? Ref = null);
 
@@ -56,4 +66,8 @@ public sealed record JobDraft
     /// <summary>Fail with <c>review-modified</c> if the agent edits, commits or pushes code (L2-338).</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool ReviewOnly { get; init; }
+
+    /// <summary>Owner-configured verification commands run after the agent exits 0 and before pushing (L2-339).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<JobCheck>? Checks { get; init; }
 }

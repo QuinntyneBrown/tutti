@@ -33,6 +33,19 @@ A heartbeat proves only that the node is alive. A hung agent used to keep its sl
 
 ![A hung agent is stopped](diagrams/sequence-stalled.png)
 
+### Step command checks (L2-339)
+
+Owners can attach up to 5 verification commands (`JobCheck`: `Name`, `Command`, `TimeoutSeconds`) to a repository-backed workflow step. Checks run with the rights of the Tutti service account — the same trust boundary as agents themselves — so:
+
+- Only owner-authored workflows (`WorkflowCard.Checks`) may define checks. Public/client submissions, task lists and pause answers cannot add or modify checks (`JobDraftParser.Parse` rejects `checks`).
+- `WorkflowParameters.Resolve` never substitutes `{{param}}` placeholders inside check commands.
+- Opening/uploading a `.workflow.json` file displays all commands for review before saving or running.
+- `StepChecks.RunAsync` runs each check in order inside the job checkout (`sh -c` on Unix, `cmd.exe /d /s /c` on Windows) after the agent exits 0 and **strictly before** `PushBranchAsync` / `VerifyImplementationAsync`.
+- Output is passed through `Redactor` and bounded to `JobWorker.SummaryLength` like agent output.
+- Any non-zero exit code, timeout or start error stops remaining checks and fails the attempt with `FailureCauses.Check` (`"check"`), naming the check. If attempts remain, the next attempt continues in the same checkout (L2-274) and its preamble includes the failed check name and end of output.
+
+![Step command checks](diagrams/sequence-step-checks.png)
+
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |
@@ -44,6 +57,7 @@ A heartbeat proves only that the node is alive. A hung agent used to keep its sl
 | [`L2-010`](../../../../docs/specs/L2.md#l2-010-network-interface-selection) | [`L1-003`](../../../../docs/specs/L1.md#l1-003-peer-discovery-and-presence) | The node joins the multicast group on every up, non-loopback, multicast-capable IPv4 interface, unless `Tutti:Mesh:Interface` names exactly one interface. Interfaces that are virtual (Docker, VPN tunnels) are excluded by default. |
 | [L2-273](../../../specs/L2.md#l2-273-stop-and-restart-a-hung-agent) | [L1-032](../../../specs/L1.md#l1-032-unattended-workflows) | A run without activity is stopped and tried again. |
 | [`L2-312`](../../../../docs/specs/L2.md#l2-312-select-a-model-tier-on-a-job) | [`L1-006`](../../../../docs/specs/L1.md#l1-006-job-submission-from-the-ui) | The worker selects the highest-priority installed provider configured for the job's `modelTier`, launches and resumes the agent with that tier's resolved model, and records `AgentRun.Model` on heartbeats, completion, and telemetry. |
+| [`L2-339`](../../../../docs/specs/L2.md#l2-339-let-a-command-decide-whether-a-step-passed) | [`L1-026`](../../../../docs/specs/L1.md#l1-026-workflows) | Run up to 5 owner-defined commands after the agent succeeds and before pushing, failing with cause `check` on non-zero exit, timeout or start error and handing the tail to retries. |
 
 ## Diagrams
 

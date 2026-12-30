@@ -20,7 +20,8 @@ public sealed record WorkflowCard(int Id, int X, int Y, string Title, string Pro
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int[]? FilesFrom = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkflowAccess? Access = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ModelTier = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool ReviewOnly = false)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool ReviewOnly = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] JobCheck[]? Checks = null)
 {
     // Only structural cards need a discriminator. Normalize old files on read.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -156,7 +157,7 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, Work
             if (card.Kind == "workflow")
             {
                 if (card.Loop is not null || card.Generation is not null || card.Repository is not null ||
-                    card.PushBranch || card.ReviewOnly || card.EmailWhenPaused is not null || card.ModelTier is not null || !string.IsNullOrEmpty(card.Prompt))
+                    card.PushBranch || card.ReviewOnly || card.Checks is not null || card.EmailWhenPaused is not null || card.ModelTier is not null || !string.IsNullOrEmpty(card.Prompt))
                     throw new WorkflowException($"Remove job settings from workflow {card.Id}.");
                 if (string.IsNullOrWhiteSpace(card.Title) || card.Title.Length > JobDraftParser.MaxTitle)
                     throw new WorkflowException($"Enter a title for workflow {card.Id} (up to 200 characters).");
@@ -170,7 +171,7 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, Work
                 throw new WorkflowException("Only a workflow step can embed a workflow.");
             if (card.Kind == "pause")
             {
-                if (card.Loop is not null || card.Generation is not null || card.Repository is not null || card.PushBranch || card.ReviewOnly || card.ModelTier is not null)
+                if (card.Loop is not null || card.Generation is not null || card.Repository is not null || card.PushBranch || card.ReviewOnly || card.Checks is not null || card.ModelTier is not null)
                     throw new WorkflowException($"Remove job settings from pause {card.Id}.");
                 if (string.IsNullOrWhiteSpace(card.Prompt) || card.Prompt.Length > JobDraftParser.MaxPrompt)
                     throw new WorkflowException($"Enter instructions for pause {card.Id} (up to 65,536 characters).");
@@ -201,7 +202,25 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, Work
                 throw new WorkflowException($"Choose how job {card.Id} should queue tasks.");
             if (card.ModelTier is not null && !Agents.ModelTiers.TryParse(card.ModelTier, out _))
                 throw new WorkflowException($"Job {card.Id} modelTier — Choose one of {string.Join(", ", Agents.ModelTiers.Slugs)}.");
-            var draft = parsed.Draft! with { LocalOnly = LocalOnly, ModelTier = card.ModelTier ?? ModelTier };
+            JobCheck[]? checks = null;
+            if (card.Checks is { Length: > 0 } rawChecks)
+            {
+                if (card.Repository is null)
+                    throw new WorkflowException($"Job {card.Id}: step checks require a repository.");
+                if (rawChecks.Length > JobCheck.MaxCount)
+                    throw new WorkflowException($"Job {card.Id}: use at most {JobCheck.MaxCount} checks.");
+                checks = rawChecks.Select(c =>
+                {
+                    if (c is null || string.IsNullOrWhiteSpace(c.Name) || c.Name.Trim().Length > JobCheck.MaxName)
+                        throw new WorkflowException($"Job {card.Id}: enter a check name up to {JobCheck.MaxName} characters.");
+                    if (string.IsNullOrWhiteSpace(c.Command) || c.Command.Length > JobCheck.MaxCommand)
+                        throw new WorkflowException($"Job {card.Id}: enter a check command up to {JobCheck.MaxCommand} characters.");
+                    if (c.TimeoutSeconds is < JobCheck.MinTimeoutSeconds or > JobCheck.MaxTimeoutSeconds)
+                        throw new WorkflowException($"Job {card.Id}: check timeout must be {JobCheck.MinTimeoutSeconds} to {JobCheck.MaxTimeoutSeconds} seconds.");
+                    return new JobCheck(c.Name.Trim(), c.Command, c.TimeoutSeconds);
+                }).ToArray();
+            }
+            var draft = parsed.Draft! with { LocalOnly = LocalOnly, ModelTier = card.ModelTier ?? ModelTier, Checks = checks };
             if (RequiredAgent is not null) draft = draft with { RequiredCapabilities = ["agent:" + RequiredAgent] };
             if (card.Generation is not null && IssueReview.Enabled(draft.Prompt))
                 IssueReview.Validate(draft);

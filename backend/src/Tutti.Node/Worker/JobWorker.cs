@@ -23,6 +23,7 @@ public sealed class JobWorker(
     ArtifactLibrary library,
     AgentRegistry agents,
     JobWorkspaces workspaces,
+    IProcessRunner processes,
     IProcessEnvironment host,
     Verification verification,
     IAgentRunner runner,
@@ -943,30 +944,48 @@ public sealed class JobWorker(
                     Complete(job, nodeId, JobOutcome.Failed, violationSummary, result.ExitCode, output: read.Output,
                         files: files, fromSummary: read.FromSummary, cause: FailureCauses.ReviewModified, reviewViolation: violation);
                 }
-                else if (verifyCommit || job.Draft.PushBranch && workspace.BaseCommit is not null)
+                else
                 {
-                    var push = job.Draft.PushBranch && workspace.BaseCommit is { } baseCommit
-                        ? await jobWorkspaces.PushBranchAsync(job.JobId, workspace.Path!, baseCommit, runToken)
-                        : new BranchPush(null, null, null);
-                    if (verifyCommit && push.Error is null)
-                        push = await jobWorkspaces.VerifyImplementationAsync(workspace, job.Draft.Repository,
-                            job.Draft.PushBranch ? push.Branch : target, IsWorkflow(job) ? read.Output : null, runToken,
-                            IsWorkflow(job) ? Workflows.IssueReview.MarkOf(job.Draft) : null);
-                    if (push.Error is { } pushError)
+                    IReadOnlyList<JobCheckResult>? checkResults = null;
+                    if (job.Draft.Checks is { Count: > 0 } checks)
                     {
-                        logger.LogWarning("Job {JobId}: {Error}", job.JobId, pushError);
-                        // A push can fail on the network; an implementation without a published commit won't get one by itself.
-                        if (pushError.StartsWith(JobWorkspaces.PushFailed, StringComparison.Ordinal)
-                            && !JobWorkspaces.NeedsSetup(pushError))
-                            Fail(job, nodeId, FailureCauses.Checkout, pushError, result.ExitCode, files: files, headCommit: push.HeadCommit);
-                        else
-                            Complete(job, nodeId, JobOutcome.Failed, pushError, result.ExitCode, push.Branch, push.HeadCommit, files: files,
-                                cause: FailureCauses.Checkout);
+                        var checkedOutcome = await StepChecks.RunAsync(checks, workspace.Path!, processes, redactor, time, runToken);
+                        checkResults = checkedOutcome.Results;
+                        if (checkedOutcome.Failed is { } bad)
+                        {
+                            var detail = string.IsNullOrWhiteSpace(bad.Output)
+                                ? $"Check \"{bad.Name}\" failed ({bad.Error})."
+                                : $"Check \"{bad.Name}\" failed ({bad.Error}):\n{bad.Output}";
+                            Fail(job, nodeId, FailureCauses.Check, detail, bad.ExitCode ?? result.ExitCode, output: read.Output,
+                                files: files, published: await Published(), checks: checkResults);
+                            return;
+                        }
                     }
-                    else Complete(job, nodeId, JobOutcome.Succeeded, summary, result.ExitCode, push.Branch, push.HeadCommit, read.Output,
-                        files: files, fromSummary: read.FromSummary);
+                    if (verifyCommit || job.Draft.PushBranch && workspace.BaseCommit is not null)
+                    {
+                        var push = job.Draft.PushBranch && workspace.BaseCommit is { } baseCommit
+                            ? await jobWorkspaces.PushBranchAsync(job.JobId, workspace.Path!, baseCommit, runToken)
+                            : new BranchPush(null, null, null);
+                        if (verifyCommit && push.Error is null)
+                            push = await jobWorkspaces.VerifyImplementationAsync(workspace, job.Draft.Repository,
+                                job.Draft.PushBranch ? push.Branch : target, IsWorkflow(job) ? read.Output : null, runToken,
+                                IsWorkflow(job) ? Workflows.IssueReview.MarkOf(job.Draft) : null);
+                        if (push.Error is { } pushError)
+                        {
+                            logger.LogWarning("Job {JobId}: {Error}", job.JobId, pushError);
+                            // A push can fail on the network; an implementation without a published commit won't get one by itself.
+                            if (pushError.StartsWith(JobWorkspaces.PushFailed, StringComparison.Ordinal)
+                                && !JobWorkspaces.NeedsSetup(pushError))
+                                Fail(job, nodeId, FailureCauses.Checkout, pushError, result.ExitCode, files: files, headCommit: push.HeadCommit, checks: checkResults);
+                            else
+                                Complete(job, nodeId, JobOutcome.Failed, pushError, result.ExitCode, push.Branch, push.HeadCommit, files: files,
+                                    cause: FailureCauses.Checkout, checks: checkResults);
+                        }
+                        else Complete(job, nodeId, JobOutcome.Succeeded, summary, result.ExitCode, push.Branch, push.HeadCommit, read.Output,
+                            files: files, fromSummary: read.FromSummary, checks: checkResults);
+                    }
+                    else Complete(job, nodeId, JobOutcome.Succeeded, summary, result.ExitCode, output: read.Output, files: files, fromSummary: read.FromSummary, checks: checkResults);
                 }
-                else Complete(job, nodeId, JobOutcome.Succeeded, summary, result.ExitCode, output: read.Output, files: files, fromSummary: read.FromSummary);
             }
         }
         catch (OperationCanceledException) when (StopEvent(job.JobId) is { } stop)
@@ -1074,13 +1093,14 @@ public sealed class JobWorker(
     /// </summary>
     private void Fail(JobState job, Guid nodeId, string cause, string? summary, int? exitCode = null, System.Text.Json.JsonElement? output = null,
         IReadOnlyList<OutputError>? outputErrors = null, PublishedArtifact[]? files = null, string? headCommit = null,
-        (string Base, string Head)? published = null, string? resolvedModel = null, string? agent = null)
+        (string Base, string Head)? published = null, string? resolvedModel = null, string? agent = null,
+        IReadOnlyList<JobCheckResult>? checks = null)
     {
         if (AttemptPolicy.NextAttempt(job, cause, time.GetUtcNow(), Random.Shared.NextDouble(), summary, resolvedModel, agent) is not { } next)
         {
             // A failed job with a branch says that its commit is on it all the same (L2-278).
             var reached = published?.Head ?? job.LastAttempt?.PublishedCommit;
-            Complete(job, nodeId, JobOutcome.Failed, summary, exitCode, reached is null ? null : job.Draft.Repository?.Ref ?? "HEAD", reached ?? headCommit, output: output, outputErrors: outputErrors, files: files, cause: cause);
+            Complete(job, nodeId, JobOutcome.Failed, summary, exitCode, reached is null ? null : job.Draft.Repository?.Ref ?? "HEAD", reached ?? headCommit, output: output, outputErrors: outputErrors, files: files, cause: cause, checks: checks);
             return;
         }
         if (!EndsHere(job, nodeId)) return;
@@ -1123,7 +1143,8 @@ public sealed class JobWorker(
 
     private void Complete(JobState job, Guid nodeId, JobOutcome outcome, string? summary, int? exitCode, string? branch = null, string? headCommit = null,
         System.Text.Json.JsonElement? output = null, IReadOnlyList<OutputError>? outputErrors = null, PublishedArtifact[]? files = null,
-        bool? fromSummary = null, string cause = FailureCauses.Unknown, ReviewViolation? reviewViolation = null)
+        bool? fromSummary = null, string cause = FailureCauses.Unknown, ReviewViolation? reviewViolation = null,
+        IReadOnlyList<JobCheckResult>? checks = null)
     {
         if (!EndsHere(job, nodeId)) return;
         var completed = new JobCompleted
@@ -1142,6 +1163,7 @@ public sealed class JobWorker(
             Cause = outcome == JobOutcome.Failed ? cause : null,
             Run = ActivityFor(job.JobId)?.Run,
             ReviewViolation = reviewViolation,
+            Checks = checks,
         };
         if (files is { Length: > 0 })
         {
@@ -1198,6 +1220,8 @@ public sealed class JobWorker(
             }
             if (last.Cause == FailureCauses.Stalled)
                 text.AppendLine($"It was stopped because it hung. {last.Summary}. Avoid what hung, or run it with a time limit.");
+            if (last.Cause == FailureCauses.Check && !string.IsNullOrWhiteSpace(last.Summary))
+                text.AppendLine($"A verification check failed:\n{last.Summary}\nFix the issue and finish again.");
         }
         if (job.LastAttempt?.PublishedCommit is { } done)
             text.AppendLine($"An earlier attempt already published commit {done} to the target branch, and your checkout includes it. Continue from there; don't repeat or revert it.");

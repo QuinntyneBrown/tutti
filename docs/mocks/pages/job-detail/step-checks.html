@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job detail · step checks — Tutti mocks</title>
+<meta name="mock:kind" content="page">
+<meta name="mock:screen" content="job-detail">
+<meta name="mock:state" content="step-checks">
+<meta name="mock:requirements" content="L2-339">
+<meta name="description" content="Job detail showing verification checks with status, duration and redacted output.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../../../design-system/tokens/tokens.css">
+<link rel="stylesheet" href="../../../design-system/assets/components.css">
+<link rel="stylesheet" href="../../assets/mock.css">
+</head>
+<body>
+<div class="page-layout">
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="page-layout__bar">
+  <a class="page-layout__back" href="../factory/default.html">Jobs</a>
+  <span class="page-layout__title">Cleanup slice</span>
+  <div class="page-layout__actions">
+    <button class="btn btn--icon" type="button" data-theme-toggle aria-label="Switch theme">☀</button>
+  </div>
+</header>
+<main id="main" class="page-layout__main" tabindex="-1"><div class="page-layout__content">
+  <section aria-label="Step checks">
+    <h2>Checks</h2>
+    <dl class="description-list">
+      <div class="fact"><dt>Unit tests</dt><dd>Failed · exit 1 · 12 s</dd></div>
+    </dl>
+    <pre><code>AssertionError: expected 1 to equal 0</code></pre>
+  </section>
+</div></main></div>
+<script src="../../assets/mock.js"></script>
+</body>
+</html>

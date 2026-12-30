@@ -117,6 +117,16 @@
           Review prompts, repositories, branch pushes, pauses and loops before running. Save as
           template to keep a copy.
         </p>
+        @if (importedCommands().length) {
+          <tutti-inline-message tone="warning" lead="Commands in this workflow.">
+            Review every command before saving or running:
+            <ul>
+              @for (item of importedCommands(); track $index) {
+                <li><strong>{{ item.step }} · {{ item.name }}</strong>: <code>{{ item.command }}</code></li>
+              }
+            </ul>
+          </tutti-inline-message>
+        }
       </div>
     }
     @if (!run() && (manualTitle() || nonJobOnly())) {
@@ -856,6 +866,44 @@
                 >
                 @if (c.reviewOnly) {
                   <p class="workflow__muted">Checks after the job ends; catches mistakes rather than limiting the agent.</p>
+                }
+                @if (c.repository?.url?.trim()) {
+                  <div class="workflow__checks">
+                    <strong>Checks ({{ c.checks?.length ?? 0 }}/5)</strong>
+                    @for (ck of c.checks ?? []; track $index; let i = $index) {
+                      <div class="workflow__check-row">
+                        <tutti-form-field label="Check name">
+                          <tutti-text-field
+                            [value]="ck.name"
+                            [readonly]="busy()"
+                            [maxlength]="100"
+                            (valueChange)="editCheck(c, i, { name: $event })"
+                          />
+                        </tutti-form-field>
+                        <tutti-form-field label="Command">
+                          <tutti-text-field
+                            mono
+                            [value]="ck.command"
+                            [readonly]="busy()"
+                            [maxlength]="2000"
+                            (valueChange)="editCheck(c, i, { command: $event })"
+                          />
+                        </tutti-form-field>
+                        <tutti-form-field label="Timeout (s)">
+                          <tutti-text-field
+                            mono
+                            [value]="'' + ck.timeoutSeconds"
+                            [readonly]="busy()"
+                            (valueChange)="editCheck(c, i, { timeoutSeconds: +$event || 300 })"
+                          />
+                        </tutti-form-field>
+                        <button tutti-button type="button" variant="ghost" size="sm" [disabled]="busy()" (click)="removeCheck(c, i)">Remove check</button>
+                      </div>
+                    }
+                    @if ((c.checks?.length ?? 0) < 5) {
+                      <button tutti-button type="button" size="sm" [disabled]="busy()" (click)="addCheck(c)">Add check</button>
+                    }
+                  </div>
                 }
               </div>
             </details>

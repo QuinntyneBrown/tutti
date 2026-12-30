@@ -23,6 +23,8 @@ public static class FailureCauses
     public const string ReportedBlocker = "reported-blocker";
     /// <summary>A review-only job modified files, created commits, or pushed to the target branch (L2-338).</summary>
     public const string ReviewModified = "review-modified";
+    /// <summary>An owner-configured step verification command failed or timed out (L2-339).</summary>
+    public const string Check = "check";
     public const string Cancelled = "cancelled";
     public const string Unknown = "unknown";
 

@@ -175,6 +175,7 @@ public sealed class WorkflowEvents(NodeDatabase database, WorkflowStore store, W
         FailureCauses.OutputRejected => "Its answer was not in the expected form.",
         FailureCauses.ReportedBlocker => "The agent reported that it could not finish.",
         FailureCauses.ReviewModified => "The review-only job modified the code.",
+        FailureCauses.Check => "A step verification check failed.",
         _ => "It failed.",
     };
 

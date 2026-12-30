@@ -89,6 +89,7 @@ import {
   checkLink,
   newCard,
   totalNestedCards,
+  type JobCheck,
   type WorkflowCard,
   type WorkflowCardType,
   type WorkflowParameter,
@@ -101,6 +102,7 @@ import {
   tidyDecision,
   withLinkedFiles,
   withReachableDecisions,
+  workflowCheckCommands,
 } from '../workflow';
 
 const url = '/api/workflows';
@@ -578,6 +580,29 @@ export class WorkflowPage {
   protected chooseModelTier(value: string): void {
     this.changed();
     this.modelTier.set(isModelTier(value) ? value : undefined);
+  }
+
+  protected readonly importedCommands = computed(() =>
+    this.imported
+      ? workflowCheckCommands({ title: this.title(), cards: this.cards() })
+      : [],
+  );
+
+  protected addCheck(card: WorkflowCard): void {
+    const checks = [...(card.checks ?? [])];
+    if (checks.length >= 5) return;
+    checks.push({ name: '', command: '', timeoutSeconds: 300 });
+    this.edit({ checks });
+  }
+
+  protected editCheck(card: WorkflowCard, index: number, patch: Partial<JobCheck>): void {
+    const checks = (card.checks ?? []).map((item, i) => (i === index ? { ...item, ...patch } : item));
+    this.edit({ checks });
+  }
+
+  protected removeCheck(card: WorkflowCard, index: number): void {
+    const checks = (card.checks ?? []).filter((_, i) => i !== index);
+    this.edit({ checks: checks.length ? checks : undefined });
   }
 
   protected chooseCardTier(value: string): void {
@@ -1147,6 +1172,15 @@ export class WorkflowPage {
             : undefined,
           pushBranch: !!repo?.url.trim() && !!card.pushBranch,
           ...(repo?.url.trim() && card.reviewOnly ? { reviewOnly: true } : { reviewOnly: undefined }),
+          ...(repo?.url.trim() && card.checks?.length
+            ? {
+                checks: card.checks.map((ck) => ({
+                  name: ck.name.trim(),
+                  command: ck.command,
+                  timeoutSeconds: Number(ck.timeoutSeconds) || 300,
+                })),
+              }
+            : { checks: undefined }),
         };
       }),
     };

@@ -42,6 +42,8 @@ export interface JobResult {
   outputErrors?: OutputError[] | null;
   /** Changes detected after a review-only job ended (L2-338). */
   reviewViolation?: { changedFiles: string[]; newCommits: string[]; pushedCommit?: string | null } | null;
+  /** Results of owner-configured step verification commands (L2-339). */
+  checks?: { name: string; passed: boolean; exitCode?: number | null; timedOut: boolean; durationMs: number; output: string; error?: string | null }[] | null;
 }
 
 /** A job's state (L2-016), as GET /api/jobs/{id} returns it. Null fields are left out. */

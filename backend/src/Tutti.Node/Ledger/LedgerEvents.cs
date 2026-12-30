@@ -162,7 +162,21 @@ public sealed record JobCompleted : LedgerEvent
     /// <summary>What a review-only job modified, committed or pushed (L2-338).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ReviewViolation? ReviewViolation { get; init; }
+
+    /// <summary>Results of owner-configured step verification commands (L2-339).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<JobCheckResult>? Checks { get; init; }
 }
+
+/// <summary>Result of one step verification command (L2-339).</summary>
+public sealed record JobCheckResult(
+    string Name,
+    bool Passed,
+    int? ExitCode,
+    bool TimedOut,
+    long DurationMs,
+    string Output,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Error = null);
 
 /// <summary>Changes detected after a review-only job ran (L2-338).</summary>
 public sealed record ReviewViolation(

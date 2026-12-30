@@ -40,7 +40,7 @@ public static class AttemptPolicy
 
         var again = cause switch
         {
-            FailureCauses.AgentError or FailureCauses.Checkout or FailureCauses.Interrupted or FailureCauses.Stalled => true,
+            FailureCauses.AgentError or FailureCauses.Checkout or FailureCauses.Interrupted or FailureCauses.Stalled or FailureCauses.Check => true,
             FailureCauses.OutputRejected => job.LastAttempt?.OutputRefused != true,
             _ => false,
         };

@@ -122,6 +122,27 @@ export interface WorkflowAccess {
   signIns?: string[];
   toolServers?: string[];
 }
+export interface JobCheck {
+  name: string;
+  command: string;
+  timeoutSeconds: number;
+}
+
+/** Collects every verification command in a workflow and its nested workflows (L2-339 AC7). */
+export function workflowCheckCommands(definition: WorkflowDefinition | null | undefined): { step: string; name: string; command: string }[] {
+  if (!definition) return [];
+  const items: { step: string; name: string; command: string }[] = [];
+  for (const card of definition.cards) {
+    if (card.kind === 'workflow' && card.workflow) {
+      items.push(...workflowCheckCommands(card.workflow));
+    } else if (card.checks?.length) {
+      const step = card.title?.trim() || `Job ${card.id}`;
+      for (const c of card.checks) items.push({ step, name: c.name, command: c.command });
+    }
+  }
+  return items;
+}
+
 export interface WorkflowCard {
   access?: WorkflowAccess;
   decision?: WorkflowDecision;
@@ -148,6 +169,8 @@ export interface WorkflowCard {
   pushBranch?: boolean;
   /** Fail with review-modified if the agent edits, commits or pushes code (L2-338). */
   reviewOnly?: boolean;
+  /** Owner-configured verification commands run after the agent ends (L2-339). */
+  checks?: JobCheck[];
 }
 export type WorkflowCardType = 'job' | 'loop' | 'pause' | 'workflow';
 export function cardType(card: WorkflowCard): WorkflowCardType {

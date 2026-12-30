@@ -1,0 +1,36 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — Step command checks (L2-339)
+
+participant "Owner Workflow" as O
+participant "WorkflowDefinition" as D
+participant "JobWorker" as W
+participant "StepChecks" as C
+participant "Redactor" as R
+participant "Git" as G
+participant "Ledger" as L
+
+O -> D : up to 5 checks (name, command, timeout)
+note right: parameter substitution\nstrictly skips commands
+W -> W : agent exits 0, output/schema/review valid
+W -> C : RunAsync(workspace, checks)
+loop each check in order
+  C -> C : run shell command with timeout
+  C -> R : redact & bound output tail
+  alt exit 0
+    C --> W : passed
+  else non-zero, timeout, or start error
+    C --> W : failed (stop remaining checks)
+    W -> L : Fail(cause: check, checkResults)
+    note right: retries continue in same checkout\nwith failed check name + output tail
+  end
+end
+opt all checks passed
+  W -> G : PushBranchAsync / VerifyImplementationAsync
+  W -> L : JobCompleted(Succeeded, checkResults)
+end
+@enduml

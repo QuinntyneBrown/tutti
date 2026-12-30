@@ -239,6 +239,16 @@
                       <div tutti-fact term="Pushed commit" mono>{{ rv.pushedCommit }}</div>
                     }
                   }
+                  @if (r.checks?.length) {
+                    @for (check of r.checks; track $index) {
+                      <div tutti-fact [term]="'Check · ' + check.name">
+                        <span>{{ check.passed ? 'Passed' : check.timedOut ? 'Timed out' : 'Failed' }} · {{ (check.durationMs / 1000).toFixed(1) }} s@if (check.exitCode != null) { · exit {{ check.exitCode }}}</span>
+                        @if (check.output) {
+                          <pre class="job-detail__mono">{{ check.output }}</pre>
+                        }
+                      </div>
+                    }
+                  }
                   @if (r.branch) {
                     <div tutti-fact term="Branch" mono branch>{{ r.branch }}</div>
                   }
