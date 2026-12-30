@@ -6,4 +6,8 @@ class ReportFailure
 WorkflowReports --> ReportCard
 ReportCard *-- "1..*" ReportMachine
 ReportCard *-- "*" ReportFailure
+WorkflowService --> WorkflowRestarts
+WorkflowRestarts --> RestartState
+ReportCard --> ReportControls
+ReportControls --> RestartState
 @enduml

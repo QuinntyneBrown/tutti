@@ -41,6 +41,8 @@ public static class TabletRoutes
         "GET /api/workflows/{id}/limits",
         "GET /api/workflows/{id}/resume",
         "POST /api/workflows/{id}/resume",
+        "POST /api/workflows/{id}/restart",
+        "POST /api/workflows/{id}/restart/{id}/cancel",
         "POST /api/workflows/{id}/dismiss",
         "POST /api/workflows/{id}/retry-email",
         "GET /api/workflows/{id}/artifacts/{id}/{id}",

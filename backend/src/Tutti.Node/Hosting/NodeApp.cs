@@ -95,6 +95,7 @@ public static class NodeApp
         builder.Services.AddSingleton<Workflows.WorkflowChaining>();
         builder.Services.AddSingleton<Workflows.WorkflowService>();
         builder.Services.AddSingleton<Workflows.WorkflowReports>();
+        builder.Services.AddSingleton<Workflows.WorkflowRestarts>();
         builder.Services.AddHostedService<Workflows.ReportReferences>();
         builder.Services.AddSingleton<Workflows.WorkflowEmailSettings>();
         builder.Services.AddSingleton<Workflows.WorkflowNotifications>();

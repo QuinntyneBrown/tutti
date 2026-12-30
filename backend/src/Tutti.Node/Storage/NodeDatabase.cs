@@ -477,6 +477,15 @@ public sealed class NodeDatabase(IAppDataPaths paths) : IDisposable
             retry INTEGER NOT NULL DEFAULT 0
         );
         """,
+        """
+        CREATE TABLE workflow_restarts (
+            request_id TEXT PRIMARY KEY,
+            run_id TEXT NOT NULL REFERENCES workflow_runs(id) ON DELETE CASCADE,
+            state TEXT NOT NULL, message TEXT, baseline TEXT, job_id TEXT, replacement TEXT
+        );
+        CREATE INDEX restart_history ON workflow_restarts(run_id);
+        CREATE INDEX restart_state ON workflow_restarts(state);
+        """,
     ];
 
     public SqliteConnection Open()

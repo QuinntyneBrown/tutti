@@ -321,4 +321,20 @@ public class PairTabletTests
         try { await stream.Content.ReadAsStringAsync(limit.Token); }
         catch (Exception e) when (e is IOException or HttpRequestException || e is OperationCanceledException && !limit.IsCancellationRequested) { }
     }
+
+    // L2-336. A paired device can request and abandon a repair on its own coordinator.
+    [Fact]
+    public async Task Tablet_can_start_and_cancel_a_report_restart()
+    {
+        await using var node = new TestNode().JoinFactory(new(Guid.NewGuid(), "Studio", RandomNumberGenerator.GetBytes(32)));
+        var owner = await OwnerAsync(node);
+        var tablet = await OpenAsync(node, await PairedAsync(node, owner));
+        var run = node.Services.GetRequiredService<Tutti.Node.Workflows.WorkflowService>().Start(new(Guid.NewGuid(),
+            new("Build", [new(1, 0, 0, "Test", "Private prompt", [])])));
+        var requestId = Guid.NewGuid();
+        var path = $"/api/workflows/{run.Id}/restart";
+        var start = await tablet.PostAsJsonAsync(path, new { requestId, message = "Check inputs" });
+        Assert.Equal(HttpStatusCode.Accepted, start.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await tablet.PostAsync($"{path}/{requestId}/cancel", null)).StatusCode);
+    }
 }

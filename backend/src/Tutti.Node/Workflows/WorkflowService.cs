@@ -12,8 +12,8 @@ namespace Tutti.Node.Workflows;
 public sealed record WorkflowOrigin(Func<WorkflowRun?> Known, Action<Microsoft.Data.Sqlite.SqliteConnection, Microsoft.Data.Sqlite.SqliteTransaction, Guid> Save);
 
 /// <summary>Coordinates owner actions and scheduled runs on this node (L2-090, L2-092, L2-093).</summary>
-public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules schedules, WorkflowNotifications notifications, LocalLedger ledger,
-    WorkflowTemplates templates, WorkflowTasks tasks, PauseDecisions decisions, WorkSchedules work, LedgerStore jobsStore, WorkflowBudgets budgets, Interventions interventions, WorkflowChaining chaining, CurrentFactory factory, TimeProvider time, WorkflowReports reports, ILogger<WorkflowService> logger)
+public sealed partial class WorkflowService(WorkflowStore store, WorkflowSchedules schedules, WorkflowNotifications notifications, LocalLedger ledger,
+    WorkflowTemplates templates, WorkflowTasks tasks, PauseDecisions decisions, WorkSchedules work, LedgerStore jobsStore, WorkflowBudgets budgets, Interventions interventions, WorkflowChaining chaining, CurrentFactory factory, TimeProvider time, WorkflowReports reports, WorkflowRestarts restarts, ILogger<WorkflowService> logger)
 {
     private readonly Lock _gate = new();
     private readonly SemaphoreSlim _wake = new(0, 1);
@@ -33,13 +33,16 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
     internal Task WaitAsync(CancellationToken ct) => _wake.WaitAsync(ct);
 
     /// <param name="origin">Set when a client program starts the run (L2-285), not the owner.</param>
-    public WorkflowRun Start(WorkflowRequest request, WorkflowOrigin? origin = null)
+    public WorkflowRun Start(WorkflowRequest request, WorkflowOrigin? origin = null) => StartCore(request, origin, null);
+
+    // A replay already has the resolved inputs and the original saved definition.
+    private WorkflowRun StartCore(WorkflowRequest request, WorkflowOrigin? origin, WorkflowRun? replay)
     {
         if (request.Id == Guid.Empty || request.Definition is null)
             throw new WorkflowException("A run ID and a workflow are required.");
         var plan = request.Definition.Plan();
-        var definition = WorkflowParameters.Resolve(request.Definition, request.Values);
-        var source = ReferenceEquals(definition, request.Definition) ? null : request.Definition;
+        var definition = replay?.Definition ?? WorkflowParameters.Resolve(request.Definition, request.Values);
+        var source = replay != null ? replay.Source : ReferenceEquals(definition, request.Definition) ? null : request.Definition;
         if (source is not null) plan = definition.Plan();
         lock (_gate)
         {
@@ -58,7 +61,8 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
             }
             chaining.ValidateWorkflowWaits(request, definition);
             // L2-289 AC3: only a saved workflow can use a sign-in, and its jobs say which one that is.
-            definition = WorkflowSignIns.Mark(definition, WorkflowSignIns.Asks(request.Definition) ? templates.Find(request.Definition) : null);
+            if (replay == null)
+                definition = WorkflowSignIns.Mark(definition, WorkflowSignIns.Asks(request.Definition) ? templates.Find(request.Definition) : null);
             plan = definition.Plan();
             // L2-269 AC2: starting a failed workflow again is the owner's work on the earlier run.
             if (origin is null && interventions.FailedRunOf(definition) is { } failed && store.Get(failed)?.Status is "Failed" or "Cancelled")
@@ -214,6 +218,8 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
         {
             var member = factory.Membership ?? throw new WorkflowException("Join a factory first.", conflict: true);
             if (store.Get(id) is not { } run) return null;
+            if (restarts.Latest(budgets.Outermost(id)!.Id) is { Pending: true })
+                throw new WorkflowException("Cancel the pending restart before resuming a step.", conflict: true);
             var recovery = new WorkflowRecovery(store, jobsStore);
             var steps = recovery.Plan(run).Steps;
             var chosen = new Dictionary<Guid, string?>();
@@ -351,6 +357,7 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
         {
             if (factory.Membership is not { } member) return;
             if (Interlocked.Exchange(ref _wakePending, 0) != 0) _watchProgress = _progressDirty = true;
+            ProcessRestarts(member);
             CheckBudgets();
             tasks.Process(member);
             // Recheck on the first tick after restart, after local workflow decisions, and whenever jobs change.

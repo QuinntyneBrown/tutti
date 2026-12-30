@@ -6,7 +6,7 @@ for (const entry of ['/jobs', '/tablet']) {
   test('open active reports from ' + entry, async ({ page }) => {
     await stubApi(page);
     await page.setViewportSize({ width: entry === '/jobs' ? 1280 : 768, height: 900 });
-    await page.route('**/api/workflows/report-cards', (route) =>
+    await page.route('**/api/workflows/report-cards?controls=true', (route) =>
       route.fulfill({
         json: [
           {
@@ -59,7 +59,7 @@ for (const entry of ['/jobs', '/tablet']) {
 test('retry an unavailable report list and show the empty state', async ({ page }) => {
   await stubApi(page);
   let ready = false;
-  await page.route('**/api/workflows/report-cards', (route) =>
+  await page.route('**/api/workflows/report-cards?controls=true', (route) =>
     route.fulfill(ready ? { json: [] } : { status: 503 }),
   );
   await page.goto('/workflows');

@@ -43,7 +43,12 @@ public static class WorkflowEndpoints
             work.Stop(id) ? Results.NoContent() : Results.NotFound());
 
         var routes = owner.MapGroup("/workflows");
-        routes.MapGet("/report-cards", (WorkflowReports reports) => Results.Ok(reports.List()));
+        routes.MapGet("/report-cards", (WorkflowReports reports, bool? controls) => Results.Ok(reports.List(controls == true)));
+        routes.MapPost("/{id:guid}/restart", (HttpContext context, Guid id, WorkflowService service) =>
+            Read<RestartRequest>(context, request => service.Restart(id, request) is { } state
+                ? Results.Accepted(value: state.View) : Results.NotFound()));
+        routes.MapPost("/{id:guid}/restart/{requestId:guid}/cancel", (Guid id, Guid requestId, WorkflowService service) =>
+            service.CancelRestart(id, requestId) ? Results.NoContent() : Results.NotFound());
         routes.MapRunArtifacts();
         routes.MapWorkflowFiles();
         routes.MapWorkflowEmail();

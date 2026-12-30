@@ -56,6 +56,15 @@ public sealed partial class IssueStore(IAppDataPaths paths, IConfiguration confi
             .Where(name => ReportName().IsMatch(name)).OrderDescending().ToArray()
         : [];
 
+    // A report can observe the committed failure before JobChanged has finished.
+    // Create serializes writers and reuses the filename for the same failed job.
+    internal int? LocalFailureNumber(JobState job)
+    {
+        if (Number(job.JobId) is int number) return number;
+        FileFailure(job);
+        return Number(job.JobId);
+    }
+
     internal int? Number(Guid job)
     {
         var suffix = $"-job-{job:N}.md";

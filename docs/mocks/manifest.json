@@ -26,10 +26,18 @@
         "empty",
         "error",
         "stale",
-        "failed"
+        "failed",
+        "restart",
+        "stopping",
+        "repairing",
+        "waiting",
+        "blocked",
+        "restarted",
+        "cancelled"
       ],
       "requirements": [
-        "L2-335"
+        "L2-335",
+        "L2-336"
       ],
       "opens_from": [
         "factory",

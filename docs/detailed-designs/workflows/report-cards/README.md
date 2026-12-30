@@ -12,12 +12,21 @@ Count each distinct job once, including generated tasks and children. Separate s
 
 The worker already files a numbered issue. Exchange only a job identifier and issue number over the factory mesh. Check both endpoints against the failed job. Missing replies leave the reference unconfirmed. Never copy logs or issue content into reports. Allow paired tablets to read the same snapshots without granting issue store access.
 
+### Job controls and workflow restart
+
+[Restart](../../../mocks/pages/report-cards/restart.html) opens a confirmation form. Live job rows use existing cancellation and scoped resume operations. Keep these controls out of the JSON download. Accept a restart only for a root run on the starting node, via the owner group and paired tablet allowlist. Identify each request with a unique key. Keep pending restarts visible even when a run ages out of the ten recent cards.
+
+Persist the request before stopping the run. Drain all running jobs before submitting the optional local-only prerequisite. Commit its ID and the waiting state with the ledger event. A whole-word Tutti match or explicit checkbox requires a verified publication on Tutti main and a running version strictly greater than the captured baseline. A local job cannot become a dependency in a replicated draft, so the coordinator withholds the entire graph until success. Cancellation closes the gate permanently for that request. A failure allows a new request.
+
+Use the original resolved definition and source. Commit the new run ID and released state in the same transaction. Serialize restart, cancellation and scheduler decisions with workflow operations. Never include owner messages in report metadata.
+
 ## Requirements
 
 | Requirement | Parent | Behaviour |
 |---|---|---|
 | [L2-335](../../../specs/L2.md#l2-335-workflow-report-cards) | L1-026 | Workflow report cards |
 | [L2-334](../../../specs/L2.md#l2-334-job-failure-issues) | L1-017 | Job failure issues |
+| [L2-336](../../../specs/L2.md#l2-336-report-card-restarts) | L1-026 | Report card restarts |
 
 ## Diagrams
 
@@ -62,3 +71,15 @@ The coordinator accepts a reference only from the worker.
 Readers keep the last snapshot when a refresh fails.
 
 ![read](read.png) · [Source](read.puml)
+
+### Restart
+
+The scheduler uses the durable state after every process restart.
+
+![Restart](restart.png) · [Source](restart.puml)
+
+### Job actions
+
+Cancel active jobs and resume eligible replacements through existing owner actions.
+
+![Controls](controls.png) · [Source](controls.puml)

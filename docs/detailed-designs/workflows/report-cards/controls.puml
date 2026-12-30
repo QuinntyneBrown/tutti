@@ -1,0 +1,13 @@
+@startuml
+Page -> WorkflowReports: Read reports and live controls
+alt Active job
+Page -> JobEndpoints: Cancel job
+JobEndpoints -> Ledger: Request cancellation
+else Eligible stopped job
+Page -> WorkflowService: Resume selected job
+WorkflowService -> Ledger: Recreate affected work
+else Cancel restart
+Page -> WorkflowService: Cancel matching request
+WorkflowService -> Ledger: Close gate and cancel prerequisite
+end
+@enduml

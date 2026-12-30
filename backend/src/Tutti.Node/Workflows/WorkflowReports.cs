@@ -13,12 +13,16 @@ internal sealed record ReportMachine(Guid Id, string Name, string? Version, stri
 internal sealed record ReportFailure(Guid JobId, string Title, string Machine, string Cause, int? Issue);
 internal sealed record ReportCard(Guid RunId, Guid ArtifactId, string Title, DateTimeOffset Updated, bool Active,
     string Status, string Grade, string Summary, int Completed, int Remaining, int Unassigned, int Cancelled,
-    ReportMachine[] Machines, ReportFailure[] Failures);
+    ReportMachine[] Machines, ReportFailure[] Failures)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ReportControls? Controls { get; init; }
+}
 
 // L2-335. Only the coordinator stores workflow_runs. Registration is atomic with creation of the root.
 public sealed class WorkflowReports(NodeDatabase database, WorkflowStore runs, LedgerStore ledger, LocalLedger local,
     ArtifactLibrary library, FactoryDiagnostics diagnostics, IssueStore issues, Redactor redactor,
-    TimeProvider clock, ILogger<WorkflowReports> logger)
+    WorkflowRestarts restarts, TimeProvider clock, ILogger<WorkflowReports> logger)
 {
     private readonly Lock gate = new();
     private bool initialized;
@@ -63,18 +67,23 @@ public sealed class WorkflowReports(NodeDatabase database, WorkflowStore runs, L
         }
     }
 
-    internal List<ReportCard> List()
+    internal List<ReportCard> List(bool controls = false)
     {
         Tick();
         using var db = database.Open();
         using var cmd = db.CreateCommand();
         cmd.CommandText = """
-            SELECT snapshot FROM workflow_reports WHERE snapshot IS NOT NULL
-            ORDER BY active DESC, updated DESC LIMIT (SELECT count(*)+10 FROM workflow_reports WHERE active=1)
+            SELECT snapshot FROM workflow_reports WHERE snapshot IS NOT NULL AND (
+                active=1 OR run_id IN (SELECT run_id FROM workflow_restarts WHERE state IN ('Stopping','Repairing','Waiting'))
+                OR run_id IN (SELECT run_id FROM workflow_reports WHERE active=0 ORDER BY updated DESC LIMIT 10))
+            ORDER BY active DESC, updated DESC
             """;
-        using var reader = cmd.ExecuteReader();
         var cards = new List<ReportCard>();
-        while (reader.Read()) cards.Add(JsonSerializer.Deserialize<ReportCard>(reader.GetString(0), JsonSerializerOptions.Web)!);
+        using (var reader = cmd.ExecuteReader())
+            while (reader.Read()) cards.Add(JsonSerializer.Deserialize<ReportCard>(reader.GetString(0), JsonSerializerOptions.Web)!);
+        if (controls)
+            for (var i = 0; i < cards.Count; i++)
+                cards[i] = cards[i] with { Controls = restarts.Controls(cards[i].RunId) };
         return cards;
     }
 
@@ -161,7 +170,7 @@ public sealed class WorkflowReports(NodeDatabase database, WorkflowStore runs, L
                 Remaining = machine.Remaining + (left ? 1 : 0)
             };
             if (job.Status != JobStatus.Failed) continue;
-            int? number = worker == local.NodeId ? issues.Number(job.JobId) :
+            int? number = worker == local.NodeId ? issues.LocalFailureNumber(job) :
                 job.Draft.LocalOnly ? null : Reference(run.Id, job.JobId, worker);
             Failure(job, machine.Name, number);
         }

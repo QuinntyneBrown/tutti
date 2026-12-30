@@ -82,6 +82,152 @@
               }
             </p>
           }
+          @if (card.controls; as controls) {
+            <section class="report-card__controls" aria-label="Workflow controls">
+              @if (controls.jobs.length) {
+                <h4>Jobs</h4>
+                @for (job of controls.jobs; track job.id) {
+                  <div class="report-card__job">
+                    <a [routerLink]="[tablet ? '/tablet/jobs' : '/jobs', job.id]"
+                      >{{ job.title || job.id }} · {{ job.status }}</a
+                    >
+                    @if (job.canCancel) {
+                      <button
+                        tutti-button
+                        [disabled]="busy()"
+                        (click)="send(card, '/api/jobs/' + job.id + '/cancel')"
+                      >
+                        Cancel job
+                      </button>
+                    }
+                    @if (job.canRestart) {
+                      <button
+                        tutti-button
+                        [disabled]="busy()"
+                        (click)="send(card, base(card) + '/resume', { steps: [{ jobId: job.id }] })"
+                      >
+                        Restart job
+                      </button>
+                    }
+                  </div>
+                }
+              }
+              @if (controls.restart; as restart) {
+                <div role="status">
+                  @switch (restart.state) {
+                    @case ('Stopping') {
+                      <p>Stopping original work…</p>
+                    }
+                    @case ('Repairing') {
+                      <p>Waiting for the prerequisite job to finish.</p>
+                    }
+                    @case ('Waiting') {
+                      <p>
+                        Waiting for Tutti newer than {{ restart.baseline }} on the starting
+                        computer.
+                      </p>
+                    }
+                    @case ('Failed') {
+                      <p>
+                        Restart failed. Check the prerequisite and dependencies before trying again.
+                      </p>
+                    }
+                    @case ('Cancelled') {
+                      <p>Restart cancelled.</p>
+                    }
+                    @case ('Restarted') {
+                      <a
+                        tutti-button
+                        [routerLink]="[
+                          tablet ? '/tablet/workflows' : '/workflows',
+                          restart.replacement,
+                        ]"
+                        >Open restarted run</a
+                      >
+                    }
+                  }
+                </div>
+                <div class="report-card__actions">
+                  @if (restart.jobId) {
+                    <a
+                      tutti-button
+                      [routerLink]="[tablet ? '/tablet/jobs' : '/jobs', restart.jobId]"
+                      >Open prerequisite</a
+                    >
+                  }
+                  @if (pending(card)) {
+                    <button
+                      tutti-button
+                      [disabled]="busy()"
+                      (click)="send(card, base(card) + '/restart/' + restart.requestId + '/cancel')"
+                    >
+                      Cancel restart
+                    </button>
+                  }
+                </div>
+              }
+              @if (!pending(card) && controls.restart?.state !== 'Restarted') {
+                @if (editing() === card.runId) {
+                  <h4>Restart workflow</h4>
+                  <p>
+                    Stops the current run and starts again from the beginning. Leave the message
+                    blank to restart directly.
+                  </p>
+                  <label
+                    >Message for the starting computer (optional)
+                    <textarea
+                      #input
+                      class="report-card__message"
+                      rows="4"
+                      maxlength="8000"
+                      [disabled]="busy()"
+                      [value]="message()"
+                      (input)="message.set(input.value)"
+                    ></textarea>
+                  </label>
+                  <label class="report-card__option">
+                    <input
+                      type="checkbox"
+                      #check
+                      [checked]="tutti()"
+                      [disabled]="busy() || mentionsTutti()"
+                      (change)="selected.set(check.checked)"
+                    />
+                    Fix Tutti and wait for a newer version
+                  </label>
+                  <p>The message must succeed first. Mentioning Tutti requires an update.</p>
+                  @if (tutti()) {
+                    <p>
+                      The agent will work in QuinntyneBrown/tutti and publish tested changes to
+                      main.
+                    </p>
+                  }
+                  <div class="report-card__actions">
+                    <button
+                      tutti-button
+                      variant="primary"
+                      [disabled]="busy() || (tutti() && !message().trim())"
+                      (click)="confirm(card)"
+                    >
+                      Confirm restart
+                    </button>
+                    <button tutti-button [disabled]="busy()" (click)="editing.set(null)">
+                      Back
+                    </button>
+                  </div>
+                } @else {
+                  <button tutti-button [disabled]="busy() || !!editing()" (click)="open(card)">
+                    Restart
+                  </button>
+                }
+              }
+              @if (problem() === card.runId) {
+                <p role="alert">
+                  Could not complete the request. Check the current status and try again.
+                </p>
+              }
+            </section>
+          }
           <div class="report-card__actions">
             <a tutti-button [routerLink]="[tablet ? '/tablet/workflows' : '/workflows', card.runId]"
               >Open run</a

@@ -1,0 +1,17 @@
+@startuml
+Owner -> WorkflowService: Confirm restart with request ID
+WorkflowService -> WorkflowRestarts: Persist stopping
+WorkflowService -> WorkflowService: Stop and drain run
+opt Message
+WorkflowService -> Ledger: Create local prerequisite and record ID
+Ledger --> WorkflowService: Terminal outcome
+break Failed or cancelled
+WorkflowService -> WorkflowRestarts: Close without launching
+end
+opt Tutti change
+WorkflowService -> WorkflowRestarts: Wait through deployment
+WorkflowService -> HealthReport: Compare running version with baseline
+end
+end
+WorkflowService -> WorkflowStore: Dispatch original graph and record replacement atomically
+@enduml
