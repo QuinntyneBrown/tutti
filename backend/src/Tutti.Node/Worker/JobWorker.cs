@@ -354,7 +354,11 @@ public sealed class JobWorker(
     /// <summary>Writes <c>JobClaimed</c> and starts the run if the ledger then names this node.</summary>
     private bool Claim(JobState job, CancellationToken stoppingToken)
     {
-        var claimed = ledger.Record(new JobClaimed { JobId = job.JobId, Node = ledger.NodeId });
+        var claimed = ledger.Record(new JobClaimed
+        {
+            JobId = job.JobId, Node = ledger.NodeId,
+            RetryTimestamp = job.PreviousRun is null ? 0 : job.RetryTimestamp,
+        });
         if (store.GetJob(claimed.JobId) is not { Status: JobStatus.Running } running || running.Node != ledger.NodeId) return false;
         logger.LogInformation("Job {JobId}: claimed by this node (attempt {Attempt})", running.JobId, running.AttemptCount + 1);
         lock (_gate)
@@ -393,7 +397,8 @@ public sealed class JobWorker(
                 var current = settings.Current;
                 if (job is null || Held || !current.Accepting || !agents.AnyInstalled ||
                     RunningCount >= current.Slots || !Eligible(job, current, capabilities.All)) return false;
-                if (job.Status == JobStatus.Queued && !job.WaitsUntil(time.GetUtcNow()) && Winner(job, intent) == ledger.NodeId)
+                if (job.Status == JobStatus.Queued && !job.OnHold && intent.Timestamp > job.UpdatedTimestamp
+                    && !job.WaitsUntil(time.GetUtcNow()) && Winner(job, intent) == ledger.NodeId)
                     return Claim(job, stoppingToken);
                 if (job.Status is JobStatus.Queued or JobStatus.Running) metrics.ClaimConflict();
                 return false;

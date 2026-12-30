@@ -13,6 +13,39 @@ namespace Tutti.Acceptance;
 
 public sealed class AutomaticRetryTests
 {
+    // L2-270 AC9. A peer can receive a claim before the requeue it must respect.
+    [Fact]
+    public void Replaying_a_premature_claim_preserves_the_retry_deadline()
+    {
+        var id = Guid.NewGuid();
+        var a = Guid.NewGuid();
+        var b = Guid.NewGuid();
+        long At(int seconds) => HybridTimestamp.Pack(1_800_000_000_000L + seconds * 1000L, 0);
+        var created = new JobCreated { JobId = id, Origin = a, Sequence = 1, Timestamp = At(0), Draft = new JobDraft() };
+        var first = new JobClaimed { JobId = id, Origin = a, Node = a, Sequence = 2, Timestamp = At(1) };
+        var retry = new JobRequeued { JobId = id, Origin = a, Node = a, Sequence = 3, Timestamp = At(5),
+            NotBefore = HybridTimestamp.ToDateTime(At(125)), Reason = "checkout" };
+        var early = new JobClaimed { JobId = id, Origin = b, Node = b, Sequence = 1, Timestamp = At(14) };
+        var due = early with { Sequence = 2, Timestamp = At(125) };
+        foreach (var events in new LedgerEvent[][] { [created, first, retry, early], [early, retry, created, first] })
+        {
+            var waiting = JobReducer.Reduce(events)!;
+            Assert.Equal(JobStatus.Queued, waiting.Status);
+            Assert.Equal(retry.NotBefore, waiting.NotBefore);
+            Assert.Equal(1, waiting.AttemptCount);
+            Assert.Null(waiting.Node);
+            Assert.Equal(JobStatus.Queued, JobReducer.Apply(waiting, due with { RetryTimestamp = 0 })!.Status);
+            Assert.Equal(JobStatus.Queued, JobReducer.Apply(waiting with { OnHold = true }, due)!.Status);
+            var current = due with { RetryTimestamp = retry.Timestamp };
+            var started = JobReducer.Reduce([.. events, current, current])!;
+            Assert.Equal(JobStatus.Running, started.Status);
+            Assert.Equal(b, started.Node);
+            Assert.Equal(1, started.AttemptCount);
+            Assert.Equal(JobStatus.Cancelled, JobReducer.Reduce([.. events,
+                new JobCancelRequested { JobId = id, Origin = a, Sequence = 4, Timestamp = At(15) }, due])!.Status);
+        }
+    }
+
     private static async Task<JobState> Waiting(WorkingNode node, Guid run, int attempts)
     {
         JobState? job = null;

@@ -22,4 +22,5 @@ s -> db : INSERT OR IGNORE
 s -> r : Reduce(Created, Claimed, Completed, Requeued)
 r --> s : Succeeded (unchanged)
 s -> db : state unchanged, no JobChanged
+note over p : Reject early and stale retry claims during replay
 @enduml

@@ -85,6 +85,7 @@ public sealed record JobState
 
     /// <summary>The run before the job's last return to the queue: that computer may still have its checkout (L2-274).</summary>
     public PreviousRun? PreviousRun { get; init; }
+    public long? RetryTimestamp { get; init; }
 
     /// <summary>What the agent of the current or last run reports: its session, activity and usage (L2-272).</summary>
     public Agents.AgentRun? Run { get; init; }
@@ -298,7 +299,9 @@ public static class JobReducer
                 WorkflowResults = met.Workflows,
                 Status = state.Draft.DependsOn.Count == 0 ? JobStatus.Queued : JobStatus.Blocked,
             },
-            JobClaimed c when state.Status == JobStatus.Queued =>
+            JobClaimed c when state.Status == JobStatus.Queued && !state.OnHold
+                && (c.RetryTimestamp is null || c.RetryTimestamp == (state.RetryTimestamp ?? 0))
+                && (state.NotBefore is not { } due || at.ToUnixTimeMilliseconds() >= due.ToUnixTimeMilliseconds()) =>
                 state with { Status = JobStatus.Running, Node = c.Node, StartedAt = null, LastHeartbeatAt = at, NotBefore = null, OnHold = false, Run = null },
             JobStarted s when IsRunOf(state, s.Node) => state with { StartedAt = at, LastHeartbeatAt = at },
             JobHeartbeat h when IsRunOf(state, h.Node) => state with { LastHeartbeatAt = at, SleptMs = state.SleptMs + h.SleptMs, Run = h.Run ?? state.Run },
@@ -329,6 +332,7 @@ public static class JobReducer
                 AttemptCount = r.ConsumesAttempt ? state.AttemptCount + 1 : state.AttemptCount,
                 Reason = r.Reason,
                 NotBefore = r.NotBefore,
+                RetryTimestamp = r.Timestamp,
                 LastAttempt = r.Attempt ?? state.LastAttempt,
                 PreviousRun = new(r.Node, r.Reason ?? "requeued"),
                 Run = r.Run ?? state.Run,

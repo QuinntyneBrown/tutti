@@ -84,3 +84,7 @@ The sequence number is taken and the event committed in one transaction, before 
 A requeue that sorts after the completion is stored for audit but leaves the job terminal (L2-016 AC2).
 
 ![Apply a late event to a terminal job — Ledger events and deterministic job state](diagrams/sequence-late-event.png)
+
+## Retry claims (405)
+
+New claims carry the last effective requeue’s logical timestamp, or zero for a first attempt. Keep it apart from UpdatedTimestamp because a repeated key or hold can also change that field. During replay compare the claim with the current retry and enforce hold and NotBefore using ledger time at millisecond precision. A legacy claim lacks the stamp and still obeys the deadline. Ignore obsolete claims without changing attempt counts. Recheck the intent after the claim window. When replay revokes local ownership the existing worker supersession path stops the run before that worker can take another attempt.

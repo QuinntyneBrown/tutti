@@ -98,6 +98,8 @@ public sealed record JobClaimIntent : LedgerEvent
 /// <summary>The node won the claim and owns the run.</summary>
 public sealed record JobClaimed : LedgerEvent
 {
+    /// <summary>Zero on first claim, otherwise the requeue HLC. Absent on legacy senders.</summary>
+    public long? RetryTimestamp { get; init; }
     public Guid Node { get; init; }
 }
 
