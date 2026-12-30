@@ -1,0 +1,13 @@
+@startuml
+box Caller
+participant GanttPage
+end box
+box Factory
+participant GapSummary
+participant QueueForecast
+end box
+GanttPage -> GapSummary: Find idle capacity
+GapSummary -> QueueForecast: Read slot intervals
+QueueForecast --> GapSummary: Observations
+GapSummary --> GanttPage: Idle capacity and coverage
+@enduml

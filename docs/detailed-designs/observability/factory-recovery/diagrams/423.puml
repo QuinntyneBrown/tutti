@@ -1,0 +1,13 @@
+@startuml
+box Caller
+participant Owner
+end box
+box Factory
+participant PresenceService
+participant PeerTable
+end box
+Owner -> PresenceService: Check direct paths
+PresenceService -> PeerTable: Read known endpoints
+PeerTable --> PresenceService: Observations
+PresenceService --> Owner: Direct reachability checks and coverage
+@enduml

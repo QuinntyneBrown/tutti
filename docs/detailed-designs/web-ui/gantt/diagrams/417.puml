@@ -1,0 +1,13 @@
+@startuml
+box Caller
+participant Planner
+end box
+box Factory
+participant DurationEstimator
+participant Ledger
+end box
+Planner -> DurationEstimator: Estimate remaining
+DurationEstimator -> Ledger: Group successful attempts
+Ledger --> DurationEstimator: Observations
+DurationEstimator --> Planner: Duration estimates and coverage
+@enduml

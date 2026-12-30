@@ -48,6 +48,8 @@ The integrator also owns the shared files when they conflict: `docs/specs/L2.md`
 | 24 | [404 — Make ledger repair advance across interrupted batches](404-ledger-repair-progress.md) | 191, 260 |
 | 25 | [412 — Verify job delivery when only direct announcements arrive](412-direct-only-delivery.md) | 409 |
 | 26 | [413 — Admit valid workflow file dependencies on peers](413-workflow-input-replication.md) | 412 |
+| 27 | [423 — Direct reachability checks](423-direct-reachability.md) | 412 |
+| 28 | [424 — Agent planning and recovery](424-agent-planning.md) | 420, 423 |
 
 ## Stream B — node, scheduling, job control, service
 

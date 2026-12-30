@@ -1,0 +1,13 @@
+@startuml
+box Caller
+participant GanttPage
+end box
+box Factory
+participant QueueForecast
+participant Ledger
+end box
+GanttPage -> QueueForecast: Forecast horizon
+QueueForecast -> Ledger: Read active work
+Ledger --> QueueForecast: Observations
+QueueForecast --> GanttPage: Queue forecast and coverage
+@enduml

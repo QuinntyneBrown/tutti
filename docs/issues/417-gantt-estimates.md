@@ -8,11 +8,11 @@ Use comparable successful attempts by step, repository, agent and computer, wide
 
 ## Requirements
 
-- To be added (L2-NNN)
+- [L2-328](../specs/L2.md#l2-328-duration-estimates) — Duration estimates
 
 ## Design
 
-To be written.
+[Detailed design](../detailed-designs/web-ui/gantt/README.md)
 
 ## Definition of done
 

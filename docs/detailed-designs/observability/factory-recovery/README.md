@@ -102,3 +102,23 @@ Distinguish successful CLI exit from a completed test run. A worker that could n
 4. Use **Recheck** for a fresh probe or **Repair connection** to renew local socket membership. A new announcement is evidence of contact. A successful HTTP response alone cannot confirm recovery. Three automatic renewals without contact trigger a five-minute cooldown with jitter.
 5. Select the computers and run the checks. The test fixture executes locally. The Codex review uses the normal configured account and can incur usage. Leave the report open for the per-machine comparison. Individual jobs remain in Jobs after navigating away.
 6. Export the local timeline when needed. It retains at most 128 events from the last 24 hours in memory, resets on factory change or process restart and uses aliases scoped to a single report.
+
+### Direct reachability checks
+
+| L2 ID | Refines (L1) | Requirement |
+|---|---|---|
+| L2-332 | L1-017 | Check known computers over authenticated direct paths during discovery loss. |
+
+Reuse sealed announcements on the established transport. Throttle probes and replies. Distinguish fresh direct reception from confirmed return traffic and never free job leases on a lost probe.
+
+![Direct reachability checks](diagrams/423.png)
+
+### Agent planning and recovery
+
+| L2 ID | Refines (L1) | Requirement |
+|---|---|---|
+| L2-333 | L1-017 | Give local owner agents a machine-readable history, forecast, diagnosis and recovery command. |
+
+Use the existing local cookie session. Compare successful completions per hour in equal windows. Bound recommended batches by the deficit and planned job cost. Repair only with an explicit mode and verify with fresh diagnostics before reporting results.
+
+![Agent planning and recovery](diagrams/424.png)

@@ -28,10 +28,21 @@
         "invalid",
         "incomplete",
         "selected",
-        "full-screen"
+        "full-screen",
+        "capacity",
+        "partial",
+        "forecast",
+        "blocked",
+        "workflow",
+        "no-capacity",
+        "idle"
       ],
       "requirements": [
-        "L2-326"
+        "L2-326",
+        "L2-327",
+        "L2-329",
+        "L2-330",
+        "L2-331"
       ],
       "opens_from": [
         "factory"

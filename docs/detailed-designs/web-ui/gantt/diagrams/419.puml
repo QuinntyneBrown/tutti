@@ -1,0 +1,13 @@
+@startuml
+box Caller
+participant QueueForecast
+end box
+box Factory
+participant WorkflowProjection
+participant WorkflowStore
+end box
+QueueForecast -> WorkflowProjection: Expand schedules
+WorkflowProjection -> WorkflowStore: Read definitions and cadence
+WorkflowStore --> WorkflowProjection: Observations
+WorkflowProjection --> QueueForecast: Workflow projection and coverage
+@enduml

@@ -43,6 +43,19 @@
     <p role="status">Loading history…</p>
   }
   @if (data(); as history) {
+    @if (history.capacity; as capacity) {
+      <aside class="history__summary" aria-label="Observed capacity">
+        <strong>Observed · {{ capacity.percent == null ? 'No available slots' : (capacity.percent | number:'1.0-1') + '%' }}</strong>
+        · {{ capacity.busy | number:'1.0-2' }} of {{ capacity.hours | number:'1.0-2' }} slot-hours
+        · {{ capacity.unavailable | number:'1.0-2' }} unavailable
+        @if (capacity.partial) { <p>Partial coverage · Only recorded intervals count.</p> }
+        @for (computer of capacity.computers; track computer.node) {
+          <div>{{ computer.name }} · {{ computer.percent == null ? 'Unavailable' : (computer.percent | number:'1.0-1') + '%' }}
+            · {{ computer.busy | number:'1.0-2' }} of {{ computer.hours | number:'1.0-2' }} slot-hours
+            · {{ computer.unavailable | number:'1.0-2' }} unavailable</div>
+        }
+      </aside>
+    }
     @if (history.incomplete) {
       <p>Older attempts may be missing because history was compacted.</p>
     }

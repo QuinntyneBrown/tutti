@@ -1,0 +1,13 @@
+@startuml
+box Caller
+participant GanttPage
+end box
+box Factory
+participant CapacityHistory
+participant SQLite
+end box
+GanttPage -> CapacityHistory: Read window
+CapacityHistory -> SQLite: Clip recorded intervals
+SQLite --> CapacityHistory: Observations
+CapacityHistory --> GanttPage: Slot history and coverage
+@enduml

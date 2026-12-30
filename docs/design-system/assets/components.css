@@ -2047,3 +2047,5 @@ button.touch-card:active, a.touch-card:active { transform: scale(0.985); backgro
   .history__row { grid-template-columns:1fr; }
   .history__axis { margin-inline-start:0; }
 }
+.history__summary { background:var(--color-bg-surface); padding:var(--space-4); border-inline-start:3px solid var(--color-accent); font:var(--text-body); }
+.history__bar--estimated { background:repeating-linear-gradient(120deg,var(--color-accent),var(--color-accent) 5px,var(--color-accent-active) 5px,var(--color-accent-active) 10px); }

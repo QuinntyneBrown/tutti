@@ -8,11 +8,11 @@ Show current and forecast occupied / available slot time, first gap, queue exhau
 
 ## Requirements
 
-- To be added (L2-NNN)
+- [L2-331](../specs/L2.md#l2-331-idle-capacity) — Idle capacity
 
 ## Design
 
-To be written.
+[Detailed design](../detailed-designs/web-ui/gantt/README.md) · [Magic Patterns](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=maRSSbHQcq6ok5nMiQoXNw) · [Mocks](../mocks/pages/gantt/forecast.html)
 
 ## Definition of done
 

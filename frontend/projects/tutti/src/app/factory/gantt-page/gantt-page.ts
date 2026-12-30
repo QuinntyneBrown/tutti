@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -23,7 +23,15 @@ interface Attempt {
   status: string;
 }
 
+interface Usage {
+  hours: number;
+  busy: number;
+  unavailable: number;
+  percent?: number;
+}
+
 interface HistoryResponse {
+  capacity?: Usage & { partial: boolean; computers: (Usage & { node: string; name: string })[] };
   now: string;
   incomplete: boolean;
   attempts: Attempt[];
@@ -36,7 +44,7 @@ function localInput(time: number): string {
 
 @Component({
   selector: 'app-gantt-page',
-  imports: [Button, DatePipe, FormsModule, GanttView, PageLayout, RouterLink],
+  imports: [Button, DatePipe, DecimalPipe, FormsModule, GanttView, PageLayout, RouterLink],
   templateUrl: './gantt-page.html',
   styleUrl: './gantt-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

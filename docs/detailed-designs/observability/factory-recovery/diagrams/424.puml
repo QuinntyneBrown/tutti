@@ -1,0 +1,13 @@
+@startuml
+box Caller
+participant OwnerAgent
+end box
+box Factory
+participant PlanningCommand
+participant OwnerAPI
+end box
+OwnerAgent -> PlanningCommand: Plan approved work
+PlanningCommand -> OwnerAPI: Read Gantt and diagnostics
+OwnerAPI --> PlanningCommand: Observations
+PlanningCommand --> OwnerAgent: Agent planning and recovery and coverage
+@enduml

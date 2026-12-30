@@ -449,6 +449,15 @@ public sealed class NodeDatabase(IAppDataPaths paths) : IDisposable
         );
         CREATE INDEX ix_workflow_run_waits_target ON workflow_run_waits (target_kind, target_id);
         """,
+        """
+        CREATE TABLE slot_history (
+            factory TEXT NOT NULL, node TEXT NOT NULL, name TEXT NOT NULL,
+            first_ms INTEGER NOT NULL, last_ms INTEGER NOT NULL,
+            slots INTEGER NOT NULL, busy INTEGER NOT NULL, unavailable INTEGER NOT NULL,
+            PRIMARY KEY(factory, node, first_ms)
+        );
+        CREATE INDEX slot_history_end ON slot_history(last_ms);
+        """,
     ];
 
     public SqliteConnection Open()

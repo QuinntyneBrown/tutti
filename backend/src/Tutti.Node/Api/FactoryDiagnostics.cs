@@ -80,6 +80,7 @@ public sealed class RecoveryHistory
 public sealed record WorkerView(Guid Id, string Name, bool Local, string Status, bool Accepting, int Free,
     IReadOnlyList<string> Capabilities, DateTimeOffset Seen, object? Path, bool Unreachable, bool ClockSkew, string? Endpoint = null, bool Updating = false)
 {
+    public int Slots { get; init; }
     public string? Version => Local ? HealthReport.Version :
         Capabilities.FirstOrDefault(x => x.StartsWith("tutti:", StringComparison.Ordinal))?[6..];
 
@@ -108,9 +109,9 @@ public sealed class FactoryDiagnostics(CurrentFactory factory, CurrentNode node,
         var pref = settings.Current;
         return [
             new(node.Identity?.NodeId ?? Guid.Empty, pref.Name, true, "online", pref.Accepting,
-                worker.FreeSlots, capabilities.All, time.GetUtcNow(), null, false, false, Updating: updates.Waiting is { RetryAt: null }),
+                worker.FreeSlots, capabilities.All, time.GetUtcNow(), null, false, false, Updating: updates.Waiting is { RetryAt: null }) { Slots = worker.Slots },
             ..snapshot.Select(p => new WorkerView(p.NodeId, p.Name, false, p.Status.ToString().ToLowerInvariant(),
-                p.Accepting, p.FreeSlots, p.Capabilities, p.LastSeen, peers.PathEvidence(p.NodeId),p.Unreachable,p.ClockSkew, $"{p.Address}:{p.Port}"))
+                p.Accepting, p.FreeSlots, p.Capabilities, p.LastSeen, peers.PathEvidence(p.NodeId),p.Unreachable,p.ClockSkew, $"{p.Address}:{p.Port}") { Slots = p.TotalSlots })
         ];
     }
 

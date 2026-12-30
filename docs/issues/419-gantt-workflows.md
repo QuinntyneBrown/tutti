@@ -8,11 +8,11 @@ Expand nested graphs and scheduled job and workflow occurrences within the horiz
 
 ## Requirements
 
-- To be added (L2-NNN)
+- [L2-330](../specs/L2.md#l2-330-workflow-projection) — Workflow projection
 
 ## Design
 
-To be written.
+[Detailed design](../detailed-designs/web-ui/gantt/README.md) · [Magic Patterns](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=maRSSbHQcq6ok5nMiQoXNw) · [Mocks](../mocks/pages/gantt/forecast.html)
 
 ## Definition of done
 

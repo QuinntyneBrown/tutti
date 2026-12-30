@@ -7,7 +7,7 @@
 <meta name="mock:kind" content="page">
 <meta name="mock:screen" content="gantt">
 <meta name="mock:state" content="full-screen">
-<meta name="mock:requirements" content="L2-326">
+<meta name="mock:requirements" content="L2-326, L2-327, L2-329, L2-330, L2-331">
 <meta name="description" content="Review job attempts on each computer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -26,7 +26,7 @@
   <div class="page-layout__actions"><button class="btn btn--icon full-screen-toggle" type="button" aria-label="Full screen" aria-pressed="true" title="Enter full screen"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg></button><button class="btn btn--icon" type="button" data-theme-toggle aria-label="Switch to light theme" title="Switch to light theme"><svg class="icon theme-toggle__sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><svg class="icon theme-toggle__moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button></div>
 </header>
 <main id="main" class="page-layout__main" tabindex="-1"><div class="page-layout__content">
-<h1>Gantt</h1>
+<h1>Gantt</h1><div class="history__tools"><a class="btn btn--secondary" href="capacity.html">History</a><a class="btn btn--secondary" href="forecast.html">Forecast</a></div>
 <div class="history__tools"><button class="btn btn--secondary">6h</button><button class="btn btn--secondary">24h</button><button class="btn btn--secondary">3d</button><button class="btn btn--secondary">7d</button><button class="btn btn--secondary">30d</button><button class="btn btn--secondary">Previous</button><button class="btn btn--secondary">Next</button><button class="btn btn--secondary">Now</button><button class="btn btn--secondary">−</button><button class="btn btn--secondary">+</button></div>
 <div class="history__tools"><label>From <input type="datetime-local" value="2026-12-28T09:00"></label><label>To <input type="datetime-local" value="2026-12-28T15:00"></label><button class="btn btn--primary">Apply</button></div>
 <h2>Studio</h2><section class="history__chart"><div class="history__axis"><span>09:00</span><span>12:00</span><span>15:00</span></div>
@@ -38,7 +38,7 @@
 <div class="history__row"><span>Publish<br>Succeeded · 1h 30m</span><div class="history__track"><button class="history__bar" aria-label="Publish" style="margin-left:47%"></button></div></div>
 </section>
 </div></main></div>
-<nav class="mock-bar" aria-label="Mock navigation"><a href="../../index.html">Mocks</a><ul class="mock-bar__states"><li><a href="default.html">default</a></li><li><a href="loading.html">loading</a></li><li><a href="empty.html">empty</a></li><li><a href="error.html">error</a></li><li><a href="invalid.html">invalid</a></li><li><a href="incomplete.html">incomplete</a></li><li><a href="selected.html">selected</a></li><li><a href="full-screen.html">full-screen</a></li></ul>
+<nav class="mock-bar" aria-label="Mock navigation"><a href="../../index.html">Mocks</a><ul class="mock-bar__states"><li><a href="default.html">default</a></li><li><a href="loading.html">loading</a></li><li><a href="empty.html">empty</a></li><li><a href="error.html">error</a></li><li><a href="invalid.html">invalid</a></li><li><a href="incomplete.html">incomplete</a></li><li><a href="selected.html">selected</a></li><li><a href="full-screen.html">full-screen</a></li><li><a href="capacity.html">capacity</a></li><li><a href="partial.html">partial</a></li><li><a href="forecast.html">forecast</a></li><li><a href="blocked.html">blocked</a></li><li><a href="workflow.html">workflow</a></li><li><a href="no-capacity.html">no-capacity</a></li><li><a href="idle.html">idle</a></li></ul>
   <button type="button" data-theme-toggle aria-pressed="true">☀ Light</button>
   <button type="button" data-chrome-toggle aria-label="Hide mock chrome">×</button>
 </nav>
