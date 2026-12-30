@@ -35,6 +35,18 @@ public sealed partial class WorkflowService(WorkflowStore store, WorkflowSchedul
     /// <param name="origin">Set when a client program starts the run (L2-285), not the owner.</param>
     public WorkflowRun Start(WorkflowRequest request, WorkflowOrigin? origin = null) => StartCore(request, origin, null);
 
+    // L2-287 AC8. A prompt can identify a missing choice, never authorize sharing.
+    private static void CheckFileSelections(WorkflowDefinition definition)
+    {
+        foreach (var card in definition.Cards)
+        {
+            if (card.Workflow is { } child) CheckFileSelections(child);
+            if (card.Kind is null && card.After.Length > 0 && card.FilesFrom is null &&
+                System.Text.RegularExpressions.Regex.IsMatch(card.Prompt, @"\$(?:TUTTI_INPUT_DIR\b|\{TUTTI_INPUT_DIR\})"))
+                throw new WorkflowException($"Step {card.Id} uses TUTTI_INPUT_DIR. Select Pass its files on each required connection (filesFrom), or specify filesFrom: [] for checkpoints only.");
+        }
+    }
+
     // A replay already has the resolved inputs and the original saved definition.
     private WorkflowRun StartCore(WorkflowRequest request, WorkflowOrigin? origin, WorkflowRun? replay)
     {
@@ -59,6 +71,7 @@ public sealed partial class WorkflowService(WorkflowStore store, WorkflowSchedul
                     throw new WorkflowException("This run ID was already used for another workflow.", conflict: true);
                 return existing;
             }
+            CheckFileSelections(definition);
             chaining.ValidateWorkflowWaits(request, definition);
             // L2-289 AC3: only a saved workflow can use a sign-in, and its jobs say which one that is.
             if (replay == null)

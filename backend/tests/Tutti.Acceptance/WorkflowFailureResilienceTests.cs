@@ -1,4 +1,4 @@
-// Traces to: L2-334, L2-275, L2-276, L2-325. Verify non-cancelling workflow failures, durable checkpoint reuse,
+// Traces to: L2-287, L2-334, L2-275, L2-276, L2-325. Verify non-cancelling workflow failures, durable checkpoint reuse,
 // first-error durable issue outbox, root-cause deduplication, reopen on recurrence, crash recovery, and explicit cancel.
 using System.Net;
 using System.Net.Http.Json;
@@ -56,6 +56,119 @@ public sealed class WorkflowFailureResilienceTests
 
     private static string StatusOf(JsonObject run, int cardId) =>
         run["jobs"]!.AsArray().Single(j => j!["cardId"]!.GetValue<int>() == cardId)!["status"]!.GetValue<string>();
+
+    // L2-287 AC8, issues 434 and 435. A prompt cannot grant access to a predecessor.
+    [Theory]
+    [InlineData("$TUTTI_INPUT_DIR")]
+    [InlineData("${TUTTI_INPUT_DIR}")]
+    public async Task Capture_inputs_require_an_explicit_file_choice(string variable)
+    {
+        await using var node = new TestNode().JoinFactory(Factory);
+        var client = await node.CreateSessionClientAsync();
+        var capture = Card(2, "Capture and compare every state", $"Read files under {variable}", [1], onFailure: "repair");
+        var body = RunRequest(Guid.NewGuid(), Card(1, "Map screens", "Map", []), capture);
+        var result = await client.PostAsJsonAsync("/api/workflows", body);
+        Assert.Equal(HttpStatusCode.BadRequest, result.StatusCode);
+        var error = await result.Content.ReadAsStringAsync();
+        Assert.Contains("Step 2", error);
+        Assert.Contains("Pass its files", error);
+        Assert.Empty((await client.GetFromJsonAsync<JsonArray>("/api/workflows"))!);
+
+        capture["filesFrom"] = new JsonArray();
+        (await client.PostAsJsonAsync("/api/workflows", body)).EnsureSuccessStatusCode();
+    }
+
+    // L2-287 AC9. A repaired producer, blocked capture, automatic repair and owner resume.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Capture_inputs_survive_repair_and_resume(bool lostSelection)
+    {
+        await using var node = new TestNode().JoinFactory(Factory);
+        await node.InstallFakeAgentAsync();
+        var agent = node.Services.GetRequiredService<FakeAgentRunner>();
+        var clock = node.Services.GetRequiredService<FakeTimeProvider>();
+        var client = await node.CreateSessionClientAsync();
+        var runId = Guid.NewGuid();
+        int maps = 0, downstream = 0;
+        var captures = new List<Dictionary<string, string>>();
+        string[] files = ["matrix.json", "references.zip", "reproduce.md"];
+
+        agent.Script = (spec, _) =>
+        {
+            var prompt = spec.Arguments[1];
+            var output = Env(spec, "TUTTI_ARTIFACTS_DIR")!;
+            var failed = false;
+            if (prompt.Contains("Produce fixtures"))
+            {
+                failed = ++maps == 1;
+                if (!failed)
+                    foreach (var name in files) File.WriteAllText(Path.Combine(output, name), name);
+            }
+            else if (prompt.Contains("Consume fixtures"))
+            {
+                var root = Env(spec, "TUTTI_INPUT_DIR");
+                captures.Add(root is null ? [] : Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
+                    .ToDictionary(f => Path.GetRelativePath(root, f).Replace('\\', '/'), File.ReadAllText));
+                failed = captures.Count <= 2;
+                if (failed) File.WriteAllText(Path.Combine(output, "blocker-report.json"), captures.Count.ToString());
+                if (lostSelection && captures.Count == 1)
+                {
+                    // Simulate the observed draft on an older worker while retaining the owner's selection.
+                    using var db = node.Services.GetRequiredService<Tutti.Node.Storage.NodeDatabase>().Open();
+                    using var cmd = db.CreateCommand();
+                    cmd.CommandText = """
+                        UPDATE jobs SET state = json_set(json_remove(state, '$.draft.inputsFrom'),
+                            '$.draft.requiredCapabilities', json_array()) WHERE title = 'Capture and compare every state';
+                        UPDATE ledger_events SET body = json_set(json_remove(body, '$.draft.inputsFrom'),
+                            '$.draft.requiredCapabilities', json_array())
+                        WHERE type = 'JobCreated' AND json_extract(body, '$.draft.title') = 'Capture and compare every state';
+                        """;
+                    Assert.Equal(2, cmd.ExecuteNonQuery());
+                }
+            }
+            else downstream++;
+            File.WriteAllText(Env(spec, "TUTTI_OUTPUT_FILE")!, failed ? "TUTTI_FAILED\nMissing inputs" : "TUTTI_OK\nDone");
+            return Task.FromResult<(IReadOnlyList<string>, AgentRunResult)>(([], new AgentRunResult(0, false)));
+        };
+
+        (await client.PostAsJsonAsync("/api/workflows", RunRequest(runId,
+            Card(1, "Map screens", "Produce fixtures", [], onFailure: "repair"),
+            Card(2, "Capture and compare every state", "Consume fixtures under $TUTTI_INPUT_DIR", [1], [1], "repair"),
+            Card(3, "Audit", "Finish", [2])))).EnsureSuccessStatusCode();
+        (await client.PutAsJsonAsync("/api/node/settings", new { accepting = true })).EnsureSuccessStatusCode();
+        var url = $"/api/workflows/{runId}";
+        Task WaitFor(string status) => TestNode.Eventually(() =>
+        {
+            node.Services.GetRequiredService<WorkflowService>().Tick();
+            return StatusOf(client.GetFromJsonAsync<JsonObject>(url).Result!, 2) == status;
+        }, clock);
+        await WaitFor("Failed");
+        var run = (await client.GetFromJsonAsync<JsonObject>(url))!;
+        Assert.Equal("Blocked", StatusOf(run, 3));
+        Assert.Equal(0, downstream);
+        var repair = node.Services.GetRequiredService<LedgerStore>().GetJob(JobId(run, 2))!;
+        Assert.Equal(FailureCauses.ReportedBlocker, FailureCauses.Of(repair));
+        Assert.Contains(repair.Result!.Artifacts!, a => a.Name == "blocker-report.json");
+        Assert.Contains("input:files", repair.Draft.RequiredCapabilities);
+        Assert.Equal(JobId(run, 1), Assert.Single(repair.Draft.InputsFrom!));
+
+        (await client.PostAsJsonAsync($"{url}/resume", new { })).EnsureSuccessStatusCode();
+        await TestNode.Eventually(() =>
+        {
+            node.Services.GetRequiredService<WorkflowService>().Tick();
+            return StatusOf(client.GetFromJsonAsync<JsonObject>(url).Result!, 3) == "Succeeded";
+        }, clock);
+        Assert.Equal(2, maps);
+        Assert.Equal(3, captures.Count);
+        Assert.Equal(1, downstream);
+        Assert.All(captures, seen =>
+        {
+            foreach (var name in files) Assert.Equal(name, seen["1-repair-map-screens/" + name]);
+        });
+        Assert.Equal("1", captures[1]["prior-attempt/blocker-report.json"]);
+        Assert.Equal("2", captures[2]["prior-attempt/blocker-report.json"]);
+    }
 
     // Scenario 1: simulated mid-capture 403 -> durable checkpoints saved, Steps 2-5 stay Blocked, issue filed,
     // recovery reuses checkpoints and runs Steps 2-5 exactly once.

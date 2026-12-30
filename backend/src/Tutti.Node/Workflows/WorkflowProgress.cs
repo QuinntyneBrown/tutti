@@ -145,13 +145,22 @@ internal static class WorkflowProgress
             {
                 // One more job with the same assignment stands in for the failed one.
                 var id = Guid.NewGuid();
+                // Recover only file links selected by the owner and present in this job's dependencies.
+                var sources = Files(card).Intersect(broken.Draft.DependsOn).ToArray();
+                var repair = broken.Draft;
+                if (sources.Length > 0)
+                    repair = repair with
+                    {
+                        InputsFrom = sources,
+                        RequiredCapabilities = [.. repair.RequiredCapabilities.Union([Worker.JobInputs.Capability])],
+                    };
                 repairs.Add(new(card.Id, broken.Draft.Title, job.JobId, id, Repair: true));
                 jobs[card.Id] = new(card.Id, id, "Queued", Repair: true);
                 predecessors[card.Id] = [id];
                 events.Add(new JobCreated
                 {
                     JobId = id, RetryOf = job.JobId,
-                    Draft = broken.Draft with
+                    Draft = repair with
                     {
                         Title = Short("Repair · " + broken.Draft.Title, JobDraftParser.MaxTitle), DedupKey = $"workflow:{id:N}",
                         Prompt = Tell(broken.Draft.Prompt, "An earlier job with this assignment failed (" + Why(broken) +

@@ -63,7 +63,8 @@ Only the owner could start a workflow ([L2-285](../../../specs/L2.md#l2-285-clie
 
 A step got the answers of earlier steps, but not their files ([L2-287](../../../specs/L2.md#l2-287-files-from-earlier-steps)).
 
-- A card's `filesFrom` lists steps from its `after`. `WorkflowProgress` turns it into `inputsFrom` on the job: the IDs of the jobs that published the files. A retry copies the job's draft, so it asks for the same files.
+- A card's `filesFrom` lists steps from its `after`. `WorkflowProgress` turns it into `inputsFrom` on the job: the IDs of the jobs that published the files. A repair resolves the selected producers again against the current graph and retains the failed job as its checkpoint source. Resume uses the same graph. A repaired producer replaces the failed producer under the same card ID.
+- For new runs, WorkflowService checks resolved job prompts that reference `$TUTTI_INPUT_DIR` or `${TUTTI_INPUT_DIR}` and have predecessors. An omitted file selection needs correction before dispatch. An explicit empty array permits checkpoint-only use. This check grants no access and leaves stored histories readable.
 - `JobInputs` fills `<checkout>.inputs` before the agent starts, and starts over for each attempt. It is deleted with the checkout.
 - Files are fetched as the owner's downloads are, with the same checks and speed limit. A job that runs only on one computer never answers a request for its files.
 - Waiting takes a slot, but not the job's time limit.

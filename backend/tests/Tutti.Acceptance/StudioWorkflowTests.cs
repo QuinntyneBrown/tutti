@@ -253,8 +253,10 @@ public sealed partial class StudioWorkflowTests : IDisposable
     private async Task<WorkingNode> StudioNodeAsync(string file, Agent agent)
     {
         var node = await StartAsync();
-        await node.PostAsync("/api/workflows/templates", new { id = Guid.NewGuid(), definition = Definition(file), revision = 0 });
-        var key = (await node.GetAsync("/api/node/access"))["workflows"]!.AsArray().Single()!["key"]!.GetValue<string>();
+        var definition = Definition(file);
+        await node.PostAsync("/api/workflows/templates", new { id = Guid.NewGuid(), definition, revision = 0 });
+        var key = (await node.GetAsync("/api/node/access"))["workflows"]!.AsArray()
+            .Single(w => w!["title"]!.GetValue<string>() == definition["title"]!.GetValue<string>())!["key"]!.GetValue<string>();
         var signIn = new { values = new Dictionary<string, string> { ["STUDIO_USER"] = "owner@example.test", ["STUDIO_PASSWORD"] = "correct horse" }, workflows = new[] { key } };
         Assert.True((await node.Client.PutAsJsonAsync("/api/node/access/sign-ins/Studio", signIn)).IsSuccessStatusCode);
         Assert.True((await node.Client.PutAsJsonAsync("/api/node/access/folders/Photos", new { path = _photos, access = "read" })).IsSuccessStatusCode);

@@ -4,6 +4,7 @@ skinparam shadowing false
 skinparam roundcorner 8
 skinparam defaultFontName Arial
 skinparam ArrowColor #344054
+participant WorkflowService
 participant WorkflowProgress
 participant JobWorker
 participant JobInputs
@@ -11,6 +12,9 @@ participant ArtifactTransfers
 participant "Computer that\nmade the files" as Producer
 participant Agent
 
+WorkflowService -> WorkflowService : Check file selection before a new run (AC8)
+WorkflowService -> WorkflowProgress : Advance valid run
+WorkflowProgress -> WorkflowProgress : Resolve selected producers on release and repair (AC9)
 WorkflowProgress -> JobWorker : Job with inputsFrom (L2-287 AC1)
 JobWorker -> JobInputs : Prepare the input folder
 loop each file of each step
@@ -19,6 +23,7 @@ loop each file of each step
   Producer --> JobInputs : Bytes
   JobInputs -> JobInputs : Check the digest, or wait and try again (AC3)
 end
+JobInputs -> JobInputs : Stage prior checkpoint separately (AC9)
 alt All files are there
   JobInputs --> JobWorker : Read-only folder and what to tell the agent
   JobWorker -> Agent : Start with TUTTI_INPUT_DIR (AC2)
