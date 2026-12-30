@@ -1,6 +1,6 @@
 # 422 — Agent operations under unreliable connectivity
 
-**Status:** Open · **Type:** Epic · **Journey:** J15 · **Effort:** 6 days
+**Status:** Completed · **Type:** Epic · **Journey:** J15 · **Effort:** 6 days
 
 ## Goal
 
@@ -18,4 +18,4 @@ Extend [factory recovery](../detailed-designs/observability/factory-recovery/REA
 ## Slices
 
 - [x] [423 — Direct reachability checks](423-direct-reachability.md)
-- [ ] [424 — Agent planning and recovery](424-agent-planning.md)
+- [x] [424 — Agent planning and recovery](424-agent-planning.md)

@@ -1,0 +1,201 @@
+#!/usr/bin/env python3
+"""Plan factory work from a local owner session. Output one JSON report per observation."""
+import argparse
+import json
+import math
+import re
+import runpy
+import subprocess
+import sys
+import tempfile
+import time
+from collections import Counter
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from urllib.parse import urlencode
+
+ROOT = Path(__file__).resolve().parents[1]
+Tutti = runpy.run_path(str(ROOT / '.agents/skills/tutti/scripts/run.py'))['Tutti']
+
+
+def instant(value):
+    # Python 3.9 only accepts fractional seconds of exactly three or six digits.
+    value = re.sub(r'\.(\d+)', lambda m: '.' + (m[1] + '000000')[:6], value)
+    return datetime.fromisoformat(value.replace('Z', '+00:00')).astimezone(timezone.utc)
+
+
+def performance(attempts, hours, incomplete, now=None):
+    now = now or datetime.now(timezone.utc)
+    boundary = now - timedelta(hours=hours)
+    previous = boundary - timedelta(hours=hours)
+    current, baseline = Counter(), Counter()
+    for run in attempts:
+        if not run.get('end'):
+            continue
+        end = instant(run['end'])
+        if previous <= end < now:
+            (current if end >= boundary else baseline)[run['status']] += 1
+    ratio = current['Succeeded'] / baseline['Succeeded'] if baseline['Succeeded'] and not incomplete else None
+    return dict(hours=hours, outcomes=current, priorOutcomes=baseline, successesPerHour=current['Succeeded']/hours,
+                priorSuccessesPerHour=baseline['Succeeded']/hours, ratio=ratio, partial=incomplete,
+                targetMet=ratio is not None and ratio >= 10,
+                caution='Compare like workloads only. Counts do not measure quality or prove a speedup.')
+
+
+def fit(tasks, gaps, machines):
+    """Greedy earliest-fit simulation. Keep both sides of a gap when a dependency defers a task."""
+    if not isinstance(tasks, list) or len(tasks) > 10000:
+        raise ValueError('Supply an array of up to 10000 tasks')
+    pending = {}
+    for task in tasks:
+        if not isinstance(task, dict) or not isinstance(task.get('id'), str) or not task['id'].strip():
+            raise ValueError('Each task needs a nonempty string id')
+        if task['id'] in pending or type(task.get('minutes')) is not int or not 1 <= task['minutes'] <= 43200:
+            raise ValueError('Use unique task ids and integer minutes from 1 to 43200')
+        for field in ['after', 'requires', 'nodes']:
+            values = task.get(field, [])
+            if not isinstance(values, list) or not all(isinstance(v, str) for v in values):
+                raise ValueError(field + ' must be an array of strings')
+        pending[task['id']] = task
+    workers = {c['id']: c for c in machines if c['reason'] in ('ready', 'busy')}
+    windows = [(instant(g['start']), instant(g['end']), g['node'], g['slot']) for g in gaps]
+    placements, ends = [], {}
+    # A released child gets considered before unrelated work can consume its only compatible gap.
+    children = {}
+    ready = []
+    for key, task in pending.items():
+        if not task.get('after'):
+            ready.append(key)
+        for dependency in set(task.get('after', [])):
+            children.setdefault(dependency, []).append(key)
+    ready.reverse()
+    while ready:
+        key = ready.pop()
+        task = pending[key]
+        release = max((ends[k] for k in task.get('after', [])), default=None)
+        duration = timedelta(minutes=task['minutes'])
+        choices = []
+        for i, (start, end, node, slot) in enumerate(windows):
+            pc = workers.get(node)
+            if not pc or task.get('localOnly') and not pc['local']:
+                continue
+            if task.get('nodes') and node not in task['nodes']:
+                continue
+            if not set(task.get('requires', [])).issubset(pc.get('capabilities', [])):
+                continue
+            at = max(start, release) if release else start
+            if at + duration <= end:
+                choices.append((at, end, node, slot, i))
+        if not choices:
+            continue
+        at, end, node, slot, i = min(choices)
+        start = windows.pop(i)[0]
+        finish = at + duration
+        if start < at:
+            windows.append((start, at, node, slot))
+        if finish < end:
+            windows.append((finish, end, node, slot))
+        placements.append(dict(id=key, node=node, slot=slot, start=at.isoformat(), end=finish.isoformat()))
+        ends[key] = finish
+        del pending[key]
+        for child in reversed(children.get(key, [])):
+            if all(k in ends for k in pending[child]['after']):
+                ready.append(child)
+    return dict(placements=placements, unplaced=list(pending),
+                remainingSlotHours=sum((end-start).total_seconds() for start,end,_,_ in windows)/3600)
+
+
+def diagnose(api, check, repair):
+    before = api.request('/diagnostics')
+    paths, actions = {}, []
+    if check or repair:
+        try:
+            evidence = api.request('/diagnostics/paths', {})
+            paths = {p['id']: p['confirmed'] for p in evidence['peers']}
+            actions.append('paths checked')
+        except ValueError:
+            actions.append('path check unavailable or rate limited')
+    state = api.request('/diagnostics') if check or repair else before
+    if repair and any(c['reason'] in ('offline', 'suspect', 'unreachable', 'no-agent') for c in state['computers']):
+        try:
+            api.request('/diagnostics/repair', {})
+            actions.append('requested one network and agent refresh')
+        except ValueError:
+            actions.append('repair unavailable or rate limited')
+        state = api.request('/diagnostics')
+    old = {c['id']:c['reason'] for c in before['computers']}
+    workers = []
+    for c in state['computers']:
+        path = 'local' if c['local'] else ('confirmed' if paths.get(c['id']) else
+                'unconfirmed' if c['id'] in paths else 'unchecked')
+        worker = {k:c[k] for k in ('id','name','reason','local','seen','free','capabilities','path','version') if k in c}
+        worker.update(pathCheck=path, before=old.get(c['id']))
+        workers.append(worker)
+    return dict(workers=workers, actions=actions, sync=state.get('sync', []),
+                peerReceipts=state.get('peerReceipts', []), localContiguous=state.get('localContiguous'))
+
+
+def report(api, args, tasks):
+    diagnostics = diagnose(api, args.check, args.repair)
+    forecast = api.request('/gantt/forecast?minutes=' + str(60 * args.hours))
+    now = instant(forecast['now'])
+    query = urlencode({'from': (now - timedelta(hours=2*args.history_hours)).isoformat(), 'to': now.isoformat()})
+    history = api.request('/gantt?' + query)
+    summary = forecast['summary']
+    gaps = [g for pc in summary['computers'] for g in pc['gaps']]
+    suggestions = []
+    if forecast['incomplete']:
+        suggestions.append('Resolve unknown capacity and workflow decisions before relying on the prediction.')
+    if forecast['blocked']:
+        suggestions.append('Inspect blockers and resolve prerequisites before submitting dependent work.')
+    if any(c['pathCheck'] == 'unconfirmed' for c in diagnostics['workers']):
+        suggestions.append('Check peer version and return path. Do not duplicate jobs on a timeout.')
+    if not summary['slots']:
+        suggestions.append('No usable slots. Check availability, accepting settings and agent sign-in.')
+    elif summary['needed'] > 0:
+        suggestions.append('Fill compatible gaps from the approved backlog and recheck after each batch.')
+    return dict(at=forecast['now'], until=forecast['until'], diagnostics=diagnostics,
+                throughput=performance(history['attempts'], args.history_hours, history['incomplete'], now),
+                observed=history.get('capacity'), forecast=summary, partial=forecast['incomplete'],
+                blocked=forecast['blocked'], deferred=forecast['deferred'],
+                overruns=[a['jobId'] for a in forecast['attempts'] if a['status']=='Over estimate'],
+                batch=fit(tasks, gaps, diagnostics['workers']),
+                equivalentJobs=math.ceil(summary['needed'] * 60 / args.minutes_per_job),
+                assumedMinutes=args.minutes_per_job, suggestions=suggestions)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--hours', type=int, default=168, help='forecast horizon, 1–720')
+    parser.add_argument('--history-hours', type=int, default=24, help='length of each comparison period')
+    parser.add_argument('--minutes-per-job', type=int, default=30, help='size of one equivalent job')
+    parser.add_argument('--backlog', type=Path, help='JSON tasks for a hypothetical plan')
+    parser.add_argument('--check', action='store_true', help='check known peers directly')
+    parser.add_argument('--repair', action='store_true', help='check paths and refresh impaired connections and agents')
+    parser.add_argument('--cycles', type=int, default=1, help='bounded monitoring cycles')
+    parser.add_argument('--interval', type=int, default=60, help='seconds between cycles, minimum 15')
+    args = parser.parse_args()
+    if not (1 <= args.hours <= 720 and 1 <= args.history_hours <= 720 and 1 <= args.minutes_per_job <= 43200
+            and 1 <= args.cycles <= 10080 and 15 <= args.interval <= 86400):
+        parser.error('Invalid horizon, duration, cycle count or interval')
+    tasks = json.loads(args.backlog.read_text()) if args.backlog else []
+    fit(tasks, [], [])  # Validate before any recovery request.
+    for cycle in range(args.cycles):
+        if cycle:
+            time.sleep(args.interval)
+        try:
+            with tempfile.TemporaryDirectory() as directory:
+                data = report(Tutti(Path(directory), True), args, tasks)
+            print(json.dumps(data), flush=True)
+        except (ValueError, KeyError, TypeError, subprocess.CalledProcessError, OSError):
+            print(json.dumps({'error':'Local observation unavailable. No new work submitted.'}), flush=True)
+            if cycle + 1 == args.cycles:
+                return 1
+    return 0
+
+
+if __name__ == '__main__':
+    try:
+        sys.exit(main())
+    except (OSError, ValueError) as error:
+        sys.exit(str(error))

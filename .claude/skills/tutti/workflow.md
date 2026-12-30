@@ -1,5 +1,11 @@
 # Workflow procedure
 
+## Check capacity before planning a large factory batch
+
+For factory runs, use `scripts/tutti-plan --hours 168` from the repository root to inspect Gantt gaps, successful completions, estimated idle slot-hours and blockers. Start with the read-only report. For connectivity problems, `--check` verifies known peers directly. When asked to repair, `--repair` also requests one local network and agent refresh per cycle if impaired. Compare the reported before and after reasons. An unconfirmed path alone never establishes a failed job.
+
+For approved work, use `--backlog tasks.json` to fit durations, prerequisite IDs, worker IDs and capabilities into the forecast. See [agent planning](../../../docs/issues/424-agent-planning.md). Treat placements as suggestions. Keep the existing submission rules, including local-only scope, and recheck the forecast after each batch. Never duplicate work because a peer stopped replying.
+
 ## Present the plan before starting
 
 Turn the task into one native workflow, even for a single job. Preserve the user's inputs, constraints, target repository and ref, and acceptance checks. Separate independent work where useful. Serialize overlapping writes and check that every worker can access its inputs.
