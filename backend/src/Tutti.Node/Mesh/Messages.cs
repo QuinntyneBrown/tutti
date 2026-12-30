@@ -8,6 +8,7 @@ public enum MeshMessageType : byte
     Announce = 1,
     Leave = 2,
     Ack = 3,
+    PathCheck = 4,
     EventsRequest = 10,
     TransferChunk = 11,
     Nack = 12,
@@ -23,6 +24,11 @@ public enum MeshMessageType : byte
 public abstract record MeshMessage
 {
     public abstract MeshMessageType Type { get; }
+}
+
+public sealed record PathCheck(Guid Id, bool Reply) : MeshMessage
+{
+    public override MeshMessageType Type => MeshMessageType.PathCheck;
 }
 
 /// <summary>For one origin node, the highest contiguous ledger sequence number held (L2-017).</summary>

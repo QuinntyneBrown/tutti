@@ -17,5 +17,5 @@ Extend [factory recovery](../detailed-designs/observability/factory-recovery/REA
 
 ## Slices
 
-- [ ] [423 — Direct reachability checks](423-direct-reachability.md)
+- [x] [423 — Direct reachability checks](423-direct-reachability.md)
 - [ ] [424 — Agent planning and recovery](424-agent-planning.md)

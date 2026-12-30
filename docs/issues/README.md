@@ -504,5 +504,5 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 420 | [Find and fill idle capacity](420-gantt-gaps.md) | Slice | Completed |
 | 421 | [Release the Mac deployment lock after installation](421-deploy-lock-inheritance.md) | Slice | Completed |
 | 422 | [Agent operations under unreliable connectivity](422-agent-operations.md) | Epic | Open |
-| 423 | [Direct reachability checks](423-direct-reachability.md) | Slice | Open |
+| 423 | [Direct reachability checks](423-direct-reachability.md) | Slice | Completed |
 | 424 | [Agent planning and recovery](424-agent-planning.md) | Slice | Open |

@@ -20,6 +20,10 @@ public static class MessageBodies
         if (message is DirectedMessage directed) w.UInt64(directed.MessageId);
         switch (message)
         {
+            case PathCheck check:
+                w.Guid(check.Id);
+                w.Byte(check.Reply ? (byte)1 : (byte)0);
+                break;
             case Announce a:
                 w.String(a.NodeName);
                 w.Byte(a.ProtocolVersion);
@@ -129,6 +133,8 @@ public static class MessageBodies
         var r = new BodyReader(body);
         switch (type)
         {
+            case MeshMessageType.PathCheck:
+                return new PathCheck(r.Guid(), r.Byte() != 0);
             case MeshMessageType.Announce:
             {
                 var name = r.String();

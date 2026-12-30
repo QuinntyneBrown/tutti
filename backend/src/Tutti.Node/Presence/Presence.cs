@@ -256,6 +256,15 @@ public sealed class PeerTable(TimeProvider time, IRealtimeNotifier notifier)
         notifier.Publish(Scope);
     }
 
+    internal Peer[] CheckTargets()
+    {
+        var skewed = Skewed();
+        lock (_gate)
+            return _peers.Values.Where(p => !_departed.Contains(p.NodeId) && !skewed.Contains(p.NodeId) &&
+                p.Status != PeerStatus.Incompatible && _paths.ContainsKey(p.NodeId))
+                .OrderBy(p => p.LastSeen).Take(32).ToArray();
+    }
+
     public IReadOnlyList<Peer> Snapshot() => Snapshot(includeActivity: false);
 
     private IReadOnlyList<Peer> Snapshot(bool includeActivity)
@@ -443,6 +452,9 @@ public sealed class PresenceService(
                 if (await transfers.HandleAsync(m)) return; // chunks (L2-015)
                 switch (m.Message)
                 {
+                    case PathCheck check:
+                        await services.GetRequiredService<DirectChecks>().Receive(m, check, scope.Token);
+                        break;
                     case Announce announce:
                         messenger.MarkReachable(m.Header.Sender);
                         var nowMs = time.GetUtcNow().ToUnixTimeMilliseconds();

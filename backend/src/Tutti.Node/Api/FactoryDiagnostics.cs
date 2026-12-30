@@ -291,6 +291,7 @@ public static class DiagnosticsEndpoints
         owner.MapGet("", (FactoryDiagnostics report, Guid? jobId) => Results.Ok(report.Snapshot(jobId)));
         owner.MapGet("/export", (RecoveryHistory history) => Results.Ok(history.Export()));
         owner.MapPost("/recheck", (FactoryDiagnostics report, CancellationToken ct) => report.Check(false, ct));
+        owner.MapPost("/paths", (DirectChecks checks, CancellationToken ct) => checks.Check(ct));
         owner.MapPost("/repair", (FactoryDiagnostics report, CancellationToken ct) => report.Check(true, ct));
         owner.MapPost("/preview", (HttpContext context, FactoryDiagnostics report, Guid? workflow) =>
             WorkflowEndpoints.Read<Workflows.WorkflowDefinition>(context, body =>

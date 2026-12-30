@@ -207,6 +207,7 @@ public static class NodeApp
         builder.Services.AddSingleton<AntiEntropy>();
         builder.Services.AddHostedService(sp => sp.GetRequiredService<AntiEntropy>());
         builder.Services.AddSingleton<FactoryDiagnostics>();
+        builder.Services.AddSingleton<Tutti.Node.Presence.DirectChecks>();
         builder.Services.AddScoped<Scheduling.DurationEstimator>();
         builder.Services.AddScoped<Scheduling.WorkflowProjection>();
         builder.Services.AddScoped<Scheduling.QueueForecast>();
