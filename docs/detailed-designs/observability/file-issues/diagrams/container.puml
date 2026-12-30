@@ -1,0 +1,6 @@
+@startuml
+!include <C4/C4_Container>
+Container(node,"Node","ASP.NET Core")
+ContainerDb(store,"Issue storage","Local disk")
+Rel(node,store,"Persists reports")
+@enduml

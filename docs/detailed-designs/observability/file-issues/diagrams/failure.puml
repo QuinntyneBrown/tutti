@@ -1,0 +1,8 @@
+@startuml
+Worker -> LedgerStore : Commit Failed
+LedgerStore -> IssueStore : JobChanged
+opt Local worker and new failure
+IssueStore -> Redactor : Clean summary
+IssueStore -> Disk : Save report
+end
+@enduml

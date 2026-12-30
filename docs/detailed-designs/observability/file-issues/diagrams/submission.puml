@@ -1,0 +1,6 @@
+@startuml
+Owner -> IssueEndpoints : POST /api/issues
+IssueEndpoints -> IssueStore : Create validated report
+IssueStore -> Disk : Save
+IssueEndpoints --> Owner : 201 Location
+@enduml

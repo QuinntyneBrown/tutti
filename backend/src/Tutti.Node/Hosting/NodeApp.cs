@@ -47,6 +47,8 @@ public static class NodeApp
             logging, sp.GetRequiredService<IAppDataPaths>(), sp.GetRequiredService<CurrentNode>(), sp.GetRequiredService<TimeProvider>(), jsonConsole ? Console.Out : null));
         builder.Services.AddSingleton<NodeHealth>();
         builder.Services.AddHostedService<StorageStartup>();
+        builder.Services.AddSingleton<Observability.IssueStore>();
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<Observability.IssueStore>());
         builder.Services.AddSingleton(sp => TelemetryOptions.Load(sp.GetRequiredService<IConfiguration>()));
         builder.Services.AddSingleton<ICommandHandler, NodeCommands>();
         builder.Services.AddSingleton<CommandSlot>();
@@ -252,6 +254,7 @@ public static class NodeApp
             },
         });
 
+        app.MapIssueEndpoints();
         app.MapGroup("/api").MapNodeEndpoints().MapDiagnostics().MapJobEndpoints().MapJobTemplateEndpoints().MapWorkflowEndpoints().MapEventEndpoints().MapFactoryEndpoints().MapClientTokenEndpoints().MapJobAccessEndpoints().MapClientEndpoints().MapClientJobTemplateEndpoints().MapClientWorkflowEndpoints().MapNetworkEndpoints().MapTabletEndpoints();
         app.MapJobTools(); // L2-290: a running agent's way to the tool servers of its job
         app.MapGroup("/artifacts").RequireOwner().MapGet("/{id:guid}/content", LibraryEndpoints.SharedDownload);

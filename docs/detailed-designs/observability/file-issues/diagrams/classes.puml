@@ -1,0 +1,9 @@
+@startuml
+class IssueStore {
+  FileFailure(JobState)
+  Create(title, description)
+}
+LedgerStore --> IssueStore : JobChanged
+IssueStore --> Redactor
+IssueEndpoints --> IssueStore
+@enduml

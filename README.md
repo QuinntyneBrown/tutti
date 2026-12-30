@@ -346,6 +346,31 @@ repositories, prompts and computers only. Other Codex jobs keep
 with file writes allowed. Both request command sandboxing. Check job logs
 for any actions the CLI denied during unattended execution.
 
+### File and review issues
+
+When a job finishes as Failed, the worker files one numbered Markdown report.
+It includes the job and worker IDs, time, attempts, cause, exit code and a
+redacted summary. Automatic retries do not open reports.
+
+From the owner session at `https://tutti.local`, send a JSON request to
+`POST /api/issues` with the session cookies and the `X-CSRF-Token` header
+set to the value of the `__Host-Tutti-CSRF` cookie.
+
+```json
+{"title":"Checkout failed","description":"The worker could not fetch the selected ref."}
+```
+
+The response is 201 with a Location header and a JSON `url`. Use
+`GET /api/issues` to list report URLs and GET a URL to read its Markdown.
+Client tokens cannot access these endpoints.
+
+Reports stay in `issues` under the node data directory, even after job history
+is cleared. To use the Issues Viewer, set `Tutti__Issues__Directory` to the
+absolute path of a writable Tutti checkout’s `docs/issues` before starting
+the node. Use one writer per folder. Review reports for private details
+before publishing. Tutti does not commit them automatically. If the folder
+is unavailable, the node logs the filing error and retains the job outcome.
+
 ### Issues Viewer
 
 ```bash

@@ -1,0 +1,8 @@
+@startuml
+!include <C4/C4_Component>
+Component(api,"IssueEndpoints","HTTP")
+Component(ledger,"LedgerStore","SQLite")
+Component(store,"IssueStore","C#")
+Rel(api,store,"Files reports")
+Rel(ledger,store,"JobChanged")
+@enduml

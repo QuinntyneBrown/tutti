@@ -97,6 +97,7 @@ The integrator also owns the shared files when they conflict: `docs/specs/L2.md`
 | 40 | [405 — Prevent stale claims from bypassing retry delays](405-stale-retry-claims.md) | 050, 293 |
 | 41 | [409 — Separate dependency waits from dispatch and restart delays](409-dispatch-timing.md) | 240, 302 |
 | 42 | [411 — Locate and reduce delays between claim and agent start](411-workspace-start-delay.md) | 409 |
+| 44 | [426 — File Tutti issues for failed jobs](426-failure-issues.md) | 027, 270 |
 
 ## Stream C — UI
 
