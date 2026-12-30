@@ -506,6 +506,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 422 | [Agent operations under unreliable connectivity](422-agent-operations.md) | Epic | Completed |
 | 423 | [Direct reachability checks](423-direct-reachability.md) | Slice | Completed |
 | 424 | [Agent planning and recovery](424-agent-planning.md) | Slice | Completed |
+| 425 | [Preserve the Git cause when repository checkout fails](425-checkout-failure-cause.md) | Slice | Open |
 | 426 | [File Tutti issues for failed jobs](426-failure-issues.md) | Slice | Completed |
 | 427 | [Publish workflow health report cards](427-workflow-report-cards.md) | Slice | Completed |
 | 428 | [Restart workflows from report cards](428-report-card-restarts.md) | Slice | Completed |
