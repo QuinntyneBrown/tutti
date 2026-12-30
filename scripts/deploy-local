@@ -11,7 +11,7 @@ export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 cd "$repo"
 # One deploy at a time: a second one waits for the first, then deploys the newer checkout.
 # Keep the descriptor open in this shell. The kernel releases the lock after the last
-# holder exits, including when an interrupted installer cannot run an EXIT trap.
+# holder exits. Close it on installer entry so long-lived compiler servers cannot inherit it.
 lock="$HOME/Library/Application Support/Tutti/deploy.flock"
 mkdir -p "$(dirname "$lock")"
 update="$(dirname "$lock")/update"
@@ -39,8 +39,8 @@ while :; do
     echo "deploy-local: $head is already deployed"; exit 0
   fi
   code=0
-  if [ "$force" = 1 ]; then "$repo/installer/macos/install.sh" "$@" --force || code=$?
-  else "$repo/installer/macos/install.sh" "$@" || code=$?; fi
+  if [ "$force" = 1 ]; then "$repo/installer/macos/install.sh" "$@" --force 9>&- || code=$?
+  else "$repo/installer/macos/install.sh" "$@" 9>&- || code=$?; fi
   [ "$code" = 75 ] || break
   # The jobs need longer. Let the node take work again, and say when this is tried again.
   retry=$(( $(date +%s) + ${TUTTI_UPDATE_RETRY:-1800} ))

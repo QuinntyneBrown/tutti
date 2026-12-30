@@ -27,4 +27,5 @@ l --> i : state = running
 i --> u : Tutti is running at http://localhost:7700/
 n -> n : killed or crashed
 l -> n : restart after ThrottleInterval 5 s (< 10 s)
+note over i : deploy-local owns the lock through verification.\nInstaller descendants never inherit descriptor 9.
 @enduml

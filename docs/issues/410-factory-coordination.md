@@ -25,6 +25,8 @@ Follow the [three-computer coordination plan](../three-computer-coordination-pla
 
 ## Slices
 
+- [x] [421 — Release the Mac deployment lock after installation](421-deploy-lock-inheritance.md)
+
 - [x] [413 — Admit valid workflow file dependencies on peers](413-workflow-input-replication.md)
 
 - [x] [409 — Separate dependency waits from dispatch and restart delays](409-dispatch-timing.md)

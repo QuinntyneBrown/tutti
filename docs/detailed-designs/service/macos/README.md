@@ -76,3 +76,7 @@ flowchart LR
 ```
 
 Use a kernel lock on a separate file in the per-user data directory. The installer inherits the descriptor. Process exit releases the lock even after a kill. Ignore obsolete empty lock directories. Test with a temporary checkout, fake installer and simulated health endpoint.
+
+## Deployment lock lifetime (421)
+
+The deploy-local shell opens descriptor 9, acquires the advisory lock via Python and retains it through health verification. Close the descriptor in each installer child before exec. Build services can outlive their installer. They must never prolong the critical section. Never unlink the lock file, which would allow two locks on different inodes.
