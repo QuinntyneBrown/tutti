@@ -1,0 +1,33 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — Send a message to a running job (L2-340)
+
+actor Owner
+participant "Job detail page" as UI
+participant "JobEndpoints" as API
+participant "Ledger" as L
+participant "JobWorker" as W
+participant "Agent CLI" as A
+
+Owner -> UI : type message (<= 4000 chars)
+UI -> API : POST /api/jobs/{id}/messages { messageId, text }
+API -> API : require owner, redact text, check idempotency
+API -> L : JobMessageSent(messageId, text)
+note right: replicates across factory\nto remote worker
+API -> L : Interventions.Record("message")
+W -> W : JobChanged sees waiting message\n(if not publishing)
+W -> A : stop active agent turn (no attempt used)
+W -> L : JobMessageHandled(messageId, Delivered)
+alt session available (Claude / Codex)
+  W -> A : AgentArguments.Resume(session, message)
+else no session (other agents)
+  W -> A : AgentArguments.Build(notes + message)
+end
+opt job ended before delivery
+  L -> L : mark waiting message Too late
+end
+@enduml

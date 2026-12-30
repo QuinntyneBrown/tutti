@@ -12,6 +12,7 @@ public static class InterventionKinds
     public const string Resume = "resume";
     public const string Limit = "limit";
     public const string SignIn = "sign-in";
+    public const string Message = "message";
     public const string DrawnPause = "drawn-pause";
 }
 

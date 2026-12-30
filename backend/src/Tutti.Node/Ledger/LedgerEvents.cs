@@ -27,6 +27,8 @@ namespace Tutti.Node.Ledger;
 [JsonDerivedType(typeof(JobKeyReceived), nameof(JobKeyReceived))]
 [JsonDerivedType(typeof(CallbackAttempted), nameof(CallbackAttempted))]
 [JsonDerivedType(typeof(JobWorkflowDependenciesMet), nameof(JobWorkflowDependenciesMet))]
+[JsonDerivedType(typeof(JobMessageSent), nameof(JobMessageSent))]
+[JsonDerivedType(typeof(JobMessageHandled), nameof(JobMessageHandled))]
 public abstract record LedgerEvent
 {
     public Guid JobId { get; init; }
@@ -259,6 +261,22 @@ public sealed record JobSuperseded : LedgerEvent
 
 /// <summary>A range of one origin's sequence numbers, <see cref="From"/> to <see cref="To"/> inclusive.</summary>
 public sealed record SequenceRange(Guid Origin, long From, long To);
+
+/// <summary>A message sent by the owner to steer a running job (L2-340).</summary>
+public sealed record JobMessageSent : LedgerEvent
+{
+    public const int MaxLength = 4000;
+    public Guid MessageId { get; init; }
+    public string Text { get; init; } = "";
+}
+
+/// <summary>The running job's worker recorded whether a message was delivered or arrived too late (L2-340).</summary>
+public sealed record JobMessageHandled : LedgerEvent
+{
+    public Guid MessageId { get; init; }
+    public Guid Node { get; init; }
+    public string Status { get; init; } = "";
+}
 
 /// <summary>
 /// A finished job's events compacted to its final state (L2-019). It stands where the job's <see cref="JobCreated"/>

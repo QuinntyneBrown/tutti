@@ -61,6 +61,8 @@ public sealed class JobWorker(
     private readonly HashSet<Guid> _pendingStops = [];
     private readonly Dictionary<Guid, Task> _running = [];
     private readonly Dictionary<Guid, CancellationTokenSource> _runTokens = [];
+    private readonly Dictionary<Guid, CancellationTokenSource> _messageTokens = [];
+    private readonly HashSet<Guid> _publishing = [];
     private readonly Dictionary<Guid, Func<Guid, LedgerEvent?>> _stopping = [];
     private readonly HashSet<Guid> _completing = [];
     private readonly Dictionary<Guid, Task<bool>> _claiming = [];
@@ -310,6 +312,19 @@ public sealed class JobWorker(
         // L2-025 AC4: the ledger no longer gives this run to this node (its lease expired while it was cut off):
         // stop the agent and throw the result away.
         else if (job.Status != JobStatus.Running || job.Node != SelfOrNull()) StopSuperseded(job);
+        // L2-340: an owner message for a running job interrupts the current agent turn (unless publishing).
+        else if (job.Messages?.Any(m => m.Status == JobMessage.Waiting) == true) InterruptForMessage(job.JobId);
+    }
+
+    private void InterruptForMessage(Guid jobId)
+    {
+        CancellationTokenSource? cts;
+        lock (_gate)
+        {
+            if (_publishing.Contains(jobId) || _stopping.ContainsKey(jobId)) return;
+            cts = _messageTokens.GetValueOrDefault(jobId);
+        }
+        try { cts?.Cancel(); } catch (ObjectDisposedException) { }
     }
 
     private Guid? SelfOrNull()
@@ -754,16 +769,20 @@ public sealed class JobWorker(
             }
             var session = workspace.Kept is not null && record.Agent == profile.Name && AgentEvents.For(profile, redactor.Redact) is not null
                 && AgentRun.IsSession(record.Session) ? record.Session : null;
-            AgentRunRequest Request()
+            AgentRunRequest Request(string? ownerMessage = null, string? messageNotes = null)
             {
-                var prompt = preamble + (session is null ? "" : "You worked on this job before, in this conversation. Go on from where you stopped; don't start over. The job:\n\n")
-                    + job.Draft.Prompt;
-                var pipe = builtInCodex && (CodexInput.OverBudget(prompt) || job.Draft.RequiredCapabilities.Contains(CodexInput.Capability));
-                var argument = pipe ? "-" : prompt;
+                var body = ownerMessage is not null
+                    ? (session is not null
+                        ? $"Owner message while running:\n{ownerMessage}\n\nGo on from where you stopped in this conversation, adjusting for the message above."
+                        : $"{preamble}{(string.IsNullOrEmpty(messageNotes) ? "" : messageNotes + "\n")}Owner message while running:\n{ownerMessage}\n\nContinue in the same checkout with the message above.")
+                    : preamble + (session is null ? "" : "You worked on this job before, in this conversation. Go on from where you stopped; don't start over. The job:\n\n")
+                        + job.Draft.Prompt;
+                var pipe = builtInCodex && (CodexInput.OverBudget(body) || job.Draft.RequiredCapabilities.Contains(CodexInput.Capability));
+                var argument = pipe ? "-" : body;
                 var arguments = session is null ? AgentArguments.Build(profile, argument, resolvedModel, workspace.Path!)
                     : AgentArguments.Resume(profile, argument, session, workspace.Path!, resolvedModel);
                 if (tools is not null) arguments = Tutti.Node.Tools.AgentTools.Arguments(profile, arguments, Tutti.Node.Tools.AgentTools.FolderFor(workspace.Path!), tools, toolAddress);
-                return new AgentRunRequest(executable, arguments, workspace.Path!, timeout, environment, StandardInput: pipe ? prompt : null)
+                return new AgentRunRequest(executable, arguments, workspace.Path!, timeout, environment, StandardInput: pipe ? body : null)
                 {
                     Started = (id, at) => Remember(record with { ProcessId = id, ProcessStartedAt = at }),
                 };
@@ -815,23 +834,55 @@ public sealed class JobWorker(
                 return ValueTask.CompletedTask;
             }
             AgentRunResult result;
+            string? pendingMessageText = null;
+            string? pendingMessageNotes = null;
             try
             {
-                result = await runner.RunAsync(Request(), OnOutput, watched.Token);
-                if (session is not null && result is { ExitCode: not 0, TimedOut: false, StartError: null } && AgentArguments.SessionLost(tail.ToString()))
+                while (true)
                 {
-                    // Nothing was done yet. The checkout and the notes in the prompt are still good.
-                    logger.LogWarning("Job {JobId}: the agent's session is gone; starting a new one in the same checkout", job.JobId);
-                    session = null;
-                    Remember(record with { Session = null, Totals = null });
-                    tail = new OutputTail(SummaryLength);
-                    events = AgentEvents.For(profile, redactor.Redact);
-                    result = await runner.RunAsync(Request(), OnOutput, watched.Token);
+                    using var messageCts = CancellationTokenSource.CreateLinkedTokenSource(watched.Token);
+                    lock (_gate) _messageTokens[job.JobId] = messageCts;
+                    if (store.GetJob(job.JobId)?.Messages?.FirstOrDefault(m => m.Status == JobMessage.Waiting) is { } waitingMsg)
+                    {
+                        ledger.Record(new JobMessageHandled { JobId = job.JobId, MessageId = waitingMsg.MessageId, Node = nodeId, Status = JobMessage.Delivered });
+                        pendingMessageText = waitingMsg.Text;
+                        pendingMessageNotes = session is null && workspace.BaseCommit is not null
+                            ? await jobWorkspaces.NotesAsync(workspace.Path!, record, watched.Token) : null;
+                    }
+                    try
+                    {
+                        result = await runner.RunAsync(Request(pendingMessageText, pendingMessageNotes), OnOutput, messageCts.Token);
+                        if (session is not null && !messageCts.IsCancellationRequested && result is { ExitCode: not 0, TimedOut: false, StartError: null } && AgentArguments.SessionLost(tail.ToString()))
+                        {
+                            // Nothing was done yet. The checkout and the notes in the prompt are still good.
+                            logger.LogWarning("Job {JobId}: the agent's session is gone; starting a new one in the same checkout", job.JobId);
+                            session = null;
+                            Remember(record with { Session = null, Totals = null });
+                            tail = new OutputTail(SummaryLength);
+                            events = AgentEvents.For(profile, redactor.Redact);
+                            result = await runner.RunAsync(Request(pendingMessageText, pendingMessageNotes), OnOutput, messageCts.Token);
+                        }
+                    }
+                    catch (OperationCanceledException) when (messageCts.IsCancellationRequested && !watched.IsCancellationRequested)
+                    {
+                        // Interrupted to deliver a waiting owner message (L2-340): keep checkout and use no attempt.
+                        session = AgentEvents.For(profile, redactor.Redact) is not null && AgentRun.IsSession(record.Session) ? record.Session : session;
+                        tail = new OutputTail(SummaryLength);
+                        continue;
+                    }
+                    if (messageCts.IsCancellationRequested && !watched.IsCancellationRequested)
+                    {
+                        session = AgentEvents.For(profile, redactor.Redact) is not null && AgentRun.IsSession(record.Session) ? record.Session : session;
+                        tail = new OutputTail(SummaryLength);
+                        continue;
+                    }
+                    break;
                 }
             }
             catch (OperationCanceledException) when (stalled is not null && !runToken.IsCancellationRequested) { result = new AgentRunResult(-1, false); }
             finally
             {
+                lock (_gate) _messageTokens.Remove(job.JobId);
                 await ended.CancelAsync();
                 await watch;
             }
@@ -963,6 +1014,7 @@ public sealed class JobWorker(
                     }
                     if (verifyCommit || job.Draft.PushBranch && workspace.BaseCommit is not null)
                     {
+                        lock (_gate) _publishing.Add(job.JobId);
                         var push = job.Draft.PushBranch && workspace.BaseCommit is { } baseCommit
                             ? await jobWorkspaces.PushBranchAsync(job.JobId, workspace.Path!, baseCommit, runToken)
                             : new BranchPush(null, null, null);
@@ -1021,6 +1073,8 @@ public sealed class JobWorker(
             lock (_gate)
             {
                 _running.Remove(job.JobId);
+                _messageTokens.Remove(job.JobId);
+                _publishing.Remove(job.JobId);
                 _stopping.Remove(job.JobId);
                 _completing.Remove(job.JobId);
                 if (_runTokens.Remove(job.JobId, out var cts)) cts.Dispose();

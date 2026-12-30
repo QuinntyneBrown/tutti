@@ -24,6 +24,10 @@ Selecting a job row, or opening `/jobs/:id` from a link or a toast, opens the jo
 - **Job not found (AC4)** — the page shows `tutti-error-page` "Job not found" with **Back to jobs** (`routerLink="/jobs"`) while `JobDetailStore.state()` is `not-found`.
 - **Cancel and Retry (AC3, AC5)** — secondary buttons beside the title, shown only when the status allows them, so a `Succeeded` job never shows either. **Cancel job** and its dialog are described in [Cancel jobs across the factory](../../lifecycle/cancel/README.md); **Retry** is described in [Retry failed and cancelled jobs](../../lifecycle/retry/README.md).
 
+- **Send message to running job (L2-340)** — while a job is `Running`, the owner can send a redacted message (up to 4,000 characters) via `POST /api/jobs/{id}/messages`. Messages travel as replicated `JobMessageSent` / `JobMessageHandled` ledger events, deduplicated by `messageId`, and count as owner interventions (`InterventionKinds.Message`) in the run score (L2-269). When a waiting message arrives for a running job (and publication is not already underway), the worker stops the current agent turn without consuming an attempt, records `JobMessageHandled("delivered")`, and resumes the session in the same checkout (Claude Code / Codex) or starts a new session with L2-274 checkout notes (other agents). Messages for a job that ended meanwhile transition to `too-late` and start nothing. Pending messages survive restarts. The UI explains beforehand that the running command will stop, and lists each message with timestamp and status (`Waiting`, `Delivered`, `Too late`).
+
+![Send a message to a running job](diagrams/sequence-message-job.png)
+
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |
@@ -35,6 +39,7 @@ Selecting a job row, or opening `/jobs/:id` from a link or a toast, opens the jo
 | [`L2-066`](../../../../docs/specs/L2.md#l2-066-json-output-that-matches-a-schema) | [`L1-021`](../../../../docs/specs/L1.md) | The **Output schema** section names the schema and says whether the output matched it, listing each reason it didn't; the Jobs row reads "output didn't match schema". |
 | [`L2-053`](../../../../docs/specs/L2.md#l2-053-structured-logs-and-job-audit) | [`L1-017`](../../../../docs/specs/L1.md) | The job detail API returns the job's full event history, with the origin node and time of each event; the page lists it. |
 | [`L2-055`](../../../../docs/specs/L2.md#l2-055-responsive-layout) | [`L1-012`](../../../../docs/specs/L1.md#l1-012-web-user-interface) | The facts and the output sit side by side from 992 px and stack under it; the page never scrolls sideways from 320 px to 2560 px. |
+| [`L2-340`](../../../../docs/specs/L2.md#l2-340-send-a-message-to-a-running-job) | [`L1-026`](../../../../docs/specs/L1.md#l1-026-workflows) | Send owner-only, redacted, idempotent messages to a running job across the factory without consuming an attempt or changing repo/branch/access/checks. |
 
 ## Diagrams
 

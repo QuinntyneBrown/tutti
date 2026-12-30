@@ -2,6 +2,7 @@ using Tutti.Node.Clients;
 using Tutti.Node.Health;
 using Tutti.Node.Jobs;
 using Tutti.Node.Ledger;
+using Tutti.Node.Security;
 
 namespace Tutti.Node.Api;
 
@@ -213,6 +214,37 @@ public static class JobEndpoints
                 return Conflict("The callback is being sent", "Wait for this try to finish.");
             var now = store.GetJob(id)!;
             return Results.Ok(now with { Waiting = warnings.WaitingFor(now) });
+        });
+
+        // L2-340: send an owner-only message to steer a running job in its same checkout.
+        api.MapGroup("/jobs/{id:guid}/messages").RequireOwner().MapPost("", async (HttpContext context, Guid id, LedgerStore store, LocalLedger ledger,
+            Security.Redactor redactor, Workflows.Interventions interventions) =>
+        {
+            if (store.GetJob(id) is not { } job) return JobNotFound(id);
+            var (document, error) = await JsonBody.ReadAsync(context);
+            if (error is not null) return error;
+            using (document)
+            {
+                var root = document!.RootElement;
+                if (root.ValueKind != System.Text.Json.JsonValueKind.Object)
+                    return Invalid(new Dictionary<string, string[]> { [""] = ["Expected a JSON object."] });
+                var text = root.TryGetProperty("text", out var t) && t.ValueKind == System.Text.Json.JsonValueKind.String ? t.GetString()?.Trim() : null;
+                if (string.IsNullOrEmpty(text) || text.Length > JobMessageSent.MaxLength)
+                    return Invalid(new Dictionary<string, string[]> { ["text"] = [$"Enter a message of 1 to {JobMessageSent.MaxLength} characters."] });
+                var messageId = Guid.NewGuid();
+                if (root.TryGetProperty("messageId", out var m) && m.ValueKind != System.Text.Json.JsonValueKind.Null)
+                {
+                    if (m.ValueKind != System.Text.Json.JsonValueKind.String || !Guid.TryParse(m.GetString(), out messageId) || messageId == Guid.Empty)
+                        return Invalid(new Dictionary<string, string[]> { ["messageId"] = ["Must be a valid UUID."] });
+                }
+                if (job.Messages?.FirstOrDefault(x => x.MessageId == messageId) is { } existing)
+                    return Results.Ok(existing);
+                var safe = redactor.Redact(text);
+                ledger.Record(new JobMessageSent { JobId = id, MessageId = messageId, Text = safe });
+                if (!job.Status.IsTerminal()) interventions.Record(Workflows.InterventionKinds.Message, jobId: id);
+                var saved = store.GetJob(id)?.Messages?.FirstOrDefault(x => x.MessageId == messageId);
+                return Results.Accepted($"/api/jobs/{id}", saved);
+            }
         });
 
         // L2-030, L2-038 AC1: the job's output, as an SSE stream (snapshot, output, end) or as plain text.

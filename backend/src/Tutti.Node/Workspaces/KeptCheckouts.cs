@@ -88,7 +88,7 @@ public sealed partial class JobWorkspaces
     }
 
     /// <summary>The commits and uncommitted files that the next attempt finds, for its prompt.</summary>
-    private async Task<string> NotesAsync(string path, CheckoutRecord record, CancellationToken ct)
+    internal async Task<string> NotesAsync(string path, CheckoutRecord record, CancellationToken ct)
     {
         if (record.BaseCommit is not { } start) return "";
         var (_, commits) = await GitWithOutputAsync(["log", "--format=%h %s", "-n", $"{MaxNoted + 1}", $"{start}..HEAD"], path, ct);

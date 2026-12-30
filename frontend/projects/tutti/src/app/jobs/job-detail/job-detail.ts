@@ -114,6 +114,49 @@ export class JobDetail implements OnDestroy {
 
   private readonly followDraft = inject(JobDraftStore);
   protected readonly followOpen = signal(false);
+  protected readonly messageText = signal('');
+  protected readonly sendingMessage = signal(false);
+  protected readonly messageError = signal('');
+  private pendingMessageId?: string;
+  protected readonly messageNotice = computed(() => {
+    const agent = this.job()?.run?.agent;
+    return agent === 'claude' || agent === 'codex'
+      ? "Sending a message stops the command running now and resumes the agent's session in the same checkout."
+      : 'Sending a message stops the current run and starts a new session in the same checkout with its notes.';
+  });
+
+  protected sendMessage(): void {
+    const j = this.job();
+    const text = this.messageText().trim();
+    if (!j || !text || this.sendingMessage()) return;
+    if (text.length > 4000) {
+      this.messageError.set('Keep the message within 4,000 characters.');
+      return;
+    }
+    this.sendingMessage.set(true);
+    this.messageError.set('');
+    const messageId = this.pendingMessageId ?? (this.pendingMessageId = crypto.randomUUID());
+    this.http.post(`/api/jobs/${j.jobId}/messages`, { messageId, text }).subscribe({
+      next: () => {
+        this.sendingMessage.set(false);
+        this.messageText.set('');
+        this.pendingMessageId = undefined;
+        this.detail.retry();
+      },
+      error: () => {
+        this.sendingMessage.set(false);
+        this.messageError.set('Could not send the message. Try again.');
+      },
+    });
+  }
+
+  protected messageStatusLabel(status: 'waiting' | 'delivered' | 'too-late'): string {
+    return status === 'delivered' ? 'Delivered' : status === 'too-late' ? 'Too late' : 'Waiting';
+  }
+
+  protected messageTime(iso: string): string {
+    return clockTime(iso);
+  }
   protected readonly job = this.detail.job;
   protected readonly factoryName = computed(() => this.factory.factory()?.name ?? this.node.node()?.name ?? null);
   /** The Jobs list as it was: the list's filters ride along in the query string (L2-063 AC7). */

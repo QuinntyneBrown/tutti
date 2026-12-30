@@ -20,6 +20,15 @@ public sealed record JobResult(string? Summary, int? ExitCode, string? Branch, s
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ReviewViolation? ReviewViolation = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<JobCheckResult>? Checks = null);
 
+/// <summary>A message sent by the owner to a running job (L2-340).</summary>
+public sealed record JobMessage(Guid MessageId, string Text, DateTimeOffset SentAt, string Status,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateTimeOffset? HandledAt = null)
+{
+    public const string Waiting = "waiting";
+    public const string Delivered = "delivered";
+    public const string TooLate = "too-late";
+}
+
 /// <summary>A job's state: a pure function of its ledger events (L2-016).</summary>
 public sealed record JobState
 {
@@ -108,6 +117,10 @@ public sealed record JobState
     /// <summary>Resolved waiting jobs and workflows (<c>Waiting on it</c>), populated on the owner's <c>GET /api/jobs/{id}</c> response (L2-325).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<Workflows.ChainLink>? WaitingOnIt { get; init; }
+
+    /// <summary>Owner messages sent to steer a running job (L2-340).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<JobMessage>? Messages { get; init; }
 
     /// <summary>Whether the job is still waiting for its next attempt.</summary>
     public bool WaitsUntil(DateTimeOffset now) => NotBefore is { } at && at > now;
@@ -291,6 +304,33 @@ public static class JobReducer
             };
         }
 
+        // L2-340: messages sent after a job finished are recorded as too-late and start nothing.
+        if (e is JobMessageSent sent)
+        {
+            if (state is null) return state;
+            if (state.Messages?.Any(m => m.MessageId == sent.MessageId) == true) return state;
+            var status = state.Status.IsTerminal() ? JobMessage.TooLate : JobMessage.Waiting;
+            var sentAt = HybridTimestamp.ToDateTime(e.Timestamp);
+            var item = new JobMessage(sent.MessageId, sent.Text, sentAt, status, status == JobMessage.TooLate ? sentAt : null);
+            return state with
+            {
+                Messages = [.. state.Messages ?? [], item],
+                UpdatedTimestamp = Math.Max(state.UpdatedTimestamp, e.Timestamp),
+            };
+        }
+
+        if (e is JobMessageHandled handled)
+        {
+            if (state?.Messages is not { Count: > 0 } existing) return state;
+            var idx = -1;
+            for (var i = 0; i < existing.Count; i++)
+                if (existing[i].MessageId == handled.MessageId && existing[i].Status == JobMessage.Waiting) { idx = i; break; }
+            if (idx < 0) return state;
+            var updated = existing.ToList();
+            updated[idx] = updated[idx] with { Status = handled.Status, HandledAt = HybridTimestamp.ToDateTime(e.Timestamp) };
+            return state with { Messages = updated, UpdatedTimestamp = Math.Max(state.UpdatedTimestamp, e.Timestamp) };
+        }
+
         // Events that sort before creation cannot be applied; a terminal job never changes (AC2).
         if (state is null || state.Status.IsTerminal()) return state;
 
@@ -320,11 +360,12 @@ public static class JobReducer
                 Cause = c.Cause,
                 Run = c.Run ?? state.Run,
                 Result = new JobResult(c.Summary, c.ExitCode, c.Branch, c.HeadCommit, c.Output, c.OutputErrors, c.Artifacts, c.OutputFromSummary, c.ReviewViolation, c.Checks),
+                Messages = ExpireMessages(state.Messages, at),
             },
             JobCancelRequested r when state.Status is JobStatus.Blocked or JobStatus.Queued =>
-                state with { Status = JobStatus.Cancelled, CancelRequested = true, CompletedAt = at, Reason = "cancelled", CancelledBy = state.CancelledBy ?? r.Client },
+                state with { Status = JobStatus.Cancelled, CancelRequested = true, CompletedAt = at, Reason = "cancelled", CancelledBy = state.CancelledBy ?? r.Client, Messages = ExpireMessages(state.Messages, at) },
             JobCancelRequested r => state with { CancelRequested = true, CancelRequestedAt = state.CancelRequestedAt ?? at, CancelledBy = state.CancelledBy ?? r.Client },
-            JobCancelled c => state with { Status = JobStatus.Cancelled, CompletedAt = at, Reason = c.Reason ?? "cancelled" },
+            JobCancelled c => state with { Status = JobStatus.Cancelled, CompletedAt = at, Reason = c.Reason ?? "cancelled", Messages = ExpireMessages(state.Messages, at) },
             JobRequeued { Hold: { } hold } => state.Status is JobStatus.Blocked or JobStatus.Queued ? state with { OnHold = hold } : null,
             JobRequeued r when IsRunOf(state, r.Node) && state.CancelRequested => state with
             {
@@ -352,4 +393,10 @@ public static class JobReducer
     }
 
     private static bool IsRunOf(JobState state, Guid node) => state.Status == JobStatus.Running && state.Node == node;
+
+    private static IReadOnlyList<JobMessage>? ExpireMessages(IReadOnlyList<JobMessage>? messages, DateTimeOffset at)
+    {
+        if (messages is null || !messages.Any(m => m.Status == JobMessage.Waiting)) return messages;
+        return messages.Select(m => m.Status == JobMessage.Waiting ? m with { Status = JobMessage.TooLate, HandledAt = at } : m).ToArray();
+    }
 }

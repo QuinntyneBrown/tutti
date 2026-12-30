@@ -314,6 +314,47 @@
             @if (j.status === 'Succeeded' || j.status === 'Failed') {
               <app-artifact-list [id]="j.jobId" />
             }
+            @if (j.status === 'Running' || j.messages?.length) {
+              <section class="job-detail__messages-panel" aria-labelledby="job-detail-messages-title">
+                <h2 class="job-detail__section-title" id="job-detail-messages-title">Messages</h2>
+                @if (j.status === 'Running') {
+                  <p class="facts__aside">{{ messageNotice() }}</p>
+                  <textarea
+                    class="job-detail__message-box"
+                    rows="3"
+                    maxlength="4000"
+                    aria-label="Message to running job"
+                    [value]="messageText()"
+                    [disabled]="sendingMessage()"
+                    (input)="messageText.set($any($event.target).value)"
+                    placeholder="Tell the agent how to adjust its work…"
+                  ></textarea>
+                  @if (messageError()) {
+                    <tutti-inline-message tone="danger">{{ messageError() }}</tutti-inline-message>
+                  }
+                  <button
+                    tutti-button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    [busy]="sendingMessage()"
+                    [disabled]="!messageText().trim() || sendingMessage()"
+                    (click)="sendMessage()"
+                  >
+                    {{ sendingMessage() ? 'Sending…' : 'Send message' }}
+                  </button>
+                }
+                @if (j.messages?.length) {
+                  <dl tutti-description-list class="job-detail__ruled">
+                    @for (m of j.messages; track m.messageId) {
+                      <div tutti-fact [term]="messageStatusLabel(m.status) + ' · ' + messageTime(m.sentAt)">
+                        {{ m.text }}
+                      </div>
+                    }
+                  </dl>
+                }
+              </section>
+            }
             <tutti-output-log
               class="job-detail__output"
               boxed

@@ -419,7 +419,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 332 | [Epic: Keep code lean with cleanup runs](332-epic-code-cleanup.md) | Epic | Open |
 | 333 | [Fail a review job that changed the code](333-review-jobs-change-nothing.md) | Slice | Completed |
 | 334 | [Let a command decide whether a step passed](334-command-checks.md) | Slice | Completed |
-| 335 | [Send a message to a running job](335-message-a-running-job.md) | Slice | Open |
+| 335 | [Send a message to a running job](335-message-a-running-job.md) | Slice | Completed |
 | 336 | [Repeat a schedule every month](336-monthly-schedules.md) | Slice | Open |
 | 337 | [Share a workflow that removes outdated code](337-code-cleanup-workflow.md) | Slice | Open |
 | 338 | [Improve a template from its runs](338-improve-template-from-run.md) | Slice | Open |

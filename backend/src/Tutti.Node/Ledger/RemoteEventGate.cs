@@ -37,6 +37,10 @@ public sealed class RemoteEventGate(LedgerStore store, MeshMetrics metrics, ILog
             if (CheckClient(created.Client) is { } client) return client;
         }
         if (e is JobWorkflowDependenciesMet met && CheckWorkflowResults(met.Workflows, requireAny: true) is { } wfProblem) return wfProblem;
+        if (e is JobMessageSent msg && (msg.MessageId == Guid.Empty || string.IsNullOrWhiteSpace(msg.Text) || msg.Text.Length > JobMessageSent.MaxLength))
+            return "message: invalid";
+        if (e is JobMessageHandled handled && (handled.MessageId == Guid.Empty || handled.Status is not (JobMessage.Delivered or JobMessage.TooLate)))
+            return "message: invalid handled status";
         if (e is JobCompleted { Artifacts: { } files } && !ArtifactInfo.IsValidIndex(files, configuration)) return "artifacts: invalid index";
         if (e is JobHeartbeat { Run.IsValid: false } or JobCompleted { Run.IsValid: false } or JobRequeued { Run.IsValid: false }
             or JobSnapshot { State.Run.IsValid: false }) return "run: invalid";

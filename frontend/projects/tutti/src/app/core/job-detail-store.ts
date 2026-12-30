@@ -88,6 +88,8 @@ export interface JobDetail {
   notBefore?: string | null;
   /** How the previous attempt ended (L2-270). */
   lastAttempt?: { cause: string; summary?: string | null; exitCode?: number | null } | null;
+  /** Owner messages sent to steer a running job (L2-340). */
+  messages?: { messageId: string; text: string; sentAt: string; status: 'waiting' | 'delivered' | 'too-late'; handledAt?: string | null }[] | null;
 }
 
 /** What an agent reports about its run (L2-272). A missing field is one it doesn't report. */

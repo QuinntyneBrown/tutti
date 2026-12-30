@@ -1,6 +1,6 @@
 # 335 — Send a message to a running job
 
-**Status:** Open · **Type:** Slice · **Journey:** J10 · **Effort:** 3 days
+**Status:** Completed · **Type:** Slice · **Journey:** J10 · **Effort:** 3 days
 
 ## Goal
 
@@ -8,14 +8,15 @@ When an agent goes the wrong way, the owner tells it so from the job's page. It 
 
 ## Requirements
 
-- To be added (L2-NNN)
+- [L2-340](../specs/L2.md#l2-340-send-a-message-to-a-running-job) — Send a message to a running job
 - [L2-272](../specs/L2.md#l2-272-what-the-agent-reports-while-it-works) — What the agent reports while it works
 - [L2-274](../specs/L2.md#l2-274-go-on-from-the-last-attempt) — Go on from the last attempt
 - [L2-255](../specs/L2.md#l2-255-job-follow-up) — Job follow up
 
 ## Design
 
-- [Job detail](../detailed-designs/web-ui/job-detail/README.md) and [Agent profiles](../detailed-designs/agents/agent-profiles/README.md) — to be updated
+- [Magic Patterns](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=oUjBB9L25hVkqnph69P6CJ) (reuses existing `tutti-description-list`, `tutti-inline-message` and `tutti-button`) · [Job detail mock](../mocks/pages/job-detail/send-message.html)
+- [Job detail](../detailed-designs/web-ui/job-detail/README.md)
 
 ## Today
 
@@ -35,14 +36,14 @@ The owner can watch a job's output, cancel it, or create a follow-up that starts
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI)
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI) — reuses existing Tutti Peer Network Branding components
+- [x] 4. HTML mocks match the design (UI)
+- [x] 5. Design system updated (UI) — N/A, no new component or token added
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
