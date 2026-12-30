@@ -47,6 +47,7 @@ export class NewJobDialogState {
       maxAttempts: def.maxAttempts ?? 3,
       pushBranch: def.pushBranch ?? false,
       localOnly: !!def.localOnly,
+      externalOnly: !def.localOnly && !!def.externalOnly,
       parameters: def.parameters ? def.parameters.map((p) => ({ ...p, ...(p.wizard ? { wizard: { ...p.wizard } } : {}) })) : [],
       ...meta,
     });

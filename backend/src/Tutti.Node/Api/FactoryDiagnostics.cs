@@ -84,9 +84,10 @@ public sealed record WorkerView(Guid Id, string Name, bool Local, string Status,
     public string? Version => Local ? HealthReport.Version :
         Capabilities.FirstOrDefault(x => x.StartsWith("tutti:", StringComparison.Ordinal))?[6..];
 
-    public string Reason(JobDraft? draft = null)
+    public string Reason(JobDraft? draft = null, Guid? createdBy = null)
     {
         if (draft?.LocalOnly == true && !Local) return "local-only";
+        if (draft?.ExternalOnly == true && (createdBy is { } origin ? Id == origin : Local)) return "external-only";
         if (Status != "online") return Status;
         if (ClockSkew) return "clock-skew";
         if (Unreachable) return "unreachable";
@@ -119,30 +120,31 @@ public sealed class FactoryDiagnostics(CurrentFactory factory, CurrentNode node,
     {
         var allMachines = Computers();
         var localMachines = Computers([]);
-        var collected = new List<(int Id, string Title, int[] After, JobDraft Draft, bool LocalOnly)>();
+        var remoteMachines = allMachines.Where(m => !m.Local).ToArray();
+        var collected = new List<(int Id, string Title, int[] After, JobDraft Draft, bool LocalOnly, bool ExternalOnly)>();
 
-        void Flatten(Workflows.WorkflowDefinition current, bool parentLocal, string? parentAgent, string? parentTier, string prefix, int[] inheritedAfter)
+        void Flatten(Workflows.WorkflowDefinition current, bool parentLocal, bool parentExternal, string? parentAgent, string? parentTier, string prefix, int[] inheritedAfter)
         {
-            var effective = current.Effective(parentLocal, parentAgent, parentModelTier: parentTier);
+            var effective = current.Effective(parentLocal, parentAgent, parentModelTier: parentTier, parentExternalOnly: parentExternal);
             foreach (var step in effective.Plan())
             {
                 var after = step.Card.After.Length > 0 ? step.Card.After : inheritedAfter;
                 var label = string.IsNullOrEmpty(prefix) ? step.Card.Title : $"{prefix} · {step.Card.Title}";
                 if (step.Card.Kind == "workflow")
                 {
-                    Flatten(step.Card.Workflow!, effective.LocalOnly, effective.RequiredAgent, effective.ModelTier, label, after);
+                    Flatten(step.Card.Workflow!, effective.LocalOnly, effective.ExternalOnly, effective.RequiredAgent, effective.ModelTier, label, after);
                     continue;
                 }
                 if (step.Draft is null) continue;
-                collected.Add((step.Card.Id, label, after, step.Draft, effective.LocalOnly));
+                collected.Add((step.Card.Id, label, after, step.Draft, effective.LocalOnly, effective.ExternalOnly));
             }
         }
 
-        Flatten(definition, definition.LocalOnly, definition.RequiredAgent, definition.ModelTier, "", []);
+        Flatten(definition, definition.LocalOnly, definition.ExternalOnly, definition.RequiredAgent, definition.ModelTier, "", []);
 
         var cards = collected.Select(item =>
         {
-            var machines = item.LocalOnly ? localMachines : allMachines;
+            var machines = item.LocalOnly ? localMachines : item.ExternalOnly ? remoteMachines : allMachines;
             var matrix = machines.Select(c => new
             {
                 c.Id,

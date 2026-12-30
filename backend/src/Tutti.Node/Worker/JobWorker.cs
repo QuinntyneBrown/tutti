@@ -129,6 +129,7 @@ public sealed class JobWorker(
     }
 
     private bool Eligible(JobState job, NodeSettings current, IReadOnlyList<string> mine) =>
+        !(job.Draft.ExternalOnly && job.CreatedBy == ledger.NodeId) &&
         Scheduling.Eligibility.Missing(job.Draft, mine).Count == 0 &&
         ProfileFor(job) is not null && MayUse(job);
 
@@ -551,10 +552,12 @@ public sealed class JobWorker(
             if (!Available(job)) continue;
             // L2-274: the computer that has the checkout goes first, for a short time. It says it is busy a moment after its slot is free.
             var home = job.PreviousRun?.Node;
-            var wait = home == me ? TimeSpan.Zero : home is { } other && peers.Snapshot().FirstOrDefault(p => p.NodeId == other) is
+            var wait = home == me ? TimeSpan.Zero : home is { } other && !(job.Draft.ExternalOnly && other == job.CreatedBy)
+                && peers.Snapshot().FirstOrDefault(p => p.NodeId == other) is
                 { Status: Presence.PeerStatus.Online, Accepting: true } first && Scheduling.Eligibility.Missing(job.Draft, first.Capabilities).Count == 0
                 ? PreferPrevious : (TimeSpan?)null;
-            var able = rivals.Where(p => Scheduling.Eligibility.Missing(job.Draft, p.Capabilities).Count == 0).Select(p => p.NodeId);
+            var able = rivals.Where(p => !(job.Draft.ExternalOnly && p.NodeId == job.CreatedBy)
+                && Scheduling.Eligibility.Missing(job.Draft, p.Capabilities).Count == 0).Select(p => p.NodeId);
             var free = HybridTimestamp.ToDateTime(job.UpdatedTimestamp);
             var at = (job.NotBefore is { } due && due > free ? due : free)
                 + (wait == TimeSpan.Zero ? TimeSpan.Zero : (wait ?? TimeSpan.Zero) + Scheduling.ClaimStagger.Delay(Scheduling.ClaimStagger.Rank(job.JobId, me, able)));

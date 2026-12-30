@@ -23,6 +23,8 @@ public sealed record WorkflowSummary(Guid Id, string Title, DateTimeOffset Creat
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool LocalOnly { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ExternalOnly { get; init; }
     /// <summary>How many of its jobs ended, those of task lists and nested runs included (L2-294).</summary>
     public int Ended { get; init; }
     public int Cancelling { get; init; }
@@ -441,7 +443,8 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
                 SELECT r.id, r.title, r.created_at, r.jobs,
                     EXISTS (SELECT 1 FROM workflow_subruns s WHERE s.run_id = r.id)
                         OR instr(r.definition, '"onFailure":') > 0 AS has_subruns,
-                    r.wait_state, COALESCE(json_extract(r.definition, '$.localOnly'), 0) AS local_only
+                    r.wait_state, COALESCE(json_extract(r.definition, '$.localOnly'), 0) AS local_only,
+                    COALESCE(json_extract(r.definition, '$.externalOnly'), 0) AS external_only
                 FROM included JOIN workflow_runs r USING(id)
             ), states(id, status, job_count) AS (
                 SELECT r.id, COALESCE(j.status, json_extract(link.value, '$.status')), 1
@@ -460,7 +463,7 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
                 SELECT r.id, CASE WHEN g.state = 'Auditing' THEN 'Waiting' ELSE g.state END, 0 FROM recent r JOIN workflow_generators g ON g.run_id = r.id
                 WHERE g.state IN ('Waiting','Review','Failed','Auditing','Cancelled')
             )
-            SELECT r.id, r.title, r.created_at, SUM(s.job_count), group_concat(s.status), r.has_subruns, r.wait_state, r.local_only
+            SELECT r.id, r.title, r.created_at, SUM(s.job_count), group_concat(s.status), r.has_subruns, r.wait_state, r.local_only, r.external_only
             FROM recent r JOIN states s ON r.id = s.id GROUP BY r.id
             ORDER BY MAX(s.status = 'Paused' AND COALESCE(r.wait_state, '') <> 'Waiting') DESC,
                      MAX(s.status IN ('Review', 'Needs review') AND COALESCE(r.wait_state, '') <> 'Waiting') DESC,
@@ -477,7 +480,7 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
             if (hasSubRuns && Get(id) is { } full)
             {
                 runs.Add(new(id, full.Definition.Title, full.CreatedAt, full.Count, full.Status,
-                    full.WaitState != "Waiting" && HasAnyPause(full), full.HasPendingWork) { LocalOnly = full.Definition.LocalOnly });
+                    full.WaitState != "Waiting" && HasAnyPause(full), full.HasPendingWork) { LocalOnly = full.Definition.LocalOnly, ExternalOnly = full.Definition.ExternalOnly });
                 continue;
             }
             var states = reader.GetString(4).Split(',');
@@ -485,7 +488,7 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
             var pending = waitState == "Waiting" || (waitState != "Cancelled" && states.Any(Pending));
             runs.Add(new(id, reader.GetString(1),
                 DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(2)), reader.GetInt32(3),
-                status, waitState != "Waiting" && states.Contains("Paused"), pending) { LocalOnly = reader.GetBoolean(7) });
+                status, waitState != "Waiting" && states.Contains("Paused"), pending) { LocalOnly = reader.GetBoolean(7), ExternalOnly = reader.GetBoolean(8) });
         }
         return runs
             .Where(r => !active || (r.HasPendingWork && r.Status is not ("Failed" or "Cancelled")))

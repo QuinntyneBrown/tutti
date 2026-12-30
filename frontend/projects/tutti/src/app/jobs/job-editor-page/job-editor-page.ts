@@ -44,6 +44,11 @@ import { JobDraftStore, type JobDraftValue } from '../../core/job-draft-store';
 import { JobMetadataGenerator, type GeneratedMetadata } from '../../core/job-metadata-generator';
 import { unavailableCapabilities } from '../../core/job-view';
 import { runsAfter, prerequisites, dependencyError } from '../../core/runs-after';
+import {
+  EXECUTION_PLACEMENT_OPTIONS,
+  isExecutionPlacement,
+  type ExecutionPlacement,
+} from '../../core/execution-placement';
 import { MODEL_TIER_OPTIONS, isModelTier, type ModelTier } from '../../core/model-tiers';
 import { NodeInfoStore } from '../../core/node-info';
 import { PeersStore } from '../../core/peers-store';
@@ -237,16 +242,23 @@ export class JobEditorPage {
   protected readonly localOnly = computed(() => {
     return this.draft().localOnly || this.waits.locked();
   });
+  protected readonly externalOnly = computed(() => {
+    return !this.waits.locked() && !this.draft().localOnly && this.draft().externalOnly;
+  });
+  protected readonly placement = computed<ExecutionPlacement>(() =>
+    this.localOnly() ? 'local' : this.externalOnly() ? 'external' : 'default',
+  );
+  protected readonly placementOptions = EXECUTION_PLACEMENT_OPTIONS;
   protected readonly capabilityWarning = computed(() => {
     const missing = unavailableCapabilities(
       this.draft().capabilities,
-      this.node.node()?.capabilities ?? [],
+      this.externalOnly() ? [] : (this.node.node()?.capabilities ?? []),
       this.localOnly() ? [] : this.peers.peers(),
     );
     if (!missing.length) return '';
-    return this.localOnly()
-      ? `This computer needs ${missing.join(' and ')} to run the job.`
-      : `No online computer has ${missing.join(' or ')}. The job will wait until one joins.`;
+    if (this.localOnly()) return `This computer needs ${missing.join(' and ')} to run the job.`;
+    if (this.externalOnly()) return `No other online computer has ${missing.join(' or ')}. The job will wait until one joins.`;
+    return `No online computer has ${missing.join(' or ')}. The job will wait until one joins.`;
   });
 
   private pendingTemplateSave?: { action: 'save' | 'update'; id: string; revision: number; json: string };
@@ -399,6 +411,7 @@ export class JobEditorPage {
       maxAttempts: def.maxAttempts ?? 3,
       pushBranch: def.pushBranch ?? false,
       localOnly: !!def.localOnly,
+      externalOnly: !def.localOnly && !!def.externalOnly,
       parameters: def.parameters
         ? def.parameters.map((p) => ({ ...p, ...(p.wizard ? { wizard: { ...p.wizard } } : {}) }))
         : [],
@@ -433,6 +446,21 @@ export class JobEditorPage {
     if (value === null) return;
     const raw = String(value);
     this.set('modelTier', isModelTier(raw) ? (raw as ModelTier) : '');
+  }
+
+  protected setPlacement(value: SegmentedValue | null): void {
+    if (value === null || this.waits.locked()) return;
+    const raw = String(value);
+    if (!isExecutionPlacement(raw)) return;
+    this.actionError.set('');
+    this.draft.update((current) => ({
+      ...current,
+      localOnly: raw === 'local',
+      externalOnly: raw === 'external',
+    }));
+    if (this.mode() === 'prompt') {
+      this.syncJsonFromDraft(this.draft());
+    }
   }
 
   protected setAttempts(value: SegmentedValue | null): void {
@@ -750,6 +778,7 @@ export class JobEditorPage {
       job['repository'] = { url: value.repositoryUrl.trim(), ...(ref ? { ref } : {}) };
     }
     if (this.localOnly()) job['localOnly'] = true;
+    else if (this.externalOnly()) job['externalOnly'] = true;
     Object.assign(job, prerequisites(value.dependsOn));
 
     if (timing) {
@@ -817,6 +846,7 @@ export class JobEditorPage {
         maxAttempts: template.definition.maxAttempts ?? 3,
         pushBranch: template.definition.pushBranch ?? false,
         localOnly: !!template.definition.localOnly,
+        externalOnly: !template.definition.localOnly && !!template.definition.externalOnly,
         parameters: template.definition.parameters
           ? template.definition.parameters.map((p) => ({
               ...p,
@@ -914,6 +944,7 @@ export class JobEditorPage {
       def.repository = { url: value.repositoryUrl.trim(), ...(ref ? { ref } : {}) };
     }
     if (value.localOnly) def.localOnly = true;
+    else if (value.externalOnly) def.externalOnly = true;
     if (value.capabilities.length) def.requiredCapabilities = value.capabilities;
     if (value.parameters.length) def.parameters = value.parameters;
     return def;
@@ -972,6 +1003,7 @@ function parseTemplateJson(
       maxAttempts: typeof obj['maxAttempts'] === 'number' ? obj['maxAttempts'] : current.maxAttempts,
       pushBranch: typeof obj['pushBranch'] === 'boolean' ? obj['pushBranch'] : current.pushBranch,
       localOnly: typeof obj['localOnly'] === 'boolean' ? obj['localOnly'] : false,
+      externalOnly: typeof obj['externalOnly'] === 'boolean' && obj['localOnly'] !== true ? obj['externalOnly'] : false,
       repositoryUrl: typeof repo?.['url'] === 'string' ? repo['url'] : '',
       repositoryRef: typeof repo?.['ref'] === 'string' ? repo['ref'] : 'main',
       capabilities: Array.isArray(obj['requiredCapabilities'])

@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>This computer only · workflow — Tutti mocks</title>
+<title>Run on · workflow — Tutti mocks</title>
 <meta name="mock:kind" content="dialog">
 <meta name="mock:screen" content="local-only">
 <meta name="mock:state" content="workflow">
-<meta name="mock:requirements" content="L2-260">
-<meta name="description" content="Choose whether the factory can see and run this work.">
+<meta name="mock:requirements" content="L2-260, L2-346">
+<meta name="description" content="Choose whether the job or workflow runs by default, locally, or externally.">
 <link rel="stylesheet" href="../../../design-system/tokens/tokens.css">
 <link rel="stylesheet" href="../../../design-system/assets/components.css">
 <link rel="stylesheet" href="../../../design-system/assets/workflow-wizard.css">
@@ -28,10 +28,13 @@
 <div class="workflow__head"><h1 class="workflow__title">Staging release</h1>
 <div class="workflow__actions"><a class="btn btn--secondary" href="../../pages/workflows-page/templates.html">Save as template</a>
 <a class="btn btn--primary" href="../../pages/workflows-page/default.html">Run workflow</a></div></div>
-<div class="schedule-fields">
-<label class="switch"><input type="checkbox" role="switch"   onchange="location.href='workflow-local.html'">This computer only</label>
-<button type="button" class="btn btn--secondary">Check readiness</button>
-</div>
+<div class="schedule-fields"><div class="field">
+<span class="field__label" id="run-on-label">Run on</span>
+<div class="segmented" role="radiogroup" aria-labelledby="run-on-label">
+<button type="button" class="segmented__option" role="radio" aria-checked="true" onclick="location.href='workflow.html'">Default</button>
+<button type="button" class="segmented__option" role="radio" aria-checked="false" onclick="location.href='workflow-local.html'">Locally</button>
+<button type="button" class="segmented__option" role="radio" aria-checked="false" onclick="location.href='workflow-external.html'">Externally</button>
+</div></div><button type="button" class="btn btn--secondary">Check readiness</button></div>
 <label class="switch"><input type="checkbox" role="switch">Schedule for later</label>
 <div class="workflow-canvas" role="region" aria-label="Workflow cards" tabindex="0">
 <div class="workflow-canvas__plane" style="width:560px;height:350px">
@@ -43,8 +46,8 @@
 </div>
 <nav class="mock-bar" aria-label="Mock navigation">
   <a class="mock-bar__home" href="../../index.html" aria-label="All mocks">⌂</a>
-  <span class="mock-bar__screen">Local work</span>
-  <ul class="mock-bar__states"><li><a href="default.html">default</a></li><li><a href="local.html">local</a></li><li><a href="follow-up.html">follow-up</a></li><li><a href="workflow.html" aria-current="page">workflow</a></li><li><a href="workflow-local.html">workflow-local</a></li><li><a href="busy.html">busy</a></li><li><a href="invalid.html">invalid</a></li><li><a href="error.html">error</a></li><li><a href="job-detail.html">job-detail</a></li><li><a href="run.html">run</a></li></ul>
+  <span class="mock-bar__screen">Run on</span>
+  <ul class="mock-bar__states"><li><a href="default.html">default</a></li><li><a href="local.html">local</a></li><li><a href="external.html">external</a></li><li><a href="follow-up.html">follow-up</a></li><li><a href="workflow.html" aria-current="page">workflow</a></li><li><a href="workflow-local.html">workflow-local</a></li><li><a href="workflow-external.html">workflow-external</a></li><li><a href="busy.html">busy</a></li><li><a href="invalid.html">invalid</a></li><li><a href="error.html">error</a></li><li><a href="job-detail.html">job-detail</a></li><li><a href="job-detail-external.html">job-detail-external</a></li><li><a href="run.html">run</a></li><li><a href="run-external.html">run-external</a></li></ul>
   <button type="button" data-theme-toggle aria-pressed="true">☀ Light</button>
   <button type="button" data-chrome-toggle aria-label="Hide mock chrome">×</button>
 </nav>

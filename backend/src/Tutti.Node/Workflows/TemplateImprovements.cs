@@ -196,7 +196,7 @@ public sealed class TemplateImprovements(
         sb.AppendLine("- field=\"pauseInstructions\" (with cardId of a pause step)");
         sb.AppendLine("- field=\"hint\" (with parameterName of an existing template parameter)");
         sb.AppendLine("- field=\"timeLimitSeconds\" (with cardId of a job step; integer string between 60 and 14400)");
-        sb.AppendLine("Do NOT suggest changes to repositories, branches, pushBranch, reviewOnly, access, signIns, toolServers, folders, checks, limits, release, integration, requiredAgent, or localOnly.");
+        sb.AppendLine("Do NOT suggest changes to repositories, branches, pushBranch, reviewOnly, access, signIns, toolServers, folders, checks, limits, release, integration, requiredAgent, localOnly, or externalOnly.");
         sb.AppendLine("If the run shows no clear reason to change the template, return {\"suggestions\": []}.");
         sb.AppendLine();
 

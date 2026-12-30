@@ -98,13 +98,13 @@ public sealed class QueueForecast(NodeDatabase database, LedgerStore ledger, Fac
             foreach (var j in incoming.Where(j => j.Status != JobStatus.Running)
                          .OrderByDescending(j => j.Draft.Priority).ThenBy(j => j.CreatedTimestamp).ThenBy(j => j.JobId))
             {
-                var machines = workers.Where(c => c.Reason(j.Draft) is "ready" or "busy").Select(c => c.Id).ToHashSet();
+                var machines = workers.Where(c => c.Reason(j.Draft, j.CreatedBy) is "ready" or "busy").Select(c => c.Id).ToHashSet();
                 var after = j.Draft.DependsOn.Where(active.ContainsKey).ToArray();
                 string? reason = j.OnHold ? "Workflow on hold" :
                     j.Draft.DependsOnWorkflows is { Count: > 0 } && !j.WorkflowDependenciesMet ? "Waiting for workflow" :
                     j.Draft.DependencyTrigger == DependencyTrigger.Failure && after.Length > 0 ? "Requires upstream failure" :
                     j.Draft.DependsOn.Except(after).Any(id => !Satisfied(ledger.GetJob(id), j.Draft.DependencyTrigger)) ? "Unresolved prerequisite" :
-                    machines.Count == 0 ? "No eligible worker · " + string.Join(", ", workers.Select(c => c.Reason(j.Draft)).Distinct()) : null;
+                    machines.Count == 0 ? "No eligible worker · " + string.Join(", ", workers.Select(c => c.Reason(j.Draft, j.CreatedBy)).Distinct()) : null;
                 if (reason != null) plan.Blocked.Add(new(j.JobId, workflows.Label(j), reason, workflows.Synthetic(j.JobId)));
                 else pending.Add((j, machines, after));
             }

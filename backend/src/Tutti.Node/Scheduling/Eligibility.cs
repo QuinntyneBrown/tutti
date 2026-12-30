@@ -78,6 +78,7 @@ public sealed record JobWaiting(string Reason, string Message, IReadOnlyList<str
     string? Agent = null, DateTimeOffset? Until = null)
 {
     public const string NoComputerAccepting = "no-computer-accepting";
+    public const string NoOtherComputer = "no-other-computer";
     public const string MissingCapabilities = "missing-capabilities";
     public const string NoAgent = "no-agent";
     public const string AgentLimit = "agent-limit";
@@ -102,9 +103,16 @@ public static class Waiting
     /// <param name="factory">The factory's name, for "joins Studio"; null on a computer that is on its own.</param>
     public static JobWaiting? For(JobDraft draft, IReadOnlyList<Candidate> computers, string? factory)
     {
+        if (draft.ExternalOnly && computers.Count == 0)
+        {
+            var until = factory is null ? "another computer is online" : $"another computer joins {factory}";
+            return new(JobWaiting.NoOtherComputer, $"No other computer is online to take this job. It stays queued until {until}, or you cancel it.");
+        }
         var accepting = computers.Where(c => c.Accepting).ToList();
         if (accepting.Count == 0)
-            return new(JobWaiting.NoComputerAccepting, $"{Lead} None is accepting jobs. It stays queued until an owner turns on Accept jobs, or you cancel it.");
+            return draft.ExternalOnly
+                ? new(JobWaiting.NoComputerAccepting, "No other computer is accepting jobs. It stays queued until another computer turns on Accept jobs, or you cancel it.")
+                : new(JobWaiting.NoComputerAccepting, $"{Lead} None is accepting jobs. It stays queued until an owner turns on Accept jobs, or you cancel it.");
 
 
         if (Suspended(draft, accepting) is { } suspended) return suspended;
@@ -113,6 +121,11 @@ public static class Waiting
             var names = List(missing);
             if (draft.LocalOnly)
                 return new(JobWaiting.MissingCapabilities, $"This computer needs {names} to run the job.", missing);
+            if (draft.ExternalOnly)
+            {
+                var otherUntil = factory is null ? $"another computer with {names} is online" : $"another computer with {names} joins {factory}";
+                return new(JobWaiting.MissingCapabilities, $"No other computer has {names}. It stays queued until {otherUntil}, or you cancel it.", missing);
+            }
             var until = factory is null ? $"a computer with {names} is online" : $"a computer with {names} joins {factory}";
             return new(JobWaiting.MissingCapabilities, $"{Lead} None has {names}. It stays queued until {until}, or you cancel it.", missing);
         }
@@ -120,12 +133,16 @@ public static class Waiting
         var capable = accepting.Where(c => Eligibility.Missing(draft, c.Capabilities).Count == 0).ToList();
         var withAgent = capable.Where(c => c.Capabilities.Any(x => x.StartsWith("agent:", StringComparison.Ordinal))).ToList();
         if (withAgent.Count == 0)
-            return new(JobWaiting.NoAgent, $"{Lead} None has a working agent. It stays queued until one does, or you cancel it.");
+            return draft.ExternalOnly
+                ? new(JobWaiting.NoAgent, "No other computer has a working agent. It stays queued until one does, or you cancel it.")
+                : new(JobWaiting.NoAgent, $"{Lead} None has a working agent. It stays queued until one does, or you cancel it.");
 
         if (withAgent.All(c => c.FreeSlots <= 0))
             return withAgent.Any(c => c.Updating)
                 ? new("update-waiting", "This computer is updating. Work resumes after the restart.")
-                : new(JobWaiting.AllBusy, "Every computer that can run this job is busy. It starts when one is free.");
+                : draft.ExternalOnly
+                    ? new(JobWaiting.AllBusy, "Every other computer that can run this job is busy. It starts when one is free.")
+                    : new(JobWaiting.AllBusy, "Every computer that can run this job is busy. It starts when one is free.");
         return null;
     }
 
@@ -173,12 +190,13 @@ public static class Waiting
 /// taken it (L2-069), over this node and every online peer as their last Announce described them.
 /// </summary>
 public sealed class UnrunnableJobs(Ledger.LedgerStore store, Settings.NodeCapabilities capabilities, Presence.PeerTable peers,
-    Settings.NodeSettingsStore settings, Worker.JobWorker worker, Factory.CurrentFactory factory, Agents.AgentRegistry agents, Updates.UpdateWatch updates)
+    Settings.NodeSettingsStore settings, Worker.JobWorker worker, Factory.CurrentFactory factory, Agents.AgentRegistry agents, Updates.UpdateWatch updates,
+    Storage.CurrentNode current)
 {
     public Ledger.JobSummary Annotate(Ledger.JobSummary summary)
     {
         if (summary.Status != Ledger.JobStatus.Queued || store.GetJob(summary.JobId) is not { } job) return summary;
-        var computers = Computers(job.Draft.LocalOnly);
+        var computers = Computers(job);
         return summary with
         {
             MissingCapabilities = Eligibility.MissingOnline(job.Draft, computers.Select(c => (IEnumerable<string>)c.Capabilities)),
@@ -188,14 +206,18 @@ public sealed class UnrunnableJobs(Ledger.LedgerStore store, Settings.NodeCapabi
 
     /// <summary>Why nobody has taken the job yet (L2-069); null unless it is Queued.</summary>
     public JobWaiting? WaitingFor(Ledger.JobState? job) =>
-        job is { Status: Ledger.JobStatus.Queued } ? job.OnHold ? JobWaiting.Held : Waiting.For(job.Draft, Computers(job.Draft.LocalOnly), factory.Membership?.Name) : null;
+        job is { Status: Ledger.JobStatus.Queued } ? job.OnHold ? JobWaiting.Held : Waiting.For(job.Draft, Computers(job), factory.Membership?.Name) : null;
 
-    private List<Candidate> Computers(bool localOnly)
+    private List<Candidate> Computers(Ledger.JobState job)
     {
         var here = settings.Current;
-        var computers = new List<Candidate> { new(here.Accepting, worker.FreeSlots, [.. capabilities.All, .. agents.Suspensions], updates.Waiting is { RetryAt: null }) };
-        if (localOnly) return computers;
-        computers.AddRange(peers.Snapshot().Where(p => p.Status == Presence.PeerStatus.Online)
+        var myId = current.Identity?.NodeId;
+        var computers = new List<Candidate>();
+        if (!(job.Draft.ExternalOnly && myId is { } id && job.CreatedBy == id))
+            computers.Add(new(here.Accepting, worker.FreeSlots, [.. capabilities.All, .. agents.Suspensions], updates.Waiting is { RetryAt: null }));
+        if (job.Draft.LocalOnly) return computers;
+        computers.AddRange(peers.Snapshot()
+            .Where(p => p.Status == Presence.PeerStatus.Online && !(job.Draft.ExternalOnly && p.NodeId == job.CreatedBy))
             .Select(p => new Candidate(p.Accepting, p.FreeSlots, p.Capabilities)));
         return computers;
     }

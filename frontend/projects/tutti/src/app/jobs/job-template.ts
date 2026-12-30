@@ -10,6 +10,7 @@ export interface JobTemplateDefinition {
   maxAttempts?: number;
   pushBranch?: boolean;
   localOnly?: boolean;
+  externalOnly?: boolean;
   modelTier?: ModelTier;
   parameters?: WorkflowParameter[];
 }
@@ -27,6 +28,7 @@ export interface JobTemplateSummary {
   revision: number;
   modelTier?: ModelTier;
   localOnly?: boolean;
+  externalOnly?: boolean;
 }
 
 export const jobTemplatesUrl = '/api/jobs/templates';

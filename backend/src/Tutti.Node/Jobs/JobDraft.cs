@@ -50,6 +50,10 @@ public sealed record JobDraft
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool LocalOnly { get; init; }
 
+    /// <summary>Exclude the originating computer so any other eligible factory computer runs the job (L2-346).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ExternalOnly { get; init; }
+
     /// <summary>How long the agent may run, in seconds (60-14,400), when shorter than the profile's timeout (L2-064).</summary>
     public int? TimeLimitSeconds { get; init; }
 

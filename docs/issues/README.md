@@ -512,3 +512,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 428 | [Restart workflows from report cards](428-report-card-restarts.md) | Slice | Completed |
 | 429 | [Auto-commit and push filed issues to origin/main](429-auto-commit-and-push-issues.md) | Slice | Completed |
 | 430 | [Keep Report Cards available across saved workflow upgrades](430-report-card-upgrade-compatibility.md) | Slice | Completed |
+| 431 | [Run jobs and workflows locally, externally, or by default](431-execution-placement-locally-externally-default.md) | Slice | Completed |

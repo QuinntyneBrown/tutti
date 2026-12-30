@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>This computer only · run — Tutti mocks</title>
+<title>Run on · run — Tutti mocks</title>
 <meta name="mock:kind" content="dialog">
 <meta name="mock:screen" content="local-only">
 <meta name="mock:state" content="run">
-<meta name="mock:requirements" content="L2-260">
-<meta name="description" content="Choose whether the factory can see and run this work.">
+<meta name="mock:requirements" content="L2-260, L2-346">
+<meta name="description" content="Choose whether the job or workflow runs by default, locally, or externally.">
 <link rel="stylesheet" href="../../../design-system/tokens/tokens.css">
 <link rel="stylesheet" href="../../../design-system/assets/components.css">
 <link rel="stylesheet" href="../../../design-system/assets/workflow-wizard.css">
@@ -26,19 +26,14 @@
 </header>
 <main id="main" class="page-layout__main" tabindex="-1"><div class="page-layout__content">
 <h1 class="workflow__title">Staging release</h1>
-<p><strong>This computer only</strong> · Queued</p>
-<div class="workflow-canvas" role="region" aria-label="Workflow cards" tabindex="0">
-<div class="workflow-canvas__plane" style="width:560px;height:350px">
-<svg class="workflow-canvas__edges" aria-hidden="true"><path d="M230 132h46m-8-5 8 5-8 5" stroke="currentColor" fill="none"/></svg>
-<div class="workflow-card workflow-card--selected" style="left:22px;top:80px"><a class="workflow-card__face" href="../../pages/workflows/parameters.html"><span class="workflow-card__label">Job 1</span><span class="workflow-card__text">Check release notes</span></a></div>
-<div class="workflow-card" style="left:282px;top:80px"><a class="workflow-card__face" href="../../pages/workflows/parameters-template.html"><span class="workflow-card__label">Job 2</span><span class="workflow-card__text">Build release</span></a></div>
-</div></div>
+<p><strong>Locally</strong> · Queued</p>
+<div class="workflow-canvas" role="region" aria-label="Workflow cards" tabindex="0"><div class="workflow-canvas__plane" style="width:560px;height:350px"><svg class="workflow-canvas__edges" aria-hidden="true"><path d="M230 132h46m-8-5 8 5-8 5" stroke="currentColor" fill="none"/></svg><div class="workflow-card workflow-card--selected" style="left:22px;top:80px"><a class="workflow-card__face" href="../../pages/workflows/parameters.html"><span class="workflow-card__label">Job 1</span><span class="workflow-card__text">Check release notes</span></a></div><div class="workflow-card" style="left:282px;top:80px"><a class="workflow-card__face" href="../../pages/workflows/parameters-template.html"><span class="workflow-card__label">Job 2</span><span class="workflow-card__text">Build release</span></a></div></div></div>
 </div></main>
 </div>
 <nav class="mock-bar" aria-label="Mock navigation">
   <a class="mock-bar__home" href="../../index.html" aria-label="All mocks">⌂</a>
-  <span class="mock-bar__screen">Local work</span>
-  <ul class="mock-bar__states"><li><a href="default.html">default</a></li><li><a href="local.html">local</a></li><li><a href="follow-up.html">follow-up</a></li><li><a href="workflow.html">workflow</a></li><li><a href="workflow-local.html">workflow-local</a></li><li><a href="busy.html">busy</a></li><li><a href="invalid.html">invalid</a></li><li><a href="error.html">error</a></li><li><a href="job-detail.html">job-detail</a></li><li><a href="run.html" aria-current="page">run</a></li></ul>
+  <span class="mock-bar__screen">Run on</span>
+  <ul class="mock-bar__states"><li><a href="default.html">default</a></li><li><a href="local.html">local</a></li><li><a href="external.html">external</a></li><li><a href="follow-up.html">follow-up</a></li><li><a href="workflow.html">workflow</a></li><li><a href="workflow-local.html">workflow-local</a></li><li><a href="workflow-external.html">workflow-external</a></li><li><a href="busy.html">busy</a></li><li><a href="invalid.html">invalid</a></li><li><a href="error.html">error</a></li><li><a href="job-detail.html">job-detail</a></li><li><a href="job-detail-external.html">job-detail-external</a></li><li><a href="run.html" aria-current="page">run</a></li><li><a href="run-external.html">run-external</a></li></ul>
   <button type="button" data-theme-toggle aria-pressed="true">☀ Light</button>
   <button type="button" data-chrome-toggle aria-label="Hide mock chrome">×</button>
 </nav>

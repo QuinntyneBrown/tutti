@@ -182,6 +182,8 @@ export function matches(job: JobSummary, filter: JobFilter): boolean {
     if (!job.node || job.node === filter.self) return false;
   } else if (node === 'local-only') {
     if (!job.localOnly) return false;
+  } else if (node === 'external-only') {
+    if (!job.externalOnly) return false;
   } else if (node !== 'all' && job.node !== node) {
     return false;
   }

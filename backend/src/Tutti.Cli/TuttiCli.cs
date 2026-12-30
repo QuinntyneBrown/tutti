@@ -25,6 +25,7 @@ public static class TuttiCli
               --key <key>                   An idempotency key: the same key is the same job
               --callback <url>              Tutti calls it when the job ends; the secret is read from TUTTI_CALLBACK_SECRET
               --local-only                  Keep the job on the connected Tutti computer
+              --external-only               Run the job on any other eligible factory computer
               --repo <url>[@ref]            The repository to work in
               --wait                        Then wait for it, as tutti wait does
               --follow                      Then follow it, as tutti follow does

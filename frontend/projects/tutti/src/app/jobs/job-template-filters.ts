@@ -4,7 +4,7 @@ import type { JobTemplateSummary } from './job-template';
 
 export type ParamFilter = 'all' | 'parameterized' | 'plain';
 export type TierFilter = 'all' | 'default' | ModelTier;
-export type ScopeFilter = 'all' | 'shared' | 'local';
+export type ScopeFilter = 'all' | 'shared' | 'local' | 'external';
 export type TemplateSort = 'title-asc' | 'title-desc' | 'params-desc';
 
 export interface JobTemplateFilterState {
@@ -24,7 +24,7 @@ export const DEFAULT_TEMPLATE_FILTERS: JobTemplateFilterState = {
 };
 
 const PARAMS_VALUES = new Set<ParamFilter>(['all', 'parameterized', 'plain']);
-const SCOPE_VALUES = new Set<ScopeFilter>(['all', 'shared', 'local']);
+const SCOPE_VALUES = new Set<ScopeFilter>(['all', 'shared', 'local', 'external']);
 const SORT_VALUES = new Set<TemplateSort>(['title-asc', 'title-desc', 'params-desc']);
 
 export function hasActiveTemplateFilters(state: JobTemplateFilterState): boolean {
@@ -49,7 +49,8 @@ export function filterAndSortTemplates(
     if (state.tier === 'default' && item.modelTier) return false;
     if (state.tier !== 'all' && state.tier !== 'default' && item.modelTier !== state.tier) return false;
     if (state.scope === 'local' && !item.localOnly) return false;
-    if (state.scope === 'shared' && item.localOnly) return false;
+    if (state.scope === 'external' && !item.externalOnly) return false;
+    if (state.scope === 'shared' && (item.localOnly || item.externalOnly)) return false;
     return true;
   });
 

@@ -202,13 +202,16 @@
               }
             </select>
           </label>
-          <tutti-switch
-            label="This computer only"
-            [checked]="localOnly()"
-            [disabled]="busy() || !!prompting() || waits.locked()"
-            (checkedChange)="chooseScope($event)"
-            >This computer only</tutti-switch
-          >
+          <div class="workflow__placement">
+            <span aria-hidden="true">Run on</span>
+            <tutti-segmented-control
+              ariaLabel="Run on"
+              [options]="placementOptions"
+              [value]="placement()"
+              [disabled]="busy() || !!prompting() || waits.locked()"
+              (valueChange)="choosePlacement($event)"
+            />
+          </div>
           <button
             tutti-button
             [disabled]="busy() || checking() || !runCards().length"
@@ -217,8 +220,12 @@
             {{ checking() ? 'Checking…' : 'Check readiness' }}
           </button>
         </div>
-        @if (localOnly()) {
+        @if (waits.locked()) {
+          <p>This workflow depends on work that stays on this computer.</p>
+        } @else if (localOnly()) {
           <p>Tutti won’t share this workflow or its jobs with the factory.</p>
+        } @else if (externalOnly()) {
+          <p>This computer won’t run this workflow or its jobs. Any other eligible computer in the factory can.</p>
         }
         @if (previewError()) {
           <p role="alert">{{ previewError() }}</p>
@@ -251,7 +258,9 @@
       />
     }
     @if (run()?.definition?.localOnly) {
-      <p class="workflow__before"><strong>This computer only</strong></p>
+      <p class="workflow__before"><strong>Locally</strong></p>
+    } @else if (run()?.definition?.externalOnly) {
+      <p class="workflow__before"><strong>Externally</strong></p>
     }
     @if (run()?.definition?.modelTier; as tier) {
       <p class="workflow__before">

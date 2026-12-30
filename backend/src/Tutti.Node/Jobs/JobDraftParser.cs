@@ -38,7 +38,7 @@ public static partial class JobDraftParser
     private static partial Regex ScpLikeUrl();
 
     private static readonly HashSet<string> Known =
-        ["title", "prompt", "repository", "requiredCapabilities", "priority", "dependsOn", "dependsOnWorkflows", "dependencyTrigger", "dedupKey", "maxAttempts", "pushBranch", "timeLimitSeconds", "output", "callback", "localOnly", "modelTier", "reviewOnly"];
+        ["title", "prompt", "repository", "requiredCapabilities", "priority", "dependsOn", "dependsOnWorkflows", "dependencyTrigger", "dedupKey", "maxAttempts", "pushBranch", "timeLimitSeconds", "output", "callback", "localOnly", "externalOnly", "modelTier", "reviewOnly"];
 
     public static DraftValidation Parse(JsonElement root)
     {
@@ -115,6 +115,15 @@ public static partial class JobDraftParser
             if (scope.ValueKind is JsonValueKind.True or JsonValueKind.False) localOnly = scope.GetBoolean();
             else Error("localOnly", "Must be true or false.");
         }
+
+        var externalOnly = false;
+        if (root.TryGetProperty("externalOnly", out var extScope))
+        {
+            if (extScope.ValueKind is JsonValueKind.True or JsonValueKind.False) externalOnly = extScope.GetBoolean();
+            else Error("externalOnly", "Must be true or false.");
+        }
+        if (localOnly && externalOnly)
+            Error("externalOnly", "Choose either localOnly or externalOnly, not both.");
 
         string? modelTier = null;
         if (root.TryGetProperty("modelTier", out var tierEl) && tierEl.ValueKind != JsonValueKind.Null)
@@ -210,6 +219,7 @@ public static partial class JobDraftParser
             PushBranch = pushBranch,
             ReviewOnly = reviewOnly,
             LocalOnly = localOnly,
+            ExternalOnly = externalOnly,
             TimeLimitSeconds = timeLimit,
             Output = output,
             ModelTier = modelTier,

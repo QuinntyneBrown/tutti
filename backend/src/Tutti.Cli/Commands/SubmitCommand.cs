@@ -14,7 +14,7 @@ public static class SubmitCommand
     private static readonly HashSet<string> Options =
         ["--title", "--tier", "--format", "--schema", "--time-limit", "--key", "--callback", "--repo", "--timeout", .. Connection.Global];
 
-    private static readonly HashSet<string> Flags = ["--local-only", "--wait", "--follow", .. WaitCommand.Flags];
+    private static readonly HashSet<string> Flags = ["--local-only", "--external-only", "--wait", "--follow", .. WaitCommand.Flags];
 
 
     public static async Task<int> RunAsync(IEnumerable<string> args, CliContext context)
@@ -57,7 +57,10 @@ public static class SubmitCommand
         var title = a["--title"]?.Trim() ?? FirstLine(prompt);
         var draft = new JsonObject { ["title"] = title, ["prompt"] = prompt };
 
+        if (a.Has("--local-only") && a.Has("--external-only"))
+            throw CliFailure.Usage("Use --local-only or --external-only, not both.");
         if (a.Has("--local-only")) draft["localOnly"] = true;
+        if (a.Has("--external-only")) draft["externalOnly"] = true;
 
         if (Tier(a) is { } tier) draft["modelTier"] = tier;
 

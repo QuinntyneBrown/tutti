@@ -69,6 +69,13 @@
     overscroll-behavior: contain;
   }
 }
+.workflow__placement {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
 .workflow__configure {
   margin: var(--space-1);
 }
@@ -80,15 +87,22 @@
 @media (max-width: 36rem) {
   // Keep the selected card visible below the wrapped launch controls.
   .workflow__head,
-  .workflow__review,
   .workflow__before {
     margin-bottom: var(--space-2);
   }
   .workflow__review {
-    padding: var(--space-2);
+    margin-bottom: var(--space-1);
+    padding: var(--space-1) var(--space-2);
   }
   .workflow__review .workflow__actions {
     gap: var(--space-1) var(--space-2);
+  }
+  .workflow__review .workflow__actions label {
+    font: var(--text-caption);
+  }
+  .workflow__placement {
+    gap: var(--space-1);
+    font: var(--text-caption);
   }
   .workflow__bar {
     padding: var(--space-2);

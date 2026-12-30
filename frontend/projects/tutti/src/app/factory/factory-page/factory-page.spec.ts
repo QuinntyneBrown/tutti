@@ -158,7 +158,7 @@ describe('Factory page', () => {
       expect(tabs).toEqual(['All', 'Blocked 1', 'Queued 1', 'Running 1', 'Done 2', 'Failed 1']);
       expect(app.el.querySelector('input[type="search"]')?.getAttribute('aria-label')).toBe('Search jobs');
       const computers = [...app.el.querySelectorAll('.job-filters__computer select option')].map((o) => o.textContent?.trim());
-      expect(computers).toEqual(['all computers', 'this computer', 'this computer only jobs', 'other computers', 'node 22222222']);
+      expect(computers).toEqual(['all computers', 'this computer', 'this computer only jobs', 'external jobs', 'other computers', 'node 22222222']);
     });
 
     // L2-036 AC1: running rows show the computer and a timer that updates every second.

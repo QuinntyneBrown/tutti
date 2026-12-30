@@ -243,6 +243,7 @@ public sealed class WorkflowTasks(WorkflowTaskStore store, WorkflowStore runs, L
                 Prompt = t.Prompt,
                 Output = output,
                 LocalOnly = parent.Draft.LocalOnly,
+                ExternalOnly = parent.Draft.ExternalOnly,
                 ModelTier = parent.Draft.ModelTier,
                 RequiredCapabilities = parent.Draft.RequiredCapabilities,
                 Repository = parent.Draft.Repository,

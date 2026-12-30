@@ -74,7 +74,8 @@ public sealed record WorkflowLoop(string Interval, int Seconds, string Scope)
 public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, WorkflowParameter[]? Parameters = null, string? RequiredAgent = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool LocalOnly = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkflowPolicy? Unattended = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ModelTier = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ModelTier = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool ExternalOnly = false)
 {
     public const int MaxCards = 32;
     public const int MaxDepth = 4;
@@ -85,10 +86,12 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, Work
         NumberHandling = JsonNumberHandling.Strict,
     };
 
-    public WorkflowDefinition Effective(bool parentLocalOnly, string? parentRequiredAgent, WorkflowPolicy? parentPolicy = null, string? parentModelTier = null) =>
+    public WorkflowDefinition Effective(bool parentLocalOnly, string? parentRequiredAgent, WorkflowPolicy? parentPolicy = null, string? parentModelTier = null, bool parentExternalOnly = false) =>
         this with
         {
-            LocalOnly = LocalOnly || parentLocalOnly, RequiredAgent = parentRequiredAgent ?? RequiredAgent,
+            LocalOnly = LocalOnly || parentLocalOnly,
+            ExternalOnly = ExternalOnly || parentExternalOnly,
+            RequiredAgent = parentRequiredAgent ?? RequiredAgent,
             Unattended = WorkflowPolicy.ForNested(Unattended, parentPolicy),
             ModelTier = ModelTier ?? parentModelTier,
         };
@@ -103,6 +106,7 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, Work
     internal IReadOnlyList<WorkflowStep> Plan(int depth, ref int total)
     {
         if (depth > MaxDepth) throw new WorkflowException($"Nest workflows at most {MaxDepth} levels deep.");
+        if (LocalOnly && ExternalOnly) throw new WorkflowException("Choose either localOnly or externalOnly, not both.");
         if (RequiredAgent is not (null or "codex")) throw new WorkflowException("Choose Codex or any available agent.");
         if (ModelTier is not null && !Agents.ModelTiers.TryParse(ModelTier, out _))
             throw new WorkflowException($"Choose a model tier: {string.Join(", ", Agents.ModelTiers.Slugs)}.");
@@ -165,7 +169,9 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, Work
                     throw new WorkflowException($"Enter a title for workflow {card.Id} (up to 200 characters).");
                 if (card.Workflow is null)
                     throw new WorkflowException($"Choose a workflow for step {card.Id}.");
-                card.Workflow.Effective(LocalOnly, RequiredAgent, parentModelTier: ModelTier).Plan(depth + 1, ref count);
+                if ((LocalOnly && card.Workflow.ExternalOnly) || (ExternalOnly && card.Workflow.LocalOnly))
+                    throw new WorkflowException($"Step {card.Id} conflicts with this workflow's execution placement.");
+                card.Workflow.Effective(LocalOnly, RequiredAgent, parentModelTier: ModelTier, parentExternalOnly: ExternalOnly).Plan(depth + 1, ref count);
                 plan.Add(new(card, null));
                 return;
             }
@@ -224,7 +230,7 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, Work
             }
             if (card.TimeLimitSeconds is { } limit && limit is < JobDraftParser.MinTimeLimitSeconds or > JobDraftParser.MaxTimeLimitSeconds)
                 throw new WorkflowException($"Job {card.Id}: time limit must be {JobDraftParser.MinTimeLimitSeconds} to {JobDraftParser.MaxTimeLimitSeconds:N0} seconds.");
-            var draft = parsed.Draft! with { LocalOnly = LocalOnly, ModelTier = card.ModelTier ?? ModelTier, Checks = checks, TimeLimitSeconds = card.TimeLimitSeconds };
+            var draft = parsed.Draft! with { LocalOnly = LocalOnly, ExternalOnly = ExternalOnly, ModelTier = card.ModelTier ?? ModelTier, Checks = checks, TimeLimitSeconds = card.TimeLimitSeconds };
             if (RequiredAgent is not null) draft = draft with { RequiredCapabilities = ["agent:" + RequiredAgent] };
             if (card.Generation is not null && IssueReview.Enabled(draft.Prompt))
                 IssueReview.Validate(draft);

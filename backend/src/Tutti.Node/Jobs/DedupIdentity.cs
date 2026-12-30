@@ -21,6 +21,7 @@ public static class DedupIdentity
         if (draft.DependencyTrigger is { } trigger)
             parts = parts.Append("follow-up").Append(draft.DependsOn.Single().ToString()).Append(trigger.ToString());
         if (draft.LocalOnly) parts = parts.Prepend("local");
+        else if (draft.ExternalOnly) parts = parts.Prepend("external");
         if (client is { } id) parts = parts.Prepend(id.ToString()).Prepend("client");
         // Length-prefix each part so that no two different tuples give the same text.
         var text = string.Concat(parts.Select(p => $"{p.Length}:{p}"));

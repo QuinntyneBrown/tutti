@@ -69,6 +69,11 @@ import {
 import { JobMetadataGenerator, type GeneratedMetadata } from '../../core/job-metadata-generator';
 import { JobDraftStore, type JobDraftValue } from '../../core/job-draft-store';
 import { unavailableCapabilities } from '../../core/job-view';
+import {
+  EXECUTION_PLACEMENT_OPTIONS,
+  isExecutionPlacement,
+  type ExecutionPlacement,
+} from '../../core/execution-placement';
 import { MODEL_TIER_OPTIONS, isModelTier, type ModelTier } from '../../core/model-tiers';
 import { NodeInfoStore } from '../../core/node-info';
 import { PeersStore } from '../../core/peers-store';
@@ -204,7 +209,13 @@ export class NewJobDialog {
         if (source && this.prefilledSourceId !== source.jobId) {
           this.prefilledSourceId = source.jobId;
           const tier = source.draft.modelTier;
-          untracked(() => this.draft.update({ modelTier: isModelTier(tier) ? tier : '' }));
+          untracked(() =>
+            this.draft.update({
+              modelTier: isModelTier(tier) ? tier : '',
+              localOnly: !!source.draft.localOnly,
+              externalOnly: !source.draft.localOnly && !!source.draft.externalOnly,
+            }),
+          );
         }
         if (this.metadata.automatic()) void this.metadata.check();
       }
@@ -214,6 +225,7 @@ export class NewJobDialog {
   protected readonly expanded = signal(false);
 
   protected readonly tierOptions = MODEL_TIER_OPTIONS;
+  protected readonly placementOptions = EXECUTION_PLACEMENT_OPTIONS;
   protected readonly priorities = ['low', 'normal', 'high'];
   protected readonly attempts = [1, 2, 3, 4, 5];
   protected readonly v = this.draft.value;
@@ -223,13 +235,22 @@ export class NewJobDialog {
     return this.waits.locked();
   });
   protected readonly localOnly = computed(() => this.v().localOnly || this.localDependency());
+  protected readonly externalOnly = computed(() => !this.localDependency() && !this.v().localOnly && this.v().externalOnly);
+  protected readonly placement = computed<ExecutionPlacement>(() =>
+    this.localOnly() ? 'local' : this.externalOnly() ? 'external' : 'default',
+  );
   protected readonly busy = signal(false);
   protected readonly failed = signal(false);
   protected readonly errors = signal<Partial<Record<Field, string>>>({});
-  /** L2-037 AC4: picked capabilities that no online computer has. */
+  /** L2-037 AC4: picked capabilities that no eligible online computer has. */
   protected readonly capabilityWarning = computed(() => {
-    const missing = unavailableCapabilities(this.v().capabilities, this.node.node()?.capabilities ?? [], this.localOnly() ? [] : this.peers.peers());
+    const missing = unavailableCapabilities(
+      this.v().capabilities,
+      this.externalOnly() ? [] : (this.node.node()?.capabilities ?? []),
+      this.localOnly() ? [] : this.peers.peers(),
+    );
     if (missing.length && this.localOnly()) return `This computer needs ${missing.join(' and ')} to run the job.`;
+    if (missing.length && this.externalOnly()) return `No other online computer has ${missing.join(' or ')}. The job will wait until one joins.`;
     return missing.length ? `No online computer has ${missing.join(' or ')}. The job will wait until one joins.` : '';
   });
   /** L2-032: the jobs this one can run after: any job that has not failed or been cancelled. */
@@ -251,6 +272,13 @@ export class NewJobDialog {
     if (value === null) return;
     const raw = String(value);
     this.set('modelTier', isModelTier(raw) ? (raw as ModelTier) : '');
+  }
+
+  protected setPlacement(value: SegmentedValue | null): void {
+    if (value === null || this.localDependency()) return;
+    const raw = String(value);
+    if (!isExecutionPlacement(raw)) return;
+    this.draft.update({ localOnly: raw === 'local', externalOnly: raw === 'external' });
   }
 
   protected setAttempts(value: SegmentedValue | null): void {
@@ -409,6 +437,7 @@ export class NewJobDialog {
       def.repository = { url: value.repositoryUrl.trim(), ...(ref ? { ref } : {}) };
     }
     if (this.localOnly()) def.localOnly = true;
+    else if (this.externalOnly()) def.externalOnly = true;
     if (value.capabilities.length) def.requiredCapabilities = value.capabilities;
     if (value.parameters.length) def.parameters = value.parameters;
     return def;
@@ -588,6 +617,7 @@ export class NewJobDialog {
       body['repository'] = { url: value.repositoryUrl.trim(), ...(ref ? { ref } : {}) };
     }
     if (this.localOnly()) body['localOnly'] = true;
+    else if (this.externalOnly()) body['externalOnly'] = true;
     body['requiredCapabilities'] = value.capabilities;
     const source = this.source();
     if (source) {

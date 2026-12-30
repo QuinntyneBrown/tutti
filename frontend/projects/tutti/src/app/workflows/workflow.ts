@@ -212,6 +212,7 @@ export interface WorkflowPolicy {
 export interface WorkflowDefinition {
   unattended?: WorkflowPolicy;
   localOnly?: boolean;
+  externalOnly?: boolean;
   requiredAgent?: 'codex';
   modelTier?: ModelTier;
   parameters?: WorkflowParameter[];
@@ -219,6 +220,8 @@ export interface WorkflowDefinition {
   cards: WorkflowCard[];
 }
 export interface WorkflowSummary {
+  localOnly?: boolean;
+  externalOnly?: boolean;
   hasPendingWork?: boolean;
   hasPauses?: boolean;
   id: string;

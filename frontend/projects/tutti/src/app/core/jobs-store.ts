@@ -15,7 +15,7 @@ export interface JobClient {
 /** A row of GET /api/jobs. The API leaves null fields out, so they are optional here. */
 /** Why no computer has taken a queued job (L2-069): the node's plain sentence, and the missing capabilities for `missing-capabilities`. */
 export interface JobWaiting {
-  reason: 'update-waiting' | 'no-computer-accepting' | 'missing-capabilities' | 'no-agent' | 'all-busy' | 'agent-limit' | 'agent-signed-out' | 'run-limit';
+  reason: 'update-waiting' | 'no-computer-accepting' | 'no-other-computer' | 'missing-capabilities' | 'no-agent' | 'all-busy' | 'agent-limit' | 'agent-signed-out' | 'run-limit';
   message: string;
   capabilities?: string[] | null;
   /** The suspended agent, and when its usage limit is expected to reset (L2-271). */
@@ -25,6 +25,7 @@ export interface JobWaiting {
 
 export interface JobSummary {
   localOnly?: boolean;
+  externalOnly?: boolean;
   jobId: string;
   targetRepository?: string;
   title: string;
@@ -71,7 +72,7 @@ const ACTIVE_MAX_PAGES = 25;
 const DONE_RELOAD_LIMIT = 200;
 
 /** Computer groups the server filters by with `place` (L2-264); any other choice is a node id. */
-const PLACES = new Set(['others', 'local-only']);
+const PLACES = new Set(['others', 'local-only', 'external-only']);
 
 /** What the loaded history is narrowed to: a computer or group, and for failed jobs a window in minutes (L2-264). */
 interface Scope {

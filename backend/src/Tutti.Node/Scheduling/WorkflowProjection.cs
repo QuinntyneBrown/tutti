@@ -5,7 +5,7 @@ using Tutti.Node.Workflows;
 namespace Tutti.Node.Scheduling;
 
 // Treat schedule ticks as events, not reservations. A tick is skipped while its prior run is active.
-public sealed class WorkflowProjection(WorkSchedules schedules, WorkflowSchedules loops, WorkflowStore runs)
+public sealed class WorkflowProjection(WorkSchedules schedules, WorkflowSchedules loops, WorkflowStore runs, Storage.CurrentNode current)
 {
     private sealed record Series(Guid Id, Func<DateTimeOffset, DateTimeOffset?> Next, Func<WorkflowDefinition>? Graph,
         Func<JobDraft>? Job, Guid[] Previous);
@@ -34,7 +34,7 @@ public sealed class WorkflowProjection(WorkSchedules schedules, WorkflowSchedule
                 if (child == null)
                 {
                     var effective = WorkflowParameters.Resolve(graph, card.WorkflowValues)
-                        .Effective(run.Definition.LocalOnly, run.Definition.RequiredAgent, run.Definition.Unattended, run.Definition.ModelTier);
+                        .Effective(run.Definition.LocalOnly, run.Definition.RequiredAgent, run.Definition.Unattended, run.Definition.ModelTier, run.Definition.ExternalOnly);
                     child = WorkflowProgress.Initial(sub.RunId, effective, run.CreatedAt, effective.Plan());
                 }
                 nodes[card.Id] = Deferred(child, jobs, path + " / " + card.Title, after);
@@ -58,6 +58,7 @@ public sealed class WorkflowProjection(WorkSchedules schedules, WorkflowSchedule
             if (hold) Partial = true;
             synthetic.Add(step.JobId);
             jobs.Add(new JobState { JobId = step.JobId, Draft = draft with { DependsOn = after },
+                CreatedBy = current.Identity?.NodeId ?? Guid.Empty,
                 CreatedTimestamp = HybridTimestamp.Pack(run.CreatedAt.ToUnixTimeMilliseconds(), card.Id),
                 Status = JobStatus.Blocked, OnHold = hold });
         }
@@ -129,6 +130,7 @@ public sealed class WorkflowProjection(WorkSchedules schedules, WorkflowSchedule
                         labels[id] = label;
                         synthetic.Add(id);
                         batch.Add(new JobState { JobId = id, Status = JobStatus.Queued, NotBefore = tick, OnHold = hold,
+                            CreatedBy = current.Identity?.NodeId ?? Guid.Empty,
                             CreatedTimestamp = HybridTimestamp.Pack(tick.ToUnixTimeMilliseconds(), batch.Count),
                             Draft = draft with { DependsOn = after } });
                         return id;
@@ -143,7 +145,7 @@ public sealed class WorkflowProjection(WorkSchedules schedules, WorkflowSchedule
                             if (card.Workflow is { } nested)
                             {
                                 var child = WorkflowParameters.Resolve(nested, card.WorkflowValues)
-                                    .Effective(graph.LocalOnly, graph.RequiredAgent, graph.Unattended, graph.ModelTier);
+                                    .Effective(graph.LocalOnly, graph.RequiredAgent, graph.Unattended, graph.ModelTier, graph.ExternalOnly);
                                 nodes[card.Id] = Expand(child, label + " / " + card.Title, after);
                                 continue;
                             }

@@ -72,14 +72,21 @@
       <a href="../../mocks/pages/workflows/brief-draft.html">Draft</a> · <a href="../../mocks/pages/workflows/brief-unavailable.html">Manual entry</a>
     </section>
     <section class="ds-section" id="local-only">
-      <h2><a href="#local-only">This computer only</a></h2>
-      <p>Put the <a href="../components/switch.html">switch</a> above scheduling in New job and beside readiness in the workflow editor. Keep it visible when options collapse. Factory delivery is the default for new work.</p>
-      <div class="ds-example"><div class="ds-example__canvas">
-        <label class="switch"><input type="checkbox" role="switch" checked aria-describedby="local-help">This computer only</label>
-        <p id="local-help" class="field__help">Tutti won’t share this job with the factory.</p>
+      <h2><a href="#local-only">Execution placement (Run on)</a></h2>
+      <p>Put the <strong>Run on</strong> <a href="../components/segmented-control.html">segmented control</a> (<code>Default</code>, <code>Locally</code>, <code>Externally</code>) above scheduling in New job and Job editor, and beside readiness in the workflow editor. Keep it visible when options collapse. <strong>Default</strong> is the default for new work.</p>
+      <div class="ds-example"><div class="ds-example__canvas ds-example__canvas--stack">
+        <div class="field">
+          <span class="field__label" id="placement-label">Run on</span>
+          <div class="segmented" role="radiogroup" aria-labelledby="placement-label" aria-describedby="placement-help">
+            <button type="button" class="segmented__option" role="radio" aria-checked="false">Default</button>
+            <button type="button" class="segmented__option" role="radio" aria-checked="false">Locally</button>
+            <button type="button" class="segmented__option" role="radio" aria-checked="true">Externally</button>
+          </div>
+          <p id="placement-help" class="field__help">This computer won’t run this job. Any other eligible computer in the factory can.</p>
+        </div>
       </div></div>
-      <p>Space toggles the focused switch. Let the explanation wrap below. Disable the switch during submission and for follow-ups to a local job. After launch use the same label as plain text.</p>
-      <p><a href="../../mocks/dialogs/local-only/local.html">Job</a> · <a href="../../mocks/dialogs/local-only/workflow-local.html">Workflow</a> · <a href="../../mocks/dialogs/local-only/follow-up.html">Follow-up</a></p>
+      <p>Arrow keys, Enter and Space choose an option. Disable the control during submission and lock it to <strong>Locally</strong> for jobs or workflows with a local-only prerequisite. On Job and Workflow details show <strong>Locally</strong> or <strong>Externally</strong> as plain text; omit for <strong>Default</strong>.</p>
+      <p><a href="../../mocks/dialogs/local-only/default.html">Default</a> · <a href="../../mocks/dialogs/local-only/local.html">Locally</a> · <a href="../../mocks/dialogs/local-only/external.html">Externally</a> · <a href="../../mocks/dialogs/local-only/workflow-local.html">Workflow local</a> · <a href="../../mocks/dialogs/local-only/workflow-external.html">Workflow external</a> · <a href="../../mocks/dialogs/local-only/follow-up.html">Follow-up</a></p>
     </section>
     <section class="ds-section" id="workflow-wizard">
       <h2><a href="#workflow-wizard">Workflow run wizard</a></h2>
@@ -154,7 +161,7 @@
     <p>In Schedules, keep the title and Stop action together. Wrap long names and place the next launch below the recurrence. Confirm within the row and keep the safe action first.</p></section>
     <section class="ds-section" id="chaining">
       <h2><a href="#chaining">Chaining jobs and workflows</a></h2>
-      <p>Reuse <strong>Runs after</strong> (<a href="../components/job-picker.html">Job picker</a>) in New job, Job editor and Workflow editor to wait on active jobs and active whole workflows across all four combinations (L2-325). Show a subtle <code>Workflow</code> or <code>Job</code> kind label on mixed options and chips, exclude failed, cancelled and out-of-scope local-only entries, lock <strong>This computer only</strong> on when a local-only prerequisite is picked, and show schedule conflicts inline when <strong>Schedule for later</strong> is attempted.</p>
+      <p>Reuse <strong>Runs after</strong> (<a href="../components/job-picker.html">Job picker</a>) in New job, Job editor and Workflow editor to wait on active jobs and active whole workflows across all four combinations (L2-325). Show a subtle <code>Workflow</code> or <code>Job</code> kind label on mixed options and chips, exclude failed, cancelled and out-of-scope local-only entries, lock <strong>Run on</strong> to <strong>Locally</strong> when a local-only prerequisite is picked, and show schedule conflicts inline when <strong>Schedule for later</strong> is attempted.</p>
       <div class="ds-example"><div class="ds-example__canvas ds-example__canvas--stack">
         <div class="field" style="width: 100%; max-width: 30rem;">
           <label class="field__label" for="ds-chain-picker">Runs after<span class="field__optional">(optional)</span></label>

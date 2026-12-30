@@ -164,7 +164,7 @@
             <span class="job-template-list__title">{{ item.title }}</span>
             <span class="job-template-list__meta">
               {{ meta(item) }}
-              @if (item.localOnly) {
+              @if (item.localOnly || item.externalOnly) {
                 <span class="job-template-list__local-dot" aria-hidden="true"></span>
               }
             </span>

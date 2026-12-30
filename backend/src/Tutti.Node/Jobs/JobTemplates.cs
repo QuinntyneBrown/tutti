@@ -15,6 +15,7 @@ public sealed record JobTemplateDefinition(
     int MaxAttempts = 3,
     bool PushBranch = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool LocalOnly = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool ExternalOnly = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ModelTier = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkflowParameter[]? Parameters = null)
 {
@@ -44,6 +45,7 @@ public sealed record JobTemplateDefinition(
             maxAttempts = MaxAttempts,
             pushBranch = PushBranch,
             localOnly = LocalOnly,
+            externalOnly = ExternalOnly,
             modelTier = ModelTier,
         }, WorkflowDefinition.Json);
         var parsed = JobDraftParser.Parse(body);
@@ -69,7 +71,8 @@ public sealed record JobTemplateSummary(
     int ParameterCount,
     int Revision,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ModelTier = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool LocalOnly = false);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool LocalOnly = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool ExternalOnly = false);
 
 public sealed record TemplatedJobRequest(
     JobTemplateDefinition Definition,
@@ -92,7 +95,8 @@ public sealed class JobTemplates(NodeDatabase database, CurrentFactory factory)
                 COALESCE(json_array_length(definition, '$.parameters'), 0),
                 revision,
                 json_extract(definition, '$.modelTier'),
-                COALESCE(json_extract(definition, '$.localOnly'), 0)
+                COALESCE(json_extract(definition, '$.localOnly'), 0),
+                COALESCE(json_extract(definition, '$.externalOnly'), 0)
             FROM {Table} ORDER BY 2 COLLATE NOCASE, id;
             """;
         using var reader = cmd.ExecuteReader();
@@ -104,7 +108,8 @@ public sealed class JobTemplates(NodeDatabase database, CurrentFactory factory)
                 reader.GetInt32(2),
                 reader.GetInt32(3),
                 reader.IsDBNull(4) ? null : reader.GetString(4),
-                reader.GetBoolean(5)));
+                reader.GetBoolean(5),
+                reader.GetBoolean(6)));
         return items;
     }
 

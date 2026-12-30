@@ -9,7 +9,7 @@ namespace Tutti.Node.Ledger;
 /// <summary>Filters for listing jobs (L2-036). <see cref="Status"/> is a status name, <c>done</c> or <c>active</c>.</summary>
 /// <param name="Client">Only the jobs this client sent (L2-062): set for a client's request, never from the query string.</param>
 /// <param name="WithinMinutes">Only the jobs that ended in the last this many minutes (L2-264).</param>
-/// <param name="Place"><see cref="JobQueries.Others"/> or <see cref="JobQueries.LocalOnly"/> (L2-264).</param>
+/// <param name="Place"><see cref="JobQueries.Others"/>, <see cref="JobQueries.LocalOnly"/> or <see cref="JobQueries.ExternalOnly"/> (L2-264, L2-346).</param>
 public sealed record JobQuery(string? Status = null, Guid? Node = null, string? Text = null, int Limit = 50, string? Cursor = null, Guid? Client = null,
     int? WithinMinutes = null, string? Place = null);
 
@@ -21,7 +21,7 @@ public sealed record JobSummary(
     IReadOnlyList<string>? MissingCapabilities = null, JobRepository? Repository = null, Jobs.JobClient? Client = null,
     bool? OutputMismatched = null, Jobs.JobClient? CancelledBy = null, int? Received = null, Scheduling.JobWaiting? Waiting = null,
     string? CallbackState = null, bool? LocalOnly = null, string? TargetRepository = null,
-    IReadOnlyList<Guid>? DependsOnWorkflows = null)
+    IReadOnlyList<Guid>? DependsOnWorkflows = null, bool? ExternalOnly = null)
 {
     /// <summary>
     /// The row for <paramref name="s"/>; <see cref="Client"/> is the client that sent it, for the Jobs page (L2-063 AC1);
@@ -31,7 +31,8 @@ public sealed record JobSummary(
         s.JobId, s.Draft.Title, s.Draft.Priority, s.Status, s.Node, s.AttemptCount, s.Draft.MaxAttempts,
         s.CancelRequested, s.Reason, s.CreatedAt, s.StartedAt, s.CompletedAt, s.Draft.DependsOn, Repository: s.Draft.Repository,
         Client: s.Client, OutputMismatched: s.Result?.OutputErrors is { Count: > 0 } ? true : null, CancelledBy: s.CancelledBy, Received: s.ReceivedAt is { Count: > 1 } r ? r.Count : null,
-        DependsOnWorkflows: s.Draft.DependsOnWorkflows, CallbackState: s.Callback?.State, LocalOnly: s.Draft.LocalOnly ? true : null);
+        DependsOnWorkflows: s.Draft.DependsOnWorkflows, CallbackState: s.Callback?.State, LocalOnly: s.Draft.LocalOnly ? true : null,
+        ExternalOnly: s.Draft.ExternalOnly ? true : null);
 }
 
 public sealed record JobPage(IReadOnlyList<JobSummary> Items, int Total, string? NextCursor);
@@ -46,7 +47,9 @@ public sealed class JobQueries(NodeDatabase database, CurrentNode current, TimeP
     public const string Others = "others";
     /// <summary>Jobs submitted with This computer only (L2-260, L2-264 AC2).</summary>
     public const string LocalOnly = "local-only";
-    public static readonly IReadOnlyList<string> Places = [Others, LocalOnly];
+    /// <summary>Jobs submitted with Externally (L2-346).</summary>
+    public const string ExternalOnly = "external-only";
+    public static readonly IReadOnlyList<string> Places = [Others, LocalOnly, ExternalOnly];
 
     public static readonly IReadOnlyDictionary<string, JobStatus[]> StatusGroups = new Dictionary<string, JobStatus[]>(StringComparer.OrdinalIgnoreCase)
     {
@@ -75,6 +78,7 @@ public sealed class JobQueries(NodeDatabase database, CurrentNode current, TimeP
         if (query.Node is { } node) { where.Add("node_id = $node"); args.Add(("$node", node.ToString())); }
         if (query.Place == Others) { where.Add("node_id IS NOT NULL AND node_id <> $self"); args.Add(("$self", current.Identity?.NodeId.ToString() ?? "")); }
         if (query.Place == LocalOnly) where.Add("json_extract(state, '$.draft.localOnly') = 1");
+        if (query.Place == ExternalOnly) where.Add("json_extract(state, '$.draft.externalOnly') = 1");
         if (query.WithinMinutes is { } within)
         {
             // Not updated_hlc: a later event, such as a callback attempt, moves that but not when the job ended.

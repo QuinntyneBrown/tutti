@@ -15,6 +15,7 @@ export interface JobDraftValue {
   maxAttempts: number;
   pushBranch: boolean;
   localOnly: boolean;
+  externalOnly: boolean;
   /** Optional parameter definitions for a templated job (L2-316). */
   parameters: WorkflowParameter[];
   templateId: string | null;
@@ -34,6 +35,7 @@ const EMPTY: JobDraftValue = {
   maxAttempts: 3,
   pushBranch: true,
   localOnly: false,
+  externalOnly: false,
   parameters: [],
   templateId: null,
   templateRevision: null,

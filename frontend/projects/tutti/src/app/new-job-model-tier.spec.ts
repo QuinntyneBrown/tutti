@@ -122,14 +122,18 @@ describe('NewJobDialog model tier (L2-312)', () => {
     await fixture.whenStable();
     expect(field(el, 'Model tier').querySelector('.field__warning')).toBeNull();
 
-    // Turning on This computer only makes Frontier unavailable locally.
-    const localSwitch = el.querySelector<HTMLButtonElement>('button[role="switch"][aria-label="This computer only"]')!;
-    localSwitch.click();
+    // Switching Run on to Locally makes Frontier unavailable locally.
+    button(field(el, 'Run on'), 'Locally').click();
+    await fixture.whenStable();
+    expect(field(el, 'Model tier').querySelector('.field__warning')).toBeNull();
+
+    // Switching Run on to Externally checks peer capabilities.
+    button(field(el, 'Run on'), 'Externally').click();
     await fixture.whenStable();
     expect(field(el, 'Model tier').querySelector('.field__warning')).toBeNull();
 
     // Fast is unavailable everywhere.
-    localSwitch.click();
+    button(field(el, 'Run on'), 'Default').click();
     button(field(el, 'Model tier'), 'Fast').click();
     await fixture.whenStable();
     expect(field(el, 'Model tier').querySelector('.field__warning')).toBeNull();

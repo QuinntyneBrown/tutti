@@ -233,14 +233,23 @@
               />
             </tutti-form-field>
 
-            <tutti-switch
-              label="This computer only"
-              [disabled]="busy() || waits.locked()"
-              [checked]="localOnly()"
-              (checkedChange)="set('localOnly', $event)"
-            >
-              This computer only
-            </tutti-switch>
+            <div class="job-editor__scope">
+              <tutti-form-field label="Run on">
+                <tutti-segmented-control
+                  [options]="placementOptions"
+                  [disabled]="busy() || waits.locked()"
+                  [value]="placement()"
+                  (valueChange)="setPlacement($event)"
+                />
+              </tutti-form-field>
+              @if (waits.locked()) {
+                <p class="job-editor__hint">This job depends on work that stays on this computer.</p>
+              } @else if (localOnly()) {
+                <p class="job-editor__hint">Tutti won’t share this job with the factory.</p>
+              } @else if (externalOnly()) {
+                <p class="job-editor__hint">This computer won’t run this job. Any other eligible computer in the factory can.</p>
+              }
+            </div>
 
             <app-schedule-fields
               [busy]="busy()"

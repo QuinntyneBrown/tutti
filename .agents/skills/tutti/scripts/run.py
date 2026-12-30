@@ -12,12 +12,14 @@ BASE = "https://tutti.local/api"
 
 
 class Tutti:
-    def __init__(self, directory, local):
-        self.local = local
+    def __init__(self, directory, mode):
+        self.mode = mode
+        self.local = mode == "local"
+        self.external = mode == "external"
         self.jar = directory / "cookies"
         self.headers = directory / "headers"
         self.curl = ["curl", "-q", "-sS", "--max-time", "30", "--noproxy", "*"]
-        if local:
+        if self.local:
             self.curl += ["--resolve", "tutti.local:443:127.0.0.1"]
         self.request("/session")
         for line in self.jar.read_text().splitlines():
@@ -44,7 +46,12 @@ class Tutti:
         return json.loads(data) if data else None
 
     def check(self, run, run_id):
-        if run["id"] != run_id or run["definition"].get("localOnly", False) is not self.local:
+        definition = run["definition"]
+        if (
+            run["id"] != run_id
+            or bool(definition.get("localOnly", False)) is not self.local
+            or bool(definition.get("externalOnly", False)) is not self.external
+        ):
             raise ValueError("Run ID or execution mode mismatch")
         return run["status"]
 
@@ -54,8 +61,8 @@ def execute(api, action, run_id, file):
     print(f"https://tutti.local/workflows/{run_id}", flush=True)
     if action == "start":
         definition = json.loads(file.read_text())
-        if definition.get("localOnly") is not api.local:
-            raise ValueError("Set localOnly explicitly to match the selected mode")
+        if bool(definition.get("localOnly", False)) is not api.local or bool(definition.get("externalOnly", False)) is not api.external:
+            raise ValueError("Set localOnly/externalOnly to match the selected mode")
         run = api.request("/workflows", {"id": run_id, "definition": definition})
     else:
         run = api.request(path)
@@ -96,7 +103,7 @@ def execute(api, action, run_id, file):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=["factory", "local"])
+    parser.add_argument("mode", choices=["factory", "local", "external"])
     parser.add_argument("action", choices=["start", "watch", "resume", "artifacts"])
     parser.add_argument("id", type=UUID)
     parser.add_argument("file", nargs="?", type=Path)
@@ -104,7 +111,7 @@ def main():
     if (args.action in ("start", "resume")) != bool(args.file):
         parser.error("Only start and resume require a JSON file")
     with tempfile.TemporaryDirectory() as directory:
-        api = Tutti(Path(directory), args.mode == "local")
+        api = Tutti(Path(directory), args.mode)
         return execute(api, args.action, str(args.id), args.file)
 
 

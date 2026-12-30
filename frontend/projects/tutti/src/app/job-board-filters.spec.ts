@@ -93,6 +93,7 @@ describe('Job board Failed tab, Computer filter and Computers panel cleanup (L2-
       'all computers',
       'this computer',
       'this computer only jobs',
+      'external jobs',
       'other computers',
       "Kofi's ThinkPad",
       "Mira's Mac mini",
@@ -244,6 +245,7 @@ describe('Failed within and the computer groups (L2-264)', () => {
       failed('here', 40),
       failed('there', 50, { node: PEER_ID }),
       failed('private', 60, { localOnly: true }),
+      failed('remote', 65, { node: PEER_ID, externalOnly: true }),
       failed('unclaimed', 70, { node: null }),
     ]);
     const computer = app.el.querySelector<HTMLSelectElement>('.job-filters__computer select')!;
@@ -254,7 +256,8 @@ describe('Failed within and the computer groups (L2-264)', () => {
     };
     expect(await pick(SELF_ID)).toEqual(['here', 'private']);
     expect(await pick('local-only')).toEqual(['private']);
-    expect(await pick('others')).toEqual(['there']);
+    expect(await pick('external-only')).toEqual(['remote']);
+    expect(await pick('others')).toEqual(['there', 'remote']);
     expect(app.router.url).toBe('/jobs?status=failed&node=others');
 
     choose(windowSelect(app.el)!, '15');
@@ -262,12 +265,14 @@ describe('Failed within and the computer groups (L2-264)', () => {
     expect(app.text('.empty__text')).toBe('Nothing failed on other computers in the last 15 min.');
     await pick('local-only');
     expect(app.text('.empty__text')).toBe('Nothing failed marked This computer only in the last 15 min.');
+    await pick('external-only');
+    expect(app.text('.empty__text')).toBe('Nothing failed marked Externally in the last 15 min.');
 
     buttonNamed(app.el, 'Clear filters').click();
     await app.stable();
     expect(app.router.url).toBe('/jobs?node=all');
     expect(computer.value).toBe('all');
-    buttonNamed(app.el, 'Failed 4').click();
+    buttonNamed(app.el, 'Failed 5').click();
     await app.stable();
     expect(windowSelect(app.el)!.value).toBe('any');
   });

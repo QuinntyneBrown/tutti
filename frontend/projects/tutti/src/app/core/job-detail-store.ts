@@ -8,6 +8,7 @@ import type { ModelTier } from './model-tiers';
 /** What the user asked for (L2-020), as GET /api/jobs/{id} returns it. */
 export interface JobDraftDetail {
   localOnly?: boolean;
+  externalOnly?: boolean;
   title: string;
   prompt: string;
   repository?: { url: string; ref?: string | null } | null;

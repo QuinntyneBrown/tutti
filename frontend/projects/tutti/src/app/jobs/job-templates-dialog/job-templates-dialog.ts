@@ -122,7 +122,8 @@ export class JobTemplatesDialog {
       : 'No parameters';
     const parts = [params];
     if (item.modelTier) parts.push(modelTierLabel(item.modelTier));
-    if (item.localOnly) parts.push('This computer only');
+    if (item.localOnly) parts.push('Locally');
+    else if (item.externalOnly) parts.push('Externally');
     return parts.join(' · ');
   }
 

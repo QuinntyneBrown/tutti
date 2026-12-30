@@ -22,17 +22,18 @@ import {
   Button,
   Checkbox,
   InlineMessage,
-  Switch,
   FormField,
   Icon,
   IconButton,
   Maximizable,
   PageLayout,
+  SegmentedControl,
   Select,
   Skeleton,
   TextField,
   RepositoryPicker,
   Textarea,
+  type SegmentedValue,
 } from '@tutti/components';
 import { NodeInfoStore } from '../../core/node-info';
 import { PeersStore, peerAgentSignIns } from '../../core/peers-store';
@@ -40,6 +41,11 @@ import { schedulesUrl, scheduleFailure } from '../../scheduling/schedule';
 import { ScheduleFields } from '../../scheduling/schedule-fields/schedule-fields';
 import { FactoryStore } from '../../core/factory-store';
 import { JobMetadataGenerator } from '../../core/job-metadata-generator';
+import {
+  EXECUTION_PLACEMENT_OPTIONS,
+  isExecutionPlacement,
+  type ExecutionPlacement,
+} from '../../core/execution-placement';
 import { MODEL_TIERS, MODEL_TIER_OPTIONS, isModelTier, modelTierLabel, type ModelTier } from '../../core/model-tiers';
 import { ArtifactList } from '../../jobs/artifact-list/artifact-list';
 import { WorkflowConfirmation } from '../workflow-confirmation';
@@ -144,12 +150,13 @@ type Submission = {
     Button,
     Checkbox,
     InlineMessage,
-    Switch,
+    FormField,
     FormField,
     Icon,
     IconButton,
     Maximizable,
     PageLayout,
+    SegmentedControl,
     Select,
     Skeleton,
     TextField,
@@ -453,6 +460,7 @@ export class WorkflowPage {
   private openDefinition(definition: WorkflowDefinition): void {
     this.selectedWaits.set([]);
     this.localOnly.set(!!definition.localOnly);
+    this.externalOnly.set(!definition.localOnly && !!definition.externalOnly);
     this.requiredAgent.set(definition.requiredAgent);
     this.modelTier.set(isModelTier(definition.modelTier) ? definition.modelTier : undefined);
     this.policy.set(definition.unattended);
@@ -558,8 +566,13 @@ export class WorkflowPage {
   }
 
   protected readonly localOnly = signal(false);
+  protected readonly externalOnly = signal(false);
+  protected readonly placementOptions = EXECUTION_PLACEMENT_OPTIONS;
   protected readonly selectedWaits = signal<readonly string[]>([]);
   protected readonly waits = runsAfter(this.selectedWaits, this.localOnly);
+  protected readonly placement = computed<ExecutionPlacement>(() =>
+    this.localOnly() || this.waits.locked() ? 'local' : this.externalOnly() ? 'external' : 'default',
+  );
   protected readonly confirming = signal(false);
 
   protected pickWaits(ids: readonly string[]): void {
@@ -593,9 +606,13 @@ export class WorkflowPage {
   protected readonly previewError = signal('');
   private previewRevision = 0;
 
-  protected chooseScope(localOnly: boolean): void {
+  protected choosePlacement(value: SegmentedValue | null): void {
+    if (value === null || this.waits.locked()) return;
+    const raw = String(value);
+    if (!isExecutionPlacement(raw)) return;
     this.changed();
-    this.localOnly.set(localOnly);
+    this.localOnly.set(raw === 'local');
+    this.externalOnly.set(raw === 'external');
   }
 
   protected choosePolicy(policy: WorkflowPolicy | undefined): void {
@@ -664,6 +681,7 @@ export class WorkflowPage {
             cards,
             title: this.title() || 'Draft',
             localOnly: this.localOnly() || undefined,
+            externalOnly: (!this.localOnly() && this.externalOnly()) || undefined,
             requiredAgent: this.requiredAgent(),
             ...(this.modelTier() ? { modelTier: this.modelTier() } : {}),
           },
@@ -1174,6 +1192,7 @@ export class WorkflowPage {
       cards.find((c) => c.kind === 'workflow')?.title || 'Workflow with a pause';
     const definition: WorkflowDefinition = {
       ...(this.localOnly() && { localOnly: true }),
+      ...(!this.localOnly() && this.externalOnly() && { externalOnly: true }),
       ...(this.requiredAgent() ? { requiredAgent: this.requiredAgent() } : {}),
       ...(this.modelTier() ? { modelTier: this.modelTier() } : {}),
       ...(this.policy() && { unattended: this.policy() }),
@@ -1225,13 +1244,15 @@ export class WorkflowPage {
     const warnings: string[] = [];
     const local = this.nodeInfo.node();
     const localName = local?.name || 'This computer';
-    for (const agent of local?.agents ?? []) {
-      if (required && agent.name !== required) continue;
-      if (agent.reason === 'signed-out') warnings.push(`${agent.name} on ${localName} is signed out.`);
-      else if (agent.signInExpiresAt) {
-        const at = new Date(agent.signInExpiresAt).getTime();
-        if (!Number.isNaN(at) && at <= soon)
-          warnings.push(`${agent.name} on ${localName} ${at <= Date.now() ? 'sign-in has ended' : `sign-in ends ${new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(at)}`}.`);
+    if (!this.externalOnly()) {
+      for (const agent of local?.agents ?? []) {
+        if (required && agent.name !== required) continue;
+        if (agent.reason === 'signed-out') warnings.push(`${agent.name} on ${localName} is signed out.`);
+        else if (agent.signInExpiresAt) {
+          const at = new Date(agent.signInExpiresAt).getTime();
+          if (!Number.isNaN(at) && at <= soon)
+            warnings.push(`${agent.name} on ${localName} ${at <= Date.now() ? 'sign-in has ended' : `sign-in ends ${new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(at)}`}.`);
+        }
       }
     }
     if (!this.localOnly()) {

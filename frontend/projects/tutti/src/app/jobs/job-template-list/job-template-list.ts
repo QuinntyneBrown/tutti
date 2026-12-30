@@ -82,8 +82,9 @@ export class JobTemplateList {
 
   protected readonly scopeOptions: SelectOption[] = [
     { value: 'all', label: 'All scopes' },
-    { value: 'shared', label: 'Factory' },
-    { value: 'local', label: 'Local only' },
+    { value: 'shared', label: 'Default' },
+    { value: 'local', label: 'Locally' },
+    { value: 'external', label: 'Externally' },
   ];
 
   protected readonly sortOptions: SelectOption[] = [
@@ -160,7 +161,8 @@ export class JobTemplateList {
         : 'plain',
     ];
     if (item.modelTier) parts.push(modelTierLabel(item.modelTier));
-    if (item.localOnly) parts.push('local');
+    if (item.localOnly) parts.push('locally');
+    else if (item.externalOnly) parts.push('externally');
     return parts.join(' · ');
   }
 }

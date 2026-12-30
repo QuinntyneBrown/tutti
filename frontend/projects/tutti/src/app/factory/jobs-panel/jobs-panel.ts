@@ -132,6 +132,7 @@ export class JobsPanel {
       .filter((c) => c.id === this.node.node()?.nodeId)
       .map((c) => ({ value: c.id, label: 'this computer' })),
     { value: 'local-only', label: 'this computer only jobs' },
+    { value: 'external-only', label: 'external jobs' },
     { value: 'others', label: 'other computers' },
     ...this.computers()
       .filter((c) => c.id !== this.node.node()?.nodeId)
@@ -171,7 +172,9 @@ export class JobsPanel {
           ? 'on other computers'
           : nodeId === 'local-only'
             ? 'marked This computer only'
-            : `on ${this.computers().find((c) => c.id === nodeId)?.name ?? 'that computer'}`;
+            : nodeId === 'external-only'
+              ? 'marked Externally'
+              : `on ${this.computers().find((c) => c.id === nodeId)?.name ?? 'that computer'}`;
     const sender = this.senderInForce();
     const from =
       sender === 'all'

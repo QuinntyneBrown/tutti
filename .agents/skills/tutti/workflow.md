@@ -16,7 +16,7 @@ Ask the user to accept the recommendations or assign a workflow default and per-
 
 ## Define the handoffs
 
-Write a private temporary JSON file containing the definition itself. Set the top-level `localOnly` boolean according to the invoking skill. This example shows local mode.
+Write a private temporary JSON file containing the definition itself. Set the top-level `localOnly` or `externalOnly` boolean according to the invoking skill (`localOnly: true` for `local` mode, `externalOnly: true` for `external` mode, neither for `factory` mode). This example shows local mode.
 
 ```json
 {
