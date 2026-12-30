@@ -367,9 +367,14 @@ Client tokens cannot access these endpoints.
 Reports stay in `issues` under the node data directory, even after job history
 is cleared. To use the Issues Viewer, set `Tutti__Issues__Directory` to the
 absolute path of a writable Tutti checkout’s `docs/issues` before starting
-the node. Use one writer per folder. Review reports for private details
-before publishing. Tutti does not commit them automatically. If the folder
-is unavailable, the node logs the filing error and retains the job outcome.
+the node (source installers configure this automatically when installing from
+a Git checkout). When `Tutti__Issues__Directory` points inside a Git checkout,
+newly filed failure and owner reports are automatically committed (with
+`--no-verify` so `VERSION` and local deploys are unaffected) and pushed to
+`origin/main` from an isolated temporary worktree without touching your working
+tree or staged changes. Set `Tutti__Issues__AutoPublish=false` to disable
+automatic commits and pushes. If the folder or remote is unavailable, the node
+logs the error and retains the local report and job outcome.
 
 ### Issues Viewer
 

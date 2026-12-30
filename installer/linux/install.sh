@@ -88,7 +88,11 @@ fi
 
 app="$(cd "$app" && pwd)"
 rm -f "$data/update/request" # the new node must not wait for its own update
-install_tutti_unit "$app"
+issues_dir=""
+if [ -d "$repo/.git" ] && [ -d "$repo/docs/issues" ]; then
+  issues_dir="$repo/docs/issues"
+fi
+install_tutti_unit "$app" "$issues_dir"
 # L2-079: tutti on the PATH of new terminals (login shells read ~/.profile, or ~/.bash_profile or ~/.zprofile if present).
 link_tutti_command "$app" "$HOME" .profile .bash_profile .zprofile
 

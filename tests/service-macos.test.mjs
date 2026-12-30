@@ -47,6 +47,8 @@ test('render_menu_plist starts the menu-bar entry at login in the Aqua session',
 
 test('plist values are XML-escaped', () => {
   assert.match(render('render_node_plist', '/a&b<c>', '/l', '/bin'), /\/a&amp;b&lt;c&gt;\/Tutti\.Node/);
+  const withIssues = render('render_node_plist', '/bin', '/l', '/p', '/repo/docs/issues');
+  assert.match(withIssues, /<key>Tutti__Issues__Directory<\/key>\s*<string>\/repo\/docs\/issues<\/string>/);
 });
 
 /** A HOME and PATH where dotnet, npm, swiftc and launchctl are shims that log their arguments. */

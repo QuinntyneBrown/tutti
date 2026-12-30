@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # launchd helpers for the Tutti node on macOS (L2-031, L2-041). Source this file; it defines functions only.
 #
-#   render_node_plist   <bin-dir> <log-dir> <path>   -> stdout   the node, a KeepAlive LaunchAgent in the Aqua session
+#   render_node_plist   <bin-dir> <log-dir> <path> [<issues-dir>]  -> stdout   the node, a KeepAlive LaunchAgent in the Aqua session
 #   render_menu_plist   <bin-dir> <port>             -> stdout   the menu-bar entry with the node's address
 #   bootstrap_agent     <label> <plist-file>                     (re)load a LaunchAgent in gui/<uid>
 #   bootout_agent       <label>                                  unload it
@@ -15,10 +15,16 @@ _xml_escape() {
 }
 
 render_node_plist() {
-  local bin log path
+  local bin log path issues_dir="" issues_env=""
   bin="$(_xml_escape "$1")"
   log="$(_xml_escape "$2")"
   path="$(_xml_escape "$3")"
+  if [ $# -ge 4 ] && [ -n "$4" ]; then
+    issues_dir="$(_xml_escape "$4")"
+    issues_env="
+    <key>Tutti__Issues__Directory</key>
+    <string>${issues_dir}</string>"
+  fi
   # KeepAlive restarts the node whenever it exits; ThrottleInterval 5 keeps that under 10 s (L2-041 AC1).
   # ExitTimeOut leaves room for the 30 s stop grace before launchd sends SIGKILL.
   cat <<PLIST
@@ -39,7 +45,7 @@ render_node_plist() {
     <key>PATH</key>
     <string>${path}</string>
     <key>ASPNETCORE_ENVIRONMENT</key>
-    <string>Production</string>
+    <string>Production</string>${issues_env}
   </dict>
   <key>LimitLoadToSessionType</key>
   <string>Aqua</string>

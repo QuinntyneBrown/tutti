@@ -1,0 +1,26 @@
+@startuml publish
+title Automatic Git publication of filed issues (L2-345)
+participant "IssueStore" as Store
+participant "Publish Channel\n(background)" as Queue
+participant "IssuePublisher" as Pub
+participant "Isolated Worktree\n(<data>/issues-publish)" as WT
+participant "origin/main" as Remote
+
+Store -> Store: Write local NNN-*.md\nunder _writer lock
+Store -> Queue: Enqueue (if inside Git repo\nand AutoPublish != false)
+Queue -> Pub: PublishAsync(report)
+loop up to 3 attempts
+  Pub -> Remote: git fetch origin main
+  Pub -> WT: git worktree add --detach origin/main
+  Pub -> WT: Check duplicate job-<id>;\nrenumber if origin max >= NNN
+  Pub -> WT: Write file, git add -- <file>
+  Pub -> WT: git commit --no-verify -m "NNN: <title>"
+  Pub -> Remote: git push origin HEAD:refs/heads/main
+  alt push succeeded
+    Pub -> Store: Rename local file if renumbered
+  else non-fast-forward / race
+    Pub -> WT: Remove worktree & retry
+  end
+  Pub -> WT: Remove worktree (finally)
+end
+@enduml

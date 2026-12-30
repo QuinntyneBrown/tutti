@@ -36,7 +36,11 @@ _systemd_path() {
 }
 
 render_tutti_unit() {
-  local app="$1" path="$2"
+  local app="$1" path="$2" issues_dir="${3:-}" issues_env=""
+  if [ -n "$issues_dir" ]; then
+    issues_env="
+Environment=$(_systemd_quote "Tutti__Issues__Directory=$issues_dir")"
+  fi
   cat <<UNIT
 # Installed by Tutti (installer/linux/install.sh). Remove with: install.sh --uninstall
 [Unit]
@@ -52,7 +56,7 @@ WorkingDirectory=$(_systemd_path "$app")
 ExecStart=$(_systemd_quote "$app/Tutti.Node")
 # The PATH of the shell that installed the node, so agent CLIs and git credential helpers resolve as they do there (L2-031).
 Environment=$(_systemd_quote "PATH=$path")
-Environment=DOTNET_CLI_TELEMETRY_OPTOUT=1
+Environment=DOTNET_CLI_TELEMETRY_OPTOUT=1${issues_env}
 # L2-041 AC1: back within 10 s after a crash.
 Restart=always
 RestartSec=2
@@ -67,14 +71,14 @@ UNIT
 }
 
 install_tutti_unit() {
-  local app="$1" unit
+  local app="$1" issues_dir="${2:-}" unit
   if [ ! -x "$app/Tutti.Node" ]; then
     echo "No Tutti.Node executable in $app" >&2
     return 1
   fi
   unit="$(tutti_unit_path)"
   mkdir -p "$(dirname "$unit")"
-  render_tutti_unit "$app" "$PATH" > "$unit.tmp" && mv "$unit.tmp" "$unit"
+  render_tutti_unit "$app" "$PATH" "$issues_dir" > "$unit.tmp" && mv "$unit.tmp" "$unit"
   systemctl --user daemon-reload
   systemctl --user enable "$TUTTI_UNIT"
   systemctl --user restart "$TUTTI_UNIT"

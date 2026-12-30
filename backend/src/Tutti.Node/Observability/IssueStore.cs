@@ -1,27 +1,86 @@
 using System.Text.RegularExpressions;
+using System.Threading.Channels;
 using Tutti.Node.Ledger;
 using Tutti.Node.Security;
 using Tutti.Node.Storage;
 
 namespace Tutti.Node.Observability;
 
-// L2-334. Only the executing node files a report, even when peers replay the ledger.
+// L2-334, L2-345. Only the executing node files a report, even when peers replay the ledger.
+// When the issues directory lies inside a Git checkout, newly created reports are published to origin/main in the background.
 public sealed partial class IssueStore(IAppDataPaths paths, IConfiguration configuration, LedgerStore ledger,
-    CurrentNode current, Redactor redactor, ILogger<IssueStore> logger) : IHostedService
+    CurrentNode current, Redactor redactor, IssuePublisher publisher, ILogger<IssueStore> logger) : IHostedService
 {
+    private sealed record PendingPublish(string ReportName, string Title, string Markdown, Guid? JobId);
+
     private readonly string _directory = configuration["Tutti:Issues:Directory"] ?? Path.Combine(paths.DataDirectory, "issues");
     private readonly Lock _writer = new();
+    private readonly Channel<PendingPublish> _queue = Channel.CreateUnbounded<PendingPublish>(new UnboundedChannelOptions { SingleReader = true });
+    private CancellationTokenSource? _stop;
+    private Task? _loop;
 
     public Task StartAsync(CancellationToken token)
     {
+        _stop = new CancellationTokenSource();
+        _loop = Task.Run(() => RunPublisherAsync(_stop.Token), CancellationToken.None);
         ledger.JobChanged += FileFailure;
         return Task.CompletedTask;
     }
 
-    public Task StopAsync(CancellationToken token)
+    public async Task StopAsync(CancellationToken token)
     {
         ledger.JobChanged -= FileFailure;
-        return Task.CompletedTask;
+        _queue.Writer.TryComplete();
+        if (_stop is { } stop) await stop.CancelAsync();
+        if (_loop is { } loop)
+        {
+            try { await loop.WaitAsync(token); }
+            catch (OperationCanceledException) { }
+        }
+        _stop?.Dispose();
+        _stop = null;
+    }
+
+    private async Task RunPublisherAsync(CancellationToken token)
+    {
+        try
+        {
+            await foreach (var item in _queue.Reader.ReadAllAsync(token))
+            {
+                try
+                {
+                    await publisher.PublishAsync(_directory, item.ReportName, item.Title, item.Markdown, item.JobId,
+                        RenameLocal, token);
+                }
+                catch (OperationCanceledException) when (token.IsCancellationRequested) { break; }
+                catch (Exception ex)
+                {
+                    logger.LogError(ex, "Could not publish issue {Report} to origin/main", item.ReportName);
+                }
+            }
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+    }
+
+    private void RenameLocal(string oldName, string newName, string content)
+    {
+        lock (_writer)
+        {
+            var oldPath = Path.Combine(_directory, oldName);
+            var newPath = Path.Combine(_directory, newName);
+            var temp = Path.Combine(_directory, Path.GetRandomFileName());
+            try
+            {
+                File.WriteAllText(temp, content);
+                File.Move(temp, newPath, overwrite: true);
+                if (File.Exists(oldPath) && !string.Equals(oldPath, newPath, StringComparison.Ordinal))
+                    File.Delete(oldPath);
+            }
+            finally
+            {
+                if (File.Exists(temp)) File.Delete(temp);
+            }
+        }
     }
 
     private void FileFailure(JobState job)
@@ -136,6 +195,8 @@ public sealed partial class IssueStore(IAppDataPaths paths, IConfiguration confi
                 File.Move(temp, Path.Combine(_directory, report));
             }
             finally { File.Delete(temp); }
+            if (publisher.CanPublish(_directory))
+                _queue.Writer.TryWrite(new(report, redactor.Redact(title), markdown, job));
             return report;
         }
     }

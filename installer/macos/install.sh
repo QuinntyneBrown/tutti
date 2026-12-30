@@ -120,7 +120,11 @@ for profile in .zprofile .zshrc .bashrc .profile .bash_profile; do
   fi
 done
 
-render_node_plist "$bin" "$logs" "$path" > "$agents/$TUTTI_NODE_LABEL.plist"
+issues_dir=""
+if [ -d "$repo/.git" ] && [ -d "$repo/docs/issues" ]; then
+  issues_dir="$repo/docs/issues"
+fi
+render_node_plist "$bin" "$logs" "$path" "$issues_dir" > "$agents/$TUTTI_NODE_LABEL.plist"
 tutti_drain_end "$app" # the new node must not wait for its own update
 bootstrap_agent "$TUTTI_NODE_LABEL" "$agents/$TUTTI_NODE_LABEL.plist"
 if [ -x "$bin/tutti-menu" ] || [ -f "$bin/tutti-menu" ]; then
