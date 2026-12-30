@@ -92,7 +92,10 @@ public sealed class ChunkedTransferTests : IDisposable
         var prompt = RandomNumberGenerator.GetBytes(64 * 1024);
         _network.LossRate = 0.10;
 
-        var outcome = await Drive(a.Transfers.SendAsync(b.Id, b.Transport.LocalEndpoint, TransferKind.Prompt, prompt, _stop.Token));
+        long repeated = 0;
+        var outcome = await Drive(a.Transfers.SendAsync(b.Id, b.Transport.LocalEndpoint, TransferKind.Prompt, prompt, _stop.Token,
+            bytes => repeated = bytes));
+        Assert.True(repeated > 0);
 
         Assert.Equal(TransferOutcome.Completed, outcome);
         var got = Assert.Single(b.Completed);

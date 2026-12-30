@@ -20,6 +20,7 @@ database "LedgerStore (C)" as s
 a -> ae : Announce digest {A: 12}
 ae -> s : Digest() → {A: 9}
 ae -> a : EventsRequest(A, 10, 12)
+a -> a : Repeated start? Reduce batch size to 16 then 4 KiB
 a -> a : Range(A, 10, 12), split into batches
 a -> r : LedgerBatch transfer [10, 11, 12]
 r -> s : Admit through RemoteEventGate

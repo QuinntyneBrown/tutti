@@ -60,7 +60,7 @@ public sealed class TransferService
         get { lock (_gate) return _incoming.Values.Sum(t => t.HeldBytes); }
     }
 
-    public async Task<TransferOutcome> SendAsync(Guid peer, IPEndPoint to, TransferKind kind, byte[] payload, CancellationToken cancellationToken)
+    public async Task<TransferOutcome> SendAsync(Guid peer, IPEndPoint to, TransferKind kind, byte[] payload, CancellationToken cancellationToken, Action<long>? reportRetransmittedBytes = null)
     {
         if (payload.Length is 0 or > MaxPayload)
             throw new ArgumentException($"A transfer carries 1 byte to {MaxPayload} bytes; this payload is {payload.Length}.", nameof(payload));
@@ -92,12 +92,14 @@ public sealed class TransferService
                     // Nothing heard: resend the last chunk, so a receiver that lost every chunk still opens the transfer.
                     outgoing.LastHeard = now;
                     await SendChunkAsync(to, chunks[^1], cancellationToken);
+                    Interlocked.Add(ref outgoing.Retransmitted, chunks[^1].Data.Length);
                 }
             }
         }
         finally
         {
             _outgoing.TryRemove(id, out _);
+            reportRetransmittedBytes?.Invoke(Interlocked.Read(ref outgoing.Retransmitted));
         }
     }
 
@@ -224,7 +226,11 @@ public sealed class TransferService
             case Nack nack when _outgoing.TryGetValue(nack.TransferId, out var outgoing) && outgoing.Peer == received.Header.Sender:
                 outgoing.LastHeard = _time.GetUtcNow();
                 var resend = nack.Whole ? outgoing.Chunks : nack.Missing.Where(i => i >= 0 && i < outgoing.Chunks.Length).Select(i => outgoing.Chunks[i]);
-                foreach (var chunk in resend) await SendChunkAsync(outgoing.To, chunk, CancellationToken.None);
+                foreach (var chunk in resend)
+                {
+                    await SendChunkAsync(outgoing.To, chunk, CancellationToken.None);
+                    Interlocked.Add(ref outgoing.Retransmitted, chunk.Data.Length);
+                }
                 break;
             case TransferComplete complete when _outgoing.TryGetValue(complete.TransferId, out var outgoing) && outgoing.Peer == received.Header.Sender:
                 outgoing.Done.TrySetResult();
@@ -270,6 +276,7 @@ public sealed class TransferService
         public Guid Peer { get; } = peer;
         public IPEndPoint To { get; } = to;
         public TransferChunk[] Chunks { get; } = chunks;
+        public long Retransmitted;
         public TaskCompletionSource Done { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public DateTimeOffset LastHeard { get; set; } = now;
     }

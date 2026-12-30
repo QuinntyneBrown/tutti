@@ -163,6 +163,7 @@ public sealed class AntiEntropyTests : IAsyncDisposable
 
         await Drive(() => Store(b).CountEvents() == 2500, stepMs: 50);
 
+        await Drive(() => a.Logs.Messages.Any(m => m.Contains("Served 2500 events")));
         var served = a.Logs.Messages.Where(m => m.Contains("Served ")).ToList();
         Assert.True(served.Any(m => m.Contains("2500 events") && m.Contains("in 3 batches")), string.Join(" | ", served));
     }
@@ -199,6 +200,45 @@ public sealed class AntiEntropyTests : IAsyncDisposable
         var gaps = AntiEntropy.Gaps(mine: [new(x, 9), new(y, 4)], theirs: [new(x, 12), new(y, 4), new(z, 3)]);
 
         Assert.Equal([new Gap(x, 10, 12), new Gap(z, 1, 3)], gaps.OrderBy(g => g.From).Reverse().ToList());
+    }
+
+    // L2-104 AC4: a growing tail must not reset the retry budget for a stuck prefix.
+    [Fact]
+    public async Task Repeated_prefix_uses_smaller_batches_until_verified_progress()
+    {
+        var nodes = await MembersAsync("a", "b", "c");
+        var a = nodes[0];
+        var origin = a.Services.GetRequiredService<LocalLedger>().NodeId;
+        // Prevent the digest-driven repairs so we can submit the exact request sequence.
+        _network.DropMulticastWhen = (_, _) => true;
+        var start = HybridTimestamp.Pack(_time.GetUtcNow().ToUnixTimeMilliseconds(), 0);
+        var events = Enumerable.Range(1, 1501).Select(i => new JobCreated
+        {
+            Origin = origin, Sequence = i, Timestamp = start + i, JobId = Guid.NewGuid(),
+            Draft = new JobDraft { Title = $"Job {i}", Prompt = "Repair" }
+        }).ToArray();
+        Assert.Equal(events.Length, Store(a).AppendAll(events));
+        var peer = nodes[1].Services.GetRequiredService<LocalLedger>().NodeId;
+        var other = nodes[2].Services.GetRequiredService<LocalLedger>().NodeId;
+        var repair = a.Services.GetRequiredService<AntiEntropy>();
+        int Limit(Guid id, long from) => repair.BatchTarget(id, origin, from);
+        Assert.Equal(AntiEntropy.MaxBatchBytes, Limit(peer, 1));
+        Assert.Equal(16384, Limit(peer, 1));
+        Assert.Equal(AntiEntropy.MaxBatchBytes, Limit(other, 1));
+        var small = Limit(peer, 1);
+        Assert.Equal(4096, small);
+        var batches = AntiEntropy.Split(events, small);
+        Assert.All(batches, batch => Assert.InRange(batch.Length, 1, small));
+        var first = LedgerBatch.Parse(batches[0])!;
+        Assert.Equal(first.Count, Store(nodes[1]).AppendAll(first));
+        var prefix = Assert.Single(Store(nodes[1]).Digest()).Sequence;
+        Assert.Equal(first.Count, prefix);
+        Assert.Equal(AntiEntropy.MaxBatchBytes, Limit(peer, prefix + 1));
+        _network.DropMulticastWhen = null;
+        var restored = _time.GetUtcNow();
+        await Drive(() => nodes.Skip(1).All(n => Store(n).CountEvents() == events.Length));
+        Assert.True(_time.GetUtcNow() - restored <= TimeSpan.FromSeconds(10));
+        Assert.All(nodes, n => Assert.Equal(Store(a).Digest(), Store(n).Digest()));
     }
 
     // L2-104. Dropped replies must not cause a second concurrent replay of all 7,507 events.
