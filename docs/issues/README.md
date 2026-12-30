@@ -517,3 +517,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 432 | [Recover interrupted workflow steps](432-recover-workflow-steps.md) | Slice | Completed |
 | 433 | [Report unexpected attempts before retry](433-report-unexpected-attempts.md) | Slice | Completed |
 | 480 | [Require delivery of authorized work](480-authorized-delivery.md) | Slice | Completed |
+| 481 | [Redesign workflow report cards](481-report-card-redesign.md) | Slice | Completed |

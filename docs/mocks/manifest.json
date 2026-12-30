@@ -22,6 +22,8 @@
       "route": "/report-cards",
       "states": [
         "default",
+        "detail",
+        "missing",
         "loading",
         "empty",
         "error",

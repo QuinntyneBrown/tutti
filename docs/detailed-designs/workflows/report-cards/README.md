@@ -12,6 +12,12 @@ Count each distinct job once, including generated tasks and children. Separate s
 
 The worker already files a numbered issue. Exchange only a job identifier and issue number over the factory mesh. Check both endpoints against the failed job. Missing replies leave the reference unconfirmed. Never copy logs or issue content into reports. Allow paired tablets to read the same snapshots without granting issue store access.
 
+### Report navigation (L2-335 AC7)
+
+Each row links to `/report-cards/:id` within the current desktop or tablet shell. Resolve the ID against each new snapshot so reordering never changes the selected run. Keep the previous snapshot on request failure. After a successful read with no match show an unavailable message and a list link. No new authorization or storage path is needed.
+
+The progress bar divides completed, failed, cancelled and outstanding work by their sum. Leave an empty track for zero jobs. The [detail](../../../mocks/pages/report-cards/detail.html) shows all counts in text, then failure references, machines and available controls. Stack the two panels at narrow widths. Returning to the list destroys the editor.
+
 ### Saved workflows and upgrades
 
 Use a storage-only JSON contract for generated tasks. Accept the historical task-level `kind` without assigning it, writing it back, or changing the strict workflow input contract. Read existing rows in place, including databases already migrated for L2-309.

@@ -43,6 +43,12 @@ export const routes: Routes = [
     loadComponent: () => import('./workflows/report-cards/report-cards').then(m => m.ReportCards),
   },
   {
+    path: 'report-cards/:id',
+    title: 'Workflow report card · Tutti',
+    canActivate: [memberGuard],
+    loadComponent: () => import('./workflows/report-cards/report-cards').then(m => m.ReportCards),
+  },
+  {
     path: 'gantt',
     title: 'Gantt · Tutti',
     canActivate: [memberGuard],

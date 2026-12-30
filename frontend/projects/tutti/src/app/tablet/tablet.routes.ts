@@ -28,6 +28,12 @@ export const tabletRoutes: Routes = [
             data: { tablet: true },
             loadComponent: () => import('../workflows/report-cards/report-cards').then(m => m.ReportCards),
           },
+          {
+            path: 'report-cards/:id',
+            title: 'Workflow report card · Tutti',
+            data: { tablet: true },
+            loadComponent: () => import('../workflows/report-cards/report-cards').then(m => m.ReportCards),
+          },
           { path: 'jobs', title: 'Jobs · Tutti', component: TabletJobs },
           { path: 'jobs/:id', title: 'Job · Tutti', component: TabletJob },
           { path: 'new', title: 'New job · Tutti', component: TabletNewJob },

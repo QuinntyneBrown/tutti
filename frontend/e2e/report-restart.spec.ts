@@ -19,6 +19,9 @@ for (const path of ['/report-cards', '/tablet/report-cards']) {
             status: 'Running',
             active: true,
             updated: new Date(),
+            completed: 0,
+            remaining: 1,
+            cancelled: 0,
             machines: [],
             failures: [],
             controls: {
@@ -50,6 +53,7 @@ for (const path of ['/report-cards', '/tablet/report-cards']) {
       return route.fulfill({ status: 202, json: {} });
     });
     await page.goto(path);
+    await page.getByRole('link', { name: /Build/ }).click({ timeout: 3000 });
     const button = (name: string) => page.getByRole('button', { name, exact: true });
     await button('Cancel job').click({ timeout: 4000 });
     await button('Restart job').click();

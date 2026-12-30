@@ -11,6 +11,12 @@ loop Each root independently
 end
 alt Available
 Coordinator --> Page: Active and recent cards
+Owner -> Page: Select report link or open bookmark
+alt ID in snapshot
+  Page --> Owner: Assessment, failures, machines and available actions
+else ID absent
+  Page --> Owner: Report unavailable and link to list
+end
 else Offline
 Page --> Owner: Warning and retry
 end

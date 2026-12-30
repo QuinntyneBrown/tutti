@@ -150,5 +150,6 @@ The integrator also owns the shared files when they conflict: `docs/specs/L2.md`
 | 44 | [427 — Publish workflow health report cards](427-workflow-report-cards.md) | 426, 399 |
 | 45 | [428 — Restart workflows from report cards](428-report-card-restarts.md) | 427 |
 | 46 | [430 — Keep Report Cards available across saved workflow upgrades](430-report-card-upgrade-compatibility.md) | 345, 427, 428 |
+| 47 | [481 — Redesign workflow report cards](481-report-card-redesign.md) | 427, 428, 430 |
 
 [002 — Verify the permanent issues host on macOS](002-verify-issues-host-on-macos.md) needs a person at the Mac, and is outside the streams.

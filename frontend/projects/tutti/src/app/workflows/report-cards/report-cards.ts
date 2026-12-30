@@ -8,7 +8,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Button, PageLayout } from '@tutti/components';
 import { EMPTY, Subject, catchError, merge, switchMap, timer } from 'rxjs';
@@ -61,7 +61,13 @@ interface Card {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ReportCards {
-  protected readonly tablet = inject(ActivatedRoute).snapshot.data['tablet'] === true;
+  private readonly route = inject(ActivatedRoute);
+  private readonly params = toSignal(this.route.paramMap, { requireSync: true });
+  protected readonly reportId = computed(() => this.params().get('id'));
+  protected readonly report = computed(() =>
+    this.cards()?.find((c) => c.runId === this.reportId()),
+  );
+  protected readonly tablet = this.route.snapshot.data['tablet'] === true;
   private readonly clock = inject(Clock);
   protected readonly retry = new Subject<void>();
   protected readonly error = signal(false);
@@ -156,7 +162,11 @@ export class ReportCards {
         const editing = this.editing();
         if (editing) {
           const current = cards.find((card) => card.runId === editing);
-          if (!current || this.pending(current) || current.controls?.restart?.state === 'Restarted') {
+          if (
+            !current ||
+            this.pending(current) ||
+            current.controls?.restart?.state === 'Restarted'
+          ) {
             this.editing.set(null);
             this.message.set('');
           }
