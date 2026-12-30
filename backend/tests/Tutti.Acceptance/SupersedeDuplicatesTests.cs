@@ -153,6 +153,22 @@ public sealed class SupersedeDuplicatesTests : IAsyncDisposable
         using var cmd = connection.CreateCommand();
         // Recreate schema 39 immediately before L2-309. Newer migrations also need to run.
         cmd.CommandText = """
+            DROP TABLE workflow_improvements;
+            DROP TABLE workflow_template_versions;
+            ALTER TABLE work_schedules DROP COLUMN monthly_zone;
+            ALTER TABLE work_schedules DROP COLUMN monthly_rule;
+            DROP TABLE workflow_restarts;
+            DROP TRIGGER register_report;
+            DROP TRIGGER resume_report;
+            DROP TABLE workflow_issue_refs;
+            DROP TABLE workflow_reports;
+            DROP TABLE slot_history;
+            DROP TABLE workflow_run_waits;
+            DROP TABLE workflow_job_waits;
+            ALTER TABLE workflow_runs DROP COLUMN wait_state;
+            ALTER TABLE workflow_runs DROP COLUMN wait_reason;
+            ALTER TABLE workflow_runs DROP COLUMN depends_on;
+            ALTER TABLE workflow_runs DROP COLUMN depends_on_workflows;
             DROP TABLE artifact_library;
             DROP TABLE workflow_bundle;
             ALTER TABLE client_tokens DROP COLUMN job_templates;
@@ -164,10 +180,17 @@ public sealed class SupersedeDuplicatesTests : IAsyncDisposable
             UPDATE jobs SET dedup_identity = 'old', state = json_set(state, '$.draft.kind', 'review');
             INSERT INTO work_schedules (id, title, kind, next_ticks, request)
             VALUES ('scheduled', 'Later', 'job', 1, '{"job":{"kind":"review","title":"Later","prompt":"Read"}}');
+            INSERT INTO workflow_generators(parent_id,run_id,card_id,mode,state,tasks)
+            VALUES('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002',1,'Auto','Review',
+                '[{"title":"Inspect","kind":"task","prompt":"Check","id":1},{"title":"Next","prompt":"Read","id":2,"after":[1]}]');
             PRAGMA user_version = 39;
             """;
         cmd.ExecuteNonQuery();
         db.Initialize();
+        var batch = new Tutti.Node.Workflows.WorkflowTaskStore(db).ForRun(new Guid("00000000-0000-0000-0000-000000000002")).Single();
+        Assert.Equal("Review", batch.State);
+        Assert.Equal(1, batch.Tasks[0].Id);
+        Assert.Equal(1, Assert.Single(batch.Tasks[1].After!));
         Assert.Equal(id, store.FindActiveDuplicate(DedupIdentity.Of(draft))?.JobId);
         Assert.Equal(draft.Prompt, store.GetJob(id)?.Draft.Prompt);
         cmd.CommandText = "SELECT request FROM work_schedules";

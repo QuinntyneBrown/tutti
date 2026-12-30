@@ -25,7 +25,8 @@ public sealed class WorkflowReports(NodeDatabase database, WorkflowStore runs, L
     WorkflowRestarts restarts, TimeProvider clock, ILogger<WorkflowReports> logger)
 {
     private readonly Lock gate = new();
-    private bool initialized;
+    private HashSet<Guid>? unregistered;
+    private readonly HashSet<Guid> unreadable = [];
     private long lastVersion = -1;
     private DateTimeOffset nextCheck;
 
@@ -45,18 +46,31 @@ public sealed class WorkflowReports(NodeDatabase database, WorkflowStore runs, L
             if (check) nextCheck = now.AddSeconds(30);
             using var db = database.Open();
             using var cmd = db.CreateCommand();
-            if (!initialized)
+            if (unregistered is null)
             {
-                // Adopt active workflows that predate the report migration, without replaying finished runs.
-                foreach (var active in runs.Recent(active: true))
-                {
-                    cmd.CommandText = "INSERT OR IGNORE INTO workflow_reports(run_id,due) VALUES($id,0)";
-                    cmd.Parameters.AddWithValue("$id", active.Id.ToString());
-                    cmd.ExecuteNonQuery();
-                    cmd.Parameters.Clear();
-                }
-                initialized = true;
+                // New roots register atomically. Only pre-migration roots may lack a report.
+                cmd.CommandText = """
+                    SELECT id FROM workflow_runs r WHERE parent_run_id IS NULL
+                    AND NOT EXISTS (SELECT 1 FROM workflow_reports WHERE run_id=r.id)
+                    """;
+                using var reader = cmd.ExecuteReader();
+                var ids = new HashSet<Guid>();
+                while (reader.Read()) ids.Add(reader.GetGuid(0));
+                unregistered = ids;
             }
+            if (check)
+                foreach (var id in unregistered.ToArray())
+                {
+                    if (!TryRead(id, () => runs.Get(id), out var run)) continue;
+                    if (run is { HasPendingWork: true, Status: not ("Failed" or "Cancelled") })
+                    {
+                        cmd.CommandText = "INSERT OR IGNORE INTO workflow_reports(run_id,due) VALUES($id,0)";
+                        cmd.Parameters.AddWithValue("$id", id.ToString());
+                        cmd.ExecuteNonQuery();
+                        cmd.Parameters.Clear();
+                    }
+                    unregistered.Remove(id);
+                }
             cmd.CommandText = "SELECT run_id,due FROM workflow_reports WHERE due <= $now OR ($check AND active=1)";
             cmd.Parameters.AddWithValue("$now", now.ToUnixTimeMilliseconds());
             cmd.Parameters.AddWithValue("$check", check);
@@ -83,15 +97,44 @@ public sealed class WorkflowReports(NodeDatabase database, WorkflowStore runs, L
             while (reader.Read()) cards.Add(JsonSerializer.Deserialize<ReportCard>(reader.GetString(0), JsonSerializerOptions.Web)!);
         if (controls)
             for (var i = 0; i < cards.Count; i++)
-                cards[i] = cards[i] with { Controls = restarts.Controls(cards[i].RunId) };
+            {
+                var id = cards[i].RunId;
+                if (TryRead(id, () => restarts.Controls(id), out var available))
+                    cards[i] = cards[i] with { Controls = available };
+            }
         return cards;
+    }
+
+    // Keep the last snapshot until this tree is readable. Never log serialized data or exception text.
+    private bool TryRead<T>(Guid id, Func<T?> read, out T? value) where T : class
+    {
+        try
+        {
+            value = read();
+            lock (gate) unreadable.Remove(id);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            value = null;
+            ReadFailed(id, ex);
+            return false;
+        }
+    }
+
+    internal void ReadFailed(Guid id, Exception ex)
+    {
+        lock (gate)
+            if (unreadable.Add(id))
+                logger.LogWarning("Cannot read workflow {RunId} at {Field}. Will retry.",
+                    id, ex is WorkflowTaskStore.InvalidTasksException ? "workflow_generators.tasks" : "workflow_runs");
     }
 
     private void Refresh(Guid id, DateTimeOffset now, bool due, bool starting = false)
     {
         try
         {
-            if (runs.Get(id) is not { } run || (!due && run.HasPendingWork)) return;
+            if (!TryRead(id, () => runs.Get(id), out var run) || run is null || (!due && run.HasPendingWork)) return;
             using var db = database.Open();
             using var cmd = db.CreateCommand();
             cmd.CommandText = "SELECT snapshot FROM workflow_reports WHERE run_id=$id";

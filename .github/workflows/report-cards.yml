@@ -1,0 +1,24 @@
+name: Saved workflow compatibility
+on:
+  push:
+    paths:
+      - 'backend/**'
+      - '.github/workflows/report-cards.yml'
+  pull_request:
+    paths:
+      - 'backend/**'
+      - '.github/workflows/report-cards.yml'
+permissions:
+  contents: read
+jobs:
+  report-cards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: backend/global.json
+      - name: Test fresh upgrades, restarts and isolated report recovery
+        working-directory: backend
+        run: dotnet test tests/Tutti.Acceptance --filter "FullyQualifiedName~WorkflowReportCardTests|FullyQualifiedName~Upgrade_preserves_active_jobs"

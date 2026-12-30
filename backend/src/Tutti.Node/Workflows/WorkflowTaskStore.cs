@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using System.Text.Json.Serialization;
 using Microsoft.Data.Sqlite;
 using Tutti.Node.Storage;
@@ -148,13 +149,42 @@ public sealed class WorkflowTaskStore(NodeDatabase database)
         return parents;
     }
 
+    // L2-335 AC5. Only the persisted task contract accepts the retired pre-L2-309 field.
+    private static readonly JsonSerializerOptions StoredTasks = new(WorkflowDefinition.Json)
+    {
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver
+        {
+            Modifiers = { info =>
+            {
+                if (info.Type != typeof(WorkflowTaskItem)) return;
+                var kind = info.CreateJsonPropertyInfo(typeof(string), "kind");
+                kind.Set = static (_, _) => { };
+                info.Properties.Add(kind);
+            } }
+        }
+    };
+
+    internal sealed class InvalidTasksException(JsonException cause) : JsonException("Invalid workflow_generators.tasks", cause);
+
+    private static WorkflowTaskItem[] ReadTasks(string json)
+    {
+        try
+        {
+            var tasks = JsonSerializer.Deserialize<WorkflowTaskItem[]>(json, StoredTasks);
+            if (tasks is null || tasks.Any(t => t is null)) throw new JsonException();
+            return tasks;
+        }
+        catch (JsonException ex) { throw new InvalidTasksException(ex); }
+    }
+
     public WorkflowTaskBatch[] ForRun(Guid id, int? cardId = null)
     {
         using var connection = database.Open();
         using var cmd = connection.CreateCommand();
         cmd.CommandText = """
             SELECT g.card_id, g.parent_id, g.state, g.tasks,
-                (SELECT json_group_object(j.job_id, j.status) FROM json_each(g.tasks) t
+                (SELECT json_group_object(j.job_id, j.status)
+                 FROM json_each(CASE WHEN json_valid(g.tasks) THEN g.tasks ELSE '[]' END) t
                  JOIN jobs j ON j.job_id = json_extract(t.value, '$.jobId')),
                 g.releases
             FROM workflow_generators g WHERE g.run_id = $id AND ($card IS NULL OR g.card_id = $card)
@@ -166,7 +196,7 @@ public sealed class WorkflowTaskStore(NodeDatabase database)
         var lists = new List<WorkflowTaskBatch>();
         while (reader.Read())
         {
-            var items = JsonSerializer.Deserialize<WorkflowTaskItem[]>(reader.GetString(3), WorkflowDefinition.Json)!;
+            var items = ReadTasks(reader.GetString(3));
             var states = JsonSerializer.Deserialize<Dictionary<Guid, string>>(reader.GetString(4))!;
             for (var i = 0; i < items.Length; i++)
                 if (items[i].JobId is { } jobId) items[i] = items[i] with { Status = states.GetValueOrDefault(jobId) };

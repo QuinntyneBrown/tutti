@@ -511,3 +511,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 427 | [Publish workflow health report cards](427-workflow-report-cards.md) | Slice | Completed |
 | 428 | [Restart workflows from report cards](428-report-card-restarts.md) | Slice | Completed |
 | 429 | [Auto-commit and push filed issues to origin/main](429-auto-commit-and-push-issues.md) | Slice | Completed |
+| 430 | [Keep Report Cards available across saved workflow upgrades](430-report-card-upgrade-compatibility.md) | Slice | Completed |

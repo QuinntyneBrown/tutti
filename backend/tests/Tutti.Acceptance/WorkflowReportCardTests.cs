@@ -1,5 +1,7 @@
-// Traces to: L2-335 AC1–4
+// Traces to: L2-335 AC1–6
 using System.Net.Http.Json;
+using System.Text.Json;
+using Tutti.Node.Storage;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
@@ -13,6 +15,88 @@ namespace Tutti.Acceptance;
 
 public class WorkflowReportCardTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Restart_preserves_nested_tasks_and_isolates_damaged_reports(bool damaged)
+    {
+        var data = TestNode.NewDataDirectory();
+        var factory = new FactoryMembership(Guid.NewGuid(), "Studio", new byte[32]);
+        var clock = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        TestNode Open() => TestNode.WithData(data).OnNetwork(new SimulatedNetwork(clock, 1), clock, "owner").JoinFactory(factory);
+        const string legacy = """[{"title":"Inspect","kind":"task","prompt":"Check"}]""";
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<WorkflowTaskItem[]>(legacy, WorkflowDefinition.Json));
+        Guid root, child, healthy, job;
+        string artifact, updated;
+        await using (var first = Open())
+        {
+            var client = await first.CreateSessionClientAsync();
+            var service = first.Services.GetRequiredService<WorkflowService>();
+            var nested = new WorkflowDefinition("Verify", [new(1, 0, 0, "Test", "Test prompt", [])]);
+            var run = service.Start(new(Guid.NewGuid(), new("Parent", [new(1, 0, 0, "Verify", "", [], "workflow", Workflow: nested)])));
+            root = run.Id;
+            child = run.SubRuns!.Single().RunId;
+            var saved = (await client.GetFromJsonAsync<JsonArray>("/api/workflows/report-cards"))!.Single()!;
+            artifact = saved["artifactId"]!.ToString();
+            updated = saved["updated"]!.ToString();
+            var current = service.Start(new(Guid.NewGuid(), new("Current", [new(1, 0, 0, "Work", "Current prompt", [])])));
+            healthy = current.Id;
+            job = current.Jobs.Single().JobId;
+            using var db = first.Services.GetRequiredService<NodeDatabase>().Open();
+            using var cmd = db.CreateCommand();
+            cmd.CommandText = """
+                INSERT INTO workflow_generators(parent_id,run_id,card_id,mode,state,tasks)
+                VALUES($parent,$child,1,'Auto','Queued',$tasks);
+                UPDATE workflow_reports SET due=0;
+                DELETE FROM workflow_reports WHERE run_id=$healthy;
+                """;
+            cmd.Parameters.AddWithValue("$parent", Guid.NewGuid().ToString());
+            cmd.Parameters.AddWithValue("$child", child.ToString());
+            cmd.Parameters.AddWithValue("$healthy", healthy.ToString());
+            cmd.Parameters.AddWithValue("$tasks", damaged ? legacy.Replace("kind", "unexpectedSecret") : legacy);
+            cmd.ExecuteNonQuery();
+        }
+        clock.Advance(TimeSpan.FromMinutes(6));
+        await using (var owner = Open())
+        {
+            var client = await owner.CreateSessionClientAsync();
+            async Task<JsonNode> Card(Guid id, string query = "") =>
+                (await client.GetFromJsonAsync<JsonArray>("/api/workflows/report-cards" + query))!
+                    .Single(c => c!["runId"]!.ToString() == id.ToString())!;
+            Assert.Equal(artifact, (await Card(root))["artifactId"]!.ToString());
+            var card = await Card(root, "?controls=true");
+            Assert.Equal(damaged, card["controls"] is null);
+            Assert.Equal(damaged, updated == card["updated"]!.ToString());
+            Assert.NotNull((await Card(healthy, "?controls=true"))["controls"]);
+            var ledger = owner.Services.GetRequiredService<LocalLedger>();
+            ledger.Record(new JobClaimed { JobId = job, Node = ledger.NodeId });
+            clock.Advance(TimeSpan.FromMinutes(6));
+            Assert.Equal(1, (int)(await Card(healthy))["remaining"]!);
+            ledger.Record(new JobCompleted { JobId = job, Node = ledger.NodeId, Outcome = JobOutcome.Succeeded });
+            var final = await Card(healthy);
+            Assert.Equal("A", (string?)final["grade"]);
+            Assert.Equal(1, (int)final["machines"]![0]!["completed"]!);
+            if (damaged)
+            {
+                var warning = Assert.Single(owner.Logs.Messages, m => m.Contains("workflow_generators.tasks"));
+                Assert.Contains(root.ToString(), warning);
+                Assert.DoesNotContain("unexpectedSecret", warning);
+                using var db = owner.Services.GetRequiredService<NodeDatabase>().Open();
+                NodeDatabase.Execute(db, $"UPDATE workflow_generators SET tasks='{legacy}'");
+                clock.Advance(TimeSpan.FromMinutes(6));
+                await TestNode.Eventually(() => NodeDatabase.Scalar(db, "SELECT due FROM workflow_reports WHERE active=1") is long due && due > 0);
+                Assert.NotNull((await Card(root, "?controls=true"))["controls"]);
+            }
+        }
+        await using var last = Open();
+        await last.CreateSessionClientAsync();
+        var item = last.Services.GetRequiredService<WorkflowTaskStore>().ForRun(child).Single().Tasks.Single();
+        Assert.Equal(("Inspect", "Check"), (item.Title, item.Prompt));
+        using var connection = last.Services.GetRequiredService<NodeDatabase>().Open();
+        Assert.Equal(legacy, NodeDatabase.Scalar(connection, "SELECT tasks FROM workflow_generators"));
+        Assert.Equal(2L, NodeDatabase.Scalar(connection, "SELECT count(*) FROM jobs"));
+    }
+
     [Fact]
     public async Task Coordinator_publishes_refreshes_and_finalizes_one_private_report()
     {

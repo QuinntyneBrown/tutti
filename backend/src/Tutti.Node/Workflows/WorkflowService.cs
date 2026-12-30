@@ -381,7 +381,8 @@ public sealed partial class WorkflowService(WorkflowStore store, WorkflowSchedul
                         catch (Exception ex)
                         {
                             complete = false;
-                            logger.LogWarning(ex, "Could not advance workflow {Id}", id);
+                            if (ex is WorkflowTaskStore.InvalidTasksException) reports.ReadFailed(id, ex);
+                            else logger.LogWarning(ex, "Could not advance workflow {Id}", id);
                         }
                     }
                     if (!progressed && !chaining.Evaluate(member)) break;

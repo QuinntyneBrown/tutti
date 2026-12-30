@@ -1,6 +1,14 @@
 @startuml
 Owner -> Page: Open Report cards
 Page -> Coordinator: GET /api/workflows/report-cards
+loop Each root independently
+  Coordinator -> Coordinator: Load saved tasks using storage contract
+  alt Unreadable tree
+    Coordinator -> Coordinator: Keep snapshot, omit controls and retry
+  else Readable
+    Coordinator -> Coordinator: Refresh due report and supply controls
+  end
+end
 alt Available
 Coordinator --> Page: Active and recent cards
 else Offline

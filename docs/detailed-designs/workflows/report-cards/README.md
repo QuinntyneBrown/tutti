@@ -12,6 +12,12 @@ Count each distinct job once, including generated tasks and children. Separate s
 
 The worker already files a numbered issue. Exchange only a job identifier and issue number over the factory mesh. Check both endpoints against the failed job. Missing replies leave the reference unconfirmed. Never copy logs or issue content into reports. Allow paired tablets to read the same snapshots without granting issue store access.
 
+### Saved workflows and upgrades
+
+Use a storage-only JSON contract for generated tasks. Accept the historical task-level `kind` without assigning it, writing it back, or changing the strict workflow input contract. Read existing rows in place, including databases already migrated for L2-309.
+
+Discover unregistered root IDs directly. Load each tree independently and adopt only active runs. Keep unreadable candidates eligible for retry. A failed read must leave the last published snapshot, artifact ID and due time intact. Isolate owner controls per card. Suppress repeated diagnostics for the same broken root and log only the ID and a safe field label. Retry on a later tick without submitting jobs.
+
 ### Job controls and workflow restart
 
 [Restart](../../../mocks/pages/report-cards/restart.html) opens a confirmation form. Live job rows use existing cancellation and scoped resume operations. Keep these controls out of the JSON download. Accept a restart only for a root run on the starting node, via the owner group and paired tablet allowlist. Identify each request with a unique key. Keep pending restarts visible even when a run ages out of the ten recent cards.
