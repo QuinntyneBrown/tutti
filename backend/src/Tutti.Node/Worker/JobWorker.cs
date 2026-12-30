@@ -547,6 +547,14 @@ public sealed class JobWorker(
         output.Begin(job.JobId); // L2-038: live subscribers get lines until End
         using var beating = CancellationTokenSource.CreateLinkedTokenSource(runToken);
         var heartbeat = HeartbeatAsync(job.JobId, nodeId, beating.Token); // L2-025: from the claim, so a long clone keeps the lease
+        var phaseStart = time.GetTimestamp();
+        void MarkPhase(string phase)
+        {
+            var end = time.GetTimestamp();
+            logger.LogInformation("Preparation phase {Phase} for job {JobId} took {ElapsedMs} ms",
+                phase, job.JobId, time.GetElapsedTime(phaseStart, end).TotalMilliseconds);
+            phaseStart = end;
+        }
         var staging = new List<string>();
         string? place = null;
         Tools.ToolSession? tools = null;
@@ -594,7 +602,9 @@ public sealed class JobWorker(
                 if (JobWorkspaces.NeedsSetup(error)) Complete(job, nodeId, JobOutcome.Failed, error, null, cause: FailureCauses.Checkout);
                 else Fail(job, nodeId, FailureCauses.Checkout, error);
             }
+            MarkPhase("provider");
             var workspace = await jobWorkspaces.PrepareAsync(job, runToken, nodeId); // L2-274
+            MarkPhase(workspace.Kept is null ? "checkout" : "continuation");
             if (!workspace.Succeeded)
             {
                 logger.LogWarning("Job {JobId}: {Error}", job.JobId, workspace.Error);
@@ -620,11 +630,13 @@ public sealed class JobWorker(
                 return;
             }
             // L2-287: this can wait for another computer, so it comes before the agent's time starts.
+            MarkPhase("publication-checks");
             var given = await inputs.PrepareAsync(job, workspace.Path!, doing =>
             {
                 activity = activity with { Run = new AgentRun(profile.Name) { Model = resolvedModel, Doing = redactor.Redact(doing), ActiveAt = time.GetUtcNow() } };
                 _activities[job.JobId] = activity;
             }, runToken);
+            MarkPhase("inputs");
             if (given.Error is { } unavailable)
             {
                 Complete(job, nodeId, JobOutcome.Failed, unavailable, null, cause: FailureCauses.Inputs);
@@ -698,6 +710,7 @@ public sealed class JobWorker(
                     Started = (id, at) => Remember(record with { ProcessId = id, ProcessStartedAt = at }),
                 };
             }
+            MarkPhase("launch");
             logger.LogInformation("Job {JobId}: starting agent {Agent} in {Workspace}{Kept}{Session}", job.JobId, profile.Name, workspace.Path,
                 workspace.Kept is null ? "" : ", kept from an earlier run", session is null ? "" : ", resuming its session");
 

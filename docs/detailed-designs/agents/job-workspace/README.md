@@ -76,3 +76,7 @@ A failed clone stops the job before the agent starts (L2-029 AC2).
 Only finished jobs lose their workspace: after 24 h, or at once on low disk.
 
 ![Clean up workspaces — Isolated job workspace](diagrams/sequence-cleanup.png)
+
+## Claim to launch (411)
+
+Measure provider resolution, checkout or continuation, publication checks, input assembly and launch preparation with monotonic timestamps. Include job identity and phase, never input content. A small remote workflow input can use the same immutable library version when its producer is present. Require matching source job, file identity, size and content hash. Respect deletion and local scope. Copy bytes into the attempt’s fresh read-only folder. On cache miss use normal retry and verification. Keep explicit remote downloads on their existing path.

@@ -33,4 +33,6 @@ else failure
   git --> r : fatal: Remote branch x not found
   jw --> w : Error "Repository checkout failed: fatal: ..."
 end
+w -> w : Verify pinned local input or fetch from producer
+w -> w : Record preparation durations before launch
 @enduml

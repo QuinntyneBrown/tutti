@@ -181,16 +181,31 @@ internal sealed partial class ArtifactTransfers(ArtifactLibrary library, MeshSes
         return stream.Length == info.Size && Convert.ToHexStringLower(digest) == info.Sha256 ? path : null;
     }
 
-    public async Task<(byte[]? Bytes, bool Unavailable)> FetchAsync(JobState job, ArtifactInfo info, CancellationToken ct)
+    public async Task<(byte[]? Bytes, bool Unavailable)> FetchAsync(JobState job, ArtifactInfo info, CancellationToken ct, bool preferReplica = false)
     {
         if (Deleted(info.Id)) return (null, false);
         if (job.Draft.LocalOnly || job.Node == local.Identity?.NodeId) return (files.Read(job.JobId, info.Id), false);
         var peer = peers.Snapshot().FirstOrDefault(p => p.NodeId == job.Node && p.Status is PeerStatus.Online or PeerStatus.Suspect);
-        if (peer is null && info.Size <= ArtifactCollector.MaxFile && library.Find(info.Id, info.Id) is { } stored &&
-            stored.JobId == job.JobId && File.Exists(library.Location(info.Id)))
+        // A presence announcement does not guarantee that the producer can serve blocks.
+        // Only use the original, immutable version for workflow inputs.
+        if ((preferReplica || peer is null) && info.Size is >= 0 and <= ArtifactCollector.MaxFile &&
+            library.Find(info.Id, info.Id) is { Deleted: false } stored && stored.JobId == job.JobId &&
+            stored.Sha256 == info.Sha256 && stored.Size == info.Size)
         {
-            var copy = await File.ReadAllBytesAsync(library.Location(info.Id), ct);
-            return info.Matches(copy) ? (copy, false) : (null, true);
+            try
+            {
+                var path = library.Location(info.Id);
+                if (new FileInfo(path).Length == info.Size)
+                {
+                    var copy = await File.ReadAllBytesAsync(path, ct);
+                    if (info.Matches(copy) && !Deleted(info.Id)) return (copy, false);
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                logger.LogDebug("Local input replica unavailable for job {JobId}", job.JobId);
+            }
+            if (Deleted(info.Id)) return (null, false);
         }
         if (session.Current is not { } mesh || peer is null || !IPAddress.TryParse(peer.Address, out var address) ||
             info.Size is < 0 or > ArtifactCollector.MaxFile || !_submissions.Wait(0)) return (null, true);

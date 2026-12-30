@@ -207,7 +207,7 @@ internal sealed class JobInputs(LedgerStore ledger, ArtifactTransfers transfers,
                 await Task.Delay(Waits[attempt], time, ct);
                 continue;
             }
-            var (bytes, unavailable) = await transfers.FetchAsync(source, file, ct);
+            var (bytes, unavailable) = await transfers.FetchAsync(source, file, ct, preferReplica: true);
             if (bytes is not null && file.Matches(bytes))
             {
                 await File.WriteAllBytesAsync(path, bytes, ct);

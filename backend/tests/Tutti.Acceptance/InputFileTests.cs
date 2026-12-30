@@ -162,6 +162,7 @@ public sealed class InputFileTests
     // AC3, AC6
     [Theory]
     [InlineData("online")]
+    [InlineData("replicated")]
     [InlineData("changed")]
     [InlineData("gone")]
     [InlineData("local")]
@@ -217,9 +218,36 @@ public sealed class InputFileTests
             await Accept(worker, false);
             await Accept(owner, true);
         }
+        string Replica(TestNode node)
+        {
+            var file = Assert.Single(store.GetJob(made)!.Result!.Artifacts!);
+            return Path.Combine(Path.GetDirectoryName(node.Services.GetRequiredService<NodeDatabase>().Path)!,
+                "artifacts", file.Id.ToString("N"));
+        }
+        if (producer == "replicated")
+        {
+            // L2-287 AC7: a live peer can become unreachable between announcements.
+            var path = Replica(a);
+            await TestNode.Eventually(() => File.Exists(path), time, 30000);
+            network.DropWhen = (from, to) => from == "worker" && to == "owner";
+        }
         if (producer == "changed")
-            using (var db = b.Services.GetRequiredService<NodeDatabase>().Open()) NodeDatabase.Execute(db, "UPDATE job_artifacts SET content = zeroblob(length(content))");
-        if (producer == "gone") await b.KillAsync();
+        {
+            // Damage every source, including the library copy that can now satisfy a live producer.
+            using var db = b.Services.GetRequiredService<NodeDatabase>().Open();
+            NodeDatabase.Execute(db, "UPDATE job_artifacts SET content = zeroblob(length(content))");
+            foreach (var node in new[] { a, b })
+            {
+                var path = Replica(node);
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                File.WriteAllBytes(path, new byte["from Job 1".Length]);
+            }
+        }
+        if (producer == "gone")
+        {
+            await b.KillAsync();
+            if (File.Exists(Replica(a))) File.Delete(Replica(a)); // explicitly exercise the missing-replica path
+        }
         (await owner.PostAsync($"/api/workflows/{run}/pauses/2/continue", null)).EnsureSuccessStatusCode();
         await Until(producer is "changed" or "gone" ? "Failed" : "Succeeded");
         if (producer is "changed" or "gone")
@@ -230,6 +258,11 @@ public sealed class InputFileTests
             Assert.DoesNotContain(seen, s => s.Prompt.EndsWith("Step 3."));
         }
         else Assert.Equal(["from Job 1"], Of(seen, 3).Files.Values);
+        if (producer == "replicated")
+        {
+            Assert.DoesNotContain(a.Logs.Messages, m => m.Contains("Could not get artifact"));
+            Assert.Contains(a.Logs.Messages, m => m.Contains("Preparation phase inputs"));
+        }
         if (local) Assert.Null(b.Services.GetRequiredService<LedgerStore>().GetJob(made));
     }
 }
