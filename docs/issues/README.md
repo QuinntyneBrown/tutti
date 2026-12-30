@@ -487,7 +487,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 403 | [Chain jobs and workflows](403-chain-jobs-and-workflows.md) | Slice | Completed |
 | 404 | [Make ledger repair advance across interrupted batches](404-ledger-repair-progress.md) | Slice | Completed |
 | 405 | [Prevent stale claims from bypassing retry delays](405-stale-retry-claims.md) | Slice | Open |
-| 406 | [Recover ready jobs that receive no claim](406-ready-job-claim.md) | Slice | Open |
+| 406 | [Recover ready jobs that receive no claim](406-ready-job-claim.md) | Slice | Completed |
 | 407 | [Exclude draining workers from queue availability](407-draining-worker-capacity.md) | Slice | Open |
 | 408 | [Reconcile pending cancellation when a worker reconnects](408-offline-cancellation.md) | Slice | Open |
 | 409 | [Separate dependency waits from dispatch and restart delays](409-dispatch-timing.md) | Slice | Completed |

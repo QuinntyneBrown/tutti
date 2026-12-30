@@ -1,6 +1,6 @@
 # 406 — Recover ready jobs that receive no claim
 
-**Status:** Open · **Type:** Slice · **Journey:** J12 · **Effort:** 3 days
+**Status:** Completed · **Type:** Slice · **Journey:** J12 · **Effort:** 3 days
 
 ## Goal
 
@@ -21,14 +21,14 @@ Start a ready workflow step promptly when an eligible peer is idle, even while t
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
 - [x] 3. Magic Patterns design confirmed (N/A — backend only)
 - [x] 4. HTML mocks match the design (N/A — backend only)
 - [x] 5. Design system updated (N/A — backend only)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
@@ -40,3 +40,7 @@ On 2026-12-29 UTC the inventory step finished at 22:36:13. At 22:44:55 its audit
 4. Assert one execution after duplicate notifications. Respect local-only placement, input readiness, holds, retry delays and claim arbitration.
 
 The audit eventually started on the Mac at 22:57:11, 1,258 seconds after eligibility, and ran for only 67 seconds. A second cross-node handoff (de73e1d3) took 435 seconds. Both started shortly after the Mac finished draining and updated to 0.1.315.
+
+Observed 42d49028 start 44.5 seconds after its last prerequisite cleared on 2026-12-29 UTC. Check slot availability and replication before attributing this delay to scheduling.
+
+The disappearing-claimant fixture failed with zero starts by the deadline, then passed with exactly one start after the expiry wake. The existing one-second real-time scan remains a fallback. This bounds a missed wake in node time and does not on its own explain a twenty-minute production delay.

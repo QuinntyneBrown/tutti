@@ -112,7 +112,7 @@ public sealed class JobWorker(
                 if (_running.ContainsKey(id) || _running.Count + _claiming.Count >= current.Slots)
                     return Task.FromResult(false);
             }
-            if (HasRivalIntent(job)) return Task.FromResult(false);
+            if (RivalExpiry(job, time.GetUtcNow()) is not null) return Task.FromResult(false);
             return !job.Draft.LocalOnly && HasPeers() ? BeginClaim(job, _lifetime, cancellation) : Task.FromResult(Claim(job, _lifetime));
         }
     }
@@ -120,6 +120,7 @@ public sealed class JobWorker(
     private Task<bool> BeginClaim(JobState job, CancellationToken lifetime, CancellationToken cancellation)
     {
         var intent = ledger.Record(new JobClaimIntent { JobId = job.JobId, Node = ledger.NodeId });
+        logger.LogDebug("Claim intent for {JobId} at {IntentTime}", job.JobId, intent.At);
         lock (_gate) return _claiming[job.JobId] = Task.Run(() => DecideAsync(intent, lifetime, cancellation));
     }
 
@@ -278,7 +279,11 @@ public sealed class JobWorker(
 
     private void OnJobChanged(JobState job)
     {
-        if (job.Status == JobStatus.Queued) Wake();
+        if (job.Status == JobStatus.Queued)
+        {
+            logger.LogDebug("Job {JobId} observed queued at {Observed}, ledger update {Updated}", job.JobId, time.GetUtcNow(), job.UpdatedTimestamp);
+            Wake();
+        }
         // L2-027 AC1: a cancel for a run on this node, from any node, stops the agent and records JobCancelled.
         if (job is { Status: JobStatus.Running, CancelRequested: true }) StopForCancel(job.JobId);
         // L2-025 AC4: the ledger no longer gives this run to this node (its lease expired while it was cut off):
@@ -419,12 +424,13 @@ public sealed class JobWorker(
     }
 
     /// <summary>A fresh intent from another node already sorts before any this node could send now: leave the job to it.</summary>
-    private bool HasRivalIntent(JobState job)
+    private DateTimeOffset? RivalExpiry(JobState job, DateTimeOffset now)
     {
-        var oldest = time.GetUtcNow() - StaleIntent;
+        var oldest = now - StaleIntent;
         var me = ledger.NodeId;
         return store.EventsFor(job.JobId).OfType<JobClaimIntent>()
-            .Any(i => i.Node != me && i.Timestamp > job.UpdatedTimestamp && i.At >= oldest);
+            .Where(i => i.Node != me && i.Timestamp > job.UpdatedTimestamp && i.At >= oldest)
+            .Max(i => (DateTimeOffset?)i.At) + StaleIntent + TimeSpan.FromMilliseconds(1);
     }
 
     /// <summary>The best queued job this node can run and no other node is claiming: highest priority, then oldest.</summary>
@@ -450,9 +456,15 @@ public sealed class JobWorker(
             cursor = page.NextCursor;
         } while (cursor is not null);
         var ordered = candidates.OrderByDescending(j => j.Draft.Priority).ThenBy(j => j.CreatedTimestamp).ThenBy(j => j.JobId);
+        bool Available(JobState job)
+        {
+            if (RivalExpiry(job, now) is not { } expiry) return true;
+            if (earliest is null || expiry < earliest) earliest = expiry;
+            return false;
+        }
         if (!HasPeers())
         {
-            var first = ordered.FirstOrDefault(j => !HasRivalIntent(j));
+            var first = ordered.FirstOrDefault(Available);
             if (first is null && earliest is { } due) WakeAfter(due - now);
             return first;
         }
@@ -463,7 +475,7 @@ public sealed class JobWorker(
         foreach (var job in ordered)
         {
             if (job.Draft.LocalOnly) return job;
-            if (HasRivalIntent(job)) continue;
+            if (!Available(job)) continue;
             // L2-274: the computer that has the checkout goes first, for a short time. It says it is busy a moment after its slot is free.
             var home = job.PreviousRun?.Node;
             var wait = home == me ? TimeSpan.Zero : home is { } other && peers.Snapshot().FirstOrDefault(p => p.NodeId == other) is

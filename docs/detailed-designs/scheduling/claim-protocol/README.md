@@ -50,3 +50,7 @@ The worker owns the protocol; the ledger carries it.
 Both write an intent; after the window both pick the same winner.
 
 ![Two nodes claim one job — Claim protocol](diagrams/sequence-claim.png)
+
+## Orphan intent wake-up (406)
+
+At candidate selection, track the latest unexpired competing intent written since readiness. Schedule the earliest reconsideration across those expiries, retry deadlines and claim staggers. Wait one extra millisecond because the winner includes the boundary and ledger time has millisecond resolution. Re-evaluate all gates on wake. The existing one-second idle scan remains a fallback. Capture local readiness and intent timestamps at debug level without payloads.

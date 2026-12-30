@@ -20,6 +20,9 @@ box "Node B" #DBEAFE
   participant "Ledger" as lb
 end box
 note over wa, wb : both accepting, a free slot, every required capability
+opt competing intent still fresh
+  wa -> wa : Wake at expiry and check all gates again
+end
 wa -> wa : PickNext: best queued job J, no fresh rival intent
 wa -> la : Record JobClaimIntent(J, A) @ t1
 wb -> wb : PickNext: J

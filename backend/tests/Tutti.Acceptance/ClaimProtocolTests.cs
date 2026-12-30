@@ -118,6 +118,34 @@ public sealed class ClaimProtocolTests : IAsyncDisposable
     private Task Replicated(TestNode[] nodes, params Guid[] ids) =>
         Drive(() => nodes.All(n => ids.All(id => JobOn(n, id) is not null)));
 
+    // L2-023 AC5: only a timer, not a new event, can free this handoff.
+    [Fact]
+    public async Task A_disappearing_claimant_does_not_strand_a_ready_successor()
+    {
+        var nodes = await FactoryAsync(3);
+        using var drain = Worker(nodes[0]).Hold();
+        var parent = await SubmitAsync(nodes[0], "Prepare");
+        var ledger = nodes[0].Services.GetRequiredService<LocalLedger>();
+        var child = Guid.NewGuid();
+        ledger.Record(new JobCreated { JobId = child, Draft = new Tutti.Node.Jobs.JobDraft
+            { Title = "Verify", Prompt = "Verify prepared output", DependsOn = [parent] } });
+        await Replicated(nodes, child);
+        Assert.Equal(JobStatus.Blocked, JobOn(nodes[2], child)!.Status);
+        ledger.Record(new JobClaimed { JobId = parent, Node = ledger.NodeId });
+        var ready = _time.GetUtcNow();
+        ledger.Record(new JobCompleted { JobId = parent, Node = ledger.NodeId, Outcome = JobOutcome.Succeeded });
+        await Drive(() => nodes.All(n => JobOn(n, child)?.Status == JobStatus.Queued));
+        nodes[1].Services.GetRequiredService<LocalLedger>().Record(new JobClaimIntent { JobId = child, Node = IdOf(nodes[1]) });
+        await Drive(() => IntentsOn(nodes[2], child).Count == 1);
+        await SetAsync(nodes[2], new JsonObject { ["accepting"] = true });
+        await Settle(500);
+        Assert.Equal(0, Runs(nodes[2]));
+        await Settle(1300);
+        Assert.Equal(1, Runs(nodes[2]));
+        Assert.Equal(1, nodes.Sum(Runs));
+        Assert.True(JobOn(nodes[2], child)!.StartedAt - ready <= TimeSpan.FromSeconds(2));
+    }
+
     // L2-023 AC1: 5 eligible idle nodes and 1 queued job: exactly one node runs it, the others are idle again within 1 s.
     [Fact]
     public async Task One_job_and_five_eligible_nodes_runs_on_exactly_one_node()
