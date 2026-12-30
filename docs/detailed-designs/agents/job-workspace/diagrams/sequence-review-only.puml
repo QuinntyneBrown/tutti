@@ -1,0 +1,34 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — Review-only post-run verification
+
+participant "JobWorker" as W
+participant "Agent CLI" as A
+participant "ArtifactCollector" as C
+participant "JobWorkspaces" as G
+participant "Git remote" as R
+participant "Ledger" as L
+
+W -> G : PrepareAsync (clean checkout on retry)
+W -> A : run with full unrestricted permissions
+A --> W : exit 0 + report + artifacts
+W -> C : Collect artifacts and read output FIRST
+W -> G : CheckReviewCleanAsync(baseCommit, branch)
+G -> G : git status --porcelain --untracked-files=normal
+G -> G : git rev-list baseCommit..HEAD
+G -> R : git ls-remote --heads origin branch
+R --> G : remoteSha
+opt remoteSha != baseCommit
+  G -> G : git cat-file -e remoteSha^{commit}
+  note right: exit 0 proves commit came\nfrom this checkout
+end
+alt clean
+  W -> L : JobCompleted(Succeeded, output, artifacts)
+else changed, committed or pushed
+  W -> L : JobCompleted(Failed, review-modified,\nreviewViolation, output, artifacts)
+end
+@enduml

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job detail · review modified code — Tutti mocks</title>
+<meta name="mock:kind" content="page">
+<meta name="mock:screen" content="job-detail">
+<meta name="mock:state" content="review-modified">
+<meta name="mock:requirements" content="L2-338">
+<meta name="description" content="Job detail showing changed files, new commits and pushed commit for a failed review-only job.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../../../design-system/tokens/tokens.css">
+<link rel="stylesheet" href="../../../design-system/assets/components.css">
+<link rel="stylesheet" href="../../assets/mock.css">
+</head>
+<body>
+<div class="page-layout">
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="page-layout__bar">
+  <a class="page-layout__back" href="../factory/default.html">Jobs</a>
+  <span class="page-layout__title">Review cleanup</span>
+  <div class="page-layout__actions">
+    <button class="btn btn--icon" type="button" data-theme-toggle aria-label="Switch theme">☀</button>
+  </div>
+</header>
+<main id="main" class="page-layout__main" tabindex="-1"><div class="page-layout__content">
+  <div class="inline-message inline-message--danger" role="alert">
+    <strong>Review modified code.</strong>
+    <span>This review-only job changed the checkout or pushed to the target branch. Its report and artifacts are kept below.</span>
+  </div>
+  <section aria-label="Review changes">
+    <h2>Changes detected</h2>
+    <dl class="description-list">
+      <div class="fact"><dt>Changed files</dt><dd><code>src/app.ts</code>, <code>notes.tmp</code></dd></div>
+      <div class="fact"><dt>New commits</dt><dd><code>abc1234def567890</code></dd></div>
+      <div class="fact"><dt>Pushed commit</dt><dd><code>abc1234def567890</code></dd></div>
+    </dl>
+  </section>
+</div></main></div>
+<script src="../../assets/mock.js"></script>
+</body>
+</html>

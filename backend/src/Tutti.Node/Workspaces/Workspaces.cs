@@ -159,6 +159,46 @@ public sealed partial class JobWorkspaces(IWorkspaceProvider provider, IProcessR
         return error is null && sha is not null && CommitSha().IsMatch(sha) ? sha.ToLowerInvariant() : null;
     }
 
+    /// <summary>
+    /// Compares a review-only checkout with its starting commit and checks whether the remote target branch gained
+    /// a commit that exists locally in this checkout (L2-338 AC3, AC4). Never modifies or undoes remote refs.
+    /// </summary>
+    public async Task<ReviewViolation?> CheckReviewCleanAsync(string path, string baseCommit, string? branch, CancellationToken ct)
+    {
+        var (statusErr, statusLines) = await GitWithOutputAsync(["status", "--porcelain", "--untracked-files=normal"], path, ct);
+        var changed = statusErr is null
+            ? statusLines.Where(l => !string.IsNullOrWhiteSpace(l))
+                .Select(l => l.Length > 3 ? l[3..].Trim() : l.Trim())
+                .Distinct(StringComparer.Ordinal).ToArray()
+            : [];
+
+        var (revErr, revLines) = await GitWithOutputAsync(["rev-list", $"{baseCommit}..HEAD"], path, ct);
+        var commits = revErr is null
+            ? revLines.Select(l => l.Trim()).Where(l => CommitSha().IsMatch(l)).Select(l => l.ToLowerInvariant()).ToArray()
+            : [];
+
+        string? pushedCommit = null;
+        if (!string.IsNullOrWhiteSpace(branch))
+        {
+            var (lsErr, lsLines) = await GitWithOutputAsync(["ls-remote", "--heads", "origin", branch], path, ct);
+            if (lsErr is null)
+            {
+                var remoteSha = lsLines.Select(l => l.Split('\t', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.Trim())
+                    .FirstOrDefault(s => s is not null && CommitSha().IsMatch(s))?.ToLowerInvariant();
+                if (remoteSha is not null && !remoteSha.Equals(baseCommit, StringComparison.OrdinalIgnoreCase))
+                {
+                    // Check local object DB BEFORE any fetch: exit 0 proves the commit originated in this checkout.
+                    if (await GitAsync(["cat-file", "-e", $"{remoteSha}^{{commit}}"], path, ct) is null)
+                        pushedCommit = remoteSha;
+                }
+            }
+        }
+
+        return changed.Length > 0 || commits.Length > 0 || pushedCommit is not null
+            ? new ReviewViolation(changed, commits, pushedCommit)
+            : null;
+    }
+
     /// <summary>Whether the owner must change something before publication can work here; another attempt wouldn't help (L2-270).</summary>
     internal static bool NeedsSetup(string blocker) =>
         blocker.Contains("configure the Git", StringComparison.Ordinal) || blocker.Contains("detached revision", StringComparison.Ordinal) ||

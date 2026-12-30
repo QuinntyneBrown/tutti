@@ -844,10 +844,19 @@
                 </tutti-form-field>
                 <tutti-checkbox
                   [checked]="!!c.pushBranch"
-                  [disabled]="busy()"
-                  (checkedChange)="edit({ pushBranch: $event })"
+                  [disabled]="busy() || !!c.reviewOnly"
+                  (checkedChange)="edit({ pushBranch: $event, reviewOnly: $event ? false : c.reviewOnly })"
                   >Push commits to a branch</tutti-checkbox
                 >
+                <tutti-checkbox
+                  [checked]="!!c.reviewOnly"
+                  [disabled]="busy() || !!c.pushBranch"
+                  (checkedChange)="edit({ reviewOnly: $event, pushBranch: $event ? false : c.pushBranch })"
+                  >Review only</tutti-checkbox
+                >
+                @if (c.reviewOnly) {
+                  <p class="workflow__muted">Checks after the job ends; catches mistakes rather than limiting the agent.</p>
+                }
               </div>
             </details>
           }

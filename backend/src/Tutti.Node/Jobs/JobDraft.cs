@@ -52,4 +52,8 @@ public sealed record JobDraft
     /// <summary>Optional model tier slug (<c>frontier</c>, <c>deep-work</c>, <c>balanced</c>, <c>fast</c>) (L2-312).</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? ModelTier { get; init; }
+
+    /// <summary>Fail with <c>review-modified</c> if the agent edits, commits or pushes code (L2-338).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ReviewOnly { get; init; }
 }

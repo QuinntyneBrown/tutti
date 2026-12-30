@@ -158,7 +158,17 @@ public sealed record JobCompleted : LedgerEvent
     /// <summary>What the agent reported about its run (L2-272).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Agents.AgentRun? Run { get; init; }
+
+    /// <summary>What a review-only job modified, committed or pushed (L2-338).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ReviewViolation? ReviewViolation { get; init; }
 }
+
+/// <summary>Changes detected after a review-only job ran (L2-338).</summary>
+public sealed record ReviewViolation(
+    IReadOnlyList<string> ChangedFiles,
+    IReadOnlyList<string> NewCommits,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? PushedCommit = null);
 
 public sealed record JobCancelRequested : LedgerEvent
 {

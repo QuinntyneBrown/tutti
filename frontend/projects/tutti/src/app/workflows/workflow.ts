@@ -146,6 +146,8 @@ export interface WorkflowCard {
   modelTier?: ModelTier;
   repository?: { url: string; ref?: string };
   pushBranch?: boolean;
+  /** Fail with review-modified if the agent edits, commits or pushes code (L2-338). */
+  reviewOnly?: boolean;
 }
 export type WorkflowCardType = 'job' | 'loop' | 'pause' | 'workflow';
 export function cardType(card: WorkflowCard): WorkflowCardType {

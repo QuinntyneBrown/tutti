@@ -679,7 +679,7 @@ public sealed class JobWorker(
             if (publish && workspace.Kept is null && job.LastAttempt is { BaseCommit: { } firstBase, PublishedCommit: { } earlier })
                 workspace = await jobWorkspaces.ContinueFromAsync(workspace, firstBase, earlier, runToken);
             var verifyCommit = publish;
-            var target = verifyCommit && job.Draft.Repository is not null
+            var target = (verifyCommit || job.Draft.ReviewOnly) && job.Draft.Repository is not null
                 ? await jobWorkspaces.CurrentBranchAsync(workspace.Path!, runToken) : null;
             if (agents.StatusOf(profile.Name) is not { Installed: true } ready || ready.Path != executable)
             {
@@ -931,6 +931,18 @@ public sealed class JobWorker(
                 else if (mismatch.Count > 0)
                     Fail(job, nodeId, FailureCauses.OutputRejected, OutputSchemas.Mismatch, result.ExitCode, read.Output, mismatch, files,
                         published: await Published());
+                else if (job.Draft.ReviewOnly && workspace.BaseCommit is { } reviewBase
+                    && await jobWorkspaces.CheckReviewCleanAsync(workspace.Path!, reviewBase, target ?? job.Draft.Repository?.Ref, runToken) is { } violation)
+                {
+                    var parts = new List<string>();
+                    if (violation.ChangedFiles.Count > 0) parts.Add($"Changed files: {string.Join(", ", violation.ChangedFiles)}");
+                    if (violation.NewCommits.Count > 0) parts.Add($"New commits: {string.Join(", ", violation.NewCommits)}");
+                    if (violation.PushedCommit is not null) parts.Add($"Pushed commit: {violation.PushedCommit}");
+                    var violationSummary = $"Review-only job modified the repository. {string.Join(". ", parts)}.";
+                    logger.LogWarning("Job {JobId}: {Error}", job.JobId, violationSummary);
+                    Complete(job, nodeId, JobOutcome.Failed, violationSummary, result.ExitCode, output: read.Output,
+                        files: files, fromSummary: read.FromSummary, cause: FailureCauses.ReviewModified, reviewViolation: violation);
+                }
                 else if (verifyCommit || job.Draft.PushBranch && workspace.BaseCommit is not null)
                 {
                     var push = job.Draft.PushBranch && workspace.BaseCommit is { } baseCommit
@@ -1111,7 +1123,7 @@ public sealed class JobWorker(
 
     private void Complete(JobState job, Guid nodeId, JobOutcome outcome, string? summary, int? exitCode, string? branch = null, string? headCommit = null,
         System.Text.Json.JsonElement? output = null, IReadOnlyList<OutputError>? outputErrors = null, PublishedArtifact[]? files = null,
-        bool? fromSummary = null, string cause = FailureCauses.Unknown)
+        bool? fromSummary = null, string cause = FailureCauses.Unknown, ReviewViolation? reviewViolation = null)
     {
         if (!EndsHere(job, nodeId)) return;
         var completed = new JobCompleted
@@ -1129,6 +1141,7 @@ public sealed class JobWorker(
             OutputFromSummary = output is null ? null : fromSummary,
             Cause = outcome == JobOutcome.Failed ? cause : null,
             Run = ActivityFor(job.JobId)?.Run,
+            ReviewViolation = reviewViolation,
         };
         if (files is { Length: > 0 })
         {

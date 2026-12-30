@@ -32,7 +32,7 @@ Also not proposed:
 
 ## Slices, in suggested order
 
-- [ ] [333 — Fail a review job that changed the code](333-review-jobs-change-nothing.md) — 2 days
+- [x] [333 — Fail a review job that changed the code](333-review-jobs-change-nothing.md) — 2 days
 - [ ] [334 — Let a command decide whether a step passed](334-command-checks.md) — 3 days
 - [ ] [335 — Send a message to a running job](335-message-a-running-job.md) — 3 days
 - [ ] [336 — Repeat a schedule every month](336-monthly-schedules.md) — 2 days

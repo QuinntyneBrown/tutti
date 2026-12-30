@@ -38,7 +38,7 @@ public static partial class JobDraftParser
     private static partial Regex ScpLikeUrl();
 
     private static readonly HashSet<string> Known =
-        ["title", "prompt", "repository", "requiredCapabilities", "priority", "dependsOn", "dependsOnWorkflows", "dependencyTrigger", "dedupKey", "maxAttempts", "pushBranch", "timeLimitSeconds", "output", "callback", "localOnly", "modelTier"];
+        ["title", "prompt", "repository", "requiredCapabilities", "priority", "dependsOn", "dependsOnWorkflows", "dependencyTrigger", "dedupKey", "maxAttempts", "pushBranch", "timeLimitSeconds", "output", "callback", "localOnly", "modelTier", "reviewOnly"];
 
     public static DraftValidation Parse(JsonElement root)
     {
@@ -132,6 +132,15 @@ public static partial class JobDraftParser
             else Error("pushBranch", "Must be true or false.");
         }
 
+        var reviewOnly = false;
+        if (root.TryGetProperty("reviewOnly", out var review) && review.ValueKind != JsonValueKind.Null)
+        {
+            if (review.ValueKind is JsonValueKind.True or JsonValueKind.False) reviewOnly = review.GetBoolean();
+            else Error("reviewOnly", "Must be true or false.");
+        }
+        if (reviewOnly && repository is null) Error("reviewOnly", "Review only requires a repository.");
+        if (reviewOnly && pushBranch) Error("reviewOnly", "Review only cannot be combined with pushBranch.");
+
         // L2-064 AC3: a whole number of seconds; "10m", 90.5 or true are refused.
         int? timeLimit = null;
         if (root.TryGetProperty("timeLimitSeconds", out var limit) && limit.ValueKind != JsonValueKind.Null)
@@ -199,6 +208,7 @@ public static partial class JobDraftParser
             DedupKey = dedupKey,
             MaxAttempts = maxAttempts,
             PushBranch = pushBranch,
+            ReviewOnly = reviewOnly,
             LocalOnly = localOnly,
             TimeLimitSeconds = timeLimit,
             Output = output,

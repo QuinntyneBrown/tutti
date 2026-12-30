@@ -174,6 +174,7 @@ public sealed class WorkflowEvents(NodeDatabase database, WorkflowStore store, W
         FailureCauses.Inputs => "Something it needs was not available.",
         FailureCauses.OutputRejected => "Its answer was not in the expected form.",
         FailureCauses.ReportedBlocker => "The agent reported that it could not finish.",
+        FailureCauses.ReviewModified => "The review-only job modified the code.",
         _ => "It failed.",
     };
 

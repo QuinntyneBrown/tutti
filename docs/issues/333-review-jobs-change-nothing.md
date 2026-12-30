@@ -1,6 +1,6 @@
 # 333 — Fail a review job that changed the code
 
-**Status:** Open · **Type:** Slice · **Journey:** J24 · **Effort:** 2 days
+**Status:** Completed · **Type:** Slice · **Journey:** J24 · **Effort:** 2 days
 
 ## Goal
 
@@ -8,14 +8,15 @@ A step marked **Review only** can't pass on changes of its own. If its agent edi
 
 ## Requirements
 
-- To be added (L2-NNN)
+- [L2-338](../specs/L2.md#l2-338-fail-a-review-job-that-changed-the-code) — Fail a review job that changed the code
 - [L2-093](../specs/L2.md#l2-093-jobs-from-workflow-tasks) — Jobs from workflow tasks
 - [L2-112](../specs/L2.md#l2-112-require-evidence-before-reporting-a-verification-job-passed) — Require evidence before reporting a verification job passed
 - [L2-288](../specs/L2.md#l2-288-local-folders-for-jobs) — Local folders for jobs (has the same limit: it prevents mistakes, not misuse)
 
 ## Design
 
-- [Run a workflow](../detailed-designs/workflows/run-workflow/README.md) and [Job workspace](../detailed-designs/agents/job-workspace/README.md) — to be updated
+- [Magic Patterns](https://www.magicpatterns.com/os/jfw7pqSfpTiVt7hto7gYNw?file=oUjBB9L25hVkqnph69P6CJ) (reuses existing `tutti-checkbox`, `tutti-inline-message` and `tutti-description-list`) · [Workflow mock](../mocks/pages/workflows/review-only.html) · [Job detail mock](../mocks/pages/job-detail/review-modified.html)
+- [Job workspace](../detailed-designs/agents/job-workspace/README.md#review-only-verification-l2-338)
 
 ## Today
 
@@ -34,14 +35,14 @@ A review is told in its prompt what to do, and branch publishing is off for it. 
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI)
-- [ ] 4. HTML mocks match the design (UI)
-- [ ] 5. Design system updated (UI)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI) — reuses existing Tutti Peer Network Branding components
+- [x] 4. HTML mocks match the design (UI)
+- [x] 5. Design system updated (UI) — N/A, no new component or token added
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 

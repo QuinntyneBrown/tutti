@@ -19,7 +19,8 @@ public sealed record WorkflowCard(int Id, int X, int Y, string Title, string Pro
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkflowDecision? Decision = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int[]? FilesFrom = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkflowAccess? Access = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ModelTier = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ModelTier = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool ReviewOnly = false)
 {
     // Only structural cards need a discriminator. Normalize old files on read.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -155,7 +156,7 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, Work
             if (card.Kind == "workflow")
             {
                 if (card.Loop is not null || card.Generation is not null || card.Repository is not null ||
-                    card.PushBranch || card.EmailWhenPaused is not null || card.ModelTier is not null || !string.IsNullOrEmpty(card.Prompt))
+                    card.PushBranch || card.ReviewOnly || card.EmailWhenPaused is not null || card.ModelTier is not null || !string.IsNullOrEmpty(card.Prompt))
                     throw new WorkflowException($"Remove job settings from workflow {card.Id}.");
                 if (string.IsNullOrWhiteSpace(card.Title) || card.Title.Length > JobDraftParser.MaxTitle)
                     throw new WorkflowException($"Enter a title for workflow {card.Id} (up to 200 characters).");
@@ -169,7 +170,7 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, Work
                 throw new WorkflowException("Only a workflow step can embed a workflow.");
             if (card.Kind == "pause")
             {
-                if (card.Loop is not null || card.Generation is not null || card.Repository is not null || card.PushBranch || card.ModelTier is not null)
+                if (card.Loop is not null || card.Generation is not null || card.Repository is not null || card.PushBranch || card.ReviewOnly || card.ModelTier is not null)
                     throw new WorkflowException($"Remove job settings from pause {card.Id}.");
                 if (string.IsNullOrWhiteSpace(card.Prompt) || card.Prompt.Length > JobDraftParser.MaxPrompt)
                     throw new WorkflowException($"Enter instructions for pause {card.Id} (up to 65,536 characters).");
@@ -187,12 +188,15 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, Work
                 card.Title,
                 card.Repository,
                 card.PushBranch,
+                card.ReviewOnly,
             }, Json));
             if (!parsed.IsValid)
             {
                 var error = parsed.Errors.First();
                 throw new WorkflowException($"Job {card.Id} {error.Key} — {error.Value[0]}");
             }
+            if (card.ReviewOnly && Unattended?.Integrate == true && card.Generation is not null && IssueReview.Enabled(card.Prompt))
+                throw new WorkflowException($"Job {card.Id}: review only cannot be combined with merging.");
             if (card.Generation is not (null or "auto" or "review"))
                 throw new WorkflowException($"Choose how job {card.Id} should queue tasks.");
             if (card.ModelTier is not null && !Agents.ModelTiers.TryParse(card.ModelTier, out _))

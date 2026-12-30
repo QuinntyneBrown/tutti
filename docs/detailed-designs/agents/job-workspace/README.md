@@ -32,12 +32,29 @@ For [L2-029 AC5](../../../specs/L2.md#l2-029-isolated-job-workspace), a failed c
 
 ![The next attempt goes on](diagrams/sequence-continue.png)
 
+### Review-only verification (L2-338)
+
+Agents always run with full unrestricted permissions (`AGENTS.md`). For a step marked **Review only** (`JobDraft.ReviewOnly` / `WorkflowCard.ReviewOnly`), Tutti enforces read-only outcomes by inspecting the checkout and remote branch after the agent ends instead of restricting tools:
+
+- `ReviewOnly` requires a repository and cannot be combined with `PushBranch` or merging (`WorkflowPolicy.Integrate`).
+- `IssueReview.Advance` always sets `ReviewOnly = true` on generated `"review"` jobs.
+- `KeptCheckouts.ContinueAsync` immediately returns `null` when `job.Draft.ReviewOnly` is true so retries always start from a clean checkout.
+- `JobWorker.RunAsync` collects artifacts and reads the output **before** checking cleanliness, so the review's report and published files are preserved even when it fails.
+- `JobWorkspaces.CheckReviewCleanAsync` runs:
+  1. `git status --porcelain --untracked-files=normal` (Git ignores `.gitignore`d build outputs).
+  2. `git rev-list <baseCommit>..HEAD` for new local commits.
+  3. `git ls-remote --heads origin <branch>` without fetching; if the remote tip differs from `baseCommit`, checks `git cat-file -e <remoteSha>^{commit}` locally. Exit 0 proves the commit originated in this checkout (avoiding false positives from unrelated pushes by others); Tutti reports the commit without undoing it.
+- Violations record `JobCompleted` with `Outcome = Failed`, `Cause = FailureCauses.ReviewModified` (`"review-modified"`), and `ReviewViolation(ChangedFiles, NewCommits, PushedCommit)`. Dependent steps do not start.
+
+![Review-only post-run verification](diagrams/sequence-review-only.png)
+
 ## Requirements
 
 | L2 ID | Refines (L1) | Requirement |
 | --- | --- | --- |
 | [`L2-029`](../../../../docs/specs/L2.md#l2-029-isolated-job-workspace) | [`L1-008`](../../../../docs/specs/L1.md#l1-008-agent-execution-on-a-node) | Each job runs in a new folder under `<data>/workspaces/<jobId>`. If the job names a repository, the node clones it at the requested ref with the user's own git credentials. The workspace is deleted 24 h after the job finishes, or at once when disk space falls below 1 GiB. |
 | [L2-274](../../../specs/L2.md#l2-274-go-on-from-the-last-attempt) | [L1-032](../../../specs/L1.md#l1-032-unattended-workflows) | An attempt goes on in the last one's checkout and session. |
+| [L2-338](../../../specs/L2.md#l2-338-fail-a-review-job-that-changed-the-code) | [L1-026](../../../specs/L1.md#l1-026-workflows) | Fail a review-only job with `review-modified` if its checkout has tracked/untracked edits, new commits, or pushed a commit to the target branch, keeping its report and artifacts. |
 
 ## Diagrams
 

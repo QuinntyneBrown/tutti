@@ -1146,6 +1146,7 @@ export class WorkflowPage {
             ? { url: repo.url.trim(), ref: repo.ref?.trim() || undefined }
             : undefined,
           pushBranch: !!repo?.url.trim() && !!card.pushBranch,
+          ...(repo?.url.trim() && card.reviewOnly ? { reviewOnly: true } : { reviewOnly: undefined }),
         };
       }),
     };

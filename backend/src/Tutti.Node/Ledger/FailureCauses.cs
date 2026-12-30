@@ -21,6 +21,8 @@ public static class FailureCauses
     public const string Inputs = "inputs";
     public const string OutputRejected = "output-rejected";
     public const string ReportedBlocker = "reported-blocker";
+    /// <summary>A review-only job modified files, created commits, or pushed to the target branch (L2-338).</summary>
+    public const string ReviewModified = "review-modified";
     public const string Cancelled = "cancelled";
     public const string Unknown = "unknown";
 

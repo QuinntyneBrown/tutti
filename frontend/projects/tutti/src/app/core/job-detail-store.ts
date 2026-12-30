@@ -20,6 +20,7 @@ export interface JobDraftDetail {
   dedupKey?: string | null;
   maxAttempts: number;
   pushBranch: boolean;
+  reviewOnly?: boolean;
   /** The answer's format and, for json, the schema it must match (L2-065, L2-066). */
   output?: { format: 'text' | 'json'; schema?: { title?: unknown } | null } | null;
 }
@@ -39,6 +40,8 @@ export interface JobResult {
   output?: unknown;
   /** Why the output didn't match its schema, at most 20 (L2-066). */
   outputErrors?: OutputError[] | null;
+  /** Changes detected after a review-only job ended (L2-338). */
+  reviewViolation?: { changedFiles: string[]; newCommits: string[]; pushedCommit?: string | null } | null;
 }
 
 /** A job's state (L2-016), as GET /api/jobs/{id} returns it. Null fields are left out. */

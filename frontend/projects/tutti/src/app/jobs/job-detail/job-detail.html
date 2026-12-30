@@ -228,6 +228,17 @@
                   @if (r.exitCode != null) {
                     <div tutti-fact term="Exit code" mono>{{ r.exitCode }}</div>
                   }
+                  @if (r.reviewViolation; as rv) {
+                    @if (rv.changedFiles.length) {
+                      <div tutti-fact term="Changed files" mono>{{ rv.changedFiles.join(', ') }}</div>
+                    }
+                    @if (rv.newCommits.length) {
+                      <div tutti-fact term="New commits" mono>{{ rv.newCommits.join(', ') }}</div>
+                    }
+                    @if (rv.pushedCommit) {
+                      <div tutti-fact term="Pushed commit" mono>{{ rv.pushedCommit }}</div>
+                    }
+                  }
                   @if (r.branch) {
                     <div tutti-fact term="Branch" mono branch>{{ r.branch }}</div>
                   }

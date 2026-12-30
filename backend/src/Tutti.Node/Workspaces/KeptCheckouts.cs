@@ -55,6 +55,8 @@ public sealed partial class JobWorkspaces
     /// </summary>
     private async Task<PreparedWorkspace?> ContinueAsync(JobState job, CancellationToken ct)
     {
+        // L2-338 AC5: retries of a review-only job always start from a clean checkout.
+        if (job.Draft.ReviewOnly) return null;
         if (provider.Find(job.JobId) is not { } path || ReadRecord(path) is not { } record) return null;
         // A node that crashed can leave its agent working in the folder.
         if (record is { ProcessId: { } pid, ProcessStartedAt: { } since } && !await processes.StopLeftoverAsync(pid, since))

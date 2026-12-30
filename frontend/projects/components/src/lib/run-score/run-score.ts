@@ -26,6 +26,7 @@ const CAUSES: Record<string, string> = {
   inputs: 'Input not available',
   'output-rejected': 'Output rejected',
   'reported-blocker': 'Reported blocker',
+  'review-modified': 'Review modified code',
   cancelled: 'Cancelled',
   unknown: 'Unknown',
 };
