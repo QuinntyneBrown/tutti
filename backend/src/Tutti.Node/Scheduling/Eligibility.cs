@@ -89,7 +89,7 @@ public sealed record JobWaiting(string Reason, string Message, IReadOnlyList<str
 }
 
 /// <summary>One computer as the waiting check sees it: this one, or an online peer as its last Announce described it.</summary>
-public sealed record Candidate(bool Accepting, int FreeSlots, IReadOnlyList<string> Capabilities);
+public sealed record Candidate(bool Accepting, int FreeSlots, IReadOnlyList<string> Capabilities, bool Updating = false);
 
 public static class Waiting
 {
@@ -123,7 +123,9 @@ public static class Waiting
             return new(JobWaiting.NoAgent, $"{Lead} None has a working agent. It stays queued until one does, or you cancel it.");
 
         if (withAgent.All(c => c.FreeSlots <= 0))
-            return new(JobWaiting.AllBusy, "Every computer that can run this job is busy. It starts when one is free.");
+            return withAgent.Any(c => c.Updating)
+                ? new("update-waiting", "This computer is updating. Work resumes after the restart.")
+                : new(JobWaiting.AllBusy, "Every computer that can run this job is busy. It starts when one is free.");
         return null;
     }
 
@@ -171,7 +173,7 @@ public static class Waiting
 /// taken it (L2-069), over this node and every online peer as their last Announce described them.
 /// </summary>
 public sealed class UnrunnableJobs(Ledger.LedgerStore store, Settings.NodeCapabilities capabilities, Presence.PeerTable peers,
-    Settings.NodeSettingsStore settings, Worker.JobWorker worker, Factory.CurrentFactory factory, Agents.AgentRegistry agents)
+    Settings.NodeSettingsStore settings, Worker.JobWorker worker, Factory.CurrentFactory factory, Agents.AgentRegistry agents, Updates.UpdateWatch updates)
 {
     public Ledger.JobSummary Annotate(Ledger.JobSummary summary)
     {
@@ -191,7 +193,7 @@ public sealed class UnrunnableJobs(Ledger.LedgerStore store, Settings.NodeCapabi
     private List<Candidate> Computers(bool localOnly)
     {
         var here = settings.Current;
-        var computers = new List<Candidate> { new(here.Accepting, Math.Max(0, worker.Slots - worker.RunningJobIds.Count), [.. capabilities.All, .. agents.Suspensions]) };
+        var computers = new List<Candidate> { new(here.Accepting, worker.FreeSlots, [.. capabilities.All, .. agents.Suspensions], updates.Waiting is { RetryAt: null }) };
         if (localOnly) return computers;
         computers.AddRange(peers.Snapshot().Where(p => p.Status == Presence.PeerStatus.Online)
             .Select(p => new Candidate(p.Accepting, p.FreeSlots, p.Capabilities)));

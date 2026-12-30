@@ -53,3 +53,7 @@ The node works out what is missing; the UI decides when to show it.
 A client sends a job no computer can take; the answer, the job and its page say why, and the reason changes as computers do (L2-069).
 
 ![Say why no computer takes a job — Capability matching and eligibility](diagrams/sequence-waiting.png)
+
+## Update drains (407, L2-069 AC8)
+
+JobWorker reports zero free slots while held and counts each pending or running reservation once under its lock. Presence, diagnostics and Waiting share that count. Only a current update drain explains an update wait. Filter by locality, acceptance and capabilities first. An available peer suppresses the warning. The owner drawer resolves the running title from node state so it stays out of replicated data. Refresh queue and drawer on node changes, including deferral.

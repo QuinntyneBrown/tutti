@@ -63,6 +63,16 @@ public sealed class UpdateDrainTests
         }
         Assert.Equal(JobStatus.Queued, (await node.JobAsync(run, 2)).Status);
 
+        var queued = await node.JobAsync(run, 2);
+        Assert.Equal("update-waiting", (await node.GetAsync($"/api/jobs/{queued.JobId}"))["waiting"]!["reason"]!.GetValue<string>());
+        var local = (await node.GetAsync("/api/diagnostics"))["computers"]![0]!;
+        Assert.Equal(0, local["free"]!.GetValue<int>());
+        Assert.Equal("update-waiting", local["reason"]!.GetValue<string>());
+
+        var ready = new Tutti.Node.Scheduling.Candidate(true, 1, ["agent:codex"]);
+        Assert.Null(Tutti.Node.Scheduling.Waiting.For(queued.Draft,
+            [ready with { FreeSlots = 0, Updating = true }, ready], null));
+
         // AC4: the installer gave up for now, or died; either way work goes on.
         Ask(node, $"later 9.9.9 {node.Time.GetUtcNow().AddMinutes(30).ToUnixTimeSeconds()}");
         await node.UntilAsync(run, "Succeeded");

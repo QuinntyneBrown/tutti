@@ -86,6 +86,8 @@ The invoice export example publishes a document and JSON. The [job](pages/job/ar
 - Inter and JetBrains Mono load from Google Fonts, as in Magic Patterns; offline, the system fonts stand in.
 - Re-check coverage and hygiene: `python3 .claude/skills/writing-html-mocks/scripts/check_mocks.py docs/mocks --write` (then point the generated `index.html` back at `../design-system/tokens/tokens.css`).
 
+- [Job · update-waiting](pages/job/update-waiting.html) — A queued job waits for a local update.
+
 ## Brand tokens
 
 | Role | Dark | Light | Token |

@@ -316,6 +316,8 @@ export function jobRowOf(job: JobSummary, ctx: RowContext): JobRow {
     case 'Queued':
       // L2-069 (MP JobRow stuck): no computer can take it, so the reason replaces the note, in the warning colour.
       if (job.waiting && job.waiting.reason !== 'all-busy') {
+        if (job.waiting.reason === 'update-waiting')
+          return { ...base, note: 'This computer is updating', noteTone: 'warning', time: 'waiting', timeTone: 'quiet' };
         // L2-271: only its agent is missing, for now.
         const { reason, agent, until } = job.waiting;
         const note =

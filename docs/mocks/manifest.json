@@ -676,6 +676,7 @@
         "failed",
         "unrunnable",
         "no-computer",
+        "update-waiting",
         "not-found",
         "artifacts",
         "artifacts-loading",

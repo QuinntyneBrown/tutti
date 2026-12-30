@@ -38,4 +38,7 @@ w -> wt : For(...)
 wt --> w : missing-capabilities ["tool:xcode"]
 e --> s : waiting: None has tool:xcode ... joins Studio
 note over e : waiting is null once the job is claimed,\nand never stored or replicated
+s -> w : refresh after node update
+w -> wt : eligible candidates with effective free slots
+wt --> s : update-waiting only when no eligible slot remains
 @enduml

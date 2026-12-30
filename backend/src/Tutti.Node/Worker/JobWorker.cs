@@ -141,6 +141,15 @@ public sealed class JobWorker(
     }
 
     /// <summary>Concurrent job slots, from the node settings (L2-024).</summary>
+    public int FreeSlots
+    {
+        get
+        {
+            var slots = Slots;
+            lock (_gate) return Held ? 0 : Math.Max(0, slots - _running.Count - _claiming.Keys.Count(id => !_running.ContainsKey(id)));
+        }
+    }
+
     public int Slots => settings.Current.Slots;
 
     public int RunningCount { get { lock (_gate) return _running.Count; } }

@@ -33,5 +33,5 @@ Follow the [three-computer coordination plan](../three-computer-coordination-pla
 - [x] [406 — Recover ready jobs that receive no claim](406-ready-job-claim.md)
 - [x] [411 — Locate and reduce delays between claim and agent start](411-workspace-start-delay.md)
 - [x] [405 — Prevent stale claims from bypassing retry delays](405-stale-retry-claims.md)
-- [ ] [407 — Exclude draining workers from queue availability](407-draining-worker-capacity.md)
+- [x] [407 — Exclude draining workers from queue availability](407-draining-worker-capacity.md)
 - [ ] [408 — Reconcile pending cancellation when a worker reconnects](408-offline-cancellation.md)

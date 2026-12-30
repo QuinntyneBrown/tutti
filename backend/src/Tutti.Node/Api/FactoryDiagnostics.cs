@@ -78,7 +78,7 @@ public sealed class RecoveryHistory
 }
 
 public sealed record WorkerView(Guid Id, string Name, bool Local, string Status, bool Accepting, int Free,
-    IReadOnlyList<string> Capabilities, DateTimeOffset Seen, object? Path, bool Unreachable, bool ClockSkew, string? Endpoint = null)
+    IReadOnlyList<string> Capabilities, DateTimeOffset Seen, object? Path, bool Unreachable, bool ClockSkew, string? Endpoint = null, bool Updating = false)
 {
     public string? Version => Local ? HealthReport.Version :
         Capabilities.FirstOrDefault(x => x.StartsWith("tutti:", StringComparison.Ordinal))?[6..];
@@ -92,13 +92,14 @@ public sealed record WorkerView(Guid Id, string Name, bool Local, string Status,
         if (!Accepting) return "paused";
         if (draft != null && Eligibility.Missing(draft, Capabilities).Count > 0) return "missing-capability";
         if (!Capabilities.Any(c => c.StartsWith("agent:", StringComparison.Ordinal))) return "no-agent";
+        if (Updating) return "update-waiting";
         return Free > 0 ? "ready" : "busy";
     }
 }
 
 public sealed class FactoryDiagnostics(CurrentFactory factory, CurrentNode node, PeerTable peers, NodeSettingsStore settings,
     NodeCapabilities capabilities, AgentRegistry agents, JobWorker worker, LedgerStore ledger, AntiEntropy sync,
-    NetworkChangeMonitor network, MeshNetworkStatus mesh, RecoveryHistory history, AnnounceSignal announce, TimeProvider time)
+    NetworkChangeMonitor network, MeshNetworkStatus mesh, RecoveryHistory history, AnnounceSignal announce, TimeProvider time, Updates.UpdateWatch updates)
 {
     public WorkerView[] Computers() => Computers(peers.Snapshot());
 
@@ -107,7 +108,7 @@ public sealed class FactoryDiagnostics(CurrentFactory factory, CurrentNode node,
         var pref = settings.Current;
         return [
             new(node.Identity?.NodeId ?? Guid.Empty, pref.Name, true, "online", pref.Accepting,
-                Math.Max(0,worker.Slots-worker.RunningJobIds.Count), capabilities.All, time.GetUtcNow(), null,false,false),
+                worker.FreeSlots, capabilities.All, time.GetUtcNow(), null, false, false, Updating: updates.Waiting is { RetryAt: null }),
             ..snapshot.Select(p => new WorkerView(p.NodeId, p.Name, false, p.Status.ToString().ToLowerInvariant(),
                 p.Accepting, p.FreeSlots, p.Capabilities, p.LastSeen, peers.PathEvidence(p.NodeId),p.Unreachable,p.ClockSkew, $"{p.Address}:{p.Port}"))
         ];

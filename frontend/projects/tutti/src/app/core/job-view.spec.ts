@@ -116,6 +116,7 @@ describe('job view', () => {
     for (const reason of ['no-computer-accepting', 'missing-capabilities', 'no-agent'] as const) {
       expect(jobRowOf(queued(reason), ctx)).toMatchObject({ note: 'No computer can take this job', noteTone: 'warning' });
     }
+    expect(jobRowOf(queued('update-waiting'), ctx)).toMatchObject({ note: 'This computer is updating', noteTone: 'warning' });
     const busy = jobRowOf(queued('all-busy'), ctx);
     expect(busy.note).toBe('Needs os:macos · queued 2 min');
     expect(busy.noteTone).toBeUndefined();

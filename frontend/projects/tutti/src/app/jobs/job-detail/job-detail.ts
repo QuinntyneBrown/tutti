@@ -211,6 +211,9 @@ export class JobDetail implements OnDestroy {
     const j = this.job();
     const w = j?.status === 'Queued' ? j.waiting : null;
     if (!w || w.reason === 'all-busy') return null;
+    const title = this.node.node()?.update?.jobs[0]?.title;
+    if (w.reason === 'update-waiting' && title)
+      return { lead: 'This computer is updating.', parts: monoParts(` Waiting for ${title} to finish before restarting.`, []) };
     if (w.until && w.agent)
       return { lead: `${agentName(w.agent)} is at its usage limit.`, parts: monoParts(` The job starts about ${resumeTime(w.until, this.now())}.`, []) };
     const [, lead = '', rest = w.message] = /^(.*?\.)\s+(.*)$/s.exec(w.message) ?? [];
