@@ -7,6 +7,8 @@ participant "TelemetryLink\n(UDP)" as Link
 
 Src -> Node : Read queue, active job, workflow, agent,\nprogress, timing, last result, command slot
 Src -> Src : Rotate local attempts and select latest completion (L2-240)
+Src -> Node : Read prerequisite releases and retry deadline
+Src -> Src : Compute dependency, dispatch, preparation and recovery intervals
 Src -> Src : Swap Snapshot[13..20] (preserve last Result when idle)
 Pub -> Src : Read Snapshot[13..20]
 loop APID 13..20

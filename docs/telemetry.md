@@ -212,7 +212,10 @@ All cyclic state messages, failure events and command responses emitted by a Tut
 | Timing | claimedMs | Claim time in Unix milliseconds |
 | Timing | preparationMs | Time between claim and agent start in milliseconds |
 | Timing | active | True when timing reflects running job |
-| Timing | queueDelayMs | Time queued before this claim in milliseconds |
+| Timing | queueDelayMs | Legacy creation or requeue to claim, including waits |
+| Timing | dependencyWaitMs | Creation through the final prerequisite, zero for independent jobs |
+| Timing | dispatchDelayMs | Eligibility through claim, excluding hold and retry delay |
+| Timing | recoveryMs | Requeue through next start, including backoff and preparation |
 | Timing | elapsedMs | Elapsed time of running job in milliseconds |
 | Timing | retries | Prior attempt count on tracked job |
 | Timing | lastDurationMs | Last finished job duration in milliseconds |

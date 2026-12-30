@@ -12,9 +12,49 @@ namespace Tutti.Acceptance;
 
 public class TelemetryWorkTests
 {
+    // L2-240 AC4. Queue time includes prerequisites for legacy consumers only.
+    private static async Task CheckFanInAndRetryTiming()
+    {
+        await using var node = new TestNode();
+        await node.Services.GetRequiredService<JobWorker>().StopAsync(CancellationToken.None);
+        var ledger = node.Services.GetRequiredService<LocalLedger>();
+        var clock = node.Services.GetRequiredService<FakeTimeProvider>();
+        var source = node.Services.GetRequiredService<WorkSource>();
+        var parents = new[] { Guid.NewGuid(), Guid.NewGuid() };
+        var id = Guid.NewGuid();
+        foreach (var parent in parents)
+            ledger.Record(new JobCreated { JobId = parent, Draft = new JobDraft { Title = "Parent", Prompt = "Test" } });
+        ledger.Record(new JobCreated { JobId = id, Draft = new JobDraft { Title = "Child", Prompt = "Test", DependsOn = parents } });
+        foreach (var parent in parents)
+        {
+            ledger.Record(new JobClaimed { JobId = parent, Node = ledger.NodeId });
+            clock.Advance(TimeSpan.FromSeconds(5));
+            ledger.Record(new JobCompleted { JobId = parent, Node = ledger.NodeId, Outcome = JobOutcome.Succeeded });
+        }
+        JsonElement Start()
+        {
+            clock.Advance(TimeSpan.FromSeconds(2));
+            ledger.Record(new JobClaimed { JobId = id, Node = ledger.NodeId });
+            clock.Advance(TimeSpan.FromSeconds(3));
+            ledger.Record(new JobStarted { JobId = id, Node = ledger.NodeId });
+            return JsonSerializer.SerializeToElement(source.Capture()[18].Data, JsonSerializerOptions.Web);
+        }
+        var first = Start();
+        Assert.Equal(10000, first.GetProperty("dependencyWaitMs").GetInt64());
+        Assert.Equal(2000, first.GetProperty("dispatchDelayMs").GetInt64());
+        Assert.Equal(12000, first.GetProperty("queueDelayMs").GetInt64());
+        Assert.Equal(3000, first.GetProperty("preparationMs").GetInt64());
+        ledger.Record(new JobRequeued { JobId = id, Node = ledger.NodeId, NotBefore = clock.GetUtcNow().AddSeconds(20) });
+        clock.Advance(TimeSpan.FromSeconds(20));
+        var retry = Start();
+        Assert.Equal(2000, retry.GetProperty("dispatchDelayMs").GetInt64());
+        Assert.Equal(25000, retry.GetProperty("recoveryMs").GetInt64());
+    }
+
     [Fact]
     public async Task WorkSourceReportsActiveJobTimingAndPreservesLastResultWhileIdle()
     {
+        await CheckFanInAndRetryTiming();
         await using var node = new TestNode();
         // The test owns the attempt lifecycle. Finish startup recovery before
         // injecting claims that would otherwise look like interrupted work.

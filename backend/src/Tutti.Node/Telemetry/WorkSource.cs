@@ -27,7 +27,26 @@ public sealed class WorkSource(
     NodeMetrics metrics,
     CommandSlot commandSlot) : SampleSource(options, clock, 250, logger)
 {
-    sealed record Attempt(JobState Job, string? Id, long? ClaimedMs, long QueuedMs, WorkflowRun? Run);
+    sealed record Attempt(JobState Job, string? Id, long? ClaimedMs, long QueuedMs, WorkflowRun? Run,
+        long? DependencyWaitMs, long? DispatchDelayMs, long? RecoveryMs);
+
+    static long? Duration(long? end, long? start) => end >= start ? end - start : null;
+
+    long? PrerequisitesReady(JobState job, IEnumerable<LedgerEvent> events)
+    {
+        var ready = job.CreatedAt.ToUnixTimeMilliseconds();
+        foreach (var id in job.Draft.DependsOn)
+        {
+            if (store.GetJob(id)?.CompletedAt is not { } completed) return null;
+            ready = Math.Max(ready, completed.ToUnixTimeMilliseconds());
+        }
+        if (job.Draft.DependsOnWorkflows is { Count: > 0 })
+        {
+            if (events.OfType<JobWorkflowDependenciesMet>().FirstOrDefault() is not { } met) return null;
+            ready = Math.Max(ready, met.At.ToUnixTimeMilliseconds());
+        }
+        return ready;
+    }
     readonly Dictionary<string, int> counts = [];
     Attempt[] running = [];
     Attempt? last;
@@ -53,6 +72,11 @@ public sealed class WorkSource(
         var events = store.EventsFor(id);
         var claim = events.OfType<JobClaimed>().LastOrDefault(e => e.Node == job.Node);
         var queued = events.OfType<JobRequeued>().LastOrDefault(e => e.Hold is null && e.Timestamp <= claim?.Timestamp);
+        var release = events.OfType<JobRequeued>().LastOrDefault(e => e.Hold == false && e.Timestamp <= claim?.Timestamp);
+        var ready = PrerequisitesReady(job, events);
+        var claimed = claim?.At.ToUnixTimeMilliseconds();
+        var eligible = new[] { ready, queued?.At.ToUnixTimeMilliseconds(), queued?.NotBefore?.ToUnixTimeMilliseconds(),
+            release?.At.ToUnixTimeMilliseconds() }.Max();
         using var connection = database.Open();
         using var query = connection.CreateCommand();
         query.CommandText = """
@@ -66,8 +90,11 @@ public sealed class WorkSource(
             """;
         query.Parameters.AddWithValue("$id", id.ToString());
         return new(job, claim == null ? null : $"{claim.Origin:N}-{claim.Sequence}",
-            claim?.At.ToUnixTimeMilliseconds(), (queued?.At ?? job.CreatedAt).ToUnixTimeMilliseconds(),
-            Guid.TryParse(query.ExecuteScalar() as string, out var run) ? workflows.Get(run) : null);
+            claimed, (queued?.At ?? job.CreatedAt).ToUnixTimeMilliseconds(),
+            Guid.TryParse(query.ExecuteScalar() as string, out var run) ? workflows.Get(run) : null,
+            ready <= claimed ? Duration(ready, job.CreatedAt.ToUnixTimeMilliseconds()) : null,
+            ready.HasValue ? Duration(claimed, eligible) : null,
+            Duration(job.StartedAt?.ToUnixTimeMilliseconds(), queued?.At.ToUnixTimeMilliseconds()));
     }
 
     void Refresh()
@@ -245,7 +272,10 @@ public sealed class WorkSource(
             attemptId = timed?.Id,
             queuedMs = timed?.QueuedMs,
             claimedMs = timed?.ClaimedMs,
-            preparationMs = timed?.Job.StartedAt?.ToUnixTimeMilliseconds() - timed?.ClaimedMs,
+            dependencyWaitMs = timed?.DependencyWaitMs,
+            dispatchDelayMs = timed?.DispatchDelayMs,
+            preparationMs = Duration(timed?.Job.StartedAt?.ToUnixTimeMilliseconds(), timed?.ClaimedMs),
+            recoveryMs = timed?.RecoveryMs,
             queueDelayMs,
             elapsedMs,
             retries = activeJob?.AttemptCount ?? (finalAttempt - 1) ?? 0,

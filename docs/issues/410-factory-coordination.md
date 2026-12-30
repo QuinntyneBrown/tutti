@@ -25,7 +25,7 @@ Follow the [three-computer coordination plan](../three-computer-coordination-pla
 
 ## Slices
 
-- [ ] [409 — Separate dependency waits from dispatch and restart delays](409-dispatch-timing.md)
+- [x] [409 — Separate dependency waits from dispatch and restart delays](409-dispatch-timing.md)
 - [ ] [412 — Verify job delivery when only direct announcements arrive](412-direct-only-delivery.md)
 - [ ] [404 — Make ledger repair advance across interrupted batches](404-ledger-repair-progress.md)
 - [ ] [406 — Recover ready jobs that receive no claim](406-ready-job-claim.md)

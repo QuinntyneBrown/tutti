@@ -41,6 +41,8 @@ WorkSource counts every job by status and rotates local running rows in job ID o
 - **15 Workflow**: totalRuns, activeRuns, reviewRuns, failedRuns, activeWorkflowId, activeWorkflowTitle, activeWorkflowStatus, activeWorkflowJobCount, cardId, parentJobId, taskStage
 - **16 Agent**: installedCount, profileCount, healthy, activeAgent, activeModel, degradedReason
 - **17 Progress**: active, jobId, attemptId, stage, activeTask, outputLines, outputBytes, lastOutputAgeMs, lastHeartbeatAgeMs
+For [409](../../../issues/409-dispatch-timing.md), read the parent completion times and workflow release event when loading the local attempt. Start at creation and advance to the latest prerequisite. For retries take the maximum of that time, requeue, retry deadline and last hold release. Subtract from the winning claim only when ordered. Keep the original queue timestamps for compatibility. Recovery overlaps preparation and must not be summed into total time.
+
 - **18 Timing**: active, jobId, attemptId, queuedMs, claimedMs, preparationMs, queueDelayMs, elapsedMs, retries, lastDurationMs, completedCount, avgDurationMs, createdMs, startedMs
 - **19 Result**: hasResult, jobId, attemptId, artifactId, artifactBytes, attempt, outcome, exitCode, finalDurationMs, completedMs, branch, headCommit, artifactCount, artifacts (bounded to 6 paths), reason, succeededTotal, failedTotal, cancelledTotal (preserved while idle)
 - **20 Command**: hasCommand, id, command, status, acceptedMs, finishedMs, active, durationMs

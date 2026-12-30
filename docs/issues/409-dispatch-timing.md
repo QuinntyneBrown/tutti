@@ -1,6 +1,6 @@
 # 409 — Separate dependency waits from dispatch and restart delays
 
-**Status:** Open · **Type:** Slice · **Journey:** J17 · **Effort:** 2 days
+**Status:** Completed · **Type:** Slice · **Journey:** J17 · **Effort:** 2 days
 
 ## Goal
 
@@ -20,14 +20,14 @@ Let operators compare Tutti with sequential terminal execution by measuring the 
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
 - [x] 3. Magic Patterns design confirmed (N/A — telemetry only)
 - [x] 4. HTML mocks match the design (N/A — telemetry only)
 - [x] 5. Design system updated (N/A — telemetry only)
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 6. Detailed design written
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
 
 ## Notes
 
@@ -38,3 +38,5 @@ The 0.1.316 installer logged an immediate installation request. At 23:19:39 the 
 1. Replay both attempts and report prerequisite time, eligible-to-claim time, claim-to-start time and recovery separately. Keep existing telemetry consumers compatible.
 2. Test fan-in, delayed replication, retry backoff and holds. If evidence is incomplete, report timing as unknown. Never count prior execution as queue delay.
 3. Compare p50 and p95 handoffs for a pair of no-op steps in a terminal, on one node and across two peers with free slots. Report the sample size and isolate checkout time.
+
+The telemetry behavior is covered by TelemetryWorkTests.CheckFanInAndRetryTiming. Cross-topology performance measurements remain an epic 410 release gate.
