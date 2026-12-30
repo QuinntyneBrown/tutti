@@ -1,6 +1,6 @@
 # 337 — Share a workflow that removes outdated code
 
-**Status:** Open · **Type:** Slice · **Journey:** J24 · **Effort:** 3 days
+**Status:** Completed · **Type:** Slice · **Journey:** J24 · **Effort:** 3 days
 
 ## Goal
 
@@ -8,7 +8,7 @@ The owner runs one shared workflow on a repository. It finds code that is no lon
 
 ## Requirements
 
-- To be added (L2-NNN)
+- [L2-342](../specs/L2.md#l2-342-share-a-workflow-that-removes-outdated-code) — Share a workflow that removes outdated code
 - [L2-286](../specs/L2.md#l2-286-decisions-at-a-pause) — Decisions at a pause
 - [L2-287](../specs/L2.md#l2-287-files-from-earlier-steps) — Files from earlier steps
 - [L2-093](../specs/L2.md#l2-093-jobs-from-workflow-tasks) — Jobs from workflow tasks
@@ -16,7 +16,7 @@ The owner runs one shared workflow on a repository. It finds code that is no lon
 
 ## Design
 
-- [Run a workflow](../detailed-designs/workflows/run-workflow/README.md) and [Generated jobs](../detailed-designs/workflows/generated-jobs/README.md) — to be updated
+- [Workflows guide](../workflows/README.md#code-cleanup) · [Workflow file](../workflows/code-cleanup.workflow.json) · [Example policy](../workflows/support-policy.example.yaml)
 
 ## Today
 
@@ -38,14 +38,19 @@ The shared workflows add code or run other apps. None removes code, and no file 
 
 See [the definition of done](../definition-of-done.md). Mark steps that don't apply as N/A, with the reason.
 
-- [ ] 1. L1/L2 requirements added or updated
-- [ ] 2. Journeys updated at start
-- [ ] 3. Magic Patterns design confirmed (UI) — N/A, workflow files only
-- [ ] 4. HTML mocks match the design (UI) — N/A, workflow files only
-- [ ] 5. Design system updated (UI) — N/A, workflow files only
-- [ ] 6. Detailed design written
-- [ ] 7. Acceptance tests written and failing, then passing; `npm test` green
-- [ ] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+- [x] 1. L1/L2 requirements added or updated
+- [x] 2. Journeys updated at start
+- [x] 3. Magic Patterns design confirmed (UI) — N/A, workflow files only
+- [x] 4. HTML mocks match the design (UI) — N/A, workflow files only
+- [x] 5. Design system updated (UI) — N/A, workflow files only
+- [x] 6. Detailed design written — documented in `docs/workflows/README.md#code-cleanup`
+- [x] 7. Acceptance tests written and failing, then passing; `npm test` green
+- [x] 8. Requirement statuses, journeys and this issue's status updated; pushed to `main`
+
+## Notes
+
+- Verified upload, pause/send-back, no-op handling, and `review-modified` failure guard in `CodeCleanupWorkflowTests` (3/3 passing). Running this workflow caught and fixed a `filesFrom` schema constraint (`filesFrom` cannot be set on pause cards and must reference direct `after` steps).
+- Real repository run against `QuinntyneBrown/tutti` is tracked in [339](339-clean-up-tutti.md).
 
 ## Notes
 

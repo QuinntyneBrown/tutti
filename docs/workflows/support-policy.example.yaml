@@ -1,0 +1,31 @@
+# Example repository support policy for Tutti Code Cleanup (L2-342).
+# Place a copy at `.agents/support-policy.yaml` in your repository and approve it
+# before running removals with `docs/workflows/code-cleanup.workflow.json`.
+
+version: 1
+
+# Days without modification before a file is flagged for human review as a question.
+# Age alone never qualifies a file for removal.
+staleness_days: 365
+
+# Oldest supported versions of each platform, runtime or dependency target.
+platforms:
+  - name: node
+    minimum: "22"
+    reason: "Node.js 20 reached end of life in April 2026; 22 is the active LTS baseline."
+  - name: browsers
+    minimum: "last 2 evergreen versions"
+    reason: "Matches automated Playwright and CSS custom property support."
+  - name: macos
+    minimum: "14"
+    reason: "Supported desktop OS baseline."
+
+# Paths that must never be modified or proposed for removal automatically.
+protected_paths:
+  - "docs/specs/"
+  - "migrations/"
+  - ".agents/support-policy.yaml"
+
+# Inline code markers recognized by the cleanup audit:
+#   @stable <reason>          — always keep untouched
+#   @remove-when <condition>  — keep until <condition> is satisfied by this policy

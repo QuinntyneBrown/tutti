@@ -9,7 +9,21 @@ These files contain the reusable workflows saved in Tutti. Choose a file and sav
 | [Software Development](software-development.workflow.json) | 12 | `repoDisplayName` | Creates a GitHub repository from `QuinntyneBrown/bozza`, designs the application and queues implementation tasks. |
 | [Improve Software Development](improve-software-development.workflow.json) | 12 + timed jobs | Defaults provided | Compare distinct machines, improve the slowest steps and verify each deployment. |
 | [Parallel Epics](parallel-epics.workflow.json) | 1 + implementation and review per issue + final check | `IssueDirectory` | Inspects open Markdown issues and queues independent work together after review. |
+| [Code Cleanup](code-cleanup.workflow.json) | 4 + partitioned removals & review | `Repository`, `Branch` | Audits outdated code against `.agents/support-policy.yaml`, pauses for owner approval, removes approved items in parallel with review-only checks and publishes `cleanup-report.md`. |
 | [Studio finished shoot](studio-finished-shoot.workflow.json) and 13 more | 1 to 11 | `StudioAddress` | Runs the web app of a [photography studio](#photography-studio), from setting up to deleting old photos. |
+
+### Code Cleanup
+
+[Code Cleanup](code-cleanup.workflow.json) finds and removes outdated code safely in four phases:
+
+1. **Audit (review only)** — reads `.agents/support-policy.yaml` (start from [support-policy.example.yaml](support-policy.example.yaml)). Without a policy it proposes one and removes nothing. Candidates are classified as `old-version-check`, `replaced-package`, `unused-code` or `duplicate`; age alone is listed only as a question.
+2. **Owner approval pause** — choose which candidate IDs to remove, or send back to step 1 with a reason.
+3. **Partitioned cleanup & review** — splits approved work into disjoint directories so parallel workers do not collide. Each change receives an independent review-only job (`L2-338`) and owner-configured verification checks (`L2-339`).
+4. **Cleanup report (review only)** — publishes `cleanup-report.md` with exact Git-derived line and package counts before/after, kept items, and upcoming `@remove-when` items.
+
+Supported inline markers:
+- `@stable <reason>` — leave untouched.
+- `@remove-when <condition>` — keep until the support policy satisfies `<condition>`.
 
 ## Open a file
 

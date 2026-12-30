@@ -1,0 +1,97 @@
+{
+  "format": "tutti.workflow",
+  "version": 1,
+  "definition": {
+    "title": "Code Cleanup",
+    "cards": [
+      {
+        "id": 1,
+        "x": 40,
+        "y": 60,
+        "title": "Audit outdated code",
+        "prompt": "Audit {{Repository}} on branch {{Branch}} without modifying, committing or pushing anything.\n\n1. Read `.agents/support-policy.yaml` if present. If missing, propose one matching `docs/workflows/support-policy.example.yaml` and list zero removals until the owner approves it.\n2. Scan for cleanup candidates across all languages in the repository. Classify each candidate as `old-version-check`, `replaced-package`, `unused-code` or `duplicate` with file/line location, concrete evidence, risk (`low`, `medium`, `high`) and estimated lines saved.\n3. Never propose removal based on file age alone: files that are only old must be listed in a separate `questions` section.\n4. Leave code marked `@stable <reason>` untouched. Flag code marked `@remove-when <condition>` whose condition is now met by the support policy, and note fallbacks that still need a `@remove-when` marker.\n5. Publish `cleanup-candidates.json` and `cleanup-audit.md` as artifacts in TUTTI_ARTIFACTS_DIR. If there are no new candidates, write an empty candidates array and explain clearly that nothing needs cleanup.",
+        "after": [],
+        "repository": {
+          "url": "https://github.com/OWNER/REPO.git",
+          "ref": "main"
+        },
+        "pushBranch": false,
+        "reviewOnly": true
+      },
+      {
+        "id": 2,
+        "x": 320,
+        "y": 60,
+        "title": "Approve cleanup candidates",
+        "kind": "pause",
+        "prompt": "Review `cleanup-audit.md` and `cleanup-candidates.json` from step 1 (and the proposed `.agents/support-policy.yaml` if the repository did not have one).\n\nApprove the candidates to remove (listing which IDs or areas to keep/skip), or send back with a reason so step 1 re-runs the audit.",
+        "after": [1],
+        "pushBranch": false,
+        "decision": {
+          "approval": true,
+          "backTo": 1,
+          "rounds": 3,
+          "questions": [
+            {
+              "name": "ApprovedCandidates",
+              "text": "Which candidate IDs (or 'none') should be removed?",
+              "type": "text",
+              "required": true
+            }
+          ]
+        }
+      },
+      {
+        "id": 3,
+        "x": 600,
+        "y": 60,
+        "title": "Plan partitioned cleanup",
+        "prompt": "@issue-graph\n@quality-gate\nUse the approved candidates from step 2 and `cleanup-candidates.json` from step 1 for {{Repository}} ({{Branch}}).\nPartition approved work by disjoint repository directories so parallel workers never edit the same files. If no candidates are approved or found, emit `{ \"tasks\": [] }`.\n@review-issue\nVerify the change removes or replaces only approved outdated code, adds no features, keeps `@stable` code untouched, adds `@remove-when` to any still-needed fallback, passes project tests, and leaves the checkout clean.\n@verify-integration\nRun the repository's build and tests across all integrated removals and verify no regressions remain.\n@each-issue\nRemove or replace only the assigned approved candidates in your directory scope. Add no features. Run relevant checks and report exact Git diff stats.",
+        "after": [1, 2],
+        "filesFrom": [1],
+        "repository": {
+          "url": "https://github.com/OWNER/REPO.git",
+          "ref": "main"
+        },
+        "pushBranch": false,
+        "generation": "auto"
+      },
+      {
+        "id": 4,
+        "x": 880,
+        "y": 60,
+        "title": "Publish cleanup report",
+        "prompt": "Publish `cleanup-report.md` in TUTTI_ARTIFACTS_DIR for {{Repository}} ({{Branch}}). Do not modify, commit or push repository code.\n\nInclude:\n- Exact line and package counts before and after computed from Git (`git diff --shortstat` and package manifest diff), never estimates.\n- What was removed and why (or a plain statement that no changes were needed when nothing matched).\n- What was kept (including `@stable` items and declined candidates).\n- What can be removed next along with its `@remove-when` condition.",
+        "after": [1, 3],
+        "filesFrom": [1, 3],
+        "repository": {
+          "url": "https://github.com/OWNER/REPO.git",
+          "ref": "main"
+        },
+        "pushBranch": false,
+        "reviewOnly": true
+      }
+    ],
+    "parameters": [
+      {
+        "name": "Repository",
+        "wizard": {
+          "order": 1,
+          "question": "Which repository should be audited for outdated code?",
+          "hint": "Enter owner/name or the Git URL, and update the repository field on the cards before running.",
+          "example": "QuinntyneBrown/example"
+        }
+      },
+      {
+        "name": "Branch",
+        "defaultValue": "main",
+        "wizard": {
+          "order": 2,
+          "question": "Which branch should be audited?",
+          "hint": "Usually main.",
+          "example": "main"
+        }
+      }
+    ]
+  }
+}
