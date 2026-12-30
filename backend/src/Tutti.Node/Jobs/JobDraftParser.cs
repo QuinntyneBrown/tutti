@@ -207,8 +207,18 @@ public static partial class JobDraftParser
     }
 
     /// <summary>Validates a draft that is already typed, for example one received from a peer (L2-046).</summary>
-    public static DraftValidation Validate(JobDraft draft) =>
-        Parse(JsonSerializer.SerializeToElement(draft, Ledger.LedgerJson.Options));
+    public static DraftValidation Validate(JobDraft draft)
+    {
+        // WorkflowProgress, not the public submission API, sets InputsFrom.
+        // Parse every public field as usual, then check the typed references against the validated draft.
+        var validation = Parse(JsonSerializer.SerializeToElement(draft with { InputsFrom = null }, Ledger.LedgerJson.Options));
+        if (validation.Draft is not { } parsed || draft.InputsFrom is not { } sources) return validation;
+        if (sources.Count is 0 or > MaxDependencies || !parsed.RequiredCapabilities.Contains(Worker.JobInputs.Capability)
+            || sources.Distinct().Count() != sources.Count
+            || sources.Any(id => id == Guid.Empty || !parsed.DependsOn.Contains(id)))
+            return new DraftValidation(null, new() { ["inputsFrom"] = ["Expected distinct file dependencies and input:files."] }, null);
+        return validation with { Draft = parsed with { InputsFrom = sources } };
+    }
 
     public static bool IsAllowedRepositoryUrl(string url) =>
         (Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme is "https" or "ssh" && !string.IsNullOrEmpty(uri.Host))

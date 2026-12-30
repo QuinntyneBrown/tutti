@@ -2,6 +2,7 @@
 using System.Net;
 using System.Security.Cryptography;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Time.Testing;
 using Tutti.Node.Jobs;
 using Tutti.Node.Ledger;
@@ -71,7 +72,12 @@ public sealed class PeerInputHardeningTests : IDisposable
     [Fact]
     public void Invalid_artifact_indexes_are_rejected_in_both_results_and_snapshots()
     {
-        var gate = new RemoteEventGate(new LedgerStore(NewDatabase()), new MeshMetrics(), NullLogger<RemoteEventGate>.Instance);
+        // Exercise the original 32 MiB policy explicitly, plus the current L2-096 defaults.
+        var store = new LedgerStore(NewDatabase());
+        var limits = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+            { ["Tutti:Artifacts:MaxTotalBytes"] = (32L << 20).ToString() }).Build();
+        var gate = new RemoteEventGate(store, new MeshMetrics(), NullLogger<RemoteEventGate>.Instance, limits);
+        var defaults = new RemoteEventGate(store, new MeshMetrics(), NullLogger<RemoteEventGate>.Instance);
         var file = ArtifactInfo.Describe(Guid.NewGuid(), "results.csv", [1, 2]);
         var done = new JobCompleted { JobId = Guid.NewGuid(), Origin = Guid.NewGuid(), Sequence = 1, Timestamp = 1, Artifacts = [file] };
         var state = new JobState
@@ -86,6 +92,14 @@ public sealed class PeerInputHardeningTests : IDisposable
         };
         Assert.Null(gate.Check(done));
         Assert.Null(gate.Check(Snapshot([file])));
+        var full = file with { Size = 1 << 30 };
+        var second = full with { Id = Guid.NewGuid(), Name = "second.csv" };
+        var third = file with { Id = Guid.NewGuid(), Name = "third.csv" };
+        Assert.Null(defaults.Check(done with { Artifacts = [full, second] }));
+        Assert.Null(defaults.Check(Snapshot([full, second])));
+        Assert.NotNull(defaults.Check(done with { Artifacts = [full with { Size = full.Size + 1 }] }));
+        Assert.NotNull(defaults.Check(Snapshot([full, second, third])));
+        Assert.NotNull(defaults.Check(done with { Artifacts = [full, second, third] }));
         ArtifactInfo[][] invalid =
         [
             [null!], [file with { Id = Guid.Empty }], [file with { Name = "../private" }],
@@ -99,6 +113,43 @@ public sealed class PeerInputHardeningTests : IDisposable
         {
             Assert.NotNull(gate.Check(done with { Artifacts = files }));
             Assert.NotNull(gate.Check(Snapshot(files)));
+        }
+    }
+
+    // L2-046 AC4: the public wire format and a typed workflow event have different trust boundaries.
+    [Fact]
+    public void Workflow_inputs_repair_an_interior_gap_without_allowing_arbitrary_sources()
+    {
+        var store = new LedgerStore(NewDatabase());
+        var gate = new RemoteEventGate(store, new MeshMetrics(), NullLogger<RemoteEventGate>.Instance);
+        var origin = Guid.NewGuid();
+        var parent = Guid.NewGuid();
+        var id = Guid.NewGuid();
+        var draft = new JobDraft { Title = "Audit", Prompt = "Read the pinned file", DependsOn = [parent],
+            RequiredCapabilities = ["input:files"], InputsFrom = [parent], ModelTier = "balanced" };
+        var stamp = HybridTimestamp.Pack(1_766_000_000_000, 0);
+        var created = new JobCreated { JobId = id, Origin = origin, Sequence = 2, Timestamp = stamp + 2, Draft = draft };
+        var first = created with { JobId = parent, Sequence = 1, Timestamp = stamp,
+            Draft = new JobDraft { Title = "Inventory", Prompt = "Publish the file" } };
+        var tail = new JobClaimIntent { JobId = id, Origin = origin, Sequence = 3, Timestamp = stamp + 3, Node = origin };
+        Assert.Equal(new AdmitResult(2, 0), gate.Admit([first, tail]));
+        Assert.Equal(1, Assert.Single(store.Digest()).Sequence);
+        Assert.Null(gate.Check(created));
+        Assert.Equal(new AdmitResult(1, 0), gate.Admit([created]));
+        Assert.Equal(new AdmitResult(0, 0), gate.Admit([created]));
+        Assert.Equal(3, Assert.Single(store.Digest()).Sequence);
+        Assert.Equal(parent, Assert.Single(store.GetJob(id)!.Draft.InputsFrom!));
+        Assert.False(JobDraftParser.Parse(System.Text.Json.JsonSerializer.SerializeToElement(draft, LedgerJson.Options)).IsValid);
+        var snapshot = new JobSnapshot { JobId = id, Origin = origin, Sequence = 2, Timestamp = stamp + 2,
+            State = store.GetJob(id)! with { Status = JobStatus.Succeeded } };
+        Assert.Null(gate.Check(snapshot));
+        foreach (var invalid in new[] { draft with { InputsFrom = [Guid.NewGuid()] }, draft with { InputsFrom = [] },
+            draft with { InputsFrom = [parent, parent] }, draft with { RequiredCapabilities = [] },
+            draft with { InputsFrom = [id], DependsOn = [id] }, draft with { InputsFrom = [Guid.Empty], DependsOn = [Guid.Empty] },
+            draft with { InputsFrom = Enumerable.Repeat(parent, 33).ToArray() }, draft with { Prompt = new string('x', 70000) } })
+        {
+            Assert.NotNull(gate.Check(created with { Draft = invalid }));
+            Assert.NotNull(gate.Check(snapshot with { State = snapshot.State with { Draft = invalid } }));
         }
     }
 

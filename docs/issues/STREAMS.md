@@ -47,6 +47,7 @@ The integrator also owns the shared files when they conflict: `docs/specs/L2.md`
 | 23 | [254 — Show active workers when peer announcements go quiet](254-worker-heartbeat-presence.md) | 032, 190 |
 | 24 | [404 — Make ledger repair advance across interrupted batches](404-ledger-repair-progress.md) | 191, 260 |
 | 25 | [412 — Verify job delivery when only direct announcements arrive](412-direct-only-delivery.md) | 409 |
+| 26 | [413 — Admit valid workflow file dependencies on peers](413-workflow-input-replication.md) | 412 |
 
 ## Stream B — node, scheduling, job control, service
 

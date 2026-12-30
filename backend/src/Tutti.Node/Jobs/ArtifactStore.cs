@@ -27,9 +27,11 @@ public sealed record ArtifactInfo(Guid Id, string Name, int Size, string Sha256)
             !(stem.Length == 4 && stem[..3] is "COM" or "LPT" && stem[3] is >= '0' and <= '9' or '¹' or '²' or '³');
     }
 
-    internal static bool IsValidIndex(IReadOnlyList<ArtifactInfo> files)
+    internal static bool IsValidIndex(IReadOnlyList<ArtifactInfo> files, IConfiguration? configuration)
     {
         if (files.Count is 0 or > ArtifactCollector.MaxFiles) return false;
+        var maxFile = ArtifactLibrary.FileLimit(configuration);
+        var remaining = ArtifactLibrary.AggregateLimit(configuration);
         var ids = new HashSet<Guid>();
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -37,8 +39,9 @@ public sealed record ArtifactInfo(Guid Id, string Name, int Size, string Sha256)
         {
             if (file is null || file.Id == Guid.Empty || !ids.Add(file.Id) ||
                 !IsSafeName(file.Name) || !names.Add(file.Name) ||
-                file.Size < 0 ||
+                file.Size < 0 || file.Size > maxFile || file.Size > remaining ||
                 file.Sha256 is not { Length: 64 } || !file.Sha256.All(char.IsAsciiHexDigitLower)) return false;
+            remaining -= file.Size;
         }
         return true;
     }

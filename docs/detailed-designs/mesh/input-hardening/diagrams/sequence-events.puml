@@ -21,6 +21,9 @@ database "LedgerStore" as s
 rep -> g : Admit(events)
 loop each event
   g -> g : known type, IDs, sequence >= 1, timestamp > 0
+  opt typed creation or snapshot with inputs
+    g -> p : Validate input subset and base draft separately
+  end
   alt JobCreated
     g -> p : Check(draft): prompt of 70,000 characters
     p --> g : prompt: too long

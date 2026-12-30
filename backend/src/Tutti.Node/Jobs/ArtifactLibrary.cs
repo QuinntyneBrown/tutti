@@ -14,9 +14,13 @@ internal sealed record LibraryFile(Guid Id, Guid Version, Guid Node, string Name
 
 public sealed class ArtifactLibrary(NodeDatabase database, CurrentNode local, Redactor redactor, IConfiguration configuration)
 {
-    internal long Limit => Math.Clamp(configuration.GetValue<long?>("Tutti:Artifacts:MaxBytes") ?? 1L << 30, 1, int.MaxValue);
+    internal static long FileLimit(IConfiguration? config) =>
+        Math.Clamp(config?.GetValue<long?>("Tutti:Artifacts:MaxBytes") ?? 1L << 30, 1, int.MaxValue);
+    internal static long AggregateLimit(IConfiguration? config) =>
+        config?.GetValue<long?>("Tutti:Artifacts:MaxTotalBytes") ?? 2L << 30;
+    internal long Limit => FileLimit(configuration);
     private string Folder => Path.Combine(Path.GetDirectoryName(database.Path)!, "artifacts");
-    internal long TotalLimit => configuration.GetValue<long?>("Tutti:Artifacts:MaxTotalBytes") ?? 2L << 30;
+    internal long TotalLimit => AggregateLimit(configuration);
     internal string Stage(Guid version)
     {
         Directory.CreateDirectory(Folder);

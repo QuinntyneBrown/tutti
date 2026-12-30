@@ -55,3 +55,11 @@ Each branch ends with a counted drop or a handled message, and never with a stop
 Valid events are stored and invalid ones are counted, in the same batch.
 
 ![Ledger events from a peer — Peer input hardening](diagrams/sequence-events.png)
+
+## Workflow-owned file sources (413)
+
+WorkflowProgress creates InputsFrom internally after intersecting it with DependsOn. The public parser rejects this field. For typed peer creations and snapshots, validate the base draft through that same parser without the internal field. Separately require a bounded distinct subset of declared dependencies with the file capability. Check self references and local-only dependencies at admission. Store the original event. The next digest repair can then insert the previously rejected creation and replay subsequent events without generating new job IDs.
+
+### Artifact limits
+
+Use the same configured limits as local publication. Sum in 64 bits. Apply the identical check to results and snapshots. Factory operators should keep upload ceilings consistent across peers, since rejecting an event leaves a gap.

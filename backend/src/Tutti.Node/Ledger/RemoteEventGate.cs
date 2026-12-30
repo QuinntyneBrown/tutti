@@ -10,7 +10,7 @@ public sealed record AdmitResult(int Stored, int Rejected);
 /// including the draft rules of <c>POST /api/jobs</c> for <see cref="JobCreated"/>. Replication (044) admits
 /// every received batch through here.
 /// </summary>
-public sealed class RemoteEventGate(LedgerStore store, MeshMetrics metrics, ILogger<RemoteEventGate> logger)
+public sealed class RemoteEventGate(LedgerStore store, MeshMetrics metrics, ILogger<RemoteEventGate> logger, IConfiguration? configuration = null)
 {
     public const string InvalidEvent = "invalid-event";
 
@@ -31,12 +31,13 @@ public sealed class RemoteEventGate(LedgerStore store, MeshMetrics metrics, ILog
                 return string.Join("; ", validation.Errors.Select(kv => $"{kv.Key}: {string.Join(" ", kv.Value)}"));
             // A shared job's agent sees dependency summaries. A peer cannot use a known
             // local ID to copy a private result into a factory job.
+            if (created.Draft.InputsFrom?.Contains(e.JobId) == true) return "inputsFrom: self reference";
             if (created.Draft.DependsOn?.Any(store.IsLocalOnly) == true) return "dependsOn: local only";
             if (created.Client is not null && created.Draft.DependsOnWorkflows is { Count: > 0 }) return "dependsOnWorkflows: owner only";
             if (CheckClient(created.Client) is { } client) return client;
         }
         if (e is JobWorkflowDependenciesMet met && CheckWorkflowResults(met.Workflows, requireAny: true) is { } wfProblem) return wfProblem;
-        if (e is JobCompleted { Artifacts: { } files } && !ArtifactInfo.IsValidIndex(files)) return "artifacts: invalid index";
+        if (e is JobCompleted { Artifacts: { } files } && !ArtifactInfo.IsValidIndex(files, configuration)) return "artifacts: invalid index";
         if (e is JobHeartbeat { Run.IsValid: false } or JobCompleted { Run.IsValid: false } or JobRequeued { Run.IsValid: false }
             or JobSnapshot { State.Run.IsValid: false }) return "run: invalid";
         if (e is JobSnapshot snapshot)
@@ -45,9 +46,10 @@ public sealed class RemoteEventGate(LedgerStore store, MeshMetrics metrics, ILog
             if (snapshot.State.JobId != e.JobId) return "state: names another job";
             if (!snapshot.State.Status.IsTerminal()) return "state: the job has not finished";
             if (snapshot.State.Draft is null || !JobDraftParser.Validate(snapshot.State.Draft).IsValid) return "state: invalid draft";
+            if (snapshot.State.Draft.InputsFrom?.Contains(e.JobId) == true) return "state: self reference";
             if (snapshot.State.Draft.DependsOn?.Any(store.IsLocalOnly) == true) return "state: local dependency";
             if (CheckClient(snapshot.State.Client) is { } client) return $"state: {client}";
-            if (snapshot.State.Result?.Artifacts is { } index && !ArtifactInfo.IsValidIndex(index)) return "state: invalid artifact index";
+            if (snapshot.State.Result?.Artifacts is { } index && !ArtifactInfo.IsValidIndex(index, configuration)) return "state: invalid artifact index";
             if (snapshot.State.WorkflowResults is { } wr && CheckWorkflowResults(wr, requireAny: false) is { } wrProblem) return $"state: {wrProblem}";
             if (snapshot.Covers is null || snapshot.Covers.Count > MaxCoveredRanges) return $"covers: at most {MaxCoveredRanges} ranges";
             if (snapshot.Covers.Any(r => r is null || r.Origin == Guid.Empty || r.From < 1 || r.To < r.From)) return "covers: invalid range";

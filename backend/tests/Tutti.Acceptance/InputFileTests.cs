@@ -163,6 +163,7 @@ public sealed class InputFileTests
     [Theory]
     [InlineData("online")]
     [InlineData("replicated")]
+    [InlineData("remote-consumer")]
     [InlineData("changed")]
     [InlineData("gone")]
     [InlineData("local")]
@@ -187,7 +188,8 @@ public sealed class InputFileTests
 
         // The worker makes the files; this computer uses them.
         var local = producer == "local";
-        await Accept(local ? owner : worker, true);
+        var ownerProduces = local || producer == "remote-consumer";
+        await Accept(ownerProduces ? owner : worker, true);
         var pause = Card(2, 1);
         pause["kind"] = "pause";
         var definition = Definition(Card(1), pause, With(Card(3, 2), 2));
@@ -212,11 +214,11 @@ public sealed class InputFileTests
         }
         await Until("Paused");
         var made = detail["jobs"]!.AsArray().Single(j => j!["cardId"]!.GetValue<int>() == 1)!["jobId"]!.GetValue<Guid>();
-        Assert.Equal(local ? a.Services.GetRequiredService<LocalLedger>().NodeId : b.Services.GetRequiredService<LocalLedger>().NodeId, store.GetJob(made)!.Node);
+        Assert.Equal(ownerProduces ? a.Services.GetRequiredService<LocalLedger>().NodeId : b.Services.GetRequiredService<LocalLedger>().NodeId, store.GetJob(made)!.Node);
         if (!local)
         {
-            await Accept(worker, false);
-            await Accept(owner, true);
+            await Accept(ownerProduces ? owner : worker, false);
+            await Accept(ownerProduces ? worker : owner, true);
         }
         string Replica(TestNode node)
         {
@@ -262,6 +264,11 @@ public sealed class InputFileTests
         {
             Assert.DoesNotContain(a.Logs.Messages, m => m.Contains("Could not get artifact"));
             Assert.Contains(a.Logs.Messages, m => m.Contains("Preparation phase inputs"));
+        }
+        if (producer == "remote-consumer")
+        {
+            var child = detail["jobs"]!.AsArray().Single(j => j!["cardId"]!.GetValue<int>() == 3)!["jobId"]!.GetValue<Guid>();
+            Assert.Equal(b.Services.GetRequiredService<LocalLedger>().NodeId, store.GetJob(child)!.Node);
         }
         if (local) Assert.Null(b.Services.GetRequiredService<LedgerStore>().GetJob(made));
     }

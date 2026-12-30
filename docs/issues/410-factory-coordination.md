@@ -1,6 +1,6 @@
 # 410 — Restore prompt dispatch across three computers
 
-**Status:** Open · **Type:** Epic · **Journey:** J12 · **Effort:** 22 days
+**Status:** Open · **Type:** Epic · **Journey:** J12 · **Effort:** 23 days
 
 ## Goal
 
@@ -24,6 +24,8 @@ Follow the [three-computer coordination plan](../three-computer-coordination-pla
 - [Factory recovery](../detailed-designs/observability/factory-recovery/README.md)
 
 ## Slices
+
+- [x] [413 — Admit valid workflow file dependencies on peers](413-workflow-input-replication.md)
 
 - [x] [409 — Separate dependency waits from dispatch and restart delays](409-dispatch-timing.md)
 - [x] [412 — Verify job delivery when only direct announcements arrive](412-direct-only-delivery.md)
