@@ -32,6 +32,7 @@ public static class TabletRoutes
         "POST /api/jobs/{id}/cancel",
         "POST /api/jobs/{id}/retry",
         "GET /api/workflows",
+        "GET /api/workflows/report-cards",
         "POST /api/workflows",
         "GET /api/workflows/templates",
         "GET /api/workflows/templates/{id}",

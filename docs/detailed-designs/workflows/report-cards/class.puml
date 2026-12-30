@@ -1,0 +1,9 @@
+@startuml
+class WorkflowReports
+class ReportCard
+class ReportMachine
+class ReportFailure
+WorkflowReports --> ReportCard
+ReportCard *-- "1..*" ReportMachine
+ReportCard *-- "*" ReportFailure
+@enduml

@@ -458,6 +458,25 @@ public sealed class NodeDatabase(IAppDataPaths paths) : IDisposable
         );
         CREATE INDEX slot_history_end ON slot_history(last_ms);
         """,
+        """
+        CREATE TABLE workflow_reports (
+            run_id TEXT PRIMARY KEY REFERENCES workflow_runs(id) ON DELETE CASCADE,
+            snapshot TEXT, updated INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1,
+            due INTEGER
+        );
+        CREATE INDEX workflow_reports_due ON workflow_reports(due) WHERE due IS NOT NULL;
+        CREATE INDEX workflow_reports_current ON workflow_reports(active DESC, updated DESC);
+        CREATE TRIGGER register_report AFTER INSERT ON workflow_runs WHEN NEW.parent_run_id IS NULL
+        BEGIN INSERT INTO workflow_reports(run_id,due) VALUES(NEW.id,0); END;
+        CREATE TRIGGER resume_report AFTER UPDATE OF jobs,wait_state ON workflow_runs
+        WHEN NEW.parent_run_id IS NULL
+        BEGIN UPDATE workflow_reports SET due=0 WHERE run_id=NEW.id AND active=0; END;
+        CREATE TABLE workflow_issue_refs (
+            job TEXT PRIMARY KEY, worker TEXT NOT NULL, number INTEGER,
+            run_id TEXT NOT NULL REFERENCES workflow_reports(run_id) ON DELETE CASCADE,
+            retry INTEGER NOT NULL DEFAULT 0
+        );
+        """,
     ];
 
     public SqliteConnection Open()

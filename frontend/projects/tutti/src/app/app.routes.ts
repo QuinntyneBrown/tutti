@@ -37,6 +37,12 @@ export const pairedRoutes: Routes = [
 
 export const routes: Routes = [
   {
+    path: 'report-cards',
+    title: 'Workflow report cards · Tutti',
+    canActivate: [memberGuard],
+    loadComponent: () => import('./workflows/report-cards/report-cards').then(m => m.ReportCards),
+  },
+  {
     path: 'gantt',
     title: 'Gantt · Tutti',
     canActivate: [memberGuard],

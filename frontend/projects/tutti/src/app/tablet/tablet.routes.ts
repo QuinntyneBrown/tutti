@@ -22,6 +22,12 @@ export const tabletRoutes: Routes = [
         component: TabletPlaces,
         children: [
           { path: '', pathMatch: 'full', title: 'Now · Tutti', component: TabletNow },
+          {
+            path: 'report-cards',
+            title: 'Workflow report cards · Tutti',
+            data: { tablet: true },
+            loadComponent: () => import('../workflows/report-cards/report-cards').then(m => m.ReportCards),
+          },
           { path: 'jobs', title: 'Jobs · Tutti', component: TabletJobs },
           { path: 'jobs/:id', title: 'Job · Tutti', component: TabletJob },
           { path: 'new', title: 'New job · Tutti', component: TabletNewJob },

@@ -1,0 +1,9 @@
+@startuml
+WorkflowService -> WorkflowStore: Commit root and schedule
+WorkflowService -> WorkflowReports: Publish
+loop Every five minutes and on completion
+Scheduler -> WorkflowReports: Tick
+WorkflowReports -> Ledger: Read members
+WorkflowReports -> ArtifactLibrary: Save local version
+end
+@enduml

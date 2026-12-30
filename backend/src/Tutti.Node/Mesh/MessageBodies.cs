@@ -20,6 +20,10 @@ public static class MessageBodies
         if (message is DirectedMessage directed) w.UInt64(directed.MessageId);
         switch (message)
         {
+            case IssueReference issue:
+                w.Guid(issue.JobId);
+                w.UInt32(issue.Number);
+                break;
             case PathCheck check:
                 w.Guid(check.Id);
                 w.Byte(check.Reply ? (byte)1 : (byte)0);
@@ -133,6 +137,8 @@ public static class MessageBodies
         var r = new BodyReader(body);
         switch (type)
         {
+            case MeshMessageType.IssueReference:
+                return new IssueReference(r.Guid(), r.UInt32());
             case MeshMessageType.PathCheck:
                 return new PathCheck(r.Guid(), r.Byte() != 0);
             case MeshMessageType.Announce:

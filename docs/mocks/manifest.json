@@ -16,6 +16,27 @@
   },
   "screens": [
     {
+      "id": "report-cards",
+      "kind": "page",
+      "title": "Workflow report cards",
+      "route": "/report-cards",
+      "states": [
+        "default",
+        "loading",
+        "empty",
+        "error",
+        "stale",
+        "failed"
+      ],
+      "requirements": [
+        "L2-335"
+      ],
+      "opens_from": [
+        "factory",
+        "tablet"
+      ]
+    },
+    {
       "id": "gantt",
       "kind": "page",
       "title": "Gantt",

@@ -1,0 +1,9 @@
+@startuml
+Owner -> Page: Open Report cards
+Page -> Coordinator: GET /api/workflows/report-cards
+alt Available
+Coordinator --> Page: Active and recent cards
+else Offline
+Page --> Owner: Warning and retry
+end
+@enduml

@@ -171,7 +171,7 @@ public class PairTabletTests
         Assert.StartsWith(device, Assert.Single(Session.SetCookieHeaders(shell), c => c.StartsWith(DeviceCookie)));
 
         var tablet = await OpenAsync(restarted, device);
-        foreach (var path in new[] { "/api/session", "/api/node", "/api/health", "/api/jobs", "/api/workflows", "/api/workflows/templates", "/api/node/settings" })
+        foreach (var path in new[] { "/api/session", "/api/node", "/api/health", "/api/jobs", "/api/workflows", "/api/workflows/report-cards", "/api/workflows/templates", "/api/node/settings" })
             {
             var read = await tablet.GetAsync(path);
             Assert.True(read.IsSuccessStatusCode, $"{path} answered {(int)read.StatusCode}");

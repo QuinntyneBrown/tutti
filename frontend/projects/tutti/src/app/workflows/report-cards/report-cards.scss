@@ -1,0 +1,47 @@
+.report-card {
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-default);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  overflow-wrap: anywhere;
+}
+.report-card__grade {
+  float: right;
+  color: var(--color-accent);
+  font-size: 1.75rem;
+}
+.report-card__machines {
+  width: 100%;
+  text-align: left;
+  font: var(--text-caption);
+  margin-block: var(--space-4);
+}
+.report-card__machines :is(th, td) {
+  padding: var(--space-2) var(--space-1);
+  border-bottom: 1px solid var(--color-border-default);
+}
+.report-card__actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+:host {
+  display: block;
+  min-width: 0;
+  color: var(--color-fg-default);
+}
+.report-card {
+  margin-block: var(--space-4);
+}
+.report-card h3 {
+  margin-top: 0;
+}
+.report-card__machines {
+  border-collapse: collapse;
+}
+.report-card__machines th {
+  text-align: left;
+}
+.report-card__actions > * {
+  min-height: 44px;
+}

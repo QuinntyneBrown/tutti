@@ -9,6 +9,7 @@ public enum MeshMessageType : byte
     Leave = 2,
     Ack = 3,
     PathCheck = 4,
+    IssueReference = 5,
     EventsRequest = 10,
     TransferChunk = 11,
     Nack = 12,
@@ -24,6 +25,12 @@ public enum MeshMessageType : byte
 public abstract record MeshMessage
 {
     public abstract MeshMessageType Type { get; }
+}
+
+// A zero number asks the worker for its filing reference. No issue text crosses the mesh.
+public sealed record IssueReference(Guid JobId, uint Number) : MeshMessage
+{
+    public override MeshMessageType Type => MeshMessageType.IssueReference;
 }
 
 public sealed record PathCheck(Guid Id, bool Reply) : MeshMessage

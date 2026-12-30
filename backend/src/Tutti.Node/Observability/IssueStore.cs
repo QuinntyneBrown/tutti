@@ -56,6 +56,13 @@ public sealed partial class IssueStore(IAppDataPaths paths, IConfiguration confi
             .Where(name => ReportName().IsMatch(name)).OrderDescending().ToArray()
         : [];
 
+    internal int? Number(Guid job)
+    {
+        var suffix = $"-job-{job:N}.md";
+        var file = List().FirstOrDefault(name => name.EndsWith(suffix, StringComparison.Ordinal));
+        return file != null && int.TryParse(file.AsSpan(0, file.Length - suffix.Length), out var number) ? number : null;
+    }
+
     public string? Read(string name)
     {
         if (!ReportName().IsMatch(name)) return null;

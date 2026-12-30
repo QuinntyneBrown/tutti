@@ -13,7 +13,7 @@ public sealed record WorkflowOrigin(Func<WorkflowRun?> Known, Action<Microsoft.D
 
 /// <summary>Coordinates owner actions and scheduled runs on this node (L2-090, L2-092, L2-093).</summary>
 public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules schedules, WorkflowNotifications notifications, LocalLedger ledger,
-    WorkflowTemplates templates, WorkflowTasks tasks, PauseDecisions decisions, WorkSchedules work, LedgerStore jobsStore, WorkflowBudgets budgets, Interventions interventions, WorkflowChaining chaining, CurrentFactory factory, TimeProvider time, ILogger<WorkflowService> logger)
+    WorkflowTemplates templates, WorkflowTasks tasks, PauseDecisions decisions, WorkSchedules work, LedgerStore jobsStore, WorkflowBudgets budgets, Interventions interventions, WorkflowChaining chaining, CurrentFactory factory, TimeProvider time, WorkflowReports reports, ILogger<WorkflowService> logger)
 {
     private readonly Lock _gate = new();
     private readonly SemaphoreSlim _wake = new(0, 1);
@@ -92,6 +92,7 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
                         origin?.Save(connection, tx, request.Id);
                         if (schedule is not null) WorkflowSchedules.Save(connection, tx, schedule);
                     });
+                    reports.Start(request.Id);
                     Wake();
                 }
                 return store.Get(request.Id)!;
@@ -494,6 +495,7 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
             WaitState = waitState,
         };
         Advance(member, run, initial: plan, original: original, pending: pending, origin: origin, incoming: incoming);
+        reports.Start(id);
     }
 
     private bool Advance(FactoryMembership member, WorkflowRun run, int? continued = null,

@@ -1,0 +1,10 @@
+@startuml
+!include <C4/C4_Component>
+Component(s,"Workflow service","C#")
+Component(r,"Workflow reports","C#")
+Component(l,"Ledger and diagnostics","C#")
+Component(a,"Artifact library","C#")
+Rel(s,r,"Starts")
+Rel(r,l,"Counts")
+Rel(r,a,"Publishes")
+@enduml

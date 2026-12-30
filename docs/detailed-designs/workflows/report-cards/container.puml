@@ -1,0 +1,10 @@
+@startuml
+!include <C4/C4_Container>
+Container(ui,"Desktop or tablet","Angular")
+Container(node,"Coordinator","ASP.NET Core")
+Container(worker,"Worker","Tutti")
+ContainerDb(db,"Local storage","SQLite and JSON")
+Rel(ui,node,"Reads cards","HTTPS")
+Rel(node,worker,"Checks issue number","Mesh")
+Rel(node,db,"Publishes")
+@enduml

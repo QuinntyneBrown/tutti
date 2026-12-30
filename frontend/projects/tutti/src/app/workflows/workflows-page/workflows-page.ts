@@ -15,6 +15,7 @@ import {
   ActivatedRoute,
   NavigationEnd,
   NavigationStart,
+  RouterLink,
   Router,
   type ParamMap,
 } from '@angular/router';
@@ -104,6 +105,7 @@ function write(view: View): Record<string, string | number | null> {
   selector: 'app-workflows-page',
   providers: [WorkflowFiles],
   imports: [
+    RouterLink,
     Button,
     EmptyState,
     Icon,

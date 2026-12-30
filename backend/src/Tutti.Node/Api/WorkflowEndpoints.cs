@@ -43,6 +43,7 @@ public static class WorkflowEndpoints
             work.Stop(id) ? Results.NoContent() : Results.NotFound());
 
         var routes = owner.MapGroup("/workflows");
+        routes.MapGet("/report-cards", (WorkflowReports reports) => Results.Ok(reports.List()));
         routes.MapRunArtifacts();
         routes.MapWorkflowFiles();
         routes.MapWorkflowEmail();

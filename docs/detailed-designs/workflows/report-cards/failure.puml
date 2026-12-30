@@ -1,0 +1,8 @@
+@startuml
+Coordinator -> Worker: Failed job ID
+Worker -> IssueStore: Find matching filename
+opt Confirmed
+Worker --> Coordinator: Job ID and number
+Coordinator -> Coordinator: Refresh report
+end
+@enduml

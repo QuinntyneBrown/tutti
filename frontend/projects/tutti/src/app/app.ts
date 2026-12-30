@@ -61,6 +61,7 @@ export class App {
       this.onSettingsPage() ||
       this.onJobPage() ||
       this.url().startsWith('/workflows') ||
+      this.url().startsWith('/report-cards') ||
       this.url().startsWith('/gantt') ||
       this.url().startsWith('/diagnostics') ||
       this.url().startsWith('/tablet'),

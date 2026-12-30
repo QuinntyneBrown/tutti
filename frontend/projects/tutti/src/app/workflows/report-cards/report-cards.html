@@ -1,0 +1,95 @@
+@if (tablet) {
+  <ng-container *ngTemplateOutlet="reports" />
+} @else {
+  <tutti-page-layout backHref="/jobs" backLabel="Jobs">
+    <ng-container *ngTemplateOutlet="reports" />
+  </tutti-page-layout>
+}
+<ng-template #reports>
+  <h1>Workflow report cards</h1>
+  <p>Active reports update every 5 minutes.</p>
+  @if (error()) {
+    <p role="alert">
+      Could not load reports.
+      @if (cards()) {
+        Showing the last reports.
+      }
+      <button tutti-button (click)="retry.next()">Retry</button>
+    </p>
+  } @else if (!cards()) {
+    <p role="status">Loading reports…</p>
+  }
+  @if (cards()) {
+    @for (group of groups(); track group.name) {
+      @if (group.rows.length) {
+        <h2>{{ group.name }}</h2>
+      } @else if ($first) {
+        <p>No active workflows.</p>
+      }
+      @for (card of group.rows; track card.runId) {
+        <article class="report-card">
+          <strong class="report-card__grade" [attr.aria-label]="'Health grade ' + card.grade">{{
+            card.grade
+          }}</strong>
+          <h3>{{ card.title }}</h3>
+          <p>{{ card.status }} · Updated {{ card.updated | date: 'medium' }}</p>
+          @if (stale(card)) {
+            <p role="status">Update overdue. Showing the last report.</p>
+          }
+          <p>{{ card.summary }}</p>
+          <b
+            >{{ card.completed }} completed · {{ card.remaining }} remaining ·
+            {{ card.failures.length }} failed
+            @if (card.cancelled) {
+              · {{ card.cancelled }} cancelled
+            }
+          </b>
+          <table class="report-card__machines" aria-label="Work by machine">
+            <thead>
+              <tr>
+                <th>Machine</th>
+                <th>Version</th>
+                <th>Done</th>
+                <th>Left</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (m of card.machines; track m.id) {
+                <tr>
+                  <th scope="row">{{ m.name }}<br />{{ m.status }}</th>
+                  <td>{{ m.version || 'Unknown' }}</td>
+                  <td>{{ m.completed }}</td>
+                  <td>{{ m.remaining }}</td>
+                </tr>
+              }
+              @if (card.unassigned) {
+                <tr>
+                  <th scope="row">Unassigned</th>
+                  <td>—</td>
+                  <td>—</td>
+                  <td>{{ card.unassigned }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          @for (failure of card.failures; track failure.jobId) {
+            <p>
+              {{ failure.title || failure.jobId }} · {{ failure.cause }} · {{ failure.machine }} ·
+              @if (failure.issue) {
+                Tutti #{{ failure.issue }}
+              } @else {
+                Issue unconfirmed
+              }
+            </p>
+          }
+          <div class="report-card__actions">
+            <a tutti-button [routerLink]="[tablet ? '/tablet/workflows' : '/workflows', card.runId]"
+              >Open run</a
+            >
+            <button tutti-button (click)="download(card)">Download JSON</button>
+          </div>
+        </article>
+      }
+    }
+  }
+</ng-template>
