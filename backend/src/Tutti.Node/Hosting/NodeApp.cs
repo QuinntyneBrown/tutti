@@ -208,6 +208,7 @@ public static class NodeApp
         builder.Services.AddHostedService(sp => sp.GetRequiredService<AntiEntropy>());
         builder.Services.AddSingleton<FactoryDiagnostics>();
         builder.Services.AddScoped<Scheduling.DurationEstimator>();
+        builder.Services.AddScoped<Scheduling.QueueForecast>();
         builder.Services.AddSingleton<Scheduling.CapacityHistory>();
         builder.Services.AddHostedService(sp => sp.GetRequiredService<Scheduling.CapacityHistory>());
         builder.Services.AddSingleton<RecoveryHistory>(); // L2-017

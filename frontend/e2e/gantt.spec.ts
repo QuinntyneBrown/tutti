@@ -67,3 +67,41 @@ test('a failed request can be retried, and an empty window can move and zoom', a
   }
   expect(spans.map((ms) => ms / 3600000)).toEqual([24, 24, 24, 12, 12]);
 });
+
+test('forecast shows eligible slot lanes, evidence and blocked work', async ({ page }) => {
+  await stubApi(page);
+  await page.route('**/api/gantt?*', (route) =>
+    route.fulfill({ json: { now: new Date(), attempts: [] } }),
+  );
+  await page.route('**/api/gantt/forecast?*', (route) => {
+    const now = Date.now();
+    return route.fulfill({
+      json: {
+        now: new Date(now),
+        until: new Date(now + 86400000),
+        computers: [{ id: 'A', name: 'Studio', slots: 2, reason: 'ready', free: 2 }],
+        attempts: [
+          {
+            jobId: 'i9',
+            node: 'A',
+            computer: 'Studio',
+            slot: 1,
+            title: 'Release',
+            status: 'Estimated',
+            start: new Date(now),
+            end: new Date(now + 3600000),
+            estimate: { samples: 6, confidence: 'high', source: 'step' },
+          },
+        ],
+        blocked: [{ jobId: 'i8', title: 'Review', reason: 'Workflow on hold' }],
+        deferred: 0,
+      },
+    });
+  });
+  await page.goto('/gantt');
+  await page.getByRole('button', { name: 'Forecast', exact: true }).click({ timeout: 3000 });
+  await expect(page.getByText(/Workflow on hold/)).toBeVisible();
+  await page.getByRole('button', { name: 'Release', exact: true }).click();
+  await expect(page.getByText(/6 samples/)).toBeVisible();
+  await expect(page.getByText('Slot 2', { exact: true })).toBeVisible();
+});

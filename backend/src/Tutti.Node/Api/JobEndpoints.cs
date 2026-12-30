@@ -36,6 +36,9 @@ public static class JobEndpoints
             return Results.Ok(estimates.Estimate(job.Draft, node ?? job.Node, elapsed));
         });
 
+        api.MapGet("/gantt/forecast", (int minutes, Scheduling.QueueForecast forecast, CancellationToken token) =>
+            minutes is < 1 or > 43200 ? Results.BadRequest() : Results.Ok(forecast.Read(minutes, token)));
+
         // L2-020: submit a job draft.
         api.MapPost("/jobs", async (HttpContext context, JobSubmission submission, NodeHealth health, LedgerStore store,
             Scheduling.UnrunnableJobs warnings) =>

@@ -11,7 +11,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
-import { Button, GanttView, PageLayout, type PlanActivity } from '@tutti/components';
+import { Button, TimeAxis, GanttView, PageLayout, type PlanActivity } from '@tutti/components';
 
 interface Attempt {
   jobId: string;
@@ -21,6 +21,8 @@ interface Attempt {
   start: string;
   end?: string;
   status: string;
+  slot?: number;
+  estimate?: { samples: number; confidence: string; source: string };
 }
 
 interface Usage {
@@ -34,6 +36,10 @@ interface HistoryResponse {
   capacity?: Usage & { partial: boolean; computers: (Usage & { node: string; name: string })[] };
   now: string;
   incomplete: boolean;
+  until?: string;
+  computers?: { id: string; name: string; reason: string; slots: number; free: number }[];
+  blocked?: { jobId: string; title: string; reason: string }[];
+  deferred?: number;
   attempts: Attempt[];
 }
 
@@ -44,7 +50,16 @@ function localInput(time: number): string {
 
 @Component({
   selector: 'app-gantt-page',
-  imports: [Button, DatePipe, DecimalPipe, FormsModule, GanttView, PageLayout, RouterLink],
+  imports: [
+    Button,
+    DatePipe,
+    DecimalPipe,
+    FormsModule,
+    TimeAxis,
+    GanttView,
+    PageLayout,
+    RouterLink,
+  ],
   templateUrl: './gantt-page.html',
   styleUrl: './gantt-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -65,6 +80,32 @@ export class GanttPage {
   readonly data = signal<HistoryResponse | null>(null);
   readonly failed = signal(false);
   readonly selection = signal<string | null>(null);
+  readonly forecast = signal(false);
+  readonly lanes = computed(() => {
+    const { start, end } = this.bounds();
+    const groups = new Map(this.groups().map((g) => [g.id, g.rows]));
+    return (this.data()?.computers ?? []).map((c) => ({
+      ...c,
+      slotsList: Array.from(
+        { length: ['busy', 'ready'].includes(c.reason) ? c.slots : 0 },
+        (_, i) => ({
+          slot: i + 1,
+          bars: (groups.get(c.id) ?? [])
+            .filter((r) => r.attempt.slot === i + 1)
+            .map((r) => ({
+              ...r,
+              left: (100 * (r.start - start)) / (end - start),
+              width: (100 * (Math.min(end, r.end) - r.start)) / (end - start),
+            })),
+        }),
+      ),
+    }));
+  });
+  mode(forecast: boolean) {
+    this.forecast.set(forecast);
+    this.selection.set(null);
+    this.follow(Math.min(720, this.duration() / hour));
+  }
   readonly groups = computed(() => {
     const data = this.data();
     if (!data) return [];
@@ -76,7 +117,7 @@ export class GanttPage {
       const { node, title, jobId, start, end, status } = attempt;
       const group = groups.get(node) ?? { name: attempt.computer || node, rows: [] };
       group.rows.push({
-        id: jobId + '/' + start,
+        id: this.forecast() ? jobId : jobId + '/' + start,
         group: node,
         name: title || jobId,
         attempt,
@@ -161,9 +202,18 @@ export class GanttPage {
     const end = this.live() ? Date.now() : this.bounds().end;
     const start = end - this.duration();
     const params = { from: new Date(start).toISOString(), to: new Date(end).toISOString() };
-    this.request = this.http.get<HistoryResponse>('/api/gantt', { params }).subscribe({
+    const request = this.forecast()
+      ? this.http.get<HistoryResponse>('/api/gantt/forecast', {
+          params: { minutes: Math.max(1, Math.round(this.duration() / 60000)) },
+        })
+      : this.http.get<HistoryResponse>('/api/gantt', { params });
+    this.request = request.subscribe({
       next: (data) => {
-        this.bounds.set({ start, end });
+        this.bounds.set(
+          data.until
+            ? { start: Date.parse(data.now), end: Date.parse(data.until) }
+            : { start, end },
+        );
         if (!this.editing) {
           this.from = localInput(start);
           this.to = localInput(end);

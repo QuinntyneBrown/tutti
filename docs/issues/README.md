@@ -499,7 +499,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 415 | [Inspect job history in a full-screen Gantt chart](415-gantt-history.md) | Slice | Completed |
 | 416 | [Measure historical slot utilization](416-gantt-capacity.md) | Slice | Completed |
 | 417 | [Estimate execution times](417-gantt-estimates.md) | Slice | Completed |
-| 418 | [Forecast the job queue](418-gantt-queue.md) | Slice | Open |
+| 418 | [Forecast the job queue](418-gantt-queue.md) | Slice | Completed |
 | 419 | [Project scheduled and nested workflows](419-gantt-workflows.md) | Slice | Open |
 | 420 | [Find and fill idle capacity](420-gantt-gaps.md) | Slice | Open |
 | 421 | [Release the Mac deployment lock after installation](421-deploy-lock-inheritance.md) | Slice | Completed |
