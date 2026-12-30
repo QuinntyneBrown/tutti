@@ -27,7 +27,7 @@ opt Owner-authorized Git publication
   break Git check failed
     worker -> worker : Report operation and any blocked credential prompt\nStop before starting the agent
   end
-  worker -> worker : Use full access and suppress local deployment
+  worker -> worker : Include fetched-ref dry run and safe catch-up in prompt\nUse full access and suppress local deployment
 end
 worker -> worker : Include schema and dependency summaries
 alt Built-in input over 24 KiB (L2-028 AC12)

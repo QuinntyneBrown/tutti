@@ -1330,8 +1330,13 @@ public sealed class JobWorker(
         else if (job.PreviousRun is not null)
             text.AppendLine("Your working directory is a clean checkout. Work of the earlier run that it didn't push isn't there.");
         if (job.Draft.RequiredCapabilities.Contains(Scheduling.Eligibility.Publish))
-            text.AppendLine("Once the authorized repository exists, before implementation check Git identity, git fetch origin and git push --dry-run " +
-                "to the authorized branch. Stop and report a blocker on failure. Never include credentials. Keep TUTTI_NO_DEPLOY=1. " +
+            text.AppendLine("Before implementation check Git identity and run git fetch origin in the authorized repository. " +
+                "Check access using the fetched tip, even if local HEAD is behind. Replace <branch> with the authorized target branch in " +
+                "git push --dry-run origin refs/remotes/origin/<branch>:refs/heads/<branch>. " +
+                "If the target moves (non-fast-forward or fetch first), fetch again and retry the dry run. " +
+                "Stop and report unresolved access failures without credentials. Keep TUTTI_NO_DEPLOY=1. " +
+                "If the checkout is clean and behind, run git merge --ff-only refs/remotes/origin/<branch> before editing. " +
+                "Preserve uncommitted work and reconcile divergent commits without resetting or force pushing. " +
                 "Before publishing, fetch and rebase your own commits on the latest target, run required tests, push normally and verify the remote SHA.");
         if (job.Draft.RequiredCapabilities.Contains(Scheduling.Eligibility.Publish))
             text.AppendLine("Publication requires a new remotely verified commit. Leave the published revision checked out. An unchanged checkpoint cannot complete publication.");

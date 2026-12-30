@@ -247,7 +247,10 @@ public class JobWorkerTests
         Assert.DoesNotContain("workspace-write", run.Arguments);
         Assert.DoesNotContain("danger-full-access", run.Arguments);
         Assert.Equal(pipe, run.StandardInput != null);
-        Assert.Contains("git push --dry-run", run.StandardInput ?? run.Arguments[^1]);
+        var prompt = run.StandardInput ?? run.Arguments[^1];
+        Assert.Contains("git push --dry-run origin refs/remotes/origin/<branch>:refs/heads/<branch>", prompt);
+        Assert.Contains("non-fast-forward", prompt);
+        Assert.Contains("git merge --ff-only", prompt);
         Assert.Equal("1", run.Environment!["TUTTI_NO_DEPLOY"]);
         Assert.Equal("0", run.Environment["GIT_TERMINAL_PROMPT"]);
         if (OperatingSystem.IsWindows()) Assert.False(run.Environment.ContainsKey("GCM_INTERACTIVE"));
