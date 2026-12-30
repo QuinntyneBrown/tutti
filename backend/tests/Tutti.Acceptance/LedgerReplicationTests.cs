@@ -10,6 +10,7 @@ using Microsoft.Extensions.Time.Testing;
 using Tutti.Acceptance.Support;
 using Tutti.Node.Factory;
 using Tutti.Node.Ledger;
+using Tutti.Node.Jobs;
 using Tutti.Node.Mesh;
 using Tutti.Node.Output;
 using Tutti.Node.Presence;
@@ -80,6 +81,32 @@ public sealed class LedgerReplicationTests : IAsyncDisposable
     }
 
     private static JobState? JobOn(TestNode node, Guid id) => node.Services.GetRequiredService<LedgerStore>().GetJob(id);
+
+    // L2-017 AC5: A hears B, but B hears only direct replies from A.
+    [Fact]
+    public async Task One_way_group_loss_does_not_delay_creation_or_dependency_release()
+    {
+        _network.DropMulticastWhen = (from, to) => from == "a" && to == "b";
+        var nodes = await FactoryOfThreeAsync();
+        var ledger = nodes[0].Services.GetRequiredService<LocalLedger>();
+        var b = nodes[1];
+        var parent = Guid.NewGuid();
+        var child = Guid.NewGuid();
+        var draft = new JobDraft { Title = "Work", Prompt = "Go" };
+        var start = _time.GetUtcNow();
+        ledger.Record(new JobCreated { JobId = parent, Draft = draft });
+        ledger.Record(new JobCreated { JobId = child, Draft = draft with { Title = "Child", Prompt = "Finish work", DependsOn = [parent] } });
+        await Drive(() => JobOn(b, child)?.Status == JobStatus.Blocked);
+        Assert.True(_time.GetUtcNow() - start <= TimeSpan.FromSeconds(1), "Creation waited for historical repair");
+        start = _time.GetUtcNow();
+        ledger.Record(new JobClaimed { JobId = parent, Node = ledger.NodeId });
+        ledger.Record(new JobCompleted { JobId = parent, Node = ledger.NodeId, Outcome = JobOutcome.Succeeded });
+        await Drive(() => JobOn(b, child)?.Status == JobStatus.Queued);
+        Assert.True(_time.GetUtcNow() - start <= TimeSpan.FromSeconds(1), "Release waited for historical repair");
+        await Drive(() => JobOn(nodes[2], child)?.Status == JobStatus.Queued);
+        foreach (var node in nodes)
+            Assert.Single(node.Services.GetRequiredService<LedgerStore>().EventsFor(parent).OfType<JobCompleted>());
+    }
 
     // L2-260: even an idle peer must never learn about the job or its history.
     [Fact]

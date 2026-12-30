@@ -115,6 +115,17 @@ public sealed class PeerTable(TimeProvider time, IRealtimeNotifier notifier)
     /// <summary>Records an authenticated Announce: the peer is online at once (L2-009 AC2).</summary>
     private readonly Dictionary<Guid, (DateTimeOffset? Group, DateTimeOffset? Direct, DateTimeOffset? Receipt)> _paths = [];
 
+    // Only an echoed prefix proves that our outbound multicast reached this peer.
+    internal Peer[] WithoutGroupReceipt()
+    {
+        lock (_gate)
+        {
+            var cutoff = time.GetUtcNow() - SuspectAfter;
+            return _peers.Values.Where(p => p.Status is PeerStatus.Online or PeerStatus.Suspect &&
+                !(_paths.GetValueOrDefault(p.NodeId).Receipt > cutoff)).ToArray();
+        }
+    }
+
     public object PathEvidence(Guid peer)
     {
         lock (_gate)

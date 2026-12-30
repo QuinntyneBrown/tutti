@@ -64,3 +64,7 @@ Commit, `202`, multicast or transfer, admit, `data-changed`.
 
 - An event is sent once, so a lost multicast is repaired only by anti-entropy (045, L2-017 AC2). The `Announce` digest is still empty until then.
 - Events are sent one per message. Batching several small events into one datagram is a later optimisation if heartbeats prove chatty.
+
+## One-way group delivery (412)
+
+Use the peer’s receipt of our group announcements to infer the outbound path. Incoming group traffic alone proves only the opposite direction. If a live peer lacks a recent receipt, send one additional directed copy of a small scheduling event to its announced endpoint. Use the existing envelope, origin and sequence and the normal admission gate. Suppress extra heartbeat traffic. Keep oversized transfers and historical repair independent. A lost direct copy still relies on digest repair.

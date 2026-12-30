@@ -117,6 +117,8 @@ public sealed class LedgerReplicator(
         {
             await mesh.Transport.SendMulticastAsync(mesh.Sender.Seal(new LedgerEvents(payload)), ct);
             _ = RepeatAsync(mesh, payload, e is JobClaimIntent or JobClaimed ? ClaimCopies : EventCopies, ct);
+            if (e is not JobHeartbeat)
+                await SendDirectCopiesAsync(mesh, payload, ct);
             return;
         }
         catch (MessageTooLargeException) { }
@@ -132,6 +134,27 @@ public sealed class LedgerReplicator(
         {
             if (!IPAddress.TryParse(peer.Address, out var address)) continue;
             _ = SendAsync(mesh, peer.NodeId, new IPEndPoint(address, peer.Port), payload, e);
+        }
+    }
+
+    // L2-017 AC5: one copy per unconfirmed peer, no retry loop and no new event.
+    // Receivers use the same admission and deduplication path as multicast.
+    private async ValueTask SendDirectCopiesAsync(ActiveMesh mesh, byte[] payload, CancellationToken ct)
+    {
+        foreach (var peer in peers.WithoutGroupReceipt())
+        {
+            if (!ReferenceEquals(session.Current, mesh)) return;
+            if (!IPAddress.TryParse(peer.Address, out var address)) continue;
+            try
+            {
+                var copy = mesh.Sender.Seal(new LedgerEvents(payload));
+                await mesh.Transport.SendUnicastAsync(new IPEndPoint(address, peer.Port), copy, ct);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+            catch (Exception ex)
+            {
+                logger.LogDebug(ex, "Direct ledger copy to {Peer} failed, digest repair remains available", peer.NodeId);
+            }
         }
     }
 

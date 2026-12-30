@@ -21,6 +21,9 @@ L -> RA: Recorded(event)
 S --> Developer: 202 Accepted
 alt fits in one datagram
   RA -> RB: LedgerEvents [multicast]
+  opt no recent receipt from peer and non-heartbeat
+    RA -> RB: LedgerEvents [direct copy, same event identity]
+  end
 else too large
   RA -> RB: LedgerBatch [chunked transfer to each online peer]
 end

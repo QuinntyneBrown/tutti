@@ -493,4 +493,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 409 | [Separate dependency waits from dispatch and restart delays](409-dispatch-timing.md) | Slice | Completed |
 | 410 | [Restore prompt dispatch across three computers](410-factory-coordination.md) | Epic | Open |
 | 411 | [Locate and reduce delays between claim and agent start](411-workspace-start-delay.md) | Slice | Open |
-| 412 | [Verify job delivery when only direct announcements arrive](412-direct-only-delivery.md) | Slice | Open |
+| 412 | [Verify job delivery when only direct announcements arrive](412-direct-only-delivery.md) | Slice | Completed |
