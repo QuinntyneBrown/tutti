@@ -38,6 +38,6 @@ Follow the [three-computer coordination plan](../three-computer-coordination-pla
 
 ## Evidence and remaining verification
 
-The [validation table](../three-computer-coordination-plan.md#validation-on-30-december) covers 400 warm handoffs. The 500-event recovery test checks what the sender learns from the receiver’s next digest. Compare the new owner diagnostics on a live deployment before closing this epic.
+The [validation table](../three-computer-coordination-plan.md#validation-on-30-december) covers 400 warm handoffs. The 500-event recovery test checks what the sender learns from the receiver’s next digest. Both online peers reported the full Mac sequence 42758 twice. See [live evidence and 90 fault trials](../three-computer-coordination-plan.md#live-confirmation-at-0045-utc).
 
 The ten implementation slices are complete. The original Windows logs, paired real provider runs and cold trials on each OS remain unverified. The synthetic fixture cannot establish real-workflow parity.

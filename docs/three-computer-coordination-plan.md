@@ -122,3 +122,17 @@ The isolated receiver admitted all 929 stored event rows from Mac sequence 40125
 [421](issues/421-deploy-lock-inheritance.md) explains the Mac version lag. A compiler retained the deploy lock for over eleven minutes. Graceful compiler shutdown released it. The queued update installed 0.1.331 and the next two checks recognized the installed commit. No lock file was removed.
 
 The existing 32-node latency benchmark also passed with 1,000 jobs, 1 ms latency and 2% loss. The p95 for visibility was 80 ms and acceptance to start was 379.459 ms. Intent to claim took 300 ms at p95. On these warm fixtures the arbitration window accounts for most of the remaining serial handoff time. Keep the safety window until a shorter alternative demonstrates correct ownership under loss.
+
+### Live confirmation at 00:45 UTC
+
+On 30 December, the Mac running 0.1.332 reported a contiguous local sequence of **42758**. At 00:45:08 and 00:45:14, both online Windows workers running 0.1.331 advertised the same 42758 for the Mac origin. Their observations were less than two seconds old. The Mac had no pending inbound range. Both receivers had advanced past the original 40125 gap, including the audit and implementation events. This confirms ledger convergence for that origin. It cannot establish when the earlier attempts would have run. The 46-job board had 42 successes, two cancellations and two failures, with no active work. No live job was resubmitted.
+
+In a disposable test checkout, the following acceptance cases ran with simulated network seeds 410 through 439 and latency of `new Random(seed).Next(1, 6)` ms. The original assertions were retained.
+
+| Fault | Required observation | Passed |
+| --- | --- | ---: |
+| One-way multicast loss | Creation and dependency release within one second each | 30/30 |
+| Reconnect after 500 missed events | Ledger matches within ten seconds and the origin sees the returning peer’s digest | 30/30 |
+| Cancellation during partition | Pending until communication returns, single confirmation within seven seconds of reconnection | 30/30 |
+
+**Remaining limits.** The historical receiver logs were unavailable. The trials cover three faults, not every combination in the proposed matrix. Cold-cache runs on each OS and ten paired real provider workflows still need controlled fixtures and access to both Windows hosts. Keep [410](issues/410-factory-coordination.md) open for that evidence. A healthy ledger and fast simulated dispatch do not establish real provider speed.
