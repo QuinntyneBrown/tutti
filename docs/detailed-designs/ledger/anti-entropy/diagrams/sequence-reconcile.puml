@@ -25,4 +25,6 @@ a -> a : Range(A, 10, 12), split into batches
 a -> r : LedgerBatch transfer [10, 11, 12]
 r -> s : Admit through RemoteEventGate
 note over ae : next Announce: digests match
+ae -> a : Announce {A: 12}
+note over a : report C’s observed prefix and observation time
 @enduml

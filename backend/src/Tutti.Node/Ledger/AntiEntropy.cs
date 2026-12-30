@@ -28,6 +28,9 @@ public sealed class AntiEntropy(
 
     private readonly Lock _gate = new();
     public sealed record RangeState(Guid Peer, Guid Origin, long Contiguous, long To, DateTimeOffset Progress, int Retries, DateTimeOffset Until);
+    public sealed record PeerReceipt(Guid Peer, long Contiguous, DateTimeOffset ObservedAt);
+    private readonly Dictionary<Guid, PeerReceipt> _receipts = [];
+    public PeerReceipt[] PeerReceipts() { lock (_gate) return [.. _receipts.Values]; }
     private readonly Dictionary<Guid, RangeState> _open = [];
     private readonly HashSet<(Guid Peer, Guid Origin)> _serving = [];
     private readonly SemaphoreSlim _requestSlots = new(8, 8);
@@ -105,6 +108,7 @@ public sealed class AntiEntropy(
             if (ReferenceEquals(mesh, _attached)) return;
             _attached = mesh;
             _open.Clear();
+            _receipts.Clear();
             _targets.Clear();
         }
         if (mesh is null) return;
@@ -116,6 +120,18 @@ public sealed class AntiEntropy(
     {
         if (received.Message is not Announce { Digest.Count: > 0 } announce || session.Current is not { } mesh) return ValueTask.CompletedTask;
         var now = time.GetUtcNow();
+        // A digest may rotate through origins. Only an explicit entry updates its observation time.
+        foreach (var entry in announce.Digest.Where(d => d.Origin == mesh.NodeId && d.Sequence >= 0))
+        {
+            lock (_gate)
+            {
+                if (!ReferenceEquals(mesh, _attached)) return ValueTask.CompletedTask;
+                var peer = received.Header.Sender;
+                if (_receipts.Count >= 128 && !_receipts.ContainsKey(peer))
+                    _receipts.Remove(_receipts.MinBy(p => p.Value.ObservedAt).Key);
+                _receipts[peer] = new(peer, entry.Sequence, now);
+            }
+        }
         var mine = store.Digest();
         foreach (var gap in Gaps(mine, announce.Digest))
         {

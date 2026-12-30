@@ -253,6 +253,8 @@ public sealed class FactoryDiagnostics(CurrentFactory factory, CurrentNode node,
             }),
             profiles = agents.Statuses.Select(a => new { a.Name, a.Version, a.Installed, a.Reason, a.CheckedAt, source = agents.Source(a), readiness = a.Installed ? a.Name == "codex" ? "ready" : "unknown" : a.Reason }),
             sync = sync.Pending(),
+            localContiguous = ledger.Digest().FirstOrDefault(d => d.Origin == node.Identity?.NodeId).Sequence,
+            peerReceipts = sync.PeerReceipts(),
             network.Attempts,
             network.NextAttempt,
             history = history.Export()

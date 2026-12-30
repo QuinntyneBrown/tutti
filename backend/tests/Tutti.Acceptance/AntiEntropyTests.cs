@@ -88,6 +88,18 @@ public sealed class AntiEntropyTests : IAsyncDisposable
 
         Assert.True(_time.GetUtcNow() - back <= TimeSpan.FromSeconds(10), $"took {(_time.GetUtcNow() - back).TotalSeconds} s");
         Assert.Equal(Store(a).Digest().OrderBy(d => d.Origin), Store(b).Digest().OrderBy(d => d.Origin));
+        var peer = b.Services.GetRequiredService<LocalLedger>().NodeId;
+        var local = a.Services.GetRequiredService<LocalLedger>().NodeId;
+        var target = Store(a).Digest().Single(d => d.Origin == local).Sequence;
+        var client = await a.CreateSessionClientAsync();
+        await Drive(() => a.Services.GetRequiredService<AntiEntropy>().PeerReceipts()
+            .Any(r => r.Peer == peer && r.Contiguous == target));
+        using var report = System.Text.Json.JsonDocument.Parse(await client.GetStringAsync("/api/diagnostics"));
+        Assert.Equal(target, report.RootElement.GetProperty("localContiguous").GetInt64());
+        var receipt = report.RootElement.GetProperty("peerReceipts").EnumerateArray()
+            .Single(r => r.GetProperty("peer").GetGuid() == peer);
+        Assert.Equal(target, receipt.GetProperty("contiguous").GetInt64());
+        Assert.True(receipt.GetProperty("observedAt").GetDateTimeOffset() >= back);
         foreach (var id in ids)
             Assert.Equal((Store(a).GetJob(id)!.Status, Store(a).GetJob(id)!.UpdatedTimestamp), (Store(b).GetJob(id)!.Status, Store(b).GetJob(id)!.UpdatedTimestamp));
     }

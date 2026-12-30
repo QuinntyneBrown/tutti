@@ -1,6 +1,6 @@
 # 410 — Restore prompt dispatch across three computers
 
-**Status:** Open · **Type:** Epic · **Journey:** J12 · **Effort:** 23 days
+**Status:** Open · **Type:** Epic · **Journey:** J12 · **Effort:** 26 days
 
 ## Goal
 
@@ -26,9 +26,7 @@ Follow the [three-computer coordination plan](../three-computer-coordination-pla
 ## Slices
 
 - [x] [421 — Release the Mac deployment lock after installation](421-deploy-lock-inheritance.md)
-
 - [x] [413 — Admit valid workflow file dependencies on peers](413-workflow-input-replication.md)
-
 - [x] [409 — Separate dependency waits from dispatch and restart delays](409-dispatch-timing.md)
 - [x] [412 — Verify job delivery when only direct announcements arrive](412-direct-only-delivery.md)
 - [x] [404 — Make ledger repair advance across interrupted batches](404-ledger-repair-progress.md)
@@ -37,3 +35,9 @@ Follow the [three-computer coordination plan](../three-computer-coordination-pla
 - [x] [405 — Prevent stale claims from bypassing retry delays](405-stale-retry-claims.md)
 - [x] [407 — Exclude draining workers from queue availability](407-draining-worker-capacity.md)
 - [x] [408 — Reconcile pending cancellation when a worker reconnects](408-offline-cancellation.md)
+
+## Evidence and remaining verification
+
+The [validation table](../three-computer-coordination-plan.md#validation-on-30-december) covers 400 warm handoffs. The 500-event recovery test checks what the sender learns from the receiver’s next digest. Compare the new owner diagnostics on a live deployment before closing this epic.
+
+The ten implementation slices are complete. The original Windows logs, paired real provider runs and cold trials on each OS remain unverified. The synthetic fixture cannot establish real-workflow parity.

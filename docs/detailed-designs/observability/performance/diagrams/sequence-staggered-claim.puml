@@ -22,4 +22,8 @@ r1 -> r1 : rank 1: eligible after 50 ms; sees the rival intent, picks another jo
 r0 -> r0 : 300 ms claim window, no earlier intent
 r0 -> o : JobClaimed, JobStarted
 note over r1 : had it sent an intent too, it would withdraw\nwithin 20 ms of seeing the earlier one
+r0 -> o : JobCompleted
+o -> r1 : dependency satisfied
+r1 -> o : successor JobStarted
+note over o : report completion to successor start per edge
 @enduml

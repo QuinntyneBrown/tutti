@@ -55,3 +55,7 @@ One announcement shows the gap, and one request and its transfers close it.
 ## Recovery after interrupted batches (404)
 
 Remember the last requested start and byte target for up to 128 peer and origin pairs in this mesh. On a repeated prefix lower the target to 16 KiB and then 4 KiB. A new prefix restores normal sizing. Never split one event. The existing request limit, backoff and per-pair exclusion remain in effect. Send each smaller batch sequentially and await its acknowledgement before the next. A transport acknowledgement alone cannot prove admission. Only the receiver’s contiguous digest demonstrates progress. Log range, byte count and elapsed time without job contents.
+
+## Peer evidence (410, L2-017 AC6)
+
+Retain the latest explicit digest entry about this origin for each reporting peer. A rotated digest omission says nothing about receipt. Bound memory to 128 peers, timestamp with local receipt time and clear with the mesh. Owner diagnostics return these observations and the local contiguous sequence separately from inbound requests. A report may regress after storage loss. It neither authorizes scheduling nor acknowledges a transfer.

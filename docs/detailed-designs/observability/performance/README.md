@@ -85,3 +85,7 @@ The two fixes are a ranking helper for the worker and a copy count in replicatio
 The preferred node claims; the next one sees its intent before its own turn comes.
 
 ![A staggered claim — Performance benchmarks](diagrams/sequence-staggered-claim.png)
+
+## Warm handoffs and fan-in (410)
+
+Use an isolated TestNode mesh and a shared simulated clock. Wait for discovery and warm up once. Submit a chain through the owner API and observe receipt on every member. The first task establishes the baseline. For every following edge measure the start timestamp minus the parent's completion. Record negative values as failures. In a separate wave run three ten-second stub jobs and a short join. Verify all durable terminal events and exactly one start per job. Include every sample in the JSON report. A direct shell sleep control measures wall time separately. Neither measures real provider performance.

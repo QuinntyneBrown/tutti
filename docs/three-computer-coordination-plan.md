@@ -103,3 +103,22 @@ Use a disposable factory, fixed local repository revision, generated input files
 [413](issues/413-workflow-input-replication.md) identified a deterministic admission failure. Both peers requested Mac sequence 40125 even after one acknowledged a complete transfer. It was the first creation in that gap containing `inputsFrom`. WorkflowProgress sets this field internally. The receiving node round-tripped the entire draft through a public parser that forbids the field. Replaying the 33 creation records from that point through the validator rejected all 18 file consumers, including audit 41479 and implementation 41486. The other 15 passed. With separate typed validation all 33 passed. This explains how eligible peers could remain idle while the originating node ran file-dependent steps. Sender-only upgrades cannot fix an old receiver.
 
 The 155-second startup interval included four logged failures fetching the same input. The configured retry waits alone total 110 seconds. [411](issues/411-workspace-start-delay.md) uses a verified local replica first. No evidence establishes that this particular file was cached at the time. Check the new phase logs on subsequent runs.
+
+### Validation on 30 December
+
+Run `TUTTI_BENCH_STEP_DELAY_MS=5 npm run bench -- Warm_handoffs` from the repository root. The benchmark writes the raw samples under `backend/bench-results`. The network seed is 410, simulated latency is 1 ms and clock resolution is 20 ms. Visibility is measured from acceptance to the last node’s first observation. Handoff is measured from the parent’s completion to the dependent job’s start. Each configuration runs one warm-up, 101 serial jobs, three ten-second jobs and one 100 ms join. Each of the 106 jobs must start once, succeed and return the expected text on every node.
+
+| Configuration | Edges | Median ms | p95 ms | Max ms | Visibility p95 ms | Wave with join, s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| One node, one slot | 100 | 0 | 20 | 20 | 0 | 30.120 |
+| Three nodes, 4/2/8 slots | 100 | 320 | 340 | 340 | 20 | 10.740 |
+| Three nodes, one slot each | 100 | 320 | 320 | 340 | 20 | 10.740 |
+| Three nodes, one-way multicast loss | 100 | 320 | 320 | 340 | 20 | 10.820 |
+
+The wall-clock control ran three copies of `sh -c 'sleep 10 && printf done'` locally. Parallel execution took 10.007 s and serial execution took 30.076 s. Concatenating the three outputs produced SHA-256 `c1de9aff3526170080391c9819120c91931e8eb58ecb08479602ddb2d659acf0` in both cases. The table uses simulated time and a stub agent. These controls estimate scheduler overhead only. In a separate experiment, suppressing all multicast in both directions prevented the mesh from staying online for the 60 s discovery window. Zero jobs started. That case remains unavailable and is excluded from the healthy percentiles.
+
+The isolated receiver admitted all 929 stored event rows from Mac sequence 40125 onward, excluding regenerated heartbeat ranges. The old parser rejected 18 of 33 creation drafts. To check live repair, compare `localContiguous` with a fresh `peerReceipts` entry per online peer in the owner diagnostics. The peer supplies its own contiguous sequence. Missing or old evidence is inconclusive. The separate `sync` list describes inbound repair.
+
+[421](issues/421-deploy-lock-inheritance.md) explains the Mac version lag. A compiler retained the deploy lock for over eleven minutes. Graceful compiler shutdown released it. The queued update installed 0.1.331 and the next two checks recognized the installed commit. No lock file was removed.
+
+The existing 32-node latency benchmark also passed with 1,000 jobs, 1 ms latency and 2% loss. The p95 for visibility was 80 ms and acceptance to start was 379.459 ms. Intent to claim took 300 ms at p95. On these warm fixtures the arbitration window accounts for most of the remaining serial handoff time. Keep the safety window until a shorter alternative demonstrates correct ownership under loss.

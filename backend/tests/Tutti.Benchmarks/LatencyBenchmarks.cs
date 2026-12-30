@@ -111,6 +111,115 @@ public sealed class LatencyBenchmarks(ITestOutputHelper output)
         }
     }
 
+    // L2-050 AC3. Count each edge once. Run outside the load benchmark so capacity is known.
+    [Theory]
+    [InlineData(1, false, false)]
+    [InlineData(3, false, false)]
+    [InlineData(3, false, true)]
+    [InlineData(3, true, false)]
+    public async Task Warm_handoffs(int nodes, bool oneWayLoss, bool mixedSlots)
+    {
+        if (!Bench.Enabled) return;
+        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        var network = new SimulatedNetwork(time, seed: 410) { Latency = TimeSpan.FromMilliseconds(1) };
+        var all = Enumerable.Range(0, nodes).Select(i => new TestNode().OnNetwork(network, time, $"n{i}").JoinFactory(Studio)).ToArray();
+        var name = $"handoffs-{nodes}-{(oneWayLoss ? "one-way" : mixedSlots ? "mixed" : "normal")}";
+        const int edges = 100;
+        const int firstWave = edges + 2; // warm-up plus a chain of edges + 1 jobs, numbered from zero
+        var samples = new List<double>();
+        var visibility = new List<double>();
+        var wave = 0d;
+        var starts = 0;
+        var finished = false;
+        try
+        {
+            await Drive(time, () => all.All(n => n.Services.GetRequiredService<PeerTable>().Snapshot()
+                .Count(p => p.Status == PeerStatus.Online) == nodes - 1));
+            if (oneWayLoss)
+            {
+                network.DropMulticastWhen = (from, to) => from == "n0" && to == "n1";
+                var settled = time.GetUtcNow().AddSeconds(15);
+                await Drive(time, () => all.All(n => n.Services.GetRequiredService<PeerTable>().Snapshot()
+                    .All(p => p.Status == PeerStatus.Online)) && time.GetUtcNow() >= settled);
+            }
+            var stores = all.Select(n => n.Services.GetRequiredService<LedgerStore>()).ToArray();
+            var clients = new List<HttpClient>();
+            var seen = new ConcurrentDictionary<(int, Guid), DateTimeOffset>();
+            foreach (var node in all)
+            {
+                int index = clients.Count;
+                stores[index].JobChanged += job => seen.TryAdd((index, job.JobId), time.GetUtcNow());
+                await node.InstallFakeAgentAsync();
+                node.Services.GetRequiredService<FakeAgentRunner>().Script = async (_, ct) =>
+                {
+                    var number = Interlocked.Increment(ref starts);
+                    var duration = number > firstWave && number <= firstWave + 3 ? TimeSpan.FromSeconds(10) : TimeSpan.FromMilliseconds(100);
+                    await Task.Delay(duration, time, ct);
+                    return (["done"], new AgentRunResult(0, false));
+                };
+                var client = await node.CreateSessionClientAsync();
+                (await client.PutAsJsonAsync("/api/node/settings", new { accepting = true, slots = mixedSlots ? new[] { 4, 2, 8 }[index] : 1 })).EnsureSuccessStatusCode();
+                clients.Add(client);
+            }
+            async Task<Guid> Submit(int i, params Guid[] parents)
+            {
+                var response = await clients[i % nodes].PostAsJsonAsync("/api/jobs",
+                    new { title = $"Step {i}", prompt = $"Fixture {Guid.NewGuid()}", dependsOn = parents });
+                response.EnsureSuccessStatusCode();
+                return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid();
+            }
+            async Task<JobState> Done(Guid id)
+            {
+                await Drive(time, () => stores.All(s => s.GetJob(id)?.Status.IsTerminal() == true));
+                foreach (var store in stores)
+                {
+                    Assert.Equal(JobStatus.Succeeded, store.GetJob(id)!.Status);
+                    Assert.Equal("done", store.GetJob(id)!.Result?.Summary?.Trim());
+                    Assert.Single(store.EventsFor(id).OfType<JobStarted>());
+                    Assert.Single(store.EventsFor(id).OfType<JobCompleted>());
+                }
+                return stores[0].GetJob(id)!;
+            }
+            await Done(await Submit(0));
+            var parent = await Submit(1);
+            for (var i = 2; i < firstWave; i++)
+            {
+                await Drive(time, () => stores.All(s => s.GetJob(parent)?.StartedAt != null));
+                var child = await Submit(i, parent);
+                var accepted = time.GetUtcNow();
+                var previous = await Done(parent);
+                await Drive(time, () => stores.All(s => s.GetJob(child)?.StartedAt != null));
+                visibility.Add((Enumerable.Range(0, nodes).Max(n => seen[(n, child)]) - accepted).TotalMilliseconds);
+                samples.Add((stores[0].GetJob(child)!.StartedAt!.Value - previous.CompletedAt!.Value).TotalMilliseconds);
+                parent = child;
+            }
+            await Done(parent);
+            var start = time.GetUtcNow();
+            var tasks = new List<Guid>();
+            for (int i = firstWave; i < firstWave + 3; i++) tasks.Add(await Submit(i));
+            await Drive(time, () => tasks.All(id => stores.All(s => s.GetJob(id) != null)));
+            var join = await Submit(firstWave + 3, [.. tasks]);
+            await Drive(time, () => tasks.All(id => stores[0].GetJob(id)?.StartedAt != null));
+            var last = await Done(join);
+            wave = (last.CompletedAt!.Value - start).TotalMilliseconds;
+            foreach (var task in tasks) Assert.True((await Done(task)).CompletedAt <= last.StartedAt);
+            Assert.Equal(firstWave + 4, starts);
+            Assert.All(samples, ms => Assert.InRange(ms, 0, 5000));
+            Assert.True(Bench.Percentile(samples, 95) <= 2000);
+            Assert.True(Bench.Percentile(visibility, 95) <= 1000);
+            Assert.True(wave >= (nodes == 1 ? 30000 : 10000));
+            Assert.True(wave <= (nodes == 1 ? 32100 : 12100), $"Wave took {wave} ms");
+            finished = true;
+        }
+        finally
+        {
+            object Stats(List<double> ms) => ms.Count == 0 ? new { count = 0 } :
+                new { count = ms.Count, p50 = Bench.Percentile(ms, 50), p95 = Bench.Percentile(ms, 95), max = ms.Max(), ms };
+            Bench.Report(output, name, new { nodes, oneWayLoss, mixedSlots, finished, starts, wave, handoff = Stats(samples), visibility = Stats(visibility) });
+            foreach (var node in all) await node.DisposeAsync();
+        }
+    }
+
     // L2-050 AC2: with 10,000 jobs in the ledger, the first page of 50 is answered within 150 ms at p95 over 100 calls.
     [Fact]
     public async Task First_page_of_jobs_with_10000_in_the_ledger()
