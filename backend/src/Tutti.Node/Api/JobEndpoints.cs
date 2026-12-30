@@ -27,6 +27,15 @@ public static class JobEndpoints
             });
         });
 
+        api.MapGet("/gantt/estimate/{id:guid}", (Guid id, Guid? node, LedgerStore ledger,
+            Scheduling.DurationEstimator estimates, TimeProvider time) =>
+        {
+            if (ledger.GetJob(id) is not { } job) return Results.NotFound();
+            var elapsed = job.Status == JobStatus.Running && job.StartedAt is { } start
+                ? Math.Max(0, (time.GetUtcNow() - start).TotalSeconds) : 0;
+            return Results.Ok(estimates.Estimate(job.Draft, node ?? job.Node, elapsed));
+        });
+
         // L2-020: submit a job draft.
         api.MapPost("/jobs", async (HttpContext context, JobSubmission submission, NodeHealth health, LedgerStore store,
             Scheduling.UnrunnableJobs warnings) =>

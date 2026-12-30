@@ -498,7 +498,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 414 | [Factory Gantt and capacity planning](414-factory-gantt.md) | Epic | Open |
 | 415 | [Inspect job history in a full-screen Gantt chart](415-gantt-history.md) | Slice | Completed |
 | 416 | [Measure historical slot utilization](416-gantt-capacity.md) | Slice | Completed |
-| 417 | [Estimate execution times](417-gantt-estimates.md) | Slice | Open |
+| 417 | [Estimate execution times](417-gantt-estimates.md) | Slice | Completed |
 | 418 | [Forecast the job queue](418-gantt-queue.md) | Slice | Open |
 | 419 | [Project scheduled and nested workflows](419-gantt-workflows.md) | Slice | Open |
 | 420 | [Find and fill idle capacity](420-gantt-gaps.md) | Slice | Open |
