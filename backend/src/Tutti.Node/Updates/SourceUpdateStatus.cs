@@ -22,6 +22,7 @@ internal static class SourceUpdateStatus
             string? report = null;
             var result = await processes.RunAsync(new ProcessSpec(cli, ["update-status"], null, limit), line =>
             {
+                // @remove-when windows support drops legacy non-UTF-8 console code pages for redirected CLI stdout.
                 // Windows code pages can replace the legacy em dash when stdout is redirected.
                 const string prefix = "Version watcher - ";
                 if (line.StartsWith(prefix, StringComparison.Ordinal) ||

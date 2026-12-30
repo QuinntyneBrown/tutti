@@ -67,6 +67,7 @@ public sealed class IssueReview(LedgerStore jobs, LocalLedger ledger, CurrentFac
         };
     }
 
+    // @remove-when tutti-peers drops older workers that do not validate structured review output and artifacts.
     // A peer may run an older worker. Revalidate the answer and compare actual artifact metadata at the origin.
     private static string? Problem(JobState job, bool work)
     {

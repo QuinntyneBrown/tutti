@@ -119,6 +119,7 @@ public static class MessageBodies
         return w.ToArray();
     }
 
+    // @remove-when tutti-peers drops nodes that emit the retired list between digest and optional telemetry.
     // Skip the retired list between the digest and optional telemetry on older peers.
     private static bool SkipLegacyList(ref BodyReader r)
     {

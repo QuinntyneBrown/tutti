@@ -45,6 +45,7 @@ public sealed record JobDraft
     public int MaxAttempts { get; init; } = 3;
     public bool PushBranch { get; init; }
 
+    // @remove-when tutti-peers drops nodes that reject unknown fields on JobDraft JSON.
     // Keep ordinary drafts byte-compatible with peers that reject unknown fields.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool LocalOnly { get; init; }

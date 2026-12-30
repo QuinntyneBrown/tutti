@@ -100,6 +100,7 @@ public sealed record JobClaimIntent : LedgerEvent
 /// <summary>The node won the claim and owns the run.</summary>
 public sealed record JobClaimed : LedgerEvent
 {
+    // @remove-when tutti-peers drops senders that omit RetryTimestamp on JobClaimed.
     /// <summary>Zero on first claim, otherwise the requeue HLC. Absent on legacy senders.</summary>
     public long? RetryTimestamp { get; init; }
     public Guid Node { get; init; }
@@ -149,6 +150,7 @@ public sealed record JobCompleted : LedgerEvent
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<ArtifactInfo>? Artifacts { get; init; }
 
+    // @remove-when tutti-peers drops nodes that omit Cause on failed JobCompleted events.
     /// <summary>Why the run failed, from <see cref="FailureCauses"/> (L2-269); null for a success or from an older peer.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Cause { get; init; }

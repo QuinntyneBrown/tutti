@@ -24,6 +24,7 @@ public sealed record WorkflowCard(int Id, int X, int Y, string Title, string Pro
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] JobCheck[]? Checks = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? TimeLimitSeconds = null)
 {
+    // @remove-when exported workflow JSON files without card.kind are no longer supported.
     // Only structural cards need a discriminator. Normalize old files on read.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Kind { get; init; } = Kind is "pause" or "workflow" ? Kind : null;

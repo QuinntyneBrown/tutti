@@ -8,6 +8,7 @@ namespace Tutti.Node.Workflows;
 /// agent running. <see cref="JobsPerIntervention"/> is null when nobody intervened. <see cref="Estimated"/>: the run
 /// started before interventions were recorded, so its count is only what the ledger still shows.
 /// </summary>
+// @remove-when pre-intervention historical workflow runs (scored = 0) are retired.
 public sealed record RunScore(Guid RunId, string Title, DateTimeOffset StartedAt, bool Finished, int JobsCompleted, long ElapsedMs, long AgentMs,
     long WaitingMs, int Interventions, double? JobsPerIntervention, int DrawnPauses, IReadOnlyDictionary<string, int> Causes, bool Estimated)
 {

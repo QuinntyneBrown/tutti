@@ -47,6 +47,17 @@ factory's state in a replicated job ledger.
 
 ## Getting started
 
+### Supported versions
+
+See [`.agents/support-policy.yaml`](.agents/support-policy.yaml) (draft pending owner approval) for the full support policy and reasons:
+
+- **Node.js:** 22 LTS (proposed bump from `package.json` `>=20`; Node.js 20 reached EOL in April 2026)
+- **.NET:** 10.0 (`backend/global.json`)
+- **Browsers:** last 2 evergreen versions of Chrome, Edge, Safari, and Firefox
+- **Operating systems:** Windows 11, macOS 14 (Sonoma) or newer, Ubuntu 22.04 LTS (systemd user services)
+- **Agent CLIs:** current `claude`, `codex`, `agy`, and `copilot` releases
+- **Tutti peers:** current minor and previous 1 minor release
+
 ### Prerequisites
 
 - [Node.js](https://nodejs.org/) 20 or later

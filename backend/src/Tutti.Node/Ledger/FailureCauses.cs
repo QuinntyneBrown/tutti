@@ -8,6 +8,7 @@ namespace Tutti.Node.Ledger;
 /// Why a job or an attempt ended without success (L2-269): one name from a fixed list, written with the event that ended
 /// it. Jobs that ended before causes were recorded, or on an older peer, get one from the summaries Tutti itself writes.
 /// </summary>
+// @remove-when tutti-peers drops nodes that omit Cause on terminal events and historical jobs without Cause are retired.
 public static class FailureCauses
 {
     public const string AgentError = "agent-error";

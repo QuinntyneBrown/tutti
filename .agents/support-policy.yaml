@@ -1,0 +1,48 @@
+# Repository support policy for Tutti (L2-344).
+# Used by docs/workflows/code-cleanup.workflow.json (L2-342).
+# Status: DRAFT — pending owner approval (especially Node.js 22 vs 20).
+
+version: 1
+
+# Days without modification before a file is flagged for human review as a question.
+# Age alone never qualifies a file for removal.
+staleness_days: 365
+
+# Oldest supported versions of each platform, runtime, agent CLI, and peer target.
+platforms:
+  - name: node
+    minimum: "22"
+    reason: "Proposed bump from package.json (>=20): Node.js 20 reached end of life in April 2026; 22 is the active LTS baseline for Angular 22 tooling and scripts."
+  - name: dotnet
+    minimum: "10.0"
+    reason: "backend/global.json targets .NET SDK 10.0.405 (rollForward: latestFeature)."
+  - name: browsers
+    minimum: "last 2 evergreen versions (Chrome, Edge, Safari, Firefox)"
+    reason: "Matches Angular 22, CSS custom property tokens, and Playwright Chromium automation."
+  - name: windows
+    minimum: "11"
+    reason: "Supported desktop baseline for installer/windows/install.ps1, PowerShell, and scheduled tasks."
+  - name: macos
+    minimum: "14"
+    reason: "macOS Sonoma or newer for installer/macos/install.sh, LaunchAgents, Keychain, and local HTTPS gateway."
+  - name: linux
+    minimum: "Ubuntu 22.04 LTS (systemd user services)"
+    reason: "Supported Linux baseline for installer/linux/install.sh user units."
+  - name: agents
+    minimum: "current claude, codex, agy, copilot CLI releases"
+    reason: "Built-in profiles launch with unrestricted permission flags (--dangerously-skip-permissions / --yolo) per AGENTS.md."
+  - name: tutti-peers
+    minimum: "current minor and previous 1 minor release"
+    reason: "Allows rolling upgrades across computers in one local factory without dropping in-flight jobs or artifacts."
+
+# Paths that must never be modified or proposed for removal automatically.
+protected_paths:
+  - "docs/specs/"
+  - "docs/issues/"
+  - "docs/adr/"
+  - "backend/src/Tutti.Node/Storage/NodeDatabase.cs"
+  - ".agents/support-policy.yaml"
+
+# Inline code markers recognized by the cleanup audit:
+#   @stable <reason>          — always keep untouched
+#   @remove-when <condition>  — keep until <condition> is satisfied by this policy

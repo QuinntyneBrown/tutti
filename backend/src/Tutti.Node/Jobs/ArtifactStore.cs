@@ -67,6 +67,7 @@ internal sealed class ArtifactStore(NodeDatabase database)
             var info = file.Info;
             ArtifactLibrary.Write(connection, tx, new LibraryFile(info.Id, info.Id, node, info.Name, "", "application/octet-stream",
                 info.Size, info.Sha256, now, now, JobId: jobId, WorkflowId: workflow, LocalOnly: job.Draft.LocalOnly));
+            // @remove-when tutti-peers drops nodes that pull artifacts through the original SQLite block protocol.
             // Older peers pull small files through the original SQLite block protocol.
             if (info.Size > ArtifactCollector.MaxFile) continue;
             using var cmd = connection.CreateCommand();

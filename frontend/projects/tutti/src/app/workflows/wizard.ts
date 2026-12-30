@@ -21,6 +21,7 @@ export function wizardQuestions(
   };
   add(shared, scopeLabel);
   for (const card of cards) if (card.parameters) add(card.parameters, stepName(card), card.id);
+  // @remove-when saved templates without wizard.order values are no longer supported.
   // Stable sorting keeps definition order for legacy, newly added or tied inputs.
   return questions.sort(
     (a, b) =>

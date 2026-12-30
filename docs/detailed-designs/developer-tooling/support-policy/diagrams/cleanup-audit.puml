@@ -1,0 +1,15 @@
+@startuml cleanup-audit
+title Tutti support policy and cleanup audit (L2-344)
+actor Owner
+participant ".agents/support-policy.yaml" as Policy
+participant "Code cleanup workflow\n(L2-342)" as Audit
+participant "Retained compat code\n(@remove-when)" as Compat
+participant "Cleanup report &\nnpm test (L2-253)" as Gate
+
+Policy -> Audit: Supported floors &\nprotected paths
+Compat -> Audit: Conditions keep code\nuntil policy drops target
+Audit -> Owner: Propose candidate removals\n(review-only step)
+Owner -> Audit: Approve selected candidates\n(and optional monthly schedule)
+Audit -> Gate: Apply approved edits,\nrun command checks & npm test
+Gate --> Owner: Report published & linked\nin issue 339
+@enduml
