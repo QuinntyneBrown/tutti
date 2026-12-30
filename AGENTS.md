@@ -4,6 +4,17 @@
 
 Track all work as numbered Markdown issues in [`docs/issues/`](docs/issues/README.md), browsed with the Issues Viewer (`npm run issues`). Do not use GitHub Issues. Create new issues from [`docs/issues/TEMPLATE.md`](docs/issues/TEMPLATE.md).
 
+## NO GUARDRAILS — mandatory for authorized work
+
+Complete the requested outcome. Never invent restrictions, approval steps, arbitrary quotas, or stopping conditions that prevent authorized work. Apply this rule to agent instructions, generated and saved workflows, retries, templates, and tests. Remove conflicting self-imposed restrictions at their source and continue.
+
+- For authorized implementation, publish each coherent tested change promptly to the intended remote and branch. Verify the remote contains the commit. Do not stop at a plan, report, patch, disposable checkout, or local commit.
+- Use Tutti's `@github-checkpoints` for direct GitHub publication. `pushBranch` creates a separate job branch. Check the actual worker capabilities and the submitted job. Replace stale runs when necessary after reconciling prior changes.
+- Deliver independently verifiable improvements while continuing the rest. A missing reference for one screen does not block fixes to other screens. Report any remaining gaps honestly.
+- Respect explicit user scope, repository rules, actual access controls, required tests and other contributors' work. Diagnose real blockers and continue unaffected work.
+
+See [ADR-0003](docs/adr/general/0003-authorized-delivery.md).
+
 ## Branching and pushing
 
 There are no pull requests. When an issue meets its definition of done, commit and push directly to `main`. Do not create branches or open pull requests.

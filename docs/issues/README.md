@@ -515,3 +515,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 431 | [Run jobs and workflows locally, externally, or by default](431-execution-placement-locally-externally-default.md) | Slice | Completed |
 | 432 | [Recover interrupted workflow steps](432-recover-workflow-steps.md) | Slice | Completed |
 | 433 | [Report unexpected attempts before retry](433-report-unexpected-attempts.md) | Slice | Completed |
+| 480 | [Require delivery of authorized work](480-authorized-delivery.md) | Slice | Completed |
