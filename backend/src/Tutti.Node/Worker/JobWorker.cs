@@ -715,7 +715,7 @@ public sealed class JobWorker(
             MarkPhase("inputs");
             if (given.Error is { } unavailable)
             {
-                Complete(job, nodeId, JobOutcome.Failed, unavailable, null, cause: FailureCauses.Inputs);
+                Fail(job, nodeId, FailureCauses.Inputs, unavailable);
                 return;
             }
             tools = given.Tools;
@@ -745,7 +745,7 @@ public sealed class JobWorker(
                 Complete(job, nodeId, JobOutcome.Failed, failure, null);
                 return;
             }
-            var artifactDir = ArtifactCollector.Prepare(workspace.Path!);
+            var artifactDir = ArtifactCollector.Prepare(workspace.Path!, fresh: job.LastAttempt?.Artifacts is { Count: > 0 });
             var environment = new Dictionary<string, string?>
             {
                 [JobOutputReader.EnvironmentVariable] = outputFile,
@@ -888,6 +888,12 @@ public sealed class JobWorker(
                 lock (_gate) _messageTokens.Remove(job.JobId);
                 await ended.CancelAsync();
                 await watch;
+                if (tools is not null)
+                {
+                    await tools.DisposeAsync();
+                    tools = null;
+                    inputs.Release(workspace.Path!);
+                }
             }
             Remember(record with { Totals = events?.Totals ?? record.Totals, ProcessId = null, ProcessStartedAt = null });
             activity = activity with { Run = activity.Run is { } last ? last with { Doing = null } : null };
@@ -1143,6 +1149,7 @@ public sealed class JobWorker(
         PublishedCommit = published?.Head ?? job.LastAttempt?.PublishedCommit,
         OutputRefused = job.LastAttempt?.OutputRefused == true || cause == FailureCauses.OutputRejected,
         Artifacts = artifacts is { Count: > 0 } ? artifacts : job.LastAttempt?.Artifacts,
+        ArtifactNode = artifacts is { Count: > 0 } ? job.Node : job.LastAttempt?.ArtifactNode,
     };
 
     /// <summary>
@@ -1175,7 +1182,7 @@ public sealed class JobWorker(
                     File.Move(file.Staged!, dest, overwrite: true);
                     moved.Add(dest);
                 }
-                var attemptWithFiles = Attempt(job, cause, redactor.RedactOrNull(summary), exitCode, published, savedArtifacts) with { OutputErrors = outputErrors };
+                var attemptWithFiles = Attempt(job, cause, redactor.RedactOrNull(summary), exitCode, published, savedArtifacts) with { OutputErrors = outputErrors, ArtifactNode = nodeId };
                 ledger.RecordBatch(
                     [new JobRequeued { JobId = job.JobId, Node = nodeId, Reason = cause, ConsumesAttempt = true, NotBefore = next, Attempt = attemptWithFiles, Run = ActivityFor(job.JobId)?.Run }],
                     (db, tx) => ArtifactStore.Save(library, db, tx, job, nodeId, files));
@@ -1299,6 +1306,8 @@ public sealed class JobWorker(
         else if (job.LastAttempt is { } last)
         {
             text.AppendLine($"This is attempt {job.AttemptCount + 1} of {job.Draft.MaxAttempts}. The previous run ended without a result ({last.Cause}).");
+            if (AttemptPolicy.ConnectorFailure(last.Summary))
+                text.AppendLine("Verify connector access with a small authorized read before bulk work. Reuse valid prior-attempt files and publish all required outputs. Never report partial output as complete.");
             if (last.Cause == FailureCauses.OutputRejected)
             {
                 text.AppendLine($"Its final answer was refused: {last.Summary}");

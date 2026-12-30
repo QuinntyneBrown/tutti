@@ -7,6 +7,12 @@ namespace Tutti.Node.Worker;
 /// </summary>
 public static class AttemptPolicy
 {
+    internal static bool ConnectorFailure(string? text) => text is not null &&
+        new[] { "tools/call", "MCP", "connector", "tool server", "HTTP ", "HTTP/", "Magic Patterns", "BLK-MP-" }
+            .Any(marker => text.Contains(marker, StringComparison.OrdinalIgnoreCase)) &&
+        new[] { "403", "Forbidden", "429", "rate limit", "timed out", "unavailable", "connection reset", "502", "503", "504" }
+            .Any(marker => text.Contains(marker, StringComparison.OrdinalIgnoreCase));
+
     /// <summary>The wait after the first, second and every later failed attempt.</summary>
     public static readonly IReadOnlyList<TimeSpan> Waits = [TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(2), TimeSpan.FromMinutes(10)];
 
@@ -41,6 +47,8 @@ public static class AttemptPolicy
         var again = cause switch
         {
             FailureCauses.AgentError or FailureCauses.Checkout or FailureCauses.Interrupted or FailureCauses.Stalled or FailureCauses.Check => true,
+            FailureCauses.ReportedBlocker or FailureCauses.Inputs =>
+                job.Draft.DedupKey == $"workflow:{job.JobId:N}" && ConnectorFailure(diagnostic),
             FailureCauses.OutputRejected => job.LastAttempt?.OutputRefused != true,
             _ => false,
         };

@@ -213,11 +213,12 @@ internal sealed class JobInputs(LedgerStore ledger, ArtifactTransfers transfers,
     private (JobState Source, IReadOnlyList<ArtifactInfo> Files)? PriorCheckpoint(JobState job)
     {
         if (job.LastAttempt?.Artifacts is { Count: > 0 } selfFiles)
-            return (job, selfFiles);
+            return (job with { Node = job.LastAttempt.ArtifactNode ?? job.PreviousRun?.Node ?? job.Node }, selfFiles);
         if (job.RetryOf is { } previousId && ledger.GetJob(previousId) is { } previous && previous.Draft.LocalOnly == job.Draft.LocalOnly)
         {
-            var prevFiles = previous.Result?.Artifacts is { Count: > 0 } r ? r : previous.LastAttempt?.Artifacts;
-            if (prevFiles is { Count: > 0 }) return (previous, prevFiles);
+            if (previous.Result?.Artifacts is { Count: > 0 } published) return (previous, published);
+            if (previous.LastAttempt?.Artifacts is { Count: > 0 } saved)
+                return (previous with { Node = previous.LastAttempt.ArtifactNode ?? previous.PreviousRun?.Node ?? previous.Node }, saved);
         }
         return null;
     }

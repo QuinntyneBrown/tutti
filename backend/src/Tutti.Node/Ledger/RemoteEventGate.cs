@@ -41,6 +41,8 @@ public sealed class RemoteEventGate(LedgerStore store, MeshMetrics metrics, ILog
             return "message: invalid";
         if (e is JobMessageHandled handled && (handled.MessageId == Guid.Empty || handled.Status is not (JobMessage.Delivered or JobMessage.TooLate)))
             return "message: invalid handled status";
+        if (e is JobRequeued { Attempt.Artifacts: { } checkpoint } &&
+            !ArtifactInfo.IsValidIndex(checkpoint, configuration)) return "checkpoint: invalid index";
         if (e is JobCompleted { Artifacts: { } files } && !ArtifactInfo.IsValidIndex(files, configuration)) return "artifacts: invalid index";
         if (e is JobHeartbeat { Run.IsValid: false } or JobCompleted { Run.IsValid: false } or JobRequeued { Run.IsValid: false }
             or JobSnapshot { State.Run.IsValid: false }) return "run: invalid";
@@ -53,6 +55,8 @@ public sealed class RemoteEventGate(LedgerStore store, MeshMetrics metrics, ILog
             if (snapshot.State.Draft.InputsFrom?.Contains(e.JobId) == true) return "state: self reference";
             if (snapshot.State.Draft.DependsOn?.Any(store.IsLocalOnly) == true) return "state: local dependency";
             if (CheckClient(snapshot.State.Client) is { } client) return $"state: {client}";
+            if (snapshot.State.LastAttempt?.Artifacts is { } saved && !ArtifactInfo.IsValidIndex(saved, configuration))
+                return "state: invalid checkpoint index";
             if (snapshot.State.Result?.Artifacts is { } index && !ArtifactInfo.IsValidIndex(index, configuration)) return "state: invalid artifact index";
             if (snapshot.State.WorkflowResults is { } wr && CheckWorkflowResults(wr, requireAny: false) is { } wrProblem) return $"state: {wrProblem}";
             if (snapshot.Covers is null || snapshot.Covers.Count > MaxCoveredRanges) return $"covers: at most {MaxCoveredRanges} ranges";

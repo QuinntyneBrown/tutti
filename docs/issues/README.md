@@ -513,3 +513,5 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 429 | [Auto-commit and push filed issues to origin/main](429-auto-commit-and-push-issues.md) | Slice | Completed |
 | 430 | [Keep Report Cards available across saved workflow upgrades](430-report-card-upgrade-compatibility.md) | Slice | Completed |
 | 431 | [Run jobs and workflows locally, externally, or by default](431-execution-placement-locally-externally-default.md) | Slice | Completed |
+| 432 | [Recover interrupted workflow steps](432-recover-workflow-steps.md) | Slice | Completed |
+| 433 | [Report unexpected attempts before retry](433-report-unexpected-attempts.md) | Slice | Completed |

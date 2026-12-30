@@ -89,9 +89,13 @@ internal sealed partial class ArtifactTransfers(ArtifactLibrary library, MeshSes
             {
                 if (offset >= ArtifactCollector.MaxFile || offset % Block != 0) return;
                 var job = ledger.GetJob(jobId);
-                var info = job?.Node == mesh.NodeId && !job.Draft.LocalOnly
-                    ? job.Result?.Artifacts?.FirstOrDefault(f => f.Id == fileId) ?? job.LastAttempt?.Artifacts?.FirstOrDefault(f => f.Id == fileId)
-                    : null;
+                ArtifactInfo? info = null;
+                if (job is not null && !job.Draft.LocalOnly)
+                {
+                    if (job.Node == mesh.NodeId) info = job.Result?.Artifacts?.FirstOrDefault(f => f.Id == fileId);
+                    if ((job.LastAttempt?.ArtifactNode ?? job.PreviousRun?.Node ?? job.Node) == mesh.NodeId)
+                        info ??= job.LastAttempt?.Artifacts?.FirstOrDefault(f => f.Id == fileId);
+                }
                 bytes = info is not null && offset <= info.Size ? files.Read(jobId, fileId, offset, Block) : null;
             }
             var reply = new byte[Header + (bytes?.Length ?? 0)];

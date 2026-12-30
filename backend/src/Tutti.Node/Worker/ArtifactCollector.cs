@@ -12,10 +12,10 @@ internal static class ArtifactCollector
     public const int MaxFile = 16 * 1024 * 1024;
 
 
-    public static string Prepare(string workspace)
+    public static string Prepare(string workspace, bool fresh = false)
     {
         // What an earlier attempt published in this checkout still counts (L2-274). Collect checks every file again.
-        if (new DirectoryInfo(workspace).EnumerateDirectories(".tutti-artifacts-*")
+        if (!fresh && new DirectoryInfo(workspace).EnumerateDirectories(".tutti-artifacts-*")
             .Where(d => (d.Attributes & FileAttributes.ReparsePoint) == 0).MaxBy(d => d.CreationTimeUtc) is { } earlier) return earlier.FullName;
         var path = Path.Combine(workspace, $".tutti-artifacts-{Guid.NewGuid():N}");
         return Directory.CreateDirectory(path).FullName;

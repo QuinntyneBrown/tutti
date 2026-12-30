@@ -724,6 +724,8 @@ public sealed class LocalLedger(LedgerStore store, LedgerClock clock, CurrentNod
 
     /// <summary>Raised after one of this node's factory events is committed, so it can be multicast (L2-018: written before sent).</summary>
     public event Action<LedgerEvent>? Recorded;
+    // Private attempts must reach local reporting without entering replication or telemetry.
+    internal event Action<JobRequeued>? AttemptRecorded;
 
     public Guid NodeId => current.Identity?.NodeId ?? throw new InvalidOperationException("Storage is unavailable.");
 
@@ -743,7 +745,10 @@ public sealed class LocalLedger(LedgerStore store, LedgerClock clock, CurrentNod
         var recorded = store.AppendBatch(origin, seq => events.Select((e, i) =>
             e with { Origin = origin, Sequence = seq < 0 ? seq - i : seq + i, Timestamp = clock.Now() }).ToArray(), save, events);
         foreach (var e in recorded)
+        {
             if (e.Sequence > 0) Recorded?.Invoke(e);
+            if (e is JobRequeued { ConsumesAttempt: true } retry) AttemptRecorded?.Invoke(retry);
+        }
         return recorded;
     }
 

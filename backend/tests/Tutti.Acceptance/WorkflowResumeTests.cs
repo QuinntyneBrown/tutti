@@ -152,7 +152,7 @@ public sealed class WorkflowResumeTests
         var pause = new JsonObject { ["id"] = 3, ["title"] = "Look", ["kind"] = "pause", ["prompt"] = "Look at it.", ["x"] = 60, ["y"] = 44, ["after"] = new JsonArray(2) };
         var run = await node.RunAsync(Card(1), nested, pause, Card(4, 3));
         await node.UntilAsync(run, "Failed");
-        await node.EventuallyAsync(async () => (await node.RunDetailAsync(run))["pauses"]![0]!["status"]!.GetValue<string>() == "Cancelled");
+        await node.EventuallyAsync(async () => (await node.RunDetailAsync(run))["pauses"]![0]!["status"]!.GetValue<string>() == "Blocked");
         var inner = (await node.RunDetailAsync(run))["subRuns"]![0]!["runId"]!.GetValue<Guid>();
         Assert.Equal("Job 11", (await PlanAsync(node, run))["steps"]!.AsArray().Single()!["title"]!.GetValue<string>());
         Assert.Equal(2, (await PlanAsync(node, run))["blocked"]!.AsArray().Count);

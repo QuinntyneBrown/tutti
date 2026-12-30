@@ -83,7 +83,11 @@ public sealed class InputFileTests
         await node.UntilAsync(run, "Succeeded");
         var final = Of(seen, 9);
         var listing = await node.Client.GetFromJsonAsync<JsonObject>("/api/artifacts?q=" + run);
-        Assert.Equal(9, listing!["total"]!.GetValue<int>());
+        // The workflow report card is published asynchronously alongside the nine job outputs.
+        var outputs = listing!["items"]!.AsArray().Select(i => i!["file"]!).Where(f => f["jobId"] is not null).ToList();
+        Assert.Equal(9, outputs.Select(f => f["jobId"]!.GetValue<Guid>()).Distinct().Count());
+        Assert.Equal(9, outputs.Count);
+        Assert.All(outputs, f => Assert.Equal("report.json", f["name"]!.GetValue<string>()));
         Assert.Equal(8, final.Files.Count);
         Assert.Equal(8, final.Prompt.Split("/content?version=").Length - 1);
         var last = final.Files.Values.Select(json => JsonNode.Parse(json)!["last"]!.GetValue<string>()).ToList();

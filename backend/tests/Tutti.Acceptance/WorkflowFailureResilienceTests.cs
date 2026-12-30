@@ -81,7 +81,7 @@ public sealed class WorkflowFailureResilienceTests
                 step1Attempts++;
                 var artDir = Env(spec, "TUTTI_ARTIFACTS_DIR")!;
                 var inDir = Env(spec, "TUTTI_INPUT_DIR");
-                if (step1Attempts == 1)
+                if (step1Attempts <= 3)
                 {
                     File.WriteAllText(Path.Combine(artDir, "matrix.json"), "{\"screens\":40}");
                     File.WriteAllText(Path.Combine(artDir, "references.zip"), "zip-bytes");
@@ -116,7 +116,7 @@ public sealed class WorkflowFailureResilienceTests
         start.EnsureSuccessStatusCode();
         (await client.PutAsJsonAsync("/api/node/settings", new { accepting = true })).EnsureSuccessStatusCode();
 
-        await TestNode.Eventually(() => ledger.GetJob(JobId((client.GetFromJsonAsync<JsonObject>($"/api/workflows/{runId}").Result!), 1))?.Status == JobStatus.Failed, clock);
+        await TestNode.Eventually(() => ledger.GetJob(JobId((client.GetFromJsonAsync<JsonObject>($"/api/workflows/{runId}").Result!), 1))?.Status == JobStatus.Failed, clock, step: TimeSpan.FromSeconds(2));
         var failedRun = (await client.GetFromJsonAsync<JsonObject>($"/api/workflows/{runId}"))!;
         Assert.Equal("Failed", StatusOf(failedRun, 1));
         for (var i = 2; i <= 5; i++)
@@ -146,7 +146,7 @@ public sealed class WorkflowFailureResilienceTests
         }, clock);
 
         Assert.True(sawCheckpoint, "Resumed Step 1 must receive durable prior checkpoint files in TUTTI_INPUT_DIR.");
-        Assert.Equal(2, step1Attempts);
+        Assert.Equal(4, step1Attempts);
         for (var i = 2; i <= 5; i++)
             Assert.Equal(1, stepRuns.GetValueOrDefault(i));
     }

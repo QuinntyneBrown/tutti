@@ -67,7 +67,7 @@ public sealed partial class IssueStore(
         _loop = Task.Run(() => RunPublisherAsync(_stop.Token), CancellationToken.None);
         _outboxLoop = Task.Run(() => RunOutboxAsync(_stop.Token), CancellationToken.None);
         ledger.JobChanged += OnJobChanged;
-        localLedger.Recorded += OnLocalEvent;
+        localLedger.AttemptRecorded += OnLocalEvent;
         _outboxWake.Release();
         return Task.CompletedTask;
     }
@@ -75,7 +75,7 @@ public sealed partial class IssueStore(
     public async Task StopAsync(CancellationToken token)
     {
         ledger.JobChanged -= OnJobChanged;
-        localLedger.Recorded -= OnLocalEvent;
+        localLedger.AttemptRecorded -= OnLocalEvent;
         _queue.Writer.TryComplete();
         if (_stop is { } stop) await stop.CancelAsync();
         if (_loop is { } loop)

@@ -252,6 +252,8 @@ public sealed record FailedAttempt(string Cause, string? Summary = null, int? Ex
     /// <summary>Durable checkpoint artifacts saved by the failed attempt for reuse on retry or resume.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<Jobs.ArtifactInfo>? Artifacts { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Guid? ArtifactNode { get; init; }
 }
 
 /// <summary>
@@ -314,9 +316,9 @@ public static class LedgerJson
         var resolver = options.TypeInfoResolver ?? new DefaultJsonTypeInfoResolver();
         options.TypeInfoResolver = resolver.WithAddedModifier(type =>
         {
-            if (type.Type != typeof(JobCompleted) && type.Type != typeof(JobResult)) return;
+            if (type.Type != typeof(JobCompleted) && type.Type != typeof(JobResult) && type.Type != typeof(FailedAttempt)) return;
             foreach (var property in type.Properties)
-                if (property.Name is "artifacts" or "outputFromSummary")
+                if (property.Name is "artifacts" or "outputFromSummary" or "artifactNode")
                     property.ShouldSerialize = static (_, _) => false;
         });
     }

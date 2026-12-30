@@ -13,6 +13,40 @@ namespace Tutti.Acceptance;
 
 public sealed class AutomaticRetryTests
 {
+    // L2-347 and L2-348
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Connector_retry_restores_verified_inputs_without_republishing_partial_files(bool localOnly)
+    {
+        await using var node = await StartAsync();
+        var calls = 0;
+        string? restored = null;
+        node.Agent.Script = (request, token) =>
+        {
+            if (++calls == 1)
+            {
+                File.WriteAllText(Path.Combine(request.Environment!["TUTTI_ARTIFACTS_DIR"]!, "screen.txt"), "verified");
+                return Answers("TUTTI_FAILED\nMagic Patterns MCP tools/call: 403 Forbidden")(request, token);
+            }
+            if (calls == 2 && request.Environment!.TryGetValue("TUTTI_INPUT_DIR", out var dir))
+                restored = File.ReadAllText(Path.Combine(dir!, "prior-attempt", "screen.txt"));
+            return Answers("TUTTI_OK\ndone")(request, token);
+        };
+        var definition = Definition(Card(1), Card(2, 1));
+        definition["localOnly"] = localOnly;
+        var run = await node.RunDefinitionAsync(definition);
+        var waiting = await Waiting(node, run, 1);
+        Assert.Equal(JobStatus.Blocked, (await node.JobAsync(run, 2)).Status);
+        await node.UntilAsync(run, "Succeeded", TimeSpan.FromSeconds(2));
+        Assert.Equal("verified", restored);
+        Assert.Equal(3, calls);
+        var job = await node.JobAsync(run, 1);
+        Assert.Equal(waiting.JobId, job.JobId);
+        Assert.Null(job.Result!.Artifacts);
+        Assert.Single(node.Node.Services.GetRequiredService<Tutti.Node.Observability.IssueStore>().List());
+    }
+
     // L2-270 AC9. A peer can receive a claim before the requeue it must respect.
     [Fact]
     public void Replaying_a_premature_claim_preserves_the_retry_deadline()
