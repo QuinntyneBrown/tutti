@@ -292,7 +292,27 @@ public class CheckoutFailureCauseTests
         Assert.Empty(agent.Runs);
     }
 
-    // L2-029 AC8: invocation-scoped -c core.longpaths=true only on Windows clone/checkout, never changing global config.
+    // L2-029 AC8: the agent must be able to stage files after checkout.
+    [Theory]
+    [InlineData("main")]
+    [InlineData("0123456789012345678901234567890123456789")]
+    public async Task Windows_workspace_enables_long_paths_for_the_agent(string gitRef)
+    {
+        await using var node = new TestNode();
+        var runner = node.Services.GetRequiredService<FakeProcessRunner>();
+        var workspaces = node.Services.GetRequiredService<JobWorkspaces>().ForPublication(true);
+        runner.Script = (spec, _) => Task.FromResult(spec.Arguments.Contains("--local")
+            ? FakeProcessRunner.Exit(1, "private diagnostic")
+            : FakeProcessRunner.Exit(0));
+
+        var failed = await workspaces.PrepareAsync(Job(new JobRepository("https://github.com/acme/repo.git", gitRef)), default);
+        Assert.False(failed.Succeeded);
+        Assert.Contains("git config failed", failed.Error);
+        Assert.DoesNotContain("private diagnostic", failed.Error);
+        Assert.Equal("config --local core.longpaths true", string.Join(' ', runner.Runs.Last().Arguments));
+    }
+
+    // L2-029 AC8: invocation-scoped override during initial checkout.
     [Fact]
     public async Task Windows_longpaths_override_is_invocation_scoped_for_clone_and_checkout()
     {

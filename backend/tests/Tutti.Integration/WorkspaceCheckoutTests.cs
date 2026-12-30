@@ -323,6 +323,13 @@ public class WorkspaceCheckoutTests
         Assert.Equal(head, (await GitFixture.Git(commit.Path, "rev-parse", "HEAD")).Trim());
         Assert.Equal("long-path-content", File.ReadAllText(@"\\?\" + Path.Combine(branch.Path!, deepRelative)));
         Assert.Equal("long-path-content", File.ReadAllText(@"\\?\" + Path.Combine(commit.Path!, deepRelative)));
+        foreach (var workspace in new[] { branch.Path!, commit.Path! })
+        {
+            Assert.Equal("true", (await GitFixture.Git(workspace, "config", "--local", "--get", "core.longpaths")).Trim());
+            File.AppendAllText(Path.Combine(workspace, deepRelative), "changed");
+            await GitFixture.Git(workspace, "add", "-A");
+            Assert.Contains(Path.GetFileName(deepRelative), await GitFixture.Git(workspace, "diff", "--cached", "--name-only"));
+        }
         Assert.Equal(before, await ReadGlobalLongPathsAsync());
     }
 

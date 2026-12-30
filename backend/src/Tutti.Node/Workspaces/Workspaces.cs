@@ -171,10 +171,12 @@ public sealed partial class JobWorkspaces(
             ]
             : [WithLongPathsIfWindows(["clone", "--depth", "1", "--no-tags", .. repo.Ref is { } branch ? new[] { "--branch", branch } : [], "--", repo.Url, path])];
 
+        // The agent runs plain Git commands after the invocation-scoped checkout override expires.
+        if (IsWindows) steps = [.. steps, ["config", "--local", "core.longpaths", "true"]];
         foreach (var args in steps)
         {
             var op = GitOperation(args);
-            var (error, exitCode) = await GitWithExitCodeAsync(args, steps.Length == 1 ? null : path, cancellationToken,
+            var (error, exitCode) = await GitWithExitCodeAsync(args, op == "clone" ? null : path, cancellationToken,
                 workspacePath: path,
                 safeFailure: Publication ? code => $"git {op} failed{(code is { } c ? $" (exit {c})" : "")}." : null);
             if (error is not null) return new PreparedWorkspace(path, CheckoutFailed + error) { ExitCode = exitCode };
