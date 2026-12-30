@@ -20,5 +20,5 @@ Find when the factory will run out of work and plan enough jobs to fill days of 
 - [x] [416 — Measure historical slot utilization](416-gantt-capacity.md)
 - [x] [417 — Estimate execution times](417-gantt-estimates.md)
 - [x] [418 — Forecast the job queue](418-gantt-queue.md)
-- [ ] [419 — Project scheduled and nested workflows](419-gantt-workflows.md)
+- [x] [419 — Project scheduled and nested workflows](419-gantt-workflows.md)
 - [ ] [420 — Find and fill idle capacity](420-gantt-gaps.md)

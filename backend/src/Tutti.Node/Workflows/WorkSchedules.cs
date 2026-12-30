@@ -78,14 +78,15 @@ public sealed class WorkSchedules(NodeDatabase database, CurrentFactory factory,
         return entries;
     }
 
-    public List<PendingWork> Due(DateTimeOffset now)
+    public List<PendingWork> Due(DateTimeOffset now, int limit = 32)
     {
         using var connection = database.Open();
         using var cmd = connection.CreateCommand();
         cmd.CommandText = """
             SELECT id,next_ticks,last_id,request FROM work_schedules
-            WHERE next_ticks <= $now ORDER BY next_ticks LIMIT 32
+            WHERE next_ticks <= $now ORDER BY next_ticks,id LIMIT $limit
             """;
+        cmd.Parameters.AddWithValue("$limit", limit);
         cmd.Parameters.AddWithValue("$now", now.UtcTicks);
         using var reader = cmd.ExecuteReader();
         var due = new List<PendingWork>();

@@ -101,7 +101,11 @@
             {{ evidence.confidence }} confidence</span
           >
         }
-        <a tutti-button [routerLink]="['/jobs', row.attempt.jobId]">Open job</a>
+        @if (row.attempt.scheduled) {
+          <a tutti-button routerLink="/workflows">Workflows</a>
+        } @else {
+          <a tutti-button [routerLink]="['/jobs', row.attempt.jobId]">Open job</a>
+        }
       </aside>
     }
     @if (forecast()) {
@@ -141,7 +145,12 @@
       }
       @for (item of history.blocked; track item.jobId) {
         <p>
-          <a [routerLink]="['/jobs', item.jobId]">{{ item.title }}</a> · {{ item.reason }}
+          @if (item.scheduled) {
+            {{ item.title }}
+          } @else {
+            <a [routerLink]="['/jobs', item.jobId]">{{ item.title }}</a>
+          }
+          · {{ item.reason }}
         </p>
       }
     } @else {

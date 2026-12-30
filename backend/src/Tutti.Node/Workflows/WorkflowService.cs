@@ -440,6 +440,29 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
             source: ReferenceEquals(definition, request.Definition) ? null : request.Definition, pending: pending, template: request.TemplateId);
     }
 
+    internal static WorkflowDefinition RepeatDefinition(WorkflowRun original)
+    {
+        var loop = original.Definition.Cards.Single(c => c.Loop is not null);
+        var selected = new HashSet<int> { loop.Id };
+        var plan = original.Definition.Plan();
+        // The plan visits each prerequisite before its consumers, so one pass finds the whole branch.
+        foreach (var (card, _) in plan)
+            if (loop.Loop!.Scope == "workflow" || (loop.Loop.Scope == "branch" && card.After.Any(selected.Contains)))
+                selected.Add(card.Id);
+
+        return original.Definition with
+        {
+            Cards = original.Definition.Cards.Where(c => selected.Contains(c.Id))
+                .Select(c => c with
+                {
+                    After = c.After.Where(selected.Contains).ToArray(),
+                    FilesFrom = c.FilesFrom?.Where(selected.Contains).ToArray(),
+                    // The step to send work back to is outside this branch, so declining stops it (L2-286).
+                    Decision = c.Decision is { BackTo: { } back } asks && !selected.Contains(back) ? asks with { BackTo = null, Rounds = null } : c.Decision,
+                }).ToArray(),
+        };
+    }
+
     private void Repeat(FactoryMembership member, WorkflowSchedule schedule, DateTimeOffset now)
     {
         var last = store.Get(schedule.LastRunId);
@@ -452,25 +475,8 @@ public sealed class WorkflowService(WorkflowStore store, WorkflowSchedules sched
         }
 
         var original = last.Id == schedule.Id ? last : store.Get(schedule.Id)!;
-        var loop = original.Definition.Cards.Single(c => c.Loop is not null);
-        var selected = new HashSet<int> { loop.Id };
+        var definition = RepeatDefinition(original);
         var plan = original.Definition.Plan();
-        // The plan visits each prerequisite before its consumers, so one pass finds the whole branch.
-        foreach (var (card, _) in plan)
-            if (loop.Loop!.Scope == "workflow" || (loop.Loop.Scope == "branch" && card.After.Any(selected.Contains)))
-                selected.Add(card.Id);
-
-        var definition = original.Definition with
-        {
-            Cards = original.Definition.Cards.Where(c => selected.Contains(c.Id))
-                .Select(c => c with
-                {
-                    After = c.After.Where(selected.Contains).ToArray(),
-                    FilesFrom = c.FilesFrom?.Where(selected.Contains).ToArray(),
-                    // The step to send work back to is outside this branch, so declining stops it (L2-286).
-                    Decision = c.Decision is { BackTo: { } back } asks && !selected.Contains(back) ? asks with { BackTo = null, Rounds = null } : c.Decision,
-                }).ToArray(),
-        };
         var id = Guid.NewGuid();
         Dispatch(member, id, definition, now, plan, next with { LastRunId = id }, original, template: original.TemplateId);
     }

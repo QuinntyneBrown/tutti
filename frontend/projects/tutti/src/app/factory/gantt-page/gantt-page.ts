@@ -21,6 +21,7 @@ interface Attempt {
   start: string;
   end?: string;
   status: string;
+  scheduled?: boolean;
   slot?: number;
   estimate?: { samples: number; confidence: string; source: string };
 }
@@ -38,7 +39,7 @@ interface HistoryResponse {
   incomplete: boolean;
   until?: string;
   computers?: { id: string; name: string; reason: string; slots: number; free: number }[];
-  blocked?: { jobId: string; title: string; reason: string }[];
+  blocked?: { jobId: string; title: string; reason: string; scheduled?: boolean }[];
   deferred?: number;
   attempts: Attempt[];
 }

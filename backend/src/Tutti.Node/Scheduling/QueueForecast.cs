@@ -7,14 +7,14 @@ using Tutti.Node.Storage;
 namespace Tutti.Node.Scheduling;
 
 public sealed record Projection(Guid JobId, string Title, Guid Node, string Computer, int Slot,
-    DateTimeOffset Start, DateTimeOffset End, string Status, DurationEstimate Estimate);
-public sealed record Blocker(Guid JobId, string Title, string Reason);
+    DateTimeOffset Start, DateTimeOffset End, string Status, DurationEstimate Estimate, bool Scheduled);
+public sealed record Blocker(Guid JobId, string Title, string Reason, bool Scheduled = false);
 public sealed record ForecastComputer(Guid Id, string Name, int Slots, int Free, string Reason);
 public sealed record Forecast(DateTimeOffset Now, DateTimeOffset Until, ForecastComputer[] Computers,
     List<Projection> Attempts, List<Blocker> Blocked, int Deferred, bool Incomplete);
 
 public sealed class QueueForecast(NodeDatabase database, LedgerStore ledger, FactoryDiagnostics diagnostics,
-    DurationEstimator durations, TimeProvider time)
+    WorkflowProjection workflows, DurationEstimator durations, TimeProvider time)
 {
     public Forecast Read(int minutes, CancellationToken token)
     {
@@ -34,6 +34,7 @@ public sealed class QueueForecast(NodeDatabase database, LedgerStore ledger, Fac
                 jobs.Add(JsonSerializer.Deserialize<JobState>(reader.GetString(0), LedgerJson.Options)!);
             }
         }
+        workflows.Prepare(now, now.AddMinutes(minutes), jobs);
         return Simulate(now, now.AddMinutes(minutes), diagnostics.Computers(), jobs, token);
     }
 
@@ -61,8 +62,8 @@ public sealed class QueueForecast(NodeDatabase database, LedgerStore ledger, Fac
             var overrun = estimate.RemainingSeconds <= 0;
             var end = at.AddSeconds(overrun ? Math.Max(60, estimate.Seconds / 4) : estimate.RemainingSeconds);
             lane.FreeAt = ends[job.JobId] = end;
-            plan.Attempts.Add(new(job.JobId, job.Draft.Title, lane.Worker.Id, lane.Worker.Name, lane.Number,
-                at, end, overrun ? "Over estimate" : running ? "Running" : "Estimated", estimate));
+            plan.Attempts.Add(new(job.JobId, workflows.Label(job), lane.Worker.Id, lane.Worker.Name, lane.Number,
+                at, end, overrun ? "Over estimate" : running ? "Running" : "Estimated", estimate, workflows.Synthetic(job.JobId)));
         }
 
         foreach (var c in workers.Where(c => c.Reason() is "ready" or "busy").OrderBy(c => c.Id))
@@ -84,27 +85,39 @@ public sealed class QueueForecast(NodeDatabase database, LedgerStore ledger, Fac
             plan.Blocked.Add(new(j.JobId, j.Draft.Title, "Running on an unavailable computer"));
 
         var pending = new List<(JobState Job, HashSet<Guid> Machines, Guid[] After)>();
-        foreach (var j in jobs.Where(j => j.Status != JobStatus.Running)
-                     .OrderByDescending(j => j.Draft.Priority).ThenBy(j => j.CreatedTimestamp).ThenBy(j => j.JobId))
+        void Include(IEnumerable<JobState> incoming)
         {
-            var machines = workers.Where(c => c.Reason(j.Draft) is "ready" or "busy").Select(c => c.Id).ToHashSet();
-            var after = j.Draft.DependsOn.Where(active.ContainsKey).ToArray();
-            string? reason = j.OnHold ? "Workflow on hold" :
-                j.Draft.DependsOnWorkflows is { Count: > 0 } && !j.WorkflowDependenciesMet ? "Waiting for workflow" :
-                j.Draft.DependencyTrigger == DependencyTrigger.Failure && after.Length > 0 ? "Requires upstream failure" :
-                j.Draft.DependsOn.Except(after).Any(id => !Satisfied(ledger.GetJob(id), j.Draft.DependencyTrigger)) ? "Unresolved prerequisite" :
-                machines.Count == 0 ? "No eligible worker · " + string.Join(", ", workers.Select(c => c.Reason(j.Draft)).Distinct()) : null;
-            if (reason != null) plan.Blocked.Add(new(j.JobId, j.Draft.Title, reason));
-            else pending.Add((j, machines, after));
-        }
+            foreach (var j in incoming.Where(j => j.Status != JobStatus.Running)
+                         .OrderByDescending(j => j.Draft.Priority).ThenBy(j => j.CreatedTimestamp).ThenBy(j => j.JobId))
+            {
+                var machines = workers.Where(c => c.Reason(j.Draft) is "ready" or "busy").Select(c => c.Id).ToHashSet();
+                var after = j.Draft.DependsOn.Where(active.ContainsKey).ToArray();
+                string? reason = j.OnHold ? "Workflow on hold" :
+                    j.Draft.DependsOnWorkflows is { Count: > 0 } && !j.WorkflowDependenciesMet ? "Waiting for workflow" :
+                    j.Draft.DependencyTrigger == DependencyTrigger.Failure && after.Length > 0 ? "Requires upstream failure" :
+                    j.Draft.DependsOn.Except(after).Any(id => !Satisfied(ledger.GetJob(id), j.Draft.DependencyTrigger)) ? "Unresolved prerequisite" :
+                    machines.Count == 0 ? "No eligible worker · " + string.Join(", ", workers.Select(c => c.Reason(j.Draft)).Distinct()) : null;
+                if (reason != null) plan.Blocked.Add(new(j.JobId, workflows.Label(j), reason, workflows.Synthetic(j.JobId)));
+                else pending.Add((j, machines, after));
+            }
 
+        }
+        Include(jobs);
         // Advance only at a release or a not-before time. An assignment never reserves
         // an idle slot for a future high-priority job when other work can start now.
         var cursor = now;
-        while (pending.Count > 0 && cursor < until)
+        while ((pending.Count > 0 || workflows.Next != null) && cursor < until)
         {
             token.ThrowIfCancellationRequested();
-            var next = until;
+            if (workflows.Next <= cursor)
+            {
+                var released = workflows.Release(cursor, until, ends);
+                foreach (var job in released) active.Add(job.JobId, job);
+                Include(released);
+                if (released.Count > 0)
+                    pending = pending.OrderByDescending(p => p.Job.Draft.Priority).ThenBy(p => p.Job.CreatedTimestamp).ThenBy(p => p.Job.JobId).ToList();
+            }
+            var next = workflows.Next ?? until;
             foreach (var lane in lanes)
             {
                 if (lane.FreeAt <= cursor)
@@ -128,8 +141,8 @@ public sealed class QueueForecast(NodeDatabase database, LedgerStore ledger, Fac
             cursor = next;
         }
         foreach (var item in pending.Where(item => item.After.Any(id => plan.Blocked.Any(b => b.JobId == id))))
-            plan.Blocked.Add(new(item.Job.JobId, item.Job.Draft.Title, "Blocked prerequisite"));
-        return plan with { Deferred = jobs.Count - plan.Attempts.Count - plan.Blocked.Count, Incomplete = partial };
+            plan.Blocked.Add(new(item.Job.JobId, workflows.Label(item.Job), "Blocked prerequisite", workflows.Synthetic(item.Job.JobId)));
+        return plan with { Deferred = active.Count - plan.Attempts.Count - plan.Blocked.Count, Incomplete = partial || workflows.Partial };
     }
 
     private static bool Satisfied(JobState? job, DependencyTrigger? trigger) => job?.Status switch
