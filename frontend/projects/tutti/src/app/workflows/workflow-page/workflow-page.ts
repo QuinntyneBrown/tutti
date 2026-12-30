@@ -21,6 +21,7 @@ import { firstValueFrom } from 'rxjs';
 import {
   Button,
   Checkbox,
+  InlineMessage,
   Switch,
   FormField,
   Icon,
@@ -33,6 +34,8 @@ import {
   RepositoryPicker,
   Textarea,
 } from '@tutti/components';
+import { NodeInfoStore } from '../../core/node-info';
+import { PeersStore, peerAgentSignIns } from '../../core/peers-store';
 import { schedulesUrl, scheduleFailure } from '../../scheduling/schedule';
 import { ScheduleFields } from '../../scheduling/schedule-fields/schedule-fields';
 import { FactoryStore } from '../../core/factory-store';
@@ -134,6 +137,7 @@ type Submission = {
     CancelJobDialog,
     Button,
     Checkbox,
+    InlineMessage,
     Switch,
     FormField,
     Icon,
@@ -191,7 +195,11 @@ export class WorkflowPage {
   private focusedNestedKey?: { name: string; cardId?: number };
 
   protected readonly factory = inject(FactoryStore);
+  protected readonly nodeInfo = inject(NodeInfoStore);
+  protected readonly peersStore = inject(PeersStore);
   protected readonly files = inject(WorkflowFiles);
+  protected readonly signInWarning = signal<string[]>([]);
+  private pendingSignInLaunch?: { launch?: ParameterLaunch; mode: 'form' | 'wizard' };
   protected readonly metadata = inject(JobMetadataGenerator);
   protected readonly imported: boolean;
   protected readonly manualTitle = computed(() => this.imported || this.metadata.manualTitle());
@@ -1144,10 +1152,56 @@ export class WorkflowPage {
     return { definition, source: generated?.source ?? '' };
   }
 
+  /** Checks eligible computers for expired or soon-expiring (< 24 h) agent sign-ins (L2-337 AC2). */
+  private expiringSignIns(): string[] {
+    const required = this.requiredAgent();
+    const soon = Date.now() + 24 * 60 * 60 * 1000;
+    const warnings: string[] = [];
+    const local = this.nodeInfo.node();
+    const localName = local?.name || 'This computer';
+    for (const agent of local?.agents ?? []) {
+      if (required && agent.name !== required) continue;
+      if (agent.reason === 'signed-out') warnings.push(`${agent.name} on ${localName} is signed out.`);
+      else if (agent.signInExpiresAt) {
+        const at = new Date(agent.signInExpiresAt).getTime();
+        if (!Number.isNaN(at) && at <= soon)
+          warnings.push(`${agent.name} on ${localName} ${at <= Date.now() ? 'sign-in has ended' : `sign-in ends ${new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(at)}`}.`);
+      }
+    }
+    if (!this.localOnly()) {
+      for (const peer of this.peersStore.peers()) {
+        if (peer.status !== 'online' || !peer.accepting) continue;
+        for (const entry of peerAgentSignIns(peer)) {
+          if (required && entry.agent !== required) continue;
+          if (entry.signedOut) warnings.push(`${entry.agent} on ${entry.peerName} is signed out.`);
+          else if (entry.expiresAt) {
+            const at = new Date(entry.expiresAt).getTime();
+            if (!Number.isNaN(at) && at <= soon)
+              warnings.push(`${entry.agent} on ${entry.peerName} ${at <= Date.now() ? 'sign-in has ended' : `sign-in ends ${new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(at)}`}.`);
+          }
+        }
+      }
+    }
+    return warnings;
+  }
+
+  protected dismissSignInWarning(): void {
+    this.signInWarning.set([]);
+    this.pendingSignInLaunch = undefined;
+  }
+
+  protected startDespiteSignInWarning(): void {
+    const saved = this.pendingSignInLaunch;
+    this.signInWarning.set([]);
+    this.pendingSignInLaunch = undefined;
+    void this.submit('run', saved?.launch, saved?.mode ?? 'form', true);
+  }
+
   protected async submit(
     action: Action,
     launch?: ParameterLaunch,
     mode: 'form' | 'wizard' = 'form',
+    acknowledgeSignIn = false,
   ): Promise<void> {
     if (this.busy() || this.run()) return;
     const timing = action === 'run' ? this.schedule()?.timing() : undefined;
@@ -1158,6 +1212,15 @@ export class WorkflowPage {
     }
     const cards = action === 'run' ? this.runCards() : this.cards();
     if (!this.valid(cards, action === 'run')) return;
+    if (action === 'run' && !acknowledgeSignIn) {
+      const warnings = this.expiringSignIns();
+      if (warnings.length) {
+        this.signInWarning.set(warnings);
+        this.pendingSignInLaunch = { launch, mode };
+        return;
+      }
+    }
+    this.signInWarning.set([]);
     this.problem.set(undefined);
     this.files.error.set('');
     this.canvas()?.cancel();

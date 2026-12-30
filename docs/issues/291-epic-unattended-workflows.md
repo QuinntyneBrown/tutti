@@ -64,7 +64,7 @@ Found by reading the code and past run records at `484e950` (0.1.215). No workfl
 
 ### Found on the way
 
-- [ ] [317 — Warn before an agent's sign-in expires](317-warn-before-sign-in-expires.md) — 1 day
+- [x] [317 — Warn before an agent's sign-in expires](317-warn-before-sign-in-expires.md) — 1 day
 
 ## Done when
 

@@ -82,9 +82,18 @@
       }
     </div>
   </div>
-  @if (files.error()) {
-    <p class="workflow__error" role="alert">{{ files.error() }}</p>
-  }
+    @if (files.error()) {
+      <p class="workflow__error" role="alert">{{ files.error() }}</p>
+    }
+    @if (signInWarning().length) {
+      <tutti-inline-message tone="warning" lead="Agent sign-in ends soon." role="alert">
+        {{ signInWarning().join(' ') }} You can still start this run.
+        <span class="workflow__actions">
+          <button tutti-button size="sm" variant="primary" (click)="startDespiteSignInWarning()">Start anyway</button>
+          <button tutti-button size="sm" variant="ghost" (click)="dismissSignInWarning()">Cancel</button>
+        </span>
+      </tutti-inline-message>
+    }
   @if (loading()) {
     <div class="workflow__stack" aria-busy="true">
       <tutti-skeleton width="fill" /><tutti-skeleton width="fill" />

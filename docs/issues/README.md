@@ -401,7 +401,7 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 314 | [Give chosen jobs a named sign-in](314-named-sign-ins-for-jobs.md) | Slice | Completed |
 | 315 | [Connect tool servers to chosen jobs](315-tool-servers-for-jobs.md) | Slice | Completed |
 | 316 | [Share workflows for the 21 photographer journeys](316-studio-journey-templates.md) | Slice | Completed |
-| 317 | [Warn before an agent's sign-in expires](317-warn-before-sign-in-expires.md) | Slice | Open |
+| 317 | [Warn before an agent's sign-in expires](317-warn-before-sign-in-expires.md) | Slice | Completed |
 | 318 | [Maximize the workflow graph to full screen](318-maximize-workflow-graph.md) | Slice | Completed |
 | 319 | [Explore clearer designs for the Workflows page](319-explore-workflows-page-designs.md) | Slice | Completed |
 | 320 | [Epic: Make the Workflows page easy to use](320-epic-clearer-workflows-page.md) | Epic | Completed |

@@ -15,6 +15,8 @@ export interface AgentStatus {
   reportsActivity?: boolean;
   /** When a suspended profile takes jobs again (L2-271). */
   resumesAt?: string | null;
+  /** When the agent's sign-in ends, only when reported by the agent itself (L2-337). */
+  signInExpiresAt?: string | null;
 }
 
 export interface NodeInfo {

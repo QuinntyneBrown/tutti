@@ -56,7 +56,7 @@ import {
   type ModelTierMap,
 } from '../../core/model-tiers';
 import { settingsFieldOf, type NodeSettings, type SettingsField } from '../../core/node-settings';
-import { PeersStore } from '../../core/peers-store';
+import { PeersStore, peerAgentSignIns } from '../../core/peers-store';
 import { AcceptJobsDialog } from '../accept-jobs-dialog/accept-jobs-dialog';
 import { LeaveFactoryDialog } from '../leave-factory-dialog/leave-factory-dialog';
 
@@ -261,9 +261,27 @@ export class SettingsDrawer {
 
   protected agentDetail(agent: AgentStatus | undefined): string {
     if (!agent) return '';
-    return [agent.version, agent.path, agent.checkedAt ? `checked ${clockTime(agent.checkedAt)}` : null]
+    return [
+      agent.version,
+      agent.path,
+      agent.signInExpiresAt ? `Sign-in ends ${this.signInDate(agent.signInExpiresAt)}` : null,
+      agent.checkedAt ? `checked ${clockTime(agent.checkedAt)}` : null,
+    ]
       .filter(Boolean)
       .join(' · ');
+  }
+
+  protected readonly peerSignIns = computed(() =>
+    this.peers
+      .peers()
+      .filter((p) => p.status === 'online')
+      .flatMap((p) => peerAgentSignIns(p)),
+  );
+
+  protected signInDate(iso: string): string {
+    const at = new Date(iso);
+    if (Number.isNaN(at.getTime())) return iso;
+    return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(at);
   }
 
   protected setSlots(value: SegmentedValue | null): void {

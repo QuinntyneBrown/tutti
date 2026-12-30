@@ -150,6 +150,18 @@
       </tutti-drawer-section>
     }
 
+    @if (peerSignIns().length) {
+      <tutti-drawer-section heading="Other computers" ruled>
+        <dl tutti-description-list narrow>
+          @for (entry of peerSignIns(); track entry.peerName + ':' + entry.agent) {
+            <div tutti-fact [term]="entry.peerName + ' · ' + entry.agent">
+              {{ entry.signedOut ? 'Signed out' : 'Sign-in ends ' + signInDate(entry.expiresAt!) }}
+            </div>
+          }
+        </dl>
+      </tutti-drawer-section>
+    }
+
     <tutti-drawer-section heading="Power" ruled>
       <tutti-setting-row
         title="Stay awake while work remains"

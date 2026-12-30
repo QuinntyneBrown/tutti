@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings · sign-in expiry — Tutti mocks</title>
+<meta name="mock:kind" content="page">
+<meta name="mock:screen" content="settings">
+<meta name="mock:state" content="sign-in-expiry">
+<meta name="mock:requirements" content="L2-337">
+<meta name="description" content="Settings shows when an agent's sign-in ends for each computer that reports it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../../../design-system/tokens/tokens.css">
+<link rel="stylesheet" href="../../../design-system/assets/components.css">
+<link rel="stylesheet" href="../../assets/mock.css">
+</head>
+<body>
+<div class="page-layout">
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="page-layout__bar">
+  <a class="page-layout__back" href="../factory/default.html">Jobs</a>
+  <span class="page-layout__title">Settings · This computer</span>
+  <div class="page-layout__actions">
+    <button class="btn btn--icon" type="button" data-theme-toggle aria-label="Switch theme">☀</button>
+  </div>
+</header>
+<main id="main" class="page-layout__main" tabindex="-1"><div class="page-layout__content">
+  <section class="drawer-section" aria-label="Agent sign-in expiry">
+    <h1>Agent priority</h1>
+    <div class="agent-check">
+      <span class="agent-check__name">claude</span>
+      <span class="agent-check__status">Installed</span>
+      <span class="agent-check__detail">2.1.358 · /usr/local/bin/claude · Sign-in ends Jan 9, 2027</span>
+    </div>
+    <div class="agent-check">
+      <span class="agent-check__name">codex</span>
+      <span class="agent-check__status">Installed</span>
+      <span class="agent-check__detail">codex-cli 0.180.0 · /usr/local/bin/codex</span>
+    </div>
+    <h2>Other computers</h2>
+    <dl class="description-list description-list--narrow">
+      <div class="fact"><dt>Studio Mac · claude</dt><dd>Sign-in ends in 8 hours</dd></div>
+      <div class="fact"><dt>Office PC · claude</dt><dd>Signed out</dd></div>
+    </dl>
+  </section>
+</div></main></div>
+<script src="../../assets/mock.js"></script>
+</body>
+</html>

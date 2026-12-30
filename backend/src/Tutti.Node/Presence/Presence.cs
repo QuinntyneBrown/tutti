@@ -302,7 +302,7 @@ public sealed class LocalAnnouncement(CurrentNode current, Settings.NodeCapabili
             current.Identity?.Name ?? Environment.MachineName,
             EnvelopeLayout.ProtocolVersion,
             endpoint,
-            [.. capabilities.All, "tutti:" + HealthReport.Version, .. agents.Suspensions],  // L2-102, L2-271
+            [.. capabilities.All, "tutti:" + HealthReport.Version, .. agents.Suspensions, .. agents.SignInExpiries],  // L2-102, L2-271, L2-337
             slots,
             worker.FreeSlots, // held for an update: peers take the work (L2-279)
             !worker.Stopped && settings.Current.Accepting, // L2-024 AC1

@@ -102,6 +102,18 @@ These are public reports, not captured from the owner's accounts. A new wording 
 
 ![An agent reaches its usage limit](diagrams/sequence-usage-limit.png)
 
+### Sign-in expiry warnings (L2-337)
+
+- During `AgentRegistry.ProbeAsync`, when probing the built-in `claude` profile (`ArgumentTemplate == AgentProfile.Claude.ArgumentTemplate`), run `claude auth status` with `ProbeTimeout` (8 s).
+- Parse stdout JSON strictly for `loggedIn` (boolean) and `loginExpiresAt` (ISO-8601 `DateTimeOffset`). If `loggedIn` is `false`, classify the agent as `signed-out`. If `loginExpiresAt` parses, record `AgentStatus.SignInExpiresAt`. All other fields (email, organization, account identifiers, tokens) are discarded immediately and never logged or stored.
+- If a command does not report a sign-in expiry (such as `codex`, `agy`, `copilot`, or a custom profile), or if the status command fails, times out, or returns unparseable output, leave `SignInExpiresAt` null and say nothing about expiry.
+- `AgentRegistry.SignInExpiries` emits `tutti:signin-exp:<name>:<unixSeconds>` alongside `Suspensions` in `LocalAnnouncement.Build()`. Older peers ignore extra `tutti:` entries.
+- Settings shows the expiry for this computer and for online peers that advertise `tutti:signin-exp:` or `tutti:suspended:<name>:signed-out:*`.
+- When starting a workflow run in the editor, eligible computers (local and online peers matching `localOnly`, `requiredAgent`, and `modelTier`) are checked. If any matching agent is signed out or ends within 24 hours, the editor shows a non-blocking warning naming the computer(s) and agent(s) with **Start anyway**.
+- During a run, `WorkflowEvents` emits a `sign-in` event whenever a job in the run (or its sub-runs) is waiting on `agent-signed-out`, was requeued with `FailureCauses.SignIn`, or failed with `FailureCauses.SignIn`, so the owner can receive an email alert.
+
+![Warn before an agent's sign-in expires](diagrams/sequence-sign-in-expiry.png)
+
 ### What agents report
 
 Agents used to print only text, so nothing could tell a busy agent from a hung one ([L2-272](../../../specs/L2.md#l2-272-what-the-agent-reports-while-it-works)).
@@ -126,6 +138,7 @@ Agents used to print only text, so nothing could tell a busy agent from a hung o
 | [L2-271](../../../specs/L2.md#l2-271-usage-limits-and-sign-in) | [L1-032](../../../specs/L1.md#l1-032-unattended-workflows) | A limited or signed-out agent is suspended and its job goes back to the queue. |
 | [L2-272](../../../specs/L2.md#l2-272-what-the-agent-reports-while-it-works) | [L1-032](../../../specs/L1.md#l1-032-unattended-workflows) | Claude and Codex report session, activity, turns and usage; others are unavailable. |
 | [L2-311](../../../specs/L2.md#l2-311-model-tiers-and-provider-defaults) | [L1-008](../../../specs/L1.md#l1-008-agent-execution-on-a-node) | Define four ordered model tiers (`frontier`, `deep-work`, `balanced`, `fast`) with built-in provider defaults and configurable overrides per AI provider. |
+| [L2-337](../../../specs/L2.md#l2-337-warn-before-an-agents-sign-in-expires) | [L1-032](../../../specs/L1.md#l1-032-unattended-workflows) | Surface reported agent sign-in expiry per computer in Settings, warn (non-blocking) before starting a run, and emit a `sign-in` workflow event on mid-run sign-out. |
 
 ## Diagrams
 

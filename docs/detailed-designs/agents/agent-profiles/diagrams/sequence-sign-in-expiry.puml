@@ -1,0 +1,28 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — Warn before an agent's sign-in expires
+
+participant "AgentRegistry" as R
+participant "Claude CLI" as C
+participant "LocalAnnouncement" as A
+participant "Peers" as P
+participant "Workflow editor" as UI
+participant "WorkflowEvents" as E
+
+R -> C : auth status (8 s timeout)
+C --> R : { loggedIn, loginExpiresAt }
+R -> R : keep only loggedIn and SignInExpiresAt\n(discard email, org, tokens)
+R -> A : SignInExpiries (tutti:signin-exp:<name>:<unix>)
+A -> P : Announce capability list
+UI -> UI : before run, check local + peer sign-in expiries
+alt ended or ends within 24 h
+  UI -> UI : show non-blocking warning with Start anyway
+end
+opt signed out during a run
+  E -> E : emit sign-in workflow event for email alert
+end
+@enduml

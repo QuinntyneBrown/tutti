@@ -76,6 +76,12 @@ public sealed class WorkflowEvents(NodeDatabase database, WorkflowStore store, W
                 yield return new("failed", step.JobId.ToString(), step.Title, Words(step.Cause), step.Cause == FailureCauses.SignIn
                     ? "Sign in to the agent, then choose Resume run." : "Fix the cause, then choose Resume run.");
         var tree = Tree(run).ToList();
+        var activeJobs = tree.SelectMany(r => r.JobIds).Select(jobs.GetJob).OfType<JobState>().ToList();
+        // L2-337 AC3: an agent signed out during a run emits a sign-in event so the owner can get an email.
+        foreach (var job in activeJobs.Where(j => j.Status is JobStatus.Queued or JobStatus.Running
+            && (j.LastAttempt?.Cause == FailureCauses.SignIn || unrunnable.WaitingFor(j)?.Reason == JobWaiting.AgentSignedOut)))
+            yield return new("sign-in", $"{job.JobId}:{job.AttemptCount}:{job.UpdatedTimestamp}",
+                job.Draft.Title, "The agent is signed out.", "Sign in to the agent again so the job can run.");
         var held = tree.SelectMany(Held).ToList();
         if (wanted.Review)
             foreach (var e in held) yield return e;
