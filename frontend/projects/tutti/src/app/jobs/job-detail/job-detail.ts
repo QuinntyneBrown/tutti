@@ -1,3 +1,4 @@
+import { PromptReader } from '../prompt-reader/prompt-reader';
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
@@ -75,6 +76,7 @@ function reportedUsage(run: AgentRun | null | undefined): string {
   selector: 'app-job-detail',
   providers: [JobDraftStore],
   imports: [
+    PromptReader,
     NewJobDialog,
     PageLayout,
     ErrorPage,

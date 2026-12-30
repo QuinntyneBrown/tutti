@@ -1,3 +1,4 @@
+import { PromptReader } from '../prompt-reader/prompt-reader';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -112,6 +113,7 @@ const VALID_PRIORITIES = new Set(['low', 'normal', 'high']);
 @Component({
   selector: 'app-job-editor-page',
   imports: [
+    PromptReader,
     Button,
     Dialog,
     DialogFooter,

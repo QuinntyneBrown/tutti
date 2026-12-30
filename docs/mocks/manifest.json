@@ -338,6 +338,7 @@
         "schedule-busy",
         "maximized",
         "maximized-running",
+        "prompt-reader",
         "runs-after",
         "blocked",
         "cancel-blocked",
@@ -359,7 +360,8 @@
         "L2-292",
         "L2-309",
         "L2-313",
-        "L2-325"
+        "L2-325",
+        "L2-349"
       ],
       "not_applicable": {
         "empty": "A draft always has one job."

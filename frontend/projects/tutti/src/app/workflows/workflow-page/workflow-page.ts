@@ -1,3 +1,4 @@
+import { PromptReader } from '../../jobs/prompt-reader/prompt-reader';
 import { JobPicker, RunStatus } from '@tutti/components';
 import { runsAfter, prerequisites, dependencyError } from '../../core/runs-after';
 import { CancelJobDialog } from '../../jobs/cancel-job-dialog/cancel-job-dialog';
@@ -144,6 +145,7 @@ type Submission = {
   selector: 'app-workflow-page',
   providers: [WorkflowFiles],
   imports: [
+    PromptReader,
     JobPicker,
     RunStatus,
     CancelJobDialog,

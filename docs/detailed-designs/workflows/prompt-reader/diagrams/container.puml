@@ -1,0 +1,8 @@
+@startuml
+!include <C4/C4_Container>
+Container(web,"Browser","Angular")
+Container(api,"Node","ASP.NET")
+ContainerDb(files,"Explanations","Plain text")
+Rel(web,api,"GET by digest")
+Rel(api,files,"Read")
+@enduml

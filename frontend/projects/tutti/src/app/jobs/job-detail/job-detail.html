@@ -264,6 +264,7 @@
 
               <details class="job-detail__prompt">
                 <summary class="job-detail__prompt-summary">Prompt</summary>
+                <app-prompt-reader [prompt]="j.draft.prompt" [title]="j.draft.title" />
                 <p class="job-detail__prompt-text">{{ j.draft.prompt }}</p>
               </details>
             </section>

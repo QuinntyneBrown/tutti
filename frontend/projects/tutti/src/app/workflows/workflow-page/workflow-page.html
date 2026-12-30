@@ -645,6 +645,9 @@
               </tutti-form-field>
             }
           }
+          @if (!isNested && !isPause && c.prompt.trim()) {
+            <app-prompt-reader [prompt]="c.prompt" [title]="c.title || 'Job ' + c.id" />
+          }
           @if (!isNested) {
             <tutti-form-field
               [attr.role]="error?.field === 'prompt' ? 'alert' : null"

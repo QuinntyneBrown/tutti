@@ -31,6 +31,17 @@ public static class WorkflowEndpoints
                     extensions: ex.Code is null ? null : new Dictionary<string, object?> { ["code"] = ex.Code });
             }
         });
+        // L2-349. Reader-only annotations never enter the workflow or job ledger.
+        owner.MapGet("/prompt-explanations/{digest}", async (string digest, Storage.IAppDataPaths paths, HttpContext context) =>
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            if (digest.Length != 64 || !digest.All(char.IsAsciiHexDigit)) return Results.BadRequest();
+            var path = Path.Combine(paths.DataDirectory, "prompt-explanations", digest.ToLowerInvariant() + ".txt");
+            if (!File.Exists(path)) return Results.NoContent();
+            var text = await File.ReadAllTextAsync(path, context.RequestAborted);
+            return Results.Json(text);
+        });
+
         var schedules = owner.MapGroup("/schedules");
         schedules.MapGet("", (WorkSchedules work) => Results.Ok(work.List()));
         schedules.MapPost("", (HttpContext context, WorkSchedules work) =>

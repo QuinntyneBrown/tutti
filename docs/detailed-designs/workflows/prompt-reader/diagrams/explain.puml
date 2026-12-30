@@ -1,0 +1,15 @@
+@startuml
+box Browser
+participant PromptReader
+end box
+box Node
+participant WorkflowEndpoints
+database Files
+end box
+PromptReader -> PromptReader: Derive local explanation
+PromptReader -> WorkflowEndpoints: GET digest
+WorkflowEndpoints -> Files: Read description
+Files --> WorkflowEndpoints: Text or missing
+WorkflowEndpoints --> PromptReader: Description or empty
+PromptReader -> PromptReader: Validate count and current prompt
+@enduml

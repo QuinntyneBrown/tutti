@@ -1,0 +1,17 @@
+<div class="prompt-reader__header">
+  <strong>What this job does</strong>
+  <button type="button" tutti-button size="sm" (click)="reader.showModal()">Full screen prompt</button>
+</div>
+<p class="prompt-reader__description">{{ explanation() }}</p>
+<dialog #reader class="prompt-reader" aria-label="Job prompt" (close)="reader.scrollTop = 0">
+  <div class="prompt-reader__body">
+    <header class="prompt-reader__header prompt-reader__header--sticky">
+      <h2>{{ title() || 'Job prompt' }}</h2>
+      <button type="button" tutti-button (click)="reader.close()">Close prompt</button>
+    </header>
+    <strong>What this job does</strong>
+    <p class="prompt-reader__description">{{ explanation() }}</p>
+    <strong>Prompt</strong>
+    <pre class="prompt-reader__text">{{ prompt() }}</pre>
+  </div>
+</dialog>

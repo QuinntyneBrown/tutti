@@ -148,6 +148,9 @@
               </tutti-form-field>
             }
 
+            @if (draft().prompt.trim()) {
+              <app-prompt-reader [prompt]="draft().prompt" [title]="draft().title" />
+            }
             <div class="job-editor__monaco-wrap">
               <div class="job-editor__label-row">
                 <span class="job-editor__label">Prompt</span>

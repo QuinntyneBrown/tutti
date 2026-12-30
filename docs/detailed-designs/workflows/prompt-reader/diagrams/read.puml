@@ -1,0 +1,11 @@
+@startuml
+actor Owner
+box Browser
+participant PromptReader
+participant Dialog
+end box
+Owner -> PromptReader: Full screen
+PromptReader -> Dialog: showModal()
+Owner -> Dialog: Close or Escape
+Dialog --> PromptReader: Return focus
+@enduml

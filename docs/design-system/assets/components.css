@@ -2306,3 +2306,8 @@ button.touch-card:active, a.touch-card:active { transform: scale(0.985); backgro
     font: var(--text-h3);
   }
 }
+
+/* Workflow prompt reader (L2-349) */
+.prompt-reader { max-width: 80ch; margin: auto; padding: var(--space-5); overflow-wrap: anywhere; line-height: 1.6; }
+.prompt-reader__header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); border-bottom: 1px solid var(--color-border-default); padding-bottom: var(--space-4); margin-bottom: var(--space-5); }
+.prompt-reader__text { white-space: pre-wrap; font: var(--text-code); padding: var(--space-4); border: 1px solid var(--color-border-default); border-radius: var(--radius-md); }

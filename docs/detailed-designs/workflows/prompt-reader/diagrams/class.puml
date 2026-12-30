@@ -1,0 +1,9 @@
+@startuml
+class WorkflowPage
+class PromptReader {
+  prompt: string
+  title: string
+  explanation: string
+}
+WorkflowPage *-- PromptReader
+@enduml

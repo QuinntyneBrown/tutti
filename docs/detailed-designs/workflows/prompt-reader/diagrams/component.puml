@@ -1,0 +1,8 @@
+@startuml
+!include <C4/C4_Component>
+Component(page,"WorkflowPage","Angular")
+Component(reader,"PromptReader","Angular")
+Component(api,"WorkflowEndpoints","ASP.NET")
+Rel(page,reader,"Title and prompt")
+Rel(reader,api,"Looks up description")
+@enduml

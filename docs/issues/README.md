@@ -519,3 +519,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 480 | [Require delivery of authorized work](480-authorized-delivery.md) | Slice | Completed |
 | 481 | [Redesign workflow report cards](481-report-card-redesign.md) | Slice | Completed |
 | 482 | [Keep long paths usable in Windows job checkouts](482-windows-workspace-git.md) | Slice | Completed |
+| 485 | [Read workflow job prompts in full screen](485-prompt-reader.md) | Slice | Completed |
