@@ -1,0 +1,17 @@
+@startuml
+box Browser
+participant GanttPage
+end box
+box Node
+participant JobEndpoints
+participant LedgerStore
+end box
+GanttPage -> JobEndpoints: GET from, to
+alt ordered bounds
+JobEndpoints -> LedgerStore: replay matching jobs
+LedgerStore --> JobEndpoints: attempts and coverage
+JobEndpoints --> GanttPage: 200 history
+else invalid
+JobEndpoints --> GanttPage: 400
+end
+@enduml

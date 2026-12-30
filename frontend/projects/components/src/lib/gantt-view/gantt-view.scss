@@ -76,3 +76,37 @@
   font-family: var(--font-family-mono);
   white-space: nowrap;
 }
+
+.gantt--history {
+  border-color: var(--color-border-default);
+  .gantt__label {
+    color: var(--color-fg-default);
+    background: transparent;
+    border: none;
+    padding: 0;
+    text-align: start;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+  .gantt__track {
+    background: var(--color-bg-subtle);
+  }
+  .gantt__bar {
+    min-width: 2px;
+    padding: 0;
+    background: var(--color-accent);
+    border: none;
+  }
+  .gantt__bar--selected {
+    outline: 2px solid var(--color-fg-default);
+    outline-offset: -2px;
+  }
+  .gantt__label[aria-pressed='true'] strong {
+    text-decoration: underline;
+  }
+  @media (max-width: 640px) {
+    .gantt__head-label {
+      display: none;
+    }
+  }
+}

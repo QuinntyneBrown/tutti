@@ -1,0 +1,13 @@
+@startuml
+actor Owner
+box Browser
+participant GanttPage
+participant FullScreenService
+end box
+Owner -> GanttPage: Select attempt
+GanttPage --> Owner: Show original times and job link
+Owner -> FullScreenService: Expand
+FullScreenService --> Owner: Same selection
+Owner -> FullScreenService: Escape
+FullScreenService --> Owner: Restore view
+@enduml

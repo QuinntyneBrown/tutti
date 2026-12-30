@@ -208,14 +208,18 @@ public static class JobReducer
     /// Computes the state from any ordering of the job's events; duplicates are ignored. <paramref name="dependencies"/>
     /// gives the outcome of a Blocked job's dependencies (L2-032), applied at the point in HLC order where it happened.
     /// </summary>
-    public static JobState? Reduce(IEnumerable<LedgerEvent> events, Func<JobState, DependencyOutcome?>? dependencies = null)
+    public static JobState? Reduce(IEnumerable<LedgerEvent> events, Func<JobState, DependencyOutcome?>? dependencies = null,
+        Action<JobState, JobState>? onRunEnded = null)
     {
         JobState? state = null;
         foreach (var e in events.DistinctBy(e => (e.Origin, e.Sequence)).Order(EventOrder.Instance))
         {
             if (dependencies is not null && state is { Status: JobStatus.Blocked } && dependencies(state) is { } early && early.Timestamp < e.Timestamp)
                 state = Unblock(state, early);
+            var before = state;
             state = Apply(state, e);
+            if (before is { Status: JobStatus.Running, StartedAt: not null } && state is { Status: not JobStatus.Running })
+                onRunEnded?.Invoke(before, state);
         }
         if (dependencies is not null && state is { Status: JobStatus.Blocked } && dependencies(state) is { } outcome)
             state = Unblock(state, outcome);

@@ -1,0 +1,68 @@
+<tutti-page-layout backHref="/jobs">
+  <h1 class="history__title">Gantt</h1>
+  <div class="history__tools">
+    @for (preset of presets; track preset.label) {
+      <button
+        tutti-button
+        [attr.aria-pressed]="live() && duration() === preset.hours * 3600000"
+        (click)="follow(preset.hours)"
+      >
+        {{ preset.label }}
+      </button>
+    }
+    <button tutti-button (click)="pan(-1)">Previous</button>
+    <button tutti-button (click)="pan(1)" [disabled]="live()">Next</button>
+    <button tutti-button (click)="follow()">Now</button>
+    <button
+      tutti-button
+      aria-label="Zoom out"
+      (click)="zoom(2)"
+      [disabled]="duration() >= 31536000000"
+    >
+      −
+    </button>
+    <button tutti-button aria-label="Zoom in" (click)="zoom(0.5)" [disabled]="duration() <= 60000">
+      +
+    </button>
+  </div>
+  <form class="history__tools" (input)="editing = true" (ngSubmit)="apply()">
+    <label>From <input type="datetime-local" name="from" [(ngModel)]="from" /></label>
+    <label>To <input type="datetime-local" name="to" [(ngModel)]="to" /></label>
+    <button tutti-button type="submit" variant="primary">Apply</button>
+  </form>
+  @if (validation) {
+    <p role="alert">{{ validation }}</p>
+  }
+  <p class="history__range">
+    {{ live() ? 'Live' : 'Fixed' }} · {{ bounds().start | date: 'medium' }} –
+    {{ bounds().end | date: 'medium' }} (local)
+  </p>
+  @if (failed()) {
+    <p role="alert">Could not load history. <button tutti-button (click)="load()">Retry</button></p>
+  } @else if (!data()) {
+    <p role="status">Loading history…</p>
+  }
+  @if (data(); as history) {
+    @if (history.incomplete) {
+      <p>Older attempts may be missing because history was compacted.</p>
+    }
+    @if (selected(); as row) {
+      <aside class="history__detail" aria-live="polite">
+        <strong>{{ row.name }}</strong> · {{ row.notes }} · {{ row.start | date: 'medium' }} –
+        {{ row.attempt.end ? (row.end | date: 'medium') : 'Now' }}
+        <a tutti-button [routerLink]="['/jobs', row.attempt.jobId]">Open job</a>
+      </aside>
+    }
+    @for (group of groups(); track group.id) {
+      <h2 class="history__computer">{{ group.name }}</h2>
+      <tutti-gantt-view
+        [activities]="group.rows"
+        [bounds]="bounds()"
+        [history]="true"
+        [(selectedActivityId)]="selection"
+      />
+    } @empty {
+      <p>No attempts in this window.</p>
+    }
+  }
+</tutti-page-layout>

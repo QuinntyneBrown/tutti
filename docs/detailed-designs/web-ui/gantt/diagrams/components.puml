@@ -1,0 +1,8 @@
+@startuml
+!include <C4/C4_Component>
+Component(api,"JobEndpoints","HTTP")
+Component(store,"LedgerStore","C#")
+Component(reducer,"JobReducer","C#")
+Rel(api,store,"Selects window")
+Rel(store,reducer,"Replays transitions")
+@enduml

@@ -9,6 +9,24 @@ public static class JobEndpoints
 {
     public static RouteGroupBuilder MapJobEndpoints(this RouteGroupBuilder api)
     {
+        // L2-326. Keep this route off the client and paired tablet allowlists.
+        api.MapGet("/gantt", (DateTimeOffset from, DateTimeOffset to, LedgerStore store,
+            Presence.ComputerNames names, TimeProvider time, CancellationToken cancellation) =>
+        {
+            if (from >= to) return Results.BadRequest();
+            var now = time.GetUtcNow();
+            var history = store.GanttHistory(from, to, now, cancellation);
+            var computers = history.Attempts.Select(a => a.Node).Distinct().ToDictionary(id => id, id => names.NameOf(id));
+            return Results.Ok(new
+            {
+                now, history.Incomplete,
+                attempts = history.Attempts.Select(a => new
+                {
+                    a.JobId, a.Title, a.Node, computer = computers[a.Node], a.Start, a.End, a.Status
+                })
+            });
+        });
+
         // L2-020: submit a job draft.
         api.MapPost("/jobs", async (HttpContext context, JobSubmission submission, NodeHealth health, LedgerStore store,
             Scheduling.UnrunnableJobs warnings) =>

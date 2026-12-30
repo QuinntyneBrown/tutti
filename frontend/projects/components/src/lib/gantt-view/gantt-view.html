@@ -1,28 +1,44 @@
-<section class="gantt" aria-label="Gantt chart">
+<section class="gantt" [class.gantt--history]="history()" aria-label="Gantt chart">
   <div class="gantt__axis-row">
     <span class="gantt__head-label">Activity</span>
-    <tutti-time-axis [bounds]="bounds()" />
+    <tutti-time-axis [bounds]="bounds()" [local]="history()" [tickCount]="history() ? 3 : 5" />
   </div>
 
   @for (row of rows(); track row.activity.id) {
     <div class="gantt__row">
-      <div class="gantt__label">
-        <strong>{{ row.activity.name }}</strong>
-        <span class="gantt__meta">{{ row.activity.status }} · {{ row.duration }}</span>
-      </div>
+      @if (history()) {
+        <button
+          type="button"
+          class="gantt__label"
+          [attr.aria-pressed]="selectedActivityId() === row.activity.id"
+          (click)="select(row.activity.id)"
+        >
+          <strong>{{ row.activity.name }}</strong>
+          <span class="gantt__meta">{{ row.activity.notes }} · {{ row.duration }}</span>
+        </button>
+      } @else {
+        <div class="gantt__label">
+          <strong>{{ row.activity.name }}</strong>
+          <span class="gantt__meta">{{ row.activity.status }} · {{ row.duration }}</span>
+        </div>
+      }
       <div class="gantt__track">
         @if (row.span.visible) {
           <button
             type="button"
             class="gantt__bar"
+            [attr.aria-label]="history() ? 'Select attempt for ' + row.activity.name : null"
+            [attr.tabindex]="history() ? -1 : null"
             [class.gantt__bar--selected]="selectedActivityId() === row.activity.id"
             [style.left.%]="row.span.leftPercent"
             [style.width.%]="row.span.widthPercent"
             [attr.aria-pressed]="selectedActivityId() === row.activity.id"
             (click)="select(row.activity.id)"
           >
-            <span class="gantt__fill" [style.width.%]="row.progress"></span>
-            <span class="gantt__text">{{ row.progress }}% · {{ row.temporal }}</span>
+            @if (!history()) {
+              <span class="gantt__fill" [style.width.%]="row.progress"></span>
+              <span class="gantt__text">{{ row.progress }}% · {{ row.temporal }}</span>
+            }
           </button>
         }
       </div>

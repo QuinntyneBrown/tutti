@@ -37,6 +37,12 @@ export const pairedRoutes: Routes = [
 
 export const routes: Routes = [
   {
+    path: 'gantt',
+    title: 'Gantt · Tutti',
+    canActivate: [memberGuard],
+    loadComponent: () => import('./factory/gantt-page/gantt-page').then(m => m.GanttPage),
+  },
+  {
     path: 'diagnostics',
     title: 'Troubleshoot · Tutti',
     canActivate: [memberGuard],

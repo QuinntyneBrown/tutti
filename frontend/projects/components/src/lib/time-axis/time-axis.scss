@@ -29,3 +29,7 @@
 .time-axis__label {
   white-space: nowrap;
 }
+
+@media (max-width: 800px) {
+  .time-axis--local .time-axis__tick:nth-child(2):nth-last-child(2) { display: none; }
+}

@@ -1,0 +1,16 @@
+@startuml
+class GanttPage {
+ +bounds: TimelineBounds
+ +zoom(factor: number)
+}
+class GanttAttempt {
+ +jobId: Guid
+ +start: DateTimeOffset
+ +end: DateTimeOffset?
+}
+class GanttView {
+ +select(id: string)
+}
+GanttPage --> "*" GanttAttempt
+GanttPage *-- GanttView
+@enduml

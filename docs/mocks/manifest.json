@@ -16,6 +16,28 @@
   },
   "screens": [
     {
+      "id": "gantt",
+      "kind": "page",
+      "title": "Gantt",
+      "route": "/gantt",
+      "states": [
+        "default",
+        "loading",
+        "empty",
+        "error",
+        "invalid",
+        "incomplete",
+        "selected",
+        "full-screen"
+      ],
+      "requirements": [
+        "L2-326"
+      ],
+      "opens_from": [
+        "factory"
+      ]
+    },
+    {
       "id": "factory",
       "kind": "page",
       "title": "Factory",

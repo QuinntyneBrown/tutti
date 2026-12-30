@@ -25,6 +25,8 @@
 <h1>Dashboard time</h1>
 <section class="ds-section" id="overview"><h2>Overview</h2><p>Compare live readings with historical data.</p></section>
 <section class="ds-section" id="when"><h2>When to use</h2><p>Use when multiple dashboard panels share a time window.</p></section>
+<section id="gantt"><h2>Execution history</h2>
+<p>In the <a href="../../mocks/pages/gantt/default.html">factory Gantt</a>, group solid bars by computer. Label each attempt with the job, outcome and elapsed time. Keep short attempts selectable from the label. Stack labels above tracks on phones. Preserve the selected window on full screen entry and exit.</p></section>
 <section id="structure"><h2>Structure</h2><p>Place the <a href="../components/time-conductor.html">TimeConductor</a> above the data it controls. Keep the independent <a href="../components/clock-view.html">ClockView</a> and <a href="../components/timer-view.html">TimerView</a> running while inspecting a fixed interval.</p>
 </section><section class="ds-section" id="states"><h2>States</h2><p>Live follows the clock. Fixed accepts ordered bounds. Invalid drafts retain the last query. Timers can run, pause or stop independently.</p></section>
 <section class="ds-section" id="responsive"><h2>Responsive layout</h2><p>Keep each reading beside its label on wide panels. Let rows wrap at the panel edge on phones. Preserve the zone and sign.</p></section>

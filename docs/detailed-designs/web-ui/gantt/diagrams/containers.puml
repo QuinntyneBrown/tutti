@@ -1,0 +1,8 @@
+@startuml
+!include <C4/C4_Container>
+Container(ui,"Gantt","Angular")
+Container(node,"Node","ASP.NET")
+ContainerDb(db,"Ledger","SQLite")
+Rel(ui,node,"GET /api/gantt")
+Rel(node,db,"Reads events")
+@enduml

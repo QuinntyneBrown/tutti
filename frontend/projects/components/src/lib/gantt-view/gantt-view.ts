@@ -18,6 +18,7 @@ import { TimelineBounds } from '../timeline/timeline-model';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GanttView {
+  readonly history = input(false);
   readonly activities = input<readonly PlanActivity[]>([]);
   readonly bounds = input.required<TimelineBounds>();
   readonly nowMs = input<number>(Date.now());
@@ -30,14 +31,30 @@ export class GanttView {
     const now = this.nowMs();
     return this.activities().map((activity) => ({
       activity,
-      span: computeBarSpan(activity, b),
+      span: this.history() ? historySpan(activity, b) : computeBarSpan(activity, b),
       temporal: computeTemporalState(activity, now),
       duration: formatDuration(computeActivityDurationMs(activity)),
-      progress: Math.max(0, Math.min(100, activity.progress ?? (activity.status === 'completed' ? 100 : 0))),
+      progress: Math.max(
+        0,
+        Math.min(100, activity.progress ?? (activity.status === 'completed' ? 100 : 0)),
+      ),
     }));
   });
 
   select(id: string): void {
     this.selectedActivityIdChange.emit(id);
   }
+}
+
+// The plan view gives every activity a 2% target. History has separate label buttons,
+// so even a very short run can use its true scale instead of implying hours of work.
+function historySpan(activity: PlanActivity, bounds: TimelineBounds) {
+  const start = Math.max(bounds.start, activity.start);
+  const end = Math.min(bounds.end, activity.end);
+  const scale = 100 / (bounds.end - bounds.start);
+  return {
+    visible: end >= start,
+    leftPercent: (start - bounds.start) * scale,
+    widthPercent: (end - start) * scale,
+  };
 }

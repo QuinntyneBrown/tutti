@@ -137,5 +137,11 @@ The integrator also owns the shared files when they conflict: `docs/specs/L2.md`
 | 35 | [234 — Inspect faults and monitor operational indicators](234-cupola-operations.md) | 217, 221 |
 | 36 | [407 — Exclude draining workers from queue availability](407-draining-worker-capacity.md) | 188, 302 |
 | 37 | [408 — Reconcile pending cancellation when a worker reconnects](408-offline-cancellation.md) | 054, 263 |
+| 38 | [415 — Inspect job history in a full-screen Gantt chart](415-gantt-history.md) | 232 |
+| 39 | [416 — Measure historical slot utilization](416-gantt-capacity.md) | 415 |
+| 40 | [417 — Estimate execution times](417-gantt-estimates.md) | 415 |
+| 41 | [418 — Forecast the job queue](418-gantt-queue.md) | 416, 417 |
+| 42 | [419 — Project scheduled and nested workflows](419-gantt-workflows.md) | 418 |
+| 43 | [420 — Find and fill idle capacity](420-gantt-gaps.md) | 419 |
 
 [002 — Verify the permanent issues host on macOS](002-verify-issues-host-on-macos.md) needs a person at the Mac, and is outside the streams.

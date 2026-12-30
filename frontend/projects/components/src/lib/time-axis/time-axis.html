@@ -1,4 +1,4 @@
-<div class="time-axis" role="presentation" aria-label="Time axis">
+<div class="time-axis" [class.time-axis--local]="local()" role="presentation" aria-label="Time axis">
   @for (tick of ticks(); track tick.timestamp) {
     <span class="time-axis__tick" data-axis-tick [style.left.%]="tick.percent">
       <span class="time-axis__mark"></span>
