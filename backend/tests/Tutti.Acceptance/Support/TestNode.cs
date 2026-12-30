@@ -170,6 +170,9 @@ public sealed class TestNode : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("Tutti:Data:Directory", DataDirectory);
+        // The installed service may point at a real checkout. Only publication fixtures opt in.
+        builder.UseSetting("Tutti:Issues:Directory", Path.Combine(DataDirectory, "issues"));
+        builder.UseSetting("Tutti:Issues:AutoPublish", "false");
         builder.UseSetting("Tutti:Logging:Console", "text"); // the JSON file is still written; test output stays readable
         builder.UseSetting("Tutti:Web:Root", WebRoot);
         builder.UseSetting("Tutti:Service:StopGrace", "00:00:00"); // disposing a node stops it at once (L2-041); a test may set a grace

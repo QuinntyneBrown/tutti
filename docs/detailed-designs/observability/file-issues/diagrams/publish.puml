@@ -6,6 +6,7 @@ participant "IssuePublisher" as Pub
 participant "Isolated Worktree\n(<data>/issues-publish)" as WT
 participant "origin/main" as Remote
 
+note over Store: Test nodes default to private storage and AutoPublish=false (AC6)
 Store -> Store: Write local NNN-*.md\nunder _writer lock
 Store -> Queue: Enqueue (if inside Git repo\nand AutoPublish != false)
 Queue -> Pub: PublishAsync(report)

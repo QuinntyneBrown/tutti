@@ -13,6 +13,41 @@ namespace Tutti.Acceptance;
 
 public sealed class IssueAutoPublishTests
 {
+    // L2-345 AC6
+    [Fact]
+    public async Task Simulated_failures_stay_in_the_test_node()
+    {
+        await using var node = new TestNode();
+        await node.InstallFakeAgentAsync();
+        node.Services.GetRequiredService<FakeAgentRunner>().Script = (_, _) =>
+            Task.FromResult<(IReadOnlyList<string>, AgentRunResult)>((["expected failure"], new AgentRunResult(1, false)));
+        var client = await node.CreateSessionClientAsync();
+        var response = await client.PostAsJsonAsync("/api/jobs", new { title = "Build", prompt = "test", maxAttempts = 1 });
+        var id = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("jobId").GetGuid();
+        await TestNode.Eventually(() => node.Services.GetRequiredService<LedgerStore>().GetJob(id)?.Status == JobStatus.Failed);
+        Assert.False(node.Services.GetRequiredService<Tutti.Node.Observability.IssuePublisher>().Enabled);
+        await TestNode.Eventually(() => File.Exists(Path.Combine(node.DataDirectory, "issues", $"001-job-{id:N}.md")));
+    }
+
+    // L2-345 AC6
+    [Fact]
+    public async Task Agents_drop_host_issue_settings_and_keep_job_variables()
+    {
+        var processes = new FakeProcessRunner();
+        var runner = new Tutti.Node.Worker.AgentRunner(processes);
+        var variables = new Dictionary<string, string?> { ["TUTTI_ARTIFACTS_DIR"] = "output" };
+        await runner.RunAsync(new AgentRunRequest("agent", [], ".", null, variables), _ => ValueTask.CompletedTask, default);
+        var environment = Assert.Single(processes.Runs).Environment!;
+        Assert.Null(environment["Tutti__Issues__Directory"]);
+        Assert.Null(environment["Tutti__Issues__AutoPublish"]);
+        Assert.Equal("output", environment["TUTTI_ARTIFACTS_DIR"]);
+        Assert.Single(variables);
+    }
+
+    private static TestNode PublishingNode(string issuesDir) => new TestNode()
+        .WithSetting("Tutti:Issues:Directory", issuesDir)
+        .WithSetting("Tutti:Issues:AutoPublish", "true");
+
     private static async Task<(IReadOnlyList<string> Lines, ProcessResult Result)> RunRealGitAsync(ProcessSpec spec, CancellationToken ct)
     {
         var info = new ProcessStartInfo(spec.FileName)
@@ -117,7 +152,7 @@ public sealed class IssueAutoPublishTests
         await GitAsync(checkout, "add", "staged.txt");
         var initialHead = (await GitAsync(bare, "rev-parse", "main")).Trim();
 
-        await using var node = new TestNode().WithSetting("Tutti:Issues:Directory", issuesDir);
+        await using var node = PublishingNode(issuesDir);
         AttachRealGit(node);
         node.Services.GetRequiredService<FakeAgentRunner>().Script = (_, _) =>
             Task.FromResult<(IReadOnlyList<string>, AgentRunResult)>((["compile error"], new AgentRunResult(2, false)));
@@ -157,7 +192,7 @@ public sealed class IssueAutoPublishTests
         var (bare, _, issuesDir) = await CreateTempRepoAsync();
         var initialHead = (await GitAsync(bare, "rev-parse", "main")).Trim();
 
-        await using var node = new TestNode().WithSetting("Tutti:Issues:Directory", issuesDir);
+        await using var node = PublishingNode(issuesDir);
         AttachRealGit(node);
         var client = await node.CreateSessionClientAsync();
 
@@ -189,7 +224,7 @@ public sealed class IssueAutoPublishTests
         await GitAsync(other, "push", "origin", "main");
         var beforeHead = (await GitAsync(bare, "rev-parse", "main")).Trim();
 
-        await using var node = new TestNode().WithSetting("Tutti:Issues:Directory", issuesDir);
+        await using var node = PublishingNode(issuesDir);
         AttachRealGit(node);
         var client = await node.CreateSessionClientAsync();
         var ledger = node.Services.GetRequiredService<LocalLedger>();
@@ -229,7 +264,7 @@ public sealed class IssueAutoPublishTests
         await GitAsync(checkout, "remote", "set-url", "origin", Path.Combine(Path.GetDirectoryName(bare)!, "missing.git"));
         var initialHead = (await GitAsync(bare, "rev-parse", "main")).Trim();
 
-        await using (var offline = new TestNode().WithSetting("Tutti:Issues:Directory", issuesDir))
+        await using (var offline = PublishingNode(issuesDir))
         {
             AttachRealGit(offline);
             var client = await offline.CreateSessionClientAsync();
