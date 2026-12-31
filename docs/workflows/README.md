@@ -96,7 +96,7 @@ The twelve coordinating steps stay on the originating computer. It needs the loc
 
 Each new Tutti version installs this template in Workflows. If you edited it, look for a local copy alongside the updated version. Installation never runs the workflow.
 
-Software Development defaults to a **public** repository with a kebab-case name. Set `repoVisibility` to `private` for a private repository. Supply a project brief or keep `AUTO` for drafting. The jobs use GitHub, Magic Patterns, the repository skills and a checkout under `~/projects`. Running this workflow can create external resources, push code and queue more jobs. Check the account and access first.
+Software Development defaults to a **public** repository with a kebab-case name. Set `repoVisibility` to `private` for a private repository. Supply a project brief or keep `AUTO` for drafting. The jobs use GitHub, Magic Patterns, the repository skills and a checkout inside each job workspace. If Tutti supplies writable access to `~/projects`, the job uses that directory instead. New runs get this behavior after the template refreshes. Resuming an older run keeps its original instructions. Running this workflow can create external resources, push code and queue more jobs. Check the account and access first.
 
 ### Skills and acceptance tests
 

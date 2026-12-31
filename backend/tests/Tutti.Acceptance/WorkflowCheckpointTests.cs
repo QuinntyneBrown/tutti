@@ -45,7 +45,7 @@ public sealed partial class WorkflowTests
         Assert.Equal(3, other.MaxAttempts);
     }
 
-    // L2-113 AC1, AC9–11
+    // L2-113 AC1, AC9–12
     [Fact]
     public async Task GitHub_checkpoints_apply_to_every_software_development_card()
     {
@@ -115,6 +115,10 @@ public sealed partial class WorkflowTests
             Assert.Contains("before the next", policy);
             Assert.Contains("never force-push", policy, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("~/projects/", policy);
+            Assert.Contains("only if Tutti explicitly supplies read/write access", policy);
+            Assert.Contains("Otherwise use a repository subdirectory inside the job workspace", policy);
+            Assert.DoesNotContain("outside the job workspace", draft.Prompt);
+            Assert.Contains("Verify the remote revision", policy);
             Assert.Contains("Invoice export", parts[1]);
             Assert.False(draft.PushBranch);
             Assert.Equal(OutputFormat.Json, draft.Output!.Format);

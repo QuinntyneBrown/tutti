@@ -19,6 +19,7 @@ Owner -> page: Start Software Development
 page -> plan: Plan the marked cards
 plan -> worker: Queue each job with the evidence schema
 worker -> agent: Send policy, task and output format
+agent -> agent: Choose workspace checkout unless projects access is supplied
 loop At each ready change and every 15 minutes during active work
  agent -> agent: Check ownership, upstream and tests
  alt Ready
