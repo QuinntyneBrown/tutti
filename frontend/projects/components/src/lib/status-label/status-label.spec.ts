@@ -9,15 +9,15 @@ describe('StatusLabel', () => {
     const host = fixture.nativeElement as HTMLElement;
     expect(host.classList).toContain('status-label');
     expect(host.classList).toContain('status-label--succeeded');
-    expect(host.textContent?.trim()).toBe('Succeeded');
+    expect(host.textContent?.trim()).toBe('Done');
   });
 
-  it('shows "Cancelling…" while a cancel is in flight', async () => {
+  it('keeps working while a cancel is in flight', async () => {
     const fixture = TestBed.createComponent(StatusLabel);
     fixture.componentRef.setInput('status', 'Cancelling');
     await fixture.whenStable();
     const host = fixture.nativeElement as HTMLElement;
     expect(host.classList).toContain('status-label--cancelling');
-    expect(host.textContent?.trim()).toBe('Cancelling…');
+    expect(host.textContent?.trim()).toBe('Working');
   });
 });

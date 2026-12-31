@@ -180,7 +180,6 @@ export class JobEditorPage {
   ];
   protected readonly tierOptions = MODEL_TIER_OPTIONS;
   protected readonly priorities = ['low', 'normal', 'high'];
-  protected readonly attempts = [1, 2, 3, 4, 5];
 
   // Master list state
   protected readonly templates = signal<JobTemplateSummary[]>([]);
@@ -466,9 +465,6 @@ export class JobEditorPage {
     }
   }
 
-  protected setAttempts(value: SegmentedValue | null): void {
-    if (value !== null) this.set('maxAttempts', Number(value));
-  }
 
   protected setMode(next: SegmentedValue | null): void {
     if (next !== 'prompt' && next !== 'json') return;

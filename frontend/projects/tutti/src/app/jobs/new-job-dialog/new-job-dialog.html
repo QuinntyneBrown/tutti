@@ -35,7 +35,7 @@
     }
 
     @if (source(); as parent) {
-      <strong class="new-job__source">{{ parent.draft.title }} · {{ parent.jobId.slice(0, 8) }} · {{ parent.status }}</strong>
+      <strong class="new-job__source">{{ parent.draft.title }} · {{ parent.jobId.slice(0, 8) }} · {{ lifecycle(parent.status) }}</strong>
       <div class="new-job__trigger">
         <label for="follow-trigger">Run after</label>
         <select id="follow-trigger" #outcome [disabled]="busy()" [value]="trigger()" (change)="trigger.set(outcome.value)">
@@ -179,9 +179,6 @@
         </tutti-form-field>
       }
       <tutti-form-row alignEnd>
-        <tutti-form-field label="Attempts" [error]="errors().attempts ?? ''">
-          <tutti-segmented-control [options]="attempts" [disabled]="busy()" [value]="v().maxAttempts" (valueChange)="setAttempts($event)" />
-        </tutti-form-field>
         <div class="form-row__inline">
           <tutti-switch labelBefore label="Push commits to a branch" [disabled]="busy()" [checked]="v().pushBranch" (checkedChange)="set('pushBranch', $event)"
             >Push commits to a <span class="new-job__mono">tutti/</span> branch</tutti-switch

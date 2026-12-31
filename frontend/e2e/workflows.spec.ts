@@ -63,7 +63,7 @@ test('connect and drag jobs, run once and reopen with the inferred title', async
   await expect(page.getByText(/Prompt API/).first()).toBeVisible();
   await page.reload();
   await expect(page.getByRole('link', { name: 'View job' })).toHaveAttribute('href', '/jobs/a0');
-  await expect(page.getByText('Blocked', { exact: true })).toBeVisible();
+  await expect(page.locator('.workflow-card').filter({ hasText: 'Test the download' }).getByText('Working', { exact: true })).toBeVisible();
   await button(page, 'Use as draft').click();
   await expect(prompt(page)).toHaveValue('Build a CSV export');
   await expect(page.locator('.workflow-canvas__edge')).toHaveCount(1);

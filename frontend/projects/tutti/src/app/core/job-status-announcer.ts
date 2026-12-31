@@ -3,12 +3,12 @@ import { JobsStore, type JobStatus } from './jobs-store';
 import { LiveAnnouncer } from './live-announcer';
 
 const PHRASE: Record<JobStatus, string> = {
-  Blocked: 'is blocked',
-  Queued: 'is queued',
-  Running: 'is running',
-  Succeeded: 'succeeded',
-  Failed: 'failed',
-  Cancelled: 'was cancelled',
+  Blocked: 'is working, waiting for prerequisites',
+  Queued: 'is working, awaiting a worker',
+  Running: 'is working',
+  Succeeded: 'is done',
+  Failed: 'is done with a historical error',
+  Cancelled: 'is done, scope withdrawn',
 };
 
 /**

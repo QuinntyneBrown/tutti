@@ -52,6 +52,8 @@ export interface JobResult {
 /** A job's state (L2-016), as GET /api/jobs/{id} returns it. Null fields are left out. */
 import type { ChainLink } from './runs-after';
 export interface JobDetail {
+  lifecycle?: 'Working' | 'Done';
+  evaluation?: import('../jobs/evaluation-progress/evaluation-progress').Evaluation;
   runsAfter?: ChainLink[];
   waitingOnIt?: ChainLink[];
   jobId: string;

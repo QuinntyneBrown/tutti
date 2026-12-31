@@ -1,3 +1,4 @@
+import { lifecycle } from '@tutti/components';
 import { ComputerTarget } from '../../computer-target/computer-target';
 import { GitHubRepositories } from '../../core/github-repositories';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
@@ -141,6 +142,7 @@ export function fieldOf(key: string): Field | null {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NewJobDialog {
+  protected readonly lifecycle = lifecycle;
   protected readonly repositories = inject(GitHubRepositories);
   private readonly http = inject(HttpClient);
   private readonly toasts = inject(ToastService);
@@ -232,7 +234,6 @@ export class NewJobDialog {
   protected readonly tierOptions = MODEL_TIER_OPTIONS;
   protected readonly placementOptions = EXECUTION_PLACEMENT_OPTIONS;
   protected readonly priorities = ['low', 'normal', 'high'];
-  protected readonly attempts = [1, 2, 3, 4, 5];
   protected readonly v = this.draft.value;
   protected readonly localDependency = computed(() => {
     const source = this.source();
@@ -286,9 +287,6 @@ export class NewJobDialog {
     this.draft.update(placementFlags(raw));
   }
 
-  protected setAttempts(value: SegmentedValue | null): void {
-    if (value !== null) this.set('maxAttempts', Number(value));
-  }
 
   protected cancel(): void {
     if (!this.busy()) this.open.set(false);

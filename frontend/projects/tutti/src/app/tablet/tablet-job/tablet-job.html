@@ -16,7 +16,7 @@
     @if (job(); as current) {
       <div class="tablet-job__facts">
         <span [class]="'tablet-job__status tablet-job__status--' + look().tone" role="status">
-          <tutti-icon [name]="look().icon" />{{ current.cancelRequested && active() ? 'Stopping' : current.status }}
+          <tutti-icon [name]="look().icon" />{{ lifecycle(current.status) }}
         </span>
         @if (computer(); as name) {
           <span class="tablet-job__muted">{{ name }}</span>
@@ -25,6 +25,9 @@
           <span class="tablet-job__muted">{{ took }}</span>
         }
       </div>
+      @if (current.evaluation; as report) {
+        <app-evaluation-progress [evaluation]="report" />
+      }
       <div class="tablet-job__actions">
         @if (canRetry()) {
           <button tutti-button variant="primary" [busy]="retrying()" [disabled]="retrying()" (click)="retry()">

@@ -57,7 +57,7 @@
         <a class="workflow-tasks__entry workflow-tasks__link" [routerLink]="['/jobs', task.jobId]">
           <strong class="workflow-tasks__name">{{ task.title }}</strong>
           <span class="workflow-tasks__muted"
-            >{{ task.status }}
+            >{{ lifecycle(task.status) }}
             @if (task.check?.commit; as commit) {
               · Merged {{ commit.slice(0, 7) }}
             }

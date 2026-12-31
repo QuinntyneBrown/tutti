@@ -1,3 +1,5 @@
+import { EvaluationProgress } from '../evaluation-progress/evaluation-progress';
+import { lifecycle } from '@tutti/components';
 import { PromptReader } from '../prompt-reader/prompt-reader';
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
@@ -76,6 +78,7 @@ function reportedUsage(run: AgentRun | null | undefined): string {
   selector: 'app-job-detail',
   providers: [JobDraftStore],
   imports: [
+    EvaluationProgress,
     PromptReader,
     NewJobDialog,
     PageLayout,
@@ -101,6 +104,7 @@ function reportedUsage(run: AgentRun | null | undefined): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class JobDetail implements OnDestroy {
+  protected readonly lifecycle = lifecycle;
   protected readonly detail = inject(JobDetailStore);
   private readonly jobs = inject(JobsStore);
   private readonly node = inject(NodeInfoStore);
@@ -191,6 +195,7 @@ export class JobDetail implements OnDestroy {
   protected readonly attempt = computed(() => {
     const j = this.job();
     if (!j) return '';
+    if (j.evaluation) return String(j.evaluation.iteration);
     const n = j.status === 'Failed' ? Math.max(1, j.attemptCount) : Math.min(j.attemptCount + 1, j.draft.maxAttempts);
     return `${n} of ${j.draft.maxAttempts}`;
   });

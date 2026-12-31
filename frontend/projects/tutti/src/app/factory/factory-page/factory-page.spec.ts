@@ -155,7 +155,7 @@ describe('Factory page', () => {
       expect(app.el.querySelector<HTMLSelectElement>('.job-filters__computer select')!.selectedOptions[0].textContent?.trim()).toBe('this computer');
       expect(app.all('.job-list__title')).toEqual(['Implement CSV invoice export endpoint', 'Design CSV invoice export']);
       const tabs = [...app.el.querySelectorAll('[role="tab"]')].map((t) => t.getAttribute('aria-label'));
-      expect(tabs).toEqual(['All', 'Blocked 1', 'Queued 1', 'Running 1', 'Done 2', 'Failed 1']);
+      expect(tabs).toEqual(['All', 'Working 3', 'Done 2', 'Past errors 1']);
       expect(app.el.querySelector('input[type="search"]')?.getAttribute('aria-label')).toBe('Search jobs');
       const computers = [...app.el.querySelectorAll('.job-filters__computer select option')].map((o) => o.textContent?.trim());
       expect(computers).toEqual(['all computers', 'this computer', 'this computer only jobs', 'external jobs', 'other computers', 'node 22222222']);
@@ -308,7 +308,7 @@ describe('Factory page', () => {
       expect(app.el.querySelector('tutti-top-bar')).toBeNull();
       const page = app.el.querySelector('app-job-detail tutti-page-layout')!;
       expect(page.querySelector('main#main h1')?.textContent?.trim()).toBe('Implement CSV invoice export endpoint');
-      expect(page.querySelector('.job-detail__eyebrow tutti-status-label')?.textContent?.trim()).toBe('Running');
+      expect(page.querySelector('.job-detail__eyebrow tutti-status-label')?.textContent?.trim()).toBe('Working');
       expect([...page.querySelectorAll('.job-detail__actions button')].map((b) => b.textContent?.trim())).toEqual(['Create follow-up', 'Cancel job']);
       expect(page.querySelector('dl')?.textContent).toContain('Sent by');
       expect(page.querySelector('h2.output-log__title')?.textContent?.trim()).toBe('Live output');
@@ -320,7 +320,7 @@ describe('Factory page', () => {
       expect(app.router.url).toBe('/jobs?status=running');
       expect(app.el.querySelector('app-job-detail')).toBeNull();
       expect(app.el.querySelector('main#main.factory-layout')).not.toBeNull();
-      expect(app.el.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toContain('Running');
+      expect(app.el.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toContain('Working');
       expect(app.all('.job-list__title')).toEqual(['Implement CSV invoice export endpoint']);
     });
 

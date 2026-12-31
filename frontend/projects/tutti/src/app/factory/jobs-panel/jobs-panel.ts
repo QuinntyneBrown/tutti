@@ -39,7 +39,7 @@ const STATUS_WORD: Record<StatusFilter, string> = {
   all: '',
   blocked: 'blocked',
   queued: 'queued',
-  running: 'running',
+  running: 'working',
   done: 'done',
   failed: 'failed',
 };
@@ -180,7 +180,7 @@ export class JobsPanel {
       sender === 'all'
         ? ''
         : sender === 'app'
-          ? 'queued in the Tutti app'
+          ? (status === 'working' ? 'in the Tutti app' : 'queued in the Tutti app')
           : `from ${this.clients().find((c) => c.id === sender)?.name ?? 'that client'}`;
     const query = this.query().trim();
     const window = this.windowInForce();
@@ -191,6 +191,7 @@ export class JobsPanel {
   protected readonly tabs = computed<StatusTab[]>(() => {
     const counts = this.loading() ? null : countsOf(this.jobs.items());
     if (counts) {
+      counts.running += counts.blocked + counts.queued;
       counts.done = Math.max(counts.done, this.jobs.doneTotal());
       counts.failed = Math.max(counts.failed, this.jobs.failedItems().length, this.jobs.failedTotal());
     }
@@ -202,11 +203,9 @@ export class JobsPanel {
     });
     return [
       tab('all', 'All'),
-      tab('blocked', 'Blocked'),
-      tab('queued', 'Queued'),
-      tab('running', 'Running'),
+      tab('running', 'Working'),
       tab('done', 'Done'),
-      tab('failed', 'Failed'),
+      tab('failed', 'Past errors'),
     ];
   });
 

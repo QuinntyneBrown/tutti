@@ -22,7 +22,7 @@ describe('Toast lifetime', () => {
     await vi.advanceTimersByTimeAsync(60);
     await app.jobs(JOBS.map((j) => (j.jobId === 'b2' ? job({ ...j, status: 'Failed', reason: 'exit code 1', completedAt: at(14, 24) }) : j)));
     const titles = () => [...app.el.querySelectorAll('tutti-toast-region .toast__title')].map((t) => t.textContent?.trim());
-    expect(titles()).toEqual(['Job failed']);
+    expect(titles()).toEqual(['Done · Historical error']);
     const toast = app.el.querySelector<HTMLElement>('tutti-toast-region tutti-toast')!;
     const wait = async (ms: number) => {
       await vi.advanceTimersByTimeAsync(ms);
@@ -32,7 +32,7 @@ describe('Toast lifetime', () => {
   }
 
   // L2-265 AC1.
-  it('removes a Job failed toast after 5 seconds', async () => {
+  it('removes a Done · Historical error toast after 5 seconds', async () => {
     const { titles, wait } = await failed();
     await wait(4000);
     expect(titles()).toHaveLength(1);
@@ -44,7 +44,7 @@ describe('Toast lifetime', () => {
   it.each([
     ['hovered', new MouseEvent('mouseenter'), new MouseEvent('mouseleave')],
     ['focused', new FocusEvent('focusin', { bubbles: true }), new FocusEvent('focusout', { bubbles: true })],
-  ])('keeps a Job failed toast while it is %s, then gives it the time left', async (_, enter, leave) => {
+  ])('keeps a Done · Historical error toast while it is %s, then gives it the time left', async (_, enter, leave) => {
     const { toast, titles, wait } = await failed();
     await wait(3000);
     toast.dispatchEvent(enter);

@@ -1,3 +1,5 @@
+import { EvaluationProgress } from '../../jobs/evaluation-progress/evaluation-progress';
+import { lifecycle } from '@tutti/components';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -19,12 +21,13 @@ const OVER = ['Succeeded', 'Failed', 'Cancelled', 'Completed with gaps'];
 /** One run: what it asks of the owner first, then how far it is, step by step (L2-301 AC2 to AC4). */
 @Component({
   selector: 'app-tablet-run',
-  imports: [Button, Icon, InlineMessage, RouterLink, Skeleton, TouchCard, WorkflowEmailSettings, WorkflowNotices, WorkflowPauseAction, WorkflowTaskList],
+  imports: [EvaluationProgress, Button, Icon, InlineMessage, RouterLink, Skeleton, TouchCard, WorkflowEmailSettings, WorkflowNotices, WorkflowPauseAction, WorkflowTaskList],
   templateUrl: './tablet-run.html',
   styleUrl: './tablet-run.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TabletRun {
+  protected readonly lifecycle = lifecycle;
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly work = inject(TabletWork);

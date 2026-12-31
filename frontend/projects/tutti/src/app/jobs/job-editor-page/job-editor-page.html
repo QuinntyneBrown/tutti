@@ -337,14 +337,6 @@
               </tutti-form-field>
 
               <tutti-form-row alignEnd>
-                <tutti-form-field label="Attempts" [error]="errors().attempts ?? ''">
-                  <tutti-segmented-control
-                    [options]="attempts"
-                    [disabled]="busy()"
-                    [value]="draft().maxAttempts"
-                    (valueChange)="setAttempts($event)"
-                  />
-                </tutti-form-field>
                 <tutti-switch
                   labelBefore
                   label="Push commits to a branch"

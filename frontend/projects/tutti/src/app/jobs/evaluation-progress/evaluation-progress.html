@@ -1,0 +1,30 @@
+@let report = evaluation();
+<details class="evaluation" [open]="expanded()">
+  <summary class="evaluation__summary">
+    {{ heading() }} · Iteration {{ report.iteration }}
+    @if (report.phase) { · {{ report.phase }} }
+    @if (report.tickets.length) { · Fixing {{ report.tickets.length }} {{ report.tickets.length === 1 ? 'ticket' : 'tickets' }} }
+  </summary>
+  @for (ticket of report.tickets; track ticket.criterion) {
+    @if (ticket.criterion === -1) { <p class="evaluation__row">Execution ticket · {{ ticket.evidence }}</p> }
+  }
+  @for (row of rows(); track $index) {
+    <div class="evaluation__row">
+      {{ row.criterion }}
+      @if (row.decision; as finding) {
+        <div class="evaluation__evidence">
+          @switch (finding.outcome) {
+            @case ('fix') { Ticket {{ $index + 1 }} }
+            @case ('pass') { Passed }
+            @case ('descope') { Descoped }
+            @case ('withdrawn') { Withdrawn }
+          }
+          · {{ finding.evidence }}
+        </div>
+      }
+    </div>
+  }
+  @for (ticket of report.resolved; track ticket.criterion) {
+    <p class="evaluation__row">Resolved · {{ ticket.evidence }}</p>
+  }
+</details>

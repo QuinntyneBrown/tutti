@@ -15,7 +15,7 @@ describe('RunStatus', () => {
     const all = ['Blocked', 'Queued', 'Running', 'Paused', 'Needs review', 'Succeeded', 'Completed with gaps', 'Failed', 'Cancelled'];
     for (const status of all) {
       const host = await render(status);
-      expect(host.textContent?.trim()).toBe(status);
+      expect(host.textContent?.trim()).toBe(all.indexOf(status) < 5 ? 'Working' : 'Done');
       icons.add(host.querySelector('svg')!.innerHTML);
     }
     expect(icons.size).toBe(all.length);
@@ -24,7 +24,7 @@ describe('RunStatus', () => {
   it('tones by modifier and shows an unknown status as a word', async () => {
     expect((await render('Completed with gaps')).classList).toContain('run-status--completed-with-gaps');
     const unknown = await render('Archived');
-    expect(unknown.textContent?.trim()).toBe('Archived');
+    expect(unknown.textContent?.trim()).toBe('Working');
     expect(unknown.querySelector('svg')).toBeNull();
   });
 });

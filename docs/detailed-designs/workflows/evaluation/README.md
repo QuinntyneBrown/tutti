@@ -45,3 +45,7 @@ flowchart LR
 ```
 
 A workflow's default evaluation is the conjunction of its step outcomes, nested runs and task batches. Custom cross-step criteria add a final integration job downstream of the leaves. That job uses the same worker protocol. Validate generated task graphs before completion so that an invalid graph can be repaired under its original job ID. Keep the legacy status for scheduling and protocol compatibility alongside lifecycle in owner and client projections.
+
+## Progress
+
+Desktop and tablet show Working until completion and Done thereafter. Present per-step evidence in native disclosure controls, expanded for tickets and descopes. Keep the legacy scheduler state for command availability and historical diagnostics. Show withdrawn scope separately. The board and reports reuse the lifecycle labels.

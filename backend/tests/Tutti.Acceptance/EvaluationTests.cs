@@ -22,6 +22,8 @@ public class EvaluationTests
         await node.EventuallyAsync(() => node.Ledger.GetJob(id)?.Status == JobStatus.Succeeded, TimeSpan.FromMinutes(12));
         var job = await node.GetAsync($"/api/jobs/{id}");
         Assert.Equal("Done", job["lifecycle"]!.ToString());
+        Assert.Equal("Verified", job["evaluation"]!["phase"]!.ToString());
+        Assert.Contains("missing output", job["evaluation"]!["resolved"]!.ToString());
         Assert.Equal("Include totals", job["evaluation"]!["criteria"]![1]!.ToString());
         Assert.Equal(3, job["attemptCount"]!.GetValue<int>());
         Assert.Equal(3, node.Ledger.EventsFor(id).OfType<JobRequeued>().Count());

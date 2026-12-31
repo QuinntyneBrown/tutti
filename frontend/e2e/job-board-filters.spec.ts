@@ -109,7 +109,7 @@ test.describe('Job board Failed tab, Computer filter and Computers panel cleanup
     });
 
     await page.goto('/jobs');
-    await expect(page.getByRole('tab', { name: 'Failed 1' })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Past errors 1' })).toBeVisible();
     await page.getByRole('combobox', { name: 'Computer', exact: true }).selectOption(PEER_ID);
     await expect(page.getByText('Older failure on Kofi ThinkPad')).toBeVisible();
     expect(requestedUrls.some((s) => s.includes(`node=${PEER_ID}`))).toBe(true);

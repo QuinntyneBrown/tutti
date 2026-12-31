@@ -1,5 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
+export function lifecycle(status: string | null | undefined): 'Working' | 'Done' {
+  return ['Succeeded', 'Failed', 'Cancelled', 'Completed with gaps', 'Continued', 'Skipped', 'Done', 'Verified', 'Empty'].includes(status ?? '') ? 'Done' : 'Working';
+}
+
 /** A job's status on the board (L2-016). */
 export type JobStatus = 'Blocked' | 'Queued' | 'Running' | 'Succeeded' | 'Failed' | 'Cancelled';
 /** What the status label can say: a job status, or "Cancelling…" while a cancel is in flight. */
@@ -17,5 +21,5 @@ export class StatusLabel {
   readonly status = input.required<StatusLabelValue>();
 
   protected readonly classes = computed(() => `status-label status-label--${this.status().toLowerCase()}`);
-  protected readonly text = computed(() => (this.status() === 'Cancelling' ? 'Cancelling…' : this.status()));
+  protected readonly text = computed(() => lifecycle(this.status()));
 }

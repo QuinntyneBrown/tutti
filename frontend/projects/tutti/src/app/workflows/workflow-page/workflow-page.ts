@@ -1,3 +1,5 @@
+import { EvaluationProgress } from '../../jobs/evaluation-progress/evaluation-progress';
+import { lifecycle } from '@tutti/components';
 import { ComputerTarget } from '../../computer-target/computer-target';
 import { PromptReader } from '../../jobs/prompt-reader/prompt-reader';
 import { JobPicker, RunStatus } from '@tutti/components';
@@ -147,6 +149,7 @@ type Submission = {
   selector: 'app-workflow-page',
   providers: [WorkflowFiles],
   imports: [
+    EvaluationProgress,
     PromptReader,
     JobPicker,
     RunStatus,
@@ -194,6 +197,7 @@ type Submission = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WorkflowPage {
+  protected readonly lifecycle = lifecycle;
   protected readonly repositories = inject(GitHubRepositories);
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);

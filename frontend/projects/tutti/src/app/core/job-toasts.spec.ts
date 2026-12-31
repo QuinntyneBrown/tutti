@@ -52,9 +52,9 @@ describe('Job toasts', () => {
     }));
     // In the order the jobs list holds them: active jobs first.
     expect(toasts(app)).toEqual([
-      { tone: 'info', title: 'Job started', text: 'Fix flaky test LedgerSyncTests.Retry is running on node 22222222.', action: 'View job' },
-      { tone: 'info', title: 'Job cancelled', text: 'Acceptance tests for CSV invoice export', action: 'View job' },
-      { tone: 'success', title: 'Job succeeded', text: 'Implement CSV invoice export endpoint · 17m 02s', action: 'View result' },
+      { tone: 'info', title: 'Working', text: 'Fix flaky test LedgerSyncTests.Retry is working on node 22222222.', action: 'View job' },
+      { tone: 'info', title: 'Done · Withdrawn', text: 'Acceptance tests for CSV invoice export', action: 'View job' },
+      { tone: 'success', title: 'Done', text: 'Implement CSV invoice export endpoint · 17m 02s', action: 'View result' },
     ]);
   });
 
@@ -62,7 +62,7 @@ describe('Job toasts', () => {
     const app = await ready();
     await change(app, update({ b2: { status: 'Failed', reason: 'exit code 1', completedAt: at(14, 24) } }));
     expect(toasts(app)).toEqual([
-      { tone: 'danger', title: 'Job failed', text: "Implement CSV invoice export endpoint exited with code 1 on Ada's MacBook Pro.", action: 'View output' },
+      { tone: 'danger', title: 'Done · Historical error', text: "Implement CSV invoice export endpoint exited with code 1 on Ada's MacBook Pro.", action: 'View output' },
     ]);
     buttonNamed(app.el.querySelector('tutti-toast-region')!, 'View output').click();
     await app.stable();
@@ -80,7 +80,7 @@ describe('Job toasts', () => {
     TestBed.inject(LiveAnnouncer).flush();
     await app.stable();
     expect(app.text('.app__live')).toBe(
-      '2 jobs changed: Fix flaky test LedgerSyncTests.Retry is running; Implement CSV invoice export endpoint succeeded',
+      '2 jobs changed: Fix flaky test LedgerSyncTests.Retry is working; Implement CSV invoice export endpoint is done',
     );
   });
 });

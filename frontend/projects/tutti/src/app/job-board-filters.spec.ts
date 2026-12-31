@@ -55,9 +55,9 @@ describe('Job board Failed tab, Computer filter and Computers panel cleanup (L2-
     await app.stable();
 
     const tabs = [...app.el.querySelectorAll('[role="tab"]')].map((t) => t.getAttribute('aria-label'));
-    expect(tabs).toEqual(['All', 'Blocked 0', 'Queued 0', 'Running 0', 'Done 110', 'Failed 60']);
+    expect(tabs).toEqual(['All', 'Working 0', 'Done 110', 'Past errors 60']);
 
-    buttonNamed(app.el, 'Failed 60').click();
+    buttonNamed(app.el, 'Past errors 60').click();
     await app.stable();
     expect(app.router.url).toBe('/jobs?node=all&status=failed');
     expect(app.all('.job-list__title').slice(0, 2)).toEqual(['Failed job 0', 'Failed job 1']);
@@ -117,7 +117,7 @@ describe('Job board Failed tab, Computer filter and Computers panel cleanup (L2-
     expect(app.text('.job-filters__count')).toBe('1 job');
 
     // Selecting Failed + a computer with no failed jobs shows the combined plain-language no-results message.
-    buttonNamed(app.el, 'Failed 1').click();
+    buttonNamed(app.el, 'Past errors 1').click();
     await app.stable();
     expect(app.router.parseUrl(app.router.url).queryParams).toEqual({ status: 'failed', node: PEER_ID });
     expect(app.all('.job-list__title')).toEqual(['Review PR #209: webhook retries']);
@@ -179,7 +179,7 @@ describe('Job board Failed tab, Computer filter and Computers panel cleanup (L2-
   });
 });
 
-describe('Failed within and the computer groups (L2-264)', () => {
+describe('Past errors within and the computer groups (L2-264)', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     document.body.replaceChildren();
@@ -201,7 +201,7 @@ describe('Failed within and the computer groups (L2-264)', () => {
     await app.jobs([failed('ten', 10), failed('twenty', 20), failed('ages', 5000)]);
     expect(windowSelect(app.el)).toBeNull();
 
-    buttonNamed(app.el, 'Failed 3').click();
+    buttonNamed(app.el, 'Past errors 3').click();
     await app.stable();
     const select = windowSelect(app.el)!;
     expect(select.value).toBe('any');
@@ -272,7 +272,7 @@ describe('Failed within and the computer groups (L2-264)', () => {
     await app.stable();
     expect(app.router.url).toBe('/jobs?node=all');
     expect(computer.value).toBe('all');
-    buttonNamed(app.el, 'Failed 5').click();
+    buttonNamed(app.el, 'Past errors 5').click();
     await app.stable();
     expect(windowSelect(app.el)!.value).toBe('any');
   });

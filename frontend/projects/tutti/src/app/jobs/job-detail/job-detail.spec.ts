@@ -107,27 +107,38 @@ describe('JobDetail page', () => {
     return r;
   }
 
-  // L2-038, L2-063 AC7: the job's own page, under the app bar, with its title, status, actions, facts, history and output.
-  it('shows the status, draft, computer, attempt, dependencies, history and output on its own page', async () => {
-    const { el } = await load();
+
+  // L2-351, L2-038, L2-063 AC7: the job's own page, under the app bar, with its title, status, actions, facts, history and output.
+  it('shows the status, evaluation, draft, computer, attempt, dependencies, history and output on its own page', async () => {
+    const { el } = await load(job({ lifecycle: 'Working', evaluation: {
+      iteration: 3, criteria: ['Totals', 'Archive'],
+      tickets: [{ criterion: 0, outcome: 'fix', evidence: 'Reconcile invoices' }],
+      findings: [{ criterion: 1, outcome: 'descope', evidence: 'No archive exists' }],
+    } }));
+    const panel = text(el.querySelector('app-evaluation-progress'));
+    expect(panel).toContain('Iteration 3');
+    expect(panel).toContain('Ticket 1');
+    expect(panel).toContain('Reconcile invoices');
+    expect(panel).toContain('Descoped');
+    expect(panel).toContain('No archive exists');
     expect(el.querySelector('[role="dialog"]')).toBeNull();
     const page = el.querySelector('tutti-page-layout')!;
     expect(text(page.querySelector('.page-layout__title'))).toBe('Studio');
     expect(text(page.querySelector('main h1'))).toBe('Implement CSV export');
-    expect(text(page.querySelector('.job-detail__eyebrow tutti-status-label'))).toBe('Running');
+    expect(text(page.querySelector('.job-detail__eyebrow tutti-status-label'))).toBe('Working');
     expect(page.querySelector('.job-detail__eyebrow tutti-priority-tag')?.classList).toContain('priority-tag--high');
     expect(text(page.querySelector('.job-detail__id'))).toBe('job aaaaaaaa');
-    expect(page.querySelector('tutti-status-track')?.getAttribute('aria-label')).toBe('Status: Running');
+    expect(page.querySelector('tutti-status-track')?.getAttribute('aria-label')).toBe('Status: Working');
     expect(text(page.querySelector('#job-facts-title'))).toBe('Job');
     expect(fact(el, 'Sent by')).toBe("Tutti app on Ada's MacBook Pro");
     expect(fact(el, 'Computer')).toBe('computer 22222222');
     expect(fact(el, 'Running for')).toBe(`4:00 · started ${hm(4)}`);
-    expect(fact(el, 'Attempt')).toBe('1 of 3');
+    expect(fact(el, 'Attempt')).toBe('3');
     expect(fact(el, 'Repository')).toBe('acme/ledger @ main');
     const repoDd = [...el.querySelectorAll('dt')].find((d) => text(d) === 'Repository')!.nextElementSibling!;
     expect(repoDd.querySelector('[title]')?.getAttribute('title')).toBe('https://github.com/acme/ledger.git');
     expect(fact(el, 'Needs')).toBe('tool:node');
-    expect(fact(el, 'Runs after')).toBe('Design CSV export · Succeeded');
+    expect(fact(el, 'Runs after')).toBe('Design CSV export · Done');
     expect(fact(el, 'Waiting on it')).toBe('Review CSV export');
     expect(text(el.querySelector('.job-detail__prompt-text'))).toContain('Add GET /api/invoices/export.csv.');
     expect([...el.querySelectorAll('.job-detail__history-text')].map(text)).toEqual([
@@ -567,7 +578,7 @@ describe('JobDetail page', () => {
       http.expectOne(`/api/jobs/${ID}`).flush(job({ cancelRequested: true, cancelRequestedAt: at(2), lastHeartbeatAt: at(3) }));
       http.expectOne(`/api/jobs/${ID}/events`).flush(events);
       await r.fixture.whenStable();
-      expect(text(r.el.querySelector('.job-detail__eyebrow tutti-status-label'))).toBe('Cancelling…');
+      expect(text(r.el.querySelector('.job-detail__eyebrow tutti-status-label'))).toBe('Working');
       expect(text(r.el.querySelector('.job-detail__pending'))).toContain('Last runner update');
       const busy = r.el.querySelector<HTMLButtonElement>('.job-detail__actions .button--secondary')!;
       expect(text(busy)).toBe('Cancelling…');
@@ -577,7 +588,7 @@ describe('JobDetail page', () => {
       http.expectOne(`/api/jobs/${ID}`).flush(job({ status: 'Cancelled', cancelRequested: true, completedAt: at(0), reason: 'cancelled' }));
       http.expectOne(`/api/jobs/${ID}/events`).flush(events);
       await r.fixture.whenStable();
-      expect(text(r.el.querySelector('.job-detail__eyebrow tutti-status-label'))).toBe('Cancelled');
+      expect(text(r.el.querySelector('.job-detail__eyebrow tutti-status-label'))).toBe('Done');
       expect([...r.el.querySelectorAll('.job-detail__actions button')].map(text)).not.toContain('Cancel job');
     });
 

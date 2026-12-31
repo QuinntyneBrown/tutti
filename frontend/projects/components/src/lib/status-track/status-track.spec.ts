@@ -19,7 +19,7 @@ describe('StatusTrack', () => {
     const { host, cells } = await segments('Running');
     expect(host.classList).toContain('status-track');
     expect(host.getAttribute('role')).toBe('img');
-    expect(host.getAttribute('aria-label')).toBe('Status: Running');
+    expect(host.getAttribute('aria-label')).toBe('Status: Working');
     expect(cells.length).toBe(4);
   });
 

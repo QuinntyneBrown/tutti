@@ -113,6 +113,6 @@ describe('App shell', () => {
     await app.jobs(JOBS.map((j) => (j.jobId === 'c3' ? job({ ...j, status: 'Running' }) : j)));
     TestBed.inject(LiveAnnouncer).flush();
     await app.stable();
-    expect(app.text('.app__live')).toBe('Fix flaky test LedgerSyncTests.Retry is running');
+    expect(app.text('.app__live')).toBe('Fix flaky test LedgerSyncTests.Retry is working');
   });
 });

@@ -1,3 +1,4 @@
+import { lifecycle } from '@tutti/components';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -58,6 +59,7 @@ function path(from: WorkflowCard, end: Point): string {
   },
 })
 export class WorkflowCanvas {
+  protected readonly lifecycle = lifecycle;
   readonly cards = input.required<WorkflowCard[]>();
   readonly selected = input.required<number>();
   readonly run = input<WorkflowRun>();

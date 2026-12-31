@@ -72,7 +72,7 @@
             <span class="workflow-card__tier">{{ modelTierLabel(tier) }}</span>
           }
           @if (status().get(card.id); as state) {
-            <span>{{ state }}</span>
+            <span>{{ lifecycle(state) }}</span>
           } @else {
             <tutti-icon name="grip-vertical" />
           }

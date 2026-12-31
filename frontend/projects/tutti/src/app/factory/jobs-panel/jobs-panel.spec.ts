@@ -166,9 +166,9 @@ describe('JobsPanel', () => {
     expect(titles(el)).toEqual(['Blocked one', 'Running one', 'Done latest', 'Done earlier']);
     expect(tab(el, 'Done').getAttribute('aria-label')).toBe('Done 2');
 
-    tab(el, 'Running').click();
+    tab(el, 'Working').click();
     await fixture.whenStable();
-    expect(titles(el)).toEqual(['Running one']);
+    expect(titles(el)).toEqual(['Blocked one', 'Running one']);
     expect(TestBed.inject(Router).url).toBe('/jobs?node=all&status=running');
 
     tab(el, 'All').click();
@@ -186,7 +186,7 @@ describe('JobsPanel', () => {
   it('reads filters from the URL', async () => {
     items.set([job({ title: 'deploy it', status: 'Running', node: HERE, startedAt: new Date(NOW).toISOString() }), job({ title: 'deploy later' })]);
     const { el } = await render('/jobs?node=all&status=running&q=deploy');
-    expect(titles(el)).toEqual(['deploy it']);
+    expect(titles(el)).toEqual(['deploy later', 'deploy it']);
     expect(el.querySelector<HTMLInputElement>('input[type="search"]')!.value).toBe('deploy');
   });
 
@@ -291,11 +291,11 @@ describe('JobsPanel', () => {
       expect(text(el.querySelector('.empty__title'))).toBe('No jobs match');
       expect(text(el.querySelector('.empty__text'))).toBe('Nothing from Invoice bot right now.');
 
-      tab(el, 'Running').click();
+      tab(el, 'Working').click();
       await fixture.whenStable();
-      expect(text(el.querySelector('.empty__text'))).toBe('Nothing running from Invoice bot right now.');
+      expect(text(el.querySelector('.empty__text'))).toBe('Nothing working from Invoice bot right now.');
       await choose(fixture, el, 'app');
-      expect(text(el.querySelector('.empty__text'))).toBe('Nothing running queued in the Tutti app right now.');
+      expect(text(el.querySelector('.empty__text'))).toBe('Nothing working in the Tutti app right now.');
 
       button(el, 'Clear filters').click();
       await fixture.whenStable();

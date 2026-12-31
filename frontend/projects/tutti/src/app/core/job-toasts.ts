@@ -47,18 +47,18 @@ export class JobToasts {
     const on = computerName(job.node, names);
     switch (job.status) {
       case 'Running':
-        return { tone: 'info', title: 'Job started', text: on ? `${job.title} is running on ${on}.` : `${job.title} is running.`, action: 'View job' };
+        return { tone: 'info', title: 'Working', text: on ? `${job.title} is working on ${on}.` : `${job.title} is working.`, action: 'View job' };
       case 'Succeeded': {
         const took = job.startedAt && job.completedAt ? ` · ${duration(Date.parse(job.completedAt) - Date.parse(job.startedAt))}` : '';
-        return { tone: 'success', title: 'Job succeeded', text: `${job.title}${took}`, action: 'View result' };
+        return { tone: 'success', title: 'Done', text: `${job.title}${took}`, action: 'View result' };
       }
       case 'Failed': {
         const code = /^exit code (-?\d+)$/.exec(job.reason ?? '');
         const what = code ? `exited with code ${code[1]}` : job.reason ? `failed: ${job.reason}` : 'failed';
-        return { tone: 'danger', title: 'Job failed', text: `${job.title} ${what}${on ? ` on ${on}` : ''}.`, action: 'View output' };
+        return { tone: 'danger', title: 'Done · Historical error', text: `${job.title} ${what}${on ? ` on ${on}` : ''}.`, action: 'View output' };
       }
       case 'Cancelled':
-        return { tone: 'info', title: 'Job cancelled', text: job.title, action: 'View job' };
+        return { tone: 'info', title: 'Done · Withdrawn', text: job.title, action: 'View job' };
       default:
         return null;
     }

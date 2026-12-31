@@ -78,7 +78,7 @@
                 <span class="workflow-picker__title">
                   <strong>{{ item.title }}</strong>
                   <span class="workflow-picker__meta">
-                    {{ item.count }} {{ item.count === 1 ? 'job' : 'jobs' }} · {{ item.status }}
+                    {{ item.count }} {{ item.count === 1 ? 'job' : 'jobs' }} · {{ lifecycle(item.status) }}
                   </span>
                 </span>
                 <span class="workflow-picker__action">{{ replacing() ? 'Choose' : 'Add' }}</span>

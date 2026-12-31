@@ -1,3 +1,4 @@
+import { lifecycle } from '@tutti/components';
 import { HttpClient } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -40,6 +41,7 @@ export interface PickedWorkflow {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WorkflowPickerDialog {
+  protected readonly lifecycle = lifecycle;
   private readonly http = inject(HttpClient);
   private readonly destroy = inject(DestroyRef);
   private version = 0;

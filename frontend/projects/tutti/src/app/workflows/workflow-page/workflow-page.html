@@ -287,7 +287,7 @@
             @if (group.links?.length) {
               <h3 class="workflow__heading">{{ group.name }}</h3>
               @for (link of group.links; track link.kind + link.id) {
-                <p><a [routerLink]="[link.kind === 'workflow' ? '/workflows' : '/jobs', link.id]">{{ link.kind === 'workflow' ? 'Workflow' : 'Job' }} · {{ link.title }}</a> · {{ link.status }}</p>
+                <p><a [routerLink]="[link.kind === 'workflow' ? '/workflows' : '/jobs', link.id]">{{ link.kind === 'workflow' ? 'Workflow' : 'Job' }} · {{ link.title }}</a> · {{ lifecycle(link.status) }}</p>
               }
             }
           }
@@ -300,6 +300,11 @@
         <button tutti-button variant="danger" (click)="confirming.set(true)">Cancel workflow</button>
         <app-cancel-job-dialog [(open)]="confirming" [workflow]="true" [blocked]="current.status === 'Blocked'"
           [jobId]="current.id" [jobTitle]="current.definition.title" [links]="current.waitingOnIt" (done)="load(true)" />
+      }
+      @for (step of current.evaluation; track step.jobId) {
+        @if (step.evaluation; as report) {
+          <app-evaluation-progress [heading]="step.title + ' · ' + step.lifecycle" [evaluation]="report" />
+        }
       }
       <app-workflow-notices
         [runId]="current.id"
@@ -451,7 +456,7 @@
               Arrange
             </button>
           } @else {
-            <span class="workflow__muted">· {{ run()?.status }}</span>
+            <span class="workflow__muted">· {{ lifecycle(run()?.status) }}</span>
           }
           <button
             tutti-icon-button
@@ -534,7 +539,7 @@
                   {{ c.workflow?.cards?.length ?? 0 }}
                   {{ (c.workflow?.cards?.length ?? 0) === 1 ? 'step' : 'steps' }}
                   @if (subRun(); as sub) {
-                    · {{ sub.status }}
+                    · {{ lifecycle(sub.status) }}
                   }
                 </p>
               </div>
@@ -627,7 +632,7 @@
             }
           } @else if (isPause) {
             @if (pause(); as state) {
-              <p class="workflow__muted">{{ state.status }}</p>
+              <p class="workflow__muted">{{ lifecycle(state.status) }}</p>
             }
           } @else if (run()) {
             <div>

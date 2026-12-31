@@ -102,7 +102,7 @@ describe('JobList', () => {
     const heads = root.querySelector('.job-list__columns')!;
     expect(heads.getAttribute('aria-hidden')).toBe('true');
     expect([...heads.children].map((c) => c.textContent?.trim())).toEqual(['Job', 'Computer', 'Status', 'Time']);
-    expect(heads.children[2].getAttribute('title')).toBe('Blocked · Queued · Running · Done');
+    expect(heads.children[2].getAttribute('title')).toBe('Working · Done');
     expect(root.querySelector('ul.job-list')?.getAttribute('aria-label')).toBe('Jobs');
     expect(items.length).toBe(3);
   });
@@ -116,7 +116,7 @@ describe('JobList', () => {
     expect(row.querySelector('tutti-priority-tag')?.classList).toContain('priority-tag--high');
     expect(row.querySelector('.job-list__sub')?.textContent?.trim()).toBe('harbourlabs/ledger-api@main');
     expect(row.querySelector('.job-list__computer bdi')?.textContent).toBe("Ada's MacBook Pro");
-    expect(row.querySelector('.job-list__track tutti-status-track')?.getAttribute('aria-label')).toBe('Status: Running');
+    expect(row.querySelector('.job-list__track tutti-status-track')?.getAttribute('aria-label')).toBe('Status: Working');
     expect(row.querySelector('.job-list__time')?.textContent?.trim()).toBe('4:12');
 
     expect(blocked.querySelector('.job-list__sub')?.textContent?.trim()).toBe(

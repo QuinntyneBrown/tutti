@@ -14,7 +14,7 @@
         <td class="run-table__status">
           <tutti-run-status [status]="row.status" />
           @if (row.hasPauses && row.status !== 'Paused') {
-            <tutti-run-status status="Paused" />
+            <span class="table__sub">Awaiting input</span>
           }
         </td>
         <td class="table__main">

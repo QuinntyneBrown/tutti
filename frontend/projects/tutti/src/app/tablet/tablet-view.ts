@@ -1,3 +1,4 @@
+import { lifecycle } from '@tutti/components';
 import type { IconName, TouchCardTone } from '@tutti/components';
 import { computerName, sourceOf, timer, type Names } from '../core/job-view';
 import type { JobStatus, JobSummary } from '../core/jobs-store';
@@ -41,12 +42,12 @@ export function jobDetail(job: JobSummary, names: Names, now: number): string {
     const count = job.dependsOn.length;
     return count ? `Waits for ${count} ${count === 1 ? 'job' : 'jobs'}` : 'Waits for another step';
   }
-  return [job.status, job.completedAt && relativeDay(job.completedAt, new Date(now)), on].filter(Boolean).join(' · ');
+  return [lifecycle(job.status), job.completedAt && relativeDay(job.completedAt, new Date(now)), on].filter(Boolean).join(' · ');
 }
 
 /** The line under a run's name: why it needs the owner, or its status and when it started. */
 export function runDetail(run: RunRow, now: number): string {
-  return run.why || [run.status, relativeDay(run.createdAt, new Date(now))].join(' · ');
+  return run.why || [lifecycle(run.status), relativeDay(run.createdAt, new Date(now))].join(' · ');
 }
 
 /** A repository that a new job can use, as a tile. */

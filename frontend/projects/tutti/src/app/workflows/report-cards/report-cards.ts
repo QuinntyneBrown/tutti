@@ -1,3 +1,4 @@
+import { lifecycle } from '@tutti/components';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import {
@@ -61,6 +62,7 @@ interface Card {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ReportCards {
+  protected readonly lifecycle = lifecycle;
   private readonly route = inject(ActivatedRoute);
   private readonly params = toSignal(this.route.paramMap, { requireSync: true });
   protected readonly reportId = computed(() => this.params().get('id'));

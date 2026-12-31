@@ -27,10 +27,10 @@ export interface ScheduleRow extends Named {
 export const RUN_FILTERS = [
   { id: 'all', label: 'All' },
   { id: 'needs', label: 'Needs you' },
-  { id: 'running', label: 'Running', statuses: ['Running', 'Queued', 'Blocked'] },
-  { id: 'succeeded', label: 'Succeeded', statuses: ['Succeeded', 'Completed with gaps'] },
-  { id: 'failed', label: 'Failed', statuses: ['Failed'] },
-  { id: 'cancelled', label: 'Cancelled', statuses: ['Cancelled'] },
+  { id: 'running', label: 'Working', statuses: ['Running', 'Queued', 'Blocked', 'Paused', 'Needs review'] },
+  { id: 'succeeded', label: 'Done', statuses: ['Succeeded', 'Completed with gaps', 'Failed', 'Cancelled'] },
+  { id: 'failed', label: 'Past errors', statuses: ['Failed'] },
+  { id: 'cancelled', label: 'Withdrawals', statuses: ['Cancelled'] },
 ] as const;
 export type RunFilter = (typeof RUN_FILTERS)[number]['id'];
 

@@ -19,7 +19,7 @@
 @if (run(); as current) {
   <div class="tablet-run__facts">
     <span [class]="'tablet-run__status tablet-run__status--' + look().tone" role="status">
-      <tutti-icon [name]="look().icon" />{{ current.status }}
+      <tutti-icon [name]="look().icon" />{{ lifecycle(current.status) }}
     </span>
     @for (fact of facts(); track $index) {
       <span class="tablet-run__muted">{{ fact }}</span>
@@ -28,6 +28,11 @@
   @if (stale()) {
     <tutti-inline-message tone="warning">Tutti on this computer doesn’t answer. This may be out of date.</tutti-inline-message>
   }
+      @for (step of current.evaluation; track step.jobId) {
+        @if (step.evaluation; as report) {
+          <app-evaluation-progress [heading]="step.title + ' · ' + step.lifecycle" [evaluation]="report" />
+        }
+      }
   <div class="tablet-run__columns">
     <div class="tablet-run__list">
       @for (item of pauses(); track item.pause.cardId) {

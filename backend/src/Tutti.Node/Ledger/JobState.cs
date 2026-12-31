@@ -35,6 +35,8 @@ public sealed record JobState
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Finding[]? Findings { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Finding[]? Repairs { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Evaluation? Evaluation { get; init; }
     public string Lifecycle => Status.IsTerminal() ? "Done" : "Working";
     public Guid JobId { get; init; }
@@ -386,6 +388,7 @@ public static class JobReducer
                 AttemptCount = r.ConsumesAttempt ? state.AttemptCount + 1 : state.AttemptCount,
                 Reason = r.Reason,
                 NotBefore = r.NotBefore,
+                Repairs = Ledger.Evaluation.Record(state, r),
                 RetryTimestamp = r.Timestamp, Findings = r.Findings ?? state.Findings,
                 LastAttempt = r.Attempt is null
                     ? state.LastAttempt

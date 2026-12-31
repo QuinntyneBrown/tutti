@@ -1,0 +1,18 @@
+:host { display: block; min-inline-size: 0; }
+.evaluation {
+  margin-block: var(--space-3);
+  padding: var(--space-4);
+  overflow-wrap: anywhere;
+  background: var(--color-bg-surface);
+  border: var(--border-width-hairline) solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+}
+.evaluation__summary { cursor: pointer; font-weight: var(--font-weight-medium); }
+.evaluation__row {
+  margin-block-start: var(--space-3);
+  padding-block-start: var(--space-3);
+  border-block-start: var(--border-width-hairline) solid var(--color-border-default);
+  white-space: pre-wrap;
+}
+.evaluation__evidence { color: var(--color-fg-subtle); margin-block-start: var(--space-1); }

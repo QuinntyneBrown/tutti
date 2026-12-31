@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, booleanAttribute, computed, input } from '@angular/core';
-import type { JobStatus } from '../status-label/status-label';
+import { lifecycle, type JobStatus } from '../status-label/status-label';
 
 /** The four board columns a job moves through. */
 const COLUMNS = ['blocked', 'queued', 'running', 'done'] as const;
@@ -31,7 +31,7 @@ function columnOf(status: JobStatus): Column {
   host: {
     class: 'status-track',
     role: 'img',
-    '[attr.aria-label]': '"Status: " + status()',
+    '[attr.aria-label]': '"Status: " + label()',
   },
 })
 export class StatusTrack {
@@ -39,6 +39,7 @@ export class StatusTrack {
   /** The job waited for other jobs, so it passed through Blocked. */
   readonly hasDependencies = input(false, { transform: booleanAttribute });
 
+  protected readonly label = computed(() => lifecycle(this.status()));
   protected readonly segments = computed(() => {
     const status = this.status();
     const at = COLUMNS.indexOf(columnOf(status));

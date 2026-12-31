@@ -89,7 +89,8 @@ describe('NewJobDialog', () => {
     expect(document.activeElement).toBe(control(el, 'Prompt'));
     expect(field(el, 'Title')).toBeUndefined();
     expect(button(el, 'Enter my own title')).toBeUndefined();
-    const optional = ['Priority', 'Repository address', 'Branch or tag', 'Required capabilities', 'Runs after', 'Attempts'];
+    const optional = ['Priority', 'Repository address', 'Branch or tag', 'Required capabilities', 'Runs after'];
+    expect(field(el, 'Attempts')).toBeUndefined();
     for (const label of optional) expect(field(el, label)).toBeUndefined();
     expect(button(el, 'Push commits to a branch')).toBeUndefined();
     const toggle = button(el, 'More options');

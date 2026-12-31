@@ -528,5 +528,5 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 513 | [Evaluate and repair jobs until verified](513-ralph-loop.md) | Slice | Completed |
 | 514 | [Record evidence and revise impossible criteria](514-scope-revisions.md) | Slice | Completed |
 | 515 | [Evaluate workflows and recover dependencies](515-workflow-evaluation.md) | Slice | Completed |
-| 516 | [Show Working and Done with evaluation evidence](516-run-progress.md) | Slice | Open |
-| 510 | [Universal evaluation and repair](510-universal-evaluation.md) | Epic | Open |
+| 516 | [Show Working and Done with evaluation evidence](516-run-progress.md) | Slice | Completed |
+| 510 | [Universal evaluation and repair](510-universal-evaluation.md) | Epic | Completed |

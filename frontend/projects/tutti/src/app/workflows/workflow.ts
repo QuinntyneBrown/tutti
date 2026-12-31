@@ -266,6 +266,8 @@ export interface WorkflowTaskBatch {
 }
 import type { ChainLink } from '../core/runs-after';
 export interface WorkflowRun {
+  lifecycle?: 'Working' | 'Done';
+  evaluation?: import('../jobs/evaluation-progress/evaluation-progress').StepEvaluation[];
   runsAfter?: ChainLink[];
   waitingOnIt?: ChainLink[];
   waitReason?: string;

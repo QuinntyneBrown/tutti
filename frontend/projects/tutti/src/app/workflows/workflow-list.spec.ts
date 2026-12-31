@@ -22,7 +22,7 @@ describe('workflow list', () => {
     ]);
     expect(rows.filter((r) => r.needsYou).map((r) => r.id)).toEqual(['b', 'c', 'd']);
     expect(rows.filter((r) => inFilter(r, 'needs')).length).toBe(3);
-    expect(rows.filter((r) => inFilter(r, 'running')).map((r) => r.id)).toEqual(['d']);
+    expect(rows.filter((r) => inFilter(r, 'running')).map((r) => r.id)).toEqual(['c', 'd']);
   });
 
   it('leaves a dismissed failure out, but not a pause of the same run', () => {

@@ -1,3 +1,4 @@
+import { lifecycle } from '../status-label/status-label';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { Icon, type IconName } from '../icon/icon';
 
@@ -40,6 +41,7 @@ const ICONS: Readonly<Record<string, IconName>> = {
 export class RunStatus {
   readonly status = input.required<RunStatusValue | (string & {})>();
 
+  protected readonly label = computed(() => lifecycle(this.status()));
   protected readonly icon = computed(() => ICONS[this.status()]);
   protected readonly classes = computed(
     () => `run-status run-status--${this.status().toLowerCase().replaceAll(' ', '-')}`,

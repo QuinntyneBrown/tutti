@@ -9,7 +9,7 @@ describe('jobDetail', () => {
   it('says why a job waits and when it ended', () => {
     expect(jobDetail(job({ jobId: '1', status: 'Queued' }), NAMES, NOW)).toBe('Waiting for a computer');
     expect(jobDetail(job({ jobId: '1', status: 'Blocked', dependsOn: ['2', '3'] }), NAMES, NOW)).toBe('Waits for 2 jobs');
-    expect(jobDetail(job({ jobId: '1', status: 'Cancelled', completedAt: '2026-12-27T14:00:00Z' }), NAMES, NOW)).toMatch(/^Cancelled · Today/);
+    expect(jobDetail(job({ jobId: '1', status: 'Cancelled', completedAt: '2026-12-27T14:00:00Z' }), NAMES, NOW)).toMatch(/^Done · Today/);
   });
 });
 

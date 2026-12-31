@@ -43,7 +43,7 @@
                     <ng-container *ngTemplateOutlet="grade; context: { $implicit: card }" />
                     <span
                       ><b class="reports__title">{{ card.title }}</b
-                      >{{ card.status }}
+                      >{{ lifecycle(card.status) }}
                       @if (pending(card)) {
                         · Restart {{ card.controls?.restart?.state }}
                       }
@@ -83,7 +83,7 @@
             <ng-container *ngTemplateOutlet="grade; context: { $implicit: card }" />
             <div>
               <h1>{{ card.title }}</h1>
-              <small>{{ card.status }} · Updated {{ card.updated | date: 'medium' }}</small>
+              <small>{{ lifecycle(card.status) }} · Updated {{ card.updated | date: 'medium' }}</small>
             </div>
           </div>
           <div class="reports__actions">
@@ -177,7 +177,7 @@
                 @for (job of controls.jobs; track job.id) {
                   <div class="reports__job">
                     <a [routerLink]="[tablet ? '/tablet/jobs' : '/jobs', job.id]"
-                      >{{ job.title || job.id }} · {{ job.status }}</a
+                      >{{ job.title || job.id }} · {{ lifecycle(job.status) }}</a
                     >
                     @if (job.canCancel) {
                       <button

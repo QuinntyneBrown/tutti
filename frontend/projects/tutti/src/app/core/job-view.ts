@@ -172,7 +172,9 @@ export function countsOf(jobs: readonly JobSummary[]): Record<StatusFilter, numb
 }
 
 export function matches(job: JobSummary, filter: JobFilter): boolean {
-  if (filter.status === 'failed') {
+  if (filter.status === 'running') {
+    if (statusFilterOf(job.status) === 'done') return false;
+  } else if (filter.status === 'failed') {
     if (job.status !== 'Failed') return false;
   } else if (filter.status !== 'all' && statusFilterOf(job.status) !== filter.status) {
     return false;

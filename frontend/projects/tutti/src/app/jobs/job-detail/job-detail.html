@@ -59,6 +59,9 @@
             }
           </div>
         </div>
+        @if (j.evaluation; as report) {
+          <app-evaluation-progress [evaluation]="report" />
+        }
         <tutti-status-track
           class="job-detail__track"
           [status]="j.status"
@@ -194,7 +197,7 @@
                         >{{ d.kind === 'workflow' ? 'Workflow · ' : '' }}{{ d.title }}</a
                       >
                       @if (d.status) {
-                        <span [class.facts__ok]="d.status === 'Succeeded'"> · {{ d.status }}</span>
+                        <span [class.facts__ok]="d.status === 'Succeeded'"> · {{ lifecycle(d.status) }}</span>
                       }
                       @if (!last) {
                         ,

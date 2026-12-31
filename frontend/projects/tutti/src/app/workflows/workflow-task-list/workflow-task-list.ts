@@ -1,3 +1,4 @@
+import { lifecycle } from '@tutti/components';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -22,6 +23,7 @@ import type { WorkflowTaskBatch } from '../workflow';
   imports: [Button, Icon, RouterLink],
 })
 export class WorkflowTaskList {
+  protected readonly lifecycle = lifecycle;
   private readonly http = inject(HttpClient);
   private readonly destroy = inject(DestroyRef);
   readonly batch = input.required<WorkflowTaskBatch>();

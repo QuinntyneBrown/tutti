@@ -1,3 +1,5 @@
+import { EvaluationProgress } from '../../jobs/evaluation-progress/evaluation-progress';
+import { lifecycle } from '@tutti/components';
 import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -19,12 +21,13 @@ const LAST_LINES = 6;
 /** One job: how it is doing, what happened in words, and cancelling or trying it again (L2-299). */
 @Component({
   selector: 'app-tablet-job',
-  imports: [Button, CancelJobDialog, Icon, InlineMessage, OutputLog, RouterLink, Skeleton],
+  imports: [EvaluationProgress, Button, CancelJobDialog, Icon, InlineMessage, OutputLog, RouterLink, Skeleton],
   templateUrl: './tablet-job.html',
   styleUrl: './tablet-job.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TabletJob {
+  protected readonly lifecycle = lifecycle;
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly destroy = inject(DestroyRef);
