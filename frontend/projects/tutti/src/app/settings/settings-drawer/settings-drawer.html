@@ -46,8 +46,12 @@
 
     @if (agents().length) {
       <tutti-drawer-section [heading]="agents().length === 1 ? 'Agent' : 'Agent priority'">
+        <p class="settings__note">Set up one agent to run jobs on {{ node.node()?.name }}. Other agents are optional.</p>
         @if (agents().length > 1) {
-          <p class="settings__factory-note">The first installed agent runs unless the job specifies one.</p>
+          <p class="settings__factory-note">Unless a job specifies an agent, Tutti tries them in this order.</p>
+        }
+        @if (node.probeFailed()) {
+          <tutti-inline-message tone="danger" lead="Check failed.">Showing previous results. Choose Check again to retry.</tutti-inline-message>
         }
         <div class="settings__agents" cdkDropList [cdkDropListDisabled]="busy() || agents().length < 2"
           (cdkDropListDropped)="moveAgent($event.previousIndex, $event.currentIndex)">
@@ -67,83 +71,100 @@
                   </button>
                 </div>
               }
+              @let info = setup().get(agent.name);
               <tutti-agent-check
                 [name]="agent.name"
                 [showName]="agents().length === 1"
-                [installed]="probe(agent.name)?.installed ?? false"
-                [status]="agentStatus(probe(agent.name))"
+                [installed]="!!info?.ready && !node.probing() && !node.probeFailed()"
+                [status]="node.probing() ? 'Checking…' : (node.probeFailed() ? 'Previous result · ' : '') + (info?.status ?? 'Not checked yet')"
                 [detail]="agentDetail(probe(agent.name))"
                 [checking]="node.probing()"
                 (checkAgain)="node.probeAgents()"
-              />
-              <tutti-form-field label="Default model" [error]="agentError(agent.name, 'model')">
-                <tutti-text-field mono autocomplete="off" [readonly]="busy()" [value]="agent.model" (valueChange)="setAgent(agent.name, 'model', $event)" />
-              </tutti-form-field>
-              <div class="model-tiers" role="group" [attr.aria-label]="agent.name + ' model tiers'">
-                <div class="model-tiers__head">
-                  <span class="model-tiers__title">Model tiers</span>
-                  @if (tiersModified(agent)) {
-                    <button
-                      tutti-button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      [disabled]="busy()"
-                      (click)="resetAgentTiers(agent.name)"
+              >
+                <details class="settings__guide" name="agent-setup">
+                  <summary [attr.aria-label]="'Setup details for ' + agent.name">Setup details</summary>
+                  <div class="settings__help">
+                    <strong>{{ agentName(agent.name) }} · {{ node.node()?.name }}</strong>
+                    <p>{{ node.probing() ? 'Waiting for this computer.' : (info?.hint ?? 'Choose Check again to check this agent.') }}</p>
+                    @if (info?.guide; as guide) {
+                      <a [href]="guide" target="_blank" rel="noopener noreferrer">Official guide ↗</a>
+                    }
+                  </div>
+                </details>
+              </tutti-agent-check>
+              <details class="settings__advanced">
+                <summary [attr.aria-label]="'Advanced settings for ' + agent.name">Advanced settings</summary>
+                <div class="settings__fields">
+                  <tutti-form-field label="Default model" [error]="agentError(agent.name, 'model')">
+                    <tutti-text-field mono autocomplete="off" [readonly]="busy()" [value]="agent.model" (valueChange)="setAgent(agent.name, 'model', $event)" />
+                  </tutti-form-field>
+                  <div class="model-tiers" role="group" [attr.aria-label]="agent.name + ' model tiers'">
+                    <div class="model-tiers__head">
+                      <span class="model-tiers__title">Model tiers</span>
+                      @if (tiersModified(agent)) {
+                        <button
+                          tutti-button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          [disabled]="busy()"
+                          (click)="resetAgentTiers(agent.name)"
+                        >
+                          Reset to defaults
+                        </button>
+                      }
+                    </div>
+                    <div class="model-tiers__grid">
+                      @for (tier of modelTiers; track tier.slug) {
+                        <tutti-form-field [label]="tier.label" [error]="agentTierError(agent.name, tier.slug)">
+                          <tutti-text-field
+                            mono
+                            autocomplete="off"
+                            [maxlength]="128"
+                            [readonly]="busy()"
+                            [value]="agent.tiers[tier.slug]"
+                            (valueChange)="setAgentTier(agent.name, tier.slug, $event)"
+                          />
+                        </tutti-form-field>
+                      }
+                    </div>
+                  </div>
+                  <tutti-setting-row
+                    title="Stop after a time limit"
+                    [ariaLabel]="'Stop ' + agent.name + ' after a time limit'"
+                    [checked]="agent.timeoutEnabled"
+                    [disabled]="busy()"
+                    (checkedChange)="setAgentTimeoutEnabled(agent.name, $event)"
+                  />
+                  @if (agent.timeoutEnabled) {
+                    <tutti-form-field
+                      label="Timeout (seconds)"
+                      help="60 to 14,400 seconds (30 minutes is 1800)."
+                      [error]="agentError(agent.name, 'timeout')"
                     >
-                      Reset to defaults
-                    </button>
-                  }
-                </div>
-                <div class="model-tiers__grid">
-                  @for (tier of modelTiers; track tier.slug) {
-                    <tutti-form-field [label]="tier.label" [error]="agentTierError(agent.name, tier.slug)">
-                      <tutti-text-field
-                        mono
-                        autocomplete="off"
-                        [maxlength]="128"
-                        [readonly]="busy()"
-                        [value]="agent.tiers[tier.slug]"
-                        (valueChange)="setAgentTier(agent.name, tier.slug, $event)"
-                      />
+                      <tutti-text-field mono autocomplete="off" [readonly]="busy()" [value]="agent.timeout" (valueChange)="setAgent(agent.name, 'timeout', $event)" />
                     </tutti-form-field>
                   }
+                  @if (probe(agent.name)?.reportsActivity) {
+                    <tutti-setting-row
+                      title="Restart after no activity"
+                      help="Builds and tests get longer."
+                      [ariaLabel]="'Restart ' + agent.name + ' after no activity'"
+                      [checked]="agent.stallEnabled"
+                      [disabled]="busy()"
+                      (checkedChange)="setStall(agent.name, { stallEnabled: $event })"
+                    />
+                    @if (agent.stallEnabled) {
+                      <tutti-form-field label="No activity for (min)" [error]="agentError(agent.name, 'stall')">
+                        <tutti-number-field [value]="agent.stall" (valueChange)="setStall(agent.name, { stall: $event })" />
+                      </tutti-form-field>
+                      <tutti-form-field label="During a build or test (min)" [error]="agentError(agent.name, 'toolStall')">
+                        <tutti-number-field [value]="agent.toolStall" (valueChange)="setStall(agent.name, { toolStall: $event })" />
+                      </tutti-form-field>
+                    }
+                  }
                 </div>
-              </div>
-              <tutti-setting-row
-                title="Stop after a time limit"
-                [ariaLabel]="'Stop ' + agent.name + ' after a time limit'"
-                [checked]="agent.timeoutEnabled"
-                [disabled]="busy()"
-                (checkedChange)="setAgentTimeoutEnabled(agent.name, $event)"
-              />
-              @if (agent.timeoutEnabled) {
-                <tutti-form-field
-                  label="Timeout (seconds)"
-                  help="60 to 14,400 seconds (30 minutes is 1800)."
-                  [error]="agentError(agent.name, 'timeout')"
-                >
-                  <tutti-text-field mono autocomplete="off" [readonly]="busy()" [value]="agent.timeout" (valueChange)="setAgent(agent.name, 'timeout', $event)" />
-                </tutti-form-field>
-              }
-              @if (probe(agent.name)?.reportsActivity) {
-                <tutti-setting-row
-                  title="Restart after no activity"
-                  help="Builds and tests get longer."
-                  [ariaLabel]="'Restart ' + agent.name + ' after no activity'"
-                  [checked]="agent.stallEnabled"
-                  [disabled]="busy()"
-                  (checkedChange)="setStall(agent.name, { stallEnabled: $event })"
-                />
-                @if (agent.stallEnabled) {
-                  <tutti-form-field label="No activity for (min)" [error]="agentError(agent.name, 'stall')">
-                    <tutti-number-field [value]="agent.stall" (valueChange)="setStall(agent.name, { stall: $event })" />
-                  </tutti-form-field>
-                  <tutti-form-field label="During a build or test (min)" [error]="agentError(agent.name, 'toolStall')">
-                    <tutti-number-field [value]="agent.toolStall" (valueChange)="setStall(agent.name, { toolStall: $event })" />
-                  </tutti-form-field>
-                }
-              }
+              </details>
             </div>
           }
         </div>

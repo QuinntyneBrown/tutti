@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings · agent setup — Tutti mocks</title>
+<meta name="mock:kind" content="dialog">
+<meta name="mock:screen" content="node-settings">
+<meta name="mock:state" content="agent-setup">
+<meta name="mock:requirements" content="L2-352 L2-024 L2-028 L2-040 L2-263 L2-266 L2-311 L2-322">
+<meta name="description" content="This computer&#x27;s settings: name, accepting, slots, labels, agent, and the factory join code.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../../../design-system/tokens/tokens.css">
+<link rel="stylesheet" href="../../../design-system/assets/components.css">
+<link rel="stylesheet" href="../../assets/mock.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to settings</a>
+<main class="drawer" id="main">
+  <aside class="drawer__panel" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+    <header class="drawer__header"><div class="drawer__heading"><div class="drawer__eyebrow"><span class="drawer__eyebrow-text">Settings</span></div><h1 id="drawer-title" class="drawer__title">This computer</h1></div><a class="btn btn--icon" href="../../pages/factory/default.html" aria-label="Close" title="Close"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></a></header>
+    <div class="drawer__body"><div class="drawer__content">
+  <section class="drawer__section" aria-labelledby="agent-title">
+    <h3 id="agent-title" class="drawer__section-title">Agent priority</h3>
+<p class="agent-priority__help">Set up one agent to run jobs on Studio Mac. Other agents are optional.</p>
+    <div class="agent-priority"><span class="agent-priority__handle" aria-hidden="true">⠿</span>
+      <span class="agent-priority__name">1. codex</span>
+      <button type="button" class="btn btn--ghost btn--sm" aria-label="Move codex up" disabled><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>
+      <button type="button" class="btn btn--ghost btn--sm" aria-label="Move codex down"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></div>
+<div class="agent-check"><span class="agent-check__status">Ready</span>
+<button type="button" class="btn btn--ghost btn--sm" >Check again</button>
+<details class="agent-check__guide" name="guide" ><summary>Setup details</summary>
+<div class="agent-check__help"><strong>codex · Studio Mac</strong><p>The agent confirmed its account.</p>
+<a href="https://developers.openai.com/codex/cli/">Official guide ↗</a></div></details></div>
+<details class="agent-check__advanced"><summary>Advanced settings</summary>
+    <div class="field"><label class="field__label" for="st-model-codex">Default model</label><input class="input input--mono" id="st-model-codex" value=""></div>
+    <div class="model-tiers" role="group" aria-label="codex model tiers">
+      <div class="model-tiers__head"><span class="model-tiers__title">Model tiers</span></div>
+      <div class="model-tiers__grid">
+        <div class="field"><label class="field__label" for="st-tier-codex-frontier">Frontier</label><input class="input input--mono" id="st-tier-codex-frontier" value="gpt-6.3-astra"></div>
+        <div class="field"><label class="field__label" for="st-tier-codex-deep-work">Deep Work</label><input class="input input--mono" id="st-tier-codex-deep-work" value="gpt-6.2-sol"></div>
+        <div class="field"><label class="field__label" for="st-tier-codex-balanced">Balanced</label><input class="input input--mono" id="st-tier-codex-balanced" value="gpt-6.1-terra"></div>
+        <div class="field"><label class="field__label" for="st-tier-codex-fast">Fast</label><input class="input input--mono" id="st-tier-codex-fast" value="gpt-6-luna"></div>
+      </div>
+    </div>
+    <div class="setting-row"><div class="setting-row__text"><p class="setting-row__title">Stop after a time limit</p></div><button class="switch__control" type="button" role="switch" aria-checked="false" aria-label="Stop codex after a time limit"></button></div>
+</details>
+    <div class="agent-priority"><span class="agent-priority__handle" aria-hidden="true">⠿</span>
+      <span class="agent-priority__name">2. claude</span>
+      <button type="button" class="btn btn--ghost btn--sm" aria-label="Move claude up"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>
+      <button type="button" class="btn btn--ghost btn--sm" aria-label="Move claude down"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></div>
+<div class="agent-check"><span class="agent-check__status agent-check__status--missing">Signed out</span>
+<button type="button" class="btn btn--ghost btn--sm" >Check again</button>
+<details class="agent-check__guide" name="guide" open><summary>Setup details</summary>
+<div class="agent-check__help"><strong>claude · Studio Mac</strong><p>Complete account setup in Claude Code on Studio Mac. Then check again.</p>
+<a href="https://code.claude.com/docs/en/setup">Official guide ↗</a></div></details></div>
+<details class="agent-check__advanced"><summary>Advanced settings</summary>
+    <div class="field"><label class="field__label" for="st-model-claude">Default model</label><input class="input input--mono" id="st-model-claude" value="sonnet"></div>
+    <div class="model-tiers" role="group" aria-label="claude model tiers">
+      <div class="model-tiers__head"><span class="model-tiers__title">Model tiers</span><button type="button" class="btn btn--ghost btn--sm">Reset to defaults</button></div>
+      <div class="model-tiers__grid">
+        <div class="field"><label class="field__label" for="st-tier-claude-frontier">Frontier</label><input class="input input--mono" id="st-tier-claude-frontier" value="Astra-custom"></div>
+        <div class="field"><label class="field__label" for="st-tier-claude-deep-work">Deep Work</label><input class="input input--mono" id="st-tier-claude-deep-work" value="Opus"></div>
+        <div class="field"><label class="field__label" for="st-tier-claude-balanced">Balanced</label><input class="input input--mono" id="st-tier-claude-balanced" value="Sonnet"></div>
+        <div class="field"><label class="field__label" for="st-tier-claude-fast">Fast</label><input class="input input--mono" id="st-tier-claude-fast" value="Haiku"></div>
+      </div>
+    </div>
+    <div class="setting-row"><div class="setting-row__text"><p class="setting-row__title">Stop after a time limit</p></div><button class="switch__control" type="button" role="switch" aria-checked="false" aria-label="Stop claude after a time limit"></button></div>
+</details>
+    <div class="agent-priority"><span class="agent-priority__handle" aria-hidden="true">⠿</span>
+      <span class="agent-priority__name">3. agy</span>
+      <button type="button" class="btn btn--ghost btn--sm" aria-label="Move agy up"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>
+      <button type="button" class="btn btn--ghost btn--sm" aria-label="Move agy down"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></div>
+<div class="agent-check"><span class="agent-check__status agent-check__status--missing">Not found</span>
+<button type="button" class="btn btn--ghost btn--sm" >Check again</button>
+<details class="agent-check__guide" name="guide" ><summary>Setup details</summary>
+<div class="agent-check__help"><strong>agy · Studio Mac</strong><p>Follow the installation guide on Studio Mac. Then check again.</p>
+<a href="https://antigravity.google/docs/getting-started/?tab=cli">Official guide ↗</a></div></details></div>
+<details class="agent-check__advanced"><summary>Advanced settings</summary>
+    <div class="field"><label class="field__label" for="st-model-agy">Default model</label><input class="input input--mono" id="st-model-agy" value=""></div>
+    <div class="model-tiers" role="group" aria-label="agy model tiers">
+      <div class="model-tiers__head"><span class="model-tiers__title">Model tiers</span></div>
+      <div class="model-tiers__grid">
+        <div class="field"><label class="field__label" for="st-tier-agy-frontier">Frontier</label><input class="input input--mono" id="st-tier-agy-frontier" value="gemini-4-carbon"></div>
+        <div class="field"><label class="field__label" for="st-tier-agy-deep-work">Deep Work</label><input class="input input--mono" id="st-tier-agy-deep-work" value="gemini-4-neon"></div>
+        <div class="field"><label class="field__label" for="st-tier-agy-balanced">Balanced</label><input class="input input--mono" id="st-tier-agy-balanced" value="gemini-helium"></div>
+        <div class="field"><label class="field__label" for="st-tier-agy-fast">Fast</label><input class="input input--mono" id="st-tier-agy-fast" value="gemini-4-hydrogen"></div>
+      </div>
+    </div>
+    <div class="setting-row"><div class="setting-row__text"><p class="setting-row__title">Stop after a time limit</p></div><button class="switch__control" type="button" role="switch" aria-checked="false" aria-label="Stop agy after a time limit"></button></div>
+</details>
+    <div class="agent-priority"><span class="agent-priority__handle" aria-hidden="true">⠿</span>
+      <span class="agent-priority__name">4. copilot</span>
+      <button type="button" class="btn btn--ghost btn--sm" aria-label="Move copilot up"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>
+      <button type="button" class="btn btn--ghost btn--sm" aria-label="Move copilot down" disabled><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></div>
+<div class="agent-check"><span class="agent-check__status agent-check__status--missing">Installed · account unverified</span>
+<button type="button" class="btn btn--ghost btn--sm" >Check again</button>
+<details class="agent-check__guide" name="guide" ><summary>Setup details</summary>
+<div class="agent-check__help"><strong>copilot · Studio Mac</strong><p>Check the account in the agent itself.</p>
+<a href="https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/install-copilot-cli">Official guide ↗</a></div></details></div>
+<details class="agent-check__advanced"><summary>Advanced settings</summary>
+    <div class="field"><label class="field__label" for="st-model-copilot">Default model</label><input class="input input--mono" id="st-model-copilot" value=""></div>
+    <div class="model-tiers" role="group" aria-label="copilot model tiers">
+      <div class="model-tiers__head"><span class="model-tiers__title">Model tiers</span></div>
+      <div class="model-tiers__grid">
+        <div class="field"><label class="field__label" for="st-tier-copilot-frontier">Frontier</label><input class="input input--mono" id="st-tier-copilot-frontier" value=""></div>
+        <div class="field"><label class="field__label" for="st-tier-copilot-deep-work">Deep Work</label><input class="input input--mono" id="st-tier-copilot-deep-work" value=""></div>
+        <div class="field"><label class="field__label" for="st-tier-copilot-balanced">Balanced</label><input class="input input--mono" id="st-tier-copilot-balanced" value=""></div>
+        <div class="field"><label class="field__label" for="st-tier-copilot-fast">Fast</label><input class="input input--mono" id="st-tier-copilot-fast" value=""></div>
+      </div>
+    </div>
+    <div class="setting-row"><div class="setting-row__text"><p class="setting-row__title">Stop after a time limit</p></div><button class="switch__control" type="button" role="switch" aria-checked="false" aria-label="Stop copilot after a time limit"></button></div>
+</details>
+<h3>Other check results</h3>
+<div class="agent-check"><span class="agent-check__status agent-check__status--missing">Checking…</span>
+<button type="button" class="btn btn--ghost btn--sm" disabled>Check again</button>
+<details class="agent-check__guide" name="guide" ><summary>Setup details</summary>
+<div class="agent-check__help"><strong>codex · Studio Mac</strong><p>Waiting for Studio Mac.</p>
+<a href="https://developers.openai.com/codex/cli/">Official guide ↗</a></div></details></div>
+<div class="agent-check"><span class="agent-check__status agent-check__status--missing">Not checked yet</span>
+<button type="button" class="btn btn--ghost btn--sm" >Check again</button>
+<details class="agent-check__guide" name="guide" ><summary>Setup details</summary>
+<div class="agent-check__help"><strong>claude · Studio Mac</strong><p>Check the agents on Studio Mac.</p>
+<a href="https://code.claude.com/docs/en/setup">Official guide ↗</a></div></details></div>
+<div class="agent-check"><span class="agent-check__status agent-check__status--missing">Check failed</span>
+<button type="button" class="btn btn--ghost btn--sm" >Check again</button>
+<details class="agent-check__guide" name="guide" ><summary>Setup details</summary>
+<div class="agent-check__help"><strong>agy · Studio Mac</strong><p>Check that the executable runs under the same user as Tutti.</p>
+<a href="https://antigravity.google/docs/getting-started/?tab=cli">Official guide ↗</a></div></details></div>
+<div class="agent-check"><span class="agent-check__status agent-check__status--missing">Check timed out</span>
+<button type="button" class="btn btn--ghost btn--sm" >Check again</button>
+<details class="agent-check__guide" name="guide" ><summary>Setup details</summary>
+<div class="agent-check__help"><strong>copilot · Studio Mac</strong><p>Wait for the agent to respond and check again.</p>
+<a href="https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/install-copilot-cli">Official guide ↗</a></div></details></div>
+<div class="agent-check"><span class="agent-check__status agent-check__status--missing">Wrong account</span>
+<button type="button" class="btn btn--ghost btn--sm" >Check again</button>
+<details class="agent-check__guide" name="guide" ><summary>Setup details</summary>
+<div class="agent-check__help"><strong>codex · Studio Mac</strong><p>Install under the user running Tutti.</p>
+<a href="https://developers.openai.com/codex/cli/">Official guide ↗</a></div></details></div>
+<div class="agent-check"><span class="agent-check__status agent-check__status--missing">Invalid path</span>
+<button type="button" class="btn btn--ghost btn--sm" >Check again</button>
+<details class="agent-check__guide" name="guide" ><summary>Setup details</summary>
+<div class="agent-check__help"><strong>claude · Studio Mac</strong><p>Correct the configured executable path.</p>
+<a href="https://code.claude.com/docs/en/setup">Official guide ↗</a></div></details></div>
+<div class="agent-check"><span class="agent-check__status agent-check__status--missing">Usage limit</span>
+<button type="button" class="btn btn--ghost btn--sm" >Check again</button>
+<details class="agent-check__guide" name="guide" ><summary>Setup details</summary>
+<div class="agent-check__help"><strong>agy · Studio Mac</strong><p>Wait for the limit to reset or use another agent.</p>
+<a href="https://antigravity.google/docs/getting-started/?tab=cli">Official guide ↗</a></div></details></div>
+<div class="agent-check"><span class="agent-check__status agent-check__status--missing">Check failed · previous results</span>
+<button type="button" class="btn btn--ghost btn--sm" >Check again</button>
+<details class="agent-check__guide" name="guide" ><summary>Setup details</summary>
+<div class="agent-check__help"><strong>copilot · Studio Mac</strong><p>Studio Mac did not answer. Try again.</p>
+<a href="https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/install-copilot-cli">Official guide ↗</a></div></details></div>
+</section>
+</div></div>
+    <footer class="drawer__footer"><a class="btn btn--ghost" href="../../pages/factory/default.html">Cancel</a><button class="btn btn--primary" type="button">Save</button></footer>
+  </aside>
+</main>
+
+<nav class="mock-bar" aria-label="Mock navigation">
+  <a class="mock-bar__home" href="../../index.html" aria-label="All mocks">⌂</a>
+  <span class="mock-bar__screen">Settings</span>
+  <ul class="mock-bar__states"><li><a href="agent-setup.html" aria-current="page">agent-setup</a></li><li><a href="default.html">default</a></li><li><a href="timeout-enabled.html">timeout-enabled</a></li><li><a href="busy.html">busy</a></li><li><a href="invalid.html">invalid</a></li><li><a href="failed.html">failed</a></li><li><a href="install.html">install</a></li><li><a href="install-busy.html">install-busy</a></li></ul>
+  <button type="button" data-theme-toggle aria-pressed="true">☀ Light</button>
+  <button type="button" data-chrome-toggle aria-label="Hide mock chrome">×</button>
+</nav>
+<script src="../../assets/mock.js"></script>
+</body>
+</html>

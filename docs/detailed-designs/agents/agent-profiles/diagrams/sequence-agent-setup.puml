@@ -1,0 +1,21 @@
+@startuml
+title Guided agent setup (L2-352)
+actor Owner
+participant Settings
+participant AgentRegistry
+participant "Local CLI" as CLI
+Owner -> Settings : Expand setup details
+Settings -> Owner : Computer and next step
+Owner -> CLI : Complete vendor setup locally
+Owner -> Settings : Check again
+Settings -> AgentRegistry : POST /api/node/agents/probe
+AgentRegistry -> CLI : Existing bounded checks
+CLI --> AgentRegistry : Version and supported account status
+AgentRegistry -> AgentRegistry : Discard private output and classify evidence
+alt Check returned
+ AgentRegistry --> Settings : Status per profile
+ Settings --> Owner : Verified or next action
+else Service unavailable
+ Settings --> Owner : Previous results and retry
+end
+@enduml

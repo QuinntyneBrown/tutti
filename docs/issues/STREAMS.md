@@ -151,5 +151,13 @@ The integrator also owns the shared files when they conflict: `docs/specs/L2.md`
 | 45 | [428 — Restart workflows from report cards](428-report-card-restarts.md) | 427 |
 | 46 | [430 — Keep Report Cards available across saved workflow upgrades](430-report-card-upgrade-compatibility.md) | 345, 427, 428 |
 | 47 | [481 — Redesign workflow report cards](481-report-card-redesign.md) | 427, 428, 430 |
+| 48 | [525 — Guide agent setup in Settings](525-agent-setup.md) | 052, 193 |
+| 49 | [526 — Offer agent setup after creating or joining a factory](526-first-agent.md) | 525 |
+| 50 | [527 — Tailor installation help to the worker operating system](527-agent-install-help.md) | 525 |
+| 51 | [528 — Refresh agent checks on return](528-agent-refresh.md) | 525 |
+| 52 | [529 — Guide the first job through completion](529-first-agent-job.md) | 525 |
+| 53 | [530 — Link waiting jobs and workflows to setup](530-agent-repair-links.md) | 525 |
+| 54 | [531 — Explain agent readiness across computers](531-peer-agent-readiness.md) | 525 |
+| 55 | [532 — Diagnose agent installation compatibility](532-agent-compatibility.md) | 525 |
 
 [002 — Verify the permanent issues host on macOS](002-verify-issues-host-on-macos.md) needs a person at the Mac, and is outside the streams.

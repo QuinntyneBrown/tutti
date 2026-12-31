@@ -29,6 +29,7 @@ class SettingsTimeoutPage {
     });
     await this.page.goto('/settings');
     await expect(this.page.getByRole('dialog', { name: 'This computer' })).toBeVisible();
+    for (const agent of agents) await this.page.getByLabel('Advanced settings for ' + agent.name).click();
     return savedBodies;
   }
 

@@ -256,7 +256,7 @@ public sealed class FactoryDiagnostics(CurrentFactory factory, CurrentNode node,
                 reason = job?.Status == JobStatus.Blocked ? "dependencies" : c.Reason(job?.Draft),
                 missing = job == null ? [] : Eligibility.Missing(job.Draft, c.Capabilities)
             }),
-            profiles = agents.Statuses.Select(a => new { a.Name, a.Version, a.Installed, a.Reason, a.CheckedAt, source = agents.Source(a), readiness = a.Installed ? a.Name == "codex" ? "ready" : "unknown" : a.Reason }),
+            profiles = agents.Statuses.Select(a => new { a.Name, a.Version, a.Installed, a.Reason, a.CheckedAt, source = agents.Source(a), a.Readiness }),
             sync = sync.Pending(),
             localContiguous = ledger.Digest().FirstOrDefault(d => d.Origin == node.Identity?.NodeId).Sequence,
             peerReceipts = sync.PeerReceipts(),

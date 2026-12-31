@@ -210,3 +210,15 @@ flowchart TD
 ```
 
 In workflows without a checkout, use a temporary bare repository for verification and only the GitHub URLs allowed by the checkpoint schema. A receipt cannot select a different target for the owner's checkout. Fail closed on Git errors, absent proof or an unchanged implementation. Reviews and ordinary jobs retain their previous behavior. Exercise zero-exit failures and remote advancement through the worker with scripted Git responses.
+
+## Guided setup
+
+[L2-352](../../../specs/L2.md#l2-352-guided-agent-setup) · [Issue 525](../../../issues/525-agent-setup.md)
+
+Settings shows one guide per allowed profile on the named worker. The owner can leave the drawer at any time. Installation and account setup happen outside Tutti. Expanding a guide or checking status never saves settings, grants consent or submits a job.
+
+The registry projects the existing results for GET /api/node, POST /api/node/agents/probe and factory diagnostics. The legacy installed flag continues to control scheduling. The additive executableFound flag describes discovery, setupProvider identifies a built-in template with vendor instructions, and readiness carries the failure reason or ready/unknown. A successful Codex status or explicit Claude loggedIn true with successful exit and no elapsed expiry verifies readiness. Unknown, malformed or missing evidence never implies a working account. Suspensions take precedence. Keep custom templates generic even if they reuse a built-in name. No authentication output leaves the worker.
+
+Use the existing serialized probe and node event refresh. The Angular store prevents duplicate manual requests and marks prior results on request failure. Display status separately from advanced fields. Native disclosures preserve drafts, and invalid fields expand before receiving focus. An older node without evidence gets conservative guidance.
+
+![Recheck local agents](diagrams/sequence-agent-setup.png)

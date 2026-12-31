@@ -44,7 +44,8 @@ import {
 import { FactoryStore } from '../../core/factory-store';
 import { InstallStore } from '../../core/install-app';
 import { JobMetadataGenerator } from '../../core/job-metadata-generator';
-import { clockTime, resumeTime } from '../../core/job-view';
+import { agentName, clockTime } from '../../core/job-view';
+import { agentSetup } from './agent-setup';
 import { JobsStore } from '../../core/jobs-store';
 import { NodeInfoStore, type AgentStatus } from '../../core/node-info';
 import {
@@ -91,14 +92,6 @@ const DEFAULT_STALL = 15;
 const DEFAULT_TOOL_STALL = 60;
 const MINUTES_ERROR = 'Enter a whole number from 1 to 1,440.';
 const TIMEOUT_ERROR = 'Enter a whole number of seconds from 60 to 14,400.';
-
-const NOT_INSTALLED: Record<string, string> = {
-  'not-found': 'Not found',
-  'probe-timeout': "Didn't answer",
-  'probe-failed': 'Check failed',
-  'not-probed': 'Not checked yet',
-  'signed-out': 'Signed out',
-};
 
 /**
  * This computer's settings (L2-040, MP SettingsDrawer) at /settings over the factory page:
@@ -251,13 +244,10 @@ export class SettingsDrawer {
     return this.node.node()?.agents?.find((a) => a.name === name);
   }
 
-  protected agentStatus(agent: AgentStatus | undefined): string {
-    if (!agent) return 'Not checked yet';
-    // L2-271
-    if (agent.reason === 'usage-limit')
-      return `Usage limit${agent.resumesAt ? ` · Resumes about ${resumeTime(agent.resumesAt)}` : ''}`;
-    return agent.installed ? 'Installed' : (NOT_INSTALLED[agent.reason ?? ''] ?? 'Not installed');
-  }
+  protected readonly agentName = agentName;
+  protected readonly setup = computed(() => new Map(
+    this.node.node()?.agents?.map(agent => [agent.name, agentSetup(agent)] as const),
+  ));
 
   protected agentDetail(agent: AgentStatus | undefined): string {
     if (!agent) return '';
@@ -584,7 +574,12 @@ export class SettingsDrawer {
 
   private focusFirstError(): void {
     afterNextRender(
-      () => this.host.nativeElement.querySelector<HTMLElement>('[role="dialog"] [aria-invalid="true"]')?.focus(),
+      () => {
+        const invalid = this.host.nativeElement.querySelector<HTMLElement>('[role="dialog"] [aria-invalid="true"]');
+        const advanced = invalid?.closest('details');
+        if (advanced) advanced.open = true;
+        invalid?.focus();
+      },
       { injector: this.injector },
     );
   }

@@ -7,6 +7,10 @@ import { RealtimeEvents } from './realtime-events';
 export interface AgentStatus {
   name: string;
   installed: boolean;
+  /** L2-352. Older workers only report scheduling eligibility. */
+  executableFound?: boolean;
+  readiness?: string;
+  setupProvider?: 'claude' | 'codex' | 'agy' | 'copilot' | null;
   path?: string | null;
   version?: string | null;
   reason?: string | null;
@@ -49,6 +53,7 @@ export class NodeInfoStore {
   readonly node = signal<NodeInfo | null>(null);
   /** A "Check again" probe is running (L2-040 AC4). */
   readonly probing = signal(false);
+  readonly probeFailed = signal(false);
 
   constructor() {
     const sub = inject(RealtimeEvents)
@@ -70,13 +75,18 @@ export class NodeInfoStore {
 
   /** Re-runs the agent probe (POST /api/node/agents/probe) and keeps the results. */
   probeAgents(): void {
+    if (this.probing()) return;
+    this.probeFailed.set(false);
     this.probing.set(true);
     this.http.post<AgentStatus[]>('/api/node/agents/probe', null).subscribe({
       next: (agents) => {
         this.node.update((node) => (node ? { ...node, agents } : node));
         this.probing.set(false);
       },
-      error: () => this.probing.set(false),
+      error: () => {
+        this.probeFailed.set(true);
+        this.probing.set(false);
+      },
     });
   }
 }

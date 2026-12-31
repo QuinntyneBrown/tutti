@@ -59,7 +59,9 @@ public sealed record AgentProfile(string Name, IReadOnlyList<string> ArgumentTem
         || ArgumentTemplate == Copilot.ArgumentTemplate;
 
     /// <summary>Tutti can only name a job's tool servers in arguments of its own (L2-290 AC6).</summary>
-    public bool SupportsToolServers => ArgumentTemplate == Claude.ArgumentTemplate || ArgumentTemplate == Codex.ArgumentTemplate
+    public bool SupportsToolServers => HasBuiltInArguments;
+
+    internal bool HasBuiltInArguments => ArgumentTemplate == Claude.ArgumentTemplate || ArgumentTemplate == Codex.ArgumentTemplate
         || ArgumentTemplate == Antigravity.ArgumentTemplate || ArgumentTemplate == Copilot.ArgumentTemplate;
 
     public static AgentProfile Antigravity { get; } = new(

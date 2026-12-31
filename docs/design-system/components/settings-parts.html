@@ -44,6 +44,15 @@
     <section class="ds-section" id="states"><h2><a href="#states">States</a></h2>
       <div class="ds-example"><div class="ds-example__canvas"><div class="stack" style="width: 100%;"><div class="setting-row" style="width: 100%;"><div class="setting-row__text"><p class="setting-row__title">Accept jobs from Studio</p><p class="setting-row__help">Pausing never stops a running job.</p></div><button class="switch__control" type="button" role="switch" aria-checked="false" aria-label="Accept jobs from Studio"></button></div><div class="toggle-tags"><button class="toggle-tag" type="button" aria-pressed="true">pressed</button><button class="toggle-tag" type="button" aria-pressed="false">off</button></div></div></div><p class="ds-example__caption">paused · toggle tag on/off</p></div>
     </section>
+    <section class="ds-section" id="agent-setup"><h2>Agent setup</h2>
+      <p>Show a check only for verified readiness. Keep one guide open at a time and name the computer. A separate disclosure keeps advanced fields available. Mark earlier results when a refresh fails.</p>
+      <div class="agent-check"><span class="agent-check__status agent-check__status--missing">Signed out</span>
+        <button type="button" class="btn btn--ghost btn--sm">Check again</button>
+        <details class="agent-check__guide" open><summary>Setup details</summary>
+          <div class="agent-check__help"><strong>Claude Code · Studio Mac</strong><p>Complete account setup in Claude Code on Studio Mac. Then check again.</p><a href="https://code.claude.com/docs/en/setup">Official guide ↗</a></div>
+        </details>
+      </div>
+    </section>
     <section class="ds-section" id="responsive"><h2><a href="#responsive">Responsive behaviour</a></h2>
       <ul><li>The agent check wraps; the detail truncates.</li><li>The join code breaks anywhere.</li></ul>
     </section>

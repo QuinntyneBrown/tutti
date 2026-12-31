@@ -546,6 +546,7 @@
       "states": [
         "default",
         "timeout-enabled",
+        "agent-setup",
         "busy",
         "invalid",
         "failed",
@@ -553,6 +554,7 @@
         "install-busy"
       ],
       "requirements": [
+        "L2-352",
         "L2-322",
         "L2-024",
         "L2-028",

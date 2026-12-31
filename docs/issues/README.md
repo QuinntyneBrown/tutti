@@ -532,3 +532,12 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 510 | [Universal evaluation and repair](510-universal-evaluation.md) | Epic | Completed |
 | 517 | [Recover missing named folders](517-folder-recovery.md) | Slice | Completed |
 | 518 | [Evaluate reported blockers after repair](518-evaluate-blockers.md) | Slice | Completed |
+| 524 | [Guided agent onboarding](524-agent-onboarding.md) | Epic | Open |
+| 525 | [Guide agent setup in Settings](525-agent-setup.md) | Slice | Completed |
+| 526 | [Offer agent setup after creating or joining a factory](526-first-agent.md) | Slice | Open |
+| 527 | [Tailor installation help to the worker operating system](527-agent-install-help.md) | Slice | Open |
+| 528 | [Refresh agent checks on return](528-agent-refresh.md) | Slice | Open |
+| 529 | [Guide the first job through completion](529-first-agent-job.md) | Slice | Open |
+| 530 | [Link waiting jobs and workflows to setup](530-agent-repair-links.md) | Slice | Open |
+| 531 | [Explain agent readiness across computers](531-peer-agent-readiness.md) | Slice | Open |
+| 532 | [Diagnose agent installation compatibility](532-agent-compatibility.md) | Slice | Open |

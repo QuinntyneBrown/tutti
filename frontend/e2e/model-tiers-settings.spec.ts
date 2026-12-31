@@ -53,6 +53,7 @@ test('configure, clear, reset and validate per-provider model tiers at 320 px an
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/settings');
 
+  await page.getByLabel('Advanced settings for claude').click();
   const claudeTiers = page.getByRole('group', { name: 'claude model tiers' });
   await expect(claudeTiers.getByLabel('Frontier')).toHaveValue('Astra');
   await expect(claudeTiers.getByLabel('Deep Work')).toHaveValue('Opus');

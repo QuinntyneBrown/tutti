@@ -6,6 +6,13 @@ namespace Tutti.Node.Agents;
 /// suspended: signed-out, usage-limit (L2-271). <see cref="ResumesAt"/> is when a suspended profile is tried again.</summary>
 public sealed record AgentStatus(string Name, bool Installed, string? Path, string? Version, string? Reason, DateTimeOffset? CheckedAt, DateTimeOffset? ResumesAt = null)
 {
+    // L2-352. Installed is the historical scheduler flag, including suspensions.
+    public bool ExecutableFound => Path is not null;
+    public string? SetupProvider { get; init; }
+    public string Readiness => Reason ?? (AuthTimedOut ? "probe-timeout" : Installed && Verified ? "ready" : "unknown");
+    internal bool Verified { get; init; }
+    internal bool AuthTimedOut { get; init; }
+
     /// <summary>Whether its runs report activity, so a hung one can be told from a quiet one (L2-273).</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool ReportsActivity { get; init; }
@@ -43,8 +50,16 @@ public sealed class AgentRegistry(IConfiguration configuration, Storage.IAppData
     public AgentProfile? Find(string name) => _profiles.FirstOrDefault(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
 
     public IReadOnlyList<AgentStatus> Statuses =>
-        _profiles.Select(p => (_status.GetValueOrDefault(p.Name) ?? new AgentStatus(p.Name, false, null, null, "not-probed", null))
-            with { ReportsActivity = AgentEvents.For(p, text => text) is not null }).ToList();
+        _profiles.Select(p =>
+        {
+            var status = _status.GetValueOrDefault(p.Name) ?? new AgentStatus(p.Name, false, null, null, "not-probed", null);
+            return status with
+            {
+                ReportsActivity = AgentEvents.For(p, text => text) is not null,
+                SetupProvider = p.HasBuiltInArguments ? p.Name : null,
+                Verified = status.Verified && !(status.SignInExpiresAt <= time.GetUtcNow()),
+            };
+        }).ToList();
 
     public AgentStatus? StatusOf(string name) => _status.GetValueOrDefault(name);
 
@@ -329,18 +344,19 @@ public sealed class AgentRegistry(IConfiguration configuration, Storage.IAppData
             }, cancellationToken);
             if (login.TimedOut || !login.Started || login.ExitCode != 0 || signedOut)
                 return new(profile.Name, false, path, version, login.TimedOut ? "probe-timeout" : signedOut ? "signed-out" : "login-unknown", now);
+            return new AgentStatus(profile.Name, true, path, version, null, now) { Verified = true };
         }
         if (profile.Name == "claude" && profile.ArgumentTemplate == AgentProfile.Claude.ArgumentTemplate)
         {
-            var (signedOut, expiresAt) = await ProbeClaudeAuthAsync(path, cancellationToken);
-            if (signedOut) return new(profile.Name, false, path, version, "signed-out", now);
-            return new AgentStatus(profile.Name, true, path, version, null, now) { SignInExpiresAt = expiresAt };
+            var (loggedIn, expiresAt, timedOut) = await ProbeClaudeAuthAsync(path, cancellationToken);
+            if (loggedIn == false) return new(profile.Name, false, path, version, "signed-out", now);
+            return new AgentStatus(profile.Name, true, path, version, null, now) { SignInExpiresAt = expiresAt, Verified = loggedIn == true, AuthTimedOut = timedOut };
         }
         return new AgentStatus(profile.Name, true, path, version, null, now);
     }
 
     // L2-337: keep only loggedIn and loginExpiresAt from `claude auth status`; discard all account details.
-    private async Task<(bool SignedOut, DateTimeOffset? ExpiresAt)> ProbeClaudeAuthAsync(string path, CancellationToken cancellationToken)
+    private async Task<(bool? LoggedIn, DateTimeOffset? ExpiresAt, bool TimedOut)> ProbeClaudeAuthAsync(string path, CancellationToken cancellationToken)
     {
         var output = new System.Text.StringBuilder();
         var auth = await processes.RunAsync(new ProcessSpec(path, ["auth", "status"], null, ProbeTimeout), line =>
@@ -351,22 +367,24 @@ public sealed class AgentRegistry(IConfiguration configuration, Storage.IAppData
             }
             return ValueTask.CompletedTask;
         }, cancellationToken);
-        if (!auth.Started || auth.TimedOut || output.Length == 0 || output.Length > 65_536) return (false, null);
+        if (!auth.Started || auth.TimedOut || output.Length == 0 || output.Length > 65_536) return (null, null, auth.TimedOut);
         try
         {
             using var doc = System.Text.Json.JsonDocument.Parse(output.ToString());
-            if (doc.RootElement.ValueKind != System.Text.Json.JsonValueKind.Object) return (false, null);
+            if (doc.RootElement.ValueKind != System.Text.Json.JsonValueKind.Object) return default;
             if (doc.RootElement.TryGetProperty("loggedIn", out var loggedIn) && loggedIn.ValueKind == System.Text.Json.JsonValueKind.False)
-                return (true, null);
-            if (doc.RootElement.TryGetProperty("loginExpiresAt", out var expires) && expires.ValueKind == System.Text.Json.JsonValueKind.String
-                && expires.TryGetDateTimeOffset(out var at))
-                return (false, at);
+                return (false, null, false);
+            bool? verified = auth.ExitCode == 0 && loggedIn.ValueKind == System.Text.Json.JsonValueKind.True ? true : null;
+            if (!doc.RootElement.TryGetProperty("loginExpiresAt", out var expires) || expires.ValueKind == System.Text.Json.JsonValueKind.Null)
+                return (verified, null, false);
+            if (expires.ValueKind == System.Text.Json.JsonValueKind.String && expires.TryGetDateTimeOffset(out var at))
+                return (verified, at, false);
         }
         catch (System.Text.Json.JsonException)
         {
             // Ignore non-JSON output: say nothing about expiry when the agent does not report it.
         }
-        return (false, null);
+        return default;
     }
 }
 

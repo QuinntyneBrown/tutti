@@ -2311,3 +2311,10 @@ button.touch-card:active, a.touch-card:active { transform: scale(0.985); backgro
 .prompt-reader { max-width: 80ch; margin: auto; padding: var(--space-5); overflow-wrap: anywhere; line-height: 1.6; }
 .prompt-reader__header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); border-bottom: 1px solid var(--color-border-default); padding-bottom: var(--space-4); margin-bottom: var(--space-5); }
 .prompt-reader__text { white-space: pre-wrap; font: var(--text-code); padding: var(--space-4); border: 1px solid var(--color-border-default); border-radius: var(--radius-md); }
+
+/* L2-352 · Settings disclosures */
+.agent-check__guide { flex-basis: 100%; min-width: 0; }
+.agent-check__guide, .agent-check__advanced { font: var(--text-body-sm); overflow-wrap: anywhere; }
+.agent-check__guide summary, .agent-check__advanced summary { cursor: pointer; padding-block: var(--space-2); }
+.agent-check__help { background: var(--color-bg-surface); padding: var(--space-3); border-radius: var(--radius-md); }
+.agent-check__help a { color: inherit; text-decoration: underline; }

@@ -1,5 +1,5 @@
 @if (showName()) { <span class="agent-check__name">{{ name() }}</span> }
-<span class="agent-check__status" [class.agent-check__status--missing]="!installed()"
+<span class="agent-check__status" role="status" [class.agent-check__status--missing]="!installed()"
   ><tutti-icon
     class="agent-check__status-icon"
     [class.agent-check__status-icon--missing]="!installed()"
@@ -10,3 +10,4 @@
 <button tutti-button variant="ghost" size="sm" [busy]="checking()" (click)="checkAgain.emit()">
   <tutti-icon name="refresh-cw" />Check again
 </button>
+<ng-content />

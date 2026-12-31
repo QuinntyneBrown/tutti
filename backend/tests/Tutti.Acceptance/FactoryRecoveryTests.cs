@@ -1,4 +1,4 @@
-// Traces to: L2-101 through L2-112. Real owner HTTP routes, fake processes and private ledger.
+// Traces to: L2-101 through L2-112, L2-352. Real owner HTTP routes, fake processes and private ledger.
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
@@ -44,6 +44,7 @@ public class FactoryRecoveryTests
         Assert.DoesNotContain(node.DataDirectory, audit);
     }
 
+    // L2-352 AC1–2
     [Fact]
     public async Task Only_allowed_profiles_are_probed_and_sign_out_blocks_codex()
     {
@@ -57,9 +58,13 @@ public class FactoryRecoveryTests
         var registry = node.Services.GetRequiredService<AgentRegistry>();
         var status = Assert.Single(await registry.ProbeAllAsync(default));
         Assert.Equal("signed-out", status.Reason);
+        Assert.True(status.ExecutableFound);
+        Assert.Equal("signed-out", status.Readiness);
         Assert.Empty(registry.Capabilities);
         proc.Script = (_, _) => Task.FromResult(FakeProcessRunner.Exit(0, "Logged in"));
-        await registry.ProbeAllAsync(default);
+        var recovered = Assert.Single(await registry.ProbeAllAsync(default));
+        Assert.Equal("ready", recovered.Readiness);
+        Assert.Equal("codex", recovered.SetupProvider);
         Assert.Equal(["agent:codex"], registry.Capabilities);
     }
 

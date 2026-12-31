@@ -98,6 +98,12 @@ The checkout must be on clean `main` without unpublished commits. A failed fetch
 
 ## Usage
 
+### Check an agent on this computer
+
+After creating or joining a factory, open **Settings → Agent priority** (or **Agent** for one profile). Expand **Setup details** for the computer name, next step and official guide. Install the CLI and complete account setup with the provider on that computer. Select **Check again** to refresh all agents without saving your edits.
+
+**Ready** means the agent confirmed its account. **Installed · account unverified** means Tutti found the CLI but cannot confirm the account. Check it in the agent itself. You can still submit work to other computers. **Accept jobs** is a separate choice. Expand **Advanced settings** to change the model or time limits.
+
 ### Local telemetry and commands
 
 The node sends [telemetry](docs/telemetry.md) to UDP `127.0.0.1:47702` every 50 ms, even when no client is running. Bind a local receiver to that port. Send [commands](docs/commands.md) to UDP `127.0.0.1:47703` and read replies on the sending socket. Use the node UUID in the telemetry header. Configure an [operator key and permitted commands](docs/detailed-designs/telemetry/observe-and-command/README.md) before requesting execution. No permissions are granted by default.

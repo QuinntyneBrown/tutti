@@ -1,4 +1,4 @@
-// Traces to: L2-028
+// Traces to: L2-028, L2-352
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
@@ -27,6 +27,39 @@ public class AgentProfilesTests
         return info.GetProperty("agents").EnumerateArray().Single(a => a.GetProperty("name").GetString() == "claude");
     }
 
+    // L2-352 AC1–2. A successful version probe alone cannot verify an account.
+    [Theory]
+    [InlineData("{\"loggedIn\":true}", 0, "ready", true)]
+    [InlineData("{\"loggedIn\":false}", 1, "signed-out", false)]
+    [InlineData("{\"loggedIn\":true}", 1, "unknown", true)]
+    [InlineData("malformed private output", 0, "unknown", true)]
+    [InlineData("{}", 0, "unknown", true)]
+    [InlineData("{\"loggedIn\":true,\"loginExpiresAt\":\"2000-01-01T00:00:00Z\"}", 0, "unknown", true)]
+    public async Task Guided_setup_reports_evidence_separately_from_eligibility(string output, int exit, string readiness, bool eligible)
+    {
+        await using var node = new TestNode();
+        node.Services.GetRequiredService<FakeEnvironment>().Variables["PATH"] = FakeInstall();
+        node.Services.GetRequiredService<FakeProcessRunner>().Script = (spec, _) =>
+            Task.FromResult(spec.Arguments.SequenceEqual(["auth", "status"])
+                ? FakeProcessRunner.Exit(exit, output) : FakeProcessRunner.Exit(0, "2.0"));
+        var agent = await Agent(node);
+        Assert.Equal(readiness, agent.GetProperty("readiness").GetString());
+        Assert.True(agent.GetProperty("executableFound").GetBoolean());
+        Assert.Equal("claude", agent.GetProperty("setupProvider").GetString());
+        Assert.Equal(eligible, agent.GetProperty("installed").GetBoolean());
+        Assert.DoesNotContain("private output", agent.GetRawText());
+    }
+
+    [Fact]
+    public async Task Custom_arguments_do_not_offer_builtin_setup()
+    {
+        await using var node = new TestNode().WithSetting("Tutti:Agents:claude:Arguments:0", "{prompt}");
+        node.Services.GetRequiredService<FakeEnvironment>().Variables["PATH"] = FakeInstall();
+        var agent = await Agent(node);
+        Assert.False(agent.TryGetProperty("setupProvider", out var provider) && provider.ValueKind == JsonValueKind.String);
+        Assert.NotEqual("ready", agent.GetProperty("readiness").GetString());
+    }
+
     // L2-028 AC1: an executable found only on PATH is reported installed, with its absolute path and version.
     [Fact]
     public async Task Executable_on_path_is_installed()
@@ -42,8 +75,9 @@ public class AgentProfilesTests
         Assert.True(agent.GetProperty("installed").GetBoolean());
         Assert.Equal(Path.Combine(bin, ExecutableName), agent.GetProperty("path").GetString());
         Assert.Equal("2.1.0 (Claude Code)", agent.GetProperty("version").GetString());
-        var run = Assert.Single(node.Services.GetRequiredService<FakeProcessRunner>().Runs);
-        Assert.Equal(["--version"], run.Arguments);
+        Assert.Collection(node.Services.GetRequiredService<FakeProcessRunner>().Runs,
+            run => Assert.Equal(["--version"], run.Arguments),
+            run => Assert.Equal(["auth", "status"], run.Arguments));
         Assert.Contains("agent:claude", node.Services.GetRequiredService<AgentRegistry>().Capabilities);
     }
 
