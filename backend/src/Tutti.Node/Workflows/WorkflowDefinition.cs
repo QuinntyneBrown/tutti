@@ -52,7 +52,7 @@ public sealed record WorkflowAccess([property: JsonIgnore(Condition = JsonIgnore
     private static IEnumerable<string> Names(int card, string[]? names, string kind, string prefix)
     {
         if (names is null) return [];
-        if (names.Length > MaxNames) throw new WorkflowException($"Step {card} can use at most {MaxNames} {kind}s.");
+        if (prefix != Settings.JobAccess.Folder && names.Length > MaxNames) throw new WorkflowException($"Step {card} can use at most {MaxNames} {kind}s.");
         if (names.FirstOrDefault(n => !Settings.JobAccess.IsName(n)) is { } wrong) throw new WorkflowException($"Step {card}: check the {kind} name \"{wrong}\".");
         return names.Select(n => prefix + Settings.JobAccess.Key(n)).Distinct();
     }

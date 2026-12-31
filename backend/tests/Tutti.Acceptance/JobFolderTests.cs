@@ -1,4 +1,4 @@
-// Traces to: L2-288 (local folders for jobs)
+// Traces to: L2-351, L2-288 (local folders for jobs)
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -44,9 +44,9 @@ public sealed class JobFolderTests : IDisposable
 
     private static string Prompt(AgentRunRequest request) => request.Arguments.Single(a => a.Contains("You are running as Tutti job"));
 
-    // AC8. A requested path alone cannot grant access.
+    // AC8. Direct owner destinations.
     [Fact]
-    public async Task Check_destinations_before_external_changes_even_without_folder_grants()
+    public async Task Owner_destinations_do_not_need_folder_grants()
     {
         await using var node = await StartAsync();
         var card = Card(1);
@@ -55,10 +55,9 @@ public sealed class JobFolderTests : IDisposable
         await node.UntilAsync(run, "Succeeded");
         var request = Assert.Single(node.Agent.Runs);
         var prompt = Prompt(request);
-        Assert.Contains("Before making external changes, check every required destination", prompt);
-        Assert.Contains("A path in the task does not grant access", prompt);
-        Assert.Contains("Settings > Job access", prompt);
-        Assert.Contains("An artifact cannot replace a required destination", prompt);
+        Assert.Contains("Use requested destinations directly", prompt);
+        Assert.DoesNotContain("Settings > Job access", prompt);
+        Assert.DoesNotContain("only other work locations", prompt);
         Assert.DoesNotContain(request.Environment!.Keys, key => key.StartsWith("TUTTI_FOLDER_"));
         Assert.EndsWith(card["prompt"]!.ToString(), prompt);
     }
@@ -108,7 +107,7 @@ public sealed class JobFolderTests : IDisposable
         Assert.Equal(configured, given);
         Assert.Contains(configured, prompt);
         Assert.DoesNotContain("Work only inside it.", prompt);
-        Assert.Contains("explicitly supplied writable folders", prompt);
+        Assert.Contains("No folder registration is required", prompt);
         Assert.Contains("You may read and change it", prompt);
         Assert.Contains("Photo library", prompt);
         Assert.Equal("original", first);
@@ -164,9 +163,7 @@ public sealed class JobFolderTests : IDisposable
         }
         Assert.Equal(HttpStatusCode.BadRequest, (await node.Client.PutAsJsonAsync($"{Url}/a", new { path, access = "all" })).StatusCode);
         await OfferAsync(node, "Library", path, "write");
-        // One path under two names would let two jobs write to it.
-        Assert.Equal(HttpStatusCode.BadRequest, (await node.Client.PutAsJsonAsync($"{Url}/Other", new { path = Directory.CreateDirectory(Path.Combine(path, "in")).FullName, access = "write" })).StatusCode);
-
+        await OfferAsync(node, "Other", Directory.CreateDirectory(Path.Combine(path, "in")).FullName, "write");
         var ran = false;
         node.Agent.Script = (request, ct) => { ran = true; return Answers("TUTTI_OK\ndone")(request, ct); };
         Directory.Delete(path, recursive: true);
@@ -181,7 +178,7 @@ public sealed class JobFolderTests : IDisposable
 
     // AC4: links
     [Fact]
-    public async Task A_link_that_leads_outside_is_refused()
+    public async Task Linked_contents_do_not_prevent_registration()
     {
         var path = Folder("Library");
         var outside = Folder("Outside");
@@ -190,16 +187,14 @@ public sealed class JobFolderTests : IDisposable
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd", $"/c mklink /J \"{link}\" \"{outside}\"") { CreateNoWindow = true })!.WaitForExit();
         else Directory.CreateSymbolicLink(link, outside);
         await using var node = await StartAsync();
-        var refused = await node.Client.PutAsJsonAsync($"{Url}/Library", new { path, access = "write" });
-        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
-        Assert.Contains("link", await refused.Content.ReadAsStringAsync());
+        await OfferAsync(node, "Library", path, "write");
         Directory.Delete(link);
         await OfferAsync(node, "Library", path, "write");
     }
 
     // AC5, AC6
     [Fact]
-    public async Task One_job_writes_at_a_time_and_readers_share()
+    public async Task Writers_and_readers_share_folders()
     {
         await using var node = await StartAsync();
         await node.SetAsync(new { slots = 4 });
@@ -217,18 +212,18 @@ public sealed class JobFolderTests : IDisposable
             return await Answers("TUTTI_OK\ndone")(request, ct);
         };
         var run = await node.RunAsync(Asks(Card(1), "Library"), Asks(Card(2), "Library"), Asks(Card(3), "Contracts"), Asks(Card(4), "Contracts"));
-        await node.EventuallyAsync(() => { lock (now) return now.Values.Sum() == 3; });
+        await node.EventuallyAsync(() => { lock (now) return now.Values.Sum() == 4; });
         for (var i = 0; i < 20; i++) { node.Time.Advance(TimeSpan.FromSeconds(1)); await Task.Delay(5); }
 
-        // Taking the folder away stops the second writer, not the first.
+        // Taking the folder away does not stop either active writer.
         Assert.Equal(HttpStatusCode.NoContent, (await node.Client.DeleteAsync($"{Url}/Library")).StatusCode);
         gate.SetResult();
         await node.EventuallyAsync(() => { lock (now) return now.Values.Sum() == 0; });
         for (var i = 0; i < 20; i++) { node.Time.Advance(TimeSpan.FromSeconds(1)); await Task.Delay(5); }
-        Assert.Equal(1, most["TUTTI_FOLDER_LIBRARY"]);
+        Assert.Equal(2, most["TUTTI_FOLDER_LIBRARY"]);
         Assert.Equal(2, most["TUTTI_FOLDER_CONTRACTS"]);
         var statuses = new[] { (await node.JobAsync(run, 1)).Status, (await node.JobAsync(run, 2)).Status };
-        Assert.Equal([JobStatus.Queued, JobStatus.Succeeded], statuses.Order());
+        Assert.Equal([JobStatus.Succeeded, JobStatus.Succeeded], statuses.Order());
     }
 
     // AC2, AC3: clients, files and published paths

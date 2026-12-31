@@ -523,3 +523,10 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 486 | [Continue useful work through recoverable failures](486-continue-recoverable-work.md) | Slice | Completed |
 | 488 | [Allow Software Development checkouts in the job workspace](488-workspace-checkout.md) | Slice | Completed |
 | 487 | [Choose a computer by name for jobs and workflows](487-named-computer.md) | Slice | Completed |
+| 511 | [Use requested destinations directly](511-direct-destinations.md) | Slice | Completed |
+| 512 | [Persist job criteria and repair tickets](512-job-evaluation.md) | Slice | Open |
+| 513 | [Evaluate and repair jobs until verified](513-ralph-loop.md) | Slice | Open |
+| 514 | [Record evidence and revise impossible criteria](514-scope-revisions.md) | Slice | Open |
+| 515 | [Evaluate workflows and recover dependencies](515-workflow-evaluation.md) | Slice | Open |
+| 516 | [Show Working and Done with evaluation evidence](516-run-progress.md) | Slice | Open |
+| 510 | [Universal evaluation and repair](510-universal-evaluation.md) | Epic | Open |

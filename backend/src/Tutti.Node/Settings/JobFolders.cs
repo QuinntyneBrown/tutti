@@ -113,12 +113,9 @@ public sealed class JobFolders(NodeDatabase database, IAppDataPaths paths, IDisk
         {
             var key = JobAccess.Key(name);
             var others = All.Where(f => f.Key != key && f.Key != (replaces is null ? null : JobAccess.Key(replaces))).ToArray();
-            if (others.Length >= JobAccess.MaxNames) throw new JobFolderException($"Use at most {JobAccess.MaxNames} folders.");
             if (replaces is not null && JobAccess.Key(replaces) != key && All.Any(f => f.Key == key)) throw new JobFolderException("Another folder has this name.");
             if (!room.Fits(JobAccess.Folder, others.Select(f => f.Key).Append(key).Select(k => JobAccess.Folder + k))) throw new JobFolderException(AccessRoom.Full);
             var real = Check(path);
-            if (others.FirstOrDefault(f => Within(real, f.Path) || Within(f.Path, real)) is { } other)
-                throw new JobFolderException($"This folder and {other.Name} overlap.");
             using var db = database.Open();
             using var tx = db.BeginTransaction();
             using var cmd = db.CreateCommand();
@@ -167,9 +164,6 @@ public sealed class JobFolders(NodeDatabase database, IAppDataPaths paths, IDisk
             if (string.Equals(Path.GetPathRoot(real)?.TrimEnd('\\', '/'), real.TrimEnd('\\', '/'), Comparison)) throw new JobFolderException("Choose a folder, not a whole drive.");
             var data = Real(paths.DataDirectory);
             if (Within(real, data) || Within(data, real)) throw new JobFolderException("Tutti keeps its own data there. Choose another folder.");
-            foreach (var (link, target) in Links(real))
-                if (target is null || !Within(target, real))
-                    throw new JobFolderException($"The link {Path.GetRelativePath(real, link)} leads outside the folder. Remove it first.");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
@@ -185,7 +179,7 @@ public sealed class JobFolders(NodeDatabase database, IAppDataPaths paths, IDisk
         return string.Equals(real, folder.Path, Comparison) ? real : throw new JobFolderException("It was replaced by a link.");
     }
 
-    /// <summary>Copies a folder for one job. Links are left out; they stay inside the folder, so their files are copied anyway.</summary>
+    /// <summary>Copies a folder for one job. Copies omit links.</summary>
     public void Copy(string from, string to, CancellationToken ct)
     {
         var files = new FileSystemEnumerable<(string Path, long Length)>(from, static (ref FileSystemEntry e) => (e.ToFullPath(), e.Length), Everything)
@@ -210,13 +204,6 @@ public sealed class JobFolders(NodeDatabase database, IAppDataPaths paths, IDisk
     // A cloud placeholder is a reparse point too, but no link.
     private static bool IsLink(ref FileSystemEntry entry) =>
         (entry.Attributes & FileAttributes.ReparsePoint) != 0 && entry.ToFileSystemInfo().LinkTarget is not null;
-
-    private static IEnumerable<(string Link, string? Target)> Links(string root) =>
-        new FileSystemEnumerable<FileSystemInfo>(root, static (ref FileSystemEntry e) => e.ToFileSystemInfo(), Everything)
-        {
-            ShouldIncludePredicate = static (ref FileSystemEntry e) => IsLink(ref e),
-            ShouldRecursePredicate = static (ref FileSystemEntry e) => !IsLink(ref e),
-        }.Select(i => (i.FullName, i.ResolveLinkTarget(returnFinalTarget: true)?.FullName is { } target ? Real(target) : null));
 
     /// <summary>The path with every link on the way replaced by where it leads.</summary>
     private static string Real(string path)

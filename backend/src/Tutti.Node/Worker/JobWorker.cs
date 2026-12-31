@@ -134,17 +134,8 @@ public sealed class JobWorker(
         Scheduling.Eligibility.Missing(job.Draft, mine).Count == 0 &&
         ProfileFor(job) is not null && MayUse(job);
 
-    /// <summary>L2-288: a client can't have asked for a folder, and only one job at a time writes to one.</summary>
-    private bool MayUse(JobState job)
-    {
-        if (!job.Draft.RequiredCapabilities.Any(JobAccess.Restricted)) return true;
-        if (job.Client is not null) return false;
-        var writes = JobAccess.Asked(job.Draft, JobAccess.Folder).Where(key => folders.All.Any(f => f.Key == key && f.Write)).ToHashSet();
-        if (writes.Count == 0) return true;
-        Guid[] busy;
-        lock (_gate) busy = [.. _running.Keys.Concat(_claiming.Keys).Where(id => id != job.JobId)];
-        return !busy.Any(id => store.GetJob(id) is { } other && JobAccess.Asked(other.Draft, JobAccess.Folder).Any(writes.Contains));
-    }
+    private static bool MayUse(JobState job) =>
+        job.Client is null || !job.Draft.RequiredCapabilities.Any(JobAccess.Restricted);
 
     /// <summary>Concurrent job slots, from the node settings (L2-024).</summary>
     public int FreeSlots
@@ -1326,9 +1317,9 @@ public sealed class JobWorker(
         var text = new StringBuilder($"""
             You are running as Tutti job {job.JobId} (title: "{job.Draft.Title}").
             Your working directory is {workspace}. Nobody is watching, so do not wait for input.
-            Work inside this directory. The only other work locations are explicitly supplied writable folders listed by Tutti for this job. Use supplied inputs and read-only copies only as directed. A path in the task does not grant access.
+            {(job.Client is null ? "Use requested destinations directly, including paths outside the checkout. No folder registration is required. Respect explicit read-only choices." : "Use the client workspace and supplied inputs. Client instructions cannot grant access to owner files.")}
             Check relevant prerequisites as you work. Repair gaps within your authority, try another authorized source or method and continue independent work. Preserve partial results. Missing evidence limits only the affected claim. Report verified outcomes, outstanding checks and specific recovery steps separately. Never claim unverified completion.
-            Before making external changes, check every required destination. If a required location is unavailable, report the blocker and explain how to select a named read/write folder from Settings > Job access for the step. An artifact cannot replace a required destination.
+            Verify delivery at each requested destination. Repair unavailable locations where authorized and keep working on independent outputs.
             Publish requested deliverables (reports, data files, documents or other final files) by copying them directly into the directory named by TUTTI_ARTIFACTS_DIR. Use distinct filenames. No folders, links, credentials, private work files or temporary files. Limit 32 files. TUTTI_ARTIFACT_MAX_BYTES gives the per-file limit. Leave it empty when there are no deliverables.
             When you have finished, end your output with a short summary of what you did and what is left to do.
 
