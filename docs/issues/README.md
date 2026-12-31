@@ -530,3 +530,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 515 | [Evaluate workflows and recover dependencies](515-workflow-evaluation.md) | Slice | Completed |
 | 516 | [Show Working and Done with evaluation evidence](516-run-progress.md) | Slice | Completed |
 | 510 | [Universal evaluation and repair](510-universal-evaluation.md) | Epic | Completed |
+| 517 | [Recover missing named folders](517-folder-recovery.md) | Slice | Completed |

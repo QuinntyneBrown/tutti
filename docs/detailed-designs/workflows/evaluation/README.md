@@ -49,3 +49,7 @@ A workflow's default evaluation is the conjunction of its step outcomes, nested 
 ## Progress
 
 Desktop and tablet show Working until completion and Done thereafter. Present per-step evidence in native disclosure controls, expanded for tickets and descopes. Keep the legacy scheduler state for command availability and historical diagnostics. Show withdrawn scope separately. The board and reports reuse the lifecycle labels.
+
+## Folder recovery
+
+Prefer the eligible node advertising all requested aliases. If none advertises them, the worker with the required non-folder capabilities records a missing-input ticket. On repair it supplies every available binding and describes missing aliases without exposing their private paths. The announcement budget applies only to broadcast names. Existing owner placement and client rules still apply.

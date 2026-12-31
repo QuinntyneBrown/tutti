@@ -75,7 +75,10 @@ public static partial class JobDraftParser
             }
         }
 
-        var capabilities = ParseArray(root, "requiredCapabilities", MaxCapabilities, Error, (e, field) =>
+        var folderCount = root.TryGetProperty("requiredCapabilities", out var requested) && requested.ValueKind == JsonValueKind.Array
+            ? requested.EnumerateArray().Count(c => c.ValueKind == JsonValueKind.String &&
+                c.GetString()!.StartsWith(Settings.JobAccess.Folder, StringComparison.Ordinal)) : 0;
+        var capabilities = ParseArray(root, "requiredCapabilities", MaxCapabilities + folderCount, Error, (e, field) =>
         {
             if (e.ValueKind == JsonValueKind.String && CapabilityPattern().IsMatch(e.GetString()!)) return e.GetString();
             Error(field, "Use lower-case letters, digits and : . _ - (at most 64 characters).");

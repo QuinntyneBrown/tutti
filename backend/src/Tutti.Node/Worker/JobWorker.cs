@@ -131,8 +131,22 @@ public sealed class JobWorker(
     private bool Eligible(JobState job, NodeSettings current, IReadOnlyList<string> mine) =>
         (job.Draft.TargetComputer is null || job.Draft.TargetComputer.NodeId == ledger.NodeId) &&
         !(job.Draft.ExternalOnly && job.CreatedBy == ledger.NodeId) &&
-        Scheduling.Eligibility.Missing(job.Draft, mine).Count == 0 &&
+        CanSupply(job, mine) &&
         ProfileFor(job) is not null && MayUse(job);
+
+    private bool CanSupply(JobState job, IReadOnlyList<string> mine)
+    {
+        var missing = Scheduling.Eligibility.Missing(job.Draft, mine);
+        if (missing.Count == 0) return true;
+        if (missing.Any(c => !c.StartsWith(JobAccess.Folder, StringComparison.Ordinal))) return false;
+        if (missing.All(c => folders.All.Any(f => JobAccess.Folder + f.Key == c))) return true;
+        // Prefer a fully equipped worker. With no such worker, execute input recovery here.
+        return job.Draft.LocalOnly || !peers.Snapshot().Any(p =>
+            p is { Status: Presence.PeerStatus.Online, Accepting: true } &&
+            (!job.Draft.ExternalOnly || p.NodeId != job.CreatedBy) &&
+            (job.Draft.TargetComputer is null || p.NodeId == job.Draft.TargetComputer.NodeId) &&
+            Scheduling.Eligibility.Missing(job.Draft, p.Capabilities).Count == 0);
+    }
 
     private static bool MayUse(JobState job) =>
         job.Client is null || !job.Draft.RequiredCapabilities.Any(JobAccess.Restricted);

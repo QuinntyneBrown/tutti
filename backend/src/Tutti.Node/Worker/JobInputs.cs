@@ -93,7 +93,12 @@ internal sealed class JobInputs(LedgerStore ledger, ArtifactTransfers transfers,
         text.Append("Besides your working directory, you may use these folders on this computer. Never write where they are in your answer, in published files or in commits: use the folder's name and the paths inside it.\n");
         foreach (var key in asked)
         {
-            if (folders.All.FirstOrDefault(f => f.Key == key) is not { } folder) return $"This computer no longer offers the folder {key}.";
+            if (folders.All.FirstOrDefault(f => f.Key == key) is not { } folder)
+            {
+                if (job.AttemptCount == 0) return $"This computer no longer offers the folder {key}.";
+                text.AppendLine($"- Folder {key} unavailable. Use an authorized alternative or document why the affected scope is impossible.");
+                continue;
+            }
             try
             {
                 var path = await Task.Run(() => folders.Open(folder), ct);
@@ -113,6 +118,11 @@ internal sealed class JobInputs(LedgerStore ledger, ArtifactTransfers transfers,
             catch (Exception ex) when (ex is Settings.JobFolderException or IOException or UnauthorizedAccessException)
             {
                 logger.LogWarning(ex, "Job {JobId}: the folder {Folder} can't be used", job.JobId, folder.Name);
+                if (job.AttemptCount > 0)
+                {
+                    text.AppendLine($"- Folder {folder.Name} unavailable. Repair or descope only the affected work.");
+                    continue;
+                }
                 return $"The folder {folder.Name} can't be used. {(ex is Settings.JobFolderException ? ex.Message : "Its files can't be read or copied.")}";
             }
         }

@@ -449,7 +449,7 @@ public sealed class NodeCapabilities(AgentRegistry agents, NodeSettingsStore set
         .. node.Identity is { } self ? new[] { $"verify:{self.NodeId:N}", $"computer:{self.NodeId:N}" } : Array.Empty<string>(),
         .. Tools.Where(OnPath).Select(t => $"tool:{t}"),
         .. settings.Current.Labels.Select(l => $"label:{l}"),
-        .. folders.All.Select(f => JobAccess.Folder + f.Key),
+        .. folders.Advertised,
         .. signIns.Capabilities,
         // Also while the agent is at its limit, so that a waiting job gives that as the reason.
         .. agents.Profiles.Any(p => p.SupportsToolServers && agents.StatusOf(p.Name) is { } s && (s.Installed || s.Reason is "usage-limit" or "signed-out"))

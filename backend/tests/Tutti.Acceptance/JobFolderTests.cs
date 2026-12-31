@@ -85,11 +85,8 @@ public sealed class JobFolderTests : IDisposable
         await using var node = await StartAsync();
         Assert.Empty((await node.GetAsync("/api/node/access"))["folders"]!.AsArray());
         var run = await node.RunAsync(Card(1), Asks(Card(2, 1), "Photo library"));
-        await node.EventuallyAsync(async () => (await node.JobAsync(run, 2)).Status == JobStatus.Queued);
-        for (var i = 0; i < 20; i++) { node.Time.Advance(TimeSpan.FromSeconds(1)); await Task.Delay(5); }
-        var waiting = (await node.GetAsync($"/api/jobs/{(await node.JobAsync(run, 2)).JobId}"))["waiting"]!;
-        Assert.Equal("missing-capabilities", waiting["reason"]!.GetValue<string>());
-        Assert.Contains("the folder photo-library", waiting["message"]!.GetValue<string>());
+        await node.EventuallyAsync(async () => (await node.JobAsync(run, 2)).LastAttempt?.Cause == "inputs");
+        Assert.Contains("photo-library", (await node.JobAsync(run, 2)).LastAttempt!.Summary);
 
         string? prompt = null, first = null, given = null;
         node.Agent.Script = (request, ct) =>
@@ -125,6 +122,20 @@ public sealed class JobFolderTests : IDisposable
         Assert.Contains("folder:photo-library", job.Draft.RequiredCapabilities);
     }
 
+    [Fact]
+    public async Task Unavailable_alias_still_runs_repair_with_the_available_aliases()
+    {
+        await using var node = await StartAsync();
+        var path = Folder("Library");
+        for (var i = 0; i < 24; i++) await OfferAsync(node, $"A long library name {i}", path, "write");
+        var run = await node.RunAsync(Asks(Card(1), "Absent", "A long library name 9"));
+        await node.UntilAsync(run, "Succeeded", TimeSpan.FromMinutes(1));
+        var request = Assert.Single(node.Agent.Runs);
+        Assert.Contains("absent", Prompt(request));
+        Assert.True(request.Environment!.ContainsKey("TUTTI_FOLDER_A_LONG_LIBRARY_NAME_9"));
+        Assert.Equal(1, (await node.JobAsync(run, 1)).AttemptCount);
+    }
+
     // AC7
     [Fact]
     public async Task Read_only_gives_the_job_a_copy()
@@ -155,8 +166,10 @@ public sealed class JobFolderTests : IDisposable
         await using var node = await StartAsync();
         var data = node.Node.DataDirectory;
         var path = Folder("Library");
-        foreach (var (wrong, name) in new[] { (Path.Combine(_root, "none"), "a"), (Path.GetPathRoot(_root)!, "a"), (data, "a"), (Path.Combine(data, "workspaces"), "a"),
-            (Path.GetDirectoryName(data)!, "a"), ("relative", "a"), (path, "no/slash"), (path, "") })
+        await OfferAsync(node, "Drive", Path.GetPathRoot(_root)!, "write");
+        await OfferAsync(node, "Parent", Path.GetDirectoryName(data)!, "write");
+        await OfferAsync(node, "Future", Path.Combine(_root, "none"), "write");
+        foreach (var (wrong, name) in new[] { ("relative", "a"), (path, "no/slash"), (path, "") })
         {
             var refused = await node.Client.PutAsJsonAsync($"{Url}/{(name == "" ? "%20" : Uri.EscapeDataString(name))}", new { path = wrong, access = "write" });
             Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);

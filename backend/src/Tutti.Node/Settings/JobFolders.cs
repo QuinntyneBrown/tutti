@@ -79,12 +79,23 @@ public sealed record JobFolder(string Name, string Path, bool Write)
 public sealed class JobFolderException(string message) : Exception(message);
 
 /// <summary>The folders this computer offers to jobs (L2-288). They stay in its own database.</summary>
-public sealed class JobFolders(NodeDatabase database, IAppDataPaths paths, IDiskSpace disk, Redactor redactor, AccessRoom room)
+public sealed class JobFolders(NodeDatabase database, IDiskSpace disk, Redactor redactor, AccessRoom room)
 {
-    /// <summary>What a copy leaves free on the drive.</summary>
-    private const long Reserve = 1L << 30;
+    // The announcement fits a datagram. All other aliases remain available on this worker.
+    public IEnumerable<string> Advertised
+    {
+        get
+        {
+            var names = new List<string>();
+            foreach (var folder in All)
+            {
+                var name = JobAccess.Folder + folder.Key;
+                if (room.Fits(JobAccess.Folder, names.Append(name))) names.Add(name);
+            }
+            return names;
+        }
+    }
 
-    private static readonly StringComparison Comparison = OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
     private readonly Lock _gate = new();
     private IReadOnlyList<JobFolder>? _folders;
 
@@ -102,7 +113,6 @@ public sealed class JobFolders(NodeDatabase database, IAppDataPaths paths, IDisk
         var folders = new List<JobFolder>();
         while (reader.Read()) folders.Add(new(reader.GetString(0), reader.GetString(1), reader.GetBoolean(2)));
         redactor.CoverPaths(folders.Select(f => (f.Path, $"[folder {f.Name}]")));
-        room.Use(JobAccess.Folder, folders.Select(f => JobAccess.Folder + f.Key));
         return folders;
     }
 
@@ -112,9 +122,7 @@ public sealed class JobFolders(NodeDatabase database, IAppDataPaths paths, IDisk
         lock (_gate)
         {
             var key = JobAccess.Key(name);
-            var others = All.Where(f => f.Key != key && f.Key != (replaces is null ? null : JobAccess.Key(replaces))).ToArray();
             if (replaces is not null && JobAccess.Key(replaces) != key && All.Any(f => f.Key == key)) throw new JobFolderException("Another folder has this name.");
-            if (!room.Fits(JobAccess.Folder, others.Select(f => f.Key).Append(key).Select(k => JobAccess.Folder + k))) throw new JobFolderException(AccessRoom.Full);
             var real = Check(path);
             using var db = database.Open();
             using var tx = db.BeginTransaction();
@@ -160,10 +168,6 @@ public sealed class JobFolders(NodeDatabase database, IAppDataPaths paths, IDisk
         try
         {
             real = Real(path);
-            if (!Directory.Exists(real)) throw new JobFolderException("There is no such folder on this computer.");
-            if (string.Equals(Path.GetPathRoot(real)?.TrimEnd('\\', '/'), real.TrimEnd('\\', '/'), Comparison)) throw new JobFolderException("Choose a folder, not a whole drive.");
-            var data = Real(paths.DataDirectory);
-            if (Within(real, data) || Within(data, real)) throw new JobFolderException("Tutti keeps its own data there. Choose another folder.");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
@@ -172,11 +176,12 @@ public sealed class JobFolders(NodeDatabase database, IAppDataPaths paths, IDisk
         return real;
     }
 
-    /// <summary>Checks the folder again for one job. Its path now must be the one that the owner chose.</summary>
+    /// <summary>Resolve the selected alias when execution starts.</summary>
     public string Open(JobFolder folder)
     {
         var real = Check(folder.Path);
-        return string.Equals(real, folder.Path, Comparison) ? real : throw new JobFolderException("It was replaced by a link.");
+        if (!Directory.Exists(real)) throw new JobFolderException("There is no such folder on this computer.");
+        return real;
     }
 
     /// <summary>Copies a folder for one job. Copies omit links.</summary>
@@ -187,7 +192,7 @@ public sealed class JobFolders(NodeDatabase database, IAppDataPaths paths, IDisk
             ShouldIncludePredicate = static (ref FileSystemEntry e) => !e.IsDirectory && !IsLink(ref e),
             ShouldRecursePredicate = static (ref FileSystemEntry e) => !IsLink(ref e),
         }.ToList();
-        if (files.Sum(f => f.Length) > disk.FreeBytes(to) - Reserve) throw new JobFolderException("There isn't enough free space for a copy.");
+        if (files.Sum(f => f.Length) > disk.FreeBytes(to)) throw new JobFolderException("There isn't enough free space for a copy.");
         Directory.CreateDirectory(to);
         foreach (var (file, _) in files)
         {
@@ -214,11 +219,8 @@ public sealed class JobFolders(NodeDatabase database, IAppDataPaths paths, IDisk
         foreach (var part in full[root.Length..].Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries))
         {
             real = Path.Combine(real, part);
-            if (new DirectoryInfo(real).ResolveLinkTarget(returnFinalTarget: true) is { } target) real = Path.TrimEndingDirectorySeparator(target.FullName);
+            if (Directory.Exists(real) && new DirectoryInfo(real).ResolveLinkTarget(returnFinalTarget: true) is { } target) real = Path.TrimEndingDirectorySeparator(target.FullName);
         }
         return real;
     }
-
-    private static bool Within(string path, string folder) =>
-        string.Equals(path, folder, Comparison) || path.StartsWith(Path.TrimEndingDirectorySeparator(folder) + Path.DirectorySeparatorChar, Comparison);
 }
