@@ -22,7 +22,8 @@ public sealed record WorkflowCard(int Id, int X, int Y, string Title, string Pro
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ModelTier = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool ReviewOnly = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] JobCheck[]? Checks = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? TimeLimitSeconds = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? TimeLimitSeconds = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string[]? Evaluation = null)
 {
     // @remove-when exported workflow JSON files without card.kind are no longer supported.
     // Only structural cards need a discriminator. Normalize old files on read.
@@ -76,7 +77,8 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, Work
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkflowPolicy? Unattended = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ModelTier = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool ExternalOnly = false,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ComputerTarget? TargetComputer = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ComputerTarget? TargetComputer = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string[]? Evaluation = null)
 {
     public const int MaxCards = 32;
     public const int MaxDepth = 4;
@@ -107,6 +109,8 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, Work
 
     internal IReadOnlyList<WorkflowStep> Plan(int depth, ref int total)
     {
+        if (Evaluation?.Any(string.IsNullOrWhiteSpace) == true || Cards?.Any(c => c?.Evaluation?.Any(string.IsNullOrWhiteSpace) == true) == true)
+            throw new WorkflowException("Supply non-empty evaluation criteria.");
         if (depth > MaxDepth) throw new WorkflowException($"Nest workflows at most {MaxDepth} levels deep.");
         if (TargetComputer is { } target && (!ExternalOnly || !target.Valid()))
             throw new WorkflowException("Choose an external computer with a name and ID.");
@@ -116,9 +120,9 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, Work
             throw new WorkflowException($"Choose a model tier: {string.Join(", ", Agents.ModelTiers.Slugs)}.");
         if (string.IsNullOrWhiteSpace(Title) || Title.Length > JobDraftParser.MaxTitle)
             throw new WorkflowException("Enter a workflow title of up to 200 characters.");
-        if (Cards is null || Cards.Length is < 1 or > MaxCards)
+        if (Cards is null || Cards.Length < 1 || Cards.Length > MaxCards + (Cards.LastOrDefault()?.Prompt == WorkflowEvaluation.Integration ? 1 : 0))
             throw new WorkflowException("Use between 1 and 32 cards.");
-        total += Cards.Length;
+        total += Cards.Length - (Cards.LastOrDefault()?.Prompt == WorkflowEvaluation.Integration ? 1 : 0);
         if (total > MaxTotalCards)
             throw new WorkflowException($"Keep nested workflows within {MaxTotalCards} total steps.");
         if (Cards.Any(c => c is null || c.Id < 1) || Cards.DistinctBy(c => c.Id).Count() != Cards.Length)
@@ -236,7 +240,7 @@ public sealed record WorkflowDefinition(string Title, WorkflowCard[] Cards, Work
             }
             if (card.TimeLimitSeconds is { } limit && limit is < JobDraftParser.MinTimeLimitSeconds or > JobDraftParser.MaxTimeLimitSeconds)
                 throw new WorkflowException($"Job {card.Id}: time limit must be {JobDraftParser.MinTimeLimitSeconds} to {JobDraftParser.MaxTimeLimitSeconds:N0} seconds.");
-            var draft = parsed.Draft! with { LocalOnly = LocalOnly, ExternalOnly = ExternalOnly, ModelTier = card.ModelTier ?? ModelTier, Checks = checks, TimeLimitSeconds = card.TimeLimitSeconds };
+            var draft = parsed.Draft! with { LocalOnly = LocalOnly, ExternalOnly = ExternalOnly, ModelTier = card.ModelTier ?? ModelTier, Evaluation = card.Evaluation, Checks = checks, TimeLimitSeconds = card.TimeLimitSeconds };
             if (RequiredAgent is not null) draft = draft with { RequiredCapabilities = ["agent:" + RequiredAgent] };
             if (TargetComputer is { } computer)
                 draft = draft with { TargetComputer = computer, RequiredCapabilities = [.. draft.RequiredCapabilities, computer.Capability] };

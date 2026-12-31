@@ -11,7 +11,10 @@ namespace Tutti.Node.Api;
 
 /// <summary>What a <c>status</c> event says about a job (L2-070); <see cref="Result"/> only on its final one.</summary>
 public sealed record JobStatusEvent(Guid JobId, string Status, Guid? Node, string? Computer, int Attempt, JobWaiting? Waiting,
-    JobResult? Result, string? Reason);
+    JobResult? Result, string? Reason)
+{
+    public string Lifecycle => Status is "Succeeded" or "Cancelled" or "Failed" ? "Done" : "Working";
+}
 
 /// <summary>What an <c>output</c> event says: one line the agent wrote, redacted, and when (L2-071).</summary>
 public sealed record JobOutputEvent(string Line, DateTimeOffset At);

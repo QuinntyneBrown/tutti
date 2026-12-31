@@ -53,7 +53,7 @@ public sealed partial class WorkflowService(WorkflowStore store, WorkflowSchedul
         if (request.Id == Guid.Empty || request.Definition is null)
             throw new WorkflowException("A run ID and a workflow are required.");
         var plan = request.Definition.Plan();
-        var definition = replay?.Definition ?? WorkflowParameters.Resolve(request.Definition, request.Values);
+        var definition = replay?.Definition ?? WorkflowParameters.Resolve(request.Definition, request.Values).WithEvaluation();
         var source = replay != null ? replay.Source : ReferenceEquals(definition, request.Definition) ? null : request.Definition;
         if (source is not null) plan = definition.Plan();
         lock (_gate)
@@ -458,7 +458,7 @@ public sealed partial class WorkflowService(WorkflowStore store, WorkflowSchedul
             return;
         }
 
-        var definition = request.Resolve();
+        var definition = request.Resolve().WithEvaluation();
         Dispatch(member, id, definition, now, definition.Plan(), null,
             source: ReferenceEquals(definition, request.Definition) ? null : request.Definition, pending: pending, template: request.TemplateId);
     }

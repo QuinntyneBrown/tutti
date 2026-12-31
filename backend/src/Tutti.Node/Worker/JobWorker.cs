@@ -987,6 +987,9 @@ public sealed class JobWorker(
                 else if (mismatch.Count > 0)
                     Fail(job, nodeId, FailureCauses.OutputRejected, OutputSchemas.Mismatch, result.ExitCode, read.Output, mismatch, files,
                         published: await Published());
+                else if (IsWorkflow(job) && WorkflowTasks.InvalidGraph(job.Draft, read.Output))
+                    Fail(job, nodeId, FailureCauses.OutputRejected, "Repair the task list. Check IDs, dependencies, cycles and task prompts.",
+                        result.ExitCode, files: files, published: await Published());
                 else if (job.Draft.ReviewOnly && workspace.BaseCommit is { } reviewBase
                     && await jobWorkspaces.CheckReviewCleanAsync(workspace.Path!, reviewBase, target ?? job.Draft.Repository?.Ref, runToken) is { } violation)
                 {

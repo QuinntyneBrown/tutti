@@ -74,6 +74,10 @@ public sealed class WorkflowTasks(WorkflowTaskStore store, WorkflowStore runs, L
     }
 
     // Recheck peer results before passing them to the ledger. Count decoded text after adding shared instructions.
+    internal static bool InvalidGraph(JobDraft draft, JsonElement? output) =>
+        draft.Output?.Schema is { } schema && OutputFor(draft.Prompt).Schema is { } expected &&
+        JsonElement.DeepEquals(schema, expected) && Read(output, draft.Prompt) is null;
+
     private static WorkflowTaskItem[]? Read(JsonElement? output, string prompt)
     {
         var spec = OutputFor(prompt);

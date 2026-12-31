@@ -65,8 +65,8 @@ public static class WorkflowEndpoints
         routes.MapWorkflowEmail();
         routes.MapGet("", (WorkflowFacts facts, WorkflowStore store, bool? active) =>
             Results.Ok(active == true ? store.Recent(active: true) : facts.Recent()));
-        routes.MapGet("/{id:guid}", (Guid id, WorkflowStore store, WorkflowChaining chaining) =>
-            store.Get(id) is { } run ? Results.Ok(chaining.Annotate(run)) : Results.NotFound());
+        routes.MapGet("/{id:guid}", (Guid id, WorkflowStore store, WorkflowChaining chaining, Ledger.LedgerStore ledger) =>
+            store.Get(id) is { } run ? Results.Ok(chaining.Annotate(run.WithEvidence(store, ledger))) : Results.NotFound());
         routes.MapPost("/{id:guid}/dismiss", (Guid id, WorkflowFacts facts) => facts.Dismiss(id) ? Results.NoContent() : Results.NotFound());
         routes.MapGet("/{id:guid}/notices", (Guid id, WorkflowNotices notices) =>
             notices.ForRun(id) is { } found ? Results.Ok(found) : Results.NotFound());

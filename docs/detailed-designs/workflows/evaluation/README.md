@@ -29,3 +29,19 @@ sequenceDiagram
 ```
 
 The immutable draft supplies the goal and optional evaluation strings. Stable indexes identify tickets within one job. Every execution error opens an execution ticket. A fresh evaluator writes JSON outside the checkout. Reject missing, duplicate or unreasoned decisions. A repair iteration sees the original goal, redacted gap evidence, prior descopes and publication history. Keep the latest findings on the read model and every iteration in event history. Retry delays saturate while work continues. Explicit cancellation stops the loop. Replay old completion records unchanged.
+
+## Workflow evaluation
+
+```mermaid
+flowchart LR
+  Steps --> Findings
+  Tasks --> Findings
+  Nested --> Findings
+  Findings --> Aggregate
+  Aggregate -->|custom criteria| Integration
+  Integration -->|gap| Repair --> Integration
+  Integration -->|verified| Done
+  Aggregate -->|all criteria met| Done
+```
+
+A workflow's default evaluation is the conjunction of its step outcomes, nested runs and task batches. Custom cross-step criteria add a final integration job downstream of the leaves. That job uses the same worker protocol. Validate generated task graphs before completion so that an invalid graph can be repaired under its original job ID. Keep the legacy status for scheduling and protocol compatibility alongside lifecycle in owner and client projections.

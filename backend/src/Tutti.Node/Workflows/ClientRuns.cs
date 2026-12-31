@@ -20,7 +20,10 @@ public sealed record ClientParameter(string Name, bool Required);
 
 /// <summary>A run as the client that started it sees it (L2-285 AC5): no prompts, results or repositories.</summary>
 public sealed record ClientRun(Guid Id, Guid WorkflowId, string Title, string Status, bool Finished, DateTimeOffset CreatedAt, IReadOnlyList<ClientRunStep> Steps,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ClientRunCallback? Callback);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ClientRunCallback? Callback)
+{
+    public string Lifecycle => Finished ? "Done" : "Working";
+}
 public sealed record ClientRunStep(int Step, string Title, string? Kind, string Status);
 public sealed record ClientRunCallback(string Url, string State);
 

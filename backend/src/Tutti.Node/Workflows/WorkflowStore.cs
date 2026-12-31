@@ -27,6 +27,7 @@ public sealed record WorkflowSummary(Guid Id, string Title, DateTimeOffset Creat
     public bool ExternalOnly { get; init; }
     /// <summary>How many of its jobs ended, those of task lists and nested runs included (L2-294).</summary>
     public int Ended { get; init; }
+    public string Lifecycle => HasPendingWork || WorkflowStore.Pending(Status) ? "Working" : "Done";
     public int Cancelling { get; init; }
     /// <summary>When the last job ended; null while the run goes on, and when none did.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -128,6 +129,9 @@ public sealed record WorkflowRun(Guid Id, WorkflowDefinition Definition, DateTim
     [JsonIgnore]
     public IEnumerable<Guid> JobIds => Jobs.Where(j => !j.Deferred).Select(j => j.JobId).Concat(Children.Select(t => t.JobId!.Value));
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public StepEvaluation[]? Evaluation { get; init; }
+    public string Lifecycle => HasPendingWork || WorkflowStore.Pending(Status) ? "Working" : "Done";
     public int Count => Jobs.Length + Children.Count() + (SubRuns ?? []).Sum(s => s.Count);
     public string Status => WaitState == "Waiting" ? "Blocked" : WaitState == "Cancelled" ? "Cancelled" : WorkflowStore.StatusOf(States);
 }

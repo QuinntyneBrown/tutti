@@ -176,7 +176,7 @@ public sealed class CallbackDispatcher(LedgerStore store, LocalLedger ledger, Ca
     {
         type = "job." + job.Status.ToString().ToLowerInvariant(),
         jobId = job.JobId,
-        status = job.Status.ToString(),
+        status = job.Status.ToString(), job.Lifecycle,
         result = job.Result ?? new JobResult(null, null, null, null),
         occurredAt = job.CompletedAt ?? HybridTimestamp.ToDateTime(job.UpdatedTimestamp),
     }, LedgerJson.PublicOptions);

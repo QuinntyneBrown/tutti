@@ -177,6 +177,15 @@ internal static class WorkflowProgress
                 continue;
             }
             if (card.After.Any(Held)) continue;
+            if (card.Prompt == WorkflowEvaluation.Integration)
+            {
+                if (card.After.Any(id => !Succeeded(id))) continue;
+                var batches = run.TaskLists ?? [];
+                if (run.Definition.Cards.Any(c => c.Generation is not null && !batches.Any(b => b.CardId == c.Id))
+                    || batches.SelectMany(b => b.Outcomes()).Any(WorkflowStore.Pending)) continue;
+                after = [.. after.Concat(batches.SelectMany(b => b.Jobs).Where(t => t.JobId.HasValue && t.Status == "Succeeded")
+                    .Select(t => t.JobId!.Value)).Distinct()];
+            }
 
             // Root jobs inside a child workflow depend on already-succeeded parent jobs, so they start Queued if all are done.
             var initialStatus = card.After.Length == 0 ? "Queued" : "Blocked";

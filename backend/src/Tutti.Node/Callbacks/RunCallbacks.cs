@@ -40,7 +40,7 @@ public sealed class RunCallbacks(ClientRuns runs, CallbackSender sender, TimePro
         runId = due.RunId,
         workflowId = due.WorkflowId,
         title = due.Title,
-        status = due.Status,
+        status = due.Status, lifecycle = "Done",
         occurredAt = due.EndedAt,
     }, LedgerJson.PublicOptions);
 }

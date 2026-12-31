@@ -8,5 +8,5 @@ Keep work active until verified or explicitly descoped.
 - [x] [512 — Persist job criteria and repair tickets](512-job-evaluation.md)
 - [x] [513 — Evaluate and repair jobs until verified](513-ralph-loop.md)
 - [x] [514 — Record evidence and revise impossible criteria](514-scope-revisions.md)
-- [ ] [515 — Evaluate workflows and recover dependencies](515-workflow-evaluation.md)
+- [x] [515 — Evaluate workflows and recover dependencies](515-workflow-evaluation.md)
 - [ ] [516 — Show Working and Done with evaluation evidence](516-run-progress.md)

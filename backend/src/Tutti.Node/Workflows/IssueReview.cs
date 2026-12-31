@@ -12,7 +12,6 @@ namespace Tutti.Node.Workflows;
 /// The ledger only sees released jobs. Rejected attempts therefore cannot cancel future work.</summary>
 public sealed class IssueReview(LedgerStore jobs, LocalLedger ledger, CurrentFactory factory, WorkflowTaskStore tasks, WorkflowBudgets budgets, TimeProvider time)
 {
-    private const int AttemptsPerRound = 3;
     private const string Marker = "@issue-graph\n@quality-gate\n";
 
     public static bool Enabled(string prompt) => prompt.ReplaceLineEndings("\n").StartsWith(Marker, StringComparison.Ordinal);
@@ -245,7 +244,7 @@ public sealed class IssueReview(LedgerStore jobs, LocalLedger ledger, CurrentFac
             WorkflowTaskStore.Transition(connection, tx, batch with { Releases = [.. releases] }, state, rows.Select(t => t with { Status = null }).ToArray());
         });
 
-        // Without a cause to hold, the item is tried again until its round of attempts is used up.
+        // Review feedback is a repair ticket. Only an explicit cancellation stops automatic correction.
         void Reject(int index, WorkflowTaskItem retry, string reason, string? hold, string? evidence = null)
         {
             var failed = rows[index];
@@ -256,19 +255,9 @@ public sealed class IssueReview(LedgerStore jobs, LocalLedger ledger, CurrentFac
             var previous = retry.Check!;
             var attempt = previous.Attempt + 1;
             var title = rows.First(t => t.Id == retry.Id && t.Check!.Step == previous.Step).Title;
-            // L2-277: rounds the owner allowed beforehand. The same objection again shows that another round won't help.
-            var allowed = policy.Release?.Rounds ?? 0;
-            var ends = previous.Attempt % AttemptsPerRound == 0;
-            if (hold is null && ends) hold = HoldReasons.Rounds;
-            if (allowed > 0 && (hold is null or HoldReasons.Rounds))
-            {
-                if (HoldReasons.Same(previous.Reason, reason)) hold = HoldReasons.Repeated;
-                else if (hold is not null && (previous.Attempt - 1) / AttemptsPerRound + 1 <= allowed)
-                {
-                    hold = null;
-                    releases.Add(new("round", "policy", time.GetUtcNow(), title));
-                }
-            }
+            if (hold != HoldReasons.Cancelled) hold = null;
+            if (HoldReasons.Same(previous.Reason, reason))
+                feedback = "Repeated gap. Change the repair approach and verify it independently.\n" + feedback;
             rows.Add(retry with
             {
                 Title = Title($"Retry {attempt} · {title}"), JobId = null, Status = null,

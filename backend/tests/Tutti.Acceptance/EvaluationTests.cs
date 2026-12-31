@@ -48,4 +48,25 @@ public class EvaluationTests
         Assert.Contains("missing archive", string.Join(" ", node.Agent.Runs.ElementAt(2).Arguments));
         Assert.Equal(4, evaluations);
     }
+
+    [Fact]
+    public async Task Workflow_criteria_are_checked_after_both_branches_and_repair_only_integration()
+    {
+        await using var node = await StartAsync();
+        var definition = Definition(Card(1), Card(2));
+        definition["evaluation"] = new JsonArray("Check both totals");
+        int reviews = 0;
+        node.Agent.Evaluate = request => request.Environment!["TUTTI_CRITERIA_COUNT"] == "1"
+            ? """[{"criterion":0,"outcome":"pass","evidence":"step verified"}]"""
+            : ++reviews == 1
+                ? """[{"criterion":0,"outcome":"pass","evidence":"outputs present"},{"criterion":1,"outcome":"fix","evidence":"totals differ"}]"""
+                : """[{"criterion":0,"outcome":"pass","evidence":"outputs present"},{"criterion":1,"outcome":"pass","evidence":"totals agree"}]""";
+        var id = await node.RunDefinitionAsync(definition);
+        await node.UntilAsync(id, "Succeeded", TimeSpan.FromMinutes(1));
+        var run = await node.RunDetailAsync(id);
+        Assert.Equal("Done", run["lifecycle"]!.ToString());
+        Assert.Contains("totals agree", run["evaluation"]!.ToString());
+        Assert.Equal(4, node.Agent.Runs.Count);
+        Assert.Equal(2, reviews);
+    }
 }

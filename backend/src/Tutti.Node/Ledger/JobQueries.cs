@@ -23,6 +23,8 @@ public sealed record JobSummary(
     string? CallbackState = null, bool? LocalOnly = null, string? TargetRepository = null,
     IReadOnlyList<Guid>? DependsOnWorkflows = null, bool? ExternalOnly = null)
 {
+    public string Lifecycle => Status.IsTerminal() ? "Done" : "Working";
+
     /// <summary>
     /// The row for <paramref name="s"/>; <see cref="Client"/> is the client that sent it, for the Jobs page (L2-063 AC1);
     /// <see cref="CallbackState"/> is its callback's state, for "callback retrying" and "callback failed" (L2-074).
