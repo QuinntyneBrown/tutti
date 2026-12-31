@@ -63,7 +63,8 @@ public sealed partial class WorkflowTests
             ["values"] = new JsonArray(Binding("repoDisplayName", "Invoice export"))
         });
         var store = node.Services.GetRequiredService<LedgerStore>();
-        Assert.Equal(12, run["jobs"]!.AsArray().Count);
+        Assert.Equal(13, run["jobs"]!.AsArray().Count);
+        await FinishDesign(node, owner, run);
         // L2-113 AC17: the generator is alone in a nested workflow, so the next step waits for its tasks.
         var implementation = definition["cards"]!.AsArray().Single(c => c!["id"]!.GetValue<int>() == 11)!["workflow"]!;
         Assert.Equal("auto", Assert.Single(implementation["cards"]!.AsArray())!["generation"]!.ToString());
@@ -80,10 +81,13 @@ public sealed partial class WorkflowTests
             if (cardId == 1) Assert.Empty(after);
             else if (cardId == 13) Assert.Equal([1], after);
             else Assert.DoesNotContain(1, after);
-            if (cardId is 2 or 4 or 6 or 8) Assert.Equal([13], after);
+            if (cardId == 3) Assert.Equal([2, 15], after);
+            if (cardId == 16) Assert.Equal([3], after);
+            if (cardId == 5) Assert.Equal([16], after);
+            if (cardId is 2 or 4 or 6 or 8 or 15) Assert.Equal([13], after);
         }
         string? policy = null;
-        for (var id = 1; id <= 13; id++)
+        foreach (var id in Enumerable.Range(1, 13).Append(15))
         {
             var draft = store.GetJob(id == 11 ? JobId(implementing, 1) : JobId(run, id))!.Draft;
             Assert.Contains("git:publish", draft.RequiredCapabilities);
@@ -118,6 +122,12 @@ public sealed partial class WorkflowTests
                     _ => null
                 } is { } skill) Assert.Contains(skill, parts[1]);
             if (id == 7) Assert.Contains("every requirement", parts[1]);
+            if (id == 15)
+                foreach (var rule in new[] { "at least five", "similar", "docs/research/design-benchmark.md", "rubric", "logo", "wordmark" })
+                    Assert.Contains(rule, parts[1]);
+            if (id == 3)
+                foreach (var rule in new[] { "docs/research/design-benchmark.md", "initial design", "docs/design-rounds/scoreboard.md" })
+                    Assert.Contains(rule, parts[1]);
             if (id == 9)
                 foreach (var rule in new[] { "every expected user journey", "Name | Description | Estimate (days) | % Completed",
                     "at most 12 words", "intermediate developer", "never changes" })
@@ -137,7 +147,7 @@ public sealed partial class WorkflowTests
                 1 => "GitHub", 2 or 3 => "Magic Patterns", 4 => "engineering-requirements",
                 5 => "writing-html-mocks", 6 => "documentation", 7 => "writing-software-design-documents",
                 8 => "creating-issues-viewer", 9 => "estimating-designs", 10 => "creating-issues",
-                11 => "writing-feature-prompts", 13 => "documentation", _ => "extracting-design-systems"
+                11 => "writing-feature-prompts", 13 => "documentation", 15 => "research", _ => "extracting-design-systems"
             }, parts[1]);
             if (id == 5)
                 foreach (var check in new[] { "Magic Patterns", "manifest.json", "check_mocks.py",
@@ -171,6 +181,31 @@ public sealed partial class WorkflowTests
         Assert.Equal("Waiting", Batch(implementing)["state"]!.ToString());
     }
 
+    // L2-113 AC19 to AC21: research, the initial design, ten rounds in order and the lock come before the mocks.
+    private static async Task FinishDesign(TestNode node, HttpClient owner, JsonObject run)
+    {
+        var store = node.Services.GetRequiredService<LedgerStore>();
+        var service = node.Services.GetRequiredService<WorkflowService>();
+        foreach (var id in new[] { 1, 13, 2, 15, 3 }) Succeed(node, JobId(run, id));
+        service.Tick();
+        var rounds = (await owner.GetFromJsonAsync<JsonObject>($"{Url}/{SubRun(run, 16)["runId"]}"))!;
+        Assert.Equal(11, rounds["jobs"]!.AsArray().Count);
+        for (var round = 1; round <= 11; round++)
+        {
+            var job = store.GetJob(JobId(rounds, round))!;
+            Assert.Equal([round == 1 ? JobId(run, 3) : JobId(rounds, round - 1)], job.Draft.DependsOn);
+            Assert.StartsWith("@github-checkpoints\n", job.Draft.Prompt);
+            Assert.Null(store.GetJob(JobId(run, 5)));
+            foreach (var rule in round == 11
+                ? new[] { "independent", "docs/designs.md", "Never claim", "scoreboard.md" }
+                : [$"round {round} of 10", "SIGNIFICANT", "initial design", "10 times better", "logo", "wordmark", "user experience", "scoreboard.md"])
+                Assert.Contains(rule, job.Draft.Prompt);
+            Succeed(node, JobId(rounds, round));
+        }
+        service.Tick();
+        Assert.NotNull(store.GetJob(JobId(run, 5)));
+    }
+
     // L2-113 AC17 and AC18
     [Theory]
     [InlineData(true)]
@@ -192,7 +227,8 @@ public sealed partial class WorkflowTests
         });
         var store = node.Services.GetRequiredService<LedgerStore>();
         var service = node.Services.GetRequiredService<WorkflowService>();
-        foreach (var id in new[] { 1, 13, 2, 3, 4, 5, 6, 7, 8, 9, 12, 10 }) Succeed(node, JobId(run, id));
+        await FinishDesign(node, owner, run);
+        foreach (var id in new[] { 5, 4, 6, 7, 8, 9, 12, 10 }) Succeed(node, JobId(run, id));
         service.Tick();
         var implementing = (await owner.GetFromJsonAsync<JsonObject>($"{Url}/{SubRun(run, 11)["runId"]}"))!;
         var tasks = JsonNode.Parse(Published())!.AsObject();

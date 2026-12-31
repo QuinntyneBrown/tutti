@@ -15,7 +15,7 @@ public sealed partial class WorkflowTests
     {
         var item = Assert.Single(list)!;
         Assert.Equal(SoftwareDevelopment, item["title"]!.ToString());
-        Assert.Equal(14, item["count"]!.GetValue<int>());
+        Assert.Equal(16, item["count"]!.GetValue<int>());
         Assert.Equal(1, item["revision"]!.GetValue<int>());
     }
 

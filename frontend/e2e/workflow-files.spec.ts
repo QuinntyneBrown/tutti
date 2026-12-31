@@ -376,7 +376,7 @@ test('Software Development fits on two lines beside the template actions at 320 
   await page.setViewportSize({ width: 320, height: 800 });
   await page.route(base + '/templates', (r) =>
     r.fulfill({
-      json: [{ id: 'software', title: 'Software Development', count: 14, revision: 1 }],
+      json: [{ id: 'software', title: 'Software Development', count: 16, revision: 1 }],
     }),
   );
   await page.goto('/workflows?tab=templates');

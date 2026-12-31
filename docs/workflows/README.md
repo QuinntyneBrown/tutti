@@ -6,7 +6,7 @@ These files contain the reusable workflows saved in Tutti. Choose a file and sav
 |---|---:|---|---|
 | [Pause for Review](pause-for-review.workflow.json) | 2 | `Issue` | Prepares a troubleshooting checklist, waits while you apply a fix and then suggests verification steps. |
 | [Family Day Planning](family-day-planning.workflow.json) | 10 | `PostalCode` | Finds local activities, checks sources and publishes `family-day.json` as a job artifact. |
-| [Software Development](software-development.workflow.json) | 14 | `repoDisplayName` | Creates a GitHub repository from `QuinntyneBrown/bozza`, designs the application and queues implementation tasks. |
+| [Software Development](software-development.workflow.json) | 16 | `repoDisplayName` | Creates a GitHub repository from `QuinntyneBrown/bozza`, designs the application and queues implementation tasks. |
 | [Improve Software Development](improve-software-development.workflow.json) | 12 + timed jobs | Defaults provided | Compare distinct machines, improve the slowest steps and verify each deployment. |
 | [Parallel Epics](parallel-epics.workflow.json) | 1 + implementation and review per issue + final check | `IssueDirectory` | Inspects open Markdown issues and queues independent work together after review. |
 | [Code Cleanup](code-cleanup.workflow.json) | 4 + partitioned removals & review | `Repository`, `Branch` | Audits outdated code against `.agents/support-policy.yaml`, pauses for owner approval, removes approved items in parallel with review-only checks and publishes `cleanup-report.md`. |
@@ -111,6 +111,8 @@ Jobs 7, 10 and 11 carry acceptance scenarios from design into issues and assignm
 The mandatory skills are `writing-html-mocks`, `engineering-requirements`, `extracting-design-systems`, `writing-software-design-documents`, `implementing-issues` and `implementing-incrementally`. Every new repository gets its own copy of them from the project template.
 
 Web e2e tests never run the backend. They mock every API call with Playwright. Backend tests never use a database.
+
+Job 15 researches the best similar apps before job 3 creates the initial design. Job 16 then improves the design, logo and wordmark over ten rounds and locks the best version. Read `docs/design-rounds/scoreboard.md` for the scores. These rounds add eleven jobs in sequence before the HTML mocks.
 
 Job 9 lists every expected user journey in `docs/journeys.md`. Estimates stay fixed. Only % Completed changes.
 
