@@ -541,3 +541,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 530 | [Link waiting jobs and workflows to setup](530-agent-repair-links.md) | Slice | Open |
 | 531 | [Explain agent readiness across computers](531-peer-agent-readiness.md) | Slice | Open |
 | 532 | [Diagnose agent installation compatibility](532-agent-compatibility.md) | Slice | Open |
+| 534 | [Create agent instruction files in Software Development](534-agent-instruction-files.md) | Slice | Completed |

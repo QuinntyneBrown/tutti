@@ -6,7 +6,7 @@ These files contain the reusable workflows saved in Tutti. Choose a file and sav
 |---|---:|---|---|
 | [Pause for Review](pause-for-review.workflow.json) | 2 | `Issue` | Prepares a troubleshooting checklist, waits while you apply a fix and then suggests verification steps. |
 | [Family Day Planning](family-day-planning.workflow.json) | 10 | `PostalCode` | Finds local activities, checks sources and publishes `family-day.json` as a job artifact. |
-| [Software Development](software-development.workflow.json) | 12 | `repoDisplayName` | Creates a GitHub repository from `QuinntyneBrown/bozza`, designs the application and queues implementation tasks. |
+| [Software Development](software-development.workflow.json) | 13 | `repoDisplayName` | Creates a GitHub repository from `QuinntyneBrown/bozza`, designs the application and queues implementation tasks. |
 | [Improve Software Development](improve-software-development.workflow.json) | 12 + timed jobs | Defaults provided | Compare distinct machines, improve the slowest steps and verify each deployment. |
 | [Parallel Epics](parallel-epics.workflow.json) | 1 + implementation and review per issue + final check | `IssueDirectory` | Inspects open Markdown issues and queues independent work together after review. |
 | [Code Cleanup](code-cleanup.workflow.json) | 4 + partitioned removals & review | `Repository`, `Branch` | Audits outdated code against `.agents/support-policy.yaml`, pauses for owner approval, removes approved items in parallel with review-only checks and publishes `cleanup-report.md`. |
@@ -97,6 +97,8 @@ The twelve coordinating steps stay on the originating computer. It needs the loc
 Each new Tutti version installs this template in Workflows. If you edited it, look for a local copy alongside the updated version. Installation never runs the workflow.
 
 Software Development defaults to a **public** repository with a kebab-case name. Set `repoVisibility` to `private` for a private repository. Supply a project brief or keep `AUTO` for drafting. The jobs use GitHub, Magic Patterns, the repository skills and a checkout inside each job workspace. If Tutti supplies writable access to `~/projects`, the job uses that directory instead. New runs get this behavior after the template refreshes. Resuming an older run keeps its original instructions. Running this workflow can create external resources, push code and queue more jobs. Check the account and access first.
+
+Step 2 writes the agent instruction files. Edit only `AGENTS.md`. The Claude, Gemini, Copilot, Cursor and Windsurf files contain `@AGENTS.md`, and Codex reads `AGENTS.md` directly.
 
 ### Skills and acceptance tests
 

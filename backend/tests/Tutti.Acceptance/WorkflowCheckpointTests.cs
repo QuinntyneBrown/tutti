@@ -63,9 +63,19 @@ public sealed partial class WorkflowTests
             ["values"] = new JsonArray(Binding("repoDisplayName", "Invoice export"))
         });
         var store = node.Services.GetRequiredService<LedgerStore>();
-        Assert.Equal(12, run["jobs"]!.AsArray().Count);
+        Assert.Equal(13, run["jobs"]!.AsArray().Count);
+        // L2-113 AC13: shared agent instructions exist before any other work starts.
+        foreach (var card in definition["cards"]!.AsArray())
+        {
+            var after = card!["after"]!.AsArray().Select(a => a!.GetValue<int>()).ToArray();
+            var cardId = card["id"]!.GetValue<int>();
+            if (cardId == 1) Assert.Empty(after);
+            else if (cardId == 13) Assert.Equal([1], after);
+            else Assert.DoesNotContain(1, after);
+            if (cardId is 2 or 4 or 6 or 8) Assert.Equal([13], after);
+        }
         string? policy = null;
-        for (var id = 1; id <= 12; id++)
+        for (var id = 1; id <= 13; id++)
         {
             var draft = store.GetJob(JobId(run, id))!.Draft;
             Assert.Contains("git:publish", draft.RequiredCapabilities);
@@ -100,12 +110,16 @@ public sealed partial class WorkflowTests
                 1 => "GitHub", 2 or 3 => "Magic Patterns", 4 => "engineering-requirements",
                 5 => "writing-html-mocks", 6 => "documentation", 7 => "writing-software-design-documents",
                 8 => "creating-issues-viewer", 9 => "estimating-designs", 10 => "creating-issues",
-                11 => "writing-feature-prompts", _ => "extracting-design-systems"
+                11 => "writing-feature-prompts", 13 => "documentation", _ => "extracting-design-systems"
             }, parts[1]);
             if (id == 5)
                 foreach (var check in new[] { "Magic Patterns", "manifest.json", "check_mocks.py",
                     "screenshot_mocks.py", "360", "768", "1280", "both themes", "keyboard" })
                     Assert.Contains(check, parts[1]);
+            if (id == 13)
+                foreach (var name in new[] { "AGENTS.md", "CLAUDE.md", "GEMINI.md", ".github/copilot-instructions.md",
+                    ".cursorrules", ".windsurfrules", "Codex", "exactly one line: @AGENTS.md" })
+                    Assert.Contains(name, parts[1]);
             if (id == 11)
             {
                 Assert.Contains("5000 characters", parts[1]);

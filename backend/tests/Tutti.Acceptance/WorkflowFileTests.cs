@@ -214,7 +214,7 @@ public sealed partial class WorkflowTests
     // L2-098 AC6. Exercise the files that ship with the repository against the actual API.
     [Theory]
     [InlineData("family-day-planning", "Family Day Planning", 10, "PostalCode")]
-    [InlineData("software-development", "Software Development", 12, "repoDisplayName")]
+    [InlineData("software-development", "Software Development", 13, "repoDisplayName")]
     [InlineData("parallel-epics", "Parallel Epics", 1, "IssueDirectory")]
     [InlineData("pause-for-review", "Pause for Review", 3, "Issue")]
     public async Task Workflow_file_example_round_trips_through_a_fresh_template(
