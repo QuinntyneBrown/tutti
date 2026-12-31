@@ -68,13 +68,15 @@ public sealed class TuttiWorkflowTests : IDisposable
         var done = await MovingAsync(node, TuttiAsync("start", "Invoice export", "--param", "client=Harbour", "--follow"));
         Assert.True(done.Exit == 0, done.Err);
         Assert.Equal("Succeeded", JsonNode.Parse(done.Out)!["status"]!.GetValue<string>());
-        Assert.Contains("1. Job 1: Succeeded", done.Err);
-        Assert.Contains("2. Job 2: Succeeded", done.Err);
+        Assert.Contains("1. Job 1: Done", done.Err);
+        Assert.Contains("2. Job 2: Done", done.Err);
 
         node.Agent.Script = Answers("TUTTI_FAILED\nNo photos.");
-        var failed = await MovingAsync(node, TuttiAsync("start", "Invoice export", "--param", "client=Harbour", "--wait"));
-        Assert.Equal(1, failed.Exit);
-        Assert.DoesNotContain("1. Job 1", failed.Err);
+        node.Agent.Evaluate = _ => """[{"criterion":0,"outcome":"descope","evidence":"Photos were destroyed and no backups exist"}]""";
+        var reduced = await MovingAsync(node, TuttiAsync("start", "Invoice export", "--param", "client=Harbour", "--wait"));
+        Assert.Equal(0, reduced.Exit);
+        Assert.Equal("Done", JsonNode.Parse(reduced.Out)!["lifecycle"]!.GetValue<string>());
+        Assert.DoesNotContain("1. Job 1", reduced.Err);
 
         await node.SetAsync(new { accepting = false });
         var run = Guid.Parse((await TuttiAsync("start", "Invoice export", "--param", "client=Harbour")).Out.Trim());

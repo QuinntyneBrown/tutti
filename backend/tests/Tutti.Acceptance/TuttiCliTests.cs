@@ -291,7 +291,7 @@ public sealed class TuttiCliTests : IAsyncDisposable
         var rows = lines.Skip(1).ToList();
         Assert.Equal(3, rows.Count);
         Assert.Equal(ids.AsEnumerable().Reverse(), rows.Select(r => Guid.Parse(r[..36])));
-        Assert.Matches(@"^\S{36}\s+Queued\s+\d{4}-\d{2}-\d{2} \d{2}:\d{2}\s+Third job$", rows[0].TrimEnd());
+        Assert.Matches(@"^\S{36}\s+Working\s+\d{4}-\d{2}-\d{2} \d{2}:\d{2}\s+Third job$", rows[0].TrimEnd());
 
         var filtered = await TuttiAsync(token, url, "jobs", "--status", "done");
         Assert.Equal(0, filtered.Exit);

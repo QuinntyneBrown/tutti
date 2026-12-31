@@ -81,7 +81,7 @@ public sealed class TuttiFollowTests : IAsyncDisposable
         Assert.True(run.Exit == 0, run.Err);
         Assert.Equal("12 tests pass\n", run.Out);
         Assert.Equal(said, Lines(run.Err).Where(said.Contains).ToArray());
-        Assert.Contains("Succeeded", Lines(run.Err));
+        Assert.Contains("Done", Lines(run.Err));
     }
 
     // L2-083 AC2

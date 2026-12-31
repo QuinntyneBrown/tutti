@@ -83,7 +83,7 @@ public sealed class TuttiWaitTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task While_waiting_it_says_queued_with_the_reason_then_running_on_the_computer()
+    public async Task While_waiting_it_shows_working_with_the_reason_then_working_on_the_computer()
     {
         var (url, token) = await StartAsync();
         await WaitingReasonTests.SetAsync(_node, new JsonObject { ["accepting"] = false });
@@ -105,20 +105,29 @@ public sealed class TuttiWaitTests : IAsyncDisposable
         Assert.Equal(0, run.Exit);
         var name = (await (await _node.CreateSessionClientAsync()).GetFromJsonAsync<JsonElement>("/api/node/settings")).GetProperty("name").GetString();
         var lines = run.Err.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => l.TrimEnd()).ToList();
-        Assert.Equal(["Queued",
+        Assert.Equal(["Working",
             "No computer can take this job. None is accepting jobs. It stays queued until an owner turns on Accept jobs, or you cancel it.",
-            $"Running on {name}", "Succeeded"], lines);
+            $"Working on {name}", "Done"], lines);
     }
 
     // L2-080 AC2
     [Fact]
-    public async Task A_job_that_fails_its_schema_shows_the_summary_and_each_error_and_exits_1()
+    public async Task A_historical_schema_failure_shows_the_summary_and_each_error_and_exits_1()
     {
         var (url, token) = await StartAsync();
         File.WriteAllText(Path.Combine(_folder, "result.json"),
             """{ "type": "object", "required": ["total"], "properties": { "total": { "type": "integer" } } }""");
-        Agent.Script = JobOutputTests.Writes("{ \"total\": \"three\" }");
+        await WaitingReasonTests.SetAsync(_node, new JsonObject { ["accepting"] = false });
         var id = await SendAsync(token, url, "--schema", "result.json", "Count the invoices");
+        var ledger = _node.Services.GetRequiredService<LocalLedger>();
+        var worker = Guid.NewGuid();
+        ledger.Record(new JobClaimed { JobId = id, Node = worker });
+        ledger.Record(new JobCompleted
+        {
+            JobId = id, Node = worker, Outcome = JobOutcome.Failed, Summary = "Schema mismatch",
+            Output = JsonSerializer.SerializeToElement(new { total = "three" }),
+            OutputErrors = [new("/total", "Expected an integer")]
+        });
 
         var run = await TuttiAsync(token, url, ["wait", id.ToString(), "--quiet"]);
 
@@ -140,10 +149,11 @@ public sealed class TuttiWaitTests : IAsyncDisposable
         Assert.Equal("{\"total\":3}\n", run.Out);
         Assert.Matches(@"^Job [0-9a-f-]{36}$", run.Err.Split('\n')[0].TrimEnd());
 
-        Agent.Script = JobOutputTests.Writes("TUTTI_FAILED\nboom"); // a reported blocker isn't tried again (L2-270)
-        var failed = await TuttiAsync(token, url, ["submit", "--wait", "--quiet", "Break the build"]);
-        Assert.Equal(1, failed.Exit);
-        Assert.StartsWith("Job ", failed.Err);
+        Agent.Script = JobOutputTests.Writes("TUTTI_FAILED\nboom");
+        var pending = await TuttiAsync(token, url, ["submit", "--wait", "--timeout", "1s", "--quiet", "Break the build"]);
+        Assert.Equal(7, pending.Exit);
+        Assert.StartsWith("Job ", pending.Err);
+        Assert.Contains("still working", pending.Err);
     }
 
     // L2-080 AC4
@@ -165,7 +175,7 @@ public sealed class TuttiWaitTests : IAsyncDisposable
 
         Assert.Equal(7, run.Exit);
         Assert.InRange(DateTime.UtcNow - started, TimeSpan.FromSeconds(0.9), TimeSpan.FromSeconds(10));
-        Assert.Equal($"Stopped waiting after 1s. The job is still running; tutti wait {id} waits again.", run.Err.Trim());
+        Assert.Equal($"Stopped waiting after 1s. The job is still working; tutti wait {id} waits again.", run.Err.Trim());
         Assert.Equal(JobStatus.Running, Job(id).Status);
     }
 
@@ -192,7 +202,7 @@ public sealed class TuttiWaitTests : IAsyncDisposable
             catch (TimeoutException) { throw new TimeoutException($"{what}: not within 10 s. The job is {Job(id).Status}; tutti printed: {err}"); }
         }
 
-        await Step("tutti shows Running", () => Job(id).Status == JobStatus.Running && err.ToString().Contains("Running"));
+        await Step("tutti shows Working", () => Job(id).Status == JobStatus.Running && err.ToString().Contains("Working on"));
 
         proxy.Down = true; // every connection is reset, as with the Wi-Fi off
         await Step("tutti loses touch", () => err.ToString().Contains("Lost touch with Tutti. Trying again…"));

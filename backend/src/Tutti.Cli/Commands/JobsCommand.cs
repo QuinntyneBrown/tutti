@@ -24,13 +24,13 @@ public static class JobsCommand
             do
             {
                 var query = $"/api/jobs?limit={Page}";
-                if (a["--status"] is { } wanted) query += $"&status={Uri.EscapeDataString(wanted)}";
+                if (a["--status"] is { } wanted) query += $"&status={Uri.EscapeDataString(wanted.Equals("working", StringComparison.OrdinalIgnoreCase) ? "active" : wanted)}";
                 if (cursor is not null) query += $"&cursor={Uri.EscapeDataString(cursor)}";
                 var (body, _) = await api.SendAsync(HttpMethod.Get, query);
                 foreach (var item in body["items"] as JsonArray ?? [])
                 {
                     var created = DateTimeOffset.Parse(item!["createdAt"]!.GetValue<string>(), CultureInfo.InvariantCulture).ToLocalTime();
-                    rows.Add((item["jobId"]!.GetValue<string>(), item["status"]!.GetValue<string>(),
+                    rows.Add((item["jobId"]!.GetValue<string>(), (item["lifecycle"] ?? item["status"])!.GetValue<string>(),
                         created.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture), item["title"]!.GetValue<string>()));
                 }
                 cursor = body["nextCursor"]?.GetValue<string>();

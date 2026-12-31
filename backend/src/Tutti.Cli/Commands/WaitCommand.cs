@@ -82,12 +82,13 @@ public static class WaitCommand
                 lost = false;
 
                 var status = job["status"]?.GetValue<string>() ?? "";
+                var lifecycle = job["lifecycle"]?.GetValue<string>();
                 var line = status switch
                 {
-                    "Running" => job["nodeName"]?.GetValue<string>() is { Length: > 0 } computer ? $"Running on {computer}" : "Running",
-                    "Blocked" => "Blocked until the jobs it depends on finish",
+                    "Running" => job["nodeName"]?.GetValue<string>() is { Length: > 0 } computer ? $"{lifecycle ?? status} on {computer}" : lifecycle ?? status,
+                    "Blocked" when lifecycle is null => "Blocked until the jobs it depends on finish",
                     "Failed" or "Cancelled" => null, // said below, with the reason
-                    _ => status,
+                    _ => lifecycle ?? status,
                 };
                 if (line is not null && line != shown && !settings.Quiet) await context.Error.WriteLineAsync(line);
                 shown = line ?? shown;
@@ -111,7 +112,8 @@ public static class WaitCommand
         }
         catch (OperationCanceledException) when (deadline.IsCancellationRequested)
         {
-            var still = shown is { } s && s.StartsWith("Running", StringComparison.Ordinal) ? "running" : (shown ?? "waiting").ToLowerInvariant();
+            var still = shown?.StartsWith("Working", StringComparison.Ordinal) == true ? "working" :
+                shown is { } s && s.StartsWith("Running", StringComparison.Ordinal) ? "running" : (shown ?? "waiting").ToLowerInvariant();
             await context.Error.WriteLineAsync(follower is null
                 ? $"Stopped waiting after {settings.TimeoutText}. The job is still {still}; tutti wait {id} waits again."
                 : $"Stopped following after {settings.TimeoutText}. The job is still {still}; tutti follow {id} follows it again.");

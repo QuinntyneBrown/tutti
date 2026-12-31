@@ -184,6 +184,11 @@ public sealed class WorkflowTasks(WorkflowTaskStore store, WorkflowStore runs, L
                     store.Transition(batch, parent.Status.ToString());
                     continue;
                 }
+                if (parent.Findings is { Length: > 0 } findings && findings.All(f => f.Outcome == "descope"))
+                {
+                    store.Transition(batch, "Empty");
+                    continue;
+                }
                 var tasks = Read(parent.Result?.Output, parent.Draft.Prompt);
                 if (tasks is null) store.Transition(batch, "Failed");
                 else if (tasks.Length == 0) store.Transition(batch, "Empty");

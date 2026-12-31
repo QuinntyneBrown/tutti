@@ -86,7 +86,7 @@ public static class JobEndpoints
                 return Results.Accepted($"/api/jobs/{result.JobId}", new
                 {
                     jobId = result.JobId,
-                    status = result.Status.ToString(),
+                    status = result.Status.ToString(), lifecycle = result.Status.IsTerminal() ? "Done" : "Working",
                     deduplicated = result.Deduplicated,
                     waiting = warnings.WaitingFor(store.GetJob(result.JobId)), // L2-069
                 });
@@ -170,7 +170,7 @@ public static class JobEndpoints
                     detail: $"The job is {job.Status} and cannot be cancelled.");
             if (!job.CancelRequested) ledger.Record(new JobCancelRequested { JobId = id, Client = JobClientOf(context) });
             var now = store.GetJob(id)!;
-            return Results.Accepted($"/api/jobs/{id}", new { jobId = id, status = now.Status.ToString(), cancelRequested = now.CancelRequested });
+            return Results.Accepted($"/api/jobs/{id}", new { jobId = id, status = now.Status.ToString(), now.Lifecycle, cancelRequested = now.CancelRequested });
         });
 
         // L2-027 AC3: retry. A Failed or Cancelled job is submitted again as a new job with the same draft and retryOf (slice 055).
@@ -189,7 +189,7 @@ public static class JobEndpoints
             return Results.Accepted($"/api/jobs/{result.JobId}", new
             {
                 jobId = result.JobId,
-                status = result.Status.ToString(),
+                status = result.Status.ToString(), lifecycle = result.Status.IsTerminal() ? "Done" : "Working",
                 deduplicated = result.Deduplicated,
                 retryOf = id,
             });

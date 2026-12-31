@@ -71,4 +71,23 @@ public class EvaluationTests
         Assert.Equal(4, node.Agent.Runs.Count);
         Assert.Equal(2, reviews);
     }
+
+    [Fact]
+    public async Task Reported_blocker_needs_a_reasoned_descope_after_repair()
+    {
+        await using var node = await StartAsync();
+        node.Agent.Script = Answers("TUTTI_FAILED\nNo archive or surviving backup");
+        node.Agent.Evaluate = _ => node.Agent.Evaluations.Count == 1
+            ? """[{"criterion":0,"outcome":"pass","evidence":"Agent exited"}]"""
+            : """[{"criterion":0,"outcome":"descope","evidence":"Confirmed permanent loss from backup log"}]""";
+        var response = await node.Client.PostAsJsonAsync("/api/jobs", new { title = "Archive", prompt = "Restore deleted archive" });
+        var created = (await response.Content.ReadFromJsonAsync<JsonObject>())!;
+        Assert.Equal("Working", created["lifecycle"]?.ToString());
+        var id = created["jobId"]!.GetValue<Guid>();
+        await node.EventuallyAsync(() => node.Ledger.GetJob(id)?.Status == JobStatus.Succeeded, TimeSpan.FromMinutes(12));
+        var job = node.Ledger.GetJob(id)!;
+        Assert.Equal(2, job.AttemptCount);
+        Assert.Contains("permanent loss", job.Result!.Summary);
+        Assert.Equal("descope", Assert.Single(job.Findings!).Outcome);
+    }
 }

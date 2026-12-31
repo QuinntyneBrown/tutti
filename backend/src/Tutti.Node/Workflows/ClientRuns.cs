@@ -24,7 +24,10 @@ public sealed record ClientRun(Guid Id, Guid WorkflowId, string Title, string St
 {
     public string Lifecycle => Finished ? "Done" : "Working";
 }
-public sealed record ClientRunStep(int Step, string Title, string? Kind, string Status);
+public sealed record ClientRunStep(int Step, string Title, string? Kind, string Status)
+{
+    public string Lifecycle => WorkflowStore.Pending(Status) ? "Working" : "Done";
+}
 public sealed record ClientRunCallback(string Url, string State);
 
 /// <summary>A run that is over and whose client waits for a callback.</summary>

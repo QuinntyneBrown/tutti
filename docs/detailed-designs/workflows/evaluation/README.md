@@ -53,3 +53,7 @@ Desktop and tablet show Working until completion and Done thereafter. Present pe
 ## Folder recovery
 
 Prefer the eligible node advertising all requested aliases. If none advertises them, the worker with the required non-folder capabilities records a missing-input ticket. On repair it supplies every available binding and describes missing aliases without exposing their private paths. The announcement budget applies only to broadcast names. Existing owner placement and client rules still apply.
+
+## Repeated blockers
+
+A reported blocker opens an execution ticket. After repair, the evaluator receives the candidate and the reported limitation. An unsupported pass leaves the ticket open. A reasoned descope closes only that scope. Structured output contracts remain valid for downstream consumers. A fully descoped generator releases no generated tasks. Job submission responses carry the same lifecycle as reads.

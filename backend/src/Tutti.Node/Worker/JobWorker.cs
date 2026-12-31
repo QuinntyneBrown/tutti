@@ -996,12 +996,13 @@ public sealed class JobWorker(
                 // L2-066: JSON output that doesn't match its schema fails the job, keeping the output; the push is skipped.
                 var mismatch = read.Failure is null && read.Output is { } json && job.Draft.Output?.Schema is { } schema
                     ? OutputSchemas.Check(json, schema) : [];
-                if (read.Failure is not null) Fail(job, nodeId, read.Reported ? FailureCauses.ReportedBlocker : FailureCauses.OutputRejected,
+                var assessBlocker = read.Reported && job.AttemptCount > 0;
+                if (read.Failure is not null && !assessBlocker) Fail(job, nodeId, read.Reported ? FailureCauses.ReportedBlocker : FailureCauses.OutputRejected,
                     read.Failure, result.ExitCode, files: files, published: await Published());
                 else if (mismatch.Count > 0)
                     Fail(job, nodeId, FailureCauses.OutputRejected, OutputSchemas.Mismatch, result.ExitCode, read.Output, mismatch, files,
                         published: await Published());
-                else if (IsWorkflow(job) && WorkflowTasks.InvalidGraph(job.Draft, read.Output))
+                else if (!assessBlocker && IsWorkflow(job) && WorkflowTasks.InvalidGraph(job.Draft, read.Output))
                     Fail(job, nodeId, FailureCauses.OutputRejected, "Repair the task list. Check IDs, dependencies, cycles and task prompts.",
                         result.ExitCode, files: files, published: await Published());
                 else if (job.Draft.ReviewOnly && workspace.BaseCommit is { } reviewBase
@@ -1039,7 +1040,7 @@ public sealed class JobWorker(
                     {
                         var criteria = Evaluation.CriteriaFor(job.Draft);
                         var evidence = System.Text.Json.JsonSerializer.Serialize(new {
-                            criteria, prior = job.Findings, summary, read.Output, checks = checkResults,
+                            criteria, prior = job.Findings, repairs = job.Repairs, summary, read.Output, blocker = read.Failure, checks = checkResults,
                             artifacts = files.Select(f => f.Info), job.Draft.PushBranch
                         });
                         var report = Path.Combine(Path.GetTempPath(), $"tutti-eval-{Guid.NewGuid():N}.json");
@@ -1051,6 +1052,7 @@ public sealed class JobWorker(
                             Each object has criterion (integer), outcome ("pass", "fix" or "descope") and evidence (nonempty string).
                             Pass only verified work. For fix, state the gap and an actionable repair. Descope only demonstrably impossible scope,
                             naming the missing prerequisite and exhausted alternatives. Check all remaining work. Preserve prior descopes.
+                            For a reported blocker, require a fix or explicitly identify the impossible scope. A clean process exit proves nothing.
                             """ + "\n" + evidence;
                         var pipe = builtInCodex && CodexInput.OverBudget(review);
                         var args = AgentArguments.Build(profile, pipe ? "-" : review, resolvedModel, workspace.Path!);
@@ -1077,9 +1079,18 @@ public sealed class JobWorker(
                         Fail(job, nodeId, "evaluation", JobOutputReader.Bound(gaps), files: files, published: await Published(), findings: findings);
                         return;
                     }
+                    if (assessBlocker && (!findings.Any(f => f.Outcome == "descope") ||
+                        job.Draft.Output?.Format == OutputFormat.Json && findings.Any(f => f.Outcome != "descope")))
+                    {
+                        Fail(job, nodeId, FailureCauses.ReportedBlocker, read.Failure, result.ExitCode,
+                            files: files, published: await Published(), findings: findings);
+                        return;
+                    }
+                    if (assessBlocker)
+                        summary = JobOutputReader.Bound(string.Join("\n", findings.Select(f => $"{f.Outcome}: {f.Evidence}")));
                     if (findings.All(f => f.Outcome == "descope"))
                     {
-                        Complete(job, nodeId, JobOutcome.Succeeded, "All criteria descoped. " + string.Join(" ", findings.Select(f => f.Evidence)),
+                        Complete(job, nodeId, JobOutcome.Succeeded, JobOutputReader.Bound("All criteria descoped. " + string.Join(" ", findings.Select(f => f.Evidence))),
                             result.ExitCode, output: read.Output, files: files, checks: checkResults, findings: findings);
                         return;
                     }

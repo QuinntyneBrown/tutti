@@ -129,14 +129,15 @@ public static class RunWaiter
 
                 foreach (var step in follow && !settings.Quiet ? run["steps"]!.AsArray() : [])
                 {
-                    var (number, state) = (step!["step"]!.GetValue<int>(), step["status"]!.GetValue<string>());
+                    var (number, state) = (step!["step"]!.GetValue<int>(), (step["lifecycle"] ?? step["status"])!.GetValue<string>());
                     if (steps.GetValueOrDefault(number) == state) continue;
                     steps[number] = state;
                     await context.Error.WriteLineAsync($"{number}. {step["title"]}: {state}");
                 }
                 var status = run["status"]!.GetValue<string>();
-                if (status != shown && !settings.Quiet) await context.Error.WriteLineAsync(status);
-                shown = status;
+                var lifecycle = run["lifecycle"]?.GetValue<string>() ?? status;
+                if (lifecycle != shown && !settings.Quiet) await context.Error.WriteLineAsync(lifecycle);
+                shown = lifecycle;
                 if (run["finished"]!.GetValue<bool>())
                 {
                     await WaitCommand.WriteOutputAsync(run, json: true, settings.Pretty, context);

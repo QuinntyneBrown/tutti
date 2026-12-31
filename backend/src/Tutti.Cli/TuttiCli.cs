@@ -29,7 +29,7 @@ public static class TuttiCli
               --repo <url>[@ref]            The repository to work in
               --wait                        Then wait for it, as tutti wait does
               --follow                      Then follow it, as tutti follow does
-          tutti jobs [--status <status>]    Your jobs, newest first: active, done, queued, running, succeeded, failed, cancelled
+          tutti jobs [--status <status>]    Your jobs, newest first: working, done
           tutti wait <job ID>               Wait until the job ends, then print its output
               --pretty                      Indent JSON output
               --quiet                       Don't print status changes on standard error
