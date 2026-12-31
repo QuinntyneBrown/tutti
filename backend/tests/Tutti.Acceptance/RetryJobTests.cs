@@ -36,12 +36,13 @@ public sealed class RetryJobTests : IAsyncDisposable
     [Fact]
     public async Task Retrying_a_failed_job_creates_a_new_job_linked_to_it()
     {
-        var runner = _node.Services.GetRequiredService<FakeAgentRunner>();
-        runner.Script = (_, _) => Task.FromResult<(IReadOnlyList<string>, AgentRunResult)>((["boom"], new AgentRunResult(1, false)));
-        await _node.InstallFakeAgentAsync();
         var original = await SubmitAsync();
-        await TestNode.Eventually(() => Job(original)?.Status == JobStatus.Failed);
-        runner.Script = (_, ct) => Task.Delay(Timeout.Infinite, ct).ContinueWith(_ => ((IReadOnlyList<string>)[], new AgentRunResult(0, false)));
+        // Replay a historical failure. Live workers now repair these automatically (L2-351).
+        var ledger = _node.Services.GetRequiredService<LocalLedger>();
+        var worker = Guid.NewGuid();
+        ledger.Record(new JobClaimed { JobId = original, Node = worker });
+        ledger.Record(new JobCompleted { JobId = original, Node = worker, Outcome = JobOutcome.Failed, Summary = "boom" });
+        Assert.Equal(JobStatus.Failed, Job(original)!.Status);
 
         var response = await RetryAsync(original);
 

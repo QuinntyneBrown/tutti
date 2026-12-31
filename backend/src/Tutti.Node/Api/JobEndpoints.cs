@@ -120,7 +120,7 @@ public static class JobEndpoints
             Visible(context, store.GetJob(id)) is { } job
                 ? Results.Ok(job with
                 {
-                    Waiting = warnings.WaitingFor(job), NodeName = names.NameOf(job.Node),
+                    Evaluation = Ledger.Evaluation.For(job), Waiting = warnings.WaitingFor(job), NodeName = names.NameOf(job.Node),
                     // L2-308 AC8, L2-325: a client is not told what is on this computer or about owner workflows.
                     TargetRepository = context.Client() is null
                         ? TargetRepository.Of(job, current.Identity!.NodeId, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile))

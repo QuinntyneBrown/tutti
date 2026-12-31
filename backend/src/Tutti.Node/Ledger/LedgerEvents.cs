@@ -134,6 +134,8 @@ public enum JobOutcome { Succeeded, Failed }
 /// </summary>
 public sealed record JobCompleted : LedgerEvent
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Finding[]? Findings { get; init; }
     public Guid Node { get; init; }
     public JobOutcome Outcome { get; init; }
     public string? Summary { get; init; }
@@ -205,6 +207,8 @@ public sealed record JobCancelled : LedgerEvent
 /// </summary>
 public sealed record JobRequeued : LedgerEvent
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Finding[]? Findings { get; init; }
     public Guid Node { get; init; }
     public string? Reason { get; init; }
     public bool ConsumesAttempt { get; init; } = true;

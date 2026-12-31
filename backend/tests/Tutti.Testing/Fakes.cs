@@ -17,6 +17,9 @@ internal static class BlockRealWorld
 /// <summary>An agent runner that returns a scripted result without starting a process.</summary>
 public sealed class FakeAgentRunner : IAgentRunner
 {
+    public ConcurrentQueue<AgentRunRequest> Evaluations { get; } = new();
+    public Func<AgentRunRequest, string>? Evaluate { get; set; }
+
     public ConcurrentQueue<AgentRunRequest> Runs { get; } = new();
 
     /// <summary>Called for each run; returns the output lines and the result. Default: prints "done", exits 0.</summary>
@@ -28,6 +31,14 @@ public sealed class FakeAgentRunner : IAgentRunner
 
     public async Task<AgentRunResult> RunAsync(AgentRunRequest request, Func<string, ValueTask> onOutput, CancellationToken cancellationToken)
     {
+        if (request.Environment?.GetValueOrDefault("TUTTI_EVALUATION_FILE") is { } file)
+        {
+            Evaluations.Enqueue(request);
+            var count = int.Parse(request.Environment["TUTTI_CRITERIA_COUNT"]!);
+            File.WriteAllText(file, Evaluate?.Invoke(request) ?? System.Text.Json.JsonSerializer.Serialize(
+                Enumerable.Range(0, count).Select(criterion => new { criterion, outcome = "pass", evidence = "Verified fixture" })));
+            return new AgentRunResult(0, false);
+        }
         Runs.Enqueue(request);
         if (Streaming is { } streaming) return await streaming(request, onOutput, cancellationToken);
         var (output, result) = await Script(request, cancellationToken);

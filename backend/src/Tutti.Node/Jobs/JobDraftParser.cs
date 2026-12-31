@@ -38,7 +38,7 @@ public static partial class JobDraftParser
     private static partial Regex ScpLikeUrl();
 
     private static readonly HashSet<string> Known =
-        ["title", "prompt", "repository", "requiredCapabilities", "priority", "dependsOn", "dependsOnWorkflows", "dependencyTrigger", "dedupKey", "maxAttempts", "pushBranch", "timeLimitSeconds", "output", "callback", "localOnly", "externalOnly", "targetComputer", "modelTier", "reviewOnly"];
+        ["title", "prompt", "evaluation", "repository", "requiredCapabilities", "priority", "dependsOn", "dependsOnWorkflows", "dependencyTrigger", "dedupKey", "maxAttempts", "pushBranch", "timeLimitSeconds", "output", "callback", "localOnly", "externalOnly", "targetComputer", "modelTier", "reviewOnly"];
 
     public static DraftValidation Parse(JsonElement root)
     {
@@ -208,13 +208,22 @@ public static partial class JobDraftParser
             }
         }
 
+        string[]? evaluation = null;
+        if (root.TryGetProperty("evaluation", out var criteria))
+        {
+            if (criteria.ValueKind != JsonValueKind.Array || criteria.EnumerateArray().Any(c =>
+                c.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(c.GetString())))
+                Error("evaluation", "Supply a list of non-empty evaluation criteria.");
+            else evaluation = criteria.Deserialize<string[]>();
+        }
+
         var callback = ParseCallback(root, Error, ref code);
 
         if (errors.Count > 0) return new DraftValidation(null, errors, code);
         var distinctWorkflows = dependsOnWorkflows.Where(d => d.HasValue).Select(d => d!.Value).Distinct().ToArray();
         return new DraftValidation(new JobDraft
         {
-            Title = title!,
+            Title = title!, Evaluation = evaluation,
             Prompt = prompt!,
             Repository = repository,
             TargetComputer = target,

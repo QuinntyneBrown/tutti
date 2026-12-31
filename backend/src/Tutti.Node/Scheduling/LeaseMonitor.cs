@@ -110,20 +110,11 @@ public sealed class LeaseMonitor(
 
     private void Expire(JobState job, Guid node, Peer? runner, TimeSpan heartbeatAge, TimeSpan? announcementAge)
     {
-        var lastAttempt = job.AttemptCount + 1 >= job.Draft.MaxAttempts;
-        if (lastAttempt)
-        {
-            var name = runner?.Name;
-            var who = string.IsNullOrWhiteSpace(name) ? $"computer {node.ToString()[..8]}" : name;
-            ledger.Record(new JobCompleted
-            {
-                JobId = job.JobId, Node = node, Outcome = JobOutcome.Failed, Cause = FailureCauses.Interrupted, Summary = $"Lease expired - node {who} stopped responding",
-            });
-        }
-        else ledger.Record(new JobRequeued { JobId = job.JobId, Node = node, Reason = Reason, ConsumesAttempt = true });
+        ledger.Record(new JobRequeued { JobId = job.JobId, Node = node, Reason = Reason, ConsumesAttempt = true,
+            Attempt = new FailedAttempt(FailureCauses.Interrupted, "Lease expired. Reconcile previous work before resuming.") });
         logger.LogWarning("Job {JobId}: lease of {Node} expired; {Action} " +
             "heartbeatAgeMs={HeartbeatAgeMs} announcementAgeMs={AnnouncementAgeMs} listsJob={ListsJob}",
-            job.JobId, node, lastAttempt ? "failed" : "requeued", (long)heartbeatAge.TotalMilliseconds,
+            job.JobId, node, "requeued", (long)heartbeatAge.TotalMilliseconds,
             (long?)announcementAge?.TotalMilliseconds, announcementAge.HasValue ? runner?.RunningJobs.Contains(job.JobId) : null);
     }
 }

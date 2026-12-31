@@ -150,7 +150,7 @@ public sealed class JobFolderTests : IDisposable
 
     // AC4
     [Fact]
-    public async Task Unsafe_folders_are_refused_and_a_vanished_one_fails_the_job_first()
+    public async Task Missing_folder_opens_an_input_ticket_before_launch()
     {
         await using var node = await StartAsync();
         var data = node.Node.DataDirectory;
@@ -168,11 +168,11 @@ public sealed class JobFolderTests : IDisposable
         node.Agent.Script = (request, ct) => { ran = true; return Answers("TUTTI_OK\ndone")(request, ct); };
         Directory.Delete(path, recursive: true);
         var run = await node.RunAsync(Asks(Card(1), "Library"));
-        await node.UntilAsync(run, "Failed");
+        await node.EventuallyAsync(async () => (await node.JobAsync(run, 1)).LastAttempt is not null);
         var job = await node.JobAsync(run, 1);
-        Assert.Equal("inputs", job.Cause);
-        Assert.Contains("Library", job.Result!.Summary);
-        Assert.DoesNotContain(_root, job.Result.Summary);
+        Assert.Equal("inputs", job.LastAttempt!.Cause);
+        Assert.Contains("Library", job.LastAttempt!.Summary);
+        Assert.DoesNotContain(_root, job.LastAttempt.Summary);
         Assert.False(ran);
     }
 
@@ -251,8 +251,8 @@ public sealed class JobFolderTests : IDisposable
             return Answers("TUTTI_OK\ndone")(request, ct);
         };
         var run = await node.RunAsync(Asks(Card(1), "Library"));
-        await node.UntilAsync(run, "Failed", TimeSpan.FromSeconds(30));
-        Assert.Contains("path", (await node.JobAsync(run, 1)).Result!.Summary);
+        await node.EventuallyAsync(async () => (await node.JobAsync(run, 1)).LastAttempt is not null);
+        Assert.Contains("path", (await node.JobAsync(run, 1)).LastAttempt!.Summary);
     }
 
     [Theory]

@@ -57,20 +57,20 @@ public sealed class StartupRecoveryTests
         await TestNode.Eventually(() => store.GetJob(id)?.Status == JobStatus.Succeeded); // the fresh run completes
     }
 
-    // L2-026 AC2: on the last attempt the interrupted job fails.
+    // L2-026 AC2: L2-351 supersedes terminal attempt counts.
     [Fact]
-    public async Task A_restarted_node_fails_an_interrupted_run_on_its_last_attempt()
+    public async Task A_restarted_node_recovers_even_at_the_former_limit()
     {
         var (data, id, self) = await InterruptedRunAsync(maxAttempts: 1);
 
         await using var node = TestNode.WithData(data);
         _ = node.Server;
         var store = node.Services.GetRequiredService<LedgerStore>();
-        await TestNode.Eventually(() => store.GetJob(id)?.Status == JobStatus.Failed);
+        await TestNode.Eventually(() => store.GetJob(id)?.Status == JobStatus.Queued);
 
         var job = store.GetJob(id)!;
-        Assert.Equal("Interrupted by node restart", job.Result?.Summary);
-        Assert.Equal(self, store.EventsFor(id).OfType<JobCompleted>().Single().Node);
-        Assert.Empty(store.EventsFor(id).OfType<JobRequeued>());
+        Assert.Equal("Interrupted by node restart", job.LastAttempt?.Summary);
+        Assert.Equal(self, store.EventsFor(id).OfType<JobRequeued>().Single().Node);
+        Assert.Empty(store.EventsFor(id).OfType<JobCompleted>());
     }
 }

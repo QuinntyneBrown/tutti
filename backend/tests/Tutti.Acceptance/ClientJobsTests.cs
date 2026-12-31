@@ -259,14 +259,16 @@ public sealed class ClientJobsTests : IAsyncDisposable
     [Fact]
     public async Task A_client_cannot_retry_its_failed_job()
     {
-        var runner = _node.Services.GetRequiredService<FakeAgentRunner>();
-        runner.Script = (_, _) => Task.FromResult<(IReadOnlyList<string>, AgentRunResult)>((["boom"], new AgentRunResult(1, false)));
-        await _node.InstallFakeAgentAsync();
         var (invoice, _) = await ClientAsync(_node, "Invoice bot");
         var draft = Draft();
         draft["maxAttempts"] = 1;
         var id = await SubmitAsync(invoice, draft);
-        await TestNode.Eventually(() => Job(id)?.Status == JobStatus.Failed);
+        // Replay a historical failure. Live workers now repair these automatically (L2-351).
+        var ledger = _node.Services.GetRequiredService<LocalLedger>();
+        var worker = Guid.NewGuid();
+        ledger.Record(new JobClaimed { JobId = id, Node = worker });
+        ledger.Record(new JobCompleted { JobId = id, Node = worker, Outcome = JobOutcome.Failed, Summary = "boom" });
+        Assert.Equal(JobStatus.Failed, Job(id)!.Status);
 
         // L2-310 AC2: a client cannot erase even its own failed job.
         Assert.Equal(HttpStatusCode.Forbidden, (await invoice.DeleteAsync("/api/node/job-history")).StatusCode);

@@ -18,6 +18,8 @@ public static class DedupIdentity
             : ["draft", draft.Repository?.Url ?? "", draft.Repository?.Ref ?? "", Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(draft.Prompt)))];
         if (draft.DedupKey is null && draft.ModelTier is { } tier)
             parts = parts.Append("tier").Append(tier);
+        if (draft.DedupKey is null && draft.Evaluation is { Length: > 0 } criteria)
+            parts = parts.Append("evaluation").Concat(criteria);
         if (draft.DependencyTrigger is { } trigger)
             parts = parts.Append("follow-up").Append(draft.DependsOn.Single().ToString()).Append(trigger.ToString());
         if (draft.LocalOnly) parts = parts.Prepend("local");

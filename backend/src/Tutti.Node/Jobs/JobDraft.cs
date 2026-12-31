@@ -40,6 +40,8 @@ public sealed record JobRepository(string Url, string? Ref = null);
 /// <summary>What the user asked for: the body of <c>JobCreated</c> (L2-020).</summary>
 public sealed record JobDraft
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string[]? Evaluation { get; init; }
     public string Title { get; init; } = "";
     public string Prompt { get; init; } = "";
     public JobRepository? Repository { get; init; }

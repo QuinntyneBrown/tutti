@@ -32,6 +32,11 @@ public sealed record JobMessage(Guid MessageId, string Text, DateTimeOffset Sent
 /// <summary>A job's state: a pure function of its ledger events (L2-016).</summary>
 public sealed record JobState
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Finding[]? Findings { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Evaluation? Evaluation { get; init; }
+    public string Lifecycle => Status.IsTerminal() ? "Done" : "Working";
     public Guid JobId { get; init; }
     public JobDraft Draft { get; init; } = new();
     [JsonConverter(typeof(JsonStringEnumConverter<JobStatus>))]
@@ -358,7 +363,7 @@ public static class JobReducer
                 Status = c.Outcome == JobOutcome.Succeeded ? JobStatus.Succeeded : JobStatus.Failed,
                 AttemptCount = c.Outcome == JobOutcome.Failed ? state.AttemptCount + 1 : state.AttemptCount,
                 CompletedAt = at,
-                Cause = c.Cause,
+                Cause = c.Cause, Findings = c.Findings,
                 Run = c.Run ?? state.Run,
                 Result = new JobResult(c.Summary, c.ExitCode, c.Branch, c.HeadCommit, c.Output, c.OutputErrors, c.Artifacts, c.OutputFromSummary, c.ReviewViolation, c.Checks),
                 Messages = ExpireMessages(state.Messages, at),
@@ -381,7 +386,7 @@ public static class JobReducer
                 AttemptCount = r.ConsumesAttempt ? state.AttemptCount + 1 : state.AttemptCount,
                 Reason = r.Reason,
                 NotBefore = r.NotBefore,
-                RetryTimestamp = r.Timestamp,
+                RetryTimestamp = r.Timestamp, Findings = r.Findings ?? state.Findings,
                 LastAttempt = r.Attempt is null
                     ? state.LastAttempt
                     : r.Attempt.Node is null && r.Node != Guid.Empty
