@@ -542,3 +542,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 531 | [Explain agent readiness across computers](531-peer-agent-readiness.md) | Slice | Open |
 | 532 | [Diagnose agent installation compatibility](532-agent-compatibility.md) | Slice | Open |
 | 534 | [Create agent instruction files in Software Development](534-agent-instruction-files.md) | Slice | Completed |
+| 535 | [Require named skills, test rules and visual parity in Software Development](535-delivery-rules-and-parity.md) | Slice | Completed |

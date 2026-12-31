@@ -63,7 +63,15 @@ public sealed partial class WorkflowTests
             ["values"] = new JsonArray(Binding("repoDisplayName", "Invoice export"))
         });
         var store = node.Services.GetRequiredService<LedgerStore>();
-        Assert.Equal(13, run["jobs"]!.AsArray().Count);
+        Assert.Equal(12, run["jobs"]!.AsArray().Count);
+        // L2-113 AC17: the generator is alone in a nested workflow, so the next step waits for its tasks.
+        var implementation = definition["cards"]!.AsArray().Single(c => c!["id"]!.GetValue<int>() == 11)!["workflow"]!;
+        Assert.Equal("auto", Assert.Single(implementation["cards"]!.AsArray())!["generation"]!.ToString());
+        var implementing = await Start(owner, new JsonObject
+        {
+            ["id"] = Guid.NewGuid(), ["definition"] = implementation.DeepClone(),
+            ["values"] = new JsonArray(Binding("repoDisplayName", "Invoice export"))
+        });
         // L2-113 AC13: shared agent instructions exist before any other work starts.
         foreach (var card in definition["cards"]!.AsArray())
         {
@@ -77,7 +85,7 @@ public sealed partial class WorkflowTests
         string? policy = null;
         for (var id = 1; id <= 13; id++)
         {
-            var draft = store.GetJob(JobId(run, id))!.Draft;
+            var draft = store.GetJob(id == 11 ? JobId(implementing, 1) : JobId(run, id))!.Draft;
             Assert.Contains("git:publish", draft.RequiredCapabilities);
             Assert.Contains("tool:git", draft.RequiredCapabilities);
             Assert.StartsWith("@github-checkpoints\n", draft.Prompt);
@@ -96,6 +104,25 @@ public sealed partial class WorkflowTests
             if (id == 5) Assert.Contains("repeat captures", parts[1]);
             Assert.Contains("implementing-issues", policy);
             Assert.Contains("implementing-incrementally", policy);
+            foreach (var rule in new[] { "MUST use /implementing-issues and /implementing-incrementally", ".claude/skills/", ".agents/skills/",
+                "NEVER start or call the backend", "Playwright Mock API", "page.route", "NEVER use a database",
+                "override conflicting" })
+                Assert.Contains(rule, policy);
+            // L2-113 AC14: mandatory skills. AC15: fixed estimates.
+            if (id switch
+                {
+                    4 => "MUST use the /engineering-requirements skill",
+                    5 => "MUST use the /writing-html-mocks skill",
+                    7 => "MUST use the /writing-software-design-documents skill",
+                    12 => "MUST use the /extracting-design-systems skill",
+                    _ => null
+                } is { } skill) Assert.Contains(skill, parts[1]);
+            if (id == 7) Assert.Contains("every requirement", parts[1]);
+            if (id == 9)
+                foreach (var rule in new[] { "every expected user journey", "Name | Description | Estimate (days) | % Completed",
+                    "at most 12 words", "intermediate developer", "never changes" })
+                    Assert.Contains(rule, parts[1]);
+            if (id is 10 or 11) Assert.Contains("Never change an estimate", parts[1]);
             foreach (var rule in new[] { "ATDD", "before production code", "expected failure",
                 "Playwright", "Page Object Model", "locators", "regression" })
                 Assert.Contains(rule, policy);
@@ -122,8 +149,8 @@ public sealed partial class WorkflowTests
                     Assert.Contains(name, parts[1]);
             if (id == 11)
             {
-                Assert.Contains("5000 characters", parts[1]);
-                Assert.True(policy.Length + "\n@task\n".Length + 5000 <= 8192);
+                Assert.Contains("4500 characters", parts[1]);
+                Assert.True(policy.Length + "\n@task\n".Length + 4500 <= 8192);
             }
             Assert.Contains("15 minutes", policy);
             Assert.Contains("before the next", policy);
@@ -141,7 +168,59 @@ public sealed partial class WorkflowTests
             Assert.True(schema.GetProperty("properties").TryGetProperty("checkpoints", out _));
             Assert.Equal(id == 11, schema.GetProperty("properties").TryGetProperty("tasks", out _));
         }
-        Assert.Equal(11, Batch(run)["cardId"]!.GetValue<int>());
+        Assert.Equal("Waiting", Batch(implementing)["state"]!.ToString());
+    }
+
+    // L2-113 AC17 and AC18
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Software_development_checks_visual_parity_only_after_every_implementation_job(bool localOnly)
+    {
+        await using var node = new TestNode().JoinFactory(Factory);
+        var owner = await node.CreateSessionClientAsync();
+        var bytes = await File.ReadAllBytesAsync(Path.Combine(DocsNode.RepoRoot(), "docs", "workflows",
+            "software-development.workflow.json"));
+        var response = await owner.PostAsync(Upload, new ByteArrayContent(bytes));
+        response.EnsureSuccessStatusCode();
+        var definition = (await response.Content.ReadFromJsonAsync<JsonObject>())!;
+        definition["localOnly"] = localOnly;
+        var run = await Start(owner, new JsonObject
+        {
+            ["id"] = Guid.NewGuid(), ["definition"] = definition,
+            ["values"] = new JsonArray(Binding("repoDisplayName", "Invoice export"))
+        });
+        var store = node.Services.GetRequiredService<LedgerStore>();
+        var service = node.Services.GetRequiredService<WorkflowService>();
+        foreach (var id in new[] { 1, 13, 2, 3, 4, 5, 6, 7, 8, 9, 12, 10 }) Succeed(node, JobId(run, id));
+        service.Tick();
+        var implementing = (await owner.GetFromJsonAsync<JsonObject>($"{Url}/{SubRun(run, 11)["runId"]}"))!;
+        var tasks = JsonNode.Parse(Published())!.AsObject();
+        tasks["tasks"] = JsonNode.Parse(Tasks().GetRawText())!["tasks"]!.DeepClone();
+        Succeed(node, JobId(implementing, 1), JsonSerializer.SerializeToElement(tasks));
+        service.Tick();
+        var children = Batch(await ReadRun(owner, implementing))["tasks"]!.AsArray()
+            .Select(t => t!["jobId"]!.GetValue<Guid>()).ToArray();
+        Assert.Equal(2, children.Length);
+        Succeed(node, children[0]);
+        service.Tick();
+        Assert.Equal("Blocked", SubRun(await ReadRun(owner, run), 14)["status"]!.ToString());
+        Succeed(node, children[1]);
+        service.Tick();
+        Assert.Equal("Queued", SubRun(await ReadRun(owner, run), 14)["status"]!.ToString());
+
+        var parity = (await owner.GetFromJsonAsync<JsonObject>($"{Url}/{SubRun(run, 14)["runId"]}"))!;
+        for (var id = 1; id <= 2; id++)
+        {
+            var draft = store.GetJob(JobId(parity, id))!.Draft;
+            Assert.Equal(localOnly, draft.LocalOnly);
+            Assert.False(draft.ExternalOnly);
+            Assert.Null(draft.ModelTier);
+            foreach (var text in new[] { "Magic Patterns", "docs/mocks", "docs/designs.md", "implementation", "Invoice export",
+                "zero differing pixels", "page.route" })
+                Assert.Contains(text, draft.Prompt);
+        }
+        Assert.Contains("return the workflow failure object", store.GetJob(JobId(parity, 2))!.Draft.Prompt);
     }
 
     // L2-113 AC2

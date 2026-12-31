@@ -6,7 +6,7 @@ These files contain the reusable workflows saved in Tutti. Choose a file and sav
 |---|---:|---|---|
 | [Pause for Review](pause-for-review.workflow.json) | 2 | `Issue` | Prepares a troubleshooting checklist, waits while you apply a fix and then suggests verification steps. |
 | [Family Day Planning](family-day-planning.workflow.json) | 10 | `PostalCode` | Finds local activities, checks sources and publishes `family-day.json` as a job artifact. |
-| [Software Development](software-development.workflow.json) | 13 | `repoDisplayName` | Creates a GitHub repository from `QuinntyneBrown/bozza`, designs the application and queues implementation tasks. |
+| [Software Development](software-development.workflow.json) | 14 | `repoDisplayName` | Creates a GitHub repository from `QuinntyneBrown/bozza`, designs the application and queues implementation tasks. |
 | [Improve Software Development](improve-software-development.workflow.json) | 12 + timed jobs | Defaults provided | Compare distinct machines, improve the slowest steps and verify each deployment. |
 | [Parallel Epics](parallel-epics.workflow.json) | 1 + implementation and review per issue + final check | `IssueDirectory` | Inspects open Markdown issues and queues independent work together after review. |
 | [Code Cleanup](code-cleanup.workflow.json) | 4 + partitioned removals & review | `Repository`, `Branch` | Audits outdated code against `.agents/support-policy.yaml`, pauses for owner approval, removes approved items in parallel with review-only checks and publishes `cleanup-report.md`. |
@@ -108,6 +108,14 @@ Job 5 uses `writing-html-mocks` to turn the linked Magic Patterns designs into a
 
 Jobs 7, 10 and 11 carry acceptance scenarios from design into issues and assignments. Each implementation worker must show a failing test for the expected reason before coding, a passing rerun and regression results after refactoring. Browser journeys require Playwright with the Page Object Model. Page and component objects own locators and actions. Specs assert what users see on success, failure and recovery.
 
+The mandatory skills are `writing-html-mocks`, `engineering-requirements`, `extracting-design-systems`, `writing-software-design-documents`, `implementing-issues` and `implementing-incrementally`. Every new repository gets its own copy of them from the project template.
+
+Web e2e tests never run the backend. They mock every API call with Playwright. Backend tests never use a database.
+
+Job 9 lists every expected user journey in `docs/journeys.md`. Estimates stay fixed. Only % Completed changes.
+
+Job 11 is a nested workflow that queues the implementation jobs. After they all succeed, job 14 runs the visual parity workflow. The run fails if the designs, mocks and implementation still differ.
+
 ### Publishing to GitHub
 
 To cap a publication card, put `@five-minute-limit` on the line immediately after `@github-checkpoints`. Use an origin with [255](../issues/255-bounded-checkpoints.md) installed. Earlier origins ignore the marker. This gives the agent one attempt of up to 300 seconds including its tests and push. Queueing, checkout and subsequent verification are separate. Generated children need their own policy and do not inherit this limit.
@@ -118,7 +126,7 @@ Update the origin and workers to [235](../issues/235-worker-git-access.md) befor
 
 Each job pushes a tested change before moving to independent work and before handoff. During longer work the agent checks at least every 15 minutes for changes ready to publish. If tests fail, access is blocked or a conflict needs attention, the agent keeps the work and records the reason. A clean checkout with no changes does not require a new commit. The interval is a check for ready work. There is no background push or guarantee of a new commit every 15 minutes.
 
-The first prompt line `@github-checkpoints` enables the evidence requirement. Put the shared instructions above a separate `@task` line and the assignment below it. Tutti adds the generator's shared instructions to each implementation task. Keep individual prompts at most 5,000 characters so the expanded text fits within 8,192 characters. The 20-task limit still applies. Use a version of Tutti with [checkpoint support](../issues/210-software-development-checkpoints.md) on the originating computer.
+The first prompt line `@github-checkpoints` enables the evidence requirement. Put the shared instructions above a separate `@task` line and the assignment below it. Tutti adds the generator's shared instructions to each implementation task. Keep individual Software Development prompts at most 4,500 characters so the expanded text fits within 8,192 characters. The 20-task limit still applies. Use a version of Tutti with [checkpoint support](../issues/210-software-development-checkpoints.md) on the originating computer.
 
 Review each job's JSON output for its `checkpoints` array. Each record contains the GitHub URL, branch, full SHA, action, check results, verification method and summary. The agent reports `tip` for an exact remote match or `ancestor` after fetching and confirming that a later remote tip contains the commit. Each git:publish job must produce a new commit verified against the remote. The generator also returns `tasks`. Tutti validates the evidence format. The agent checks GitHub through its authorized connection. A missing record or a reported blocker fails the job.
 
