@@ -34,3 +34,5 @@ M5 job f6e559c4-abd1-4747-9f3d-57fe6fe668dc switched from agy after a usage limi
 Both Codex input paths failed the new acceptance assertion before the fix. All 39 worker tests then passed. A separate clone reproduced the stale dry-run rejection and passed the fetched-ref check, fast-forward to 5cb4999 and HEAD dry run. The original checkout was clean and one commit behind its fetched target.
 
 Two browser cases timed out with six workers. All 371 pre-push cases passed on rerunning npm test with two Playwright workers and unchanged timeouts. The provider switch worked as designed. This fix changes worker instructions only.
+
+On 2027-01-01 the M5 checkout on main at 4d23737 passed the HEAD publication dry run. Verified 87453513 on Tutti origin/main. The dependent Coaching audit 06be4eb5 remains blocked. No change to the original placement or dependency graph.

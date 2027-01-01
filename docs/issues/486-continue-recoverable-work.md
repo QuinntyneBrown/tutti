@@ -30,3 +30,9 @@ See [the definition of done](../definition-of-done.md). Mark steps that don't ap
 ## Notes
 
 43 workflow failures included 31 reported blockers, five input failures, four checkout failures, two agent errors and one interruption. Seven diagnoses failed. See #432, #434, #435, #480 and #484. Preserve existing retry and publication rules.
+
+### M5 inventory recovery on 2026-12-31
+
+Job 598bf371-0c75-45b3-8631-1bbe2ada10cd could list public repositories but could not rule out private name collisions. Its successful M5 repair e7f02ab0-2a3d-4d60-95ef-63d90291256b checked owner access, creation scope and the private index. The replacement inventory has SHA-256 40c9f666ca056944ae197a4a8d1e016b42f51a0af6e99e47c85fa51230a30bc1.
+
+On 2027-01-01 the owner connection still returned private results. Three proposed names now exist. The inventory describes the earlier check only. Recheck destinations before any migration. This incident is superseded and requires no worker change or replay.
