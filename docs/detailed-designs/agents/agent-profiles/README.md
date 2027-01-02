@@ -77,6 +77,15 @@ Count UTF-8 bytes plus an extra byte for each double quote and backslash in the 
 
 The process runner reads both output streams concurrently with the input write. A deadline or cancellation stops the entire process tree even when a child never reads standard input. A closed input pipe cannot turn incomplete delivery into a successful job. Ordinary child processes still receive EOF immediately.
 
+### Long instructions for other agents
+
+Only the built-in Codex profile is known to take a whole prompt through standard input. For every other agent, `JobWorker` writes instructions over the same 24 KiB budget to `tutti-prompt-<id>.md` in the temporary folder ([L2-357](../../../specs/L2.md#l2-357-start-an-agent-with-long-instructions)). `{prompt}` then becomes a short text that names the file.
+
+- It applies to the agent's own run, to a run that resumes a session and to the evaluator, whose instructions hold the result of up to 256 KiB.
+- The file is outside the checkout, so it can't be committed and doesn't count as a change in a review-only job. On Linux and macOS its mode is `0600`.
+- It is deleted with the run's other temporary files. A crash of the node can leave it behind for the system to clear.
+- The budget is the same on every system. macOS and Linux allow more, but a job can move between computers.
+
 ### Usage limits and sign-in
 
 A limited agent used to fail every job it was given and cancel all that depended on them ([L2-271](../../../specs/L2.md#l2-271-usage-limits-and-sign-in)).

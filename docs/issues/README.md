@@ -548,3 +548,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 547 | [Delete a job's folder whatever it holds](547-delete-any-workspace.md) | Slice | Completed |
 | 548 | [Recover from an evaluator that hangs or fails](548-evaluator-recovery.md) | Slice | Completed |
 | 549 | [Recognise a gap that repeats](549-repeated-gaps.md) | Slice | Completed |
+| 550 | [Start every agent with long instructions](550-long-instructions.md) | Slice | Completed |

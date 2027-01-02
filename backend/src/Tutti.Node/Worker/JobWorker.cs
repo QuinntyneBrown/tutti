@@ -634,6 +634,18 @@ public sealed class JobWorker(
             phaseStart = end;
         }
         var staging = new List<string>();
+        // L2-357: Windows can't start a program with a longer command line, and no later attempt could either.
+        string Argument(string instructions)
+        {
+            if (!CodexInput.OverBudget(instructions)) return instructions;
+            var file = Path.Combine(Path.GetTempPath(), $"tutti-prompt-{Guid.NewGuid():N}.md");
+            staging.Add(file);
+            var options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write };
+            if (!OperatingSystem.IsWindows()) options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+            using (var writer = new StreamWriter(file, new UTF8Encoding(false), options)) writer.Write(instructions);
+            return $"Your complete instructions are in the file {file}. They are too long for a command line. " +
+                "Read the whole file before you start, in parts if you need to, and follow it as if it were written here. Don't change or publish it.";
+        }
         string? place = null;
         Tools.ToolSession? tools = null;
         try
@@ -796,7 +808,7 @@ public sealed class JobWorker(
                     : preamble + (session is null ? "" : "You worked on this job before, in this conversation. Go on from where you stopped; don't start over. The job:\n\n")
                         + job.Draft.Prompt;
                 var pipe = builtInCodex && (CodexInput.OverBudget(body) || job.Draft.RequiredCapabilities.Contains(CodexInput.Capability));
-                var argument = pipe ? "-" : body;
+                var argument = pipe ? "-" : Argument(body);
                 var arguments = session is null ? AgentArguments.Build(profile, argument, resolvedModel, workspace.Path!)
                     : AgentArguments.Resume(profile, argument, session, workspace.Path!, resolvedModel);
                 if (tools is not null) arguments = Tutti.Node.Tools.AgentTools.Arguments(profile, arguments, Tutti.Node.Tools.AgentTools.FolderFor(workspace.Path!), tools, toolAddress);
@@ -1071,7 +1083,7 @@ public sealed class JobWorker(
                                     """)
                                 + (problem is null ? "" : $"\nAn earlier evaluation gave no usable decision: {problem}") + "\n" + evidence;
                             var pipe = builtInCodex && CodexInput.OverBudget(review);
-                            var args = AgentArguments.Build(profile, pipe ? "-" : review, resolvedModel, workspace.Path!);
+                            var args = AgentArguments.Build(profile, pipe ? "-" : Argument(review), resolvedModel, workspace.Path!);
                             var env = new Dictionary<string,string?>(environment) {
                                 ["TUTTI_EVALUATION_FILE"] = report, ["TUTTI_CRITERIA_COUNT"] = criteria.Length.ToString()
                             };
