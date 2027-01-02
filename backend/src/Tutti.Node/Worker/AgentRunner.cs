@@ -13,10 +13,13 @@ public sealed class AgentRunner(IProcessRunner processes) : IAgentRunner
             : new Dictionary<string, string?>(request.Environment);
         environment["Tutti__Issues__Directory"] = null;
         environment["Tutti__Issues__AutoPublish"] = null;
+        // A build server shared with another job would end with this one (L2-353).
+        environment["MSBUILDDISABLENODEREUSE"] = "1";
         var result = await processes.RunAsync(
             new ProcessSpec(request.Executable, request.Arguments, request.WorkingDirectory, request.Timeout, environment, request.StandardInput)
             {
                 OnStarted = request.Started,
+                Scope = request.Scope,
             }, onOutput, cancellationToken);
         return new AgentRunResult(result.ExitCode, result.TimedOut, result.StartError);
     }

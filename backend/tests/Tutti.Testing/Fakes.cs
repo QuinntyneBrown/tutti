@@ -132,6 +132,15 @@ public sealed class FakeProcessRunner : IProcessRunner
 {
     public ConcurrentQueue<ProcessSpec> Runs { get; } = new();
 
+    /// <summary>The scopes whose leftovers were stopped (L2-353).</summary>
+    public ConcurrentQueue<Guid> Stopped { get; } = new();
+
+    public Task StopLeftoversAsync(Guid scope)
+    {
+        Stopped.Enqueue(scope);
+        return Task.CompletedTask;
+    }
+
     /// <summary>Returns the output lines and the result for each run. Default: prints "fake 1.0.0", exits 0.</summary>
     public Func<ProcessSpec, CancellationToken, Task<(IReadOnlyList<string> Output, ProcessResult Result)>> Script { get; set; } =
         (_, _) => Task.FromResult(Exit(0, "fake 1.0.0"));

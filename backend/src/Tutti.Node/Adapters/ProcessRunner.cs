@@ -42,6 +42,8 @@ public sealed partial class ProcessRunner(TimeProvider time, ILogger<ProcessRunn
     {
         RealWorldGuard.Check($"a child process ({Path.GetFileName(spec.FileName)})");
         var info = StartInfo(spec);
+        using var scope = spec.Scope is { } owner ? new ProcessScope(owner, time, logger) : null;
+        scope?.Mark(info);
 
         using var process = new Process { StartInfo = info };
         try
@@ -53,6 +55,7 @@ public sealed partial class ProcessRunner(TimeProvider time, ILogger<ProcessRunn
             return new ProcessResult(-1, false, ex.Message);
         }
 
+        scope?.Add(process);
         if (spec.OnStarted is { } started)
             try { started(process.Id, process.StartTime); }
             catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { } // it has already ended
@@ -79,11 +82,14 @@ public sealed partial class ProcessRunner(TimeProvider time, ILogger<ProcessRunn
         try
         {
             await process.WaitForExitAsync(linked.Token);
+            // L2-353: before the rest of the output, which a leftover can hold open.
+            if (scope is not null) await scope.StopAsync();
             await pumps.WaitAsync(linked.Token);
         }
         catch (OperationCanceledException)
         {
             await StopAsync(process);
+            if (scope is not null) await scope.StopAsync();
             await pumps.WaitAsync(TimeSpan.FromSeconds(2), time, CancellationToken.None).ContinueWith(_ => { });
             return new ProcessResult(process.HasExited ? process.ExitCode : -1, TimedOut: timeout?.IsCancellationRequested == true);
         }
@@ -108,6 +114,8 @@ public sealed partial class ProcessRunner(TimeProvider time, ILogger<ProcessRunn
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException) { return true; } // it is gone
         catch (System.ComponentModel.Win32Exception) { return false; }
     }
+
+    public Task StopLeftoversAsync(Guid scope) => ProcessScope.StopMarkedAsync(scope, time, logger);
 
     private static async Task<bool> SupplyInputAsync(Process process, string? text, CancellationToken token)
     {

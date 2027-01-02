@@ -1,0 +1,34 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+title UML sequence behaviour — A locked folder is left behind
+
+participant "JobWorker" as W
+participant "ProcessRunner" as R
+participant "ProcessScope" as S
+participant "JobWorkspaces" as J
+participant "WorkspaceProvider" as P
+W -> R : run the agent (scope = job ID)
+R -> S : add the process
+R -> R : the agent exits
+R -> S : stop what is left
+R --> W : result
+... next attempt ...
+W -> J : PrepareAsync(job)
+J -> R : StopLeftoversAsync(job ID)
+J -> P : IsFreeAsync(folder)
+loop up to 3 s
+  P -> P : move aside and back
+end
+alt free
+  P --> J : go on in the same checkout
+else still locked
+  J -> P : CreateAsync(job ID)
+  P --> J : <jobId>.copy-1
+  J -> J : clone
+end
+J --> W : prepared workspace
+@enduml

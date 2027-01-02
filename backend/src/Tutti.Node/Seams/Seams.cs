@@ -65,6 +65,9 @@ public sealed record AgentRunRequest(string Executable, IReadOnlyList<string> Ar
 {
     /// <summary>Told the process's ID and start time once it runs.</summary>
     public Action<int, DateTimeOffset>? Started { get; init; }
+
+    /// <summary>The job that the run belongs to; what it leaves running is stopped when it ends (L2-353).</summary>
+    public Guid? Scope { get; init; }
 }
 
 public sealed record AgentRunResult(int ExitCode, bool TimedOut, string? StartError = null);
@@ -88,6 +91,9 @@ public interface IWorkspaceProvider
 
     /// <summary>The job's folder from an earlier run, or null (L2-274).</summary>
     string? Find(Guid jobId);
+
+    /// <summary>Whether no other program keeps the folder, or what is beside it, from being moved (L2-353). Waits a moment for a release.</summary>
+    Task<bool> IsFreeAsync(string path, CancellationToken cancellationToken) => Task.FromResult(true);
 
     Task DeleteAsync(Guid jobId, CancellationToken cancellationToken);
 
@@ -147,6 +153,9 @@ public sealed record ProcessSpec(
 {
     /// <summary>Told the process's ID and start time once it runs.</summary>
     public Action<int, DateTimeOffset>? OnStarted { get; init; }
+
+    /// <summary>The job that the process works for. When set, everything it started and left running is stopped once it ends (L2-353).</summary>
+    public Guid? Scope { get; init; }
 }
 
 /// <summary>How a process ended. <see cref="StartError"/> is set when it could not be started at all.</summary>
@@ -168,6 +177,9 @@ public interface IProcessRunner
     /// tells it from another process that got the same ID since. False when it still runs.
     /// </summary>
     Task<bool> StopLeftoverAsync(int processId, DateTimeOffset startedAt) => Task.FromResult(true);
+
+    /// <summary>Stops what runs with this <see cref="ProcessSpec.Scope"/> left behind when the node crashed (L2-353).</summary>
+    Task StopLeftoversAsync(Guid scope) => Task.CompletedTask;
 }
 
 /// <summary>The node process's environment variables (L2-028 resolution, L2-048 redaction).</summary>

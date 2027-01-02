@@ -9,9 +9,15 @@ namespace Tutti.Node.Workspaces;
 /// Job folders under <c>&lt;data&gt;/workspaces/&lt;jobId&gt;</c> (L2-029). Each is created empty, readable only by
 /// the user on Unix, and every path is checked to stay under the workspaces root (AC3).
 /// </summary>
-public sealed class WorkspaceProvider(IAppDataPaths paths) : IWorkspaceProvider
+public sealed partial class WorkspaceProvider(IAppDataPaths paths) : IWorkspaceProvider
 {
     public string Root => Path.Combine(paths.DataDirectory, "workspaces");
+
+    /// <summary>How long to wait for a locked folder: Windows releases files a moment after a process ends.</summary>
+    public TimeSpan LockWait { get; init; } = TimeSpan.FromSeconds(3);
+
+    /// <summary>Renames a folder. Tests replace it to act as a program that locks one.</summary>
+    public Action<string, string> Move { get; init; } = Directory.Move;
 
     public string PathFor(Guid jobId)
     {
@@ -22,41 +28,99 @@ public sealed class WorkspaceProvider(IAppDataPaths paths) : IWorkspaceProvider
         return path;
     }
 
-    public string? Find(Guid jobId) => PathFor(jobId) is var path && Directory.Exists(path) ? path : null;
+    /// <summary>The folder in use: the newest copy, or the usual one when there is no copy (L2-353).</summary>
+    public string? Find(Guid jobId) => Folders(jobId).LastOrDefault();
 
-    public Task<string> CreateAsync(Guid jobId, CancellationToken cancellationToken)
+    public async Task<string> CreateAsync(Guid jobId, CancellationToken cancellationToken)
     {
         var path = PathFor(jobId);
-        // Preserve the entire checkout, including unpushed commits. A failed rename must
-        // leave the old folder in place and fail preparation instead of falling back to deletion.
-        if (Directory.Exists(path)) Directory.Move(path, $"{path}.attempt-{Guid.NewGuid():N}");
+        // Preserve every checkout, including unpushed commits. One that can't be moved stays where it is,
+        // and never falls back to deletion (L2-029 AC6).
+        foreach (var old in Folders(jobId)) await TrySetAsideAsync(old, cancellationToken);
+        // A new copy comes after every locked one, so that Find gives the newest.
+        var locked = Folders(jobId);
+        if (locked.Count > 0 || Taken(path))
+        {
+            var copy = locked.Select(CopyOf).DefaultIfEmpty(0).Max() + 1;
+            while (Taken(path = $"{PathFor(jobId)}.copy-{copy}")) copy++;
+        }
         if (OperatingSystem.IsWindows()) Directory.CreateDirectory(path);
         else Directory.CreateDirectory(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-        return Task.FromResult(path);
+        return path;
+    }
+
+    public async Task<bool> IsFreeAsync(string path, CancellationToken cancellationToken)
+    {
+        // Other systems move a folder that is in use.
+        if (Move == Directory.Move && !OperatingSystem.IsWindows()) return true;
+        if (await TrySetAsideAsync(path, cancellationToken) is not { } aside) return false;
+        return await TryMoveAsync(aside, path, cancellationToken) && !Worker.JobInputs.Beside(path).Any();
+    }
+
+    /// <summary>Moves a folder to a saved attempt, and deletes what only that attempt needed. Null when it is locked.</summary>
+    private async Task<string?> TrySetAsideAsync(string path, CancellationToken ct)
+    {
+        var aside = $"{PathFor(IdOf(path))}.attempt-{Guid.NewGuid():N}";
+        if (!await TryMoveAsync(path, aside, ct)) return null;
+        foreach (var beside in Worker.JobInputs.Beside(path).ToArray())
+            try { ForceDelete(beside); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { } // its name stays taken
+        return aside;
+    }
+
+    private async Task<bool> TryMoveAsync(string from, string to, CancellationToken ct)
+    {
+        for (var start = TimeProvider.System.GetTimestamp(); ;)
+        {
+            try { Move(from, to); return true; }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                if (TimeProvider.System.GetElapsedTime(start) >= LockWait) return false;
+            }
+            await Task.Delay(100, ct);
+        }
+    }
+
+    private static bool Taken(string path) => Directory.Exists(path) || Worker.JobInputs.Beside(path).Any();
+
+    /// <summary>The job's folders that are not set aside, oldest first.</summary>
+    private List<string> Folders(Guid jobId)
+    {
+        var path = PathFor(jobId);
+        var found = !Directory.Exists(Root) ? [] : Directory.EnumerateDirectories(Path.GetFullPath(Root), $"{jobId:N}.copy-*")
+            .Where(f => CopyOf(f) > 0).OrderBy(CopyOf).ToList();
+        if (Directory.Exists(path)) found.Insert(0, path);
+        return found;
     }
 
     public Task DeleteAsync(Guid jobId, CancellationToken cancellationToken)
     {
-        var path = PathFor(jobId);
-        if (Directory.Exists(path)) ForceDelete(path);
-        foreach (var beside in Worker.JobInputs.Beside(path).ToArray()) ForceDelete(beside);
-        File.Delete(path + ".json"); // CheckoutRecord
-        if (Directory.Exists(Root))
-            foreach (var saved in Directory.EnumerateDirectories(Root, $"{jobId:N}.attempt-*"))
-                if (WorkspaceId(saved) == jobId) ForceDelete(saved);
-        return Task.CompletedTask;
+        if (!Directory.Exists(Root)) return Task.CompletedTask;
+        Exception? locked = null;
+        // What is beside a folder goes first, so that the job is still listed when something is locked.
+        foreach (var entry in Directory.GetFileSystemEntries(Root, $"{jobId:N}*").Where(e => IdOf(e) == jobId)
+            .OrderBy(e => WorkspaceId(e) == jobId))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            try { if (File.Exists(entry)) File.Delete(entry); else ForceDelete(entry); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { locked ??= ex; }
+        }
+        return locked is null ? Task.CompletedTask : Task.FromException(new IOException("A folder of the job is still in use.", locked));
     }
 
     public Task<IReadOnlyList<Guid>> ListAsync(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<Guid>>(!Directory.Exists(Root) ? [] : Directory.EnumerateDirectories(Root)
-            .Select(WorkspaceId).Where(id => id != Guid.Empty).Distinct().ToList());
+            .Select(IdOf).Where(id => id != Guid.Empty).Distinct().ToList());
 
-    private static Guid WorkspaceId(string path)
-    {
-        var parts = Path.GetFileName(path).Split(".attempt-", StringSplitOptions.None);
-        if (parts.Length > 2 || (parts.Length == 2 && !Guid.TryParseExact(parts[1], "N", out _))) return Guid.Empty;
-        return Guid.TryParseExact(parts[0], "N", out var id) ? id : Guid.Empty;
-    }
+    // <jobId>, <jobId>.copy-<n>, what is beside either, and <jobId>.attempt-<id> for one that was set aside.
+    [GeneratedRegex(@"^(?<id>[0-9a-f]{32})(\.copy-(?<copy>[1-9][0-9]{0,8}))?(?<beside>\.inputs|\.folders|\.tools|\.json|\.json\.tmp)?$|^(?<id>[0-9a-f]{32})\.attempt-[0-9a-f]{32}$", RegexOptions.IgnoreCase)]
+    private static partial Regex Name();
+
+    private static Guid IdOf(string path) => Name().Match(Path.GetFileName(path)) is { Success: true } m ? Guid.ParseExact(m.Groups["id"].Value, "N") : Guid.Empty;
+
+    private static Guid WorkspaceId(string path) => Name().Match(Path.GetFileName(path)).Groups["beside"].Success ? Guid.Empty : IdOf(path);
+
+    private static int CopyOf(string path) => Name().Match(Path.GetFileName(path)) is { Success: true } m && m.Groups["copy"].Success && !m.Groups["beside"].Success
+        ? int.Parse(m.Groups["copy"].Value, System.Globalization.CultureInfo.InvariantCulture) : 0;
 
     /// <summary>Deletes a folder even when git left read-only files in it (Windows).</summary>
     public static void ForceDelete(string path)
@@ -149,6 +213,7 @@ public sealed partial class JobWorkspaces(
     /// <param name="self">This computer, so that a job it ran before can go on in the same checkout (L2-274).</param>
     public async Task<PreparedWorkspace> PrepareAsync(JobState job, CancellationToken cancellationToken, Guid? self = null)
     {
+        if (provider.Find(job.JobId) is not null) await processes.StopLeftoversAsync(job.JobId); // L2-353
         if (self is not null && job.PreviousRun?.Node == self && await ContinueAsync(job, cancellationToken) is { } kept) return kept;
         var path = await provider.CreateAsync(job.JobId, cancellationToken);
         File.Delete(RecordPath(path)); // the record of a checkout that was set aside

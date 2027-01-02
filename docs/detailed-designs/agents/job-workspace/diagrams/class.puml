@@ -13,6 +13,8 @@ title Class structure — Isolated job workspace
 
 interface IWorkspaceProvider {
   +CreateAsync(jobId): string
+  +Find(jobId): string?
+  +IsFreeAsync(path): bool
   +DeleteAsync(jobId)
   +ListAsync(): list<Guid>
 }

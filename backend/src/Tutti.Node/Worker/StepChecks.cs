@@ -14,6 +14,7 @@ internal static class StepChecks
     public static async Task<Outcome> RunAsync(
         IReadOnlyList<JobCheck> checks,
         string workspace,
+        Guid job,
         IProcessRunner processes,
         Redactor redactor,
         TimeProvider time,
@@ -28,7 +29,7 @@ internal static class StepChecks
             var (file, args) = OperatingSystem.IsWindows()
                 ? ("cmd.exe", new[] { "/d", "/s", "/c", check.Command })
                 : ("/bin/sh", new[] { "-c", check.Command });
-            var spec = new ProcessSpec(file, args, workspace, TimeSpan.FromSeconds(check.TimeoutSeconds));
+            var spec = new ProcessSpec(file, args, workspace, TimeSpan.FromSeconds(check.TimeoutSeconds)) { Scope = job };
             var run = await processes.RunAsync(spec, line =>
             {
                 var safe = redactor.Redact(line);

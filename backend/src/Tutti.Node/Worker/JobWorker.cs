@@ -797,6 +797,7 @@ public sealed class JobWorker(
                 return new AgentRunRequest(executable, arguments, workspace.Path!, timeout, environment, StandardInput: pipe ? body : null)
                 {
                     Started = (id, at) => Remember(record with { ProcessId = id, ProcessStartedAt = at }),
+                    Scope = job.JobId,
                 };
             }
             MarkPhase("launch");
@@ -1022,7 +1023,7 @@ public sealed class JobWorker(
                     IReadOnlyList<JobCheckResult>? checkResults = null;
                     if (job.Draft.Checks is { Count: > 0 } checks)
                     {
-                        var checkedOutcome = await StepChecks.RunAsync(checks, workspace.Path!, processes, redactor, time, runToken);
+                        var checkedOutcome = await StepChecks.RunAsync(checks, workspace.Path!, job.JobId, processes, redactor, time, runToken);
                         checkResults = checkedOutcome.Results;
                         if (checkedOutcome.Failed is { } bad)
                         {
@@ -1061,7 +1062,7 @@ public sealed class JobWorker(
                         };
                         env.Remove(JobOutputReader.EnvironmentVariable);
                         var verdict = await runner.RunAsync(new AgentRunRequest(executable, args, workspace.Path!, timeout, env,
-                            StandardInput: pipe ? review : null), _ => ValueTask.CompletedTask, runToken);
+                            StandardInput: pipe ? review : null) { Scope = job.JobId }, _ => ValueTask.CompletedTask, runToken);
                         runToken.ThrowIfCancellationRequested();
                         if (verdict.ExitCode != 0 || verdict.TimedOut || verdict.StartError is not null || !File.Exists(report))
                             throw new InvalidDataException("Evaluator did not produce a decision.");

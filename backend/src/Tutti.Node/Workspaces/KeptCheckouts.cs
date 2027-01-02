@@ -28,6 +28,7 @@ public sealed partial class JobWorkspaces
 
     internal async Task<bool> StopInterruptedAsync(Guid jobId)
     {
+        await processes.StopLeftoversAsync(jobId);
         if (provider.Find(jobId) is not { } path || ReadRecord(path) is not { } record) return false;
         return record is { ProcessId: { } pid, ProcessStartedAt: { } since }
             && await processes.StopLeftoverAsync(pid, since);
@@ -63,6 +64,7 @@ public sealed partial class JobWorkspaces
             return new PreparedWorkspace(path, CheckoutFailed + "the agent of the previous run could not be stopped.");
         if (record.Url != job.Draft.Repository?.Url || record.Ref != job.Draft.Repository?.Ref
             || record.ContinuedAt.Count(a => a < job.AttemptCount) >= MaxContinued) return null;
+        if (!await provider.IsFreeAsync(path, ct)) return null; // L2-353
         if (record.Url is not null && !await IntactAsync(path, record, ct)) return null;
 
         record = record with { ContinuedAt = [.. record.ContinuedAt.Append(job.AttemptCount).Distinct()], ProcessId = null, ProcessStartedAt = null };

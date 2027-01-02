@@ -12,9 +12,10 @@ participant "git" as G
 participant "Agent CLI" as A
 W -> J : PrepareAsync(job, self)
 J -> J : read the checkout's record
-J -> J : stop a leftover agent
+J -> J : stop leftover processes
+J -> J : check that the folder is free
 J -> G : origin, ancestor, branch, status, fsck
-alt intact, and fewer than two failed continuations
+alt free, intact, and fewer than two failed continuations
   J --> W : same checkout, commits and changes, session
   W -> A : resume the session
   opt the session is gone
