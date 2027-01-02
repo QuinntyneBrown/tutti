@@ -34,15 +34,21 @@ public sealed record Evaluation(string[] Criteria, int Iteration, Finding[] Find
 
     /// <summary>
     /// Whether a job used up its attempts without getting anywhere (L2-359): as many failures in a row as it has attempts.
-    /// A gap that an evaluator found in finished work is progress, and starts the count over.
+    /// A gap that an evaluator found in finished work is progress, and starts the count over. A crash says nothing about
+    /// the job, unless the next run ends that way too (L2-361).
     /// </summary>
     public static bool Spent(IEnumerable<LedgerEvent> events)
     {
-        var (failures, allowed) = (0, int.MaxValue);
+        var (failures, allowed, interrupted) = (0, int.MaxValue, false);
         foreach (var e in events)
             if (e is JobCreated created) allowed = Math.Max(1, created.Draft.MaxAttempts);
             else if (e is JobRequeued { ConsumesAttempt: true } failed)
-                failures = failed is { Reason: "evaluation", Findings: not null } ? 0 : failures + 1;
+            {
+                var again = interrupted;
+                interrupted = failed.Attempt?.Cause == FailureCauses.Interrupted;
+                failures = failed is { Reason: "evaluation", Findings: not null } ? 0
+                    : interrupted && !again ? failures : failures + 1;
+            }
         return failures >= allowed;
     }
 

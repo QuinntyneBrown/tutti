@@ -552,3 +552,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 551 | [Pass on the end of a failure](551-failure-endings.md) | Slice | Completed |
 | 552 | [Go on without a step that may be missing](552-continue-without-step.md) | Slice | Completed |
 | 553 | [Recover past an event that can't be accepted](553-refused-events.md) | Slice | Completed |
+| 554 | [Hold back a job that is interrupted again and again](554-repeated-interruptions.md) | Slice | Completed |

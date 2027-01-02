@@ -32,3 +32,11 @@ The next attempt goes on in the interrupted one's checkout and session. See [Go 
 Recovery runs once, before the worker claims.
 
 ![Restart after a crash — Recover interrupted jobs at start-up](diagrams/sequence-recovery.png)
+
+## Interrupted again and again (554, L2-361)
+
+A job that crashes the node would run again right after each restart and interrupt the other running jobs with it. `AttemptPolicy.AfterInterruption` counts how many attempts in a row ended with the cause `interrupted`, from the job's events. The first one sets no wait. Later ones set `notBefore` to the waits of [L2-270](../../../specs/L2.md#l2-270-automatic-retries), which every version of the ledger already knows.
+
+- Start-up recovery and the lease monitor both use it, so the job is held back on the next computer as well.
+- The node can't tell which of several running jobs caused a crash. All that were interrupted twice in a row wait, each for a slightly different time.
+- `Evaluation.Spent` ignores the first interruption in a row. A later one counts, so that a step that may be missing and always crashes the node doesn't hold up its workflow.

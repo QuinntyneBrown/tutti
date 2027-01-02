@@ -111,6 +111,7 @@ public sealed class LeaseMonitor(
     private void Expire(JobState job, Guid node, Peer? runner, TimeSpan heartbeatAge, TimeSpan? announcementAge)
     {
         ledger.Record(new JobRequeued { JobId = job.JobId, Node = node, Reason = Reason, ConsumesAttempt = true,
+            NotBefore = Worker.AttemptPolicy.AfterInterruption(store.EventsFor(job.JobId), time.GetUtcNow(), Random.Shared.NextDouble()),
             Attempt = new FailedAttempt(FailureCauses.Interrupted, "Lease expired. Reconcile previous work before resuming.") });
         logger.LogWarning("Job {JobId}: lease of {Node} expired; {Action} " +
             "heartbeatAgeMs={HeartbeatAgeMs} announcementAgeMs={AnnouncementAgeMs} listsJob={ListsJob}",

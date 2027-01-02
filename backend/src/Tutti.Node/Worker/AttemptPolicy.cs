@@ -25,4 +25,16 @@ public static class AttemptPolicy
         var wait = Waits[Math.Min(job.AttemptCount, Waits.Count - 1)];
         return now + wait * (1 + Jitter * random);
     }
+
+    /// <summary>
+    /// The wait after a run that a crash or a lost computer ended (L2-361). The first one goes on at once. A job that is
+    /// interrupted again and again may be what brings the node down, so others get time to finish in between.
+    /// </summary>
+    public static DateTimeOffset? AfterInterruption(IEnumerable<LedgerEvent> before, DateTimeOffset now, double random)
+    {
+        var row = 0;
+        foreach (var e in before)
+            if (e is JobRequeued { ConsumesAttempt: true } ended) row = ended.Attempt?.Cause == FailureCauses.Interrupted ? row + 1 : 0;
+        return row == 0 ? null : now + Waits[Math.Min(row, Waits.Count) - 1] * (1 + Jitter * random);
+    }
 }

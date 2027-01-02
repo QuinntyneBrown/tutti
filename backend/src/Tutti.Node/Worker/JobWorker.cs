@@ -298,6 +298,7 @@ public sealed class JobWorker(
                 continue;
             }
             ledger.Record(new JobRequeued { JobId = job.JobId, Node = me, Reason = "interrupted", ConsumesAttempt = true,
+                NotBefore = AttemptPolicy.AfterInterruption(store.EventsFor(job.JobId), time.GetUtcNow(), Random.Shared.NextDouble()),
                 Attempt = Attempt(job, FailureCauses.Interrupted, InterruptedSummary, node: me) });
             logger.LogWarning("Job {JobId} was interrupted by a restart and requeued", job.JobId);
         }
