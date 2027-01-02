@@ -418,6 +418,27 @@ public sealed partial class LedgerStore(NodeDatabase database)
         return digest;
     }
 
+    /// <summary>The first sequence after <paramref name="reach"/> and up to <paramref name="to"/> that is neither held nor in <paramref name="refused"/>, or null (L2-360).</summary>
+    public long? NextMissing(Guid origin, long reach, long to, IReadOnlySet<long> refused)
+    {
+        var next = reach + 1;
+        using var connection = database.Open();
+        using var cmd = Command(connection, null, """
+            SELECT seq, seq FROM ledger_events WHERE origin = $o AND seq BETWEEN $f AND $t
+            UNION ALL SELECT from_seq, to_seq FROM ledger_covered WHERE origin = $o AND from_seq > 0 AND to_seq >= $f AND from_seq <= $t
+            ORDER BY 1;
+            """, ("$o", origin.ToString()), ("$f", next), ("$t", to));
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read())
+        {
+            for (; next < reader.GetInt64(0); next++)
+                if (!refused.Contains(next)) return next;
+            next = Math.Max(next, reader.GetInt64(1) + 1);
+        }
+        while (refused.Contains(next)) next++;
+        return next <= to ? next : null;
+    }
+
     /// <summary>An origin's events from <paramref name="from"/> to <paramref name="to"/>, and the snapshots that replaced any of them (L2-019), in sequence order, at most <paramref name="limit"/>.</summary>
     public IReadOnlyList<LedgerEvent> Range(Guid origin, long from, long to, int limit)
     {

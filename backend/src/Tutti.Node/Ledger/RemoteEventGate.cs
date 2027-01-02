@@ -10,9 +10,44 @@ public sealed record AdmitResult(int Stored, int Rejected);
 /// including the draft rules of <c>POST /api/jobs</c> for <see cref="JobCreated"/>. Replication (044) admits
 /// every received batch through here.
 /// </summary>
-public sealed class RemoteEventGate(LedgerStore store, MeshMetrics metrics, ILogger<RemoteEventGate> logger, IConfiguration? configuration = null)
+public sealed class RemoteEventGate(LedgerStore store, MeshMetrics metrics, ILogger<RemoteEventGate> logger, IConfiguration? configuration = null,
+    TimeProvider? time = null)
 {
     public const string InvalidEvent = "invalid-event";
+
+    /// <summary>The events of an origin that this node was sent and didn't accept lately, so it need not ask for them now (L2-360).</summary>
+    public IReadOnlySet<long> Refused(Guid origin)
+    {
+        var since = _time.GetUtcNow() - AskAgainAfter;
+        lock (_refused)
+            return _refused.Where(r => r.Key.Origin == origin && r.Value > since).Select(r => r.Key.Sequence).ToHashSet();
+    }
+
+    /// <summary>What a node can't accept now may be fine later, for example once the computer it came from is fixed. An update restarts the node, which forgets all of it.</summary>
+    public static readonly TimeSpan AskAgainAfter = TimeSpan.FromHours(1);
+    private const int MaxRefused = 10_000;
+    private readonly TimeProvider _time = time ?? TimeProvider.System;
+    private readonly Dictionary<(Guid Origin, long Sequence), DateTimeOffset> _refused = [];
+
+    /// <summary>Records an event that isn't stored. It is logged when it is new, and not each time a peer sends it.</summary>
+    public void Refuse(Guid origin, long sequence, string problem)
+    {
+        metrics.Rejected(InvalidEvent);
+        if (origin == Guid.Empty || sequence < 1)
+        {
+            logger.LogDebug("Rejected a ledger event without a place from a peer: {Problem}", problem);
+            return;
+        }
+        var now = _time.GetUtcNow();
+        lock (_refused)
+        {
+            if (_refused.TryGetValue((origin, sequence), out var at) && now - at < AskAgainAfter) return;
+            if (_refused.Count >= MaxRefused)
+                foreach (var old in _refused.Where(r => now - r.Value >= AskAgainAfter).Select(r => r.Key).ToArray()) _refused.Remove(old);
+            if (_refused.Count < MaxRefused) _refused[(origin, sequence)] = now;
+        }
+        logger.LogWarning("Rejected ledger event {Origin}/{Sequence} from a peer: {Problem}", origin, sequence, problem);
+    }
 
     /// <summary>Returns null for a valid event, or why it is not.</summary>
     public string? Check(LedgerEvent e)
@@ -99,10 +134,12 @@ public sealed class RemoteEventGate(LedgerStore store, MeshMetrics metrics, ILog
             var problem = Check(e);
             if (problem is null) { valid.Add(e); continue; }
             rejected++;
-            metrics.Rejected(InvalidEvent);
-            logger.LogWarning("Rejected ledger event {Origin}/{Sequence} from a peer: {Problem}", e.Origin, e.Sequence, problem);
+            Refuse(e.Origin, e.Sequence, problem);
         }
         var stored = valid.Count == 0 ? 0 : store.AppendAll(valid);
+        lock (_refused)
+            if (_refused.Count > 0)
+                foreach (var e in valid) _refused.Remove((e.Origin, e.Sequence));
         return new AdmitResult(stored, rejected);
     }
 }

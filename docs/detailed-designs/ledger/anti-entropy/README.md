@@ -59,3 +59,12 @@ Remember the last requested start and byte target for up to 128 peer and origin 
 ## Peer evidence (410, L2-017 AC6)
 
 Retain the latest explicit digest entry about this origin for each reporting peer. A rotated digest omission says nothing about receipt. Bound memory to 128 peers, timestamp with local receipt time and clear with the mesh. Owner diagnostics return these observations and the local contiguous sequence separately from inbound requests. A report may regress after storage loss. It neither authorizes scheduling nor acknowledges a transfer.
+
+## Refused events (553, L2-360)
+
+A digest gives the highest sequence held without a gap, so an event that is never stored holds it back for good. Asking again from there has two effects: a peer answers with at most 10,000 events, so those further on never arrive, and it sends the same ones again with every retry.
+
+- `RemoteEventGate.Refused` remembers the place of each refused event in memory for an hour. A restart clears it, and an update restarts the node. An event that an older version didn't know is therefore asked for again by the newer one.
+- When the next event to ask for is a refused one, `LedgerStore.NextMissing` finds the first that is neither held nor refused. Without one, nothing is asked for.
+- `LedgerBatch.Read` reads a batch event by event when it doesn't parse as a whole. Only the unknown ones are refused. The checks of [L2-046](../../../specs/L2.md#l2-046-peer-input-hardening) apply to the rest as before.
+- The digest doesn't change, because other computers rely on it to know what this one holds.

@@ -28,6 +28,38 @@ public static class LedgerBatch
             return null;
         }
     }
+
+    /// <summary>
+    /// The events that this version knows, and where the others stand, which a newer version may have written (L2-360).
+    /// Null when the payload is not a list.
+    /// </summary>
+    public static (IReadOnlyList<LedgerEvent> Known, IReadOnlyList<(Guid Origin, long Sequence)> Unknown)? Read(byte[] payload)
+    {
+        if (Parse(payload) is { } all) return (all, []);
+        try
+        {
+            using var document = JsonDocument.Parse(payload);
+            if (document.RootElement.ValueKind != JsonValueKind.Array) return null;
+            var known = new List<LedgerEvent>();
+            var unknown = new List<(Guid, long)>();
+            foreach (var item in document.RootElement.EnumerateArray())
+            {
+                if (One(item) is { } e) known.Add(e);
+                else unknown.Add(item.ValueKind == JsonValueKind.Object
+                    && item.TryGetProperty("origin", out var origin) && origin.ValueKind == JsonValueKind.String && origin.TryGetGuid(out var id)
+                    && item.TryGetProperty("sequence", out var sequence) && sequence.ValueKind == JsonValueKind.Number && sequence.TryGetInt64(out var at)
+                    ? (id, at) : (Guid.Empty, 0));
+            }
+            return (known, unknown);
+        }
+        catch (JsonException) { return null; }
+    }
+
+    private static LedgerEvent? One(JsonElement item)
+    {
+        try { return item.Deserialize<LedgerEvent>(LedgerJson.Options); }
+        catch (Exception ex) when (ex is JsonException or NotSupportedException or InvalidOperationException or ArgumentException) { return null; }
+    }
 }
 
 /// <summary>
@@ -211,13 +243,15 @@ public sealed class LedgerReplicator(
 
     private void Admit(Guid sender, byte[] payload)
     {
-        if (LedgerBatch.Parse(payload) is not { } events)
+        if (LedgerBatch.Read(payload) is not { } batch)
         {
             metrics.Rejected(RemoteEventGate.InvalidEvent);
             logger.LogWarning("Rejected a ledger batch from {Peer}: not a list of known events", sender);
             return;
         }
-        try { gate.Admit(events); }
+        foreach (var (origin, sequence) in batch.Unknown) gate.Refuse(origin, sequence, "not a known event");
+        if (batch.Known.Count == 0) return;
+        try { gate.Admit(batch.Known); }
         catch (Exception ex) { logger.LogError(ex, "Could not store ledger events from {Peer}", sender); }
     }
 }

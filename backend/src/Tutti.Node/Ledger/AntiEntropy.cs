@@ -19,6 +19,7 @@ public sealed class AntiEntropy(
     PeerTable peers,
     TimeProvider time,
     Api.RecoveryHistory history,
+    RemoteEventGate gate,
     ILogger<AntiEntropy> logger) : BackgroundService
 {
     public const int MaxBatchEvents = 1000;
@@ -133,8 +134,19 @@ public sealed class AntiEntropy(
             }
         }
         var mine = store.Digest();
-        foreach (var gap in Gaps(mine, announce.Digest))
+        foreach (var behind in Gaps(mine, announce.Digest))
         {
+            var gap = behind;
+            // L2-360: a refused event must not hold back those after it, nor be sent again and again.
+            if (gate.Refused(gap.Origin) is { } refused && refused.Contains(gap.From))
+            {
+                if (store.NextMissing(gap.Origin, gap.From - 1, gap.To, refused) is not { } next)
+                {
+                    lock (_gate) _open.Remove(gap.Origin);
+                    continue;
+                }
+                gap = gap with { From = next };
+            }
             lock (_gate)
             {
                 _open.TryGetValue(gap.Origin, out var open);
