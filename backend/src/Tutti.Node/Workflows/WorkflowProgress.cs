@@ -266,7 +266,7 @@ internal static class WorkflowProgress
         $"- Step {card.Id}, \"{(card.Title.Length > 0 ? card.Title : Short(card.Prompt, 80))}\"" + (why is null ? "" : $": {why}");
 
     private static string Why(JobState job) =>
-        FailureCauses.Of(job) + (job.Result?.Summary is { Length: > 0 } summary ? ": " + Short(summary.ReplaceLineEndings(" "), 1000) : "");
+        (FailureCauses.Of(job) ?? job.LastAttempt?.Cause) + ((job.Result?.Summary ?? job.LastAttempt?.Summary) is { Length: > 0 } summary ? ": " + Short(summary.ReplaceLineEndings(" "), 1000) : "");
 
     private static string Short(string text, int length) => text.Length <= length ? text : text[..(length - 1)] + "…";
 

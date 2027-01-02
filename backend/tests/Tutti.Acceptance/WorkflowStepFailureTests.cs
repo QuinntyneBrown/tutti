@@ -30,7 +30,7 @@ public sealed class WorkflowStepFailureTests
         await using var node = await StartAsync();
         FailOn(node, p => p.EndsWith("Step 2.", StringComparison.Ordinal));
         var run = await node.RunAsync(Card(1), With(Card(2, 1), "continue"), Card(3, 1, 2), Card(4, 3));
-        await node.UntilAsync(run, "Completed with gaps");
+        await node.UntilAsync(run, "Completed with gaps", TimeSpan.FromSeconds(10));
         var detail = await node.RunDetailAsync(run);
         Assert.Equal(["Succeeded", "Skipped", "Succeeded", "Succeeded"], Enumerable.Range(1, 4).Select(i => Status(detail, i)));
         var next = await node.JobAsync(run, 3);
@@ -94,7 +94,7 @@ public sealed class WorkflowStepFailureTests
         };
         var pause = new JsonObject { ["id"] = 3, ["title"] = "Look", ["kind"] = "pause", ["prompt"] = "Look.", ["x"] = 60, ["y"] = 44, ["after"] = new JsonArray(1, 2) };
         var run = await node.RunAsync(Nested(1, With(Card(11), "continue")), With(Nested(2, Card(21)), "continue"), pause, Card(4, 3));
-        await node.UntilAsync(run, "Paused");
+        await node.UntilAsync(run, "Paused", TimeSpan.FromSeconds(10));
         await node.PostAsync($"/api/workflows/{run}/pauses/3/continue");
         await node.UntilAsync(run, "Completed with gaps");
         var last = (await node.JobAsync(run, 4)).Draft.Prompt;

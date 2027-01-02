@@ -32,6 +32,20 @@ public sealed record Evaluation(string[] Criteria, int Iteration, Finding[] Find
         return rounds;
     }
 
+    /// <summary>
+    /// Whether a job used up its attempts without getting anywhere (L2-359): as many failures in a row as it has attempts.
+    /// A gap that an evaluator found in finished work is progress, and starts the count over.
+    /// </summary>
+    public static bool Spent(IEnumerable<LedgerEvent> events)
+    {
+        var (failures, allowed) = (0, int.MaxValue);
+        foreach (var e in events)
+            if (e is JobCreated created) allowed = Math.Max(1, created.Draft.MaxAttempts);
+            else if (e is JobRequeued { ConsumesAttempt: true } failed)
+                failures = failed is { Reason: "evaluation", Findings: not null } ? 0 : failures + 1;
+        return failures >= allowed;
+    }
+
     /// <summary>One sentence per criterion that stayed open <see cref="Repeats"/> times or more, or null without any.</summary>
     public static string? RepeatedGaps(IEnumerable<LedgerEvent> events)
     {

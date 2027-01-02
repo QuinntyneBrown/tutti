@@ -1,13 +1,18 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Data.Sqlite;
+using Tutti.Node.Ledger;
 using Tutti.Node.Storage;
 
 namespace Tutti.Node.Workflows;
 
 public sealed record WorkflowJob(int CardId, Guid JobId, string Status = "Queued",
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Deferred = false,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Repair = false);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Repair = false)
+{
+    /// <summary>Used up its attempts and is still tried (L2-359). Read from the ledger, never stored.</summary>
+    internal bool Spent { get; init; }
+}
 /// <param name="Decisions">What the owner decided at a pause that asks for it, one for each round (L2-286).</param>
 public sealed record WorkflowPause(int CardId, string Status, string Email,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PauseDecision[]? Decisions = null);
@@ -16,7 +21,11 @@ internal sealed record WorkflowInherited(Guid[] After, string[] Gaps, string[] G
 public sealed record WorkflowSubRun(int CardId, Guid RunId, string Status,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Deferred = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Title = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int Count = 0);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int Count = 0)
+{
+    /// <summary>Only steps that used up their attempts hold the nested run up (L2-359).</summary>
+    internal bool Spent { get; init; }
+}
 public sealed record WorkflowSummary(Guid Id, string Title, DateTimeOffset CreatedAt, int Count, string Status,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool HasPauses = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool HasPendingWork = false)
@@ -116,6 +125,15 @@ public sealed record WorkflowRun(Guid Id, WorkflowDefinition Definition, DateTim
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool HasPendingWork => WaitState == "Waiting" || (WaitState != "Cancelled" &&
         (States.Any(ActiveState) || (!States.Contains("Failed") && States.Contains("Blocked")) || HasReleasableBlocked()));
+
+    /// <summary>Whether nothing but steps that used up their attempts can move this run on (L2-359).</summary>
+    [JsonIgnore]
+    internal bool Stuck => WaitState is null && (Jobs.Any(j => j.Spent) || (SubRuns ?? []).Any(s => s.Spent)) &&
+        !Jobs.Where(j => !j.Spent).Select(j => j.Status)
+            .Concat((TaskLists ?? []).SelectMany(b => b.Outcomes()))
+            .Concat((Pauses ?? []).Select(p => p.Status))
+            .Concat((SubRuns ?? []).Where(s => !s.Spent).Select(s => s.Status))
+            .Any(ActiveState) && !HasReleasableBlocked();
 
     /// <summary>Whether this run decides itself what follows a step, which the ledger alone can't (L2-276, L2-325).</summary>
     [JsonIgnore]
@@ -396,11 +414,20 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
         var cards = definition.Cards.ToDictionary(c => c.Id);
         for (var i = 0; i < jobs.Length; i++)
             if (states.TryGetValue(jobs[i].JobId, out var status))
+            {
+                var card = cards.GetValueOrDefault(jobs[i].CardId);
+                // The steps after a skipped one have gone on without it, so a late result can't change that.
+                var skipped = card?.Continues == true && jobs[i].Status == Skipped;
+                var spent = !skipped && status is "Queued" or "Running" && (card?.Continues == true || parentRunId is not null)
+                    && Evaluation.Spent(LedgerStore.ReadEvents(connection, null, jobs[i].JobId));
                 jobs[i] = jobs[i] with
                 {
-                    Status = status != "Failed" || !cards.TryGetValue(jobs[i].CardId, out var card) ? status
+                    Status = skipped || spent && card?.Continues == true ? Skipped
+                        : status != "Failed" || card is null ? status
                         : card.Continues ? Skipped : card.Repairs && !jobs[i].Repair ? Repairing : status,
+                    Spent = spent,
                 };
+            }
         var pauses = JsonSerializer.Deserialize<WorkflowPause[]>(reader.GetString(8), WorkflowDefinition.Json)!;
         var subRuns = JsonSerializer.Deserialize<WorkflowSubRun[]>(reader.GetString(9), WorkflowDefinition.Json)!;
         if (subRuns.Length > 0)
@@ -409,7 +436,11 @@ public sealed class WorkflowStore(NodeDatabase database, WorkflowSchedules sched
             {
                 var sub = subRuns[i];
                 if (!sub.Deferred && Get(sub.RunId) is { } child)
-                    subRuns[i] = sub with { Status = child.Status == "Failed" && cards.TryGetValue(sub.CardId, out var step) && step.Continues ? Skipped : child.Status, Title = child.Definition.Title, Count = child.Count };
+                {
+                    var without = cards.TryGetValue(sub.CardId, out var step) && step.Continues
+                        && (sub.Status == Skipped || child.Status == "Failed" || child.Stuck);
+                    subRuns[i] = sub with { Status = without ? Skipped : child.Status, Title = child.Definition.Title, Count = child.Count, Spent = child.Stuck };
+                }
                 else if (cards.TryGetValue(sub.CardId, out var card))
                     subRuns[i] = sub with { Title = card.Title };
             }

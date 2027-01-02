@@ -550,3 +550,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 549 | [Recognise a gap that repeats](549-repeated-gaps.md) | Slice | Completed |
 | 550 | [Start every agent with long instructions](550-long-instructions.md) | Slice | Completed |
 | 551 | [Pass on the end of a failure](551-failure-endings.md) | Slice | Completed |
+| 552 | [Go on without a step that may be missing](552-continue-without-step.md) | Slice | Completed |

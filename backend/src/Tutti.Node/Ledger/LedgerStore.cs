@@ -691,7 +691,7 @@ public sealed partial class LedgerStore(NodeDatabase database)
             ? JsonSerializer.Deserialize<JobState>(json, LedgerJson.Options)
             : null;
 
-    private static List<LedgerEvent> ReadEvents(SqliteConnection connection, SqliteTransaction? tx, Guid jobId)
+    internal static List<LedgerEvent> ReadEvents(SqliteConnection connection, SqliteTransaction? tx, Guid jobId)
     {
         var events = new List<LedgerEvent>();
         using var cmd = Command(connection, tx, "SELECT body FROM ledger_events WHERE job_id = $j;", ("$j", jobId.ToString()));

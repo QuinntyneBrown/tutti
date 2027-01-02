@@ -35,6 +35,9 @@ One failed step used to end a run for good. **Retry** made a job that the run di
 One optional step used to cancel everything after it ([L2-276](../../../specs/L2.md#l2-276-what-happens-when-a-step-fails)).
 
 - `Skipped` and `Repairing` are read from the job's status and the card's choice, so nothing extra can disagree with the ledger.
+- Since epic 510 a job with failed attempts goes back to the queue and never ends as failed. `Evaluation.Spent` therefore counts the failed attempts in a row from the job's `JobRequeued` events ([L2-359](../../../specs/L2.md#l2-359-go-on-without-a-step-that-may-be-missing)). `WorkflowStore.Get` shows a `continue` step with such a job as `Skipped`, and the job itself goes on.
+- `Skipped` is stored with the run when it goes on. From then on it stays, because the later steps didn't have the result.
+- A nested run is stuck when only jobs like that could move it on. With `continue` the outer run then goes on without it.
 - The ledger cancels jobs that wait for a failed one. So jobs after a step with a choice are created only when that step is done, like jobs after a pause.
 - `workflow_runs.watched` marks unfinished runs that have such steps. Only those are looked at again when a job changes.
 - A repair is stored in `resumes` with `repair: true`. The step's job is marked too, which limits it to one.
