@@ -1472,7 +1472,9 @@ public sealed class JobWorker(
         return System.Text.Json.JsonSerializer.Serialize(new
         {
             cause = Clean(last?.Cause ?? prior?.Cause ?? prior?.LastAttempt?.Cause, 80),
-            summary = Clean(last is null ? prior?.Result?.Summary ?? prior?.Reason ?? prior?.LastAttempt?.Summary : last.Summary, 1000),
+            // L2-358: all that was recorded, since the remedy usually stands at the end.
+            summary = redactor.RedactOrNull(last is null ? prior?.Result?.Summary ?? prior?.Reason ?? prior?.LastAttempt?.Summary : last.Summary)
+                is { } summary ? JobOutputReader.Bound(summary) : null,
             artifacts = files?.Take(32).Select(file => Clean(file.Name, 128)),
             publishedCommit = Clean(last?.PublishedCommit ?? prior?.LastAttempt?.PublishedCommit, 64),
             previousHead = Clean(prior?.Result?.HeadCommit, 64)

@@ -23,7 +23,18 @@ public static class JobOutputReader
     public const string Missing = "The agent wrote no output";
     public const string NotJson = "The output is not valid JSON: ";
 
-    internal static string Bound(string value) => value[..Math.Min(value.Length, JobWorker.SummaryLength)];
+    private const string Gap = "\n[…]\n";
+
+    /// <summary>At most <see cref="JobWorker.SummaryLength"/> characters. Keeps the cause at the start and the remedy at the end (L2-358).</summary>
+    internal static string Bound(string value)
+    {
+        if (value.Length <= JobWorker.SummaryLength) return value;
+        var start = (JobWorker.SummaryLength - Gap.Length) / 2;
+        var end = value.Length - (JobWorker.SummaryLength - Gap.Length - start);
+        if (char.IsHighSurrogate(value[start - 1])) start--;
+        if (char.IsLowSurrogate(value[end])) end++;
+        return value[..start] + Gap + value[end..];
+    }
 
     public static string PathIn(string workspace) => Path.Combine(workspace, FileName);
 

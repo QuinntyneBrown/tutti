@@ -165,7 +165,7 @@ public sealed class AutomaticRetryTests
         Assert.Contains("Recovery evidence", prompts[1]);
         Assert.Contains("connection reset", prompts[1]);
         Assert.DoesNotContain(secret, prompts[1]);
-        Assert.DoesNotContain("tail-marker", prompts[1]);
+        Assert.Contains("tail-marker", prompts[1]); // L2-358
         Assert.InRange((second.NotBefore!.Value - HybridTimestamp.ToDateTime(second.UpdatedTimestamp)).TotalSeconds, 119.9, 144.1);
         await node.UntilAsync(run, "Succeeded", TimeSpan.FromSeconds(2));
         Assert.Null((await node.JobAsync(run, 1)).NotBefore);
