@@ -30,6 +30,15 @@ sequenceDiagram
 
 The immutable draft supplies the goal and optional evaluation strings. Stable indexes identify tickets within one job. Every execution error opens an execution ticket. A fresh evaluator writes JSON outside the checkout. Reject missing, duplicate or unreasoned decisions. A repair iteration sees the original goal, redacted gap evidence, prior descopes and publication history. Keep the latest findings on the read model and every iteration in event history. Retry delays saturate while work continues. Explicit cancellation stops the loop. Replay old completion records unchanged.
 
+## A gap that repeats
+
+Each evaluator starts fresh, so on its own it can't see that it asks for the same repair as the last ones ([L2-356](../../../specs/L2.md#l2-356-recognise-a-gap-that-repeats)).
+
+- `Evaluation.OpenRounds` counts, for each criterion, how many evaluations in a row left it open. It reads the `JobRequeued` events, which an unfinished job always keeps. No event or field was added, because older computers refuse unknown ones.
+- From `Evaluation.Repeats` (3) on, `JobWorker` adds the count to the agent's preamble and to the evaluator's instructions.
+- The evaluator may then descope what only somebody else can do, with the reasons that L2-351 AC4 asks for. It is told never to descope work that the job can still improve.
+- There is no limit on repairs. The count only informs.
+
 ## When the evaluator fails
 
 The agent's work is done by then, so `JobWorker` keeps it and evaluates it again ([L2-355](../../../specs/L2.md#l2-355-recover-from-an-evaluator-that-hangs-or-fails)).

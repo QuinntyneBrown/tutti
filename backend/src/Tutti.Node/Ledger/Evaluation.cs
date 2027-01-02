@@ -19,6 +19,27 @@ public sealed record Evaluation(string[] Criteria, int Iteration, Finding[] Find
         return [.. gaps.Concat(job.Repairs ?? []).DistinctBy(f => f.Criterion)];
     }
 
+    /// <summary>From this many evaluations in a row with the same criterion open, evaluator and agent are told (L2-356).</summary>
+    public const int Repeats = 3;
+
+    /// <summary>For each open criterion, how many evaluations in a row left it open. Other interruptions don't count.</summary>
+    public static IReadOnlyDictionary<int, int> OpenRounds(IEnumerable<LedgerEvent> events)
+    {
+        var rounds = new Dictionary<int, int>();
+        foreach (var finding in events.OfType<JobRequeued>().SelectMany(e => e.Findings ?? []))
+            if (finding.Outcome == "fix") rounds[finding.Criterion] = rounds.GetValueOrDefault(finding.Criterion) + 1;
+            else rounds.Remove(finding.Criterion);
+        return rounds;
+    }
+
+    /// <summary>One sentence per criterion that stayed open <see cref="Repeats"/> times or more, or null without any.</summary>
+    public static string? RepeatedGaps(IEnumerable<LedgerEvent> events)
+    {
+        var stuck = OpenRounds(events).Where(r => r.Value >= Repeats).OrderBy(r => r.Key)
+            .Select(r => $"Criterion {r.Key} stayed open in {r.Value} evaluations in a row.").ToArray();
+        return stuck.Length == 0 ? null : string.Join(" ", stuck);
+    }
+
     public static Evaluation For(JobState job, string? stage = null)
     {
         var criteria = CriteriaFor(job.Draft);

@@ -742,6 +742,12 @@ public sealed class JobWorker(
             var preamble = Preamble(job, workspace.Path!, dependencies,
                 windowsCodex: builtInCodex && OperatingSystem.IsWindows(), kept: workspace.Kept, inputs: given.Text,
                 workflowJobs: workflowJobs, recovery: RecoveryEvidence(job));
+            // L2-356: the same gap again and again may need something that this job can't get.
+            var repeated = job.AttemptCount < Evaluation.Repeats ? null : Evaluation.RepeatedGaps(store.EventsFor(job.JobId));
+            if (repeated is not null)
+                preamble += $"{repeated} Another try of the same repair won't close that. Do what you haven't tried. " +
+                    "If the rest needs the permission, action or equipment of somebody else, don't wait for it: finish what you can, " +
+                    "and report who must do what, the alternatives you tried and what you verified.\n";
             if (checkoutGap is not null)
                 preamble += $"Repair checkout of {job.Draft.Repository?.Url} at {job.Draft.Repository?.Ref ?? "default branch"} here: {redactor.Redact(checkoutGap)}\n";
             if (publicationAdvice is not null)
@@ -1057,7 +1063,13 @@ public sealed class JobWorker(
                                 Pass only verified work. For fix, state the gap and an actionable repair. Descope only demonstrably impossible scope,
                                 naming the missing prerequisite and exhausted alternatives. Check all remaining work. Preserve prior descopes.
                                 For a reported blocker, require a fix or explicitly identify the impossible scope. A clean process exit proves nothing.
-                                """ + (problem is null ? "" : $"\nAn earlier evaluation gave no usable decision: {problem}") + "\n" + evidence;
+                                """ + (repeated is null ? "" : $"\n{repeated} " + """
+                                    Asking for the same repair again won't close that. Separate what this job can still do from what needs the permission,
+                                    action or equipment of somebody else. While this job can do more, give fix with a repair that `repairs` doesn't show.
+                                    Once only the other part is left, give descope: name who must do what, the alternatives tried and what you verified as done.
+                                    Poor or unfinished work that this job can improve is never a reason to descope.
+                                    """)
+                                + (problem is null ? "" : $"\nAn earlier evaluation gave no usable decision: {problem}") + "\n" + evidence;
                             var pipe = builtInCodex && CodexInput.OverBudget(review);
                             var args = AgentArguments.Build(profile, pipe ? "-" : review, resolvedModel, workspace.Path!);
                             var env = new Dictionary<string,string?>(environment) {
