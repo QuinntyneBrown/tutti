@@ -545,3 +545,4 @@ Client programs, planned on 2026-12-20 under the parent epic [093](093-epic-clie
 | 535 | [Require named skills, test rules and visual parity in Software Development](535-delivery-rules-and-parity.md) | Slice | Completed |
 | 536 | [Research similar apps and improve the design over ten rounds](536-design-rounds.md) | Slice | Completed |
 | 546 | [Stop leftover processes and leave locked folders behind](546-leftovers-and-locked-folders.md) | Slice | Completed |
+| 547 | [Delete a job's folder whatever it holds](547-delete-any-workspace.md) | Slice | Completed |

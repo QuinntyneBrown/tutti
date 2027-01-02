@@ -122,15 +122,41 @@ public sealed partial class WorkspaceProvider(IAppDataPaths paths) : IWorkspaceP
     private static int CopyOf(string path) => Name().Match(Path.GetFileName(path)) is { Success: true } m && m.Groups["copy"].Success && !m.Groups["beside"].Success
         ? int.Parse(m.Groups["copy"].Value, System.Globalization.CultureInfo.InvariantCulture) : 0;
 
-    /// <summary>Deletes a folder even when git left read-only files in it (Windows).</summary>
+    /// <summary>
+    /// Deletes a folder whatever a job left in it: read-only entries, names that Windows can't open normally and links,
+    /// which are never followed (L2-354). When something is in use, the rest is still deleted before this throws.
+    /// </summary>
     public static void ForceDelete(string path)
     {
-        if (!OperatingSystem.IsWindows()) // Input folders are read-only too (L2-287).
-            foreach (var folder in Directory.EnumerateDirectories(path, "*", new EnumerationOptions { RecurseSubdirectories = false, AttributesToSkip = FileAttributes.ReparsePoint }).Prepend(path))
+        path = Exact(path);
+        var folders = new Stack<string>([path]);
+        while (folders.TryPop(out var folder))
+        {
+            if (!OperatingSystem.IsWindows()) // Input folders are read-only too (L2-287).
                 File.SetUnixFileMode(folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-        foreach (var file in Directory.EnumerateFiles(path, "*", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = 0 }))
-            File.SetAttributes(file, FileAttributes.Normal);
+            foreach (var entry in new DirectoryInfo(folder).EnumerateFileSystemInfos("*", new EnumerationOptions { AttributesToSkip = 0 }))
+            {
+                var link = entry.Attributes.HasFlag(FileAttributes.ReparsePoint);
+                if (entry is DirectoryInfo && !link) folders.Push(entry.FullName);
+                if (!OperatingSystem.IsWindows()) continue;
+                try
+                {
+                    if (entry.Attributes.HasFlag(FileAttributes.ReadOnly)) File.SetAttributes(entry.FullName, entry.Attributes & ~FileAttributes.ReadOnly);
+                    // The recursive delete below can't remove a junction. This removes the link alone.
+                    if (link && entry is DirectoryInfo) Directory.Delete(entry.FullName);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { } // the delete below reports it
+            }
+        }
         Directory.Delete(path, recursive: true);
+    }
+
+    /// <summary>On Windows, a path that is used as it is. Otherwise "name." means "name", and "nul" is a device.</summary>
+    private static string Exact(string path)
+    {
+        path = Path.GetFullPath(path);
+        if (!OperatingSystem.IsWindows() || path.StartsWith(@"\\?\", StringComparison.Ordinal)) return path;
+        return path.StartsWith(@"\\", StringComparison.Ordinal) ? @"\\?\UNC\" + path[2..] : @"\\?\" + path;
     }
 }
 

@@ -12,7 +12,7 @@ An agent edits files, so each job needs a folder of its own that no other job to
 
 For [L2-029 AC5](../../../specs/L2.md#l2-029-isolated-job-workspace), a failed checkout with a disabled credential prompt uses the [publication sign-in guidance](../agent-profiles/README.md#git-publication) in place of the raw Git diagnostic. The checkout failure prefix and operation identify the failed step.
 
-- **`WorkspaceProvider`** (`backend/src/Tutti.Node/Workspaces/Workspaces.cs`) — the real `IWorkspaceProvider`. `PathFor(jobId)` resolves the full path and throws if it does not start with the workspaces root (L2-029 AC3). `CreateAsync` moves the previous folder to a unique sibling named `<jobId>.attempt-<randomId>` before creating an empty one (AC6). A folder that cannot be moved stays where it is, and the attempt gets [another folder](#leftover-processes-and-locked-folders). The new workspace is private (mode `0700` on Unix); `DeleteAsync` clears read-only attributes that git leaves on Windows before deleting; `ListAsync` lists each job ID once, including jobs with only a saved attempt. Cleanup removes the active path and saved attempts for that ID together.
+- **`WorkspaceProvider`** (`backend/src/Tutti.Node/Workspaces/Workspaces.cs`) — the real `IWorkspaceProvider`. `PathFor(jobId)` resolves the full path and throws if it does not start with the workspaces root (L2-029 AC3). `CreateAsync` moves the previous folder to a unique sibling named `<jobId>.attempt-<randomId>` before creating an empty one (AC6). A folder that cannot be moved stays where it is, and the attempt gets [another folder](#leftover-processes-and-locked-folders). The new workspace is private (mode `0700` on Unix); `DeleteAsync` deletes [whatever the job left](#deleting-a-folder); `ListAsync` lists each job ID once, including jobs with only a saved attempt. Cleanup removes the active path and saved attempts for that ID together.
 - **`JobWorkspaces.PrepareAsync(job)`** — creates the workspace and, for a job with a repository, runs git through `IProcessRunner` with `GIT_TERMINAL_PROMPT=0` and `GCM_INTERACTIVE=never`. For [authorized Windows publication](../agent-profiles/README.md#git-publication), omit the latter override and suppress raw checkout errors. A branch or tag ref uses `git clone --depth 1 --no-tags --branch <ref> -- <url> <path>`; no ref clones the default branch; a 40-hex commit SHA uses `init`, `remote add`, `fetch --depth 1 origin <sha>` and `checkout --detach FETCH_HEAD`. On Windows (`IProcessEnvironment.IsWindows`), `clone` and `checkout` prepend invocation-scoped `-c core.longpaths=true` without modifying global Git configuration. Each git step has a 10-minute timeout. A failure returns `Repository checkout failed: <summary>` and `PreparedWorkspace.ExitCode`, and the worker (slice 016) fails or requeues the job without starting the agent.
 - **`WorkspaceJanitor`** — a background service that sweeps every 15 minutes on the injected clock. It deletes the workspace of a job that is terminal (or unknown) once 24 h have passed since it completed, and every finished job's workspace at once when free space on the data disk (`IDiskSpace`) is below 1 GiB. Workspaces of active jobs are never deleted.
 - **Tests** — acceptance tests drive git through `FakeProcessRunner` and disk space through `FakeDiskSpace`; `backend/tests/Tutti.Integration/WorkspaceCheckoutTests` clones a branch and a commit from a real local bare repository and checks a missing ref (opt-in, ADR-0002).
@@ -59,6 +59,15 @@ An agent can exit and leave a development server or build server behind. Its par
 
 ![A locked folder is left behind](diagrams/sequence-locked.png)
 
+### Deleting a folder
+
+`WorkspaceProvider.ForceDelete` deletes workspaces, saved attempts, input folders and publication scratch folders ([L2-354](../../../specs/L2.md#l2-354-delete-whatever-a-job-left-in-its-folder)).
+
+- On Windows it uses the `\\?\` form of the path. Without it, Windows reads `report.` as `report` and `nul` as a device, so the folder could never be deleted. Git Bash and Node.js can create such names.
+- It walks the folders itself and never enters a link. A link that leads back to a parent would have no end, and one that leads outside would change the user's own files.
+- On Windows it clears the read-only attribute of files and folders, and removes links to folders itself, because .NET's recursive delete fails on a junction. On Linux and macOS it makes every folder writable first.
+- A file in use doesn't stop the rest. The error comes at the end, and `WorkspaceJanitor` tries again at its next sweep.
+
 ### Review-only verification (L2-338)
 
 Agents always run with full unrestricted permissions (`AGENTS.md`). For a step marked **Review only** (`JobDraft.ReviewOnly` / `WorkflowCard.ReviewOnly`), Tutti enforces read-only outcomes by inspecting the checkout and remote branch after the agent ends instead of restricting tools:
@@ -82,6 +91,7 @@ Agents always run with full unrestricted permissions (`AGENTS.md`). For a step m
 | [`L2-029`](../../../../docs/specs/L2.md#l2-029-isolated-job-workspace) | [`L1-008`](../../../../docs/specs/L1.md#l1-008-agent-execution-on-a-node) | Each job runs in a new folder under `<data>/workspaces/<jobId>`. If the job names a repository, the node clones it at the requested ref with the user's own git credentials. The workspace is deleted 24 h after the job finishes, or at once when disk space falls below 1 GiB. |
 | [L2-274](../../../specs/L2.md#l2-274-go-on-from-the-last-attempt) | [L1-032](../../../specs/L1.md#l1-032-unattended-workflows) | An attempt goes on in the last one's checkout and session. |
 | [L2-353](../../../specs/L2.md#l2-353-stop-leftovers-and-leave-locked-folders-behind) | [L1-008](../../../specs/L1.md#l1-008-agent-execution-on-a-node) | Stop what an attempt left running, and start in a fresh copy when the folder is locked. |
+| [L2-354](../../../specs/L2.md#l2-354-delete-whatever-a-job-left-in-its-folder) | [L1-008](../../../specs/L1.md#l1-008-agent-execution-on-a-node) | Delete a job's folder whatever names, attributes or links it holds. |
 | [L2-338](../../../specs/L2.md#l2-338-fail-a-review-job-that-changed-the-code) | [L1-026](../../../specs/L1.md#l1-026-workflows) | Fail a review-only job with `review-modified` if its checkout has tracked/untracked edits, new commits, or pushed a commit to the target branch, keeping its report and artifacts. |
 
 ## Diagrams
