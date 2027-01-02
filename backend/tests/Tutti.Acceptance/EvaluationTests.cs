@@ -45,9 +45,9 @@ public class EvaluationTests
         await node.UntilAsync(run, "Succeeded", TimeSpan.FromMinutes(12));
         var first = await node.JobAsync(run, 1);
         var detail = await node.GetAsync($"/api/jobs/{first.JobId}");
-        Assert.Equal(2, first.AttemptCount);
+        Assert.Equal(1, first.AttemptCount); // "[]" is asked again and uses no attempt (L2-355)
         Assert.Contains("destroyed", detail["evaluation"]!.ToString());
-        Assert.Contains("missing archive", string.Join(" ", node.Agent.Runs.ElementAt(2).Arguments));
+        Assert.Contains("missing archive", string.Join(" ", node.Agent.Runs.ElementAt(1).Arguments));
         Assert.Equal(4, evaluations);
     }
 

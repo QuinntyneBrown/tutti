@@ -30,6 +30,16 @@ sequenceDiagram
 
 The immutable draft supplies the goal and optional evaluation strings. Stable indexes identify tickets within one job. Every execution error opens an execution ticket. A fresh evaluator writes JSON outside the checkout. Reject missing, duplicate or unreasoned decisions. A repair iteration sees the original goal, redacted gap evidence, prior descopes and publication history. Keep the latest findings on the read model and every iteration in event history. Retry delays saturate while work continues. Explicit cancellation stops the loop. Replay old completion records unchanged.
 
+## When the evaluator fails
+
+The agent's work is done by then, so `JobWorker` keeps it and evaluates it again ([L2-355](../../../specs/L2.md#l2-355-recover-from-an-evaluator-that-hangs-or-fails)).
+
+- `EvaluateAsync` runs the evaluator under `WatchAsync`, the stall watcher of the agent's own run, with the same limits. Run timeouts are off by default, so without it a hung evaluator would hold the job and its slot for good. An agent that doesn't report events is never stopped for silence (L2-273 AC3).
+- The evaluator's events are read only for activity and its last words. They don't change the session, turns or cost shown for the job.
+- Each evaluation writes to a new file, so a decision that an earlier one left behind is never read.
+- After a stall, a crash or an unusable decision, the next evaluator is told the reason. After `MaxEvaluations` (3) the job is requeued with cause `evaluation`.
+- A usage limit or a missing sign-in suspends the agent and hands the job back, as in the agent's own run. The agent then goes on in the same checkout.
+
 ## Workflow evaluation
 
 ```mermaid

@@ -20,6 +20,9 @@ public sealed class FakeAgentRunner : IAgentRunner
     public ConcurrentQueue<AgentRunRequest> Evaluations { get; } = new();
     public Func<AgentRunRequest, string>? Evaluate { get; set; }
 
+    /// <summary>When set, replaces <see cref="Evaluate"/>: it writes the decision and output itself, as a real evaluator does.</summary>
+    public Func<AgentRunRequest, Func<string, ValueTask>, CancellationToken, Task<AgentRunResult>>? EvaluateStreaming { get; set; }
+
     public ConcurrentQueue<AgentRunRequest> Runs { get; } = new();
 
     /// <summary>Called for each run; returns the output lines and the result. Default: prints "done", exits 0.</summary>
@@ -34,6 +37,7 @@ public sealed class FakeAgentRunner : IAgentRunner
         if (request.Environment?.GetValueOrDefault("TUTTI_EVALUATION_FILE") is { } file)
         {
             Evaluations.Enqueue(request);
+            if (EvaluateStreaming is { } evaluate) return await evaluate(request, onOutput, cancellationToken);
             var count = int.Parse(request.Environment["TUTTI_CRITERIA_COUNT"]!);
             File.WriteAllText(file, Evaluate?.Invoke(request) ?? System.Text.Json.JsonSerializer.Serialize(
                 Enumerable.Range(0, count).Select(criterion => new { criterion, outcome = "pass", evidence = "Verified fixture" })));
